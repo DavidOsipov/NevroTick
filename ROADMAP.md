@@ -2,7 +2,7 @@
 
 **Distribution decision — 21 November 2026:** NevroTick will not be published in Microsoft Store. [OD-05 §7.9](docs/nevrotick-owner-decisions.md#79-direct-msix-distribution-microsoft-store-rejected--21-november-2026) selects direct distribution of one complete MSIX because David rejects the Store publisher indemnity requirements. Signing is deferred for later resolution; package/source preparation continues without a Store-submission prerequisite.
 
-**Updated:** 27 November 2026 (Asia/Tbilisi)
+**Updated:** 29 November 2026 (Asia/Tbilisi)
 
 **V1 protocol scope:** [OD-02's 27 November clarification](docs/nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026)
 selects NTPv4/NTS and [Roughtime cold-date bootstrap](#rgt-0--roughtime-bootstrap-for-a-badly-wrong-clock).
@@ -23,11 +23,11 @@ with actual capability, calibration, lifecycle and matched accuracy/cost evidenc
 before use. Hardware support is not a V1 requirement; this does not reorder the
 post-V1 work below or mark any new native check passed.
 
-**First post-V1 TODO:** [MATH-0, mathematical estimation experiments](#math-0--post-v1-mathematical-estimation-experiments), immediately after V1 is actually released, under [OD-16 §20.1](docs/nevrotick-owner-decisions.md#201-mathematics-experiments-first--13-november-2026).
+**First post-V1 priority:** [NTS-SRV-0, NTS pool discovery through DNS SRV](#nts-srv-0--nts-pool-discovery-after-v1), immediately after V1 is actually released, under [OD-16 §20.4](docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026). Adapt the NTS-KE SRV discovery approach in Pendulum's chrony prototype, with NevroTick's own resolver, trust and qualification contracts.
 
-**Second post-V1 priority:** [TRUST-0, OneCRL and CRLite integration](#trust-0--post-v1-certificate-distrust-and-revocation), after MATH-C01 and before MT-0. [OD-20](docs/nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1) records the owner's deferral and the delegated placement decision; this adds no V1 blocker.
+**Next post-V1 priorities:** [MATH-0, mathematical estimation experiments](#math-0--post-v1-mathematical-estimation-experiments) is second, after NTS-SRV-C01; [TRUST-0, OneCRL and CRLite integration](#trust-0--post-v1-certificate-distrust-and-revocation) is third, after MATH-C01 and before MT-0. The 29 November amendment changes their absolute positions while preserving their relative order and existing exits; it adds no V1 blocker.
 
-**Post-V1 order:** MATH-0 → [TRUST-0, certificate distrust/revocation](#trust-0--post-v1-certificate-distrust-and-revocation) → [MT-0, multithreading](#mt-0--post-v1-multithreading-and-concurrent-acquisition) → [CLK-0, restricted local clock-changing permissions](#clk-0--restrict-local-clock-changing-permissions) → [Khronos/Ananke](#khr-0--evaluate-independent-time-cross-checking) → [GEO-0, geography-assisted source ordering](#geo-0--evaluate-geography-assisted-source-ordering) → Android
+**Post-V1 order:** [NTS-SRV-0](#nts-srv-0--nts-pool-discovery-after-v1) → MATH-0 → [TRUST-0, certificate distrust/revocation](#trust-0--post-v1-certificate-distrust-and-revocation) → [MT-0, multithreading](#mt-0--post-v1-multithreading-and-concurrent-acquisition) → [CLK-0, restricted local clock-changing permissions](#clk-0--restrict-local-clock-changing-permissions) → [Khronos/Ananke](#khr-0--evaluate-independent-time-cross-checking) → [GEO-0, geography-assisted source ordering](#geo-0--evaluate-geography-assisted-source-ordering) → Android
 
 **Retained replacement dependency:** [CHR-0, independent replacement of Chrony-derived implementations](#chr-0--independently-replace-chrony-derived-implementations), remains post-V1 and requires RGT-C01. Moving Roughtime into V1 does not start CHR-0 immediately; its later placement and future public licence remain undecided.
 
@@ -41,8 +41,9 @@ Finish the current Windows development and acceptance plan, including
 [OD-17](docs/nevrotick-owner-decisions.md#21-od-17--winget-capability-before-v1),
 [LIT-0's applicable qualification](#lit-0--literature-derived-qualification-before-v1),
 and [RGT-C01](#rgt-0--roughtime-bootstrap-for-a-badly-wrong-clock) through the existing P2/P7 owners,
-then actually release V1. Under [OD-16 §20.1](docs/nevrotick-owner-decisions.md#201-mathematics-experiments-first--13-november-2026),
-the first post-V1 job is [MATH-0](#math-0--post-v1-mathematical-estimation-experiments).
+then actually release V1. Under [OD-16 §20.4](docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026),
+first implement and qualify [NTS-SRV-0](#nts-srv-0--nts-pool-discovery-after-v1).
+After NTS-SRV-C01, run [MATH-0](#math-0--post-v1-mathematical-estimation-experiments).
 After its comparison and disposition, continue with
 [TRUST-0](#trust-0--post-v1-certificate-distrust-and-revocation) under
 [OD-20](docs/nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1), then
@@ -71,8 +72,9 @@ applying time to its own clock.
 | Windows security refinements and later compatibility | [24 November assessment](docs/plans/windows11-integration-follow-up.md#windows-security-compilation--24-november-2026): refine existing native qualification at its current triggers; [WINSEC-0](#winsec-0--post-v1-windows-security-compatibility-and-evidence) records deferred enterprise pinning and conditional additional evaluations. No new predecessor or execution hold lift. |
 | Windows 11 native integration | [Microsoft source review](docs/plans/windows11-integration.md), [Learn MCP follow-up](docs/plans/windows11-integration-follow-up.md), [existing-phase workstream](docs/plans/development-plan.md#85-windows-11-integration-research-and-qualification) and [agent assignments](tasks/windows11-integration.md): timestamp/power/lifecycle refinements, DNS and service-network candidates, resource use, diagnostics and deferred UI integration. The follow-up adds concrete callback, COM, MSI permission, ETW and partial-replacement cases. Research is recorded; implementation/native evidence and conditional choices remain open at their existing phases. Current priorities and execution holds remain; this is no new predecessor to KHR-0. |
 | Protected optional Windows storage | [Architecture §12.1.2](docs/windows-time-architecture.md#1212-protected-optional-storage-and-explicit-fallback), [storage plan](docs/plans/windows-protected-storage.md), completed [first](docs/plans/windows-protected-storage-upstream-lessons.md) and [second](docs/plans/windows-protected-storage-upstream-lessons-2.md) source reviews, and [agent task](tasks/windows-protected-storage.md): VBS/TPM/fresh-state fallback, truthful UI, bounded storage/adapter contracts and distinguishing checks. The [24 November custom-enclave plan](docs/plans/windows-vbs-enclave.md) adds a source-only NTS boundary/feasibility card to that task; adoption remains conditional. S2.3/P3/P5/P6 work; design freeze/native qualification remain open, experiments paused, current priority and Khronos ordering unchanged. |
-| Mathematical estimation experiments | [MATH-0](#math-0--post-v1-mathematical-estimation-experiments): first TODO after actual V1 release, before TRUST-0. Compare paper-informed candidates against the released estimator and pinned Chrony processing with independent truth; MATH-C01 records evidence and disposition, not automatic production adoption. |
-| Supplementary certificate distrust/revocation | [TRUST-0](#trust-0--post-v1-certificate-distrust-and-revocation) and [NV-TRUST-001](docs/plans/post-v1-certificate-distrust.md): second, after MATH-C01 and before MT-0. Plan both OneCRL and CRLite, authenticated updates, actual-chain enforcement and association invalidation; separately qualify root/distrust-after policy gaps. TRUST-C01 records integration/qualification and disposition; no feed capability or stronger V1 protection is claimed. |
+| NTS pool SRV discovery | [NTS-SRV-0](#nts-srv-0--nts-pool-discovery-after-v1): first after actual V1 release. Existing Engine DNS/NTS and catalogue owners adapt the chrony SRV prototype; NTS-SRV-C01 requires implemented, qualified discovery and NTS acquisition under the existing trust and operator-diversity policy. |
+| Mathematical estimation experiments | [MATH-0](#math-0--post-v1-mathematical-estimation-experiments): second, after NTS-SRV-C01 and before TRUST-0. Compare paper-informed candidates against the released estimator and pinned Chrony processing with independent truth; MATH-C01 records evidence and disposition, not automatic production adoption. |
+| Supplementary certificate distrust/revocation | [TRUST-0](#trust-0--post-v1-certificate-distrust-and-revocation) and [NV-TRUST-001](docs/plans/post-v1-certificate-distrust.md): third, after MATH-C01 and before MT-0. Plan both OneCRL and CRLite, authenticated updates, actual-chain enforcement and association invalidation; separately qualify root/distrust-after policy gaps. TRUST-C01 records integration/qualification and disposition; no feed capability or stronger V1 protection is claimed. |
 | Post-V1 multithreading | [MT-0](#mt-0--post-v1-multithreading-and-concurrent-acquisition) and [NV-MT-001](docs/plans/post-v1-multithreading.md): after TRUST-C01 and before CLK-0. Qualify independent acquisition, bounded native workers and any justified scheduler/capacity change against the intervening trust-policy changes; existing V1 correctness duties remain. |
 | Restricted local clock-changing permissions | [CLK-0](#clk-0--restrict-local-clock-changing-permissions) and [NV-CLK-001](docs/plans/windows-clock-permissions.md): after MT-C01, immediately before KHR-0 under OD-21. Reassess the released baseline and current Windows evidence, then implement/qualify the admitted optional restriction profile and record CLK-C01's explicit disposition. Existing V1 process/service isolation remains mandatory; planning establishes no protection or native pass. |
 | Khronos/Ananke reserve | [KHR-0](#khr-0--evaluate-independent-time-cross-checking): after V1 release and CLK-C01, before GEO-0/Android; evaluate the owner-selected conditional initial-date reserve and coordinated-false-agreement risks. |
@@ -108,7 +110,7 @@ public availability remain open.
 
 **Placement:** existing P6/P7 packaging and release work, before actual V1 release.
 Current Core continuation and native execution holds retain their scope. After
-V1, MATH-0 runs first, then TRUST-0, MT-0, CLK-0 and Khronos/Ananke.
+V1, NTS-SRV-0 runs first, then MATH-0, TRUST-0, MT-0, CLK-0 and Khronos/Ananke.
 
 **Plan / owner:** [WinGet distribution plan](docs/plans/winget-distribution.md)
 and existing [W11-W10/W11-W05](tasks/windows11-integration.md#436-winget-distribution-before-v1--7-november-2026),
@@ -169,24 +171,67 @@ configured checks and candidate records; no separate runtime or evidence chain.
 | Timestamp adapter and end-to-end timing comparison | [§6.1](docs/supporting-reviews/chrony-ntpsec-noncore-research.md#61-timestamp-adapters-and-measured-acquisition-benefit), W11-W01/S2.1/P2. Required V1 provenance stays in the V1 path; optional OS/hardware timing needs mapping, lifecycle and matched independent evidence. |
 | Continuous NTS/polling and catalogue admission | [§§6.2–6.3](docs/supporting-reviews/chrony-ntpsec-noncore-research.md#62-continuous-nts-polling-and-resource-qualification), existing P2 and DATA/R/C/release owners. Substantial implementation does not defer an existing V1 correctness requirement. NTxMon/live assignment remains conditional, with no runtime updater selected. |
 | TPKI issuer/certificate protocol | [§6.4](docs/supporting-reviews/chrony-ntpsec-noncore-research.md#64-conditional-tpki-protocol-evaluation), deferred research. Reopen with a complete artifact/specification, usable trust infrastructure and a matched benefit question; no mandatory post-V1 predecessor or protocol adoption. |
-| New estimator/model experiments | [§6.5](docs/supporting-reviews/chrony-ntpsec-noncore-research.md#65-mathematical-experiments), unchanged MATH-0 after actual V1 release. Ordinary correctness regressions do not complete MATH-C01. |
+| New estimator/model experiments | [§6.5](docs/supporting-reviews/chrony-ntpsec-noncore-research.md#65-mathematical-experiments), MATH-0 after NTS-SRV-C01 following actual V1 release. Ordinary correctness regressions do not complete MATH-C01. |
 
 **Exit discipline:** relevant existing task/phase records distinguish prepared,
 executed, blocked and deferred cases. No document, model-only result or another
 candidate's receipt passes an absent mechanism or native/release gate. Preserve
-RGT-C01 before V1, V1 → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → Android,
+RGT-C01 before V1, V1 → NTS-SRV-C01 → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → Android,
 the post-V1 CHR-0 dependency on RGT-C01, existing execution holds and formal
 deferral. This work grants no new clock authority.
 
+### NTS-SRV-0 — NTS pool discovery after V1
+
+**Status / placement:** first workstream immediately after actual V1 release,
+before MATH-0, by David's clarified instruction of 29 November 2026 (Asia/Tbilisi),
+recorded in [OD-16 §20.4](docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026).
+This is planned NTS pool discovery; existing pre-V1 NTP/NTS and Roughtime
+bootstrap requirements retain their scope.
+
+**Reference:** [Pendulum's chrony fork](https://github.com/pendulum-project/chrony),
+`srvrecord` at `d22573f74ad2a4058b06ab460df921a3a9a1070f` (inspected 29 November).
+Its [resolver](https://github.com/pendulum-project/chrony/blob/d22573f74ad2a4058b06ab460df921a3a9a1070f/nameserv.c)
+uses `_ntske._tcp.<configured-name>` and requests DNSSEC-secure SRV answers;
+its [NTS client](https://github.com/pendulum-project/chrony/blob/d22573f74ad2a4058b06ab460df921a3a9a1070f/nts_ntp_client.c)
+carries the discovered service name into TLS authentication. Treat this as an
+NTS-KE prototype to assess and adapt, with provenance/licence review before
+source reuse; no dependency or complete pool implementation is adopted here.
+
+**Owners / evidence:** existing [Engine task](tasks/engine-transport-pilot.md#post-v1-nts-pool-discovery--nts-srv-0),
+DNS/platform, catalogue, NTS/trust-policy and independent protocol/security QA.
+Use the released implementation and current contracts as the baseline.
+
+- [ ] Specify the pool-to-SRV-to-address-to-NTS-KE path, preserving the configured
+  pool identity and the authenticated service target. Define DNSSEC and TLS-name
+  binding, wrong-clock/bootstrap behavior, supported transports and failure policy.
+  SRV membership supplies neither a trusted time result nor independent operators.
+- [ ] Implement bounded [RFC 2782](https://www.rfc-editor.org/rfc/rfc2782)
+  priority/weight selection, complete target/port handling, address-family policy,
+  TTL refresh, replacement, caching and cancellation through existing Engine owners.
+  Preserve aggregate retry/work limits, approved catalogue policy and quorum rules.
+- [ ] Qualify deterministic healthy and refused cases: multiple targets, nondefault
+  ports, priority/weight boundaries, duplicates, service-unavailable target, malformed
+  or excessive answers, DNSSEC failure, expiry/churn and TLS identity mismatch.
+  Observe actual NTS-KE and authenticated NTP consumers, resource retirement and
+  recovery; discovery failure must not silently weaken authentication or quorum.
+
+**Exit NTS-SRV-C01:** record implemented discovery and successful NTS acquisition
+from the configured pool, with independent failure/healthy evidence and applicable
+platform/interoperability qualification. An upstream branch, mock-only result or
+blocked check is not completion; a later deferral/reordering needs an explicit
+owner disposition. Complete this stage before starting MATH-0. Planning starts
+no live lookup, new dependency, native campaign or release qualification now.
+
 ### MATH-0 — post-V1 mathematical estimation experiments
 
-**Status:** first TODO experiment after actual V1 release, selected by David on
-13 November 2026 (Asia/Tbilisi), under
-[OD-16 §20.1](docs/nevrotick-owner-decisions.md#201-mathematics-experiments-first--13-november-2026).
+**Status:** second post-V1 stage, after NTS-SRV-C01, under the
+[29 November amendment](docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026).
+The experiment scope selected by David on 13 November 2026 (Asia/Tbilisi) in
+[OD-16 §20.1](docs/nevrotick-owner-decisions.md#201-mathematics-experiments-first--13-november-2026) remains.
 Research supports comparison candidates; no algorithm, dependency, production
 constant, accuracy improvement or experiment result is adopted or qualified.
 
-**Order:** actual V1 release → MATH-0 / MATH-C01 → TRUST-0 / TRUST-C01 → MT-0 / MT-C01 →
+**Order:** actual V1 release → NTS-SRV-0 / NTS-SRV-C01 → MATH-0 / MATH-C01 → TRUST-0 / TRUST-C01 → MT-0 / MT-C01 →
 CLK-0 / CLK-C01 → KHR-0 / KHR-C01 → GEO-0 / GEO-C01 → Android. A source push, successful build,
 release tag or completed planning alone does not establish actual V1 release.
 This experiment adds no pre-V1 requirement and does not activate work now.
@@ -319,13 +364,14 @@ purpose and finite budget.
 ### TRUST-0 — post-V1 certificate distrust and revocation
 
 **Status:** deferred until actual V1 release, by David's 14 November 2026
-instruction. **Priority: second**, after MATH-C01 and before MT-0, selected within
-the requested ordering judgment and recorded in
-[OD-20](docs/nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1).
+instruction. **Priority: third**, after MATH-C01 and before MT-0, under the
+[29 November scheduling amendment](docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026).
+[OD-20](docs/nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
+retains its scope and relative placement.
 Planning is complete enough for a later bounded handoff; implementation, feed
 updates, Windows qualification and production adoption remain open.
 
-**Why second:** preserve the explicitly selected first mathematics experiment;
+**Why after MATH-0:** preserve the mathematics comparison before trust integration;
 then settle immutable distrust snapshots, accepted-chain checks and association
 invalidation before expanding acquisition concurrency. MT-0 is not a technical
 prerequisite: V1 already requires bounded native-work isolation and custody.
@@ -374,15 +420,15 @@ this documentation. Existing holds and post-V1 CHR-0's dependency on V1 RGT-C01 
 
 ### MT-0 — post-V1 multithreading and concurrent acquisition
 
-**Status:** planned under David's 7 November instruction; the
-[13 November amendment](docs/nevrotick-owner-decisions.md#201-mathematics-experiments-first--13-november-2026)
-keeps MATH-0 first; [OD-20](docs/nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
-places TRUST-0 second and this stage after TRUST-C01. The
+**Status:** planned under David's 7 November instruction. The
+[29 November amendment](docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026)
+places NTS-SRV-0 first, MATH-0 second and TRUST-0 third; this stage follows
+TRUST-C01 under [OD-20](docs/nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1). The
 [27 November OD-21 amendment](docs/nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions)
 places CLK-0 next, immediately before Khronos.
 Implementation, measurements and native qualification remain open.
 
-**Order:** actual V1 release → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → AND-0.
+**Order:** actual V1 release → NTS-SRV-C01 → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → AND-0.
 Finishing a build or P0–P7 paperwork alone does not activate MT-0.
 
 **Plan and evidence:** [NV-MT-001](docs/plans/post-v1-multithreading.md) owns the
@@ -413,7 +459,7 @@ This schedules an enhancement after V1. Existing V1 blocking-work isolation,
 native custody, current-authority and lifecycle requirements remain mandatory.
 The current Windows/fuzz/storage/UI holds and pre-release development order
 remain. OD-10's post-V1 formal eligibility does not place the whole proof backlog
-ahead of the scheduled MATH-0 → TRUST-0 → MT-0 sequence.
+ahead of the scheduled NTS-SRV-0 → MATH-0 → TRUST-0 → MT-0 sequence.
 
 ### CLK-0 — restrict local clock-changing permissions
 
@@ -422,7 +468,7 @@ under [OD-21](docs/nevrotick-owner-decisions.md#25-od-21--restricted-local-clock
 Engineering mechanisms remain proposed; no permission restriction, installed
 profile or Windows-native qualification is established by this record.
 
-**Order:** actual V1 release → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 →
+**Order:** actual V1 release → NTS-SRV-C01 → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 →
 KHR-C01 → GEO-C01 → AND-0. Start CLK-0 after MT-C01 and complete its explicit
 disposition immediately before KHR-0.
 
@@ -553,7 +599,7 @@ delivered client.
 [OD-12](docs/nevrotick-owner-decisions.md#16-od-12--geoip-experiment-after-khronos).
 No GeoIP database, dependency, provider or production selection rule is adopted.
 
-**Order:** V1 released → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → AND-0. A documented
+**Order:** V1 released → NTS-SRV-C01 → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → AND-0. A documented
 `ADOPT_LIMITED`, `DEFER` or `REJECT` disposition closes this experiment; GeoIP
 deployment is not an Android prerequisite. Post-V1 CHR-0's dependency on V1
 RGT-C01 remains separate.
@@ -637,7 +683,7 @@ established. This stage is distinct from KHR-0.
 
 **Order:** implement and qualify RGT-0 within existing P2/P7 owners, closing
 RGT-C01 before actual V1 release. The post-V1
-MATH-0 → TRUST-0 → MT-0 → CLK-0 → KHR-0 → GEO-0 → Android order remains. CHR-0 still requires
+NTS-SRV-0 → MATH-0 → TRUST-0 → MT-0 → CLK-0 → KHR-0 → GEO-0 → Android order remains. CHR-0 still requires
 RGT-C01 but remains post-V1; the earlier immediate-successor wording does not
 advance Chrony replacement into V1.
 
@@ -818,7 +864,7 @@ verifier, UI and independent security/QA review at their dependent boundaries.
 Reuse the current engine task; do not start a parallel proxy project or database.
 Schedule the stage when a real supported use case and maintenance capacity justify
 it, after Windows delivery. Its place among other future work remains undecided;
-the V1 released → MATH → TRUST → MT → CLK → KHR → GEO → Android order and post-V1
+the V1 released → NTS-SRV → MATH → TRUST → MT → CLK → KHR → GEO → Android order and post-V1
 CHR-0's dependency on V1 RGT-C01 remain intact.
 
 **First future profile:** the canonical
@@ -866,7 +912,7 @@ coordinator-proposed post-V1 feasibility candidates, independently reviewed as
 source-only proposals; any material owner decision remains separate. No new
 dependency, production API, device-wide security policy
 or release gate is adopted. No new predecessor or rank is assigned within
-MATH-0 → TRUST-0 → MT-0 → CLK-0 → KHR-0 → GEO-0 → Android; retain that order and the
+NTS-SRV-0 → MATH-0 → TRUST-0 → MT-0 → CLK-0 → KHR-0 → GEO-0 → Android; retain that order and the
 post-V1 CHR-0 dependency on V1 RGT-C01. Reuse the existing task owners, not a new
 implementation workstream. See [dated assessment and V1 refinements](docs/plans/windows11-integration-follow-up.md#windows-security-compilation--24-november-2026).
 
@@ -1208,7 +1254,7 @@ dependencies, demand aggregates, hot/warm/cold/frozen classes, optional seasonal
 heatmap, bounded proactive refresh, encrypted statistics, privacy controls,
 resource accounting, comparison experiment and DNS-C01–DNS-C18 acceptance cases.
 Its engineering parameters are proposals pending qualification. This future
-workstream does not reorder the current Windows plan or the post-V1 MATH-0 → TRUST-0 → MT-0 → CLK-0 → KHR-0 follow-ups.
+workstream does not reorder the current Windows plan or the post-V1 NTS-SRV-0 → MATH-0 → TRUST-0 → MT-0 → CLK-0 → KHR-0 follow-ups.
 
 The [source-attributed DNS upstream lessons](docs/plans/dns-upstream-lessons.md)
 record mechanisms from Unbound, AdGuard Home/dnsproxy, Pi-hole FTL and

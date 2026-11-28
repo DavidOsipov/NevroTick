@@ -20,8 +20,8 @@ invocation is inserted into the clock service or used to bypass TUF rejection.
 places WinGet distribution capability **before the first software release**.
 Implement and qualify its preparation, package integration and release operation
 within P6/P7. The [roadmap](../../ROADMAP.md#wgt-0--winget-distribution-capability-before-v1)
-then follows **V1 release → MATH-0 evaluation/disposition → TRUST-0 supplementary certificate distrust → MT-0 multithreading → CLK-0 restricted clock permissions → Khronos/Ananke → GeoIP → Android**
-under [OD-16 §20.1](../nevrotick-owner-decisions.md#201-mathematics-experiments-first--13-november-2026)
+then follows **V1 release → NTS-SRV-0 NTS pool discovery via DNS SRV → MATH-0 evaluation/disposition → TRUST-0 supplementary certificate distrust → MT-0 multithreading → CLK-0 restricted clock permissions → Khronos/Ananke → GeoIP → Android**
+under [OD-16 §20.4](../nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026)
 with the 14 November [OD-20 amendment](../nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
 and the 27 November [OD-21 amendment](../nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions).
 [CLK-C01](windows-clock-permissions.md) records assessed implementation/qualification

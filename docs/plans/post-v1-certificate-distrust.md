@@ -9,7 +9,7 @@
 **Status:** planned; all implementation and native qualification deferred until
 the first software version, V1, has actually been released.
 
-**Post-V1 rank:** second, after MATH-0/MATH-C01 and before MT-0/MT-C01;
+**Post-V1 rank:** third, after NTS-SRV-0/NTS-SRV-C01 and MATH-0/MATH-C01 and before MT-0/MT-C01;
 KHR-0, GEO-0 and Android follow in their existing order.
 
 **Local exit:** TRUST-C01, finite qualification and explicit disposition.
@@ -28,7 +28,7 @@ certificate policy.
 
 [OD-20](../nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
 and [TRUST-0](../../ROADMAP.md#trust-0--post-v1-certificate-distrust-and-revocation)
-own the activation and ordering: actual V1 release → MATH-C01 → TRUST-C01 →
+own the activation and ordering, as amended by [OD-16 §20.4](../nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026): actual V1 release → NTS-SRV-C01 → MATH-C01 → TRUST-C01 →
 MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → Android, including
 [OD-21's later CLK-0 placement](../nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions).
 Existing V1 bounded workers are sufficient

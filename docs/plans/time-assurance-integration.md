@@ -41,12 +41,16 @@ date. The rule is evaluated against all admitted true-date/era hypotheses, not
 the local clock. This amendment qualifies no new source, native mapping or
 clock-write envelope; earlier research/review receipts retain their own scope.
 
-**Post-V1 scheduling amendment, 14 November 2026:** [OD-16 §20.1](../nevrotick-owner-decisions.md#201-mathematics-experiments-first--13-november-2026)
-places [MATH-0](../../ROADMAP.md#math-0--post-v1-mathematical-estimation-experiments)
-first after actual V1 release; [OD-20](../nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
-places [TRUST-0](post-v1-certificate-distrust.md) second, followed by
-[MT-0](post-v1-multithreading.md) and then Khronos (the later 27 November
-amendment below inserts CLK-0 between these stages).
+**Current post-V1 scheduling, amended 29 November 2026:**
+[OD-16 §20.4](../nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026)
+places [NTS-SRV-0](../../ROADMAP.md#nts-srv-0--nts-pool-discovery-after-v1)
+first after actual V1 release. The [existing engine transport task](../../tasks/engine-transport-pilot.md#post-v1-nts-pool-discovery--nts-srv-0)
+owns NTS pool discovery via DNS SRV and NTS-SRV-C01, unrelated to mandatory pre-V1
+RGT-C01. [MATH-0](../../ROADMAP.md#math-0--post-v1-mathematical-estimation-experiments)
+follows second; [OD-20](../nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
+places [TRUST-0](post-v1-certificate-distrust.md) third, followed by
+[MT-0](post-v1-multithreading.md), CLK-0 and then Khronos under the 27 November
+clock-permissions amendment below.
 MATH-C01 requires experiment evaluation/disposition, not production
 adoption. This changes delivery order only; the dated protocol research and review
 receipts retain their original scope.
@@ -74,7 +78,7 @@ Keep the delivery obligations distinct:
 - **RGT-0 → RGT-C01 within P2/P7 → V1 released.**
   [RGT-0](../../ROADMAP.md#rgt-0--roughtime-bootstrap-for-a-badly-wrong-clock)
   retains its implementation and actual Windows-recovery exit.
-- **V1 released → MATH-C01 disposition → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 disposition → GEO-C01 disposition → Android.**
+- **V1 released → NTS-SRV-C01 → MATH-C01 disposition → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 disposition → GEO-C01 disposition → Android.**
   [KHR-0](../../ROADMAP.md#khr-0--evaluate-independent-time-cross-checking) and the later
   [GEO-0 experiment](../../ROADMAP.md#geo-0--evaluate-geography-assisted-source-ordering)
   retain `ADOPT_LIMITED`, `DEFER` or `REJECT` outcomes. The existing catalogue task

@@ -13,9 +13,9 @@
 ## 1. Purpose, authority and scheduled outcome
 
 David requested a substantial, linked plan that can be reassessed and adjusted
-later, and placed this feature immediately before Khronos. The accepted order is:
+later, and placed this feature immediately before Khronos. The accepted order, amended by [OD-16 §20.4](../nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026), is:
 
-**V1 release → MATH-0 → TRUST-0 → MT-0 → CLK-0 → KHR-0 → GEO-0 → Android.**
+**V1 release → NTS-SRV-0 → MATH-0 → TRUST-0 → MT-0 → CLK-0 → KHR-0 → GEO-0 → Android.**
 
 This document preserves the investigation and specifies what the later team must
 resolve, implement and verify. The scheduling decision is accepted. The proposed

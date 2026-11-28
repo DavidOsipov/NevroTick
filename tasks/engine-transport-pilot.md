@@ -16275,10 +16275,44 @@ does not stage, commit or push. Windows/S134, AES fuzz, optional storage, UI D1�
 and the post-V1 formal deferral remain unchanged. No Windows command, solver,
 compression, system clock/service action or release action occurred.
 
+## Post-V1 NTS pool discovery — NTS-SRV-0
+
+**Owner instruction / status, 29 November 2026 (Asia/Tbilisi):** planned first
+immediately after actual V1 release under
+[OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026).
+[The roadmap entry](../ROADMAP.md#nts-srv-0--nts-pool-discovery-after-v1) owns the
+scope and pinned Pendulum chrony `srvrecord` reference. NTS-SRV-C01 precedes
+MATH-C01, then TRUST-C01 and MT-C01. Current V1 work and mandatory Roughtime
+bootstrap RGT-C01 retain their existing owners, gates and execution holds.
+
+**Owners:** Engine NTS/DNS, platform resolver and catalogue owners, with
+independent protocol/security QA. Reuse the actual released Engine and existing
+NTS-KE, authenticated NTP, DNS, operator-group and source-admission contracts.
+
+**First bounded child after release:** refresh the pinned prototype and actual
+Engine/resolver interfaces; freeze the pool/SRV/target/address/NTS-KE identity
+and port flow, DNSSEC/TLS authentication binding, bootstrap-time behavior,
+selection/refresh limits and healthy/refused expectations. Establish a finite
+implementation and verification budget before execution. The reference's SRV
+port plumbing must be checked through the actual connection consumer; its commit
+title alone is not evidence of complete port handling. Source reuse requires
+provenance/licence and dependency review; getdns is not selected by this plan.
+
+- [ ] Implement the scoped discovery path with the roadmap's priority/weight,
+  target/port, TTL, family, cancellation and bounded-retry contracts.
+- [ ] Observe healthy discovery through actual NTS-KE and authenticated NTP;
+  exercise independent refusal, expiry, replacement and resource-retirement
+  cases. Multiple SRV targets must not manufacture independent operator votes.
+- [ ] Record **NTS-SRV-C01** with exact source/configuration identities, actual
+  outcomes and applicable platform/interoperability evidence before MATH-0 starts.
+  Missing or blocked evidence remains incomplete; later deferral/reordering needs
+  an explicit owner disposition. No current implementation, live-server test or
+  native qualification is claimed by this roadmap/task addition.
+
 ## Post-V1 certificate distrust — TRUST-0, 14 November 2026
 
-**Status:** DEFERRED until actual V1 release and MATH-C01; second in the queue,
-before MT-0, under [OD-20](../docs/nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1).
+**Status:** DEFERRED until actual V1 release, NTS-SRV-C01 and MATH-C01; third in the queue,
+before MT-0, under [OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026) and [OD-20](../docs/nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1).
 [NV-TRUST-001](../docs/plans/post-v1-certificate-distrust.md) owns the detailed
 OneCRL/CRLite plan; the [crypto task](s0.1-crypto-feasibility.md#post-v1-certificate-distrust--trust-0-14-november-2026)
 coordinates TRUST-C01 and this existing engine task owns reached consumers.
@@ -16312,7 +16346,7 @@ holds remain; this enhancement creates no V1 blocker and no trust downgrade.
 
 ## Post-V1 multithreading — MT-0, 7 November 2026
 
-**Status:** deferred until actual V1 release, MATH-C01's experiment
+**Status:** deferred until actual V1 release, NTS-SRV-C01 and MATH-C01's experiment
 evaluation/disposition and TRUST-C01; before CLK-0 and then Khronos under the current
 [OD-21 amendment](../docs/nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions).
 [NV-MT-001](../docs/plans/post-v1-multithreading.md) owns the bounded plan,

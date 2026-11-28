@@ -46,7 +46,7 @@ independent verification and installation without separate routine Download or
 Install confirmations. Dependency, time, storage, Windows recovery and signing
 qualification remain open; this is an accepted plan, not an implemented updater.
 
-**Current post-V1 scheduling:** the [13 November amendment to OD-16](#201-mathematics-experiments-first--13-november-2026) keeps mathematical estimation experiments first after actual V1 release. [OD-20, 14 November](#24-od-20--supplementary-certificate-distrust-after-v1) defers OneCRL/CRLite integration until after V1 and places TRUST-0 second under the delegated ordering choice, followed by multithreading. [OD-21, 27 November](#25-od-21--restricted-local-clock-changing-permissions) inserts optional restricted clock permissions after MT-C01 and immediately before Khronos/Ananke, followed by GeoIP and Android. Existing V1 correctness, service isolation and certificate qualification remain required; these post-V1 stages add no new V1 gate.
+**Current post-V1 scheduling:** [OD-16 §20.4, 29 November](#204-nts-pool-srv-first--29-november-2026) places NTS pool discovery through DNS SRV first immediately after actual V1 release. Mathematical estimation experiments are second, TRUST-0 certificate distrust/revocation is third, then MT-0, CLK-0, Khronos/Ananke, GeoIP and Android. Earlier ordering decisions retain their scope and relative dependencies except for this new first stage. Existing V1 correctness, service isolation, Roughtime bootstrap and certificate qualification remain required; these post-V1 stages add no new V1 gate.
 
 **Later 13 November qualification direction:** [OD-18](#22-od-18--literature-derived-qualification-before-v1) places small literature-derived tests/cases before V1 and records longer implementations in the roadmap and detailed documentation. Existing phase owners and the post-V1 order remain authoritative.
 
@@ -104,11 +104,11 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | OD-13 | Use Slint as the default UI toolkit and complete Win32 replacement; license original GUI code GPL-3.0-only while preserving GPL-2.0-only Core/engine | **Accepted toolkit direction, 5 November; GUI composition clarified 6 November 2026** | Qualify the exact Slint/backend/feature/licence graph, generated-code safety boundary and migrated Windows UI; preserve UI-M0 limits, D1–D3 re-entry, resource and complete-package gates. See the [24 November calendar dependency decision](#slint-calendar-dependency--24-november-2026). |
 | OD-14 | Limit initial intended OS scope to Windows 11 26H2 and a corresponding Windows Server; delegate the other parameters | **Accepted scope direction, 5 November 2026; researched counterpart and engineering fixtures recorded in §18** | Windows Server 2025 Desktop Experience is the selected current counterpart; exact OS/CPU/protection profiles, suitable available environments, complete MSIX delivery and native results remain open. This is not first-stable support approval |
 | OD-15 | Make the UI easy to translate through separate string catalogs; prefer binary delivery such as CBOR | **Accepted localization requirement and binary-format preference, 5 November 2026** | Readable authoring → validated CBOR resource design; typed Rust/Slint/tray/notification bridge, codec/formatter and package profile, actual catalog/runtime/native evidence. English remains the adopted locale; independently imported user language packs remain a separate scope choice |
-| OD-16 | Run mathematical estimation experiments first after actual V1 release, preserving multithreading before Khronos | **7 November direction amended 13 November; TRUST-0 inserted by OD-20 on 14 November; CLK-0 inserted after MT-0 by OD-21 on 27 November 2026** | MATH-C01 precedes TRUST-C01, then MT-C01, CLK-C01 and Khronos; no production estimator or performance gain is selected. Existing V1 correctness and native lifecycle duties are not deferred |
+| OD-16 | Adapt NTS pool SRV discovery immediately after V1, then mathematical experiments, certificate distrust and multithreading before later follow-ups | **7 November direction amended 13/14/27 November; NTS-SRV-0 placed first by David on 29 November 2026 in §20.4** | NTS-SRV-C01 precedes MATH-C01, TRUST-C01, MT-C01, CLK-C01 and Khronos; planned discovery and experiments establish no implementation or performance gain. Existing V1 correctness and native lifecycle duties are not deferred |
 | OD-17 | Add WinGet distribution capability before V1, after comprehensive verification of the supplied AI proposal, and record the plan/roadmap | **Accepted capability and scheduling requirement, 7 November 2026; channel amended 21 November** | WGT-0 within P6/P7: non-Store source/identity, metadata/release preparation and native qualification; WGT-C01 readiness remains distinct from WGT-C02 external catalog availability. Preserve directly distributed complete MSIX; no automatic MSI selection, catalog publication or update guarantee |
 | OD-18 | Add small literature-derived tests/cases before V1; document longer implementation in ROADMAP.md and detailed docs | **Accepted qualification and planning direction, 13 November 2026** | Actual-consumer tests and reached V1 cases need candidate-specific results; absent future runtime cases remain prepared, not executed. LIT-0/NV-NCR-001 map longer work to existing owners without adopting TPKI, NTxMon or new estimator constants |
 | OD-19 | Apply a 14-day minimum publication age to routine selection of new registry versions, including changed/new transitives | **Accepted and implemented in the bounded tooling scope, 13 November 2026; isolated fixtures qualified under R4-B-02** | Product/native qualification remains separate; future updates need exact changed-graph/source approval and any concrete individual exception. Aging does not establish package safety |
-| OD-20 | Defer OneCRL and CRLite integration until after V1; add a roadmap entry and detailed plan, deciding its priority | **Accepted deferral, 14 November 2026; delegated engineering placement is second, after MATH-C01 and before MT-0** | TRUST-0/TRUST-C01: authenticated updates, accepted-chain checks, coverage/freshness, association invalidation and separate root-policy scope. No implementation or native pass; existing V1 OPEN-8/R-05 requirements remain |
+| OD-20 | Defer OneCRL and CRLite integration until after V1; add a roadmap entry and detailed plan, deciding its priority | **Accepted deferral, 14 November 2026; original delegated placement was second; now third under §20.4, still after MATH-C01 and before MT-0** | TRUST-0/TRUST-C01: authenticated updates, accepted-chain checks, coverage/freshness, association invalidation and separate root-policy scope. No implementation or native pass; existing V1 OPEN-8/R-05 requirements remain |
 | OD-21 | Record a detailed restricted local clock-permissions plan and place the feature immediately before Khronos | **Accepted documentation and post-V1 placement, 27 November 2026** | CLK-0/CLK-C01 and NV-CLK-001 follow MT-C01. User acceptance covers planning and order; mechanisms require reassessment, bounded implementation/qualification and an explicit disposition. No automatic host mutation, V1 prerequisite or unrestricted-administrator exclusion is approved |
 | OD-22 | Run routine sanitizer qualification when a coherent module is ready, and complete every applicable sanitizer obligation before V1 release | **Accepted cadence and applicability guidance, 28 November 2026** | Reconcile the five established families and relevant additional mechanisms under hardening §§9.5.3–9.5.4; distinguish required profiles, unsupported native modes and conditional analysis candidates. Preserve separate detector/product evidence, justified reuse and current Windows hardening requirements. Current tool controls supply no product or release pass |
 | OD-23 | Default NTS quorum three, configurable in Advanced mode, strictly below the working independent-group count; update the GUI prototype | **Accepted and amended, 29 November 2026** | Saved `q` survives loss; `q < W` plus majority/ambiguity and separate correction authority. Default three requires four working groups. Five-group target, providers, numerical limits and actual consumers need qualification; item 2 remains partial |
@@ -1833,7 +1833,7 @@ establishes no measured improvement or implementation/native qualification.
 scientific papers and mathematical improvement experiments in ROADMAP.md as the
 first TODO experiment after V1 is released.
 
-**Accepted order on 13 November (amended by §20.2 below):** actual V1 release → MATH-0 / MATH-C01 →
+**Accepted order on 13 November (subsequently amended through §20.4 below):** actual V1 release → MATH-0 / MATH-C01 →
 MT-0 / MT-C01 → KHR-0 / KHR-C01 → GEO-0 / GEO-C01 → Android. This supersedes
 MT-0's first position while preserving the relative order of the existing
 follow-ups, OD-12, the pre-V1 WinGet requirement and the separate later
@@ -1871,14 +1871,15 @@ explicit post-V1 deferral of OneCRL/CRLite and the requested priority judgment.
 The selected engineering placement on 14 November (amended by §20.3 below) was
 **MATH-0 / MATH-C01 → TRUST-0 / TRUST-C01 →
 MT-0 / MT-C01 → KHR-0 / KHR-C01 → GEO-0 / GEO-C01 → Android**, after actual V1
-release. MATH remains first; the other follow-ups retain their relative order.
+release. MATH was first at that checkpoint; §20.4 later inserts NTS-SRV-0 ahead
+of it while preserving the other follow-ups' relative order.
 Use OD-20 and NV-TRUST-001 for scope, finite exit and preserved V1 obligations.
 
 ### 20.3 Restricted clock permissions before Khronos — 27 November 2026
 
 [OD-21](#25-od-21--restricted-local-clock-changing-permissions) records David's
 instruction to retain the detailed plan and schedule this feature immediately
-before Khronos. The accepted current order is **actual V1 release → MATH-0 /
+before Khronos. The accepted order on 27 November (amended by §20.4) was **actual V1 release → MATH-0 /
 MATH-C01 → TRUST-0 / TRUST-C01 → MT-0 / MT-C01 → CLK-0 / CLK-C01 → KHR-0 /
 KHR-C01 → GEO-0 / GEO-C01 → Android**. Earlier MATH/TRUST/MT priorities and the
 Khronos → GeoIP → Android relationship remain.
@@ -1889,6 +1890,29 @@ the feature or supply an implemented pass. This scheduling decision neither
 activates host changes now nor makes optional host-wide rights restriction a
 new V1 requirement; existing service/broker isolation and complete-product
 installation duties remain mandatory.
+
+### 20.4 NTS pool SRV first — 29 November 2026
+
+**Direct owner instruction and clarification, 29 November 2026 (Asia/Tbilisi):**
+David selected NTS pool discovery through DNS SRV, referring to
+[Pendulum's chrony fork](https://github.com/pendulum-project/chrony), and requested
+placement immediately after actual V1 release. The referenced `srvrecord` branch
+is an NTS-KE prototype; the requested feature is NTS discovery.
+
+**Current order:** actual V1 release → NTS-SRV-0 / NTS-SRV-C01 → MATH-0 / MATH-C01 →
+TRUST-0 / TRUST-C01 → MT-0 / MT-C01 → CLK-0 / CLK-C01 → KHR-0 / KHR-C01 →
+GEO-0 / GEO-C01 → Android. This supersedes MATH-0's first position and TRUST-0's
+second position while retaining their scope, exits and relative later order.
+
+[The roadmap entry](../ROADMAP.md#nts-srv-0--nts-pool-discovery-after-v1) pins the
+reference and defines the discovery/trust/qualification work;
+[the existing Engine task](../tasks/engine-transport-pilot.md#post-v1-nts-pool-discovery--nts-srv-0)
+owns NTS-SRV-C01 with DNS, catalogue and protocol/security QA. DNS discovery does
+not establish NTS authentication, independent operator votes or clock authority.
+Existing V1 NTP/NTS and Roughtime bootstrap, current implementation priorities,
+qualification requirements and execution holds remain. No upstream code,
+dependency, current runtime behavior or completed qualification is selected by
+this scheduling amendment.
 
 ## 21. OD-17 — WinGet capability before V1
 
@@ -1960,7 +1984,7 @@ Conditional mechanisms require the specified evidence and a concrete later
 adoption decision. Paper percentages and server serving counts establish no
 NevroTick performance or security result.
 
-Preserve RGT-C01 before V1, actual V1 → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 →
+Preserve RGT-C01 before V1, actual V1 → NTS-SRV-C01 → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 →
 GEO-C01 → Android and post-V1 CHR-0’s dependency on RGT-C01. Ordinary regression tests do not run MATH-0
 early or complete its exit. OD-10's post-V1 formal deferral and existing
 native/fuzz/storage/UI execution holds retain their scopes; source preparation
@@ -2038,16 +2062,17 @@ separate verification obligations.
 and CRLite integration until after V1; record the work in ROADMAP.md and a
 detailed document, deciding whether it belongs first, second, third or later.
 
-**Delegated engineering placement:** second, after MATH-C01 and before MT-0.
-Keep the explicitly selected first mathematics experiment. Settle authenticated
+**Current placement:** third under [OD-16 §20.4](#204-nts-pool-srv-first--29-november-2026),
+after MATH-C01 and before MT-0. The original delegated placement on 14 November
+was second; the new NTS-SRV stage precedes MATH without changing this dependency. Settle authenticated
 trust snapshots, accepted-chain rejection and association-generation invalidation
 before expanding concurrent acquisition. MT-0 is not a technical prerequisite:
 bounded native-work isolation, admission and actual-completion custody are
-already V1 requirements. The current order is actual V1 release → MATH-C01 →
+already V1 requirements. The current order is actual V1 release → NTS-SRV-C01 → MATH-C01 →
 TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → Android, as amended by
 [OD-21](#25-od-21--restricted-local-clock-changing-permissions). OD-02’s 27 November amendment
 places RGT-C01 before V1 and retains CHR-0 post-V1. TRUST-0’s placement is the requested engineering judgment,
-not a claim that David specified the number two verbatim.
+not a claim that David specified the original number two verbatim.
 
 [TRUST-0](../ROADMAP.md#trust-0--post-v1-certificate-distrust-and-revocation) and
 [NV-TRUST-001](plans/post-v1-certificate-distrust.md) plan both mechanisms,

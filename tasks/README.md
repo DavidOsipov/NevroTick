@@ -9,6 +9,12 @@ for the next bounded source child. RGT-C01 is V1 P2/P7 work through the existing
 [time-assurance task](time-assurance-integration.md); other post-V1 work stays separate.
 Physical qualification and dependent production mapping/history admission remain open.
 
+**Post-V1 routing — 29 November 2026:** [OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026)
+places [NTS-SRV-0/NTS-SRV-C01](engine-transport-pilot.md#post-v1-nts-pool-discovery--nts-srv-0)
+immediately after actual V1 release, then MATH-C01 → TRUST-C01 → MT-C01 →
+CLK-C01 → KHR-C01 → GEO-C01 → Android. NTS pool discovery via DNS SRV adds no V1 blocker
+and does not replace the pre-V1 Roughtime bootstrap exit or current development §7 priority.
+
 **Architectural closure intake — 26 November 2026:** the
 [canonical coverage inventory](../docs/windows-time-architecture.md#221-architectural-closure-coverage--26-november-2026)
 connects each assessed gap to its contract and existing owner. Use the
