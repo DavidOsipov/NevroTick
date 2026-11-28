@@ -804,6 +804,26 @@ separate complete-graph/publication checks. This is source and local fixture
 evidence only; native/generated/package inventory reconciliation, signing and
 installed MSIX qualification remain open under their existing owners.
 
+**Bounded SBOM output-publication continuation — 29 November 2026.** The
+generator now finishes its private Cargo workspace, stages every admitted
+original report byte and the receipt in a private sibling directory, rechecks
+the source snapshot, then publishes the complete directory with Linux
+`renameat2(RENAME_NOREPLACE)`. An existing empty destination is preserved;
+partial second-report and receipt writes, post-staging source drift and private
+workspace cleanup failure leave no final output. A close error after a
+successful rename cannot turn visible complete output into a false
+`INCOMPLETE`; no fallible status print follows publication.
+
+The focused pinned-producer suite passed **22 tests in 130.444 seconds** under
+its 220-second limit, including those fault controls, an unchanged healthy
+emission and receipt hashes. `git diff --check` passed. The tested scripts were
+unchanged by the intervening direct documentation successor `9472be48`; their
+current SHA-256 values are `46a7c4fd289d9a54b449d1cdf20db3f763a85f9304c70bcbabb17490e5d2c88b`
+and `ee7dfa8f5cf3d2973d23381b3210330b3fadc402a813e7b6eaf723f5ed76c818`.
+This is local Linux source/fixture evidence, not power-loss durability,
+Windows/package qualification or complete-product SBOM reconciliation. Exact
+Cargo graph topology and component multiplicity remain the next source child.
+
 ## Cargo intermediate-layout upgrade check — 9 November 2026
 
 **R4-B-02: future compatibility watch; no current failure or upgrade selected.**

@@ -28240,6 +28240,58 @@ execution or dependent protected effect.
 | **Exact supported installation/protection profile:** v3 and the two intended families selected; concrete qualified rows open. OPEN-2/11/12/14. | Platform/build/security/W11-W05/W11-W10 at S0.4/S0.6/P6/P7; [two-family matrix](#432-two-family-windows-qualification-matrix--5-november-2026), [MSIX activation](../docs/plans/windows-msix-store.md#72-concrete-per-role-activation-record) and [updater integration](#440-tuf-authenticated-updater-integration--25-november-2026). | Freeze exact edition/build/servicing and CPU/vector-state exposure, role protections/module closure and activation path; actual caller/elevation, stage/register/provision scope and machine-service owner; supported multi-user/alternate-credential/no-login behavior; and explicit direct/TUF/WinGet or later admitted external update ownership. Bind actual API/overload/options and capability requirements. Do not infer support or management policy from package registration or WinGet presence. | Pair each claimed family/path's useful start/update/recovery with wrong family/CPU, missing required protection, unsupported registration/caller scope and managed conflict. Query-failed/unknown policy cannot become enforced or eligible. Reconcile exact final downloaded/installed bytes, reentry and strongest compatible protections; client evidence cannot fill Server cells. Current direct-distribution authority in §4.39/§4.40 supersedes historical Store instructions. CHECK-1/2/16/18/20/23/26/27, with CHECK-24 at the existing review gate. |
 | **Aggregate resource allocations:** proposed budgets and bounded-work rules exist; production allocation/measurements open. OPEN-13. | Performance/platform and actual service/UI/updater/diagnostic owners at their P0/P4/P5/P6/P7 gates; [architecture §17](../docs/windows-time-architecture.md#17-resource-and-performance-targets) and [§17.1](../docs/windows-time-architecture.md#171-bounded-async-and-native-work). | Freeze one finite allocation per admitted profile across processes/users: jobs including delegated/hidden work, queues and payload bytes, IPC/connection/handle limits, retry/time/stop budgets, ordinary and mandatory storage, staging/migration, logs/channels and selected export/trace limits. Reserve control/recovery progress; record allocations shared with optional stores rather than multiply each allowance. | Pair useful ordinary/saturated progress with slow peers, stalled native jobs, cancellation, repeated failure, full storage and shutdown. Charge permits until actual work retires; no replacement pools or deadline renewal manufacture capacity. Measure the required one-hour baseline and 72-hour fault/reconnect stability at their existing gates, with matching OS/hardware/protections and product cleanup before teardown. A short lab cutoff is no product resource qualification. CHECK-3/12/15/17/21/27. |
 
+#### First protected P3 status receiver — bounded handoff, 29 November 2026
+
+**Selected slice:** one Engine-to-Broker private availability read through the
+Broker's receiving owner. The [laboratory wire](../tools/windows-service-fixture/src/private_clock_wire.rs)
+uses an empty request object, a nonzero connection-scoped request ID and a
+redacted availability reply. The [first-read owner](../tools/windows-service-fixture/src/native_pipe_read.rs)
+retains the completed bytes with the original server instance and query-only
+caller token; [fixture peer admission](../tools/windows-service-fixture/src/native_pipe_identity.rs)
+retains the fixture peer process (a child in its distinct-process control) and
+primary token while checking the same pipe,
+token generation, image and absence of package identity. The
+[status receiver](../tools/windows-service-fixture/src/private_clock_status.rs)
+checks the token before and after its decision, and the
+[reply owner](../tools/windows-service-fixture/src/native_broker_endpoint.rs)
+rechecks peer, original cutoff and positive clock revision at native write
+submission. This remains a laboratory route; the fixed unpackaged-child image
+check is no installed-product release admission.
+
+Product entry requires creation-time protections, an admitted service
+generation and minimum authenticated management admission before functional
+IPC. The Engine must independently verify the connected Broker against the
+current service and process identity before sending this read or trusting its
+reply. The laboratory route does not establish this installed, bidirectional
+identity proof. The endpoint module also exists in Windows builds; its private
+first-reply methods are test-gated.
+
+| Receiving boundary | P3 product contract and current owner |
+| --- | --- |
+| Actor and component | The private route admits only the current intended Engine service actor **and** its independently approved installed Engine component from the approved release and protected payload. W11-W05/W11-W10 with P6 must identify the actual installation/package/publisher/release issuer and the connected-process proof. A matching SID, package family, image path, signature class or client-supplied identity alone does not pass. Unknown or changing observations refuse. |
+| Original connection and token | S0.3/P3 must retain the original server instance, connected process handle and query-only captured token from the bounded first completed read through dispatch and reply settlement. Capture follows identification-only client QoS and same-thread reversion; no next read may replace the attribution context. Recheck that token and process continuity before dispatch and at the final effect. The laboratory receiver rechecks the captured token around dispatch, then releases it before the native write guard; that fixture does not yet prove the product's final-effect token check. Failed reversion follows the existing fatal-process rule. |
+| Permitted request | Admit only the versioned, bounded, argument-free private availability read with a fresh request ID on this connection. It returns redacted availability, with no raw time coordinate or retained freshness authority. A policy edit, correction, clock write, service control, diagnostic export or public UI refresh is outside this verb; the public status/refresh and elevated recovery routes keep their separate authorities. |
+| Current decision and effect | Under the Broker's serialized receiving owner, check the current service phase, original finite connection deadline, request replay state, applicable actor/route policy revision and service/status generation. P0/security still owns the OS-status lifetime, product-grant invalidation and unavailable-status rule in the preceding OPEN-4 row; the fixture's token modification generation does not settle them. The only effect in this slice is submission of one correlated reply on the original connection. Recheck the admitted peer, policy/generation, cutoff and any positive status revision under the final write guard; retain native write custody until its actual completion or retirement. No clock effect follows this read. |
+
+**Discriminating exit:** a genuine installed Engine peer obtains both a useful
+current `available` reply and a truthful `unavailable` reply under the same
+declared protocol, with the original ID and exact received bytes. Pair it with
+wrong actor, same-principal wrong application, wrong installed release/payload,
+acquisition or restart/PID reuse, inherited/duplicated/proxied handle, changed
+token or policy generation, malformed/replayed request, expired cutoff, Stop
+and unavailable identity/status controls. A refusal before write submission
+must issue no reply bytes; a withdrawal after submission retains the original
+write through completion or retirement and must issue no second reply. Every
+case must have no protected clock action. An `available` reply is the snapshot
+admitted at write submission: full bytes may arrive after a later revision
+withdrawal while Broker confirmation is withheld. That is distinct from a
+truthful `unavailable` reply or an identity/authorization refusal. Observe
+these outcomes before fixture cleanup. Bind source, selected issuer and
+policy decisions, native process/token/pipe evidence and exact installed bytes
+to this route before calling P3 protected admission complete. This card adds no
+production identity decision, native result or hold lift.
+CHECK-1/2/3/12/14/15/16/17/25/26/27.
+
 #### Dependent time, updater and publisher owners
 
 These joins retain their existing canonical decisions and detailed acceptance

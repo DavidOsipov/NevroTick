@@ -5,7 +5,10 @@ cargo-cyclonedx run in the normal cleared-environment network sandbox; only the
 environment-inspection result is reused from the real repository for temp roots.
 """
 
+from collections.abc import Callable
 import copy
+import errno
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -98,6 +101,39 @@ class BomStructureControls(unittest.TestCase):
 
 
 class ReportAdmissionControls(unittest.TestCase):
+    def test_completed_directory_publication_never_replaces_existing_output(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="sbom-no-replace-", dir="/tmp") as temporary:
+            parent: Path = Path(temporary)
+            staged: Path = parent / "staged"
+            output: Path = parent / "output"
+            staged.mkdir()
+            output.mkdir()
+            destination_inode: int = output.stat().st_ino
+            with self.assertRaises(OSError) as caught:
+                SBOM.publish_new_directory(staged, output)
+            self.assertEqual(caught.exception.errno, errno.EEXIST)
+            self.assertEqual(output.stat().st_ino, destination_inode)
+            self.assertEqual(list(output.iterdir()), [])
+            self.assertTrue(staged.is_dir())
+
+    def test_completed_publication_survives_parent_close_error(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="sbom-published-close-", dir="/tmp") as temporary:
+            parent: Path = Path(temporary)
+            staged: Path = parent / "staged"
+            output: Path = parent / "output"
+            staged.mkdir()
+            (staged / "accepted").write_bytes(b"complete")
+            native_close: Callable[[int], None] = SBOM.os.close
+
+            def close_then_fail(descriptor: int) -> None:
+                native_close(descriptor)
+                raise OSError(errno.EIO, "injected close error after publication")
+
+            with patch.object(SBOM.os, "close", new=close_then_fail):
+                SBOM.publish_new_directory(staged, output)
+            self.assertFalse(staged.exists())
+            self.assertEqual((output / "accepted").read_bytes(), b"complete")
+
     def test_exact_byte_budget_has_a_healthy_neighbor_and_rejects_one_more_byte(self):
         with tempfile.TemporaryDirectory(prefix="sbom-report-budget-", dir="/tmp") as temporary:
             report = Path(temporary) / "component.cdx.json"
@@ -372,6 +408,147 @@ extra = ["dep:control-optional"]
         retained: dict[str, bytes] = {report.relative_to(healthy).as_posix(): report.read_bytes()
                                       for report in healthy.rglob("*.cdx.json")}
         self.assertEqual(retained, emissions[-1])
+        self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
+
+    def test_write_failures_leave_no_output_and_a_healthy_retry_preserves_emission(self) -> None:
+        self.add_second_workspace_member()
+        before: dict[str, bytes] = SBOM.source_snapshot(self.root)
+        native_run: Callable[..., dict] = SBOM.ENV.run
+        native_write_bytes: Callable[[Path, bytes], int] = Path.write_bytes
+        native_write_text: Callable[..., int] = Path.write_text
+        emissions: list[dict[str, bytes]] = []
+
+        def inspect_emission(command: list[str], **kwargs: object) -> dict:
+            result: dict = native_run(command, **kwargs)
+            if ("--" in command and result["exit_code"] == 0
+                    and "/tools/cargo-cyclonedx" in command[command.index("--") + 1:]):
+                fixture: Path = Path(command[command.index("--bind") + 1]) / "fixture"
+                reports: list[Path] = list(fixture.rglob("*.cdx.json"))
+                self.assertEqual(len(reports), 2)
+                emissions.append({report.relative_to(fixture).as_posix(): report.read_bytes()
+                                  for report in reports})
+            return result
+
+        with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment), \
+             patch.object(SBOM.ENV, "run", side_effect=inspect_emission):
+            failure: str
+            for failure in ("report", "receipt"):
+                with self.subTest(failure=failure):
+                    output: Path = self.area / ("failed-" + failure)
+                    children_before: set[Path] = set(self.area.iterdir())
+                    injected: list[str] = []
+                    completed_reports: list[Path] = []
+                    report_writes: list[Path] = []
+
+                    def fail_report(path: Path, data: bytes) -> int:
+                        if path.is_relative_to(self.area) and path.name.endswith(".cdx.json"):
+                            report_writes.append(path)
+                            if failure == "report" and len(report_writes) == 2:
+                                injected.append("report")
+                                native_write_bytes(path, data[:max(1, len(data) // 2)])
+                                raise OSError("injected partial report write")
+                            written: int = native_write_bytes(path, data)
+                            completed_reports.append(path)
+                            return written
+                        return native_write_bytes(path, data)
+
+                    def fail_receipt(path: Path, data: str, **kwargs: object) -> int:
+                        if (failure == "receipt" and not injected and path.is_relative_to(self.area)
+                                and path.name == "sbom-inputs.json"):
+                            injected.append("receipt")
+                            native_write_text(path, "partial", **kwargs)
+                            raise OSError("injected partial receipt write")
+                        return native_write_text(path, data, **kwargs)
+
+                    with patch.object(Path, "write_bytes", new=fail_report), \
+                         patch.object(Path, "write_text", new=fail_receipt):
+                        with self.assertRaisesRegex(OSError, "injected partial"):
+                            SBOM.generate(self.root, output, [], False)
+                    self.assertEqual(injected, [failure], "Fault must reach the intended output write")
+                    self.assertEqual(len(report_writes), 2)
+                    self.assertEqual(len(completed_reports), 1 if failure == "report" else 2,
+                                     "The first report must finish before the injected second-write fault")
+                    self.assertFalse(output.exists())
+                    self.assertEqual(set(self.area.iterdir()), children_before,
+                                     "A failed write must leave no final output or owned staging directory")
+
+            healthy: Path = self.area / "healthy-after-write-failures"
+            children_before_healthy: set[Path] = set(self.area.iterdir())
+            with patch("builtins.print", side_effect=OSError("injected postcommit status failure")):
+                SBOM.generate(self.root, healthy, [], False)
+            self.assertEqual(set(self.area.iterdir()), children_before_healthy | {healthy},
+                             "Successful publication must remove its owned staging directory")
+
+        self.assertEqual(len(emissions), 3, "Each case must reach the pinned generator")
+        retained: dict[str, bytes] = {report.relative_to(healthy).as_posix(): report.read_bytes()
+                                      for report in healthy.rglob("*.cdx.json")}
+        self.assertEqual(retained, emissions[-1])
+        receipt: dict = json.loads((healthy / "sbom-inputs.json").read_text())
+        self.assertEqual(receipt["sbom_sha256"],
+                         {name: hashlib.sha256(data).hexdigest() for name, data in retained.items()})
+        self.assertEqual(SBOM.source_snapshot(self.root), before)
+        self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
+
+    def test_source_drift_after_receipt_write_is_withheld(self) -> None:
+        self.add_second_workspace_member()
+        output: Path = self.area / "stale-after-staging"
+        children_before: set[Path] = set(self.area.iterdir())
+        source: Path = self.root / "src/main.rs"
+        original: bytes = source.read_bytes()
+        before: dict[str, bytes] = SBOM.source_snapshot(self.root)
+        native_write_text: Callable[..., int] = Path.write_text
+        staged_receipts: list[Path] = []
+
+        def change_source_after_receipt(path: Path, data: str, **kwargs: object) -> int:
+            written: int = native_write_text(path, data, **kwargs)
+            if path.is_relative_to(self.area) and path.name == "sbom-inputs.json":
+                staged_receipts.append(path)
+                source.write_bytes(original + b"// changed while staging\n")
+            return written
+
+        try:
+            with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment), \
+                 patch.object(Path, "write_text", new=change_source_after_receipt):
+                with self.assertRaisesRegex(SBOM.ENV.Incomplete, "Source changed"):
+                    SBOM.generate(self.root, output, [], False)
+        finally:
+            source.write_bytes(original)
+        self.assertEqual(len(staged_receipts), 1, "The fault must follow a complete staged receipt")
+        self.assertFalse(output.exists())
+        self.assertEqual(set(self.area.iterdir()), children_before)
+        self.assertEqual(SBOM.source_snapshot(self.root), before)
+        self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
+
+    def test_generator_scratch_cleanup_fails_before_output_publication(self) -> None:
+        self.add_second_workspace_member()
+        output: Path = self.area / "failed-scratch-cleanup"
+        children_before: set[Path] = set(self.area.iterdir())
+        native_temporary: Callable[..., tempfile.TemporaryDirectory] = SBOM.tempfile.TemporaryDirectory
+
+        class FailAfterCleanup:
+            def __init__(self, *args: object, **kwargs: object) -> None:
+                self.temporary: tempfile.TemporaryDirectory = native_temporary(*args, **kwargs)
+
+            def __enter__(self) -> str:
+                return self.temporary.__enter__()
+
+            def __exit__(self, kind: object, error: object, traceback: object) -> bool:
+                self.temporary.__exit__(kind, error, traceback)
+                if kind is None:
+                    raise OSError("injected generator scratch cleanup failure")
+                return False
+
+        def cleanup_fault(*args: object, **kwargs: object) -> object:
+            if kwargs.get("prefix") == "nevrotick-sbom-":
+                return FailAfterCleanup(*args, **kwargs)
+            return native_temporary(*args, **kwargs)
+
+        with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment), \
+             patch.object(SBOM.tempfile, "TemporaryDirectory", new=cleanup_fault):
+            with self.assertRaisesRegex(OSError, "injected generator scratch cleanup failure"):
+                SBOM.generate(self.root, output, [], False)
+        self.assertFalse(output.exists())
+        self.assertEqual(set(self.area.iterdir()), children_before)
         self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
     def test_target_conditional_feature_leakage_is_rejected_without_output(self):

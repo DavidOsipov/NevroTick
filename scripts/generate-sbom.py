@@ -8,6 +8,7 @@ native/package payloads, authorize publication or claim a complete product SBOM.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
 import importlib.util
 import json
@@ -198,6 +199,30 @@ def source_snapshot(root: Path) -> dict[str, bytes]:
     return snapshot
 
 
+def publish_new_directory(staged: Path, output: Path) -> None:
+    """Atomically publish a complete sibling directory without replacing output."""
+    if staged.parent != output.parent:
+        raise ENV.Incomplete("SBOM staging and output must share a parent directory.")
+    try:
+        rename: Any = ctypes.CDLL(None, use_errno=True).renameat2  # Opaque C function, typed below.
+    except AttributeError as error:
+        raise ENV.Incomplete("Atomic no-replace SBOM publication is unavailable.") from error
+    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    rename.restype = ctypes.c_int
+    parent: int = os.open(output.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        if rename(parent, os.fsencode(staged.name), parent, os.fsencode(output.name), 1) != 0:
+            code: int = ctypes.get_errno()
+            raise OSError(code, os.strerror(code), str(output))
+    finally:
+        try:
+            os.close(parent)
+        except OSError:
+            # A close error cannot undo a successful rename. Do not report the
+            # complete output as incomplete or retry closing an uncertain fd.
+            pass
+
+
 def generate(root: Path, output: Path, features: list[str], no_default: bool) -> None:
     if not (root / "Cargo.toml").is_file() or not (root / "Cargo.lock").is_file():
         raise ENV.Incomplete("No application Cargo.toml/Cargo.lock exists; product SBOM generation is pending.")
@@ -297,12 +322,7 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool) ->
             raise ENV.Incomplete("Generator omitted an intended workspace member inventory.")
         if source_snapshot(root) != inputs:
             raise ENV.Incomplete("Source changed during SBOM generation; inventory is stale.")
-        output.mkdir(mode=0o700)
-        for name, data in generated.items():
-            path = output / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-        receipt = {"scope": ("Rust dependency inventory only. Reconcile native and generated files "
+        receipt: dict[str, Any] = {"scope": ("Rust dependency inventory only. Reconcile native and generated files "
                              "and resources with the built, signed and directly distributed MSIX "
                              "and the installed payload."),
                    "source_commit": commit, "source_date_epoch": int(epoch),
@@ -310,8 +330,20 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool) ->
                    "default_features": not no_default,
                    "inputs_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in inputs.items()},
                    "sbom_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in generated.items()}}
-        (output / "sbom-inputs.json").write_text(json.dumps(receipt, indent=2) + "\n")
-        print(f"Generated {len(generated)} Rust CycloneDX inventory file(s) in {output}.")
+    # Finish the private generator workspace before making output visible.
+    staged: Path = Path(tempfile.mkdtemp(prefix=".nevrotick-sbom-staging-", dir=output.parent))
+    try:
+        for name, data in generated.items():
+            staged_path: Path = staged / name
+            staged_path.parent.mkdir(parents=True, exist_ok=True)
+            staged_path.write_bytes(data)
+        (staged / "sbom-inputs.json").write_text(json.dumps(receipt, indent=2) + "\n")
+        if source_snapshot(root) != inputs:
+            raise ENV.Incomplete("Source changed during SBOM staging; inventory is stale.")
+        publish_new_directory(staged, output)
+    except BaseException:
+        shutil.rmtree(staged)
+        raise
 
 
 def main(argv=None):

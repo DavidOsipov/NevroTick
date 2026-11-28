@@ -1149,6 +1149,17 @@ are still required; the old private basis is historical. Actual Slint code gener
 including compact scrolling, remain open. This source result grants no human
 semantic approval, native UI qualification or service authority.
 
+**Unapproved review successor — 29 November 2026.** A separate private bundle
+for committed `21599fb6af86e97a2312690e7be6b7eca8f7d6c4` is retained at
+`~/.local/share/nevrotick/p5-text-review-21599fb-20261129/`. Its manifest
+SHA-256 is `1c2a7fdcef49e92d87be09b267da0b9363d57e42811ed45fa98defb41ccf8d2b`.
+Independent readback matched all 66 payload hashes and all 55 source snapshots
+to the committed blobs. Exactly the Settings view and refreshed fingerprint
+companion changed from the historical bundle; canonical English bytes, the
+human `REVIEWS` ledger and the old manifest remain unchanged. The successor
+status is **UNAPPROVED**. Human semantic review, actual callbacks and rendered
+placement retain their distinct gates.
+
 **Historical candidate text identities — 27 November 2026:** schema 2,
 text contract 4, English revision 4 and informational GUI build 2;
 525 active messages, with fingerprint
