@@ -824,6 +824,36 @@ This is local Linux source/fixture evidence, not power-loss durability,
 Windows/package qualification or complete-product SBOM reconciliation. Exact
 Cargo graph topology and component multiplicity remain the next source child.
 
+**Bounded SBOM package-graph continuation — 29 November 2026.** The wrapper now
+uses the same target-filtered Cargo resolve and pinned `cargo-cyclonedx 0.5.9`
+normal/build traversal to check each member report's exact reachable package
+IDs, names, versions, dependency rows and direct-edge occurrence counts. Dev-only
+nodes stay outside that traversal. It still retains the admitted generator bytes
+and checks the existing Cargo-tree inventory separately. These checks reject a
+duplicated package, missing or redirected direct edge, extra dependency row,
+and an altered repeated-edge count before publication.
+
+In the real two-member fixture, three malformed graph emissions were accepted
+before this change; a fourth attempted negative exceeded its 45-second test
+bound without a result. Synthetic repeated-alias edge controls then failed
+against the first set-based repair and passed after occurrence counting. The
+final focused actual-graph control passed 1/1 in 35.864 seconds, and
+`timeout 240s python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_sbom.py -v`
+passed **25/25 in 169.109 seconds**. `git diff --check` passed. The final
+script/test SHA-256 values are
+`85071a9c9cb0c376a7664d13e6970f21d6f23ae582bfacd982924798898d3792`
+and `c319a8117afe856234210cc1dcecded7286e9ca9b36499bbd0ea7990e2249fdb`.
+
+Cargo rejected the attempted real duplicate-alias manifests before generator
+emission, so the repeated-edge healthy control is synthetic Cargo metadata;
+the pinned producer's direct `NodeDep` serialization was checked in source.
+CycloneDX 1.5 marks `dependsOn` items unique, while the pinned producer path
+can retain repeated package IDs from distinct dependency entries. This exact
+producer-shape admission does **not** establish full CycloneDX schema validity;
+the existing shallow nested-component and full-schema limits remain open.
+This is local Linux fixture evidence, not complete-product/native/package SBOM
+reconciliation or release qualification.
+
 ## Cargo intermediate-layout upgrade check — 9 November 2026
 
 **R4-B-02: future compatibility watch; no current failure or upgrade selected.**

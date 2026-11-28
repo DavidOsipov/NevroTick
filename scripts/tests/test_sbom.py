@@ -5,6 +5,7 @@ cargo-cyclonedx run in the normal cleared-environment network sandbox; only the
 environment-inspection result is reused from the real repository for temp roots.
 """
 
+from collections import Counter
 from collections.abc import Callable
 import copy
 import errno
@@ -17,6 +18,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,6 +40,61 @@ def valid_bom():
 
 
 class BomStructureControls(unittest.TestCase):
+    def test_cargo_metadata_root_must_be_an_object(self) -> None:
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "metadata object"):
+            SBOM.cargo_package_graph([])
+
+    def test_cargo_resolve_keeps_normal_build_and_shared_dev_packages(self) -> None:
+        identities: dict[str, str] = {
+            "root": "root-control", "shared": "shared-control", "build": "build-control",
+            "transitive": "transitive-control", "dev-only": "dev-control",
+        }
+        graph: dict[str, Any] = {
+            "packages": [{"id": package_id, "name": name, "version": "1.0.0"}
+                         for package_id, name in identities.items()],
+            "resolve": {"nodes": [
+                {"id": "root", "deps": [
+                    {"name": "shared-dev", "pkg": "shared", "dep_kinds": [{"kind": "dev"}]},
+                    {"name": "shared-normal", "pkg": "shared", "dep_kinds": [{"kind": None}]},
+                    {"name": "shared-alias", "pkg": "shared", "dep_kinds": [{"kind": None}]},
+                    {"name": "build", "pkg": "build", "dep_kinds": [{"kind": "build"}]},
+                    {"name": "dev-only", "pkg": "dev-only", "dep_kinds": [{"kind": "dev"}]},
+                ]},
+                {"id": "shared", "deps": [
+                    {"name": "transitive", "pkg": "transitive", "dep_kinds": [{"kind": None}]},
+                ]},
+                {"id": "build", "deps": []},
+                {"id": "transitive", "deps": []},
+                {"id": "dev-only", "deps": []},
+            ]},
+        }
+        packages: dict[str, tuple[str, str]]
+        nodes: dict[str, Counter[str]]
+        packages, nodes = SBOM.cargo_package_graph(graph)
+        reached: dict[str, tuple[str, str]]
+        edges: dict[str, Counter[str]]
+        reached, edges = SBOM.reachable_member_graph(packages, nodes, "root")
+        self.assertEqual(set(reached), {"root", "shared", "build", "transitive"})
+        self.assertEqual(edges["root"], Counter({"shared": 2, "build": 1}))
+        bom: dict[str, Any] = valid_bom()
+        bom["components"] = [{"bom-ref": package_id, "name": identities[package_id], "version": "1.0.0"}
+                             for package_id in ("shared", "build", "transitive")]
+        bom["dependencies"] = [
+            {"ref": "root", "dependsOn": ["shared", "shared", "build"]},
+            {"ref": "shared", "dependsOn": ["transitive"]},
+            {"ref": "build", "dependsOn": []},
+            {"ref": "transitive", "dependsOn": []},
+        ]
+        SBOM.validate_bom(bom)
+        SBOM.validate_report_graph(bom, reached, edges)
+        for altered in (["shared", "build"], ["shared", "shared", "shared", "build"]):
+            with self.subTest(altered=altered):
+                invalid: dict[str, Any] = copy.deepcopy(bom)
+                invalid["dependencies"][0]["dependsOn"] = altered
+                SBOM.validate_bom(invalid)
+                with self.assertRaisesRegex(SBOM.ENV.Incomplete, "Cargo graph"):
+                    SBOM.validate_report_graph(invalid, reached, edges)
+
     def test_identified_connected_graph_is_a_healthy_control(self):
         SBOM.validate_bom(valid_bom())
 
@@ -359,6 +416,77 @@ extra = ["dep:control-optional"]
                               bom["metadata"]["properties"])
                 self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
                 self.assertEqual(SBOM.source_snapshot(self.root), before)
+
+    def test_actual_report_requires_exact_package_and_dependency_graph(self) -> None:
+        self.add_second_workspace_member()
+        before: dict[str, bytes] = SBOM.source_snapshot(self.root)
+        native_run: Callable[..., dict[str, Any]] = SBOM.ENV.run
+        emissions: list[dict[str, bytes]] = []
+
+        def generate(output_name: str, mutation: str | None) -> Path:
+            output: Path = self.area / output_name
+            reached: list[str] = []
+
+            def inspect_emission(command: list[str], **kwargs: object) -> dict[str, Any]:
+                result: dict[str, Any] = native_run(command, **kwargs)
+                if ("--" not in command or result["exit_code"] != 0
+                        or "/tools/cargo-cyclonedx" not in command[command.index("--") + 1:]):
+                    return result
+                fixture: Path = Path(command[command.index("--bind") + 1]) / "fixture"
+                reports: list[Path] = list(fixture.rglob("*.cdx.json"))
+                self.assertEqual(len(reports), 2)
+                originals: dict[str, bytes] = {
+                    report.relative_to(fixture).as_posix(): report.read_bytes() for report in reports
+                }
+                emissions.append(originals)
+                reached.append("generator")
+                if mutation is None:
+                    return result
+                report: Path = next(report for report in reports if json.loads(report.read_bytes())
+                                    ["metadata"]["component"]["name"] == "independent-sbom-root")
+                bom: dict[str, Any] = json.loads(report.read_bytes())
+                root_ref: str = bom["metadata"]["component"]["bom-ref"]
+                root_row: dict[str, Any] = next(row for row in bom["dependencies"] if row["ref"] == root_ref)
+                if mutation == "duplicate-component-identity":
+                    duplicate: dict[str, Any] = copy.deepcopy(bom["components"][0])
+                    duplicate["bom-ref"] = "extra-package-reference"
+                    bom["components"].append(duplicate)
+                elif mutation == "missing-direct-edge":
+                    root_row["dependsOn"].pop()
+                elif mutation == "altered-direct-edge":
+                    self.assertGreaterEqual(len(root_row["dependsOn"]), 2)
+                    root_row["dependsOn"][0] = root_row["dependsOn"][1]
+                elif mutation == "extra-direct-edge-occurrence":
+                    root_row["dependsOn"].append(root_row["dependsOn"][0])
+                elif mutation == "duplicate-dependency-row":
+                    bom["dependencies"].append(copy.deepcopy(bom["dependencies"][1]))
+                else:
+                    self.fail("Unknown test mutation")
+                report.write_text(json.dumps(bom), encoding="utf-8")
+                return result
+
+            with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment), \
+                 patch.object(SBOM.ENV, "run", side_effect=inspect_emission):
+                if mutation is None:
+                    SBOM.generate(self.root, output, [], False)
+                else:
+                    with self.assertRaisesRegex(SBOM.ENV.Incomplete, "Cargo graph"):
+                        SBOM.generate(self.root, output, [], False)
+            self.assertEqual(reached, ["generator"])
+            return output
+
+        for mutation in ("duplicate-component-identity", "missing-direct-edge",
+                         "altered-direct-edge", "extra-direct-edge-occurrence",
+                         "duplicate-dependency-row"):
+            with self.subTest(mutation=mutation):
+                refused: Path = generate("refused-" + mutation, mutation)
+                self.assertFalse(refused.exists(), "No partial output may be published")
+        healthy: Path = generate("healthy-graph", None)
+        retained: dict[str, bytes] = {report.relative_to(healthy).as_posix(): report.read_bytes()
+                                      for report in healthy.rglob("*.cdx.json")}
+        self.assertEqual(retained, emissions[-1], "Healthy publication retains pinned producer bytes")
+        self.assertEqual(SBOM.source_snapshot(self.root), before)
+        self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
     def test_actual_emission_requires_unambiguous_report_before_output(self) -> None:
         self.add_second_workspace_member()

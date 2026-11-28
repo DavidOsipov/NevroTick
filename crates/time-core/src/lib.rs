@@ -38,6 +38,9 @@ mod regression;
 /// Checked synthetic intervals and bounded, inert fixture-majority selection.
 mod selection;
 
+/// Checked static quorum settings and thresholds without current vote authority.
+mod quorum_policy;
+
 /// Exact Q33 enclosure bridge between checked fixture projection and interval owners.
 mod projection_enclosure;
 
@@ -149,6 +152,8 @@ pub use selection::{
     FixtureSelection, FixtureWitness, IntervalError, MinimumError, SelectionError,
     SelectionInvariantStage, select_fixture,
 };
+
+pub use quorum_policy::{ConfiguredQuorum, QuorumError, QuorumThreshold};
 
 /// Borrowed fixture input, monotone readiness and exclusive modeled phase feedback.
 mod reference_input;

@@ -8,6 +8,7 @@ native/package payloads, authorize publication or claim a complete product SBOM.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import ctypes
 import hashlib
 import importlib.util
@@ -177,6 +178,101 @@ def validate_bom(bom: object) -> None:
         raise ENV.Incomplete("SBOM dependency graph omits its root crate.")
 
 
+def cargo_package_graph(graph: dict[str, Any]) -> tuple[dict[str, tuple[str, str]], dict[str, Counter[str]]]:
+    """Read the target-filtered Cargo resolve used by the pinned --all producer.
+
+    cargo-cyclonedx 0.5.9 walks each workspace root across node.deps whose
+    dep_kinds include normal or build, and emits one row per reached package.
+    Package IDs stay opaque; each selected NodeDep contributes one edge occurrence.
+    """
+    if type(graph) is not dict:
+        raise ENV.Incomplete("Cargo graph must be a metadata object.")
+    package_rows: object = graph.get("packages")
+    resolve: object = graph.get("resolve")
+    if (type(package_rows) is not list or type(resolve) is not dict
+            or type(resolve.get("nodes")) is not list):
+        raise ENV.Incomplete("Cargo graph lacks packages or resolved nodes.")
+    packages: dict[str, tuple[str, str]] = {}
+    for package in package_rows:
+        if type(package) is not dict:
+            raise ENV.Incomplete("Cargo graph has an invalid package identity.")
+        package_id: object = package.get("id")
+        name: object = package.get("name")
+        version: object = package.get("version")
+        if (type(package_id) is not str or not package_id or package_id in packages
+                or type(name) is not str or not name or type(version) is not str or not version):
+            raise ENV.Incomplete("Cargo graph has a missing or duplicate package identity.")
+        packages[package_id] = (name, version)
+    nodes: dict[str, Counter[str]] = {}
+    for node in resolve["nodes"]:
+        if type(node) is not dict or type(node.get("deps")) is not list:
+            raise ENV.Incomplete("Cargo graph has an invalid resolved node.")
+        node_id: object = node.get("id")
+        if type(node_id) is not str or node_id not in packages or node_id in nodes:
+            raise ENV.Incomplete("Cargo graph has a missing or duplicate resolved node identity.")
+        edges: Counter[str] = Counter()
+        for dependency in node["deps"]:
+            if type(dependency) is not dict or type(dependency.get("dep_kinds")) is not list:
+                raise ENV.Incomplete("Cargo graph has an invalid dependency kind list.")
+            target_id: object = dependency.get("pkg")
+            kinds: list[Any] = dependency["dep_kinds"]
+            if type(target_id) is not str or target_id not in packages or not kinds:
+                raise ENV.Incomplete("Cargo graph has an invalid dependency package ID.")
+            for kind in kinds:
+                if (type(kind) is not dict or kind.get("kind") not in (None, "build", "dev")
+                        or "kind" not in kind):
+                    raise ENV.Incomplete("Cargo graph has an invalid dependency kind.")
+            if any(kind["kind"] in (None, "build") for kind in kinds):
+                edges[target_id] += 1
+        nodes[node_id] = edges
+    return packages, nodes
+
+
+def reachable_member_graph(packages: dict[str, tuple[str, str]], nodes: dict[str, Counter[str]],
+                           member: str) -> tuple[dict[str, tuple[str, str]], dict[str, Counter[str]]]:
+    """Follow normal/build edges from one root; dev-only packages stay absent."""
+    pending: list[str] = [member]
+    reached: set[str] = set()
+    while pending:
+        current: str = pending.pop()
+        if current in reached:
+            continue
+        if current not in packages or current not in nodes:
+            raise ENV.Incomplete("Cargo graph omits a reachable package or resolved node.")
+        reached.add(current)
+        pending.extend(set(nodes[current]) - reached)
+    return ({package_id: packages[package_id] for package_id in reached},
+            {package_id: nodes[package_id] for package_id in reached})
+
+
+def validate_report_graph(bom: dict[str, Any], packages: dict[str, tuple[str, str]],
+                          edges: dict[str, Counter[str]]) -> None:
+    """Compare the pinned producer's package components and direct rows exactly.
+
+    This is producer-shape admission, not full CycloneDX schema validation.
+    CycloneDX 1.5 marks dependsOn as uniqueItems, while this pinned producer
+    can retain repeated IDs from distinct Cargo NodeDeps. The schema question
+    remains separate from exact producer-output admission.
+    """
+    product: dict[str, Any] = bom["metadata"]["component"]
+    components: list[dict[str, Any]] = [product, *bom.get("components", [])]
+    component_refs: set[str] = {component["bom-ref"] for component in components}
+    if len(components) != len(packages) or component_refs != set(packages):
+        raise ENV.Incomplete("SBOM package components disagree with the Cargo graph.")
+    for component in components:
+        component_id: str = component["bom-ref"]
+        if (component["name"], component["version"]) != packages[component_id]:
+            raise ENV.Incomplete("SBOM package identity disagrees with the Cargo graph.")
+    observed: dict[str, Counter[str]] = {}
+    for row in bom["dependencies"]:
+        row_id: str = row["ref"]
+        if row_id not in edges or row_id in observed:
+            raise ENV.Incomplete("SBOM dependency rows disagree with the Cargo graph.")
+        observed[row_id] = Counter(row.get("dependsOn", []))
+    if observed != edges:
+        raise ENV.Incomplete("SBOM direct dependency edges disagree with the Cargo graph.")
+
+
 def source_snapshot(root: Path) -> dict[str, bytes]:
     result = ENV.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=root)
     paths = ENV.require_ok(result).split("\0")
@@ -273,13 +369,18 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool) ->
                 raise ENV.Incomplete("SBOM analysis reported a warning; inventory is incomplete.")
             return text
 
-        graph = json.loads(execute(["cargo", "metadata", "--frozen", "--format-version", "1",
-                                   "--filter-platform", POLICY["target"], *flags]))
-        members = graph["workspace_members"]
-        expected_members = {item["id"]: (item["name"], item["version"])
-                            for item in graph["packages"] if item["id"] in members}
-        if not members or len(set(members)) != len(members) or set(expected_members) != set(members):
+        graph: dict[str, Any] = json.loads(execute(["cargo", "metadata", "--frozen", "--format-version", "1",
+                                                   "--filter-platform", POLICY["target"], *flags]))
+        cargo_packages: dict[str, tuple[str, str]]
+        cargo_nodes: dict[str, Counter[str]]
+        cargo_packages, cargo_nodes = cargo_package_graph(graph)
+        members: object = graph.get("workspace_members")
+        if (type(members) is not list or not members or any(type(member) is not str for member in members)
+                or len(set(members)) != len(members) or any(member not in cargo_packages for member in members)):
             raise ENV.Incomplete("Cargo metadata has no complete unique workspace inventory.")
+        expected_members: dict[str, tuple[str, str]] = {
+            member: cargo_packages[member] for member in members
+        }
         execute(["/tools/cargo-cyclonedx", "cyclonedx", "--manifest-path", "/work/fixture/Cargo.toml",
                  "--format", POLICY["format"], "--spec-version", POLICY["spec_version"],
                  "--describe", POLICY["describe"], "--all", "--license-strict",
@@ -303,6 +404,10 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool) ->
                     or (product["name"], product["version"]) != expected_members[member]):
                 raise ENV.Incomplete("SBOM root is duplicated or differs from its workspace member.")
             seen_members.add(member)
+            member_packages: dict[str, tuple[str, str]]
+            member_edges: dict[str, Counter[str]]
+            member_packages, member_edges = reachable_member_graph(cargo_packages, cargo_nodes, member)
+            validate_report_graph(bom, member_packages, member_edges)
             tree = execute(["cargo", "tree", "--frozen", "--target", POLICY["target"],
                             "--edges", "normal,build", "--prefix", "none", "--format", "{p}",
                             "--package", product["name"] + "@" + product["version"], *flags])
