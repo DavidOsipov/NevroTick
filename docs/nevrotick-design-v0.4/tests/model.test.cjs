@@ -387,10 +387,10 @@ test('helper preview offers off and one helper without treating either as authen
 
 test('Settings contains only settings and handles obsolete sections without an empty screen', () => {
   const state={...M.initialState(),mode:'power',page:'settings'};
-  for (const section of ['schedule','policy','preferences','service','notifications']) {
+  for (const section of ['schedule','quorum','policy','preferences','service','notifications']) {
     const html=V.settings({...state,settingsSection:section});
     assert.doesNotMatch(html,/Installation &amp; support|Installation & support|One complete installation|MSIX preparation|Store submission|Setup and recovery examples|Native qualification remains deferred/);
-    assert.equal((html.match(/data-action="settings"/g)||[]).length,5);
+    assert.equal((html.match(/data-action="settings"/g)||[]).length,6);
   }
   const next=M.reduce(state,{type:'settings',value:'delivery'});
   assert.equal(next.settingsSection,'schedule');

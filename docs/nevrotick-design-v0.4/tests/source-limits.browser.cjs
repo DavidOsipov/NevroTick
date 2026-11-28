@@ -26,7 +26,7 @@ const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', 
           await page.goto(`http://127.0.0.1:${server.address().port}/${file}?scene=${scene}`);
           await page.locator('[data-action="sync-now"]').click();
           assert.match(await page.locator('#sync-response').innerText(),id === 'delta' ? /Checking/ : /Source access refused/);
-          await page.locator('#sync-response').getByRole('button',{name:'Review source in Power user',exact:true}).click();
+          await page.locator('#sync-response').getByRole('button',{name:'Review source in Advanced',exact:true}).click();
           assert.equal(await page.locator('dialog .source-detail-title code').innerText(),`${id}.example`);
           await page.locator('dialog').getByRole('button',{name:'Review date recovery',exact:true}).click();
           await page.getByRole('button',{name:'Back to sources',exact:true}).click();
@@ -35,14 +35,14 @@ const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', 
           await page.keyboard.press('Escape');
           await page.goto(`http://127.0.0.1:${server.address().port}/${file}?scene=${scene}`);
           if (id === 'beta') {
-            await page.getByRole('button',{name:'Review source in Power user',exact:true}).focus();
+            await page.getByRole('button',{name:'Review source in Advanced',exact:true}).focus();
             await page.keyboard.press('Enter');
             assert.equal(await page.locator('dialog .source-detail-title code').innerText(),'beta.example');
             await page.keyboard.press('Escape');
             assert.equal(await page.evaluate(() => document.activeElement.dataset.value),'beta');
           } else {
             assert.match(await page.locator('h1').innerText(), /Time sync active/);
-            await page.getByRole('button',{name:'Power user',exact:true}).click();
+            await page.getByRole('button',{name:'Advanced',exact:true}).click();
           }
           await page.locator('nav').getByRole('button',{name:'Sources',exact:true}).click();
           await page.locator('#source-search').fill('alpha');
@@ -68,7 +68,7 @@ const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', 
         await page.goto(`http://127.0.0.1:${server.address().port}/${file}?scene=all-rate-limited`);
         await page.locator('[data-action="sync-now"]').click();
         assert.match(await page.locator('#sync-response').innerText(),/Checks delayed by server limits/);
-        await page.getByRole('button',{name:'Power user',exact:true}).click();
+        await page.getByRole('button',{name:'Advanced',exact:true}).click();
         await page.locator('nav').getByRole('button',{name:'Sources',exact:true}).click();
         await page.getByRole('button',{name:'Details for Alpha',exact:true}).click();
         assert.match(await page.locator('dialog').innerText(),/Checks delayed by server/);

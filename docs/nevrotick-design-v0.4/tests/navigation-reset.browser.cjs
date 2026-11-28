@@ -21,14 +21,14 @@ const root=path.resolve(__dirname,'..'),screens=process.env.NAV_SCREENSHOT_DIR;
       const screenshot=async name=>{if(screens){fs.mkdirSync(screens,{recursive:true});await page.screenshot({path:path.join(screens,`${file.startsWith('index')?'local':'standalone'}-${width}-${name}.png`)});}};
       async function add(name){await button('Add source preview').click();await page.locator('#field-name').fill(name);await page.locator('#field-host').fill(name+'.example');await page.locator('#source-form button[type="submit"]').click();}
       async function assertViewport(before){const max=await page.evaluate(()=>Math.max(0,document.documentElement.scrollHeight-innerHeight));assert.ok(Math.abs((await active()).y-Math.min(before,max))<=1,'action preserves the current viewport within the new document bounds');}
-      await go();await button('Power user').click();await nav('Sources').click();
+      await go();await button('Advanced').click();await nav('Sources').click();
       await page.locator('#source-search').fill('nomatch');await button('Clear filters').focus();const clearY=(await active()).y;await page.keyboard.press('Enter');
       assert.equal((await active()).id,'source-search');await assertViewport(clearY);await page.keyboard.press('Tab');assert.equal((await active()).action,'source-filter');await screenshot('clear-filter-focus');
       await add('one');await add('two');const undo=page.locator('[data-action="undo-draft"]');const secondId=await undo.nth(1).getAttribute('data-value');await undo.first().focus();const twoY=(await active()).y;await page.keyboard.press('Enter');
       assert.equal((await active()).action,'undo-draft');assert.equal((await active()).value,secondId);await assertViewport(twoY);
       await page.locator('[data-action="undo-draft"]').focus();const lastY=(await active()).y;await page.keyboard.press('Enter');assert.equal((await active()).action,'modal');assert.equal((await active()).value,'add-source');await assertViewport(lastY);await screenshot('undo-last-focus');
       for(const kind of ['active','partial','unconfirmed'])for(const trigger of ['reset','scenario']){
-        await go(kind==='unconfirmed'?'stale':'healthy');await button('Power user').click();await page.locator('#reviewer-controls > summary').click();
+        await go(kind==='unconfirmed'?'stale':'healthy');await button('Advanced').click();await page.locator('#reviewer-controls > summary').click();
         if(kind==='partial')await page.locator('#sample-log-service-response').selectOption('refused');
         await nav('Diagnostics').click();await button('Preview temporary collection').click();await page.locator('#sample-log-scope').selectOption(kind==='active'?'ui':'both');await button('Start example').click();await page.keyboard.press('Escape');
         const retained=await page.locator('.sample-log-summary').innerText();
@@ -45,7 +45,7 @@ const root=path.resolve(__dirname,'..'),screens=process.env.NAV_SCREENSHOT_DIR;
         assert.equal(await page.locator('#scenario').inputValue(),trigger==='scenario'?'holdover':originalScene);
         await nav('Diagnostics').click();await button('Preview temporary collection').click();const cleared=await page.locator('#sample-log-result').innerText();assert.match(cleared,/Sample response · Not started/);assert.doesNotMatch(cleared,/Sample DEBUG active|start and stop unconfirmed/);await page.keyboard.press('Escape');
       }
-      await go('stale');await button('Power user').click();await nav('Diagnostics').click();await button('Preview temporary collection').click();
+      await go('stale');await button('Advanced').click();await nav('Diagnostics').click();await button('Preview temporary collection').click();
       await page.locator('#sample-log-scope').selectOption('both');await button('Start example').click();await button('Stop example').focus();await page.keyboard.press('Enter');
       const pending=await page.locator('#sample-log-result').innerText();assert.match(pending,/Stop requested · service stop remains unconfirmed/);assert.match(pending,/UI component\s+Stopped in sample/);assert.match(pending,/Service component\s+Unknown/);
       assert.equal(await page.getByRole('button',{name:/^Stop requested/}).isDisabled(),true);assert.equal(await button('Stop example').count(),0);assert.equal((await active()).action,'close');

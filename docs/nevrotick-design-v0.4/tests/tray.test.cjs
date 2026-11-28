@@ -98,7 +98,7 @@ test('confirmed tray quit stops the sample presenter while preserving services, 
   assert.deepEqual(reopened.timeManagement,state.timeManagement);
 });
 
-test('tray navigation keeps About and Settings in Simple while Diagnostics enters Power user', () => {
+test('tray navigation keeps About and Settings in Simple while Diagnostics enters Advanced', () => {
   for (const page of ['status','settings','about','diagnostics']) {
     const state=M.reduce(M.reduce(enabled(),{type:'tray-menu-open'}),{type:'tray-open-page',page});
     assert.equal(state.page,page);assert.equal(state.mode,page==='diagnostics'?'power':'simple');

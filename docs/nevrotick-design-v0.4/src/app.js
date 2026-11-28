@@ -10,6 +10,7 @@
   let updateTimer = null;
   let updateTimerKey = null;
   let lastUpdateAnnouncement = '';
+  let quorumAnnounceTimer = null;
 
   // Finite demonstration timings only. Each callback carries its original
   // operation and phase; the model independently rejects stale continuations.
@@ -134,7 +135,7 @@
   window.addEventListener('resize', updateTableScrollHints);
   function render(focusPage = false, preserveDialog = false) {
     const trayContrast = !!document.getElementById('tray-contrast-preview')?.checked;
-    const responseRegions = ['service-response','lifecycle-response','notification-sample-status'].map(id=>document.getElementById(id)).filter(Boolean);
+    const responseRegions = ['service-response','lifecycle-response','notification-sample-status','quorum-feedback'].map(id=>document.getElementById(id)).filter(Boolean);
     const existing = preserveDialog && document.querySelector('#dialog[open]');
     if (existing) {
       // Change the editor body to its leave warning in the same open dialog.
@@ -155,6 +156,7 @@
       openRenderedDialog();
     }
     updateTableScrollHints();
+    document.getElementById('nts-quorum')?.setCustomValidity(state.quorum.error);
     const trayContrastControl = document.getElementById('tray-contrast-preview');
     if (trayContrastControl) trayContrastControl.checked = trayContrast;
     if (focusPage) document.getElementById('page-title')?.focus({ preventScroll: true });
@@ -230,7 +232,8 @@
       nextControl?.focus({preventScroll:!state.sampleLog.stopRequested});
       return;
     }
-    const navigating = !state.leaveGuard && ['page','power-page','policy-page','service-settings','service-diagnose','scenario','reset','recovery-back','notification-settings','notification-open','tray-open-page','tray-check','tray-quit-manage'].includes(resolved.type);
+    const navigating = !state.leaveGuard && ['page','power-page','policy-page','service-settings','service-diagnose','scenario','reset','recovery-back','notification-settings','notification-open','tray-open-page','tray-check','tray-quit-manage','quorum-open'].includes(resolved.type);
+    if (navigating && quorumAnnounceTimer !== null) { window.clearTimeout(quorumAnnounceTimer); quorumAnnounceTimer = null; }
     render(navigating,wasModal === 'recovery-editor' && state.modal === 'recovery-editor');
     announceUpdateResult();
     if (['source-filter','clear-source-filter'].includes(action.type)) announceSourceResults();
@@ -238,7 +241,11 @@
       const tip = document.querySelector('#frequency-form details.help-tip');
       if (tip) tip.open = true;
     }
-    if (['update-check','update-accept','update-cancel','update-reconcile','update-restart'].includes(action.type)) {
+    if (action.type === 'quorum-apply' && state.quorum.error) {
+      document.getElementById('nts-quorum')?.focus();
+    } else if (['quorum-apply','quorum-deliver','quorum-reconcile'].includes(action.type)) {
+      document.getElementById('quorum-feedback')?.focus({preventScroll:true});
+    } else if (['update-check','update-accept','update-cancel','update-reconcile','update-restart'].includes(action.type)) {
       document.getElementById('update-status-title')?.focus({preventScroll:true});
     } else if (returningContext && !state.leaveGuard) {
       restoreRecoveryOrigin(returningContext);
@@ -281,6 +288,51 @@
     if (action.type === 'notification-test') document.querySelector('.windows-notification-preview')?.scrollIntoView({block:'nearest'});
     if (['service-confirm','sample-service-deliver','lifecycle-confirm','sample-lifecycle-deliver'].includes(action.type)) document.getElementById(action.type.includes('lifecycle') ? 'lifecycle-response' : 'service-response')?.scrollIntoView({block:'nearest'});
   }
+  function refreshQuorumDraft(announce = false) {
+    const input = document.getElementById('nts-quorum');
+    if (!input) return;
+    const next = document.createElement('div');
+    next.innerHTML = V.quorumSettings(state);
+    // Preserve the input node, its selection, undo history and in-progress text.
+    for (const id of ['quorum-error','quorum-draft-impact']) {
+      document.getElementById(id)?.replaceWith(next.querySelector('#' + id));
+    }
+    // Blurring must not replace the pointer-down target or its parent before
+    // click/submit. During typing, patch existing actions without replacing them.
+    if (!announce) {
+      const actions = document.getElementById('quorum-actions');
+      const updated = next.querySelector('#quorum-actions');
+      if (actions && updated) {
+        for (const desired of [...updated.children]) {
+          const current = [...actions.children].find(x => x.type === desired.type && x.dataset.action === desired.dataset.action);
+          if (current) { current.disabled = desired.disabled; current.textContent = desired.textContent; }
+          else actions.append(desired);
+        }
+        for (const current of [...actions.children]) {
+          if (![...updated.children].some(x => x.type === current.type && x.dataset.action === current.dataset.action) && current.dataset.action === 'quorum-cancel' && !M.quorumEdited(state)) current.remove();
+        }
+      }
+    }
+    if (!state.quorum.result) document.getElementById('quorum-feedback')?.replaceChildren();
+    input.setCustomValidity(state.quorum.error);
+    input.setAttribute('aria-invalid',String(!!state.quorum.error));
+    input.setAttribute('aria-describedby','quorum-hint quorum-range' + (state.quorum.error ? ' quorum-error' : ''));
+    if (quorumAnnounceTimer !== null) window.clearTimeout(quorumAnnounceTimer);
+    const region = document.getElementById('source-results-status');
+    if (region) region.textContent = '';
+    if (announce && state.quorum.error) {
+      const message = state.quorum.error;
+      quorumAnnounceTimer = window.setTimeout(() => {
+        if (document.getElementById('nts-quorum') && !state.modal && state.quorum.error === message && region) region.textContent = 'NTS quorum: ' + message;
+        quorumAnnounceTimer = null;
+      },500);
+    }
+  }
+  mount.addEventListener('focusout', event => {
+    if (event.target.id !== 'nts-quorum' || event.target.readOnly) return;
+    state = M.reduce(state,{type:'quorum-blur'});
+    refreshQuorumDraft(true);
+  });
   function showEditorErrors(raw, errors) {
     const form = document.getElementById('source-form');
     for (const key of ['name', 'host', 'protocol', 'port']) {
@@ -364,7 +416,11 @@
     if (!target || target.disabled) return;
     const action = target.dataset.action, value = target.dataset.value;
     if ((['modal','source-details','edit-source','service-request','lifecycle-request','notification-open','update-check','update-offer'].includes(action) && !state.modal) || (action === 'recovery-open' && !state.modal)) returnFocus = focusKey(target);
-    if (action === 'page') dispatch({ type:'page', page:value });
+    if (['quorum-open','quorum-default','quorum-cancel','quorum-reconcile','quorum-deliver'].includes(action)) {
+      dispatch({type:action,...(action === 'quorum-deliver' ? {snapshot:M.quorumReadbackFixture(state)} : {})});
+      if (['quorum-default','quorum-cancel'].includes(action)) document.getElementById('nts-quorum')?.focus({preventScroll:true});
+    }
+    else if (action === 'page') dispatch({ type:'page', page:value });
     else if (action === 'update-accept') dispatch({type:action,generation:Number(target.dataset.generation),targetId:target.dataset.targetId});
     else if (['update-check','update-offer','update-later','update-cancel','update-reconcile','update-restart'].includes(action)) dispatch({type:action});
     else if (action === 'view-mode') dispatch({ type:'view-mode', mode:value });
@@ -420,7 +476,10 @@
   });
   mount.addEventListener('change', event => {
     const target = event.target;
-    if (target.id === 'scenario') dispatch({type:'scenario',id:target.value});
+    if (target.id === 'sample-quorum-evidence') dispatch({type:'sample-quorum-evidence',value:target.value});
+    else if (target.id === 'sample-quorum-permission') dispatch({type:'sample-quorum-permission',value:target.value});
+    else if (target.id === 'sample-quorum-response') dispatch({type:'sample-quorum-response',value:target.value});
+    else if (target.id === 'scenario') dispatch({type:'scenario',id:target.value});
     else if (target.id === 'sample-update-result') dispatch({type:'sample-update-result',value:target.value});
     else if (target.id === 'frequency-mode') dispatch({type:'frequency-draft',value:target.value==='auto'?'auto':state.frequencyCustom});
     else if (target.id === 'frequency-interval') dispatch({type:'frequency-draft',value:target.value === 'own' ? 'own:' + state.frequencyOwn : target.value});
@@ -451,6 +510,11 @@
     }
   });
   mount.addEventListener('input', event => {
+    if (event.target.id === 'nts-quorum') {
+      state = M.reduce(state,{type:'quorum-draft',value:event.target.value});
+      refreshQuorumDraft();
+      return;
+    }
     if (event.target.closest('#recovery-form')) {
       // Retain the native input node, undo history and incomplete fields.
       readRecoveryInput();
@@ -478,6 +542,13 @@
     announceSourceResults();
   });
   mount.addEventListener('submit', event => {
+    if (event.target.id === 'quorum-form') {
+      event.preventDefault();
+      if (quorumAnnounceTimer !== null) window.clearTimeout(quorumAnnounceTimer);
+      state = M.reduce(state,{type:'quorum-draft',value:event.target.elements.namedItem('nts-quorum').value});
+      dispatch({type:'quorum-apply'});
+      return;
+    }
     if (event.target.id === 'policy-form') {
       event.preventDefault();
       dispatch({type:'policy-draft',value:event.target.elements.namedItem('profile').value});

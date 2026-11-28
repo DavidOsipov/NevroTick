@@ -96,10 +96,10 @@ test('Simple explains retained estimates, disagreement and recovery without arch
   assert.match(V.simpleStatus(M.initialState('leap-guard')),/leap-second transition/);
 });
 
-test('the Simple policy link names its actual Power user destination', () => {
+test('the Simple policy link names its actual Advanced destination', () => {
   const state={...M.initialState(),page:'settings'};
   const html=V.simpleSettings(state);
-  assert.match(html,/data-action="policy-page"[^>]*>Review time policy in Power user<\/button>/);
+  assert.match(html,/data-action="policy-page"[^>]*>Review time policy in Advanced<\/button>/);
   assert.doesNotMatch(html,/Open advanced settings/);
   const destination=M.reduce(state,{type:'policy-page'});
   assert.equal(destination.mode,'power');

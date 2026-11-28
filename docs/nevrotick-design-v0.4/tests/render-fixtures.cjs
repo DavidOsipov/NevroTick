@@ -159,5 +159,34 @@ for (const mode of ['simple','power']) for (const sample of Object.keys(M.UPDATE
     }
   }
 }
+for (const sample of Object.keys(M.QUORUM_SAMPLES)) {
+  let quorum = M.reduce(M.initialState(),{type:'quorum-open'});
+  quorum=M.reduce(quorum,{type:'sample-quorum-evidence',value:sample});
+  for (const mode of ['simple','power']) for (const page of ['settings','status','sources']) {
+    if (mode==='simple' && page==='sources') continue;
+    records.push({name:mode+'/quorum/'+sample+'/'+page,html:V.render({...quorum,mode,page})});
+  }
+}
+for (const response of Object.keys(M.QUORUM_RESPONSES)) {
+  let quorum=M.reduce(M.initialState(),{type:'quorum-open'});
+  quorum=M.reduce(quorum,{type:'quorum-draft',value:'2'});
+  quorum=M.reduce(quorum,{type:'quorum-apply'});
+  records.push({name:'power/quorum/'+response+'/pending',html:V.render(quorum)});
+  quorum=M.reduce(quorum,{type:'sample-quorum-response',value:response});
+  quorum=M.reduce(quorum,{type:'quorum-deliver'});
+  records.push({name:'power/quorum/'+response+'/result',html:V.render(quorum)});
+}
+for (const response of Object.keys(M.QUORUM_RESPONSES)) {
+  let quorum=M.reduce(M.initialState(),{type:'quorum-open'});
+  quorum=M.reduce(quorum,{type:'quorum-draft',value:'2'});
+  quorum=M.reduce(quorum,{type:'quorum-apply'});
+  quorum=M.reduce(quorum,{type:'sample-quorum-response',value:'unknown'});
+  quorum=M.reduce(quorum,{type:'quorum-deliver'});
+  quorum=M.reduce(quorum,{type:'quorum-reconcile'});
+  quorum=M.reduce(quorum,{type:'sample-quorum-response',value:response});
+  records.push({name:'power/quorum/readback/'+response+'/pending',html:V.render(quorum)});
+  quorum=M.reduce(quorum,{type:'quorum-deliver',snapshot:M.quorumReadbackFixture(quorum)});
+  records.push({name:'power/quorum/readback/'+response+'/result',html:V.render(quorum)});
+}
 fs.writeFileSync(process.argv[2],JSON.stringify(records));
 console.log(records.length+' serialized view fixtures');

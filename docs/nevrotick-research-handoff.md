@@ -7,12 +7,13 @@
 **Repository integration base:** `DavidOsipov/NevroTick@77ad8c416db32d5edfdc9e6a538d76637eaf44f0`. This maintained assignment accompanies the integrated owner-decision record; retrieve the current checkout and relevant updates before acting.
 
 **29 November 2026 quorum amendment:** [OD-23](nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)
-accepts three fresh independent groups as the default authenticated agreement
-floor. The [item-2 comparison](#item-2-implementation-comparison--29-november-2026)
+accepts default NTS quorum `q=3`, configurable in Advanced mode, and strict
+`q < W` working independent groups; default three requires four working. The
+[item-2 comparison](#item-2-implementation-comparison--29-november-2026)
 and [architecture profile](windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026)
 retain provider, numerical, fault-model and consumer qualification as open work.
 
-**30 October 2026 trust-lifecycle amendment:** R-02/R-04/R-05 require explicit authentication ages, semantic time-floor recovery and vote/freshness rules before the dependent production interfaces are frozen. That amendment adopted no key lifetime, stronger quorum, floor-reset privilege or new source preset; OD-23 later settled the default agreement floor. Source review and controlled-case specifications below establish no implemented NTS or Windows behavior.
+**30 October 2026 trust-lifecycle amendment:** R-02/R-04/R-05 require explicit authentication ages, semantic time-floor recovery and vote/freshness rules before the dependent production interfaces are frozen. That amendment adopted no key lifetime, stronger quorum, floor-reset privilege or new source preset; amended OD-23 later settled the default/configurable quorum and strict working-count rule. Source review and controlled-case specifications below establish no implemented NTS or Windows behavior.
 
 **21 November 2026 delivery amendment:** [OD-05 §7.9](nevrotick-owner-decisions.md#79-direct-msix-distribution-microsoft-store-rejected--21-november-2026)
 selects complete hardened MSIX for direct distribution and rejects Store publication.
@@ -197,7 +198,7 @@ Specify:
 - Source and trust of the era anchor; supported interval; behavior with no saved state, old binaries, clock rollback and invalid protected state.
 - Full-width internal time representation, exact units, interval conversion and checked arithmetic. No implicit narrowing to signed 32-bit Unix time or ambiguous modulo timestamp differences.
 - NTS certificate-time bootstrap, cached-association path, fresh request/replay checks, candidate-time revalidation and retained provenance.
-- Operator/endpoint deduplication, uncertainty/interval agreement and production majority/minimum-source semantics under OD-23's accepted default floor of three fresh independent NTS groups. Qualify any additional exceptional-recovery requirements separately; quorum supplies no correction authority.
+- Operator/endpoint deduplication, uncertainty/interval agreement and production majority/minimum-source semantics under amended OD-23: default `q=3`, Advanced configuration and strict `q < W` fresh independent working NTS groups. Qualify any additional exceptional-recovery requirements separately; quorum supplies no correction authority.
 - Separate acquisition-time and unexpected running-system recovery; approved target interval/directions, one-use authority, cumulative budgets, restart/reboot policy and ambiguous-acknowledgment reconciliation.
 - Observable failure behavior and recovery remedies when certificates, era, quorum or broker authority cannot be established.
 
@@ -231,13 +232,14 @@ R-02 must propose a narrowly authorized supersession procedure, its independent 
 
 ### Votes, prediction and fresh agreement
 
-R-02/R-04 must complete the versioned [production profile](windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026) around OD-23's accepted three-group floor: majority population, operator grouping, timeout/rejection effects, accepted-observation age and uncertainty growth, with separate routine/exceptional consumers. Qualify three useful fresh groups beside unavailable groups, only two fresh groups, duplicate operators, a 2–2 split and one fresh source plus historical predictors. The recommended five-group cohort and one-incorrect-group qualification baseline require explicit assumptions; shared-path errors and successful selection during faults are not automatically covered.
+R-02/R-04 must implement and qualify the versioned [production profile](windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026) around amended OD-23: default configurable `q=3`, strict `q < W`, and at least `max(q, floor(W / 2) + 1)` agreeing witnesses from `W` fresh admissible independent groups counted before disagreement filtering. Qualify operator grouping, timeout/rejection effects, accepted-observation age and uncertainty growth, with separate routine/exceptional consumers. At default three, four working groups with three agreeing can qualify; three working beside two unavailable must refuse fresh agreement while retaining the saved quorum. Include lower/higher custom settings, Apply/use-time changes, unknown availability, duplicates, a 2–2 split and one fresh source plus predictors. The recommended five-group cohort and one-incorrect-group qualification baseline require explicit assumptions; lower custom settings do not inherit an unqualified default fault-tolerance claim. Shared-path errors and successful selection during faults are not automatically covered.
 
 [Chrony's FAQ §3.7](https://chrony-project.org/faq.html#_an_unreachable_source_is_selected) explains that an unreachable predictor may remain selected for hours. Its usefulness for prediction is not fresh independent corroboration or exceptional-correction authority. KE completion, cookie replacement, NAK and reachability changes must not refresh the last accepted time-observation timestamp. Preserve useful history without claiming renewed agreement.
 
 ### Item-2 implementation comparison — 29 November 2026
 
-David accepted the default quorum of three after this source comparison;
+David accepted default quorum three after this source comparison, then amended
+it to be configurable in Advanced mode with strict `q < W` working groups;
 [OD-23](nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)
 records authority and [architecture §7.2.2](windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026)
 owns the contract. This review read released source; no upstream/client execution,
@@ -268,13 +270,13 @@ contracts under OPEN-5/6/8. S0.7's product/security/Core coordinator prepares th
 next needed decision through [NV-DEC-001](nevrotick-owner-decisions.md#6-od-04--decisions-when-evidence-makes-them-concrete)
 and records implementation and qualification separately at the existing consumer.
 The [architectural closure inventory](windows-time-architecture.md#221-architectural-closure-coverage--26-november-2026)
-routes these obligations. OD-23 subsequently accepts the default three-group
-floor; remaining profile choices, date intervals and recovery privileges retain
+routes these obligations. Amended OD-23 subsequently accepts default quorum three,
+Advanced configuration and strict `q < W`; remaining profile choices, date intervals and recovery privileges retain
 their own decision and qualification gates.
 
 | Existing owner and dependent behavior | Next bounded deliverable | Useful/refused controls and completion evidence |
 | --- | --- | --- |
-| R-02/R-04, OPEN-5/6; S0.7 → Core/Engine production voting and freshness | Bind OD-23's accepted three-group floor and §7.2.2's versioned profile to configuration, final sample admission, selection and published agreement/quality. Complete remaining provider/fault/population choices and age/uncertainty parameters; preserve routine/exceptional authority separation. | Three useful fresh groups remain useful beside unavailable groups; two fresh groups, aliases, a 2–2 split and one fresh source plus predictors cannot manufacture quorum. Complete only when actual consumers preserve the accepted minimum, profile population, original age, deadline and uncertainty meaning under CHECK-7/8/14/25. The [current Engine/Core handoff](../tasks/engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026) retains its separate first-sample exit. |
+| R-02/R-04, OPEN-5/6; S0.7 → Core/Engine production voting and freshness | Bind amended OD-23's default/configurable `q=3`, strict `q < W` and §7.2.2's versioned profile to configuration, final sample admission, selection and published agreement/quality. Complete provider/fault/group-evidence qualification and age/uncertainty parameters; preserve routine/exceptional authority separation. | Default three can qualify with four working and three agreeing; three working beside two unavailable must refuse. Lower/higher custom values, equal `q=W`, stale Apply/consumer evidence, aliases, a 2–2 split and one fresh source plus predictors cannot bypass the saved policy. Complete only when consumers preserve `q`, the pre-disagreement `W`, original age/deadline and uncertainty meaning under CHECK-7/8/14/25. The [current Engine/Core handoff](../tasks/engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026) retains its separate first-sample exit. |
 | R-02/R-05, OPEN-5/6/8; S0.7 → S2.3 authenticated date/era recovery | Bind supported true-date/era hypotheses, anchor provenance, helper mode, whole-interval scale/leap interpretation and candidate-time verification to the recovery state transitions. Separate these fields from initial local error and the broker's accepted target/direction/approval envelope. Identify the next unresolved authority choice and its evidence-backed options. | A supported large-error case completes isolated NTS recovery beside ambiguous era, unsupported true date, helper loss/conflict, invalid credentials and insufficient fresh agreement. Observe useful acquisition without a preliminary clock write; admit a later proposal only through the independent broker gate. CHECK-7/8/9/10/12 and the controlled cases below. |
 | R-02, OPEN-6; security and mandatory-state/S3.3 → persisted-floor recovery | Specify the floor's uncertainty/model/source provenance and a narrowly authorized supersession transition: current writer/revision, independent replacement evidence, preserved old record, commit/recovery outcomes and dependent model/association invalidation. Apply [mandatory-state lifetime and bounded recovery](windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery) to its schema, finite retained evidence and interrupted transitions. | Correct independent sources beside an intact future floor reach only the approved supersession or explicit refusal/remedy. Forged, stale, unauthorized, missing and interrupted state cannot gain authority. Exact-candidate checks must show preserved provenance, consumed correction budgets, step authority and installation ownership across restart; supersession itself performs no clock write. CHECK-9/15; optional cache deletion or future TA-C10 cannot replace this ordinary P2 exit. |
 

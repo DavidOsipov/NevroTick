@@ -12,7 +12,7 @@ test('Simple explains the independent background service and links to useful Pow
   const simple = V.simpleSettings(M.initialState());
   assert.match(simple,/Background service/);
   assert.match(simple,/Closing the app does not change the service state/);
-  assert.match(simple,/Manage service in Power user/);
+  assert.match(simple,/Manage service in Advanced/);
   assert.doesNotMatch(simple,/data-action="service-request"/);
   const advanced = settings();
   assert.equal(advanced.mode,'power'); assert.equal(advanced.settingsSection,'service');

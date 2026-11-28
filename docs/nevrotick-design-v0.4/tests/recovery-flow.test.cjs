@@ -27,7 +27,7 @@ test('recovery captures one entry context and restores filters, section, source 
 
 test('Simple help enters Power recovery explicitly and back restores Simple Status',()=>{
   const original={...M.initialState('reserve'),modal:'status-help'};
-  assert.match(V.modal(original),/Review date recovery in Power user/);
+  assert.match(V.modal(original),/Review date recovery in Advanced/);
   const entered=step(original,'power-page',{page:'recovery'});
   assert.equal(entered.mode,'power'); assert.equal(entered.page,'recovery');
   const returned=step(entered,'recovery-back');

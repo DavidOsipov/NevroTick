@@ -10,11 +10,13 @@
 **Status:** Records owner instructions, engineering recommendations and unresolved research separately. This is documentation, not implementation or release qualification.
 
 **Production quorum decision — 29 November 2026:**
-[OD-23](#27-od-23--production-quorum-and-evidence-policy) accepts three fresh,
-admissible independently operated NTS groups as the default authenticated
-agreement floor. Source loss cannot reduce it. The accompanying production
-profile records the five-group design target and remaining freshness, uncertainty,
-provider and consumer qualification; documentation does not complete item 2.
+[OD-23](#27-od-23--production-quorum-and-evidence-policy), amended in the same
+discussion, accepts default NTS quorum `q=3`, configurable in Advanced mode,
+and strict `q < W` working independent NTS groups. Default three therefore needs
+at least four working groups. Source loss preserves saved `q` and can suspend
+fresh agreement. The profile records the recommended five-group target and open
+freshness, uncertainty, provider and consumer qualification; documentation and
+the offline GUI prototype do not complete item 2.
 
 **Sanitizer qualification direction — 28 November 2026:** [OD-22](#26-od-22--sanitizer-qualification-cadence)
 places routine sanitizer qualification at coherent module completion and requires
@@ -109,7 +111,7 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | OD-20 | Defer OneCRL and CRLite integration until after V1; add a roadmap entry and detailed plan, deciding its priority | **Accepted deferral, 14 November 2026; delegated engineering placement is second, after MATH-C01 and before MT-0** | TRUST-0/TRUST-C01: authenticated updates, accepted-chain checks, coverage/freshness, association invalidation and separate root-policy scope. No implementation or native pass; existing V1 OPEN-8/R-05 requirements remain |
 | OD-21 | Record a detailed restricted local clock-permissions plan and place the feature immediately before Khronos | **Accepted documentation and post-V1 placement, 27 November 2026** | CLK-0/CLK-C01 and NV-CLK-001 follow MT-C01. User acceptance covers planning and order; mechanisms require reassessment, bounded implementation/qualification and an explicit disposition. No automatic host mutation, V1 prerequisite or unrestricted-administrator exclusion is approved |
 | OD-22 | Run routine sanitizer qualification when a coherent module is ready, and complete every applicable sanitizer obligation before V1 release | **Accepted cadence and applicability guidance, 28 November 2026** | Reconcile the five established families and relevant additional mechanisms under hardening §§9.5.3–9.5.4; distinguish required profiles, unsupported native modes and conditional analysis candidates. Preserve separate detector/product evidence, justified reuse and current Windows hardening requirements. Current tool controls supply no product or release pass |
-| OD-23 | Record the item-2 analysis and use a quorum of three for the default authenticated profile | **Three-group floor accepted, 29 November 2026** | Fresh operator-group evidence, fixed minimum through loss, existing majority/ambiguity rules and separate correction authority. Five-group roster target, fault assumptions and numerical limits require profile/provider qualification; production consumers and item-2 completion remain open |
+| OD-23 | Default NTS quorum three, configurable in Advanced mode, strictly below the working independent-group count; update the GUI prototype | **Accepted and amended, 29 November 2026** | Saved `q` survives loss; `q < W` plus majority/ambiguity and separate correction authority. Default three requires four working groups. Five-group target, providers, numerical limits and actual consumers need qualification; item 2 remains partial |
 
 No item here establishes a completed security assessment, provider acceptance, safe numerical bound, verified release, or native Windows result.
 
@@ -304,8 +306,9 @@ the collected sources and provenance. The
 [joint production-decision TODO](../tasks/development-backlog.md#joint-production-decisions--28-november-2026)
 retains items 2–9 with their existing owners and dependencies.
 
-The three-group floor in item 2 was subsequently accepted in
-[OD-23](#27-od-23--production-quorum-and-evidence-policy), 29 November 2026.
+The default quorum of three in item 2 was subsequently accepted and amended in
+[OD-23](#27-od-23--production-quorum-and-evidence-policy), 29 November 2026:
+Advanced configuration and strict `q < W` working independent NTS groups.
 Remaining item-2 choices and items 3–9 stay open for joint discussion;
 collection alone does not approve a production server preset. Continue already
 authorized preparation and implementation under the current contracts. Bring a
@@ -2178,23 +2181,49 @@ claim a current product run, completed module, native pass or V1 approval.
 
 ## 27. OD-23 — production quorum and evidence policy
 
-**Owner instruction, 29 November 2026 (Asia/Tbilisi):** after the comparison of
-Chrony, ntpd-rs and NTPsec, David endorsed a quorum of three and instructed agents
-to put the recommendations into the documentation. This settles the default
-authenticated agreement floor; implementation and qualification remain distinct.
+**Owner instruction, 29 November 2026 (Asia/Tbilisi), amended in the same
+discussion:** after the Chrony, ntpd-rs and NTPsec comparison, David first endorsed
+a quorum of three. He then specified **three by default, configurable in Advanced
+mode**, with the quorum **strictly less than the number of working NTS servers**,
+and requested the GUI prototype and its interaction states be updated. This
+amendment supersedes the earlier fixed-floor wording and the earlier example
+allowing three working groups with two unavailable. Implementation and
+qualification remain distinct.
 
-**Accepted requirement:** require at least **three fresh, admissible independently
-operated NTS groups** before accepting new agreement in the default authenticated
-profile. Preserve the majority requirement and one vote per group. Timeouts,
-statistical rejection, stale evidence, aliases and source loss cannot reduce the
-minimum. No automatic transition to a two- or one-group profile is permitted.
-The existing deliberately selected, visibly labelled single-source profile remains
-separate. Roughtime bootstrap evidence supplies no ordinary NTS vote.
+**Accepted requirement:** let `q` be the saved NTS quorum, default **3**, and `W`
+the working independent NTS-group count in the enabled ordinary source list.
+Require **`q < W`** before accepting new agreement. Keep one vote per operator
+group, the existing strict-majority rule and the configured minimum; aliases do
+not add votes. Thus the default needs **at least four working groups**, even if
+three surviving groups agree. A deliberate Advanced-mode edit can change `q`;
+timeouts, statistical rejection, stale evidence or source loss cannot change it
+automatically. Preserve the saved value and report unavailable fresh agreement
+when `W <= q` or current availability is unknown.
 
-The same three-group floor applies to default authenticated evidence used for
-exceptional recovery. Passing it grants no step, wider correction, floor-reset or
-certificate-verification privilege. OD-02/OPEN-5/6/8 retain those additional
-recovery and broker-authority choices.
+**Engineering contract for that requirement:** §7.2.2 defines working as fresh,
+admissible authenticated evidence, counted before cross-group disagreement
+filtering, and uses that same `W` as the majority population. Required agreeing
+witnesses are `max(q, floor(W / 2) + 1)`, additionally gated by `q < W` and the
+existing unique-component/common-witness rules. Ordinary quorum input is a whole
+number from 1 through 15 under the current maximum-16 active-source policy;
+Apply additionally requires `q <= W - 1` against current proposed-source evidence.
+Choosing 1 does not create single-source operation: strict inequality and majority
+still require at least two working, agreeing groups. The separately selected,
+visibly labelled single-source profile remains separate. Plain NTP and Roughtime
+bootstrap evidence supply no ordinary NTS vote.
+
+Advanced mode edits a draft through the existing authorized policy-Apply path;
+it does not mutate active policy while typing. Show saved and draft values,
+working/agreeing counts, the applicable range, default reset, reduced-redundancy
+or availability consequences, and pending/refused/stale outcomes. Recheck current
+evidence and expected policy revision at Apply and consumption. Simple mode keeps
+the active quorum visible in its summary. Source loss never auto-clamps a draft
+or saved quorum, reports a save as synchronization, or discards the user's draft.
+
+The same configured quorum, working-count and majority gates apply to ordinary
+authenticated evidence reused for exceptional recovery. Passing them grants no
+step, wider correction, floor-reset or certificate-verification privilege.
+OD-02/OPEN-5/6/8 retain those additional recovery and broker-authority choices.
 
 **Documented engineering direction:** retain the Chrony-derived V1 estimator and
 controller; preserve unique-component/common-witness refusal, separate witnesses
@@ -2207,8 +2236,8 @@ variance cannot establish a physical accuracy claim by itself.
 
 **Recommendations still requiring profile qualification or a later decision:**
 
-- Target five qualified operator groups, with a fixed quorum of three for that
-  cohort. Exact membership, provider permission and independence evidence remain
+- Target five qualified operator groups, with default quorum three and at least
+  four working groups. Exact membership, provider permission and independence evidence remain
   R-04/OPEN-CAT-02; five directory names do not qualify five groups.
 - Use at most one incorrect group as the initial qualification baseline, with
   outages exercised separately and together. Record common-path/reference limits;
@@ -2216,8 +2245,9 @@ variance cannot establish a physical accuracy claim by itself.
 - Qualify finite observation-age and aged-uncertainty ceilings. The suggested
   `min(3 * anchor_poll_interval, profile_age_cap)` is an experiment candidate only;
   no seconds, ppm, statistical multiplier or physical-error ceiling is adopted.
-- Resolve larger/custom-profile majority populations explicitly. Do not infer a
-  general adaptive denominator or new weaker profile from the five-group proposal.
+- Qualify the versioned working population, grouping and retained-majority
+  contract for every admitted custom setting. Changing `q` neither approves new
+  providers nor removes fault, freshness, uncertainty or consumer-authority gates.
 
 [Architecture §7.2.2](windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026)
 owns the production contract and useful/refused cases;
@@ -2225,7 +2255,11 @@ owns the production contract and useful/refused cases;
 own source evidence and remaining parameter/provider work. The existing
 [Core task](../tasks/s1.3-source-selection-readiness.md) and
 [joint TODO](../tasks/development-backlog.md#joint-production-decisions--28-november-2026)
-retain consumer implementation/qualification and items 3–9. Current fixture
+retain consumer implementation/qualification and items 3–9. The
+[v0.4 HTML prototype](nevrotick-design-v0.4/README.md) illustrates the configurable
+policy; [GUI handoff](../tasks/slint-gui-handoff.md) owns the later native work.
+The HTML simulation does not implement protected persistence, UAC or production
+selection and does not lift UI-M0/D1–D3 deferrals. Current fixture
 results, controlled Engine observations and this decision do not establish a
 production voting path, Windows accuracy or phase completion. MATH-0, execution
 holds and the current development order are unchanged.

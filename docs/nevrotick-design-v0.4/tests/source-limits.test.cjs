@@ -55,7 +55,7 @@ test('DENY, expired source evidence and failed agreement are separate published 
   assert.ok(scene.sources.filter(x => x.id !== 'beta').every(x => !x.measurementHistorical));
   const state = M.initialState(scene.id);
   assert.match(V.simpleStatus(state), /Based on the last valid time estimate/);
-  assert.match(V.simpleStatus(state), /Review source in Power user/);
+  assert.match(V.simpleStatus(state), /Review source in Advanced/);
   assert.match(V.status({...state, mode:'power'}), /Retained model offset/);
   const sources = V.sources(state);
   assert.doesNotMatch(sources, /Historical source snapshot/);

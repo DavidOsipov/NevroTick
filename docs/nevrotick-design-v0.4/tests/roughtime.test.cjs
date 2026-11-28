@@ -113,7 +113,7 @@ test('Simple settings and Power time policy enter recovery through existing guar
   let state = {...M.initialState(),page:'settings'};
   const simple = V.simpleSettings(state);
   assert.match(simple,/Date recovery/); assert.match(simple,/Roughtime when needed/);
-  assert.match(simple,/Review date recovery in Power user/);
+  assert.match(simple,/Review date recovery in Advanced/);
   state=M.reduce(state,{type:'power-page',page:'recovery',context:{focusKey:{action:'power-page',value:'recovery'},scroll:{x:0,y:220}}});
   assert.equal(state.mode,'power'); assert.equal(state.page,'recovery');
   state=M.reduce(state,{type:'recovery-back'});

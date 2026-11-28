@@ -16,6 +16,12 @@ GUI source work continues under its own prerequisites; live backend, D1–D3,
 native and security/metric gates remain. [V1 NTP/NTS/Roughtime scope](../docs/nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026)
 adds no GPS/PPS/refclock runtime or UI requirement.
 
+**Advanced NTS quorum — 29 November 2026:** the
+[new policy handoff](#advanced-nts-quorum-handoff--29-november-2026) records default
+three, an Advanced editor and strict `q < W` against current working NTS groups.
+The HTML reference is an offline simulation; native Slint and production Apply
+remain future S0.5/D2 work under the existing task order and holds.
+
 **Exploit-hardening closure — 28 November 2026:** the [bounded desktop queue](#exploit-hardening-closure--28-november-2026)
 imports the source audit at `a95da288d07cb4fc1bf0ff925ec7f453eaa2d70b`.
 Current startup controls, complete role qualification and final installed
@@ -50,6 +56,92 @@ when updating the patch. Native Windows local-date checks still own
 midnight, timezone changes and daylight-saving behavior.
 [OD-13 calendar decision](../docs/nevrotick-owner-decisions.md#slint-calendar-dependency--24-november-2026)
 [Build evidence](build-optimization.md#replace-chrono-in-the-selected-slint-desktop-graph)
+
+## Advanced NTS quorum handoff — 29 November 2026
+
+**Accepted product contract; native implementation and qualification open.**
+[OD-23](../docs/nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)
+and [architecture §7.2.2](../docs/windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026)
+own the rule. The [feature specification](../docs/windows-time-features.md#332-advanced-nts-agreement--29-november-2026)
+places **Minimum agreeing NTS groups** in **Advanced settings**, default `q = 3`.
+Admit only whole integers `1..15` under the current 16-source cap.
+
+The current HTML mode label is **Advanced**, previously **Power user**. Existing
+native source and historical receipts retain their own labels; native wording
+and parity follow this handoff at its admitted integration stage.
+
+`W` is the current fresh admissible authenticated independent operator-group
+count among enabled ordinary NTS sources, before disagreement filtering. Aliases,
+stale/authentication-failed/disabled sources, plain NTP and Roughtime add no groups.
+Both Apply and operation require **`q < W`**; effective agreeing membership is
+`max(q, floor(W/2)+1)` with the existing interval/ambiguity rules. Default three
+requires at least four working groups, even if the only three available agree.
+
+The editor owns a draft only. Show the current working-group count and whether
+its evidence is current, explain the strict inequality and preserve invalid
+drafts with a nearby error. Apply is unavailable for unknown/stale counts and
+rechecks policy/evidence revisions and the proposed enabled NTS set at the
+independent receiver. Newly added or enabled sources supply no working vote
+without admitted evidence. Check again at the actual selection/authority
+consumer. A later outage preserves saved `q` while status becomes waiting or
+separately authorized holdover; no automatic clamp, reset or weaker profile.
+
+Use the [v0.4 offline reference](../docs/nevrotick-design-v0.4/README.md) for its
+sample interaction and separately recorded checks. Its simulated Apply grants
+no persistence, live service, clock or native evidence. Native source/receiver
+integration remains deferred to the existing D2 re-entry: live current snapshots
+before status integration, and authorization/revision/result handling before
+policy Apply. Reuse the shared checked domain constructor and existing typed
+localization owner at that stage; no new runtime state owner is adopted here.
+
+| Planned case | Required future native/consumer observation |
+| --- | --- |
+| Default `q = 3`, `W = 4`, three agreeing groups | Current valid draft can be applied; compatible unambiguous evidence can pass selection. |
+| `q = W`, `q > W`, `W = 0` or unknown/stale `W` | Apply and dependent new selection are unavailable for the specific cause; no fabricated working count. |
+| Zero, negative, fractional, malformed or out-of-range input | Shared typed admission rejects it; the prior saved policy remains. Include `q = 15, W = 16` as the valid upper boundary. |
+| Low configured `q` beside a larger population | Majority still controls; `q = 1, W = 4` requires three agreeing groups. |
+| Duplicate aliases, disabled/plain/Roughtime or expired groups | No extra working count or votes; independently verify group identities. |
+| Source loss, policy revision change or simultaneous disablement between edit and Apply | Receiver re-evaluates the proposed set and evidence; stale UI validation cannot authorize Apply. |
+| Loss after a successful Apply, followed by recovery | Keep saved `q`, report waiting/authorized holdover, then reacquire under current strict inequality and agreement rules. |
+| Cancel, Reset to default, denied/unknown Apply result and direct programmatic call | Draft/canonical/effective states remain distinct; Reset only edits the draft; the real receiver enforces identical constraints and current authority. |
+
+These are planned AC-03/07 and CHECK-2/3/7/8/14/15/22/25 cases, not executed Slint,
+Windows, accessibility or production qualification. Historical fixture receipts,
+current Core/Engine scheduling and D1–D3/native holds retain their exact scope.
+
+### HTML prototype implementation and verification
+
+**29 November 2026; offline v0.4 scope only.** The prototype now exposes
+**Advanced → Settings → NTS quorum**, with default three, strict working-count
+validation, separate draft/last-confirmed policy, explicit Apply and default
+reset, lower-setting consequences, current counts and Simple-mode summaries.
+Source loss, disagreement, unavailable snapshots, pending/denied/stale/unknown
+results and explicit policy readback have sample states. Status, source evidence,
+tray and notifications share the same admitted working/witness groups. Source
+list edits remain previews; quorum Apply does not commit them or invoke a service.
+
+The final standalone `NevroTick-UI-v0.4.html` is **939,957 bytes**, SHA-256
+`aecfbb422b4fcfeb08b154660e732ce57a1dc9b297a81c9912d8b05acb5220f0`.
+Both HTML entries were rebuilt from `src/`; AVIF bytes and
+`IMPORTED-SHA256SUMS.txt` are preserved. The current 186-file checksum manifest
+passes. The prototype's [README](../docs/nevrotick-design-v0.4/README.md) and
+[inspection route](../docs/nevrotick-design-v0.4/README-RU.md#кворум-nts-в-advanced)
+own its local commands and sample controls.
+
+- **Passed:** 254 Node tests, including 22 quorum cases; 1,626 rendered structural
+  variants; JavaScript syntax, final-script CSP and standalone dependency checks.
+- **Independent source/model review:** repaired draft loss after readback,
+  oversized-input reuse, stale working/witness counters and false certainty after
+  stale policy/readback. Boundary and neighboring valid cases retain the configured
+  setting and truthful status; readback confirms an explicit current value/revision,
+  not that a prior request caused it.
+- **Unavailable:** live browser geometry, actual keyboard/focus and assistive
+  technology checks. Local Chromium is a wrapper with its executable missing;
+  cloud browser URL policy rejects the local file. No browser workaround,
+  screenshot, Windows, Slint/UIA or production-consumer pass is claimed.
+
+The future native/receiver cases above remain planned. These source and HTML
+checks neither enable production Apply nor lift D1–D3 or native execution holds.
 
 ## About cancellation candidate — 27 November 2026
 

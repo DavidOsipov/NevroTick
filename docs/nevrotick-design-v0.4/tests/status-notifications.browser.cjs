@@ -16,7 +16,7 @@ const persistent=new Set(['server-access-refused','holdover','offline','stale','
   const fresh=async(scene='healthy')=>page.goto(`http://127.0.0.1:${server.address().port}/${file}?scene=${scene}`);
   const reviewer=async()=>{if(!await page.locator('#reviewer-controls').evaluate(e=>e.open))await page.locator('#reviewer-controls > summary').click()};
   const pub=async()=>{await reviewer();await page.locator('[data-action="notification-observe"]').click()};
-  const power=async()=>{if(await page.locator('[data-action="view-mode"][data-value="power"]').getAttribute('aria-pressed')==='false')await page.getByRole('button',{name:'Power user',exact:true}).click()};
+  const power=async()=>{if(await page.locator('[data-action="view-mode"][data-value="power"]').getAttribute('aria-pressed')==='false')await page.getByRole('button',{name:'Advanced',exact:true}).click()};
   const nav=async value=>page.locator(`.app-nav [data-value="${value}"]`).click();
   const settings=async(section='service')=>{await power();await nav('settings');await page.locator(`.settings-nav [data-value="${section}"]`).click()};
   const life=async(op,response='confirmed')=>{await settings();await page.locator(`#background-service [data-action="lifecycle-request"][data-value="${op}"]`).click();await page.locator('dialog [data-action="lifecycle-confirm"]').click();await reviewer();await page.locator('#sample-lifecycle-response').selectOption(response);await page.locator('[data-action="sample-lifecycle-deliver"]').click()};
@@ -33,7 +33,7 @@ const persistent=new Set(['server-access-refused','holdover','offline','stale','
   await shot('notification-settings');
   await page.locator('#notify-problems').uncheck();await page.getByRole('button',{name:'Send test notification',exact:true}).click();assert.equal(await count(),0);assert.match(await page.locator('#notification-sample-status').innerText(),/notifications are off/);
   await page.getByRole('button',{name:'Simple',exact:true}).click();assert.equal(await page.locator('#notify-problems').isChecked(),false);await page.locator('#notify-problems').check();
-  await page.getByRole('button',{name:'Notification details in Power user',exact:true}).click();assert.equal(await page.locator('#notify-problems').isChecked(),true);
+  await page.getByRole('button',{name:'Notification details in Advanced',exact:true}).click();assert.equal(await page.locator('#notify-problems').isChecked(),true);
   await page.getByRole('button',{name:'Windows notification settings preview',exact:true}).click();assert.match(await page.locator('dialog').innerText(),/Windows Settings → System → Notifications → NevroTick/);await page.keyboard.press('Escape');
 
   await fresh('conflict');await pub();assert.equal(await count(),1);assert.match(await page.locator('.windows-toast').innerText(),/Time sources disagree/);const incident=await key();

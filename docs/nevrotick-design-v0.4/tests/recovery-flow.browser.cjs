@@ -25,7 +25,7 @@ const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.avi
       const nav=name=>page.locator('.app-nav').getByRole('button',{name,exact:true});
       const focus=()=>page.evaluate(()=>({id:document.activeElement.id,action:document.activeElement.dataset.action,value:document.activeElement.dataset.value}));
       await go();
-      await button('Power user').click();await nav('Sources').click();
+      await button('Advanced').click();await nav('Sources').click();
       await button('Waiting / not used').click();await page.locator('#source-search').fill('delta');
       await page.locator('[aria-label="Sources table"]').evaluate(x=>x.scrollLeft=80);
       await button('Explore recovery').focus();await page.evaluate(()=>window.scrollTo(0,240));
@@ -67,9 +67,9 @@ const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.avi
       assert.equal(await button('Time policy').getAttribute('aria-current'),'page');
       assert.equal((await focus()).value,'recovery');
       await button('Date recovery').click();
-      await button('Simple').click();await button('Power user').click();
+      await button('Simple').click();await button('Advanced').click();
       assert.equal(await page.locator('h1').innerText(),'Date recovery');
-      await button('Simple').click();await nav('About').click();await button('Power user').click();
+      await button('Simple').click();await nav('About').click();await button('Advanced').click();
       assert.equal(await page.locator('h1').innerText(),'About NevroTick');
 
       await nav('Sources').click();await button('Explore recovery').click();
@@ -121,13 +121,13 @@ const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.avi
       assert.equal(await page.locator('h1').innerText(),'Clock status');
 
       await go('reserve');await button('What can I do?').click();
-      await button('Review date recovery in Power user').click();
-      assert.equal(await button('Power user').getAttribute('aria-pressed'),'true');
+      await button('Review date recovery in Advanced').click();
+      assert.equal(await button('Advanced').getAttribute('aria-pressed'),'true');
       await button('Back to status').click();
       assert.equal(await button('Simple').getAttribute('aria-pressed'),'true');
       assert.equal((await focus()).value,'status-help');
       await nav('About').click();assert.equal(await page.locator('h1').innerText(),'About NevroTick');
-      await button('Power user').click();await nav('Sources').click();
+      await button('Advanced').click();await nav('Sources').click();
       await page.evaluate(()=>{const x=document.createElement('button');x.id='temporary-recovery-entry';x.dataset.action='page';x.dataset.value='recovery';x.textContent='Temporary recovery entry';document.querySelector('main').append(x);});
       await button('Temporary recovery entry').click();await button('Back to sources').click();
       assert.equal((await focus()).id,'page-title','missing origin falls back to the page heading');

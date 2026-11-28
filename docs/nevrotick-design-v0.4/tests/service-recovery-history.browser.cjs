@@ -27,7 +27,7 @@ const scenes=['healthy','roughtime','roughtime-date-ready','roughtime-recovered'
       const raw=M.getScenario(scene).roughtimeEvidence;
       const openSettings=async()=>{
         await page.locator('.app-nav [data-value="settings"]').click();
-        const simple=page.getByRole('button',{name:'Manage service in Power user',exact:true});
+        const simple=page.getByRole('button',{name:'Manage service in Advanced',exact:true});
         if(await simple.count())await simple.click();
         else await page.locator('.settings-nav [data-value="service"]').click();
       };

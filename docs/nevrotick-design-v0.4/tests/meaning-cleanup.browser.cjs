@@ -34,7 +34,7 @@ const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.avi
         await page.screenshot({path:path.join(output,`${file==='index.html'?'index':'standalone'}-${width}-${name}.png`),fullPage:true});
       };
       await load('healthy');
-      await button('Power user').click(); await nav('Settings').click();
+      await button('Advanced').click(); await nav('Settings').click();
       assert.equal(await page.locator('.schedule-details').count(),0);
       assert.match(await page.locator('#frequency-help').innerText(),/Recovery and server limits/);
       await button('Time policy').click();
@@ -80,10 +80,10 @@ const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.avi
         }
       }
       await nav('Settings').click();
-      await button('Review time policy in Power user').click();
+      await button('Review time policy in Advanced').click();
       assert.equal(await button('Time policy').getAttribute('aria-current'),'page');
 
-      await load('healthy'); await button('Power user').click(); await nav('Sources').click();
+      await load('healthy'); await button('Advanced').click(); await nav('Sources').click();
       assert.equal(await page.locator('.source-table thead th').nth(3).innerText(),'Last measurement reply');
       await nav('Statistics').click();
       const headers=await page.locator('.statistics-table thead th').allInnerTexts();
@@ -99,7 +99,7 @@ const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.avi
 
       await load('ntp'); await nav('Settings').click();
       assert.match(await page.locator('.date-recovery-applicability').innerText(),/not used by the current plain-NTP profile/);
-      await button('Review date recovery in Power user').click();
+      await button('Review date recovery in Advanced').click();
       assert.match(await page.locator('.notice').innerText(),/not used by the current plain-NTP profile/);
       await nav('Sources').click(); await button('alpha.example').click();
       assert.equal(await fact('Last authenticated time measurement'),'Not applicable — plain NTP');
@@ -107,7 +107,7 @@ const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.avi
       await nav('Settings').click(); await button('Time policy').click();
       assert.match(await page.locator('.date-recovery-applicability').innerText(),/used for secure NTS checks/);
 
-      await load('roughtime-date-ready'); await nav('Settings').click(); await button('Review date recovery in Power user').click();
+      await load('roughtime-date-ready'); await nav('Settings').click(); await button('Review date recovery in Advanced').click();
       assert.equal(await page.locator('.recovery-path').evaluate(el=>el.open),true);
       assert.equal(await page.locator('.roughtime-evidence').isVisible(),true);
       assert.equal(await page.locator('.future-reserve').count(),0);
@@ -124,16 +124,16 @@ const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.avi
       assert.equal(await page.locator('.roughtime-history').evaluate(el=>el.open),false);
 
       for (const [scene,heading] of [['stale','Service collection status is unknown'],['service-stopped','Service collection is unavailable']]) {
-        await load(scene); await button('Power user').click(); await nav('Diagnostics').click();
+        await load(scene); await button('Advanced').click(); await nav('Diagnostics').click();
         assert.equal(await page.locator('.logging-panel h2').innerText(),heading);
         assert.equal(await page.locator('.roughtime-evidence').count(),0);
         await capture(`${scene}-diagnostics`);
       }
-      await load('conflict'); await button('Power user').click(); await nav('Diagnostics').click();
+      await load('conflict'); await button('Advanced').click(); await nav('Diagnostics').click();
       await page.locator('#event-filter').selectOption('attention');
       assert.equal(await page.locator('#event-filter option:checked').innerText(),'Notices, warnings and errors');
       assert.ok(await page.locator('.event-level.error').count()>0);
-      await load('reserve'); await nav('Settings').click(); await button('Review date recovery in Power user').click();
+      await load('reserve'); await nav('Settings').click(); await button('Review date recovery in Advanced').click();
       assert.equal(await page.locator('.future-reserve').isVisible(),true);
       assert.match(await page.locator('.app-footer').innerText(),/Prototype — sample data/);
       assert.deepEqual(errors,[]); assert.deepEqual(remote,[]);

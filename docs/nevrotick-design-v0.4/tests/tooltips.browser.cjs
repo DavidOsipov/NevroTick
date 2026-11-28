@@ -35,7 +35,7 @@ const types = {'.html':'text/html', '.css':'text/css', '.js':'text/javascript', 
     await page.locator('main h1').click();
     assert.equal(await tip('time check interval').evaluate(el => el.open),false,'outside click must still close help');
     await go();
-    await page.getByRole('button',{name:'Power user',exact:true}).click();
+    await page.getByRole('button',{name:'Advanced',exact:true}).click();
     await page.locator('nav').getByRole('button',{name:'Sources',exact:true}).click();
     await page.getByRole('button',{name:'Explore recovery'}).click();
     await page.getByRole('button',{name:'Configure helper preview'}).click();

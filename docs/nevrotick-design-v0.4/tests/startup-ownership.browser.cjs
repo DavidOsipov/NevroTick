@@ -20,7 +20,7 @@ const root=path.resolve(__dirname,'..'),screenshots=process.env.OWNERSHIP_SCREEN
       const settings=async()=>{await nav('settings');await page.locator('.settings-nav [data-value="service"]').click();};
       const open=async(scene='healthy')=>{
         await page.goto(`http://127.0.0.1:${server.address().port}/${file}?scene=${scene}`);
-        await page.getByRole('button',{name:'Power user',exact:true}).click();await settings();
+        await page.getByRole('button',{name:'Advanced',exact:true}).click();await settings();
       };
       const reviewer=async()=>{if(!(await page.locator('#reviewer-controls').evaluate(e=>e.open)))await page.locator('#reviewer-controls > summary').click();};
       const op=value=>page.locator(`#background-service [data-action="lifecycle-request"][data-value="${value}"]`);
@@ -130,7 +130,7 @@ const root=path.resolve(__dirname,'..'),screenshots=process.env.OWNERSHIP_SCREEN
       await page.getByRole('button',{name:'Simple',exact:true}).click();
       assert.match(await page.locator('.simple-service-summary').innerText(),/Windows Time continues to manage time/);
       assert.doesNotMatch(await page.locator('.simple-service-summary').innerText(),/Automatic synchronization is paused/);
-      await page.getByRole('button',{name:'Power user',exact:true}).click();
+      await page.getByRole('button',{name:'Advanced',exact:true}).click();
       await nav('status');assert.match(await page.locator('#state-title').innerText(),/Windows Time manages time/);
       assert.match(await page.locator('.status-summary').innerText(),/Historical NevroTick evidence only/);
       assert.equal(await page.locator('.app-window [data-action="sync-now"]').count(),0);

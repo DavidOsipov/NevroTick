@@ -35,7 +35,7 @@ const screenshotDir = process.env.ACTION_SCREENSHOT_DIR;
       assert.match(await page.locator('#sync-response').innerText(),/Already checking/);
       assert.equal(await page.evaluate(()=>window.initialStatusTitle===document.querySelector('.simple-status h1').textContent),true);
       assert.equal(await page.evaluate(()=>window.initialMeasurementAge===document.querySelector('.simple-freshness').textContent),true);
-      await page.getByRole('button',{name:'Power user',exact:true}).click();
+      await page.getByRole('button',{name:'Advanced',exact:true}).click();
       assert.match(await page.locator('#sync-response').innerText(),/Already checking/);
       assert.equal(await page.locator('body').evaluate(e=>e.scrollWidth<=innerWidth),true,`page overflow at ${width}`);
       if(screenshotDir){fs.mkdirSync(screenshotDir,{recursive:true});await page.screenshot({path:path.join(screenshotDir,`${file.startsWith('index')?'local':'standalone'}-sync-${width}.png`),fullPage:true});}

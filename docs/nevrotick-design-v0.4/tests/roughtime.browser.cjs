@@ -75,10 +75,10 @@ const types = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.a
         assert.match(await page.locator('.date-recovery-settings').innerText(),/Roughtime when needed/);
         assert.equal(await page.locator('.date-recovery-settings input').count(),0,'no invented Roughtime toggle');
         await capture('simple-settings');
-        await button('Review date recovery in Power user').focus();
+        await button('Review date recovery in Advanced').focus();
         const originY=await page.evaluate(()=>window.scrollY);
         await page.keyboard.press('Enter');
-        assert.equal(await button('Power user').getAttribute('aria-pressed'),'true');
+        assert.equal(await button('Advanced').getAttribute('aria-pressed'),'true');
         assert.equal(await page.locator('h1').innerText(),'Date recovery');
         assert.match(await page.locator('.recovery-current').innerText(),/Roughtime supplies a signed approximate date/);
         assert.doesNotMatch(await page.locator('.recovery-current').innerText(),/Future design/);
@@ -109,10 +109,10 @@ const types = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.a
         await button('Back to settings').click();
         assert.equal(await button('Simple').getAttribute('aria-pressed'),'true');
         assert.equal(await page.locator('h1').innerText(),'Settings');
-        assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Review date recovery in Power user');
+        assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Review date recovery in Advanced');
         assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-originY)<=1,'return restores scroll');
 
-        await button('Power user').click();
+        await button('Advanced').click();
         await button('Time policy').click();
         assert.match(await page.locator('.date-recovery-settings').innerText(),/Roughtime when needed/);
         await capture('power-settings');
@@ -159,11 +159,11 @@ const types = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.a
       }
       // New settings entry must retain source drafts and obey the existing scene guard.
       await page.goto(`http://127.0.0.1:${server.address().port}/${file}`);
-      await button('Power user').click(); await nav('Sources').click();
+      await button('Advanced').click(); await nav('Sources').click();
       await button('Add source preview').click();
       await page.locator('#field-name').fill('Retained draft'); await page.locator('#field-host').fill('draft.example');
       await page.locator('dialog').getByRole('button',{name:'Update preview',exact:true}).click();
-      await button('Simple').click(); await nav('Settings').click(); await button('Review date recovery in Power user').click();
+      await button('Simple').click(); await nav('Settings').click(); await button('Review date recovery in Advanced').click();
       await button('Back to settings').click();
       assert.match(await page.locator('.simple-settings-note').innerText(),/1 source preview change is retained/);
       await page.locator('#reviewer-controls > summary').click();

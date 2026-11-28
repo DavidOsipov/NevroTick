@@ -45,7 +45,7 @@ const root = path.resolve(__dirname, '..');
       assert.equal(await page.locator('#frequency-error').isHidden(),true);
       await page.locator('#frequency-form').getByRole('button',{name:'Update preview'}).click();
       assert.match(await page.locator('.frequency-current').innerText(),/7 minutes/i);
-      await page.getByRole('button',{name:'Power user',exact:true}).click();
+      await page.getByRole('button',{name:'Advanced',exact:true}).click();
       await page.locator('nav').getByRole('button',{name:'Sources'}).click();
       const status = page.locator('#source-results-status');
       await page.evaluate(() => { window.originalResultsStatus = document.getElementById('source-results-status'); });

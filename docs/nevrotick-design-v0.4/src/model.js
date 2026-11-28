@@ -46,7 +46,7 @@
     title: 'Time sync active', description: 'Three independently operated sources agree. Your clock is being maintained under the current policy.',
     next: 'Next scheduled check in 40 s', action: 'View sources', actionTarget: 'sources',
     profile: 'NTS only', authentication: 'NTS authenticated', authNote: 'Packet authentication is verified. It does not guarantee absolute accuracy.',
-    agree: 3, total: 4, groups: 3, agreement: 'Minimum + majority met', minimum: 2,
+    agree: 3, total: 4, groups: 3, agreement: 'Minimum + majority met', minimum: 3,
     estimate: '18 s ago', snapshot: '2 s old', applied: '3 min ago', appliedDetail: '−1.6 ms acknowledged by the clock broker',
     offset: -0.7, uncertainty: 4.8, interval: '−5.5 to +4.1 ms', historical: false,
     service: 'Background service available', connection: 'Connected', ownership: 'NevroTick',
@@ -55,7 +55,7 @@
     recovery: 'Strict NTS verification', recoveryNote: 'No date-recovery basis was needed for these associations.',
     roughtimeEvidence:NO_ROUGHTIME, recoveryStage:0, recoveryStageLabel:'',
     future: false, displayOnly: false, blocked: false, syncResponse: 'checking', diagnosticsResponse: { ui: 'active', service: 'active' }, sources: BASE_SOURCES,
-    note: 'Сравните Simple и Power user. В Settings измените частоту проверок; в Power user откройте Statistics и подробности источника Delta.',
+    note: 'Сравните Simple и Advanced. В Settings измените частоту проверок; в Advanced откройте Statistics и подробности источника Delta.',
     events: [
       { seq: 104, level: 'info', component: 'Time engine', age: '18 s ago', title: 'Qualified estimate accepted', detail: 'Three independent operator groups satisfy the configured minimum and majority.' },
       { seq: 103, level: 'notice', component: 'Time engine', age: '24 s ago', title: 'Delta excluded from this estimate', detail: 'Authentication passed; its interval does not overlap the selected reference.' },
@@ -143,7 +143,7 @@
   amend('recovered',{recoveryStage:5,recoveryStageLabel:'NTS tracking resumed in this fixture'});
   amend('reserve',{recoveryStage:3,recoveryStageLabel:'Isolated NTS verification pending in future sample',roughtimeEvidence:roughtimeEvidence('unavailable',{scope:'future-reserve',sources:[],reason:'No compatible Roughtime date evidence was available in this future reserve sample.'})});
   amend('roughtime-recovered',{recoveryStage:5,recoveryStageLabel:'NTS tracking resumed in this fixture',routineStatus:true,simpleDescription:'Your clock is being kept in sync automatically.',simpleTrust:'Authenticated NTS · sources agree',recoveryHistoryAvailable:true});
-  amend('ntp', { recovery: 'Not applicable — plain NTP', recoveryNote: 'This explicit NTP profile has no NTS certificate-time basis.' });
+  amend('ntp', { minimum:2, recovery: 'Not applicable — plain NTP', recoveryNote: 'This explicit NTP profile has no NTS certificate-time basis.' });
   amend('observe', { ownership: 'NevroTick · observation without writes', correctionDetail: 'This profile grants no clock writes and does not automatically re-enable Windows Time.' });
   amend('signed-conflict', { authNote: 'Signed bootstrap evidence conflicts; no NTS packet-authentication claim is established.' });
   amend('correction-expired', { agree: 0, groups: 0, agreement: 'No current agreement · proposal expired', authentication: 'NTS · expired evidence', authNote: 'The old authentication context does not make the expired correction proposal current.' });
@@ -204,9 +204,11 @@
       x.nextPermittedCheck = null;
       x.requestExplanation = 'The server asked NevroTick to send requests less often. Further checks of this source are delayed.';
     });
+    // Explicit pre-selection admission: a fresh dissenter still belongs to W.
+    sources.forEach(x => { x.enabled = true; x.groupId = x.operator; x.working = x.protocol === 'NTS' && x.authenticated && Number.isFinite(x.offset) && !x.measurementHistorical && !['stale','correction-expired'].includes(s.id); });
     return sources;
   }
-  SCENARIOS.forEach(s => { s.sourceHistorical = ['stale','expired','service-stopped','correction-expired','outcome-unknown','resume','leap-guard','holdover','offline','all-rate-limited'].includes(s.id); s.sources = deriveSources(s); if (s.id !== 'healthy') s.events = [
+  SCENARIOS.forEach(s => { s.sourceHistorical = ['stale','expired','service-stopped','correction-expired','outcome-unknown','resume','leap-guard','holdover','offline','all-rate-limited'].includes(s.id); s.sources = deriveSources(s); s.agreementGroupIds = s.id === 'server-access-refused' ? ['Operator A','Operator C'] : ['Operator A','Operator B','Operator C'].slice(0,s.groups); if (s.id !== 'healthy') s.events = [
     { seq: 204, level: s.tone === 'danger' ? 'error' : s.tone === 'warning' ? 'warning' : 'info', component: 'Status', age: s.snapshot, title: s.title, detail: s.description },
     { seq: 203, level: 'notice', component: 'Time policy', age: 'Earlier in this fixture', title: s.correction, detail: s.correctionDetail },
     { seq: 202, level: 'info', component: 'Evidence', age: 'Earlier in this fixture', title: 'Certificate-time basis', detail: s.recovery + '. ' + s.recoveryNote }
@@ -504,7 +506,7 @@
   function lifecyclePermission(state, operation) {
     const t = state.timeManagement;
     if (typeof operation !== 'string' || !Object.hasOwn(LIFECYCLE_OPERATIONS,operation)) return 'Unsupported operation.';
-    if (state.mode !== 'power' || state.page !== 'settings' || state.settingsSection !== 'service') return 'Open Background service in Power user.';
+    if (state.mode !== 'power' || state.page !== 'settings' || state.settingsSection !== 'service') return 'Open Background service in Advanced.';
     if (mutationPending(state)) return 'Wait for the current request to be reconciled.';
     if (t.reconcileRequired || state.serviceControl.observation === 'unknown') return 'Current state is unknown. Diagnose and reconcile before another change.';
     if (startupLabel(state) === 'Unknown') return 'Startup configuration is unknown. Diagnose before changing it again.';
@@ -538,7 +540,7 @@
   function servicePermission(state, operation) {
     const c = state.serviceControl;
     if (!['start','stop','restart'].includes(operation)) return 'Unsupported operation.';
-    if (state.mode !== 'power' || state.page !== 'settings' || state.settingsSection !== 'service') return 'Open Background service in Power user.';
+    if (state.mode !== 'power' || state.page !== 'settings' || state.settingsSection !== 'service') return 'Open Background service in Advanced.';
     if (mutationPending(state)) return 'Wait for the current operation to be reconciled.';
     if (state.timeManagement.reconcileRequired) return 'Current ownership must be reconciled before another command.';
     if (c.observation === 'unknown') return 'Service state is unknown. Diagnose before another command.';
@@ -590,7 +592,8 @@
     };
     return {...state,scenario,fixtureScenarioId:state.scenario.id,sampleLog:serviceLog(state),servicePresented:true};
   }
-  function presentState(state) {
+  function presentState(state) { return quorumPresentedState(timePresentedState(state)); }
+  function timePresentedState(state) {
     if (state.timePresented) return state;
     const qualified = !state.serviceControl.presentation && ['outcome-unknown','observe'].includes(state.scenario.id)
       ? {...state,scenario:{...state.scenario,ownership:state.serviceControl.ownership}}
@@ -663,7 +666,7 @@
     if (issue?.code === 'unknown' && (!t.ownerKnown || t.reconcileRequired)) return {...notificationPolicy('management-outcome-unknown','Time management outcome is unknown','Some actions may have completed. Diagnose current ownership before another change.','service'),scopeSerial:issue.scopeSerial};
     if (c.currentIssue?.code === 'unknown' && c.observation === 'unknown') return {...notificationPolicy('service-outcome-unknown','NevroTick service outcome is unknown',t.ownerKnown && t.owner === 'windows' ? 'NevroTick service state needs reconciliation. Windows Time remains the independently confirmed manager; Windows synchronization is unverified.' : 'The service command may have completed. Diagnose service state and clock ownership before another command.','service'),scopeSerial:c.currentIssue.scopeSerial};
     const shown = presentState(state).scenario;
-    let candidate = NOTIFICATION_POLICIES[shown.id] || null;
+    let candidate = shown.id === 'quorum-waiting' ? ['unknown','reconciling'].includes(state.quorum.phase) ? notificationPolicy('quorum-save-unknown','NTS policy outcome is unknown','Read the saved NTS policy before another change. No new synchronization is confirmed.','quorum') : notificationPolicy('nts-quorum-unavailable','Fresh NTS agreement is unavailable','The saved quorum has been retained. Review working NTS groups and the current agreement requirement.','quorum',true,'attention') : NOTIFICATION_POLICIES[shown.id] || null;
     if (c.presentation || t.presentation) candidate = null;
     if (candidate && shown.id === 'correction' && (shown.proposalExpired || shown.historical)) candidate = null;
     if (candidate && shown.id === 'signed-conflict' && (shown.roughtimeEvidence.historical || shown.roughtimeEvidence.scope !== 'active-bootstrap')) candidate = null;
@@ -720,13 +723,14 @@
     if (!notificationIsCurrent(state,item)) return {...reduce(next,{type:'page',page:'status',confirmed:true}),notice:'This notification belongs to an earlier observation. Review the current status; no operation was repeated.'};
     if (item.test) return {...reduce(next,{type:'notification-settings',confirmed:true}),notice:'Test notification opened. It does not confirm synchronization or Windows delivery.'};
     if (item.target === 'correction') return reduce(next,{type:'modal',modal:'correction',confirmed:true});
+    if (item.target === 'quorum') return reduce(next,{type:'quorum-open',confirmed:true});
     if (item.target === 'service') return reduce(next,{type:'service-settings',confirmed:true});
     return reduce(next,{type:'power-page',page:['sources','statistics','recovery','diagnostics'].includes(item.target) ? item.target : 'status',confirmed:true});
   }
   function trayPresentation(state) {
     const shown = presentState(state), s = shown.scenario, t = state.timeManagement;
     const windows = t.ownerKnown && t.owner === 'windows';
-    let kind = ({healthy:'tracking','server-rate-limited':'tracking','server-access-refused':'attention',acquiring:'checking',holdover:'attention',expired:'blocked',offline:'attention',conflict:'blocked',stale:'unknown','service-stopped':'paused',blocked:'blocked',resume:'checking',observe:'observing',ntp:'attention',slewing:'tracking','leap-unknown':'tracking','leap-guard':'attention',roughtime:'checking','roughtime-date-ready':'checking','roughtime-recovered':'tracking','roughtime-unavailable':'attention','roughtime-rejected':'attention',reserve:'attention',recovered:'tracking','signed-conflict':'blocked',correction:'attention','correction-expired':'attention','outcome-unknown':'unknown','all-rate-limited':'attention','debug-partial':'tracking'})[s.id] || 'unknown';
+    let kind = ({'quorum-waiting':'attention',healthy:'tracking','server-rate-limited':'tracking','server-access-refused':'attention',acquiring:'checking',holdover:'attention',expired:'blocked',offline:'attention',conflict:'blocked',stale:'unknown','service-stopped':'paused',blocked:'blocked',resume:'checking',observe:'observing',ntp:'attention',slewing:'tracking','leap-unknown':'tracking','leap-guard':'attention',roughtime:'checking','roughtime-date-ready':'checking','roughtime-recovered':'tracking','roughtime-unavailable':'attention','roughtime-rejected':'attention',reserve:'attention',recovered:'tracking','signed-conflict':'blocked',correction:'attention','correction-expired':'attention','outcome-unknown':'unknown','all-rate-limited':'attention','debug-partial':'tracking'})[s.id] || 'unknown';
     let label = s.title;
     let detail = s.simpleTrust || s.authentication;
     if (runtimePending(state)) { kind='checking';label='Operation pending';detail='Current service health is unconfirmed. Last confirmed: '+state.serviceControl.observation+'.'+(windows?' Windows Time remains the confirmed manager; Windows synchronization is not yet verified.':''); }
@@ -748,7 +752,7 @@
   }
   function initialState(id = 'healthy') {
     const scenario = getScenario(id);
-    return { scenario, updater:updateInitial(), notifications:notificationInitial(), timeManagement:timeInitial(scenario), sampleLifecyclePreflight:'ready', sampleLifecycleResponse:'confirmed', serviceControl:serviceInitial(scenario), sampleServiceResponse:'confirmed', serviceDiagnosis:false, mode: 'simple', page: 'status', powerPage: 'status', modal: null, sourceFilter: 'all', sourceQuery: '', eventFilter: 'all', drafts: [], selectedSource: null, editorReturnToDetails: false, policyDraft: null, recoveryDraft: null, recoverySavedInput:null, recoveryEditBaseline:null, returnContext:null, leaveGuard:null, recoveryInput: {count:'0',helpers:['','']}, recoveryErrors: {}, settingsSection: 'schedule', editorError: {}, notice: '', compact: false, reviewerOpen: false, frequencyPreview: 'auto', frequencyDraft: 'auto', frequencyCustom: '300', frequencyOwn: '1', frequencyOwnDraft: '1', frequencyError: '', sampleSync: scenario.syncResponse, syncFeedback: null, sampleSyncStarted: false, sampleTray: false, sampleSignIn: false, trayMenuOpen:false, sampleLogResponse: clone(scenario.diagnosticsResponse), sampleLog: { scope: 'ui', duration: '5', state: 'idle', stopRequested:false, results: { ui:'not-requested', service:'not-requested' } } };
+    return { scenario, quorum:quorumInitial(), updater:updateInitial(), notifications:notificationInitial(), timeManagement:timeInitial(scenario), sampleLifecyclePreflight:'ready', sampleLifecycleResponse:'confirmed', serviceControl:serviceInitial(scenario), sampleServiceResponse:'confirmed', serviceDiagnosis:false, mode: 'simple', page: 'status', powerPage: 'status', modal: null, sourceFilter: 'all', sourceQuery: '', eventFilter: 'all', drafts: [], selectedSource: null, editorReturnToDetails: false, policyDraft: null, recoveryDraft: null, recoverySavedInput:null, recoveryEditBaseline:null, returnContext:null, leaveGuard:null, recoveryInput: {count:'0',helpers:['','']}, recoveryErrors: {}, settingsSection: 'schedule', editorError: {}, notice: '', compact: false, reviewerOpen: false, frequencyPreview: 'auto', frequencyDraft: 'auto', frequencyCustom: '300', frequencyOwn: '1', frequencyOwnDraft: '1', frequencyError: '', sampleSync: scenario.syncResponse, syncFeedback: null, sampleSyncStarted: false, sampleTray: false, sampleSignIn: false, trayMenuOpen:false, sampleLogResponse: clone(scenario.diagnosticsResponse), sampleLog: { scope: 'ui', duration: '5', state: 'idle', stopRequested:false, results: { ui:'not-requested', service:'not-requested' } } };
   }
   function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function signed(value, digits = 1) { if (value === null || !Number.isFinite(value)) return '—'; const n = Math.abs(value).toFixed(digits); return (value < 0 ? '−' : value > 0 ? '+' : '') + n; }
@@ -794,13 +798,142 @@
     const rest = state.drafts.filter(x => x.id !== id);
     return { ...state, drafts: source ? rest.concat({ ...source, kind: 'remove' }) : rest, modal: null, notice: source ? 'Removal added to preview. The active fixture is unchanged.' : 'Draft removed.' };
   }
+  const QUORUM_DEFAULT = 3;
+  const QUORUM_MAX = 15;
+  const QUORUM_SAMPLES = Object.freeze({scenario:'Текущая сцена',five:'5 работают · 4 согласны',three:'3 работают · 3 согласны',two:'2 работают · 2 согласны',one:'1 работает',none:'Нет работающих',checking:'Проверка ещё идёт',unknown:'Снимок недоступен',split:'4 работают · разделение 2–2'});
+  const QUORUM_RESPONSES = Object.freeze({confirmed:'Изменение подтверждено',cancelled:'UAC отменён · без изменений',refused:'Отказ до изменения',stale:'Конфигурация изменилась',unknown:'Результат неизвестен'});
+  function quorumInitial(saved = QUORUM_DEFAULT) {
+    return {saved,draft:String(saved),revision:1,evidenceRevision:1,sample:'scenario',permission:'allowed',response:'confirmed',phase:'idle',pending:null,error:'',result:'',edited:false,inputRejected:false,selectionPending:false};
+  }
+  function quorumEdited(state) { return state.quorum.draft !== String(state.quorum.saved); }
+  function quorumValue(raw) {
+    return typeof raw === 'string' && /^(?:[1-9]|1[0-5])$/.test(raw) ? Number(raw) : null;
+  }
+  function quorumEvidence(state, proposed = false) {
+    const q = state.quorum, s = state.scenario;
+    // Working/admissible is supplied by fixture admission, never inferred from
+    // a green row, recent transport response, or successful cross-group vote.
+    let sources = s.sources.map(x => ({...x}));
+    let availability = s.id === 'stale' || state.serviceControl.observation === 'unknown' || state.serviceControl.phase === 'pending' || state.timeManagement.phase === 'pending' && state.timeManagement.kind !== 'startup' ? 'unknown' : 'known';
+    let agreement = s.quorumObservedAgreement ?? s.groups;
+    let agreementGroupIds = s.quorumObservedGroupIds || s.agreementGroupIds || [];
+    let unambiguous = s.quorumObservedUnambiguous ?? (s.id !== 'conflict' && s.groups > 0);
+    const ordinary = !['ntp'].includes(s.id) && !(state.timeManagement.ownerKnown && state.timeManagement.owner !== 'nevrotick');
+    if (state.serviceControl.presentation || state.timeManagement.presentation || state.serviceControl.observation === 'stopped') sources.forEach(x => { x.working = false; });
+    else if (ordinary && availability === 'known' && s.roughtimeEvidence.scope !== 'active-bootstrap' && !['outcome-unknown','resume','leap-guard','correction-expired','reserve'].includes(s.id) && q.sample !== 'scenario') {
+      sources = clone(BASE_SOURCES).map(x => ({...x,enabled:true,groupId:x.operator,working:true}));
+      availability = ['unknown','checking'].includes(q.sample) ? q.sample : 'known';
+      if (q.sample === 'five') sources.push({...sources[1],id:'epsilon',name:'Epsilon',host:'epsilon.example',operator:'Operator E',groupId:'Operator E',endpoint:'192.0.2.15:123',offset:-0.6});
+      const count = {three:3,two:2,one:1,none:0,checking:0,unknown:0}[q.sample] ?? sources.length;
+      sources.forEach((x,i) => {
+        x.working = i < count;
+        if (!x.working) Object.assign(x,{role:'Waiting',offset:null,uncertainty:null,measurementHistorical:true,accepted:'Historical only',reply:'No current admissible measurement',reason:'Not currently working; no fresh NTS vote.'});
+      });
+      agreement = q.sample === 'split' ? 2 : q.sample === 'five' ? 4 : Math.min(count,3);
+      unambiguous = q.sample !== 'split' && agreement > 0;
+      agreementGroupIds = q.sample === 'five' ? ['Operator A','Operator B','Operator C','Operator E'] : ['Operator A','Operator B','Operator C'].slice(0,agreement);
+      if (q.sample === 'split') sources.forEach((x,i) => Object.assign(x,{role:'Not used',offset:i<2?-30:40,uncertainty:2,accepted:'Not selected',reason:'Fresh authenticated evidence; two competing regions of two groups.'}));
+    }
+    if (!ordinary) sources.forEach(x => { x.working = false; });
+    if (proposed) {
+      // Unmeasured additions/changed endpoints cannot inherit a previous vote.
+      const changed = new Set(state.drafts.map(x => x.id));
+      sources = sources.filter(x => !changed.has(x.id));
+    }
+    const groups = new Set(sources.filter(x => x.enabled !== false && x.protocol === 'NTS' && x.authenticated === true && x.working === true && !x.measurementHistorical && typeof x.groupId === 'string' && x.groupId && x.groupId !== 'Not established').map(x => x.groupId));
+    agreement = Math.min(agreement,new Set(agreementGroupIds.filter(id => groups.has(id))).size);
+    return {sources,availability,working:availability === 'known' ? groups.size : null,agreement,agreementGroupIds,unambiguous,ordinary};
+  }
+  function quorumPolicy(state, proposed = false) {
+    const evidence = quorumEvidence(state,proposed), value = proposed ? quorumValue(state.quorum.draft) : state.quorum.saved;
+    const enoughWorking = value !== null && evidence.working !== null && value < evidence.working;
+    const required = evidence.working === null || value === null ? null : Math.max(value,Math.floor(evidence.working/2)+1);
+    return {...evidence,value,required,enoughWorking,agreementMet:enoughWorking && evidence.unambiguous && evidence.agreement >= required && !state.quorum.selectionPending && !['unknown','reconciling'].includes(state.quorum.phase)};
+  }
+  function quorumPermission(state) {
+    if (state.quorum.permission === 'managed') return 'Your organization manages this setting. Contact your administrator.';
+    if (state.quorum.phase === 'pending') return 'A quorum change is pending. Wait for its confirmed result.';
+    if (state.quorum.phase === 'unknown' || state.quorum.phase === 'reconciling') return 'The saved policy is unconfirmed. Read the authoritative setting before another change.';
+    const e = quorumEvidence(state,true);
+    if (!e.ordinary) return 'NTS policy is inactive in this profile or under this time manager. The saved quorum is retained.';
+    if (e.availability !== 'known') return 'Wait for a current source-status snapshot before applying a quorum.';
+    if (state.serviceControl.observation !== 'running' || state.serviceControl.presentation || state.timeManagement.presentation) return 'Fresh source evidence is needed after the service or ownership change.';
+    return '';
+  }
+  function validateQuorum(state) {
+    const value = quorumValue(state.quorum.draft), e = quorumEvidence(state,true);
+    if (state.quorum.inputRejected) return 'Enter a whole number from 1 to 15. The supplied value was not accepted.';
+    if (value === null) return 'Enter a whole number from 1 to 15. Do not use spaces or decimals.';
+    if (e.working === null) return 'Working NTS groups are not yet confirmed. Wait for a current snapshot.';
+    if (value >= e.working) return e.working < 2 ? 'Restore at least 2 working independent NTS groups before choosing a quorum.' : `Enter a quorum below ${e.working}: choose 1–${e.working - 1}. Keep one additional working group.`;
+    return '';
+  }
+  function quorumRequestKey(state) { return JSON.stringify(state.drafts.map(x => [x.id,x.kind,x.host,x.protocol,x.port])); }
+  // Closed readback fixtures explicitly supply the current value and revision.
+  // Equality with an attempted value is not attribution of who changed it.
+  function quorumReadbackFixture(state) {
+    const q = state.quorum;
+    if (q.phase !== 'reconciling' || !q.pending || !['confirmed','refused'].includes(q.response)) return null;
+    return {value:q.response === 'confirmed' ? q.pending.value : q.saved,revision:q.revision+1};
+  }
+  function reduceQuorum(state, action) {
+    const q = state.quorum;
+    if (action.type === 'sample-quorum-evidence' && Object.hasOwn(QUORUM_SAMPLES,action.value) && !state.modal) return {...state,quorum:{...q,sample:action.value,evidenceRevision:q.evidenceRevision+1,selectionPending:false,error:'',result:q.phase === 'idle' ? '' : q.result}};
+    if (action.type === 'sample-quorum-permission' && ['allowed','managed'].includes(action.value) && !state.modal) return {...state,quorum:{...q,permission:action.value}};
+    if (action.type === 'sample-quorum-response' && Object.hasOwn(QUORUM_RESPONSES,action.value) && !state.modal) return {...state,quorum:{...q,response:action.value}};
+    if (action.type === 'quorum-draft' && q.phase === 'idle' && q.permission === 'allowed' && (typeof action.value !== 'string' || action.value.length > 32)) return {...state,quorum:{...q,inputRejected:true,edited:true,error:'Enter a whole number from 1 to 15. The supplied value was not accepted.'}};
+    if (action.type === 'quorum-draft' && q.phase === 'idle' && q.permission === 'allowed' && typeof action.value === 'string' && action.value.length <= 32) return {...state,quorum:{...q,draft:action.value,edited:true,inputRejected:false,error:quorumValue(action.value) !== null && validateQuorum({...state,quorum:{...q,draft:action.value,inputRejected:false}}) === '' ? '' : q.error,result:''},notice:''};
+    if (action.type === 'quorum-blur' && q.edited) return {...state,quorum:{...q,error:validateQuorum(state)}};
+    if (action.type === 'quorum-cancel' && q.phase === 'idle') return {...state,quorum:{...q,draft:String(q.saved),edited:false,inputRejected:false,error:'',result:''}};
+    if (action.type === 'quorum-default' && q.phase === 'idle' && q.permission === 'allowed') return {...state,quorum:{...q,draft:String(QUORUM_DEFAULT),edited:true,inputRejected:false,error:'',result:''}};
+    if (action.type === 'quorum-open') return {...endRecovery(state),mode:'power',page:'settings',powerPage:'settings',settingsSection:'quorum',modal:null,notice:''};
+    if (action.type === 'quorum-apply') {
+      if (state.mode !== 'power' || state.page !== 'settings' || state.settingsSection !== 'quorum' || q.phase !== 'idle') return state;
+      const error = quorumPermission(state) || validateQuorum(state);
+      if (error) return {...state,quorum:{...q,error,edited:true}};
+      if (!quorumEdited(state)) return state;
+      return {...state,quorum:{...q,phase:'pending',error:'',result:'pending',pending:{value:quorumValue(q.draft),revision:q.revision,evidenceRevision:q.evidenceRevision,draftKey:quorumRequestKey(state)}}};
+    }
+    if (action.type === 'quorum-reconcile' && q.phase === 'unknown') return {...state,quorum:{...q,phase:'reconciling',result:'reconciling'}};
+    if (action.type === 'quorum-deliver' && ['pending','reconciling'].includes(q.phase) && q.pending) {
+      if (q.response === 'unknown') return {...state,quorum:{...q,phase:'unknown',result:'unknown'}};
+      if (q.phase === 'reconciling') {
+        if (q.response === 'stale' || q.response === 'cancelled') return {...state,quorum:{...q,phase:'unknown',result:q.response === 'stale' ? 'stale-readback' : 'readback-cancelled'}};
+        const snapshot = action.snapshot;
+        if (!snapshot || !Number.isInteger(snapshot.value) || snapshot.value < 1 || snapshot.value > QUORUM_MAX || !Number.isSafeInteger(snapshot.revision) || snapshot.revision < (q.pending.minimumReadbackRevision || q.revision) || snapshot.value !== q.saved && snapshot.revision <= q.revision) return {...state,quorum:{...q,phase:'unknown',result:'stale-readback'}};
+        return {...state,quorum:{...q,saved:snapshot.value,revision:snapshot.revision,pending:null,phase:'idle',result:'reconciled-current',edited:q.draft !== String(snapshot.value),selectionPending:true}};
+      }
+      if (q.response === 'stale' || q.pending.revision !== q.revision) return {...state,quorum:{...q,phase:'unknown',result:'stale-policy',error:'',pending:{...q.pending,minimumReadbackRevision:q.revision+1}}};
+      const changed = q.pending.evidenceRevision !== q.evidenceRevision || q.pending.draftKey !== quorumRequestKey(state);
+      const guard = quorumPermission({...state,quorum:{...q,phase:'idle'}}) || validateQuorum(state);
+      if (changed || guard) return {...state,quorum:{...q,phase:'idle',pending:null,result:'stale',error:guard || 'Source evidence or configuration changed before the request was accepted. Review the current count and apply again.'}};
+      if (q.response !== 'confirmed') return {...state,quorum:{...q,phase:'idle',pending:null,result:q.response}};
+      return {...state,quorum:{...q,saved:q.pending.value,draft:String(q.pending.value),revision:q.revision+1,phase:'idle',pending:null,error:'',edited:false,result:'confirmed',selectionPending:true}};
+    }
+    return state;
+  }
+  function quorumPresentedState(state) {
+    if (state.quorumPresented || !state.quorum) return state;
+    const q = quorumPolicy(state), s = state.scenario;
+    let scenario = {...s,minimum:s.id === 'ntp' ? s.minimum : state.quorum.saved};
+    if (q.ordinary && !state.servicePresented && !state.timePresented && state.quorum.sample !== 'scenario') scenario = {...scenario,sources:q.sources,total:q.sources.length,groups:q.agreement,agree:q.agreement};
+    const mayPresentAgreement = s.routineStatus || ['healthy','server-rate-limited','leap-unknown','slewing','debug-partial','recovered','roughtime-recovered','correction'].includes(s.id);
+    const affected = q.ordinary && !state.servicePresented && !state.timePresented && mayPresentAgreement && (!q.agreementMet || state.quorum.sample !== 'scenario' || state.quorum.saved !== QUORUM_DEFAULT || state.quorum.selectionPending || ['unknown','reconciling'].includes(state.quorum.phase));
+    if (affected && !q.agreementMet) {
+      const unknown = q.working === null || ['unknown','reconciling'].includes(state.quorum.phase);
+      const title = unknown ? 'NTS policy or availability is unconfirmed' : !q.enoughWorking ? 'Waiting for more NTS servers' : 'Waiting for fresh NTS agreement';
+      const description = unknown ? 'A current source and policy snapshot is required. The last confirmed quorum is retained.' : !q.enoughWorking ? `The saved quorum is ${q.value}; it needs at least ${q.value + 1} working independent NTS groups. Currently ${q.working} are working. The quorum has not been reduced.` : `At least ${q.required} independent groups must agree under the saved quorum and majority rule. A fresh selection is still required.`;
+      scenario = {...scenario,quorumObservedAgreement:q.agreement,quorumObservedGroupIds:q.agreementGroupIds,quorumObservedUnambiguous:q.unambiguous,id:'quorum-waiting',title,description,simpleDescription:description,simpleTrust:'Fresh NTS agreement unavailable',routineStatus:false,tone:'warning',next:'Restore working sources or review the saved NTS quorum in Advanced settings.',simpleNext:'Restore sources or review NTS quorum in Advanced.',action:'Review NTS quorum',actionTarget:'quorum',agree:0,groups:0,agreement:'No new agreement under saved policy',agreementNote:description,offset:null,uncertainty:null,interval:'No current qualified interval',historical:true,estimate:'Previous estimate · policy not currently satisfied',correction:'New correction withheld',correctionDetail:'The saved quorum is retained. No automatic reduction or new clock authority.',recoveryStage:0,recoveryStageLabel:'Fresh NTS agreement unavailable'};
+    }
+    return {...state,scenario,fixtureScenarioId:state.fixtureScenarioId || state.scenario.id,quorumPresented:true};
+  }
   const helperInput = value => ({ count:value?.count || '0', helpers:[value?.helpers?.[0] || '',value?.helpers?.[1] || ''] });
   function recoveryEdited(state) {
     return state.modal === 'recovery-editor' && JSON.stringify(state.recoveryInput) !== JSON.stringify(state.recoveryEditBaseline || helperInput(state.recoverySavedInput || state.recoveryDraft));
   }
   function discardedByReset(state, full) {
     const collectionPending = logRunning(state.sampleLog) || Object.values(state.sampleLog.results).some(value => ['active','unknown'].includes(value));
-    return !!(collectionPending || state.updater.phase !== 'not-checked' || state.drafts.length || state.policyDraft || state.recoveryDraft || state.recoverySavedInput || recoveryEdited(state) || state.serviceControl.phase === 'pending' || state.timeManagement.phase === 'pending' || state.timeManagement.result || state.serviceControl.result || state.notifications.items.length || state.frequencyDraft !== state.frequencyPreview || (full && (state.frequencyPreview !== 'auto' || !state.notifications.enabled)));
+    return !!(collectionPending || state.updater.phase !== 'not-checked' || state.drafts.length || state.policyDraft || state.recoveryDraft || state.recoverySavedInput || recoveryEdited(state) || state.serviceControl.phase === 'pending' || state.timeManagement.phase === 'pending' || state.timeManagement.result || state.serviceControl.result || state.notifications.items.length || state.frequencyDraft !== state.frequencyPreview || quorumEdited(state) || state.quorum.phase !== 'idle' || (full && state.quorum.saved !== QUORUM_DEFAULT) || (full && (state.frequencyPreview !== 'auto' || !state.notifications.enabled)));
   }
   function enterRecovery(state, context) {
     const returnContext = state.returnContext || (state.page === 'recovery' ? null : {
@@ -835,6 +968,7 @@
     if (!action.confirmed && recoveryEdited(state) && ['close','recovery-cancel','page','power-page','policy-page','recovery-back','modal','notification-open','notification-settings'].includes(action.type)) {
       return { ...state, leaveGuard:{kind:'recovery-editor',action,previousModal:state.modal} };
     }
+    if (action.type.startsWith('quorum-') || action.type.startsWith('sample-quorum-')) return reduceQuorum(state,action);
     switch (action.type) {
       case 'sample-update-result':
       case 'sample-update-invalidate':
@@ -846,7 +980,7 @@
       case 'update-reconcile':
       case 'update-restart':
       case 'update-step': return reduceUpdate(state,action);
-      case 'scenario': return { ...initialState(action.id), updater:updateInitial(nextUpdateGeneration(state.updater) ?? Number.MAX_SAFE_INTEGER), notifications:{...notificationInitial(state.notifications.nextId),enabled:state.notifications.enabled}, compact: state.compact, mode: state.mode, reviewerOpen: state.reviewerOpen, frequencyPreview: state.frequencyPreview, frequencyDraft: state.frequencyPreview, frequencyCustom: state.frequencyCustom, frequencyOwn: state.frequencyOwn, frequencyOwnDraft: state.frequencyOwn, sampleTray: state.sampleTray, sampleSignIn: state.sampleSignIn };
+      case 'scenario': return { ...initialState(action.id), quorum:quorumInitial(state.quorum.saved), updater:updateInitial(nextUpdateGeneration(state.updater) ?? Number.MAX_SAFE_INTEGER), notifications:{...notificationInitial(state.notifications.nextId),enabled:state.notifications.enabled}, compact: state.compact, mode: state.mode, reviewerOpen: state.reviewerOpen, frequencyPreview: state.frequencyPreview, frequencyDraft: state.frequencyPreview, frequencyCustom: state.frequencyCustom, frequencyOwn: state.frequencyOwn, frequencyOwnDraft: state.frequencyOwn, sampleTray: state.sampleTray, sampleSignIn: state.sampleSignIn };
       case 'reset': return { ...initialState(state.scenario.id), updater:updateInitial(nextUpdateGeneration(state.updater) ?? Number.MAX_SAFE_INTEGER), notifications:notificationInitial(state.notifications.nextId), mode: state.mode, compact: state.compact, reviewerOpen: state.reviewerOpen };
       case 'view-mode': {
         if (!['simple','power'].includes(action.mode) || action.mode === state.mode || state.modal) return state;
@@ -935,7 +1069,7 @@
       case 'source-filter': return { ...state, sourceFilter: action.value };
       case 'source-query': return { ...state, sourceQuery: String(action.value).slice(0, 253) };
       case 'event-filter': return { ...state, eventFilter: action.value };
-      case 'settings': return { ...state, settingsSection: ['schedule','policy','preferences','service','notifications'].includes(action.value) ? action.value : 'schedule' };
+      case 'settings': return { ...state, settingsSection: ['schedule','quorum','policy','preferences','service','notifications'].includes(action.value) ? action.value : 'schedule' };
       case 'service-settings': return {...endRecovery(state),mode:'power',page:'settings',powerPage:'settings',settingsSection:'service',modal:null,notice:''};
       case 'service-diagnose': return {...endRecovery(state),mode:'power',page:'diagnostics',powerPage:'diagnostics',modal:null,serviceDiagnosis:true,notice:''};
       case 'sample-service-response': return typeof action.value === 'string' && Object.hasOwn(SERVICE_RESPONSES,action.value) && !state.modal ? {...state,sampleServiceResponse:action.value} : state;
@@ -1073,9 +1207,9 @@
     const fixtureId = state.fixtureScenarioId || state.scenario.id;
     state = presentState(state);
     const s = state.scenario;
-    return ['NevroTick — DESIGN FIXTURE ONLY', 'Source commit: ' + SOURCE_COMMIT, 'Scenario: ' + fixtureId, 'State: ' + s.title, 'Evidence scope: ' + (state.serviceControl.presentation ? 'Retained history before service operation; no fresh time agreement' : 'Selected design fixture'), (state.timeManagement.ownerKnown && state.timeManagement.owner === 'windows' ? 'Stored NevroTick profile (inactive): ' : 'Profile: ') + s.profile, ...(state.timeManagement.ownerKnown && state.timeManagement.owner === 'windows' ? ['Stored NevroTick source policy (inactive): Minimum ' + s.minimum + ' identities plus majority', 'Windows configuration: Existing peer, domain and policy settings preserved; no replacement peers selected'] : []), 'Authentication: ' + s.authentication, 'Agreement: ' + s.agree + '/' + s.total + '; ' + s.agreement, 'Qualified estimate: ' + s.estimate, 'Last applied correction: ' + s.applied + '; ' + s.appliedDetail, 'Status snapshot: ' + s.snapshot, 'Status connection: ' + s.connection, 'Service: ' + s.service, 'Time management observation: ' + s.description, 'Clock ownership: ' + s.ownership, 'NevroTick autostart: ' + startupLabel(state), 'Startup configuration: measurements ' + state.timeManagement.startup.measurement + '; clock control ' + state.timeManagement.startup.clock, 'Time manager: ' + ownerLabel(state), 'Last NevroTick ownership generation: ' + (state.timeManagement.generation ?? 'Unconfirmed'), 'Clock cleanup: ' + state.timeManagement.cleanup, 'Restart paths inhibited: ' + state.timeManagement.restartInhibited, 'Fully disabled: ' + fullDisableConfirmed(state), 'Windows Time service: ' + state.timeManagement.windows.state, 'Windows startup: ' + state.timeManagement.windows.startup, 'Windows synchronization: Not yet verified', 'Windows policy: ' + state.timeManagement.windows.policy, 'Time management request: ' + (state.timeManagement.result || 'None'), 'Service command sample: ' + (state.serviceControl.result || 'No command submitted'), 'Correction: ' + s.correction, 'Calendar: ' + s.calendar, 'Certificate-time basis: ' + s.recovery, 'History: ' + s.recoveryNote, 'Roughtime evidence: ' + recoveryPresentation(s).label, 'Roughtime decision: ' + s.roughtimeEvidence.reason, 'Roughtime signatures: ' + s.roughtimeEvidence.signatureStatus, 'Approximate recovery date: ' + (s.roughtimeEvidence.approximateDateInterval || 'Not available'), 'Recovery evidence age: ' + (s.roughtimeEvidence.receivedAge || 'No received evidence'), (state.serviceControl.presentation ? 'Historical NTS handoff: ' : 'NTS handoff: ') + s.roughtimeEvidence.ntsHandoffState, 'Recovery ancestry: ' + s.roughtimeEvidence.ancestry, 'Date-recovery clock effect: ' + s.roughtimeEvidence.clockEffect, '', 'No system data collected. No hostnames, usernames, credentials, cookies, keys or TLS secrets included.'].join('\n');
+    return ['NevroTick — DESIGN FIXTURE ONLY', 'Source commit: ' + SOURCE_COMMIT, 'Scenario: ' + fixtureId, 'State: ' + s.title, 'Evidence scope: ' + (state.serviceControl.presentation ? 'Retained history before service operation; no fresh time agreement' : 'Selected design fixture'), (state.timeManagement.ownerKnown && state.timeManagement.owner === 'windows' ? 'Stored NevroTick profile (inactive): ' : 'Profile: ') + s.profile, ...(state.timeManagement.ownerKnown && state.timeManagement.owner === 'windows' ? ['Stored NevroTick source policy (inactive): Minimum ' + s.minimum + ' identities plus majority', 'Windows configuration: Existing peer, domain and policy settings preserved; no replacement peers selected'] : []), 'Authentication: ' + s.authentication, 'Saved NTS quorum: ' + state.quorum.saved + '; working independent groups: ' + (quorumPolicy(state).working ?? 'Unknown') + '; required agreeing groups: ' + (quorumPolicy(state).required ?? 'Unknown') + '; policy state: ' + state.quorum.phase, 'Agreement: ' + s.agree + '/' + s.total + '; ' + s.agreement, 'Qualified estimate: ' + s.estimate, 'Last applied correction: ' + s.applied + '; ' + s.appliedDetail, 'Status snapshot: ' + s.snapshot, 'Status connection: ' + s.connection, 'Service: ' + s.service, 'Time management observation: ' + s.description, 'Clock ownership: ' + s.ownership, 'NevroTick autostart: ' + startupLabel(state), 'Startup configuration: measurements ' + state.timeManagement.startup.measurement + '; clock control ' + state.timeManagement.startup.clock, 'Time manager: ' + ownerLabel(state), 'Last NevroTick ownership generation: ' + (state.timeManagement.generation ?? 'Unconfirmed'), 'Clock cleanup: ' + state.timeManagement.cleanup, 'Restart paths inhibited: ' + state.timeManagement.restartInhibited, 'Fully disabled: ' + fullDisableConfirmed(state), 'Windows Time service: ' + state.timeManagement.windows.state, 'Windows startup: ' + state.timeManagement.windows.startup, 'Windows synchronization: Not yet verified', 'Windows policy: ' + state.timeManagement.windows.policy, 'Time management request: ' + (state.timeManagement.result || 'None'), 'Service command sample: ' + (state.serviceControl.result || 'No command submitted'), 'Correction: ' + s.correction, 'Calendar: ' + s.calendar, 'Certificate-time basis: ' + s.recovery, 'History: ' + s.recoveryNote, 'Roughtime evidence: ' + recoveryPresentation(s).label, 'Roughtime decision: ' + s.roughtimeEvidence.reason, 'Roughtime signatures: ' + s.roughtimeEvidence.signatureStatus, 'Approximate recovery date: ' + (s.roughtimeEvidence.approximateDateInterval || 'Not available'), 'Recovery evidence age: ' + (s.roughtimeEvidence.receivedAge || 'No received evidence'), (state.serviceControl.presentation ? 'Historical NTS handoff: ' : 'NTS handoff: ') + s.roughtimeEvidence.ntsHandoffState, 'Recovery ancestry: ' + s.roughtimeEvidence.ancestry, 'Date-recovery clock effect: ' + s.roughtimeEvidence.clockEffect, '', 'No system data collected. No hostnames, usernames, credentials, cookies, keys or TLS secrets included.'].join('\n');
   }
-  const api = { UPDATE_TARGETS, UPDATE_SAMPLES, UPDATE_REASONS, updateBusy, updateCanCancel, updateCanCheck, trayPresentation, NOTIFICATION_OS, NOTIFICATION_PRESENTERS, NOTIFICATION_POLICIES, notificationCandidate, notificationAvailability, notificationIsCurrent, runtimeObservation, fullDisableConfirmed, LIFECYCLE_OPERATIONS, LIFECYCLE_PREFLIGHTS, LIFECYCLE_RESPONSES, lifecyclePermission, lifecyclePreflight, lifecycleResponseOptions, startupLabel, ownerLabel, mutationPending, runtimePending, SERVICE_RESPONSES, servicePermission, presentState, serviceLog, recoveryPresentation, SYNC_RESPONSES, syncOptions, logResponseOptions, logRunning, SOURCE_COMMIT, SCENARIOS, FREQUENCIES, frequencyLabel, getScenario, initialState, escapeHtml, signed, offsetLabel, validateSource, validHost, reduce, visibleSources, summary };
+  const api = { QUORUM_DEFAULT, QUORUM_MAX, QUORUM_SAMPLES, QUORUM_RESPONSES, quorumEdited, quorumValue, quorumReadbackFixture, quorumEvidence, quorumPolicy, quorumPermission, validateQuorum, UPDATE_TARGETS, UPDATE_SAMPLES, UPDATE_REASONS, updateBusy, updateCanCancel, updateCanCheck, trayPresentation, NOTIFICATION_OS, NOTIFICATION_PRESENTERS, NOTIFICATION_POLICIES, notificationCandidate, notificationAvailability, notificationIsCurrent, runtimeObservation, fullDisableConfirmed, LIFECYCLE_OPERATIONS, LIFECYCLE_PREFLIGHTS, LIFECYCLE_RESPONSES, lifecyclePermission, lifecyclePreflight, lifecycleResponseOptions, startupLabel, ownerLabel, mutationPending, runtimePending, SERVICE_RESPONSES, servicePermission, presentState, serviceLog, recoveryPresentation, SYNC_RESPONSES, syncOptions, logResponseOptions, logRunning, SOURCE_COMMIT, SCENARIOS, FREQUENCIES, frequencyLabel, getScenario, initialState, escapeHtml, signed, offsetLabel, validateSource, validHost, reduce, visibleSources, summary };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NevroTickModel = api;
 })(typeof globalThis === 'object' ? globalThis : this);

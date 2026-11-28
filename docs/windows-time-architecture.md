@@ -279,7 +279,7 @@ The following choices form the implementation baseline. A gated choice is select
 | DEC-5 | Retain the existing NTS-only selectable baseline while resolving OD-03's Pool/default-profile interaction; do not ship an unqualified preset | Prevents silent weakening of an authenticated configuration | An explicitly selected NTP-only profile is needed; it stays visibly unauthenticated |
 | DEC-6 | Prefer cached NTS associations before any bootstrap hint | Fresh authenticated UDP replies can avoid certificate-time circularity | State is absent, rejected, expired under policy or cryptographically invalid |
 | DEC-7 | Plain NTP bootstrap is opt-in and affects only a provisional TLS verification clock | Repairs gross date errors without writing globally untrusted time | An independent trusted time anchor becomes available; do not add accept-all TLS |
-| DEC-8 | Preserve majority selection and configured minimum agreement; OD-23 sets the default authenticated floor to three fresh independent groups | No automatic minimum reduction or single-peer fallback after disagreement/source loss; availability is traded for correct trust reporting | A deliberate single-source profile is approved and labelled |
+| DEC-8 | Preserve majority selection and configured minimum agreement; OD-23 sets NTS quorum `q=3` by default, configurable in Advanced, with strict `q < W` working independent groups | No automatic quorum reduction or single-peer fallback after disagreement/source loss; retain saved policy and report missing fresh agreement | A deliberate single-source profile is approved and labelled separately |
 | DEC-9 | One complete hardened MSIX is the direct-distribution target, including both services, UI and helper | OD-05 §7.9 rejects Store publication; retain one-product ownership, least privilege and reversible W32Time handover | OD-05 §7.10 adopts §19.8's TUF updater and one-consent flow; exact client/signing/trust/hosting/time/state/native mechanisms remain open. No automatic MSI fallback, split product or weaker privilege boundary |
 | DEC-10 | Native, bounded local protocols and files; no embedded web server/WebView | Removes unnecessary network/browser surfaces and runtime overhead | A concrete user need justifies a new threat model and applicability review |
 | DEC-11 | Only broker-acknowledged applied corrections update the engine model | Avoids assuming requested frequency/phase equals actual Windows behavior | Never relaxed; a changed backend must meet the same contract |
@@ -1005,22 +1005,25 @@ records inspected behavior, limits and retained source pins. [S122]
 8. **Publish honest state.** Report the principal, supporters, rejection reasons, fresh agreement and uncertainty. Tracking requires more than socket reachability.
 
 [OD-23](nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy),
-29 November 2026, accepts a default authenticated floor of **three fresh,
-admissible independently operated NTS groups**, preserving the majority rule.
-This supersedes the earlier minimum-two proposal. The recommended roster target
-is five qualified groups; exact membership and the complete production profile
-remain subject to the gates below. Hostname/IP aliases do not add independent
-votes. A deliberate single-source profile remains possible and visibly labelled,
-never entered automatically after agreement fails. See §7.2.2. [S17, S18]
+amended 29 November 2026, accepts **default NTS quorum `q=3`, configurable in
+Advanced mode, with strict `q < W` working independent NTS groups**. Preserve the
+majority rule and one vote per operator. Default quorum three therefore requires
+at least four working groups, superseding both the earlier minimum-two proposal
+and the initial three-working-groups example. Five qualified groups remain the
+recommended roster target; membership and qualification stay open. Hostname/IP
+aliases do not add votes. A deliberate single-source profile remains separate
+and visibly labelled, never entered automatically after agreement fails. See
+§7.2.2. [S17, S18]
 
-Before production admission, freeze the vote population: configured identities,
-eligible estimates and independently operated groups are distinct sets. Specify
-the majority denominator, treatment of timeout/statistical rejection, deduplication,
+Before production admission, implement the versioned population contract in
+§7.2.2: configured identities, working groups and agreeing witnesses are distinct
+sets. Qualify current evidence, timeout/statistical rejection, deduplication,
 maximum observation age and uncertainty growth, separately for routine tracking
-and exceptional recovery, preserving OD-23's three-group floor in the default
-authenticated profile. Qualify three useful fresh groups beside missing groups,
-only two fresh groups, duplicate operators, a 2–2 split and one fresh source with
-older usable models under the declared fault assumptions.
+and exceptional recovery. Require `q < W` alongside the unchanged configured
+minimum and strict majority of `W`; no filtering of dissent can shrink that
+evaluation's population. Qualify four working groups with three agreeing, three
+working groups beside two unavailable, only two fresh groups, duplicate operators,
+a 2–2 split and one fresh source with older usable models.
 Two malicious agreeing sources with two honest sources blocked illustrates a
 policy/fault-model question, not a disproof of a one-fault guarantee. [S117]
 
@@ -1062,26 +1065,86 @@ without importing upstream spike/step thresholds or a second controller. [S122]
 
 #### 7.2.2 Production quorum and evidence profile — 29 November 2026
 
-**Decision and scope:** OD-23 settles the default authenticated agreement floor
-at three fresh groups. The table below binds that decision and the existing
-lifecycle/uncertainty requirements to production owners. The five-group roster
-and initial one-incorrect-group fault model are engineering recommendations for
-qualification; numerical freshness/error limits and admitted providers remain
-open. This profile is not implemented by the current `select_fixture` API.
+**Decision and scope:** amended OD-23 accepts default quorum `q=3`, an Advanced
+setting, and strict `q < W` working independent NTS groups. The table below is the
+engineering contract for applying that decision with the existing majority,
+lifecycle and uncertainty rules. The five-group roster and initial
+one-incorrect-group fault model remain recommendations for qualification;
+numerical freshness/error limits and admitted providers remain open. The HTML
+prototype demonstrates interaction states only. Neither it nor the current
+`select_fixture` API implements the production policy/authority chain.
 
 | Field | Production contract / current disposition |
 | --- | --- |
 | Cohort | Versioned configured group identities; recommended target five qualified NTS groups. Catalogue entries, IPs and eligible models are separate populations. |
-| Quorum | Accepted minimum three fresh admissible groups. For the proposed five-group cohort, require a fixed quorum of three; outages/rejections never lower it. Larger/custom-cohort majority policy needs explicit resolution before admission. |
+| Configured quorum | Saved `q`, default 3, explicitly configurable in Advanced. Whole numbers `1..15` under the current maximum-16 active-source bound; a larger bound needs a separate reviewed policy change. Read stored configuration independently of current availability; an outage must not make a previously valid record unreadable or rewrite `q`. |
+| Working population | `W` counts enabled, fresh, admissible authenticated ordinary NTS operator groups with current observation/model/generation evidence, frozen before cross-group disagreement filtering for this evaluation. Unresolved grouping never creates extra votes. Disabled, expired, unmeasured or authentication-failed entries and non-NTS/bootstrap helpers do not count. A dissenting but otherwise admissible group does count. |
+| Operational and Apply gate | Strict `q < W`, equivalently `q <= W - 1`; default 3 needs at least 4 working groups. Unknown/checking/stale availability is not a usable `W`. Validate the proposed enabled source set at policy Apply and recheck current evidence at every consumer; no automatic clamp or fallback. |
 | Group construction | One vote per operator group. Freeze the representative or group estimate using declared local criteria before cross-group selection. Record known shared-reference/path dependencies; operator diversity alone proves no complete independence. |
-| Selection | Project admitted evidence to one qualified reference instant with aged uncertainty; preserve strict majority, the minimum, a unique maximum component and a common witness. Do not remove dissenters and recompute a weaker quorum. |
+| Selection | Required agreeing witnesses `A >= max(q, floor(W / 2) + 1)`, in addition to `q < W`. Project evidence to one qualified instant with aged uncertainty; retain a unique maximum component and complete common witness. Freeze `W` before disagreement selection; do not remove dissenters and recompute a smaller majority. |
 | Witnesses/contributors | Retain distinct counts and identities. Every witness relied upon stays valid; every numerical contributor has current admission. Multiple endpoints cannot regain duplicate group influence through combination. |
 | Authentication/scale | Normal votes remain NTS-only, with compatible admitted UTC/era/leap interpretation. Plain helpers, Roughtime bootstrap ancestry, KE success and authentication alone supply no additional independent vote. |
 | Freshness anchor | Original accepted observation identity/time supporting a valid current model, plus clock/source/path generations. A newly received but statistically rejected packet does not renew it. |
 | Expiry | Finite observation-age deadline and aged-uncertainty ceiling; enforce both at selection and current consumption. Age does not stop while a proposal is queued. |
-| Missing agreement | Publish unavailable fresh corroboration and its cause. Historical predictors retain only their separately admitted prediction/holdover role; no automatic smaller quorum. |
-| Exceptional recovery | Same default three-group floor plus the separately qualified OD-02 recovery/broker requirements. Agreement supplies no exceptional correction or floor-supersession authority. |
+| Missing agreement | Preserve saved `q` and publish the cause: availability unknown, `W <= q`, too few agreeing witnesses or ambiguous regions. Historical predictors retain only separately admitted prediction/holdover roles; no automatic smaller quorum and no false synchronized state. |
+| Exceptional recovery | Same configured `q`, `q < W` and majority gates for reused ordinary NTS evidence, plus separately qualified OD-02 recovery/broker requirements. Agreement supplies no exceptional correction or floor-supersession authority. |
 | Fault assumptions | Proposed initial qualification: at most one incorrect group, with missing/expired groups exercised separately and together. Shared path/reference failures need explicit assumptions; no general accuracy or availability guarantee follows. |
+
+**Working is an evidence state.** Directory membership, a reachable socket, a
+recent KE or a green service indicator does not establish `W`. A failed poll or
+statistically rejected new sample never renews freshness; an already admitted
+model can count only until its own original deadline and other admission rules
+allow it. Freeze the source-group identities, `W`, witness set, evaluation time
+and policy/evidence generations together. Later genuine expiry or new admission
+requires a new evaluation; removing a dissenter from the same evaluation cannot
+manufacture a majority. This count describes the enabled ordinary NTS profile,
+not every public catalogue record or every configured endpoint.
+
+**Configurable minimum and majority are distinct.** For `q=3, W=4`, at least
+three agreeing witnesses can qualify; `q=3, W=3` is unavailable even if all three
+agree. For `q=4, W=5`, four must agree. For `q=3, W=8`, the retained majority rule
+requires five; the GUI must not promise that three suffice. The minimum value
+`q=1` still requires at least two working groups and their strict majority, so it
+does not select the separately labelled single-source profile. A lower explicit
+setting reduces the minimum corroboration floor; a higher setting can reduce
+availability. Neither setting promises a particular fault tolerance or accuracy.
+
+**Configuration and runtime states.** Keep a bounded parsed draft, the last
+acknowledged saved policy and current operational evidence separate. The static
+domain rule is a whole number `1..15`; the current Apply limit is
+`1..min(15, W - 1)`, with no applicable value when `W < 2` or is unknown. Invalid,
+empty, fractional, negative, nonfinite or oversized input never reaches a
+protected policy operation. The receiving domain/authority owners enforce the
+same rules independently of GUI validation. A value retained after source loss
+remains the saved policy; fresh agreement is suspended while it cannot operate.
+
+Changing quorum follows the existing elevated machine-policy path (§4.2): show
+its effect, require explicit Apply, compare expected policy and evidence/source
+revisions, and recheck current `W` before acknowledgement. Combined source/quorum
+changes validate the resulting enabled set atomically. Newly enabled entries
+need accepted evidence through a separately permitted acquisition path; adding
+a name cannot fabricate working capacity or let an invalid configuration Apply
+authorize that acquisition implicitly. Keep a source-maintenance/acquisition
+route that can restore enough working groups without first lowering quorum.
+On stale evidence, denied authorization, cancellation or failure, preserve the
+draft and last acknowledged policy. On unknown outcome, reconcile the operation
+identity/current policy before retry; never claim that a submitted draft is saved.
+An acknowledgement confirms configuration, not fresh agreement or a clock effect.
+
+Advanced mode exposes the field, default reset and exact current range with
+working, agreeing and required counts. Initial/load states do not show a typing
+error. Validate edited input on blur or Apply, clear resolved errors on input,
+associate visible hints/errors with the control and focus the invalid field after
+an Apply attempt. Announce meaningful state transitions without a per-keystroke
+or per-poll stream. Explicit lower-than-default settings explain reduced
+redundancy; larger settings explain the extra required working/agreeing groups.
+Simple mode keeps the saved quorum and any unavailable/custom-policy status
+visible while hiding its editor. Mode/navigation/reset actions retain existing
+unsaved-change handling; source recovery reevaluates the unchanged saved policy.
+The [feature contract](windows-time-features.md#332-advanced-nts-agreement--29-november-2026),
+[HTML prototype](nevrotick-design-v0.4/README.md) and
+[native handoff](../tasks/slint-gui-handoff.md#advanced-nts-quorum-handoff--29-november-2026)
+share these semantics; UI-M0/D1–D3 deferrals remain unchanged.
 
 **Freshness and model validity.** Keep last authenticated response, last useful
 observation, model reference instant, evaluation instant and authentication
@@ -1130,15 +1193,20 @@ selection and combination; the broker rechecks current evidence/policy/generatio
 validity before its separate correction-authority gate; status publishes the
 same admitted meanings. Carry witness observation IDs, generations and earliest
 validity deadline through this chain. The production profile must preserve its
-minimum when constructing a Core batch: fixture population is merely batch size.
+configured `q`, frozen `W`, strict spare-group gate and majority when constructing
+a Core batch: fixture population is merely batch size.
 R-02/R-04, S0.7 and the existing Core/Engine tasks own implementation and
 qualification under CHECK-7/8/14 and admission CHECK-25.
 
 | Controlled case | Independent expected result |
 | --- | --- |
-| Five healthy fresh groups agree | Useful selection and truthful published evidence. |
-| Three fresh groups share one unambiguous region; two unavailable | Selection can proceed while required admission/uncertainty/deadline checks hold. |
-| Only two fresh groups, or a 2–2 split with fifth unavailable | No new default-profile agreement; minimum remains three. |
+| Default `q=3`, five healthy fresh groups agree | Useful selection and truthful published evidence; at least three agreeing witnesses. |
+| `q=3`, four working groups, three share one unambiguous region | Can qualify: strict `3 < 4` and majority both hold, subject to admission/uncertainty/deadlines. |
+| `q=3`, three fresh groups share one region, two unavailable | No new agreement: `3 < 3` fails. Saved `q=3` remains. This supersedes the earlier allowed example. |
+| `q=3`, only two fresh groups, or a 2–2 split with fifth unavailable | No new default-profile agreement; no automatic quorum or majority reduction. |
+| `q=4`, five working with four agreeing; then one working group lost | First can qualify; subsequent `4 < 4` fails even if all four survivors agree. Preserve saved `q=4`. |
+| `q=3`, eight working groups with only three agreeing | No agreement: strict majority requires five. Removing dissenters cannot change that evaluation's denominator. |
+| Explicit `q=1`, two working groups; one later unavailable | Both must agree initially; one survivor cannot satisfy `1 < 1` or become a single-source fallback. |
 | Several endpoints represent only two operators | Two votes; no restored influence through duplicate contributors. |
 | One fresh group plus historical predictors | Preserve admitted prediction history; no manufactured fresh quorum. |
 | Authenticated packet rejected by estimator; KE/cookie renewal or NAK | Appropriate transport/control state may change; observation freshness does not renew. |
@@ -1147,6 +1215,10 @@ qualification under CHECK-7/8/14 and admission CHECK-25.
 | Multiple equally supported maximum regions | Refuse ambiguous selection without lowering the minimum. |
 | One incorrect group with outages; more faults/common bias as limitation controls | Evaluate the declared scope honestly; no guaranteed selection or accuracy beyond it. |
 | Tight overlap/low scatter with shared bias or unapplied correction | Keep physical-error claim and actual clock state distinct from consensus/precision. |
+| Empty/fractional/negative/oversized draft; `q=W`; unknown/checking `W` | Explain input or availability failure; no policy mutation or automatic clamp; preserve draft and last saved policy. |
+| Valid draft, then source loss, expiry or policy/source revision changes before Apply | Revalidate and refuse stale application; recover/review current evidence without reporting an unacknowledged save. |
+| Source/quorum edit removes or adds an unmeasured group | Validate the resulting deduplicated working set atomically; draft names and aliases add no observed capacity. |
+| Default reset while `W<=3`; switch to Simple with dirty/custom setting | Reset edits only the draft; no invalid Apply. Follow dirty navigation handling and keep saved custom/unavailable status visible. |
 
 These are planned consumer checks, not executed production or Windows evidence.
 Retain current development ordering, execution holds and post-V1 MATH-0; this
@@ -3916,6 +3988,13 @@ The source view shows identity, NTS/NTP status, principal/supporting/rejected ro
 
 The settings page groups source/trust policy, clock correction policy and UI preferences. A security-affecting change shows the resulting behavior, including when a large correction may wait for approval. Users should not need to understand process IDs, pipe names or TLS implementation choices to operate the app.
 
+Advanced settings expose the NTS quorum under [§7.2.2](#722-production-quorum-and-evidence-profile--29-november-2026):
+default 3, strict `q < W`, current working/agreeing/required counts and explicit
+draft/Apply/reset behavior. Simple mode retains the saved quorum summary and
+source-loss explanation. A saved policy is not a synchronization result; machine
+authorization and current evidence remain service-owned. The HTML reference
+demonstrates these states; native integration retains its existing D2 trigger.
+
 ### 16.3 Accessibility acceptance
 
 Expose correct UI Automation names, roles, values, states, relationships and control patterns. Provide complete keyboard operation, visible focus, meaningful access keys, predictable tab order, Escape/cancel behavior and focus restoration after dialogs/UAC. Test Narrator's actual spoken output separately from programmatic UIA assertions. [S40]
@@ -5327,7 +5406,7 @@ Every check below is **planned / not executed**. Owners are future engineering r
 | CHECK-5 | W32Time active/disabled/managed-policy states; detected competing controller | One cooperating owner; correct prior state restored; no fight with GPO | P0/P4/P6, installer/platform |
 | CHECK-6 | Raw NTP/NTS vectors, replay, malformed extensions, wrong UID/key/origin, KoD/NAK handling and storms; RFC 8915 alignment checklist | Invalid packet has no time/cookie effect; valid neighboring packet accepted exactly once; admitted KoD changes only permitted control state, never supplies a time sample | P1/P2, protocol |
 | CHECK-7 | Symmetric/asymmetric delay, variable drift, one/two falsetickers, 2-source disagreement; §10.5 calendar/LI/segment cases | Expected selection/principal/supporters and no-majority behavior; healthy all-LI=0 admission, no crossed-event fit or LI-created leap; no fastest-peer shortcut | P1, numerical core |
-| CHECK-8 | Identity/operator/endpoint duplication, source loss and configured minimum changes; §7.2.2 profile cases | One group cannot obtain duplicate votes or contributor influence; OD-23's default three-group minimum survives loss/rejection | P1/P2, core/security |
+| CHECK-8 | Identity/operator/endpoint duplication, source loss and configured quorum changes; §7.2.2 profile cases | One group cannot obtain duplicate votes or contributor influence; saved `q` survives loss/rejection, strict `q < W` and pre-disagreement majority hold at consumption | P1/P2, core/security |
 | CHECK-9 | Clock years wrong, cached keys, expired/future certificates, 1/2 helpers and expired-compromised-key attack | No plain-clock actuation; wrong identity still rejected; residual attack documented honestly | P2, protocol/security |
 | CHECK-10 | Actual Windows rate/step sign, units, quantization, cancellation, acknowledgement loss and cumulative correction accounting; native handled/missing/unexpected leap cases | Actual integrated effects consume policy budgets; no double step or synthetic leap correction, arithmetic overflow or stale correction; independently known safe residual correction succeeds | P0/P4, clock backend |
 | CHECK-11 | S3/S4/Modern Standby, manual step, VM restore, network/VPN switch; leap guard and mapping/presentation changes | Generations invalidate old/crossing work; no integration of sleep as delivered active slew; fresh post-guard recovery succeeds even with all LI=0 | P4, platform |
@@ -5361,7 +5440,7 @@ owns the corresponding evidence instructions.
 | CHECK-10/11/12 | Inspect adjustment mode and numeric value, then trajectory, across cancellation, holdover, expiry and handover. Retaining ownership does not silently release Windows control. |
 | CHECK-8/9/15 | Fresh protected UDP continues while full authentication expires/fails or trust policy changes; cookie/ticket renewal cannot launder the original authentication age. Exercise unknown age after restart and a permitted fresh full-authentication control. |
 | CHECK-9/15 | Persist an intact future floor derived from bad accepted evidence; correct sources return. The qualified narrow supersession preserves history, budgets and ownership; unauthorized reset fails. |
-| CHECK-7/8/14 | Four fresh sources, two missing, duplicate operators, 2–2 disagreement and one fresh source plus old predictors follow the frozen denominator/freshness table; historical predictability creates no fresh corroboration. |
+| CHECK-7/8/14 | Default `q=3`: four working/three agreeing can qualify; three working/two missing cannot. Custom values, equal `q=W`, stale Apply/use-time evidence, aliases, 2–2 disagreement and old predictors follow §7.2.2 without changing saved `q` or shrinking the evaluation's denominator. |
 | CHECK-11/12 | Cold boot, restart, Fast Startup, hibernation, sleep and VM restore follow the qualified epoch policy without implicit allowance resets. |
 | CHECK-13/23 | Queued delayed SCM recovery fires during update/repair/rollback/removal and interrupted re-enable. Maintenance inhibition prevents protected work; authorized recovery restores only owned configuration. |
 | CHECK-19/25 | A mixed file has killed safe-function mutants but no generated mutants for a critical unsafe/generated path. Reporting preserves the missing behavior and its alternative evidence; a passing percentage alone cannot qualify it. |
@@ -5562,7 +5641,7 @@ These decisions have proposed directions, not missing research disguised as impl
 | OPEN-2 | Exact supported Windows builds, x64 baseline and ARM64 scope | OD-14 selects intended Windows 11 26H2 x64 and Server 2025 x64 Desktop Experience; the [two-family matrix](../tasks/windows11-integration.md#432-two-family-windows-qualification-matrix--5-november-2026) retains open profile, admission, delivery and candidate-specific evidence. Required v3 is configured; CPU/OS/VM startup and native qualification remain open. Qualify ARM64 separately | Platform owner, S0.4 |
 | OPEN-3 | Final account/token/object-owner/DACL topology, including runtime replacement | Virtual-account broker plus restricted LocalService engine | Security/platform, S0.2 |
 | OPEN-4 | Race-safe mutual IPC authentication and revocation semantics | Named pipes with OS identity proof; local RPC fallback | Security/platform, S0.3 |
-| OPEN-5 | Automatic step threshold/range/direction/count, cumulative correction windows/ceilings, durable reservation/settlement, boot epochs, production profile/freshness and holdover budgets | OD-23 accepts the default three-group agreement floor; qualify remaining profile/consumer behavior. OD-02 retains era/target/correction authority. Plain-NTP 12 hours remains tentative; no arbitrary constant or session/repair budget reset | Product/core/platform, S0.4/S0.7 |
+| OPEN-5 | Automatic step threshold/range/direction/count, cumulative correction windows/ceilings, durable reservation/settlement, boot epochs, production profile/freshness and holdover budgets | Amended OD-23 accepts default `q=3`, Advanced configuration and strict `q < W`; qualify remaining profile/consumer behavior. OD-02 retains era/target/correction authority. Plain-NTP 12 hours remains tentative; no arbitrary constant or session/repair budget reset | Product/core/platform, S0.4/S0.7 |
 | OPEN-6 | Bootstrap absolute date/era range and one/two-helper default; Pool role and NTS preset | Existing opt-in baseline pending OD-03 resolution; two helpers preferred, explicit weaker one; evidence-defined protected floor and narrowly authorized supersession without budget resets. Pool vendor zone/provider qualification required | Product/security, S0.7/P2 |
 | OPEN-7 | Qualify selected leap mapping/presentation, OS event knowledge/behavior, finite guard/cancellation/recovery and finite-slew failure envelope | §10.5 selects Windows-only explicit events, local reviewed knowledge and guard plus measured-residual recovery; exact event-time claim needs native evidence | Platform/core, S0.4/P4; pure S1.4 cases in NV-LP-001 |
 | OPEN-8 | Service-context trust stores, enterprise/distrust, revocation/offline policy, supported verifier-date conversions, provisional-time/ECH/session and full-authentication/key lifetime limits and all direct/delegated certificate/DNS/NTS destinations | Qualify leaf/chain/unknown-status policy, actual retrieval owner and HTTP versions/framing/length/transport/redirect obligations; supplied time does not shift every OS check. Resolve the pinned extreme-date source lead, bound native work and preserve fresh NTS-only recovery/approved LAN sources | Security/protocol/platform, S0.7/P2/CHECK-9/27 |
@@ -5589,7 +5668,7 @@ remaining product decisions or evidence gates.
 
 | Assessed area and current disposition | Required closure output in the canonical owner | Existing plan/task owner and dependent trigger |
 | --- | --- | --- |
-| Production source/vote/freshness profile — quorum accepted; remaining profile/consumers open | OD-23 / §7.2.2 accepts the default three-group floor. OPEN-5/6 retain remaining population/fault/age/uncertainty and routine/exceptional details; OD-03/R-04 retain shipped role and admitted preset. | [R-02 decision/consumer](nevrotick-research-handoff.md#r-02-decision-and-consumer-closure--26-november-2026) and [R-04 preset/admission](nevrotick-research-handoff.md#r-04-preset-admission-and-consumer-closure--26-november-2026), Core/Engine and catalogue owners; S0.7 before production selection/default claims. Controlled-profile measurement and unrelated Core work retain their own scope. |
+| Production source/vote/freshness profile — configurable quorum accepted; remaining profile/consumers open | Amended OD-23 / §7.2.2: default `q=3`, Advanced configuration, strict `q < W` and retained majority. OPEN-5/6 retain group/fault/age/uncertainty qualification and routine/exceptional details; OD-03/R-04 retain shipped role and admitted preset. | [R-02 decision/consumer](nevrotick-research-handoff.md#r-02-decision-and-consumer-closure--26-november-2026) and [R-04 preset/admission](nevrotick-research-handoff.md#r-04-preset-admission-and-consumer-closure--26-november-2026), Core/Engine, catalogue and GUI owners; S0.7 before production selection/default claims. Controlled-profile measurement and unrelated Core work retain their own scope. |
 | Correction/holdover/epoch profile — values and dependent evidence open | §§5.3/10 and OPEN-5/7/13: measured capability versus approved defaults/ceilings, units/windows/rounding, one-use authority, delivered contribution, boot transitions and known/unknown settlement. Broker-death residual claims remain conditional on delivered exposure. | [W11 §4.31](../tasks/windows11-integration.md#431-clock-correction-limits-preparation--5-november-2026), S0.4/S0.7 and S4.1–S4.5; freeze before production clock effects. |
 | Three time authorities — distinct open contracts | §8/OPEN-6/8: NTS date/era and authorized intact-floor supersession; §19.8.3/OPEN-11: independent updater UTC evidence and maintenance bootstrap; Windows verifier/deployment time and revocation need their own exact-profile evidence. | [R-02 recovery](nevrotick-research-handoff.md#r-02-decision-and-consumer-closure--26-november-2026), [R-05 authentication](nevrotick-research-handoff.md#r-05-ordinary-and-reused-authentication-closure--26-november-2026) and [updater UTC deliverable](windows-time-update-assessment.md#independent-updater-utc-evidence), with [wrong-clock PKI matrix](windows-time-signing-guide.md#51-wrong-clock-and-offline-activation-matrix); separate P2 and P5/P6 consumers. One authority cannot waive another's prerequisite. |
 | Windows security realization — mechanism/admission choices and native evidence open | §§4/5/15 and OPEN-3/4/8/12/14: supported pre-start actor, creation-time owner/token/object isolation, actual actor/component/request binding, bounded OS-account revocation, and installed direct/delegated network policy. Exact privilege sets are already selected. | W11-W04/W05/W10, [current provisioning order](../tasks/windows11-integration.md#service-provisioning-and-direct-msix-order--23-november-2026) and [closure inventory](../tasks/windows11-integration.md#442-architectural-closure-execution-inventory--26-november-2026); S0.2/S0.3/S0.6 before the corresponding functional P3/P6 boundary. |

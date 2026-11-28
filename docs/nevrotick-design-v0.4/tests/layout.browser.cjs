@@ -43,7 +43,7 @@ const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript',
         for (const scene of M.SCENARIOS) {
           await page.goto(`http://127.0.0.1:${server.address().port}/${file}?scene=${scene.id}`);
           for (const mode of ['simple', 'power']) {
-            if (mode === 'power') await button('Power user').click();
+            if (mode === 'power') await button('Advanced').click();
             const context = `${file} ${width}px ${mode} ${scene.id}`;
             const geometry = await page.evaluate(() => {
               const clipped = [];
@@ -72,7 +72,7 @@ const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript',
 
         for (const mode of ['simple', 'power']) {
           await page.goto(`http://127.0.0.1:${server.address().port}/${file}`);
-          if (mode === 'power') await button('Power user').click();
+          if (mode === 'power') await button('Advanced').click();
           await page.locator('.app-nav').getByRole('button', { name:'About', exact:true }).click();
           const context = `${file} ${width}px ${mode} About`;
           const geometry = await page.evaluate(() => {

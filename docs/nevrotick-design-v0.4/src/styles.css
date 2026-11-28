@@ -515,3 +515,24 @@ dialog:modal{overscroll-behavior:contain}
 dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 @media(max-width:680px){.update-card{padding:18px 16px}.update-card-heading{flex-direction:column;gap:10px}.update-card-heading h2{font-size:19px}.update-versions{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.update-versions .fact:last-child{grid-column:1 / -1}.update-offer-facts .fact{grid-template-columns:1fr;gap:3px}.update-offer-version>span:not(.badge){flex-basis:100%}.update-steps{gap:12px}.update-steps li{font-size:11px}.update-actions .button{flex:1 1 auto}.updater-reviewer .scenario-field{align-items:stretch;flex-direction:column}.updater-reviewer .scenario-field label,.updater-reviewer .scenario-field select{flex:0 1 auto}}
 @media(forced-colors:active){.update-card,.update-status.danger,.update-verification-note,.update-step-number{border-color:CanvasText;background:Canvas;color:CanvasText}.update-steps .current .update-step-number{background:Highlight;color:HighlightText;border-color:Highlight}.update-status.good h3,.update-status.warning h3,.update-status.danger h3,.update-steps .current,.update-steps .complete{color:CanvasText}}
+
+/* Advanced NTS quorum: saved policy, current evidence and editable draft stay distinct. */
+.quorum-settings .section-heading{align-items:flex-start;flex-wrap:wrap}
+.quorum-settings .section-heading p{margin-top:7px;max-width:520px}
+.quorum-summary{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;padding:16px 18px;margin:15px 0 20px;border:1px solid var(--line);border-radius:7px;background:var(--soft)}
+.quorum-summary>div{min-width:115px}.quorum-summary strong{display:block;font-size:18px;margin-top:4px}.quorum-summary>p{flex:1;min-width:160px;color:var(--muted)}
+.quorum-summary .button,.quorum-summary .unsaved-note{flex-basis:100%}.quorum-summary.quorum-attention{border-color:#dac49b;background:var(--amber-bg)}
+.quorum-field label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
+.quorum-field input{display:block;width:110px;max-width:100%;min-height:48px;padding:10px 12px;font-size:max(1rem,1em);margin-top:12px;border:1px solid #7b8993;border-radius:6px;background:#fff}
+.quorum-field input[aria-invalid=true]{border:2px solid var(--red);background:var(--red-bg)}
+.quorum-field input[readonly]{background:#edf0f1}.quorum-field p{margin-top:6px;color:var(--muted)}
+.quorum-field .field-error{color:var(--red);font-weight:600;margin-top:9px}
+.quorum-impact,.quorum-warning,.quorum-permission{margin-top:13px}.quorum-warning{padding:10px 12px;border-inline-start:3px solid var(--amber);background:var(--amber-bg);color:var(--amber)}
+.quorum-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.quorum-actions .button{min-height:44px}
+.quorum-feedback:empty{display:none}.quorum-feedback{margin-top:15px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--blue-soft)}
+.quorum-counting{margin-top:23px}.quorum-counting p{margin-top:10px;color:var(--muted)}.simple-quorum-status{margin:20px 0 0 57px}.simple-quorum h2{margin-top:18px}
+@media(max-width:600px){.quorum-summary{padding:13px}.quorum-summary>p{flex-basis:100%}.simple-quorum-status{margin-left:0}.quorum-actions .button{flex:1 1 auto}.quorum-settings .section-heading .badge{white-space:normal}}
+@media(forced-colors:active){.quorum-summary,.quorum-warning,.quorum-feedback,.quorum-field input{border:1px solid CanvasText}.quorum-field input[aria-invalid=true]{border:2px solid Highlight}}
+
+/* Reserve the short validation message so blur never moves the Apply target. */
+.quorum-error-space{min-block-size:5rem}
