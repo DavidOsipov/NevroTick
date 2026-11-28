@@ -273,6 +273,50 @@ def validate_report_graph(bom: dict[str, Any], packages: dict[str, tuple[str, st
         raise ENV.Incomplete("SBOM direct dependency edges disagree with the Cargo graph.")
 
 
+def validate_report_targets(bom: dict[str, Any], package: dict[str, Any]) -> None:
+    """Bind the pinned producer's ordered root targets to Cargo metadata.
+
+    cargo-cyclonedx 0.5.9 emits one nested component for each non-test,
+    non-example, non-bench, non-build-script binary or library target. This
+    checks only that consumed producer shape, not the full CycloneDX schema.
+    """
+    targets: object = package.get("targets")
+    if type(targets) is not list:
+        raise ENV.Incomplete("Cargo metadata lacks the workspace member's targets.")
+    root: dict[str, Any] = bom["metadata"]["component"]
+    expected: list[tuple[str, str, str, str]] = []
+    has_binary: bool = False
+    for target in targets:
+        if type(target) is not dict:
+            raise ENV.Incomplete("Cargo metadata has an invalid target.")
+        name: object = target.get("name")
+        kinds: object = target.get("kind")
+        if (type(name) is not str or not name or type(kinds) is not list or not kinds
+                or any(type(kind) is not str or not kind for kind in kinds)):
+            raise ENV.Incomplete("Cargo metadata has an invalid target identity or kind.")
+        has_binary |= "bin" in kinds
+        if any(kind in ("bench", "example", "test", "custom-build") for kind in kinds):
+            continue
+        classification: str
+        if "bin" in kinds:
+            classification = "application"
+        elif "proc-macro" in kinds or any("lib" in kind for kind in kinds):
+            classification = "library"
+        else:
+            raise ENV.Incomplete("Cargo metadata has an unsupported emitted target kind.")
+        expected.append((root["bom-ref"] + f" bin-target-{len(expected)}", name,
+                         package["version"], classification))
+    observed: object = root.get("components")
+    if (root.get("type") != ("application" if has_binary else "library")
+            or type(observed) is not list
+            or [(child.get("bom-ref"), child.get("name"), child.get("version"), child.get("type"))
+                for child in observed] != expected
+            or any(child.get("components", []) != [] for child in observed)):
+        raise ENV.Incomplete("SBOM nested targets disagree with Cargo metadata.")
+    if any(component.get("components", []) != [] for component in bom.get("components", [])):
+        raise ENV.Incomplete("SBOM dependency package has unexpected nested targets.")
+
+
 def source_snapshot(root: Path) -> dict[str, bytes]:
     result = ENV.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=root)
     paths = ENV.require_ok(result).split("\0")
@@ -381,6 +425,9 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool) ->
         expected_members: dict[str, tuple[str, str]] = {
             member: cargo_packages[member] for member in members
         }
+        package_rows: dict[str, dict[str, Any]] = {
+            package["id"]: package for package in graph["packages"]
+        }
         execute(["/tools/cargo-cyclonedx", "cyclonedx", "--manifest-path", "/work/fixture/Cargo.toml",
                  "--format", POLICY["format"], "--spec-version", POLICY["spec_version"],
                  "--describe", POLICY["describe"], "--all", "--license-strict",
@@ -408,6 +455,7 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool) ->
             member_edges: dict[str, Counter[str]]
             member_packages, member_edges = reachable_member_graph(cargo_packages, cargo_nodes, member)
             validate_report_graph(bom, member_packages, member_edges)
+            validate_report_targets(bom, package_rows[member])
             tree = execute(["cargo", "tree", "--frozen", "--target", POLICY["target"],
                             "--edges", "normal,build", "--prefix", "none", "--format", "{p}",
                             "--package", product["name"] + "@" + product["version"], *flags])

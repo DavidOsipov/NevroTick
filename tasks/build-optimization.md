@@ -854,6 +854,39 @@ the existing shallow nested-component and full-schema limits remain open.
 This is local Linux fixture evidence, not complete-product/native/package SBOM
 reconciliation or release qualification.
 
+**Bounded SBOM nested-target continuation — 29 November 2026.** The wrapper
+now compares each workspace root's ordered nested target components with a
+target-filtered Cargo metadata package row captured from the same private
+source snapshot supplied to pinned `cargo-cyclonedx 0.5.9`. It checks each
+emitted target's `bom-ref`,
+name, version and application/library type, the root's application/library
+type, and the absence of unaccounted descendant components. The checked
+producer source filters tests, examples, benches and build scripts before
+numbering binary/library targets. Top-level dependency packages have no
+producer-emitted nested targets. Original admitted report bytes and the
+existing package-graph and Cargo-tree checks remain intact.
+
+The real offline generator fixture contains both an explicitly named binary
+and library plus an excluded build script. Before the repair, its omitted,
+inserted, renamed and reordered nested-target emissions all reached the
+generator and were accepted by the wrapper: the new focused test produced
+four expected assertion failures in 54.135 seconds. After the repair, the
+focused test passed in 30.767 seconds. A further dependency-package nested
+insertion is refused, and a healthy report is retained byte for byte. The
+complete focused command
+`timeout 300s python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_sbom.py -v`
+passed **26/26 in 206.712 seconds**. `git diff --check` passed. The final
+script/test SHA-256 values are
+`bfbf5a1a7155f3cc0e79899ed70e1d71057afa1336ace08f242bbe50e3e218ad`
+and `86b36e56eedee3e0ff240970053ac95366f59da1eb771fb4bb798184e472046f`.
+
+This is a producer-shape check for the consumed nested target identity fields;
+it does not attest each nested `purl` or provide full CycloneDX schema
+validation. The possible repeated-`dependsOn`/schema tension and complete
+native, generated, package and installed-product SBOM reconciliation remain
+open. The run is local Linux fixture evidence, not Windows or release
+qualification.
+
 ## Cargo intermediate-layout upgrade check — 9 November 2026
 
 **R4-B-02: future compatibility watch; no current failure or upgrade selected.**

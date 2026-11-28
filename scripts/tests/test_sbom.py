@@ -488,6 +488,82 @@ extra = ["dep:control-optional"]
         self.assertEqual(SBOM.source_snapshot(self.root), before)
         self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
+    def test_actual_report_requires_exact_ordered_root_targets(self) -> None:
+        # A package with a named library and binary gives the producer two
+        # distinguishable nested targets. The build script is excluded.
+        (self.root / "src/lib.rs").write_text("pub fn target_control() {}\n", encoding="utf-8")
+        (self.root / "Cargo.toml").write_text(
+            self.manifest + '\n[lib]\nname = "independent_target_lib"\n'
+            '[[bin]]\nname = "independent_target_bin"\npath = "src/main.rs"\n', encoding="utf-8",
+        )
+        self.lock()
+        before: dict[str, bytes] = SBOM.source_snapshot(self.root)
+        native_run: Callable[..., dict[str, Any]] = SBOM.ENV.run
+        emissions: list[bytes] = []
+
+        def generate(output_name: str, mutation: str | None) -> Path:
+            output: Path = self.area / output_name
+            reached: list[str] = []
+
+            def inspect_emission(command: list[str], **kwargs: object) -> dict[str, Any]:
+                result: dict[str, Any] = native_run(command, **kwargs)
+                if ("--" not in command or result["exit_code"] != 0
+                        or "/tools/cargo-cyclonedx" not in command[command.index("--") + 1:]):
+                    return result
+                fixture: Path = Path(command[command.index("--bind") + 1]) / "fixture"
+                reports: list[Path] = list(fixture.rglob("*.cdx.json"))
+                self.assertEqual(len(reports), 1)
+                report: Path = reports[0]
+                original: bytes = report.read_bytes()
+                emissions.append(original)
+                reached.append("generator")
+                bom: dict[str, Any] = json.loads(original)
+                root: dict[str, Any] = bom["metadata"]["component"]
+                targets: list[dict[str, Any]] = root["components"]
+                self.assertEqual([(target["name"], target["type"]) for target in targets],
+                                 [("independent_target_lib", "library"),
+                                  ("independent_target_bin", "application")])
+                self.assertEqual([target["bom-ref"] for target in targets],
+                                 [root["bom-ref"] + f" bin-target-{index}" for index in range(2)])
+                self.assertEqual([target["version"] for target in targets], ["0.1.0", "0.1.0"])
+                if mutation == "omitted":
+                    targets.pop()
+                elif mutation == "inserted":
+                    targets.append({"name": "untracked-target", "type": "library", "version": "0.1.0"})
+                elif mutation == "altered":
+                    targets[0]["name"] = "wrong-target"
+                elif mutation == "reordered":
+                    targets.reverse()
+                elif mutation == "dependency-inserted":
+                    bom["components"][0]["components"] = [
+                        {"name": "untracked-dependency-target", "type": "library", "version": "0.1.0"}
+                    ]
+                elif mutation is not None:
+                    self.fail("Unknown nested-target mutation")
+                if mutation is not None:
+                    report.write_text(json.dumps(bom), encoding="utf-8")
+                return result
+
+            with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment), \
+                 patch.object(SBOM.ENV, "run", side_effect=inspect_emission):
+                if mutation is None:
+                    SBOM.generate(self.root, output, [], False)
+                else:
+                    with self.assertRaisesRegex(SBOM.ENV.Incomplete, "nested target"):
+                        SBOM.generate(self.root, output, [], False)
+            self.assertEqual(reached, ["generator"])
+            return output
+
+        for mutation in ("omitted", "inserted", "altered", "reordered", "dependency-inserted"):
+            with self.subTest(mutation=mutation):
+                refused: Path = generate("refused-target-" + mutation, mutation)
+                self.assertFalse(refused.exists(), "No partial target inventory may be published")
+        healthy: Path = generate("healthy-targets", None)
+        retained: list[bytes] = [report.read_bytes() for report in healthy.rglob("*.cdx.json")]
+        self.assertEqual(retained, emissions[-1:])
+        self.assertEqual(SBOM.source_snapshot(self.root), before)
+        self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
+
     def test_actual_emission_requires_unambiguous_report_before_output(self) -> None:
         self.add_second_workspace_member()
         native_run = SBOM.ENV.run
