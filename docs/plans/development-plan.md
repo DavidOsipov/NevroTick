@@ -6403,8 +6403,13 @@ preparation; Q-J is historical/reference material and applicable recorded findin
 remain open. The [Q schema candidate](statistics-sqlite-schema.md) supplies
 concrete table/column/key, per-metric compatibility, bounded query, commit/cleanup
 and migration planning. [Task §12](../../tasks/server-catalogue-and-statistics.md#12-sqlite-schema-preparation--29-november-2026)
-routes the physical DDL, independent fixture and admission prerequisites. No
-consumer/runtime/native evidence or production age/scoring policy is adopted.
+routes the physical DDL, independent fixture and admission prerequisites.
+The [partial Q-S01 host checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s01-partial-fixture-host-checkpoint--30-november-2026)
+adds a six-table synthetic RTT fixture with checked write/read projections and
+original-time terminal envelopes. Its six bounded in-memory controls are
+development evidence for that subset; the full schema, useful multi-value
+moments, writer/cycle/receipt integration and quota/native qualification remain
+open. No production consumer/runtime adoption or age/scoring policy follows.
 The [accepted protection direction](../nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
 and [task §13](../../tasks/server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026)
 add complete-family owner/access isolation, strict SQLite/typed admission,

@@ -2246,6 +2246,129 @@ are not admitted by this document.
 | Q-S08 — integration and native qualification | Existing engine/storage and W11/ST-W owners: §13's Q-P01–06 controls refine the accepted protection baseline; admit the exact dependency/feature/native build and effective settings, then qualify protected complete-family I/O, actual completion and restart assumptions. Any crypto profile needs separate admission. Schema/portable evidence cannot close these gates. |
 | Q-S09 — cycle-driven updates | Existing scheduler/engine writer and DATA-10/16/19/20: §14's scheduled/manual/recovery completion, effective-policy, failed/cancelled outcome, duplicate/ambiguous handoff and bounded persistence-loss controls. Statistical windows and mandatory E barriers retain their separate contracts. |
 
+### Q-S01 source-only child assignment — 30 November 2026
+
+The engine statistics/storage owner is preparing a reviewable **fixture-only,
+partial RTT schema** at pinned `7212c69069a5b39038c1c6304c1398fda81e0e75`
+under `tools/statistics-q0/`. Q-S01/Q-P03 own literal STRICT DDL, exact signed
+64-bit values, closed codes, conditional absence, generation-bound keys/FKs and
+mandatory admission of rows and transformed query output. Q-P04/05 own bounded
+advisory/unavailable projections; this child has no live admission, E or clock
+interface. Q-S09 owns the terminal-envelope fixture contract: distinct original
+facts/times and a contiguous supplied ingestion interval, without a scheduler.
+
+**Initial source-only assignment:** independent review and admitted SQL/Python
+controls were pending; the host checkpoint below records their later scoped
+execution. The candidate supports coverage/transport
+contexts and RTT zero/one-value summaries; larger-population moments are
+explicitly unavailable until Q-S03's ranges/rounding/merge profile is frozen.
+Other metrics, stages/events, calendar mappings, writer/frontier/receipt state,
+resource quotas, actual producer/callback/capability and migration remain open.
+The source exit is one pinned DDL/registry/private fixture boundary with useful
+literal positive/refusal controls. A source review does not close Q-S01, Q-P03
+or Q-S09. Exact production profiles are not inferred from fixture bounds.
+
+Preserve the original three Q0 Python files, six-slot ledger, two 1,600-slot
+batches, independent oracle and historical receipts byte-for-byte. No SQLite,
+project Python/test/compiler/native execution, runtime/dependency/Cargo change
+or new raw-cycle table is authorized by this child. Root owns check admission
+and integration after source freeze; §3's finite pilot and all holds remain.
+
+### Q-S01 partial fixture host checkpoint — 30 November 2026
+
+Applied evolve-data-contracts, component/preflight QA and the context/pre-commit
+owners to Q-S01/Q-P03, DATA-09/11/19 and Q-S09's supplied terminal envelope.
+The integrated [candidate contract](../tools/statistics-q0/schema-candidate.md)
+documents the six reduced table families and literal synthetic RTT profile.
+The three original Q0 Python sources and their finite pilot remain unchanged.
+
+After source freeze and independent source review, the admitted host-fixture
+test invocation passed all **six** exact methods, with no skips. It exercised
+literal DDL, actual in-memory STRICT/key/FK behavior, exact integer SQL readback
+above 2^53, delimiter-bearing bound data, generation/context/version refusal,
+conditional absence and population accounting, and original-time terminal
+facts beside duplicate/gap rejection. A fresh mapped context substitution was
+refused by the actual readback boundary. This is development evidence for the
+partial fixture, not completion of the twelve-family schema or writer.
+
+| Executed source under `tools/statistics-q0/` | SHA-256 |
+| --- | --- |
+| `schema.sql` | `00a6f8df73a0edab33e14833b7e025ae90c17c1a1408938058b696ee23523287` |
+| `typed_fixture.py` | `cf4a95789a4876a7c5d75cf58fc9b927f4c5bd0d121f3cb9611e9b115b181588` |
+| `test_schema_candidate.py` | `ef1bbcde27e1c2226c38f97dab65ce4e712b9b71dbad929243ef7647d04f50d9` |
+
+Current evidence root: `~/.local/share/nevrotick/q-s01-main-fixture-20261130.4mrjz9xx/`.
+`verification.json` SHA-256 is
+`778bbf103361a8e3dcbe106f33488b442b82545fe9377451fe3906b515298fe2`;
+`six-tests.log` is
+`a400ec404829e36a502900ce7d8519417849fce6889eb4892561da069e73063b`.
+The current `source-manifest.json` is
+`670d7734afd8c661827115960c071411155ec4471df757dcf6e6e0653b4e5fe2`.
+Signed Ubuntu package/index verification matched the actual `_sqlite3` and
+libsqlite3 payload bytes; the supplier receipt is
+`q-s01-host-admission-20261130.HOcWSUSs/payload-provenance.json`
+(`53bb6228acd91f86f57d6fce6329dcc3bed897bf2ae25ca7bb78697ceca5a53c`).
+It admits this host fixture, not a production dependency or crypto graph.
+
+The public analysis runtime supplied private network/user/PID namespaces,
+cleared environment, read-only frozen inputs and bounded process custody.
+Observed Python/SQLite were **3.12.3 / 3.45.1**; foreign keys read back enabled.
+The capability process checked frozen backing inodes at both `/usr/lib` and
+the separately mounted `/lib` aliases. Per-command expanded input/payload
+bookends passed. The original admission's 15 initial pins matched its 643
+closing pins; the larger set adds the prepared runtime inventory. The annotated
+main rerun additionally binds its new source manifest, source and frozen copies.
+The literal command was `python3.12 -I -B -S -m unittest discover -s /input -t /input -p test_schema_candidate.py -v`.
+The final test wrapper took 0.300 seconds under a 30-second wall, 10-second CPU,
+512 MiB per-process address-space, 128-process, 256-descriptor and 1 MiB output
+profile. These limits are not an aggregate-memory or whole-family quota proof.
+No timeout, custody failure or scratch file remained at completion.
+
+The initial evidence remains at `q-s01-host-fixture-20261130.u2medyac/`:
+its `verification.json` is
+`8a052bdb23d33d7e664e55226c150ecc666a0896930ff7c6f17a122f0fc6bb9c`
+and source v2 manifest is
+`8f286b89c4acfc796c5f5c22acef12cbf3488dd7c744f655bbc72d059140d219`.
+Three setup/admission refusals remain there: installed
+stdlib symlinks were first refused before execution; the first capability
+probe exposed unfrozen `/lib` aliases; the next capsule lacked the loader's
+execute permission. Fresh copies corrected only the frozen layout/mode.
+None ran the project tests. The first admitted capsule passed six tests on
+the original v2 source. Integration review then found ten unannotated named loop
+bindings under the source-visible-type rule. Explicit local declarations fixed
+that standards issue without changing the algorithm. One fresh bounded rerun
+passed the same six methods on the exact integrated bytes above. It reused the
+unchanged verified runtime read-only and allocated 434,176 additional bytes;
+the source manifest, both execution bookends and native backing-inode controls
+passed. There are six distinct controls and two source-bound successful test
+invocations; setup failures are not behavioral RED or additional passing tests.
+
+Two reviewers inspected the complete boundary, DDL, tests and narrowed contract.
+The runtime reviewer disclosed its runner-author context; the separate Engine
+reviewer authored none of this fixture and independently confirmed the ten
+type-only declarations and unchanged original Q0 files. Both accepted the
+partial scope with no semantic blocker. Their remaining absence-child concern
+is explicit: actual SQL child write/query/same-snapshot readback remains unwired;
+the current checks admit supplied absence tuples and reject an orphan FK.
+The runtime/source review is retained in the current evidence root's `report.md`.
+
+Still open: useful multi-value moments and independent Q0 oracle comparison;
+other metric/table families; complete read pagination/absence snapshot wiring;
+writer/frontier/receipt, ambiguous acknowledgement and restart behavior;
+cycle producer/callback integration; complete-family 10,000,000-byte bounds,
+retention/cleanup/work/queue profiles; production Rust/wrapper/crypto admission;
+and Windows token/DACL/native storage, durability and power-loss qualification.
+The incoming revision 0.4 review in §15 remains controlling: this partial fixture
+has no latest-health selector, standalone late-assessment producer or blocking
+writer. Its bucket-ID cursor is pagination, not chronology, and its synthetic
+mutation-order index is not a health-query implementation. Q-S05/Q-S09 still
+need original-cohort ordering, no-next-round late handoff and actual-operation
+custody controls at their real consumers.
+Observed `trusted_schema=1`, `temp_store=0` and an in-memory journal are not an
+adopted hardened connection profile. No storage/native/UI hold, Q0 pilot budget
+or production authority changed. Next Q-S work is its existing numerical/profile
+and complete schema preparation, while Core/Engine qualification retains §7 priority.
+
 **Next bounded preparation:** at §3’s existing checkpoint, reuse the published
 [host-only Q0 input/oracle](../tools/statistics-q0/README.md) and its recorded
 fixture receipt, then implement the candidate DDL and typed row/enum/query

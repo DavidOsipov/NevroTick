@@ -1,0 +1,106 @@
+-- NV-Q-SCHEMA-001 rev0.3: PARTIAL SYNTHETIC RTT PROFILE, not a storage ABI.
+-- Read schema-candidate.md before use. No connection or resource admission.
+-- Codes/presence are literals duplicated intentionally for independent review.
+CREATE TABLE q_meta (
+    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+    history_id BLOB NOT NULL UNIQUE CHECK (length(history_id) = 16),
+    schema_major INTEGER NOT NULL CHECK (schema_major = 1),
+    schema_minor INTEGER NOT NULL CHECK (schema_minor = 0)
+) STRICT;
+
+CREATE TABLE source_snapshot (
+    history_id BLOB NOT NULL REFERENCES q_meta(history_id) ON DELETE RESTRICT,
+    source_id INTEGER NOT NULL CHECK (source_id > 0),
+    definition_namespace TEXT NOT NULL CHECK (length(CAST(definition_namespace AS BLOB)) BETWEEN 1 AND 128),
+    logical_source TEXT NOT NULL CHECK (length(CAST(logical_source AS BLOB)) BETWEEN 1 AND 128),
+    endpoint_id TEXT NOT NULL CHECK (length(CAST(endpoint_id AS BLOB)) BETWEEN 1 AND 128),
+    definition_digest BLOB NOT NULL CHECK (length(definition_digest) = 32),
+    label TEXT NOT NULL CHECK (length(CAST(label AS BLOB)) <= 128),
+    PRIMARY KEY (history_id, source_id),
+    UNIQUE (history_id, definition_namespace, logical_source, endpoint_id, definition_digest)
+) STRICT;
+
+CREATE TABLE aggregate_context (
+    history_id BLOB NOT NULL,
+    context_id INTEGER NOT NULL CHECK (context_id > 0),
+    source_id INTEGER NOT NULL CHECK (source_id > 0),
+    scope INTEGER NOT NULL CHECK (scope IN (1, 2)), -- coverage, transport
+    evaluator_revision INTEGER NOT NULL CHECK (evaluator_revision = 1),
+    network_id BLOB NOT NULL CHECK (length(network_id) = 16),
+    path_kind INTEGER NOT NULL CHECK (path_kind IN (0, 1, 2)),
+    address_family INTEGER NOT NULL CHECK (address_family IN (0, 4, 6)),
+    remote_address BLOB,
+    remote_port INTEGER,
+    peer_presence INTEGER NOT NULL CHECK (peer_presence IN (0, 1)),
+    protocol_profile_digest BLOB NOT NULL CHECK (length(protocol_profile_digest) = 32),
+    clock_segment_id BLOB NOT NULL CHECK (length(clock_segment_id) = 16),
+    metric_frame BLOB NOT NULL CHECK (length(metric_frame) = 32),
+    PRIMARY KEY (history_id, context_id),
+    UNIQUE (history_id, source_id, scope, evaluator_revision, network_id,
+            path_kind, address_family, remote_address, remote_port, peer_presence,
+            protocol_profile_digest, clock_segment_id, metric_frame),
+    CHECK ((peer_presence = 0 AND address_family = 0 AND remote_address IS NULL AND remote_port IS NULL)
+        OR (peer_presence = 1 AND remote_address IS NOT NULL AND remote_port IS NOT NULL
+            AND remote_port BETWEEN 1 AND 65535
+            AND ((address_family = 4 AND length(remote_address) = 4)
+                OR (address_family = 6 AND length(remote_address) = 16)))),
+    FOREIGN KEY (history_id, source_id) REFERENCES source_snapshot(history_id, source_id) ON DELETE RESTRICT
+) STRICT;
+
+CREATE TABLE quality_bucket (
+    history_id BLOB NOT NULL,
+    bucket_id INTEGER NOT NULL CHECK (bucket_id > 0),
+    producer_id BLOB NOT NULL CHECK (length(producer_id) = 16),
+    coverage_context_id INTEGER NOT NULL CHECK (coverage_context_id > 0),
+    first_input_seq INTEGER NOT NULL CHECK (first_input_seq > 0),
+    last_input_seq INTEGER NOT NULL CHECK (last_input_seq >= first_input_seq),
+    cohort_start_ns INTEGER NOT NULL CHECK (cohort_start_ns >= 0),
+    cohort_end_ns INTEGER NOT NULL CHECK (cohort_end_ns > cohort_start_ns),
+    last_observation_ns INTEGER CHECK (last_observation_ns >= 0),
+    coverage_state INTEGER NOT NULL CHECK (coverage_state IN (1, 2, 3)), -- complete, incomplete, unknown
+    last_commit_seq INTEGER NOT NULL CHECK (last_commit_seq > 0),
+    PRIMARY KEY (history_id, bucket_id),
+    FOREIGN KEY (history_id, coverage_context_id) REFERENCES aggregate_context(history_id, context_id) ON DELETE RESTRICT
+) STRICT;
+
+CREATE TABLE metric_summary (
+    history_id BLOB NOT NULL,
+    bucket_id INTEGER NOT NULL,
+    metric_id INTEGER NOT NULL CHECK (metric_id = 1), -- fixture RTT ns
+    metric_context_id INTEGER NOT NULL,
+    population_count INTEGER NOT NULL CHECK (population_count >= 0),
+    valid_count INTEGER NOT NULL CHECK (valid_count BETWEEN 0 AND population_count),
+    min_ns INTEGER, max_ns INTEGER, anchor_ns INTEGER,
+    mean_delta_ns REAL, m2_ns2 REAL,
+    representation_revision INTEGER NOT NULL CHECK (representation_revision = 1),
+    value_state INTEGER NOT NULL CHECK (value_state IN (0, 1, 2)), -- empty, available, unavailable
+    PRIMARY KEY (history_id, bucket_id, metric_id, metric_context_id),
+    FOREIGN KEY (history_id, bucket_id) REFERENCES quality_bucket(history_id, bucket_id) ON DELETE RESTRICT,
+    FOREIGN KEY (history_id, metric_context_id) REFERENCES aggregate_context(history_id, context_id) ON DELETE RESTRICT,
+    CHECK (
+        (value_state IN (0, 2) AND min_ns IS NULL AND max_ns IS NULL AND anchor_ns IS NULL
+            AND mean_delta_ns IS NULL AND m2_ns2 IS NULL
+            AND ((value_state = 2 AND valid_count > 1) OR (value_state = 0 AND valid_count = 0)))
+        OR
+        (value_state = 1 AND valid_count = 1 AND min_ns IS NOT NULL AND max_ns IS NOT NULL
+            AND anchor_ns IS NOT NULL AND mean_delta_ns IS NOT NULL AND m2_ns2 IS NOT NULL
+            AND min_ns >= 0 AND min_ns = max_ns AND min_ns = anchor_ns
+            AND mean_delta_ns = 0.0 AND m2_ns2 = 0.0)
+    )
+) STRICT;
+
+CREATE TABLE metric_absence_count (
+    history_id BLOB NOT NULL,
+    bucket_id INTEGER NOT NULL,
+    metric_id INTEGER NOT NULL,
+    metric_context_id INTEGER NOT NULL,
+    reason INTEGER NOT NULL CHECK (reason IN (1, 2, 3, 4, 5, 6, 7)),
+    count INTEGER NOT NULL CHECK (count > 0),
+    PRIMARY KEY (history_id, bucket_id, metric_id, metric_context_id, reason),
+    FOREIGN KEY (history_id, bucket_id, metric_id, metric_context_id)
+        REFERENCES metric_summary(history_id, bucket_id, metric_id, metric_context_id) ON DELETE RESTRICT
+) STRICT;
+
+CREATE INDEX context_source ON aggregate_context(history_id, source_id, scope, context_id);
+CREATE INDEX bucket_context ON quality_bucket(history_id, coverage_context_id, last_commit_seq DESC, bucket_id);
+CREATE INDEX metric_context ON metric_summary(history_id, metric_context_id);

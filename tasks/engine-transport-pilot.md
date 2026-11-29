@@ -34617,6 +34617,81 @@ the failed recovery **804/904** checkpoint is not rerun or closed here. Full
 portable/optimized, current metrics, native Windows, positive mapped Core
 admission and release qualification remain open.
 
+**Historical output retirement — 30 November 2026:** under the existing
+authorized evidence cleanup, the coordinator is retiring the nine superseded
+GNU coverage `work/target` trees, six November service compiler targets and
+only the `debug`/`tmp` children of focused attempts 03 and 04. The complete
+`target/nextest` trees, raw JUnit, receipts, coverage JSON, frozen source,
+tool/vendor inputs and current stock19 admission chain remain protected.
+This loses direct replay of the original ELF binaries and LLVM profiles;
+their historical results do not become current-candidate qualification.
+The completed ledger is
+`~/.local/share/nevrotick/qualification-output-retirement-20261130.6hbkxlat/retirement.json`
+(`efae970ccdb853beeacb35b6c4e08f14f9d6b031269d9e1fa344baa485ac2164`).
+All 19 exact boundaries were removed; all 37 protected receipt/JSON/JUnit
+hashes remained unchanged. Available filesystem bytes increased by
+6,649,704,448 to 14,692,044,800, still below the 16 GiB stock19 entry floor.
+The first preflight stopped before deletion because the safety script summed
+internal hardlinks twice; corrected accounting matches the reviewed unique-inode
+`du` totals. Prior process-inspection permission gaps remain explicit.
+Current source/roster admission and the failed recovery
+line gate remain open; capacity is a prerequisite, not an execution pass.
+
+The follow-up retired two completed independent publication clones only after
+preserving the unique `1192d0e` commit in a verified bundle and replaying both
+staged binary patches to exact trees `88378c6` and `f5830fa`. Three obsolete
+linked worktrees were removed with Git after full path/mode/blob comparison;
+the changed KE fixture checkout also has a verified replay patch. Current dirty
+P3/P5/P6, metrics and Q-S01 source worktrees remain intact. Removing the old
+`d1981b3` checkout makes that historical clean-branch admission unavailable
+until its exact checkout is restored; the selected staged stock19 chain and
+new successor are independent of it.
+
+Twenty-two duplicate service source snapshots were consolidated into a
+9,193,751-byte archive containing 989 unique SHA-256 objects and a complete
+path/mode manifest. Every archived object was read back before original source
+paths were retired. Historical replay needs restoration and re-admission;
+the source bytes, sibling receipts, graphs and logs remain retained. Regeneratable
+global Cargo source/index caches and Rustup downloads were also cleared under
+exclusive Cargo cache locks. All 436 removed source packages matched their
+retained `.crate` archive members. Installed binaries/toolchains, pinned vendor
+stores, active CodeQL scope and managed conversation history were untouched.
+
+| Additional retirement ledger under `~/.local/share/nevrotick/` | SHA-256 |
+| --- | --- |
+| `ke-final-staged-20261130.8WtSL2FT/source-recovery-lair0l2u/clone-retirement.json` | `bc4f240241a87bf0be4018bf1e42033f158e002f18a83239c1b9f048ef9c0326` |
+| `regeneratable-cache-retirement-o39gy_x4/retirement.json` | `1f85c480fd7106517d455c6be48363798a7787b98648d9a2ce40ef6d04d16abc` |
+| `service-source-recovery-3wr7_a2j/retirement.json` | `7be90b0ee11657d5f2deb04bcec0c02c04d3e9a8b9a1eecca25458310ab6b3b7` |
+| `retired-worktree-recovery-6oezzhl3/retirement.json` | `f811654a44c704c5eb4fc4c32913b60ee48c61182238d2440114e8ebe311ba47` |
+| `cargo-index-cache-retirement-wm5flnox/retirement.json` | `8dbc986732d9320ed73592b7add041c39c155215539db1aa588eed034b900042` |
+
+The final cache step observed **17,234,563,072 available bytes**, above the
+unchanged 16 GiB stock19 entry floor, with little headroom. This is an ext4
+availability observation; it proves neither VHDX host-space recovery nor
+readiness of the complete physical-memory/scratch/tool/source prerequisites.
+Recheck those floors immediately before dispatch. No historical result becomes
+current qualification through this cleanup.
+
+**Current source checkpoint:** the private clean `22b57e7` successor is prepared
+at `~/.local/share/nevrotick/stock19-successor-22b57e7-mwnf_s34/`.
+`helper-manifest.json` SHA-256 is
+`af6052652c1da8b70f5623d7e6f6dcd6fe9b4b08ec59600159f744af7da0f125`.
+It binds the unchanged 840-input product map, current 318/698 ordinary and
+90/91 doctest expectations, original 19-lane recipe and resource limits.
+Twelve helper pin checks, seven inert actual-reader methods and healthy/negative
+source-entry controls passed. Independent source review found no blocker.
+No graph/physical capture, terminal, closure, current metric admission or metric
+campaign is implied. After this checkpoint changes HEAD and the protected task
+bytes, apply its `next-clean-head-rebind.md`
+(`703fca3e35c59d4a93665940eea79b811ae5623a42b28308fd24903cae1ac20c`)
+before preflight, final EROFS layout pilot, full capture and independent readback.
+Then rebind both public roles and resume the complete 15-file coverage checkpoint.
+
+Hosted metadata for exact `22b57e7` now reports success for Rust product checks
+(`46315280021`, including the explicit KE lane), repository security
+(`46315279891`) and the separate Push workflow (`46315279109`). These observations
+do not qualify later source or substitute for native Windows/product/release gates.
+
 **Publication guard follow-up — 30 November 2026:** the remote security check
 first failed at the SQLite-protection documentation successor `473055d`.
 Pinned Gitleaks 8.30.1 diagnosis retained one `generic-api-key` finding in

@@ -53,3 +53,9 @@ transaction/cleanup/recovery reserve and enforcement before growth. This fixture
 provides no cap or cleanup evidence. The future pilot's one SQLite trial, 60-second
 trial ceiling, 15-minute total budget, 512-MiB process ceiling and 256-MiB
 output ceiling remain unchanged. Native Windows, package and release holds remain.
+
+The separate [partial Q-S01 candidate](schema-candidate.md) adds typed synthetic
+RTT rows and six-table DDL. Its six bounded in-memory host controls passed under
+their own admitted runtime; the [task checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s01-partial-fixture-host-checkpoint--30-november-2026)
+retains exact source/results and the remaining schema, numerical and writer work.
+The original Q0 generator, oracle and test inputs above remain unchanged.
