@@ -1829,6 +1829,23 @@ These are local fixture results. A fresh complete-product SBOM on the exact
 candidate, native/generated/package reconciliation and release qualification
 remain open.
 
+**Exact default-row Rust inventory after the context repair.** On clean signed
+`0b2fc5371bda29fc432030d11b06057c573ac1fd`, the configured offline vendor-backed
+wrapper exited zero in 21.756 seconds. Independent readback rehashed all 2,537
+source inputs and the exact eight selected reports, eight raw reports and
+16 Cargo trees. Each selected report passed the pinned CycloneDX 1.5 schema;
+independent tree parsing matched every selected node, direct edge and explicit
+scope (239 required and 94 excluded component rows). The preceding `ba44f1e`
+inventory has identical graph/scope semantics; report timestamps differ.
+The wrapper admitted and rechecked the 29,754-file vendor map; the separate
+readback checked its policy/lock/config/tool pins without rescanning that map.
+The retained receipt is
+`~/.local/share/nevrotick/p6-sbom-0b2fc53-default/report/sbom-inputs.json`,
+SHA-256 `3ec4ee374bec580a956030e3f45250d76b9bceab760f822c4b0dd42db8364609`.
+This closes that candidate's default-row Rust inventory, with the original
+source identity preserved after later documentation changes. Complete-product,
+native/generated, final MSIX, signing and installed reconciliation remain open.
+
 **Current Windows-target inventory — 29 November 2026.** Against source
 commit `31fe308853c25bd3139e79abac4ff8ca30694fda` with the pending
 `TOOLING.md` correction, the configured generator first refused its final

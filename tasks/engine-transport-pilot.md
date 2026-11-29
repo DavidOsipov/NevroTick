@@ -32959,7 +32959,15 @@ after valid timing checks. Qualified mapping, date/era/scale and uncertainty,
 positive production Core history admission, and the affected 90% line and
 95% viable-mutation gates remain open.
 
-**Next action:** independently read back the prepared current-basis source,
+**29 November continuation:** the [complete current stock19 capture](#complete-current-stock19-capture--29-november-2026)
+passed on `d1981b3` with independent full readback and resource retirement.
+Continue with current per-file receiving qualification, rebinding the affected
+line/mutation inventories and rosters before dependent execution. Preserve the
+mapping/date/scale/quality and native prerequisites for positive Core admission.
+The following earlier capture direction is fulfilled only for that named
+candidate, rather than automatically repeated after documentation changes.
+
+**Earlier next action:** independently read back the prepared current-basis source,
 complete producer/reader and evidence-storage integration, then
 capture the current candidate's configured default/EP1 graphs, complete
 binary/case and Rustdoc rosters, and full stock19 execution evidence. Re-admit
@@ -33565,6 +33573,57 @@ the actual discovery, ordinary and doctest outputs. Four inert controls checked
 the fixed order, three cache retirements and refused inputs. This source
 preparation retains the earlier product map and has no physical execution
 window. Independent combined readback and current input admission remain open.
+
+###### Complete current stock19 capture — 29 November 2026
+
+A separately reviewed
+one-attempt window on clean `d1981b3d6efe2454fc78a11f679a064204812b3f`
+completed the combined receiving checkpoint. The 840-input product digest is
+`e55e1c9de3dcd0f0c5805ced2a7873fa8bab33cf6b1c7ad6b2e08035c6fa4771`.
+Entry and closing checks bound the original Git/index/protected files, 13 tools,
+both target-library inventories and all 29,754 vendor files. The existing fixed
+recipe ran 44 graph commands, four graph projections, all 19 stock lanes and
+two discoveries, retaining six basis references and all three target retirements.
+Default and EP1 ordinary rosters contained 318 and 693 tests; their doctest
+rosters contained 90 and 91. Ordinary and optimized executions matched the
+selected complete rosters; all commanded lanes exited zero.
+
+The private producer used the configured per-command sandbox inside one owned
+WSL user service, with a 6 GiB memory ceiling and 256-task ceiling. The reviewed
+900-second controller, 930-second hard service limit and 1,200-second total
+window were a changed-scope/placement replan, not a reset of the earlier
+allowances. The prior 597.512-second stock run and 168.667-second split basis
+services informed that finite window; preserve the earlier spent work and
+11-second historical remainder. The service completed in 486.217 seconds and
+the whole attempt in 501.823 seconds. Its 969 resource samples retained the
+4 GiB live floors; peak cgroup memory was 2,005,700,608 bytes and memory/task
+limit events were zero. The observer joined, compiler scratch disappeared and
+the service unit retired to `MainPID=0`, `LoadState=not-found`, `ActiveState=inactive`.
+
+The separate reader mounted the actual evidence, source, plan, recipe and
+launcher inputs read-only. It observed `EROFS` on attempted writes and admitted
+the complete graph/roster/terminal/service chain. The final mount-layout pilot
+also used these exact aliases, including the service launcher. Preparation
+retained the earlier failed root-level mount and tuple/list plan comparison;
+neither was counted as a product failure or passing capture.
+
+All raw records remain in the owner-only native-ext4 directory
+`~/.local/share/nevrotick/stock19-rebind-ba44f1e.5PgiK740/`; its historical name
+does not change the terminal's actual `d1981b3` source identity:
+
+| Record | SHA-256 |
+| --- | --- |
+| `combined-capture/verification.json` | `7aee31ab9a3ae57bf8a1bbef448e521adf34ef1bcb9c1197a094cb029c645657` |
+| `service/closure.json` | `97c69babd48b6d575f035d138fbf915f0131985b3c34828ad1853458c560dc63` |
+| `independent-readback.stdout` | `6b68028c7a867f11afcbd83c37810dabc08dcabe71461f78bb28686ec91f25ae` |
+| `launch-result.json` | `8b47175b39978f9f1370345a9b2a156169ff4559ec300b93e26af649f7b442b8` |
+
+This closes the complete combined stock19 source/host checkpoint for that
+candidate. Current per-file 90% executable-line and 95% viable-mutation gates,
+native Windows, independent mapping/date/scale/quality issuers and positive
+production Engine-to-Core sample admission remain open. This task record
+changes protected documentation after the capture; retain its original
+bookends and re-admit any changed inputs before dependent qualification.
 
 The implementation experiment prompted by the prematurely inferred priority
 change was stopped without main-tree integration or target execution. Its
