@@ -271,9 +271,11 @@ class ActiveTreeProjectionControls(unittest.TestCase):
         macro_ids: set[str]
         macro_edges: dict[str, set[str]]
         macro_ids, macro_edges = SBOM.parse_active_tree(macro_tree, self.root_id, packages)
+        runtime_ids: set[str]
+        runtime_edges: dict[str, set[str]]
         runtime_ids, runtime_edges = SBOM.parse_active_tree(
             "0root-control v1.0.0 (/work/fixture)", self.root_id, packages)
-        scopes = SBOM.selected_component_scopes(
+        scopes: dict[str, str] = SBOM.selected_component_scopes(
             runtime_ids, runtime_edges, macro_ids, macro_edges, packages, self.root_id)
         self.assertEqual(scopes[macro_id], "excluded")
         self.assertEqual(scopes[self.b_id], "excluded",
@@ -322,6 +324,8 @@ class ActiveTreeProjectionControls(unittest.TestCase):
             "Cargo.lock": b"version = 4\n",
             **{name: (ROOT / name).read_bytes() for name in ("policy/sbom.toml", "policy/tool-manifest.json")},
         }
+        name: str
+        data: bytes
         for name, data in inputs.items():
             path: Path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -1212,10 +1216,14 @@ control-macro-scope-shared = { path = "../macro-scope-shared", version = "=0.1.0
         self.lock()
         before: dict[str, bytes] = SBOM.source_snapshot(self.root)
 
-        for output_name, features, child_scope in (
+        cases: tuple[tuple[str, tuple[str, ...], str], ...] = (
             ("host-child-only", (), "excluded"),
             ("ordinary-child-too", ("runtime-child",), "required"),
-        ):
+        )
+        output_name: str
+        features: tuple[str, ...]
+        child_scope: str
+        for output_name, features, child_scope in cases:
             with self.subTest(features=features):
                 bom: dict[str, Any] = self.generate(output_name, features)
                 scopes: dict[str, str] = {component["name"]: component["scope"]
@@ -1228,6 +1236,8 @@ control-macro-scope-shared = { path = "../macro-scope-shared", version = "=0.1.0
                 receipt: dict[str, Any] = json.loads((output / "sbom-inputs.json").read_bytes())
                 trees: dict[str, str] = receipt["cargo_tree_sha256"]
                 self.assertEqual(len(trees), 2)
+                runtime_path: str
+                selected_path: str
                 runtime_path, = [name for name in trees if name.endswith(".normal.tree")]
                 selected_path, = [name for name in trees if name != runtime_path]
                 runtime: bytes = (output / runtime_path).read_bytes()

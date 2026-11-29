@@ -1821,9 +1821,10 @@ fixture ran and is not behavioral evidence. Captured trees, raw producer output,
 commands, logs and file hashes are under
 `/tmp/nevrotick-sbom-context.rCvEGPTN/cargo-control/`; `receipt.sha256` has
 SHA-256 `1710a670d799ef27d81fc19243bcc78a8c8b4710622771be13682705c4ed7fbd`.
-The corrected generator and test SHA-256 values are
+That executed checkpoint used generator SHA-256
 `1124454aed46f227d3760da70495e96d09c874df9e444018b7124a49d6827b83`
-and `5d8b61e9195a6a2843e84b3bb45d4a26c8390d1fff6de8d77644a9ae074ef189`.
+and test SHA-256
+`5d8b61e9195a6a2843e84b3bb45d4a26c8390d1fff6de8d77644a9ae074ef189`.
 These are local fixture results. A fresh complete-product SBOM on the exact
 candidate, native/generated/package reconciliation and release qualification
 remain open.
