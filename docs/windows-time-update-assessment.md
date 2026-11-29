@@ -1,7 +1,7 @@
 # TUF-authenticated updates: assessment for the Windows time client
 
 **Date:** 28 October 2026  
-**Status:** Historical assessment with an adopted-design amendment in §12, 25 November 2026. TUF authentication and the user-initiated complete-MSIX updater are selected; client/provider, keys, time authority, protected storage and Windows deployment/recovery qualification remain open.<br>
+**Status:** Historical assessment with the adopted-design amendment in §12, 25 November 2026, and the Tough source-patch direction in §12.5, 29 November 2026. TUF authentication and the user-initiated complete-MSIX updater are selected; client/crypto/runtime admission, keys, time authority, protected storage and Windows deployment/recovery qualification remain open.<br>
 **Baseline:** `windows-time-architecture.md`, RWTC-ARCH-001 revision 1.4.  
 **Input:** David Osipov's ArtCraft proposal, issue 888, its supplied Markdown attachment, and the live issue discussion. [P1, P2]
 
@@ -15,6 +15,12 @@ for the canonical contract and [§12 below](#12-adopted-direct-msix-updater--25-
 for adoption, corrections and open work. The older 21 November routing that
 adopted neither TUF nor an updater is superseded. Store publication remains
 rejected, MSI unselected, and signing/provider/trust/native work unresolved.
+
+**Patch direction, 29 November 2026:** [OD-05 §7.12](nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026)
+selects the pinned Tough 0.24.0 verification-time patch in
+[§12.5](#125-tough-source-patch--29-november-2026). Its source and regressions do
+not establish compilation, runtime behavior, a qualified time issuer or product
+dependency admission.
 
 **Historical scope:** §§1–11 retain the 28 October MSI-era assessment, candidate
 language and original evidence limits. Their “current plan,” “before a decision”
@@ -285,7 +291,7 @@ root requirements remain applicable. TUF authenticates target acquisition; it
 does not install MSIX or supply trustworthy current UTC. The normal protocol
 must not be replaced by a bespoke signature/checksum design. [S1, S2]
 
-**`tough` finding remains source-derived.** The inspected loader writes wall-time
+**Unpatched `tough` finding remains source-derived.** The inspected loader writes wall-time
 high water before later metadata admission. A future-clock attempt followed by
 legitimate backward repair can therefore conflict with it. No fixture has
 executed that scenario here. Product-owned retained-root handling, durable
@@ -316,7 +322,8 @@ capability” assumptions, but choose no supported NevroTick invoker. [U2, U3]
 
 ### 12.2 Choices still requiring concrete qualification
 
-The exact client/provider and updater time-evidence mechanism are unselected.
+The Tough patch direction is selected in §12.5; the actual client/crypto/runtime
+graph and updater time-evidence mechanism remain unadmitted.
 An Engine `trusted_time` flag, OS wall clock, HTTP Date or NTS authentication
 alone cannot establish privileged freshness. If qualified UTC evidence supplies
 `[L,U]`, the conservative expiry rule is `E > U`; a historical floor alone is
@@ -562,6 +569,43 @@ their own evidence scopes in W11; all these exits are open here.
 - **U2:** Microsoft [AddPackageAsync](https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager.addpackageasync) and [DeploymentOptions](https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.deploymentoptions), checked 25 November 2026. The exact chosen overload/options and surviving invocation remain open.
 - **U3:** Microsoft [app capability declarations](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/app-capability-declarations), checked 25 November 2026; full-trust and AppContainer caller requirements differ.
 - **U4:** Microsoft [MSIX signing overview](https://learn.microsoft.com/en-us/windows/msix/package/signing-package-overview), checked 25 November 2026, and this repository's existing [signing trust matrix](windows-time-signing-guide.md#61-direct-msix-trust-and-publication-boundaries). Package signatures and target-device trust remain separate from TUF.
+
+### 12.5 Tough source patch — 29 November 2026
+
+[OD-05 §7.12](nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026)
+accepts patching Tough for independently supplied verification time. The
+[source-only bundle](../tools/tough-clock-patch/README.md) pins version 0.24.0 to
+upstream commit `98d8eb8b2ce63515d9b4981c938ef6453c5b5771` and preserves upstream
+licences, exact source identities, patch bytes and regression source. It adds no
+workspace member, Cargo dependency or privileged service.
+
+The additive `RepositoryLoader::verification_time(jiff::Timestamp)` captures one
+caller-owned point and retains it for target reads. Explicit mode does not touch
+`latest_known_time.json`; default mode retains the system-clock/high-water path.
+The separate expiry-boundary correction changes metadata admission from `<=` to
+strict `<` in both modes. Safe expiration enforcement, signatures, version rules,
+root rotation and protocol-ordered state progression remain required. Consume
+the entire target stream before accepting its hash, and retain the application's
+exact final-length and protected-byte-custody checks.
+
+The caller must establish the current UTC interval and provide its upper bound
+`U`; the API does not prove that evidence. A fresh interval may narrow to a lower
+`U`, so the supplied point is not a persisted clock floor. Keep the fixed TUF
+workflow point separate from the finite effect-admission lease, and discard the
+workflow when its evidence or continuity is invalidated. A supplied point
+changes neither the OS clock nor Windows PKI time.
+
+**Evidence status:** the bundle contains the candidate patch and regression
+source. It records the exact patch-application/static checks separately from
+compiler and behavioral results. Rust compilation, formatting/lint and test
+execution remain unperformed in this workspace; no Windows or production pass
+is claimed. The next bounded step is to admit an offline Rust build/test
+environment and execute the listed valid/refused controls on the pinned
+candidate. Preserve source identity across any repair and repeat affected checks.
+Then qualify the existing client/publisher, time, state and Windows closure
+owners above. Mandatory Tokio/AWS-LC/Rustls dependencies and protected persistence
+are unresolved integration work; no specific Roughtime maintenance profile or
+public provider is admitted by this patch.
 
 ## Sources and reproducibility
 

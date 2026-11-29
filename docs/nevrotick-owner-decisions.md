@@ -1,6 +1,6 @@
 # NevroTick — owner decisions and remaining policy choices
 
-**Document:** NV-DEC-001, revision 1.36<br>
+**Document:** NV-DEC-001, revision 1.37<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -8,6 +8,13 @@
 **Research baseline:** [NevroTick at db53dda222739b9b076b1b47a81ace7761b1596b](https://github.com/DavidOsipov/NevroTick/tree/db53dda222739b9b076b1b47a81ace7761b1596b)  
 **Repository integration base:** [77ad8c416db32d5edfdc9e6a538d76637eaf44f0](https://github.com/DavidOsipov/NevroTick/tree/77ad8c416db32d5edfdc9e6a538d76637eaf44f0); later tooling, SBOM and dependency-refresh changes are preserved.  
 **Status:** Records owner instructions, engineering recommendations and unresolved research separately. This is documentation, not implementation or release qualification.
+
+**Tough patch direction — 29 November 2026:**
+[OD-05 §7.12](#712-tough-verification-time-patch--29-november-2026)
+accepts a pinned source patch for caller-supplied TUF verification time.
+The patch and regression source remain outside the product dependency graph;
+Rust execution, independent UTC issuance and integrated updater qualification
+remain open.
 
 **Brokered coarse recovery — 29 November 2026:**
 [OD-02 §4.7](#47-brokered-roughtime-coarse-recovery--29-november-2026)
@@ -109,7 +116,7 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | OD-02 | Support authenticated large-error recovery; qualified Roughtime authorizes a brokered coarse correction before ordinary strict NTS refinement; bounded exceptional re-verification uses the GUI-configured synchronization period | **V1 scope clarified 27 November; recovery/cadence and direct coarse-recovery sequence accepted 29 November 2026, §§4.6–4.7** | Supported true-date/era and coarse-error envelope, source/fault profile, ordinary Windows PKI, qualified anomaly/conflict/clearance rules, step/slew and cumulative limits, holdover/epoch continuity and real Windows enforcement; RGT-C01 before V1. No local PPS/GNSS/refclock input or separate five-minute recovery default |
 | OD-03 | Prefer `pool.ntp.org` as the default source; use the supplied NTS directory to find secure servers | **Accepted provider preference; default-profile interaction unresolved** | Pool vendor-zone allocation; which role the Pool fills alongside NTS; qualified NTS operators and compatible time scales |
 | OD-04 | Bring concrete policy choices to David when agents encounter them and record the outcomes | **Accepted decision process; item 6 bounded-state direction and first proof accepted 29 November 2026, §6.6** | Individual exceptions and the remaining mandatory-state schemas, numerical caps, physical mechanisms and implementation/native qualification stay open |
-| OD-05 | Prepare one complete hardened MSIX for direct distribution; no Microsoft Store publication. Add the TUF-authenticated About updater with one target-bound Update now decision; preserve approved upstream signatures, required signing scope and David's release authority | **Direct distribution accepted 21 November; updater accepted 25 November; lifecycle ordering/Sandbox proof direction accepted 29 November 2026; qualification open** | §7.10 assigns the updater plan and phase joins. Exact client/provider/key custody, trustworthy update time, durable trust, supported provisioning/recovery and final native/signature evidence remain open; no unsigned-release or trust-bypass approval |
+| OD-05 | Prepare one complete hardened MSIX for direct distribution; no Microsoft Store publication. Add the TUF-authenticated About updater with one target-bound Update now decision; preserve approved upstream signatures, required signing scope and David's release authority | **Direct distribution accepted 21 November; updater accepted 25 November; lifecycle ordering/Sandbox proof and Tough patch directions accepted 29 November 2026; qualification open** | §7.10 assigns the updater plan and phase joins; §7.12 selects the bounded Tough source patch. Client/crypto/runtime admission, key custody, trustworthy update time, durable trust, supported provisioning/recovery and final native/signature evidence remain open; no unsigned-release or trust-bypass approval |
 | OD-06 | Leave remaining research questions documented for another AI to investigate | **Deferred research** | The companion brief names questions, owners, evidence and stop conditions; deferral grants no implementation waiver |
 | OD-07 | Require x86-64-v3 as the Windows product minimum and configure it now; retain runtime-selected higher-feature optimizations | **Accepted 30 October; implementation correction explicitly required 6 November 2026** | The target config and exact admission controls select v3. Qualify CPU/OS/VM startup admission, final artifacts, exact-feature dispatch, numerical equivalence and measured benefit; historical generic receipts do not qualify this configuration |
 | OD-08 | Build the future Windows DNS feature for the whole computer and its applications; include DNSSEC with hardware acceleration and multiple CPU cores; document the adaptive-cache proposal | **Accepted product and optimization direction, 2 November 2026; detailed cache design remains an evaluated proposal** | Windows integration and observed application coverage, DoQ/bootstrap/pin policy, DNSSEC/crypto admission, CPU dispatch and worker bounds, statistics privacy, cache parameters and measured benefit |
@@ -1359,6 +1366,44 @@ multi-user, physical-clock or Server claims remain for an appropriate disposable
 Windows environment. Existing unrelated execution holds and host protections
 remain; this documentation change performs no Windows operation. OPEN-3/12/14
 remain open until their joined evidence exists.
+
+### 7.12 Tough verification-time patch — 29 November 2026
+
+**Accepted owner instruction, 29 November 2026, Asia/Tbilisi:** after identifying
+Tough as an alternative to the beta `rust-tuf` client, David requires a narrow
+patch for the updater's independent verification-time requirement. Prepare the
+[source-only patch bundle](../tools/tough-clock-patch/README.md) against Tough
+**0.24.0**, upstream commit
+[`98d8eb8b2ce63515d9b4981c938ef6453c5b5771`](https://github.com/awslabs/tough/tree/98d8eb8b2ce63515d9b4981c938ef6453c5b5771).
+This selects the patch direction, not production dependency admission or a
+qualified updater.
+
+The additive `RepositoryLoader::verification_time(jiff::Timestamp)` accepts one
+immutable caller-supplied point for a verification workflow, retained for target
+reads. Without it, Tough retains its system-clock/persisted-high-water path.
+With it, the workflow does not read, compare, overwrite or clear
+`latest_known_time.json`. Preserve signature and version checks, protocol-ordered
+metadata persistence, sequential root rotation and full-stream target validation.
+Correct the existing metadata-expiry equality inconsistency to require strict
+`verification_time < expires` in both modes; `ExpirationEnforcement::Safe`
+remains the default. Do not disable expiry or reset established trust.
+
+[Architecture §19.8.3](windows-time-architecture.md#1983-trustworthy-time-and-client-admission)
+owns the caller's time evidence and separate finite effect-admission lease.
+For an admitted current interval `[L,U]`, pass `U` at workflow start. A newly
+qualified narrower interval may have `U₂ < U₁`; its upper bound is not a saved
+historical lower floor. Invalidating evidence, suspend or excessive duration
+requires a fresh workflow. Supplying a timestamp authenticates no UTC source and
+changes neither Windows time nor Windows certificate/deployment policy.
+
+Keep the pinned patch, upstream notices, regression source and actual check
+status in the bundle. Rust compilation and test execution remain outstanding;
+source inspection and patch-application checks are narrower evidence. The
+mandatory Tokio/AWS-LC/Rustls graph, protected state and locking, publisher/client
+interoperability, independent maintenance UTC issuer, Windows trust and surviving
+deployment/recovery still need their existing qualification. No specific
+Roughtime maintenance-source profile is adopted here. Item 7 is partially decided;
+current Core/Engine priority and execution holds remain.
 
 ## 8. OD-06 — future research and decision queue
 

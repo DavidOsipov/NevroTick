@@ -1,0 +1,487 @@
+diff --git a/tough/src/lib.rs b/tough/src/lib.rs
+index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1bf00a850 100644
+--- a/tough/src/lib.rs
++++ b/tough/src/lib.rs
+@@ -1,5 +1,7 @@
+ // Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved.
++// Copyright 2026 David Osipov
+ // SPDX-License-Identifier: MIT OR Apache-2.0
++// NevroTick modification (2026-11-29): fixed verification time and strict expiry equality.
+ 
+ //! Tough is a client library for [TUF repositories].
+ //!
+@@ -179,6 +181,7 @@
+     limits: Option<Limits>,
+     datastore: Option<PathBuf>,
+     expiration_enforcement: Option<ExpirationEnforcement>,
++    verification_time: Option<JiffTimestamp>,
+ }
+ 
+ impl<'a> RepositoryLoader<'a> {
+@@ -200,6 +203,7 @@
+             limits: None,
+             datastore: None,
+             expiration_enforcement: None,
++            verification_time: None,
+         }
+     }
+ 
+@@ -232,6 +236,35 @@
+     #[must_use]
+     pub fn datastore<P: Into<PathBuf>>(mut self, datastore: P) -> Self {
+         self.datastore = Some(datastore.into());
++        self
++    }
++
++    /// Set an externally established UTC time for this verification workflow.
++    ///
++    /// The loaded repository and its clones retain this fixed value for metadata expiration
++    /// checks and subsequent target reads. This does not change [`ExpirationEnforcement`]; its
++    /// default remains [`ExpirationEnforcement::Safe`], and metadata must expire strictly after
++    /// the verification time. Signature, version rollback, and target integrity checks are
++    /// unchanged.
++    ///
++    /// For TUF expiration checks in this mode, Tough does not sample the system clock or read,
++    /// write, clear, or compare the datastore's `latest_known_time.json`. Authenticated metadata
++    /// progress is still persisted and checked. Without this setting, the existing system-clock
++    /// and saved-time checks apply.
++    ///
++    /// The caller must establish the value's UTC provenance and freshness; Tough cannot verify
++    /// those properties. For a current UTC interval, its upper bound gives a conservative expiry
++    /// comparison. This bound is not a historical clock floor: a fresh workflow may legitimately
++    /// use a lower upper bound after its uncertainty narrows.
++    ///
++    /// Keep the workflow bounded and separately recheck permission and freshness immediately
++    /// before applying an update. After suspend, reboot, invalidating evidence, or excessive
++    /// elapsed time, discard this repository and load a fresh workflow with newly admitted
++    /// evidence. The fixed value does not provide a live clock or an effect-admission lease, and
++    /// this method never changes the operating system clock.
++    #[must_use]
++    pub fn verification_time(mut self, time: JiffTimestamp) -> Self {
++        self.verification_time = Some(time);
+         self
+     }
+ 
+@@ -326,6 +359,7 @@
+     metadata_base_url: Url,
+     targets_base_url: Url,
+     expiration_enforcement: ExpirationEnforcement,
++    verification_time: Option<JiffTimestamp>,
+     delegated_metadata_bytes: std::collections::HashMap<String, Vec<u8>>,
+ }
+ 
+@@ -340,7 +374,11 @@
+         let expiration_enforcement = loader.expiration_enforcement.unwrap_or_default();
+         let metadata_base_url = parse_url(loader.metadata_base_url)?;
+         let targets_base_url = parse_url(loader.targets_base_url)?;
+-        let update_start = datastore.system_time().await?;
++        let verification_time: Option<JiffTimestamp> = loader.verification_time;
++        let update_start: JiffTimestamp = match verification_time {
++            Some(time) => time,
++            None => datastore.system_time().await?,
++        };
+ 
+         // 0. Load the trusted root metadata file + 1. Update the root metadata file
+         let root = load_root(
+@@ -416,6 +454,7 @@
+             metadata_base_url,
+             targets_base_url,
+             expiration_enforcement,
++            verification_time,
+             delegated_metadata_bytes,
+         })
+     }
+@@ -456,6 +495,10 @@
+     /// checksum is validated. If the maximum size is reached or there is a checksum mismatch, the
+     /// stream returns a [`error::Error`]. **Consumers of this library must not use data from the
+     /// stream if it returns an error.**
++    /// The entire stream must be consumed successfully before its contents are used.
++    ///
++    /// If [`RepositoryLoader::verification_time`] was set, expiration uses that fixed workflow
++    /// value. Otherwise, this method samples and checks the datastore's system time as usual.
+     pub async fn read_target(
+         &self,
+         name: &TargetName,
+@@ -464,8 +507,12 @@
+     > {
+         // Check for repository metadata expiration.
+         if self.expiration_enforcement == ExpirationEnforcement::Safe {
++            let verification_time: JiffTimestamp = match self.verification_time {
++                Some(time) => time,
++                None => self.datastore.system_time().await?,
++            };
+             ensure!(
+-                self.datastore.system_time().await? < self.earliest_expiration,
++                verification_time < self.earliest_expiration,
+                 error::ExpiredMetadataSnafu {
+                     role: self.earliest_expiration_role
+                 }
+@@ -664,7 +711,7 @@
+ /// be higher than the fixed update start time.
+ fn check_expired<T: Role>(update_start: &JiffTimestamp, role: &T) -> Result<()> {
+     ensure!(
+-        *update_start <= role.expires(),
++        *update_start < role.expires(),
+         error::ExpiredMetadataSnafu { role: T::TYPE }
+     );
+     Ok(())
+@@ -1455,6 +1502,52 @@
+ mod tests {
+     use super::*;
+ 
++    fn assert_strict_expiration<T: Role>(role: &T) {
++        let before: JiffTimestamp = "2029-12-31T23:59:59.999999999Z".parse().unwrap();
++        let equal: JiffTimestamp = "2030-01-01T00:00:00Z".parse().unwrap();
++        let after: JiffTimestamp = "2030-01-01T00:00:00.000000001Z".parse().unwrap();
++        assert_eq!(role.expires(), equal);
++        assert!(check_expired(&before, role).is_ok());
++        for value in [equal, after] {
++            match check_expired(&value, role) {
++                Err(error::Error::ExpiredMetadata { role: actual, .. }) => {
++                    assert_eq!(actual, T::TYPE);
++                }
++                other => panic!("Expected strict expiration refusal, got {:?}", other),
++            }
++        }
++    }
++
++    #[test]
++    fn strict_expiration_boundary_for_each_metadata_role() {
++        // Exercise each role directly: a root failure must not masquerade as downstream coverage.
++        let root: Signed<Root> = serde_json::from_slice(include_bytes!(
++            "../tests/data/tuf-reference-impl/metadata/1.root.json"
++        ))
++        .unwrap();
++        let timestamp: Signed<Timestamp> = serde_json::from_slice(include_bytes!(
++            "../tests/data/tuf-reference-impl/metadata/timestamp.json"
++        ))
++        .unwrap();
++        let snapshot: Signed<Snapshot> = serde_json::from_slice(include_bytes!(
++            "../tests/data/tuf-reference-impl/metadata/snapshot.json"
++        ))
++        .unwrap();
++        let targets: Signed<schema::Targets> = serde_json::from_slice(include_bytes!(
++            "../tests/data/tuf-reference-impl/metadata/targets.json"
++        ))
++        .unwrap();
++        let delegated: Signed<schema::Targets> = serde_json::from_slice(include_bytes!(
++            "../tests/data/tuf-reference-impl/metadata/role1.json"
++        ))
++        .unwrap();
++        assert_strict_expiration(&root.signed);
++        assert_strict_expiration(&timestamp.signed);
++        assert_strict_expiration(&snapshot.signed);
++        assert_strict_expiration(&targets.signed);
++        assert_strict_expiration(&delegated.signed);
++    }
++
+     // Check if a url with a trailing slash and one without trailing slash can both be parsed
+     #[test]
+     fn url_missing_trailing_slash() {
+diff --git a/tough/tests/verification_time.rs b/tough/tests/verification_time.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..eeadebc63168f2beac3e32e89e631724b70007b9
+--- /dev/null
++++ b/tough/tests/verification_time.rs
+@@ -0,0 +1,301 @@
++// Copyright 2026 David Osipov
++// SPDX-License-Identifier: MIT OR Apache-2.0
++
++use jiff::Timestamp;
++use std::error::Error as StdError;
++use std::path::{Path, PathBuf};
++use tempfile::TempDir;
++use test_utils::{dir_url, read_to_end, test_data};
++use tough::error::Error;
++use tough::schema::RoleType;
++use tough::{FilesystemTransport, IntoVec, Prefix, Repository, RepositoryLoader, TargetName};
++
++mod test_utils;
++
++const FLOOR_FILE: &str = "latest_known_time.json";
++const FUTURE_FLOOR: &[u8] = br#""9999-01-01T00:00:00Z""#;
++const FILE1: &[u8] = b"This is an example target file.";
++
++fn time(value: &str) -> Timestamp {
++    value.parse().unwrap()
++}
++
++/// Load signed local fixtures without contacting any network or changing the host clock.
++async fn load_reference(
++    datastore: &Path,
++    targets: &Path,
++    verification_time: Option<Timestamp>,
++) -> Result<Repository, Error> {
++    let metadata: PathBuf = test_data().join("tuf-reference-impl").join("metadata");
++    let root: Vec<u8> = tokio::fs::read(metadata.join("1.root.json")).await.unwrap();
++    let mut loader: RepositoryLoader<'_> =
++        RepositoryLoader::new(&root, dir_url(&metadata), dir_url(targets))
++            .transport(FilesystemTransport)
++            .datastore(datastore);
++    if let Some(value) = verification_time {
++        loader = loader.verification_time(value);
++    }
++    loader.load().await
++}
++
++fn reference_targets() -> PathBuf {
++    test_data().join("tuf-reference-impl").join("targets")
++}
++
++async fn assert_file1(repo: &Repository) {
++    let target: TargetName = TargetName::new("file1.txt").unwrap();
++    assert_eq!(
++        read_to_end(repo.read_target(&target).await.unwrap().unwrap()).await,
++        FILE1
++    );
++}
++
++fn assert_target_integrity_error(failure: &Error, size_error: bool) {
++    // Target streams wrap adapter failures as Error::Transport; inspect the typed cause so an
++    // unrelated I/O failure cannot satisfy an integrity regression.
++    let source: &tough::TransportError = match failure {
++        Error::Transport { source, .. } => source,
++        other => panic!("Expected a wrapped target-stream failure, got {:?}", other),
++    };
++    let cause: &Error = source
++        .source()
++        .and_then(|cause| cause.downcast_ref::<Error>())
++        .expect("target adapter must retain its typed integrity error");
++    if size_error {
++        assert!(matches!(cause, Error::MaxSizeExceeded { .. }));
++    } else {
++        assert!(matches!(cause, Error::HashMismatch { .. }));
++    }
++}
++
++#[tokio::test]
++async fn explicit_time_does_not_create_a_wall_clock_floor() {
++    let datastore: TempDir = TempDir::new().unwrap();
++    let repo: Repository = load_reference(
++        datastore.path(),
++        &reference_targets(),
++        Some(time("2026-11-29T00:00:00Z")),
++    )
++    .await
++    .unwrap();
++    assert_file1(&repo).await;
++    assert!(datastore.path().join("timestamp.json").is_file());
++    assert!(datastore.path().join("snapshot.json").is_file());
++    assert!(datastore.path().join("targets.json").is_file());
++    assert!(!datastore.path().join(FLOOR_FILE).exists());
++}
++
++#[tokio::test]
++async fn explicit_time_preserves_existing_floor_through_clone_save_and_cache() {
++    let datastore: TempDir = TempDir::new().unwrap();
++    let floor: PathBuf = datastore.path().join(FLOOR_FILE);
++    tokio::fs::write(&floor, FUTURE_FLOOR).await.unwrap();
++    let repo: Repository = load_reference(
++        datastore.path(),
++        &reference_targets(),
++        Some(time("2026-11-29T00:00:00Z")),
++    )
++    .await
++    .unwrap();
++    let cloned: Repository = repo.clone();
++    assert_file1(&cloned).await;
++
++    let saved: TempDir = TempDir::new().unwrap();
++    let target: TargetName = TargetName::new("file1.txt").unwrap();
++    cloned
++        .save_target(&target, saved.path(), Prefix::None)
++        .await
++        .unwrap();
++    assert_eq!(
++        tokio::fs::read(saved.path().join("file1.txt"))
++            .await
++            .unwrap(),
++        FILE1
++    );
++
++    let cache: TempDir = TempDir::new().unwrap();
++    let metadata: PathBuf = cache.path().join("metadata");
++    let targets: PathBuf = cache.path().join("targets");
++    cloned
++        .cache(&metadata, &targets, Some(&["file1.txt"]), false)
++        .await
++        .unwrap();
++    assert_eq!(
++        tokio::fs::read(targets.join("file1.txt")).await.unwrap(),
++        FILE1
++    );
++    assert_eq!(tokio::fs::read(&floor).await.unwrap(), FUTURE_FLOOR);
++}
++
++#[tokio::test]
++async fn fresh_lower_upper_bound_is_not_a_clock_rollback() {
++    let datastore: TempDir = TempDir::new().unwrap();
++    let first: Repository = load_reference(
++        datastore.path(),
++        &reference_targets(),
++        Some(time("2028-01-01T00:00:00Z")),
++    )
++    .await
++    .unwrap();
++    assert_file1(&first).await;
++    let progress: Vec<u8> = tokio::fs::read(datastore.path().join("timestamp.json"))
++        .await
++        .unwrap();
++    drop(first);
++    let second: Repository = load_reference(
++        datastore.path(),
++        &reference_targets(),
++        Some(time("2027-01-01T00:00:00Z")),
++    )
++    .await
++    .unwrap();
++    assert_file1(&second).await;
++    assert_eq!(
++        tokio::fs::read(datastore.path().join("timestamp.json"))
++            .await
++            .unwrap(),
++        progress
++    );
++    assert!(!datastore.path().join(FLOOR_FILE).exists());
++}
++
++#[tokio::test]
++async fn default_load_still_refuses_a_future_saved_floor() {
++    let datastore: TempDir = TempDir::new().unwrap();
++    let floor: PathBuf = datastore.path().join(FLOOR_FILE);
++    tokio::fs::write(&floor, FUTURE_FLOOR).await.unwrap();
++    assert!(matches!(
++        load_reference(datastore.path(), &reference_targets(), None).await,
++        Err(Error::SystemTimeSteppedBackward { .. })
++    ));
++    assert_eq!(tokio::fs::read(&floor).await.unwrap(), FUTURE_FLOOR);
++}
++
++#[tokio::test]
++async fn default_target_read_still_checks_the_saved_floor() {
++    // Like the upstream default-clock fixture tests, this requires a host clock before 2030.
++    let datastore: TempDir = TempDir::new().unwrap();
++    let repo: Repository = load_reference(datastore.path(), &reference_targets(), None)
++        .await
++        .unwrap();
++    let floor: PathBuf = datastore.path().join(FLOOR_FILE);
++    assert!(floor.is_file());
++    tokio::fs::write(&floor, FUTURE_FLOOR).await.unwrap();
++    let target: TargetName = TargetName::new("file1.txt").unwrap();
++    assert!(matches!(
++        repo.read_target(&target).await,
++        Err(Error::SystemTimeSteppedBackward { .. })
++    ));
++    assert_eq!(tokio::fs::read(&floor).await.unwrap(), FUTURE_FLOOR);
++}
++
++#[tokio::test]
++async fn explicit_time_keeps_expiry_enforcement_and_preserves_floor_on_failure() {
++    let base: PathBuf = test_data().join("expired-repository");
++    let root: Vec<u8> = tokio::fs::read(base.join("metadata").join("1.root.json"))
++        .await
++        .unwrap();
++    let datastore: TempDir = TempDir::new().unwrap();
++    let floor: PathBuf = datastore.path().join(FLOOR_FILE);
++    tokio::fs::write(&floor, FUTURE_FLOOR).await.unwrap();
++    let result: Result<Repository, Error> = RepositoryLoader::new(
++        &root,
++        dir_url(base.join("metadata")),
++        dir_url(base.join("targets")),
++    )
++    .transport(FilesystemTransport)
++    .datastore(datastore.path())
++    .verification_time(time("2026-11-29T00:00:00Z"))
++    .load()
++    .await;
++    assert!(matches!(
++        result,
++        Err(Error::ExpiredMetadata {
++            role: RoleType::Timestamp,
++            ..
++        })
++    ));
++    assert_eq!(tokio::fs::read(&floor).await.unwrap(), FUTURE_FLOOR);
++    assert!(!datastore.path().join("timestamp.json").exists());
++}
++
++#[tokio::test]
++async fn metadata_must_expire_strictly_after_the_supplied_time() {
++    let datastore: TempDir = TempDir::new().unwrap();
++    let repo: Repository = load_reference(
++        datastore.path(),
++        &reference_targets(),
++        Some(time("2029-12-31T23:59:59.999999999Z")),
++    )
++    .await
++    .unwrap();
++    assert_file1(&repo).await;
++    for value in ["2030-01-01T00:00:00Z", "2030-01-01T00:00:00.000000001Z"] {
++        let result: Result<Repository, Error> =
++            load_reference(datastore.path(), &reference_targets(), Some(time(value))).await;
++        // Root is the first expired role in this fixture. Per-role boundaries are unit-tested.
++        assert!(matches!(
++            result,
++            Err(Error::ExpiredMetadata {
++                role: RoleType::Root,
++                ..
++            })
++        ));
++    }
++    assert!(!datastore.path().join(FLOOR_FILE).exists());
++}
++
++#[tokio::test]
++async fn explicit_time_preserves_legitimate_root_rotation() {
++    let base: PathBuf = test_data().join("rotated-root");
++    let root: Vec<u8> = tokio::fs::read(base.join("1.root.json")).await.unwrap();
++    let repo: Repository = RepositoryLoader::new(&root, dir_url(&base), dir_url(&base))
++        .transport(FilesystemTransport)
++        .verification_time(time("2026-11-29T00:00:00Z"))
++        .load()
++        .await
++        .unwrap();
++    // The initial root expired in 1998; the valid sequential successor expires in 2029.
++    assert_eq!(repo.root().signed.version.get(), 2);
++}
++
++#[tokio::test]
++async fn explicit_time_still_rejects_corrupt_truncated_and_oversized_targets() {
++    let datastore: TempDir = TempDir::new().unwrap();
++    let targets: TempDir = TempDir::new().unwrap();
++    let path: PathBuf = targets.path().join("file1.txt");
++    tokio::fs::write(&path, FILE1).await.unwrap();
++    let repo: Repository = load_reference(
++        datastore.path(),
++        targets.path(),
++        Some(time("2026-11-29T00:00:00Z")),
++    )
++    .await
++    .unwrap();
++    assert_file1(&repo).await;
++    let target: TargetName = TargetName::new("file1.txt").unwrap();
++    let mut oversized: Vec<u8> = FILE1.to_vec();
++    oversized.push(b'!');
++    let cases: [(Vec<u8>, bool); 3] = [
++        (b"this is an example target file.".to_vec(), false),
++        (FILE1[..FILE1.len() - 1].to_vec(), false),
++        (oversized, true),
++    ];
++    for (bytes, size_error) in cases {
++        tokio::fs::write(&path, bytes).await.unwrap();
++        // Merely obtaining the stream is not verification: consume it to its terminal result.
++        let stream = repo.read_target(&target).await.unwrap().unwrap();
++        let failure: Error = stream.into_vec().await.unwrap_err();
++        assert_target_integrity_error(&failure, size_error);
++        let output: TempDir = TempDir::new().unwrap();
++        let failure: Error = repo
++            .save_target(&target, output.path(), Prefix::None)
++            .await
++            .unwrap_err();
++        assert_target_integrity_error(&failure, size_error);
++        assert!(!output.path().join("file1.txt").exists());
++    }
++    tokio::fs::write(&path, FILE1).await.unwrap();
++    assert_file1(&repo).await;
++    assert!(!datastore.path().join(FLOOR_FILE).exists());
++}

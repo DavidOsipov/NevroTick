@@ -5464,14 +5464,27 @@ Recovery when the installed Engine cannot acquire acceptable time needs a
 separately qualified authenticated maintenance/time route. It is not automatic
 fallback after expiry, signature or policy rejection.
 
-No Rust TUF client is admitted. The [assessment's source evidence](windows-time-update-assessment.md#12-adopted-direct-msix-updater--25-november-2026)
-records `tough`'s wall-time high-water/persistence mismatch and mandatory
-metadata-crypto/runtime graph, and corrects the earlier incomplete `rust-tuf`
-comparison: explicit-time trusted construction plus `Client::from_database`
-exists, but proves no compatible maintained product integration. Choose a
-qualified maintained client or constrained reviewed integration; do not write
-cryptographic primitives, casually fork TUF or expand Tokio/crypto dependencies
-to another process by analogy with the Engine.
+[OD-05 §7.12](nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026)
+selects a constrained Tough 0.24.0 source patch for this time interface; no Rust
+TUF client is admitted to the product graph. The
+[pinned patch bundle](../tools/tough-clock-patch/README.md) adds
+`RepositoryLoader::verification_time(jiff::Timestamp)`, retained as one immutable
+workflow point through target reads. Its explicit mode bypasses Tough's saved
+system-time high water without clearing or replacing it; the default mode keeps
+that clock path. Metadata expiry equality is corrected to strict `<` in both
+modes. A fresh, independently qualified interval can narrow to `U₂ < U₁`, so
+never persist `U` as a historical lower floor or require it to exceed a prior
+workflow's upper bound. All existing evidence, lease and invalidation obligations
+above remain with the caller.
+
+The [assessment](windows-time-update-assessment.md#125-tough-source-patch--29-november-2026)
+and bundle retain exact provenance, regression source, source-check scope and
+unrun compiler/test gates. The mandatory metadata-crypto/runtime graph,
+persistence, actual maintenance issuer and integrated Windows behavior remain
+unqualified. Do not write cryptographic primitives or expand Tokio/crypto
+dependencies to another process by analogy with the Engine. The earlier
+`rust-tuf` explicit-time API correction remains research evidence, not the
+selected patch direction or a qualified fallback.
 
 #### 19.8.4 Final-byte custody, installation and surviving recovery
 
