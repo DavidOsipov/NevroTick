@@ -4735,6 +4735,29 @@ same-driver control timers do not establish prompt post-suspend execution.
 
 #### 18.7.2 Certificate policy is a separate Windows integration decision
 
+**Current-source clarification and item-4 continuation — 29 November 2026:**
+the workspace patches the verifier to the existing
+[laboratory derivative](../tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/src/verification/windows.rs).
+It uses separate chain/revocation cache-only controls, chain-excluding-root
+revocation, no SSL-policy ignore flags and checked normal-date conversion through
+2100-01-01. Unknown revocation refuses. These are laboratory facts, not a shipping
+profile, full native-job bound or production date envelope. The following pinned
+upstream soft-failure/overflow observations retain their historical source scope;
+they do not describe those corrected derivative operations.
+
+[NV-TA-001 §§9.1–9.5](plans/time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
+and [TA §4.6](../tasks/time-assurance-integration.md#46-windows-wrong-date-profile--29-november-2026)
+own the bounded Windows-aware feasibility candidate. Complete-time admission
+must be bound to the actual accepted path, current profile and supporting status
+evidence at the same TLS/NTS consumer. Two opaque endpoint successes may use
+different paths with an uncovered middle; they cannot replace the whole-interval
+predicate. The first candidate uses one path covering the complete set, with
+root/CTL/distrust and status currentness separately qualified. A new final full
+handshake may legitimately use a renewed certificate/path with its own complete
+proof; preserve the original observations' basis and bootstrap ancestry.
+Shipping trust/offline choices, the accepted-object/time interface, native
+qualification and existing execution holds remain open.
+
 `rustls-platform-verifier` 0.7.1, associated with source `252e25161a91af476cbea620e29d277592d27ec7`, is the preferred **normal-operation candidate**, not an approved bootstrap solution. Its inspected Windows path uses the supplied validation time with the OS chain builder, checks leaf revocation, permits unknown revocation status, and uses the default chain engine. A null engine handle selects the current-user context, so test the actual service account and effective stores, not only an interactive user's browser. Its URL retrieval timeout is not proof of an overall connection deadline. Keep certificate debugging/logging/test features disabled. [S80, S81]
 
 Microsoft explicitly documents that a supplied chain-validation time does not control all trust-list, root or revocation checks; a CRL itself must be valid at current system time. Therefore section 8's provisional TLS clock cannot promise unchanged Windows revocation behavior while Windows UTC is grossly wrong. OPEN-8 must choose and document trust sources, enterprise CA/distrust behavior, end-cert versus chain revocation, soft/hard failure, offline policy, retrieval and cache rules, and the exact bootstrap exception or refusal behavior. Never label unknown revocation as a confirmed non-revoked result. A failed required policy blocks acquisition; plain NTP does not become authorized tracking. [S81]

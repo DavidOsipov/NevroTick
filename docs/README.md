@@ -9,6 +9,15 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Windows wrong-date recovery, item 4 — 29 November 2026:**
+[NV-TA-001 revision 1.13 §§9.1–9.5](plans/time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
+and [TA §4.6](../tasks/time-assurance-integration.md#46-windows-wrong-date-profile--29-november-2026)
+specify one bounded Windows-aware verifier candidate and its supported/refused
+matrix. Actual accepted-path/status evidence and the complete time interval must
+reach the same TLS/NTS consumer. Current laboratory source is distinguished from
+historical upstream findings. Shipping policy, native evidence and useful full
+recovery remain open; current source priority and execution holds are preserved.
+
 **Decision-review amendments and quorum principle — 29 November 2026:**
 [OD-02/OD-23](nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)
 and [architecture §§7.2.2/8.6](windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026)

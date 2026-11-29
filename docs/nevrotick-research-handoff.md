@@ -438,6 +438,19 @@ probe. Development §7 separates the next source child from blocked physical-ref
 
 ## 7. R-05 — Windows trust with a wrong system date
 
+**Item-4 feasibility continuation — 29 November 2026:**
+[NV-TA-001 §§9.1–9.5](plans/time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
+and [TA §4.6](../tasks/time-assurance-integration.md#46-windows-wrong-date-profile--29-november-2026)
+now define the Windows-aware candidate, actual accepted-path/status-evidence
+contract, supported/refused matrix and finite next discriminator. The current
+strict laboratory derivative differs from historical upstream findings; its
+source and ordinary native receipts do not qualify full wrong-date recovery.
+Keep host error, true-date range, checked conversion and broker authority
+separate. Source preparation can proceed at the existing consumer; exact
+shipping trust/offline/currentness and floor-supersession decisions, dated native
+fixture admission and complete qualification remain open. No new trust path,
+exception or preliminary clock step is selected.
+
 The V1 [Roughtime handoff](plans/time-assurance-integration.md#9-windows-gate-and-explicit-decision-alternatives)
 must qualify this same OPEN-8 boundary. TA-W07 owns its coordinated Windows
 experiment when the artifacts/environment are admitted; successful Roughtime or

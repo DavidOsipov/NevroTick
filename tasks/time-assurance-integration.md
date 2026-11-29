@@ -2,9 +2,18 @@
 
 **Date:** 3 November 2026, Asia/Tbilisi<br>
 **Retained leap-policy integration baseline:** `DavidOsipov/NevroTick@7550f83292f959a6d0acbb2d396e964a6bcf4b01`; 4 November 2026, NV-TA-001 revision 1.2. Earlier amendment and receipt identities are retained below.<br>
-**Current design owner:** [NV-TA-001, revision 1.12](../docs/plans/time-assurance-integration.md), retaining the 27 November RFC/V1 contracts and 29 November recovery/shared-period and early Khronos/Ananke lessons, with the requested decision-review amendments.<br>
-**Mode/status:** revision 1.12 specifies the separate quorum/enclosure/authority contracts, conflict-resolution obligations and outage controls; their production consumers remain unqualified. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks at their recorded identities. The full engineering freeze and production qualification remain open. The controlled intersection has no faulty-group-tolerance qualification. Full Khronos/Ananke remains post-V1; new recovery sampling is only a candidate.<br>
+**Current design owner:** [NV-TA-001, revision 1.13](../docs/plans/time-assurance-integration.md), retaining the RFC/V1, recovery/shared-period, early Khronos/Ananke and quorum amendments, with the item-4 Windows feasibility profile.<br>
+**Mode/status:** revision 1.13 adds a Windows wrong-date candidate profile and supported/refused-case matrix while retaining separate quorum/enclosure/authority, conflict and outage-control requirements. Production consumers remain unqualified. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks at their recorded identities. The full engineering freeze and production qualification remain open. The controlled intersection has no faulty-group-tolerance qualification. Full Khronos/Ananke remains post-V1; new recovery sampling is only a candidate.<br>
 **Coordinator:** existing numerical/protocol P2/P7 owner, with independent security and Windows reviewers; David owns material policy choices.
+
+**Item-4 continuation, 29 November 2026:**
+[NV-TA-001 §§9.1–9.5](../docs/plans/time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
+and [§4.6](#46-windows-wrong-date-profile--29-november-2026) specify bounded
+Windows-aware verifier preparation at TA-W02/04/07 and R-05. Current laboratory
+strictness is distinguished from historical upstream behavior. Actual accepted
+path/status evidence, complete time predicates, connection custody and useful
+recovery remain required; shipping trust/offline choices and native evidence stay
+open. Preserve §3.53's source-bound continuation, spent budget and all holds.
 
 **Decision-review amendment, 29 November 2026:** implement
 [NV-TA-001 §6.3](../docs/plans/time-assurance-integration.md#63-review-amendments-and-quorum-principle--29-november-2026)
@@ -219,13 +228,13 @@ run. Later unresolved choices do not block this documentation handoff.
 
 | ID / owner | Work and required input | Observable exit / current status |
 | --- | --- | --- |
-| **TA-W01 — coordinator/source reviewer** | Reconcile the request, primary sources, existing KHR/RGT stages and affected consumers | Source/design findings, RFC baseline and canonical routing are recorded. **Revision 1.12 decision-review documentary review completed in §6.8. Revisions 1.11/1.10/1.9/1.8 retain their original receipts in §§6.7/6.6/6.5/6.4; implementation/qualification remains open** |
+| **TA-W01 — coordinator/source reviewer** | Reconcile the request, primary sources, existing KHR/RGT stages and affected consumers | Source/design findings, RFC baseline and canonical routing are recorded. **Revision 1.13 item-4 combined documentary review completed in §6.9, including verified I4-J01 correction. Revision 1.12 and earlier reviews retain §§6.8/6.7/6.6/6.5/6.4 and their original scope; implementation/qualification remains open** |
 | **TA-W02 — protocol/security owner** | Use NV-TA-001 §8.4's RFC semantic baseline and §4.2's independent expectations; freeze §3.1's remaining typed construction, packet/work/date/rate limits, aggregation/fault assumptions, exact fixtures, retry-state lifecycle and evidence retention/clearance. Preserve mandatory roots, independent groups, selected sequential schedule, original time frames, generations and refusal. Distinguish date-specific NTS failures and retain compromised-key controls. Integrate NV-LP-001 without a circular bootstrap prerequisite. Freeze reserve-only envelope and expired-NTS-key/common-path threats at the later KHR entry | Reviewed executable contract and independent expected-result table for each selected slice; exact owners, assurance limits and forbidden effects. **RFC semantic mapping complete at documentary scope; V1 P2 engineering freeze pending; reserve-only work post-V1** |
 | **TA-W03 — Roughtime/dependency owner** | Evaluate §2.1's source recommendation; admit the exact wire/crypto implementation and graph under CHECK-26, then implement bounded inert decoding and mandatory-root-key evidence construction after TA-W02. Keep protocol-profile fixtures independent of the implementation | The mandatory-root verifier and wire decoder passed the selected GNU behavior, consumer contracts and cross-target compiler checks in §3.1. Wire and Engine per-file coverage and mutation are separate gates in §3.3. **V1 P2, in progress** |
 | **TA-W04 — core/engine owner** | Implement the actual pure evidence-admission consumer and model V1 Roughtime/NTS branch selection, receipt consumption, epoch changes, ancestry, uncertainty and outcomes with independent fixture truth. Retain acquisition during leap ambiguity, all-silent healthy controls and fresh post-guard admission under S1.4. Add reserve-specific behavior after TA-W05 | Applicable TA-C01–TA-C07/10/12/13/16/18/21 controls reach the actual consumer; no duplicate credit, stale admission, calendar-vote learning or extra clock controller. **V1 P2 in progress:** §3 records controlled exchange, interval/date, conflict and withdrawal consumers with selected development checks; live production issuers, full NTS receiving integration and applicable acceptance remain open. **Reserve portions post-V1** |
 | **TA-W05 — KHR numerical/security owner** | After actual V1 release, NTS-SRV-C01, MATH-C01 disposition, TRUST-C01, MT-C01 and CLK-C01, evaluate cold-start reserve candidates, Ananke-inspired admission, initial roster/refresh and bounded sampling against the unchanged baseline; do not import periodic-watchdog security bounds | KHR-0's recovery/error/false-acceptance/latency/cost evidence plus `ADOPT_LIMITED`, `DEFER` or `REJECT`; adoption needs qualified bounded implementation. **Future KHR phase** |
 | **TA-W06 — RGT transport/trust owner** | Reconcile the dated census and linked first-schema key inventory by wire version/operator/key/upstream; consume required key/profile bindings, admit update/rollback rules, and qualify advertised UDP/TCP alternatives and finite interoperability work; controlled counterpart first. Observe NV-TA-001 §8.4's acquisition backoff and authenticated reset at actual sends/connect attempts under TA-C14/19 | Exact compatibility, transport/retry and minimum-independent-source success/failure evidence, including TA-C17; terms and observed availability scope retained. Catalogue entries and decoded public-key lengths are not live passes. **V1 P2/P7 evidence pending** |
-| **TA-W07 — Windows/NTS owner** | With admitted artifacts and owned disposable environment, exercise the V1 Roughtime date-basis route under OPEN-8/R-02/R-05, exact error categories and fresh isolated verification across hypotheses; exercise the reserve route only after its post-V1 admission | Valid supported-date recovery and explicit failure for bad identity/revocation/era; applicable TA-C11/19/20/22, no unauthorized effect, observed cleanup/restoration. **V1 P2/P7 gate open; existing native admission/holds remain** |
+| **TA-W07 — Windows/NTS owner** | Prepare NV-TA-001 §§9.1–9.5's complete-interval/path/status contract with TA-W02/04 and R-05. With admitted artifacts and owned disposable environment, exercise the V1 Roughtime date-basis route under OPEN-8/R-02/R-05, actual error categories and fresh isolated verification across hypotheses; exercise reserve only after post-V1 admission | Valid supported-date recovery and explicit failure for bad identity/revocation/era; applicable TA-C11/19/20/22 and §4.6, no unauthorized effect, observed cleanup/restoration. **Bounded source preparation identified; V1 P2/P7 gate open; historical budget/native holds remain** |
 | **TA-W08 — engine/performance/security owner** | Exercise V1 Roughtime failure, acquisition backoff/reset, resource, cancellation, conflict and broker boundaries, including DATA-18 proof/export custody, bounded alert/remeasurement, healthy cached/strict NTS and the absent reserve. Add forced-reserve cases only for a qualified post-V1 profile | Applicable TA-C08/11/12/14–TA-C22 plus integrated cases; aggregate limits, preserved conflict and actual effects observed. **V1 P2/P7 evidence pending; reserve-only work post-V1** |
 | **TA-W09 — coordinator/independent reviewer** | Reconcile candidate-specific evidence and remaining policy/operational gaps at each exit | RGT-C01 before V1; separate post-V1 KHR-C01 disposition and CHR-0 dependency. **Both exits open; no combined automatic pass** |
 
@@ -4308,6 +4317,33 @@ their dependent production uses. The mathematical examples are independent
 documentation controls, not formal jobs, protocol executions or runtime passes.
 Continue the current source task; no optional sampler campaign or hold lift follows.
 
+### 4.6 Windows wrong-date profile — 29 November 2026
+
+**Planned receiving and qualification controls, not execution results.**
+[NV-TA-001 §§9.1–9.5](../docs/plans/time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
+owns item 4's candidate profile and full supported/refused matrix. Keep existing
+TA-C/CHECK identities, source-bound point fixtures and all historical §3 records.
+
+| Existing cases / owner | Discriminating expectation and useful neighbor |
+| --- | --- |
+| TA-C02/07/09/11/22; TA-W02/04/07, Core/NTS | A complete admitted interval and its original age/fault/scale/generation evidence reach the actual TLS/receipt consumer. Missing or substituted interval/path evidence refuses dependent use; a valid complete record progresses without borrowing authority from `ControlledDate`. |
+| TA-C11/19/22; verifier/receiver | Fixed-path leaf and intermediate validity covers the whole set. Midpoint-only validity and endpoint calls using paths `[0,4]` and `[6,10]` for `[0,10]` refuse; one actual qualified path covering `[0,10]` supplies the neighbor. Preserve disconnected hypotheses and root-policy separation. |
+| TA-C11/19/22; R-05/platform | With host time fixed wrong, candidate-valid/host-invalid status evidence must support a useful result under other gates, while host-valid/candidate-invalid evidence refuses. Repeat the supported object families and identified cache states; a Boolean/freshness-age field cannot establish object identity or exclude time fallback. |
+| TA-C11/19; R-05/W11 | Missing/stale/unknown evidence, revoked leaf/intermediate, wrong name/usage/signature, distrust and unsupported retrieval preserve actual refusal categories. A healthy same-profile neighbor succeeds. Do not invent before/after-validity or stale/missing-data diagnostics absent supporting observations. |
+| TA-C02/11/19/20; R-02/R-05 | Distinguish host error from true-date and conversion/effect ranges. Exercise pre-epoch/above-range local inputs without panic, wrap or clamp, beside an independently admitted supported true-date hypothesis. Both century-error directions require actual qualification; the laboratory ceiling selects no product range or step allowance. |
+| TA-C04/05/11/16/22; Engine/NTS | Carry the original interval, actual path, profile and authentication bracket through the same full-handshake/association/receipt chain. A new connection/generation requires its own current whole-interval proof; inherited evidence or resumed TLS cannot substitute for the required final full revalidation. Legitimate renewed certificates may pass a new independent whole-interval proof while preserving original ancestry. |
+| TA-C10/13/16/21/22; evidence/state owners | Intact future floors, retained conflicts and unknown restart/authentication age follow their qualified resolution/supersession or refusal paths. Preserve consumed authority; pair with a properly resolved useful recovery. Cached/strict NTS retains its independently valid route. |
+| TA-C04/05/14/22; native-work owner | Expired work, cancellation, suspend or trust change refuses stale publication; inputs/handles/permits remain with actual work until retirement. Effective service stores and direct/delegated traffic need native evidence, separate from interactive tests or configured flags. |
+| TA-C02/11/12/15/22; Core/broker | Successful acquisition preserves independent mapping, scale, saved quorum, ownership and effect checks. `MappingUnavailable` remains a receiving refusal; a qualified full path can reach the existing broker without inventing a new writer or resetting budgets. |
+
+Freeze exact source-slice inputs/outputs, guards and fixtures before implementation.
+Reuse the existing OPEN-8 point/collector work; add whole-interval and provenance
+controls as an identified successor, never by relabelling prior point results.
+TA §§3.49–3.53 keep their exhausted budget, absent current image/cold-native result
+and material reentry prerequisites. Source preparation remains possible; neither
+this table nor another source review authorizes native execution or a weaker
+shipping trust policy. Development §7 remains the current continuation.
+
 ## 5. Exit and claim discipline
 
 **KHR-C01:** TA-W05/09 retain the actual evaluated candidate and disposition under
@@ -4732,3 +4768,80 @@ The next implementation action remains development §7; existing receiving owner
 import §4.5 at their engineering freeze. Numerical fault/width/age/materiality/
 clearance profiles, provider and native qualifications, OPEN-8, full Khronos/Ananke
 deferral and all existing holds retain their current owners and scope.
+
+### 6.9 Windows wrong-date feasibility checkpoint — 29 November 2026
+
+**Request and scope:** David asked to continue with the next item in the attached
+planning audit after the item-3/quorum amendments. Item 4 concerns complete
+Windows recovery from a badly wrong date. Revision 1.13 amends seven Markdown
+files against `99109806db38caa48f0ce05a567110368c8fca7f`, using the existing
+NV-TA-001 §9, TA-W02/04/07, R-02/R-05 and OPEN-6/8 owners. It records a candidate
+profile, actual source distinction, whole-interval receiving contract,
+supported/refused matrix and finite continuation. Runtime code is unchanged;
+complete recovery and shipping policy remain open.
+
+**Specialist inputs:** read-only advisers `/root/wrong_date_windows_api`,
+`/root/wrong_date_trust_review` and `/root/wrong_date_owner_map` completed
+Windows API feasibility, interval/trust reasoning and canonical/source/native-
+history analyses. They inspected source and primary documentation; their
+conclusions are preparation inputs, not runtime or native passes. The coordinator
+applied the existing planning, architecture, threat, test-planning, independent-
+review and pre-commit procedures, with cryptographic-trust guidance.
+
+**Final independent judge:** `/root/wrong_date_final_judge`,
+`fork_turns: "none"`, completed the combined source/document review and one
+affected-only recheck. It inspected all seven diffs, applicable authority and
+review instructions, the actual Windows verifier, Engine transport/profile/
+receiving, controlled interval source, dependency patch, relevant historical
+receipts and primary Microsoft/RFC sources. An agent inventory incidentally
+exposed earlier completed reports; the judge states it did not use those reports
+or agreement as evidence. Its narrow auxiliary check and own source review
+converged on the single finding below. No private KB/memory retrieval occurred.
+
+| Review identity | Original combined review | Corrected substantive candidate |
+| --- | --- | --- |
+| Complete tree | `beb824e5d86434d53a9bf646e817c17695163122` | `93b5d4ecb777c609f0a3262141e746e69cc92789` |
+| Changed-content SHA-256 | `1c57c308bd8ff0345351b2cf694bc220906f29f6dec6140380ae37c579bf9f93` | `e1695a6df996c5406a6f323fbe23bb304f7c3e26df8b8bfaafb34a968808ac81` |
+| Verdict | Revise one acceptance sentence; bounded source preparation ready | Ready for documentary publication and bounded source preparation |
+
+The judge independently verified both identities. Digest serialization: Git
+changed-path order, LF-joined `path + NUL + SHA256(file bytes)` records without a
+terminal LF, then SHA-256. Both full returned reports are retained in the
+publication commit message.
+
+**I4-J01 — verified correction:** the first §4.6 wording could categorically
+reject a changed connection even though final revalidation requires a fresh
+full handshake. The sole substantive correction requires a new connection/
+generation to establish its own current whole-interval proof and forbids
+inherited evidence or resumed TLS from substituting for that proof. The judge
+confirmed the exact one-sentence delta and consistency with §9.2 and architecture
+§18.7.2. Original observations retain their original authentication basis;
+a legitimately renewed certificate/path can pass its own complete proof.
+
+**Verbatim reviewer comprehension:**
+
+> This change develops planning-audit item 4 into a bounded Windows wrong-date recovery profile. It specifies how a complete admitted UTC hypothesis set, the validation policy, the actual accepted certificate path and supporting revocation evidence must remain tied to each TLS handshake and its NTS receipts. It also defines useful and refused cases and a finite source-preparation exit. Shipping trust policy, supported date and correction limits, and any alternative bootstrap authority remain open owner decisions.
+>
+> The present implementation is a laboratory path: checked certificate-time conversion, strict cached-evidence Windows verification, local-wall or test-only fixed-wall TLS, retained full-handshake provenance, and protected-receipt receiving that still refuses unavailable mapping. Controlled Roughtime retains intervals and their original evidence but supplies no production certificate-time or clock-effect authority. Historical native successes retain their ordinary or single-point fixture scope. Complete wrong-date recovery, production whole-interval custody, installed-service trust and final clock admission remain unqualified; Khronos/Ananke and supplementary distrust retain their accepted deferrals.
+
+**Final disposition:** completed and ready within documentary/source-preparation
+scope; no unresolved material finding remains from this finite review. The
+Windows-aware adapter remains a feasibility lead. Supplying native time
+parameters does not establish the whole-interval/status-evidence contract.
+Historical ordinary/single-point Windows successes retain their original scope;
+this review supplies no full recovery, service-context, production or native pass.
+
+**Checks:** 23 added local links/anchors resolve; all 22 primary TA-C identities
+and 29 source identities remain unique. Whitespace checks pass. Historical
+implementation receipts from §3.1 through §3.53, all earlier §6 review records
+and development §7 remain byte-identical to the predecessor. Source code and
+existing native fixture/result identities are unchanged. No top-level
+`docs/SHA256SUMS.txt` exists, and no covered design-bundle artifact changed.
+
+After the corrected substantive review, only TA-W01's status and this checkpoint
+were added. The coordinator verifies that receipt-only delta and the complete
+publication tree separately, preserving the original review identities. No
+application build/test, dependency acquisition, live-peer query, Windows
+operation, clock/trust-store change or formal job ran. OPEN-8's spent budget and
+changed-input reentry requirements, current development §7 priority, provider/
+native holds and all separately owned shipping decisions remain in force.

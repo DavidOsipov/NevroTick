@@ -1,6 +1,6 @@
 # Roughtime, NTS and Khronos/Ananke coordination
 
-**Document:** NV-TA-001, revision 1.12<br>
+**Document:** NV-TA-001, revision 1.13<br>
 **Evidence reviewed:** 3 November 2026, Asia/Tbilisi<br>
 **Implementation-source review:** 27 November 2026, Asia/Tbilisi; §8.2<br>
 **RFC client-contract reconciliation:** 27 November 2026, Asia/Tbilisi; §§8.3–8.4<br>
@@ -10,6 +10,7 @@
 **Revision 1.11 predecessor:** [b8333aeca51d9f124f14ab48dcff0263c7a77aac](https://github.com/DavidOsipov/NevroTick/tree/b8333aeca51d9f124f14ab48dcff0263c7a77aac); 29 November 2026, Khronos/Ananke lessons for existing V1 recovery, §6.2. No additional owner policy or runtime is adopted.<br>
 **Revision 1.12 predecessor:** [3ccf80a16507c11f94a7ffb2b7f6b1449cbab063](https://github.com/DavidOsipov/NevroTick/tree/3ccf80a16507c11f94a7ffb2b7f6b1449cbab063); 29 November 2026, requested independent-review amendments and quorum principle, §6.3. The reviewed revision 1.11 was published in `d63f1f0`; the revision 1.12 review baseline was `31fe308`. The intervening tooling and evidence-documentation amendments change none of these contracts.<br>
 **Status:** owner-selected V1 bootstrap and bounded exceptional recovery; post-V1 reserve research remains separate. New recovery/cadence consumer enforcement, providers and native qualification are open.<br>
+**Revision 1.13 predecessor:** [99109806db38caa48f0ce05a567110368c8fca7f](https://github.com/DavidOsipov/NevroTick/tree/99109806db38caa48f0ce05a567110368c8fca7f); 29 November 2026, planning-audit item 4: Windows wrong-date feasibility profile and qualification matrix, §§9.1–9.5. Candidate preparation, not a shipping trust-policy decision.<br>
 **Execution and evidence owner:** [shared task](../../tasks/time-assurance-integration.md).
 
 ## 1. Scope, authority and delivery order
@@ -1103,6 +1104,160 @@ Do not implement the direct-correction alternative merely because isolated
 verification is difficult. Reversing a preliminary clock step cannot undo every
 action another application performed while that date was visible.
 
+### 9.1 Current baseline and scope — 29 November 2026
+
+**Item 4: viable for bounded source preparation; complete Windows recovery
+remains unqualified.** Preserve Roughtime interval → isolated TLS → fresh
+protected NTS → fresh candidate-time validation → broker. Ordinary strict or
+policy-eligible cached NTS retains precedence. This continuation selects no new
+root set, revocation exception, production date range, provider graph or
+preliminary global clock correction.
+
+The actual workspace uses an owned laboratory derivative of
+`rustls-platform-verifier` 0.7.1: separate chain/revocation cache-only controls,
+chain-excluding-root revocation, zero SSL-policy ignore flags, unknown-revocation
+refusal and checked FILETIME conversion. Its normal-date input range ends at
+2100-01-01; its defensive 2,000-ms retrieval parameter is not a native-job
+deadline. The null/default chain engine still uses current-user context. These
+facts differ from the retained upstream soft-failure/overflow findings in
+architecture §18.7.2. Neither description establishes a shipping profile. [S29]
+
+The Engine currently uses local wall time; fixture-supplied time is test-only.
+Its full-handshake provenance lacks the production complete interval,
+accepted-chain evidence and trust-policy generation. Controlled Roughtime
+`ControlledDate` explicitly grants no certificate-time or clock-effect authority.
+Historical ordinary Windows KE/protected-UDP successes retain their synthetic
+trust, host and eligibility scope; they do not qualify wrong-date recovery. [S29]
+
+Keep four coordinates separate: initial Windows date/error; supported true-date
+and era hypotheses; checked verifier representation; later broker target and
+allowance. The laboratory 1970–2100 range selects no product envelope. True 2026
+with Windows in 1926 or 2126 differs from authenticating a true date in those
+years. Out-of-range local input must refuse without panic, wrap or clamping; that
+refusal neither grants nor suppresses a separately admitted bootstrap route.
+Both century-error directions remain qualification cases, not automatic-step limits.
+
+### 9.2 Complete-interval verification at the actual connection
+
+TA-W02/04/07 and R-05 freeze one mandatory receiving contract under the existing
+whole-interval, provenance and authority requirements:
+
+| Evidence / owner | Required binding and receiving condition |
+| --- | --- |
+| Complete feasible time set — Core/evidence policy | Preserve every admitted component or conservative hull under architecture §7.2.2, original sources/fault assumptions, scale/era, endpoint rules, reference instant, expiry and qualified elapsed-time mapping. Advance/widen to use. A certificate cannot clip the set or select a preferred date. |
+| Verification profile — R-05/platform | Exact source/features, OS/build, service principal/profile loading, chain engine/effective stores, root/enterprise/distrust rules, revocation scope, offline/retrieval policy and current generation. A null engine is not automatically a machine or current-service engine. |
+| Actual accepted path — Windows adapter/TLS owner | Bind the leaf and selected issuer path, intended name/usage, algorithm/signature/constraint checks and chain/policy outcomes to the actual connection. Chain construction or API `TRUE` alone is not SSL-policy acceptance. |
+| Complete time predicate — adapter/receiver | For the first candidate, require one actual accepted path whose leaf/intermediate validity covers the complete set. Apply root/CTL/distrust policy separately: a trust anchor is not necessarily a path certificate. Required revocation/currentness and signer authorization also hold across the set. |
+| Revocation support — adapter/R-05 | Bind actual signed status evidence, issuer/coverage, base/delta CRLs or OCSP signer chain and time/currentness basis, or an independently qualified equivalent provider contract. Download recency, a signature or a freshness-age field alone is insufficient. Unsupported provenance/time basis remains unavailable. |
+| Full handshake and observations — NTS owner | Carry interval/profile/path evidence through the completed TLS 1.3 handshake, KE identity/ALPN/exporter association and fresh protected receipts. A different connection, point probe or matching DNS name cannot substitute. Preserve original authentication age, monotonic bracket, deadlines and bootstrap ancestry. |
+| Final revalidation and effect — NTS/Core/broker | Fresh isolated full validation at the authenticated candidate must satisfy current complete-interval and policy guards. Legitimate renewed certificates/alternate paths may differ between handshakes if each has its own valid proof and original observations retain their basis. Independently recheck mapping, agreement, ownership and spent authority before effects. |
+
+**Endpoint calls are not the full verifier contract.** For a set `[0,10]`, the
+lower call may select path A valid on `[0,4]`, and the upper call path B valid on
+`[6,10]`. Both succeed while time `5` has no valid path. The first candidate
+requires its actual bound path to cover the set. A more permissive partitioned
+proof needs a separately qualified contract. Endpoint inequalities can suffice
+for fixed certificate-validity fields, not arbitrary Windows chain/cache/status
+behavior. One path covering `[0,10]` is the useful neighbor. This counterexample
+is project reasoning, not an RFC algorithm or native result. [S28]
+
+Bootstrap sessions remain isolated with resumption disabled initially. Changes
+in evidence, policy or trust require reconciliation/revalidation. Cancellation
+withdraws publication authority; actual native work retains inputs, handles and
+resource charges through retirement. Ordinary association reuse keeps R-05's
+separate age/current-trust policy; certificate expiry alone is not association expiry.
+
+### 9.3 Windows API feasibility lead and limits
+
+The recommended next comparison is a narrow Windows-aware adapter at the
+existing TLS/provider boundary, preserving the selected policy. This is a
+research candidate, not adopted implementation. Retain CNG-first/Schannel-second
+graph policy and all admission gates.
+
+| Mechanism | Established fact / remaining limit |
+| --- | --- |
+| `CertGetCertificateChain(pTime)` | Supplies certificate-validation time, but does not move every root/CTL/revocation decision. Root trust uses current store state; the CRL itself must satisfy the documented current-time behavior. Chain and revocation cache-only flags have separate scope. [S5] |
+| `CertVerifyCertificateChainPolicy` | The API and its policy status must succeed. It does not itself perform revocation checking; intended server identity/usage and required checks remain mandatory. [S27] |
+| `CertVerifyRevocation` / `CERT_REVOCATION_PARA` | `pftTimeToUse` requests revocation time; `pftCurrentTime` supplies freshness-check time. A handler unable to determine status at the requested time may use current/time-independent evaluation. Parameter presence establishes no complete alternate-clock guarantee. [S25, S26] |
+| Status and CRL output | Error/index/reason and optional freshness age do not identify every clock/object used. Per-context base/delta CRL information is a concrete provenance lead; the inspected contract supplies no universal accepted-OCSP receipt. Unsupported object families remain explicit. [S25, S26] |
+
+Do not suppress integrated Windows errors and repair them with an optional
+second check. A split chain/revocation composition requires a mandatory,
+independently reviewed equivalent acceptance contract at the actual TLS consumer.
+First establish which evidence the adapter can expose and enforce; a Boolean
+result or an assumed clock cannot close that question.
+
+Preserve root/enterprise/distrust behavior and its currentness limits. A private
+chain-engine namespace is not clock virtualization; exclusive roots change the
+trust route. Direct/delegated fetches, allowed protocols/destinations/redirects
+and actual native-job lifetime retain OPEN-8's restrictions. This plan grants no
+online retrieval or global root-updater change.
+
+### 9.4 Supported and refused recovery matrix
+
+**Intended qualification outcomes, not current support claims.** Useful neighbors
+and refusals both matter. [TA §4.6](../../tasks/time-assurance-integration.md#46-windows-wrong-date-profile--29-november-2026)
+uses existing TA-C/CHECK owners.
+
+| Case | Required result / recovery direction |
+| --- | --- |
+| Healthy ordinary strict NTS or policy-eligible cached association | Use its own age/current-trust guards; no new Roughtime prerequisite. |
+| Wrong host date in either direction; complete independent true-date set and required trust/status evidence | Demonstrate isolated validation, protected NTS agreement and fresh revalidation without an initial clock write. The broker separately admits or refuses the later proposal. |
+| Fixed wrong host date; object valid across candidate set but invalid at host time | Demonstrate a useful candidate pass under all other gates or declare this case unsupported. Windows refusal is a limitation, not successful recovery qualification. |
+| Object valid at host time but stale/not-yet-valid or revoked for a required part of the candidate set | Refuse. Pair with the preceding row to distinguish hidden host-time fallback, including applicable object families, host-before/host-after and identified warm/cold caches. |
+| Midpoint-only validity, intermediate expiry, separated hypotheses or endpoint paths with an uncovered middle | Refuse favorable-point acceptance. Obtain independent new date evidence or a separately qualified path; never narrow time using certificate convenience. |
+| Wrong name, bad signature/usage/algorithm, untrusted/distrusted root or revoked leaf/intermediate | Preserve rejection; try only other already admitted authorities within budget. No date search, extra-root import or fallback trust change to force acceptance. |
+| Missing/stale status, prohibited retrieval, unsupported provenance/time basis or unavailable native work | Retain unavailable/unsupported status. Obtain required evidence through an admitted route and retry within current cadence/budgets, or show the unresolved requirement. Laboratory refusal selects no universal production offline policy. |
+| Actual service stores differ from interactive fixture; trust/policy changes during work | Qualify actual context and invalidate stale results. An interactive-user pass or old store view cannot qualify the new context. |
+| Incomplete, stale, broad, ambiguous or conflicted Roughtime evidence | Refuse dependent use; retain provenance/conflict and independently permitted acquisition. Controlled intersection or proof deletion supplies no production enclosure/clearance. |
+| Correct evidence contradicts an intact future floor | Use the qualified OPEN-6 supersession route or report the authorized remedy required. Preserve the prior record and spent authority; no silent deletion/reset. |
+| Timeout, suspend/restart, changed generation or late native completion | Withdraw stale publication eligibility; preserve actual-work custody, original ages and mandatory-state reconciliation. Retry cannot renew authority. |
+| TLS/NTS succeeds but mapping, scale, quorum or broker requirements fail | Keep truthful acquisition evidence and withhold the effect. Roughtime does not repair `MappingUnavailable`, manufacture a vote or authorize correction. |
+
+Diagnostics follow observable evidence. The current generic Windows certificate-
+time error does not distinguish every before/after-validity cause;
+`RevocationUnavailable` alone cannot identify missing versus stale data or a
+particular responder. Preserve that category and useful remedy without inventing
+compromise, interception or object-specific attribution. [S29]
+
+### 9.5 Finite continuation and decision boundary
+
+**Next source preparation:** TA-W02/04/07 and R-05 freeze §9.2's record and
+mandatory consumer for one controlled successor, including exact refused/unknown
+outputs and independent healthy/bypass controls. Determine whether the selected
+APIs can expose accepted-path and status-object/time provenance. Keep that result
+distinct from compiling a helper, point-time acceptance or native full recovery.
+Development §7 retains its existing receiving/source-storage priority; this
+profile starts no new campaign.
+
+Reuse the crypto-task OPEN-8 fixture, ten point rows and collector, retaining
+original identities and dated admission windows. TA §§3.49–3.53 preserve the
+exhausted cross-link attempt and current 834-input overlay
+`f56ca5e8b481cfd834381ee63ea0666bc2f3ed388495a13342905d7783718104`.
+No current PE/PDB, cold Windows observation or whole-interval receiving result
+is claimed. A small tmpfs canary proves no full-build memory fit. Native reentry
+needs changed material execution inputs, an admitted successor budget/placement,
+exact graph/tools/source/artifacts, owned disposable guest, independent
+observation and verified restoration. No retry or hold lift follows here.
+
+Stop the slice after a bound source contract and its discriminating observations
+establish a supported subset, or a concrete inability to expose/enforce required
+evidence is recorded. State remaining cases; universal refusal is not useful
+recovery. Re-enter only with changed adapter/API evidence or an explicitly chosen
+alternative. Unavailable native admission blocks its dependent claim, not the
+independent source preparation.
+
+OPEN-8 still owns shipping service/stores, revocation scope, unknown/offline
+disposition, retrieval/currentness and any separate bootstrap trust path.
+OPEN-6 retains floor supersession; R-02 true-date/era and correction envelopes;
+R-05 association lifetimes. If the Windows-aware candidate cannot meet policy,
+compare a separately specified bootstrap trust/update/revocation path with
+explicit refusal. A weaker rule, changed trust authority or preliminary clock
+correction requires OD-04's concrete owner decision. Schannel alone supplies no
+alternate-clock guarantee. Supplemental OneCRL/CRLite, enterprise pinning and
+full Khronos/Ananke retain their separate deferrals; TUF freshness and Windows
+package/helper trust retain their distinct owners.
+
 ## 10. Qualification and next action
 
 The [task](../../tasks/time-assurance-integration.md) owns TA-W01–TA-W09,
@@ -1192,3 +1347,8 @@ hidden prerequisite; CHR-0 requires RGT-C01 but remains post-V1.
 - **S22:** NevroTick's checked-in [CNG verification mapping](https://github.com/DavidOsipov/NevroTick/blob/3e3536d808789dabb1b6577b069140ca13ad6e31/tools/crypto-cng-lifecycle/vendor/rustls-cng-crypto/src/verify.rs) and [provider signer](https://github.com/DavidOsipov/NevroTick/blob/3e3536d808789dabb1b6577b069140ca13ad6e31/tools/crypto-cng-lifecycle/vendor/rustls-cng-crypto/src/signer/ec.rs); the mapping comments Ed25519 out and the checked-in provider supplies no admitted Roughtime verifier. Architecture §18.7.1 remains the graph/licence authority.
 - **S23:** Tokio 1.54.1 [`JoinHandle` contract](https://docs.rs/tokio/1.54.1/tokio/task/struct.JoinHandle.html): dropping a handle detaches its task. This documents the lifecycle obligation; it is not execution or graph qualification for `roughtime` 0.2.1.
 - **S24:** Deutsch, Rozen Schiff, Dolev and Schapira, [Preventing (Network) Time Travel with Chronos](https://www.ndss-symposium.org/wp-content/uploads/2018/02/ndss2018_02A-2_Deutsch_paper.pdf), NDSS 2018, §III-B/Table I and §IV-A–B; checked 29 November 2026. Original drift/initialization model and conditional analysis, not NevroTick qualification.
+- **S25:** Microsoft Learn, [CERT_REVOCATION_PARA](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/ns-wincrypt-cert_revocation_para), checked 29 November 2026 through Microsoft Learn MCP; requested time, freshness time, handler fallback and per-context CRL evidence.
+- **S26:** Microsoft Learn, [CertVerifyRevocation](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/nf-wincrypt-certverifyrevocation), [CERT_REVOCATION_STATUS](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/ns-wincrypt-cert_revocation_status) and [CERT_REVOCATION_CRL_INFO](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/ns-wincrypt-cert_revocation_crl_info), checked 29 November 2026; outcomes, handler, cache/timeout and object-provenance limits.
+- **S27:** Microsoft Learn, [CertVerifyCertificateChainPolicy](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/nf-wincrypt-certverifycertificatechainpolicy), checked 29 November 2026; separate API/policy results and revocation scope. S5 was rechecked for this continuation.
+- **S28:** [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280.html), §§4.1.2.5, 6.1.1 and 6.1.3: certificate validity, trust-anchor input and path validation. The §9.2 counterexample is project reasoning, not an RFC whole-interval algorithm.
+- **S29:** NevroTick at [99109806db38caa48f0ce05a567110368c8fca7f](https://github.com/DavidOsipov/NevroTick/tree/99109806db38caa48f0ce05a567110368c8fca7f): [laboratory Windows verifier](../../tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/src/verification/windows.rs), [Engine TLS transport](../../crates/nevrotick-engine/src/nts_ke_experiment/transport.rs), [handshake profile](../../crates/nevrotick-engine/src/nts_ke_experiment/profile.rs), [controlled Roughtime interval](../../crates/nevrotick-engine/src/roughtime/interval.rs) and historical crypto/TA receipts; static source scope for this continuation.

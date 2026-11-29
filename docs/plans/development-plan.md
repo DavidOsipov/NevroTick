@@ -6313,6 +6313,14 @@ and outage controls. Roster count feasibility is separate from provider approval
 and useful time bounds; no six-group preset or new fault budget is selected.
 Section 7's current source continuation and all holds remain unchanged.
 
+**Item-4 Windows feasibility continuation, 29 November 2026:**
+[NV-TA-001 revision 1.13 §§9.1–9.5](time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
+and [TA §4.6](../../tasks/time-assurance-integration.md#46-windows-wrong-date-profile--29-november-2026)
+define complete-interval/path/status custody and a supported/refused matrix at
+the existing R-05/TA-W02/04/07 consumer. Prepare the bounded source contract;
+preserve §7, source-bound point fixtures, spent budgets and native holds.
+Exact shipping trust/date/offline choices and production recovery remain open.
+
 The [27 November implementation-source review](time-assurance-integration.md#82-implementation-source-review--27-november-2026)
 feeds TA-W02/03's exact profile, mandatory-root-key and dependency decisions.
 Its bounded portable child produces admitted bootstrap evidence or an explicit
