@@ -2,7 +2,9 @@
 //! Public component controls; supplied keys and entropy simulate no TLS success.
 
 use super::{DirectionalKeys, RequestError};
-use ntp_wire::{FrameError, NtsRequestEncodeError};
+use ntp_wire::{
+    FrameError, NtsClientRequest, NtsRequestEncodeError, RawHeader, decode_fixed_header,
+};
 use zeroize::Zeroizing;
 
 /// Existing complete packet from the separately admitted independent oracle.
@@ -33,6 +35,7 @@ fn pair(c2s: [u8; 32], s2c: [u8; 32]) -> DirectionalKeys {
 }
 
 /// The actual helper reproduces the full independent packet, not only its count.
+/// The direct context accepts seven placeholders and refuses larger counts intact.
 ///
 /// # Errors
 /// Preserve any unexpected component refusal of the public healthy fixture.
@@ -41,18 +44,56 @@ fn pair(c2s: [u8; 32], s2c: [u8; 32]) -> DirectionalKeys {
 /// The actual component differs from the independent packet or refusal contract.
 #[test]
 fn complete_request_matches_existing_independent_answer() -> Result<(), RequestError> {
-    let mut storage = [0xa5; 256];
+    let mut storage: [u8; 256] = [0xa5; 256];
     {
-        let keys = pair(C2S, [0x55; 32]);
-        let DirectionalKeys { s2c_key, .. } = &keys;
+        let keys: DirectionalKeys = pair(C2S, [0x55; 32]);
+        let DirectionalKeys { s2c_key, .. }: &DirectionalKeys = &keys;
         assert_eq!(*keys.c2s_key, C2S);
         assert_eq!(**s2c_key, [0x55; 32]);
-        let request = keys.seal_request(&COOKIE, &ENTROPY, &mut storage)?;
+        let request: NtsClientRequest<'_> = keys.seal_request(&COOKIE, &ENTROPY, &mut storage)?;
         assert_eq!(request.packet_bytes(), PACKET);
         assert_eq!(*keys.c2s_key, C2S);
         assert_eq!(**s2c_key, [0x55; 32]);
     }
     assert!(storage[140..].iter().all(|byte| *byte == 0xa5));
+
+    let mut raw_header: [u8; 48] = [0; 48];
+    raw_header[0] = 0x23;
+    let header: RawHeader = decode_fixed_header(&raw_header).map_err(RequestError::Header)?;
+    let keys: DirectionalKeys = pair(C2S, [0x55; 32]);
+    let request: NtsClientRequest<'_> =
+        keys.seal_context(&header, &COOKIE, &ENTROPY, 7, &mut storage)?;
+    let packet: &[u8] = request.packet_bytes();
+    // Literal framing: 48-byte header, UID36, Cookie16, seven Placeholder16,
+    // and Authenticator40. The independent zero-placeholder prefix is reusable.
+    assert_eq!(packet.len(), 252);
+    assert_eq!(&packet[..100], &PACKET[..100]);
+    for placeholder in packet[100..212].as_chunks::<16>().0 {
+        assert_eq!(
+            placeholder,
+            &[3, 4, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        );
+    }
+    assert_eq!(&packet[212..220], &[4, 4, 0, 40, 0, 16, 0, 16]);
+    assert_eq!(&packet[220..236], &ENTROPY[32..]);
+    assert_eq!(&storage[252..], &[0xa5; 4]);
+
+    let refused_counts: [usize; 2] = [8, usize::MAX];
+    for placeholder_count in refused_counts {
+        let mut refused_storage: [u8; 512] = [0xa5; 512];
+        let result: Result<NtsClientRequest<'_>, RequestError> = keys.seal_context(
+            &header,
+            &COOKIE,
+            &ENTROPY,
+            placeholder_count,
+            &mut refused_storage,
+        );
+        assert_eq!(
+            result.err(),
+            Some(RequestError::Limits(FrameError::InvalidLimits))
+        );
+        assert_eq!(refused_storage, [0xa5; 512]);
+    }
     Ok(())
 }
 

@@ -158,6 +158,10 @@ mod tests {
             matches!(target.server_name(), ServerName::DnsName(name) if name.as_ref() == "localhost")
         );
         assert_eq!(format!("{target:?}"), "KePreviewTarget { .. }");
+        assert_eq!(
+            KePreviewTargetError.to_string(),
+            "invalid KE preview target"
+        );
 
         let refused_peers: [SocketAddr; 4] = [
             SocketAddr::from((Ipv4Addr::UNSPECIFIED, 4460)),

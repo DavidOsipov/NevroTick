@@ -1509,6 +1509,295 @@ fn assert_failed_establishment_probe(
     Ok(())
 }
 
+/// Inspect a real probe's terminal setup without refunding its admitted work.
+/// # Errors
+/// Refuse missing original failure facts instead of substituting another cause.
+/// # Panics
+/// Fail on changed invocation bounds, new history, extra mode work or lost cleanup.
+fn assert_probe_setup_state(
+    invocation: &Invocation<'_>,
+    producer: &ScriptProducer<'_>,
+    original: Snapshot,
+    expected: Failed,
+    end: End,
+    effects: (usize, usize, usize, usize),
+) -> Result<(), Failure> {
+    let after: Snapshot = invocation.snapshot();
+    assert_eq!(
+        (
+            after.origin,
+            after.cutoff,
+            after.not_before,
+            after.source_not_before,
+            after.global_not_before,
+            after.intent_not_before,
+            after.base,
+        ),
+        (
+            original.origin,
+            original.cutoff,
+            original.not_before,
+            original.source_not_before,
+            original.global_not_before,
+            original.intent_not_before,
+            original.base,
+        )
+    );
+    assert_eq!(
+        (after.transactions, after.refusals, after.observations),
+        (1, 0, 2)
+    );
+    assert_eq!(
+        (after.contexts, after.has_previous, after.end),
+        (0, false, Some(end))
+    );
+    assert_failure(
+        invocation.last_failure().ok_or(Failure::Control)?,
+        expected.primary,
+        expected.cleanup,
+        expected.admission_cleanup,
+    );
+    let (established, exchanges, entropy, draws): (usize, usize, usize, usize) = effects;
+    assert_eq!(
+        (
+            producer.establish_calls,
+            producer.established_contexts,
+            producer.preview_calls,
+            producer.exchange_calls,
+            producer.entropy_calls,
+        ),
+        (1, established, 0, exchanges, entropy)
+    );
+    assert!(producer.establishment.is_empty());
+    assert_eq!(producer.draw_bounds.len(), draws);
+    assert!(producer.draws.is_empty());
+    Ok(())
+}
+
+/// Only a transient establishment failure with clean actual cancellation is usable.
+/// # Errors
+/// Preserve genuine fixture construction and the eligible neighboring setup.
+/// # Panics
+/// Fail if success, a different failure or retained cleanup reaches retry setup.
+#[test]
+fn failed_control_probe_refuses_wrong_setup_and_preserves_original_failure() -> Result<(), Failure>
+{
+    let limits: Limits = experiment(4, 8, 16)?;
+    let primary: Failure = Failure::Connect(io::ErrorKind::TimedOut);
+    let transient: Failed = failed(primary);
+    let nonrecoverable: Failed = failed(Failure::Connect(io::ErrorKind::PermissionDenied));
+    let with_cleanup: Failed = Failed {
+        primary,
+        cleanup: Some(Failure::Shutdown(io::ErrorKind::ConnectionReset)),
+        admission_cleanup: None,
+    };
+    let with_admission: Failed = Failed {
+        primary,
+        cleanup: None,
+        admission_cleanup: Some(Failure::Control),
+    };
+    let cases: [(Result<(), Failed>, Failed, bool, usize); 5] = [
+        (Ok(()), failed(Failure::Control), false, 1),
+        (Err(nonrecoverable), nonrecoverable, false, 0),
+        (Err(with_cleanup), with_cleanup, false, 0),
+        (Err(with_admission), with_admission, false, 0),
+        (Err(transient), transient, true, 0),
+    ];
+    for (establishment, expected, cancel_in_producer, established) in cases {
+        with_fixture(
+            &ExchangeMode::Preview,
+            Some(limits),
+            vec![establishment],
+            ExchangeCase::Healthy,
+            |invocation: &mut Invocation<'_>,
+             _provider: &ProviderScope<'_>,
+             producer: &mut ScriptProducer<'_>| {
+                let original: Snapshot = invocation.snapshot();
+                producer.cancel_establish_failure = cancel_in_producer;
+                let result: Result<Result<(Duration, Instant), End>, Failed> =
+                    invocation.probe_retry_boundary(producer);
+                assert!(
+                    result.is_err(),
+                    "invalid establishment setup reached the probe boundary"
+                );
+                let refusal: Failed = result.err().ok_or(Failure::Control)?;
+                assert_failure(
+                    &refusal,
+                    expected.primary,
+                    expected.cleanup,
+                    expected.admission_cleanup,
+                );
+                assert_probe_setup_state(
+                    invocation,
+                    producer,
+                    original,
+                    expected,
+                    End::Failure,
+                    (established, 0, 0, 0),
+                )
+            },
+        )?;
+    }
+    with_fixture(
+        &ExchangeMode::Preview,
+        Some(limits),
+        vec![Err(transient)],
+        ExchangeCase::Healthy,
+        |invocation: &mut Invocation<'_>,
+         _provider: &ProviderScope<'_>,
+         producer: &mut ScriptProducer<'_>| {
+            let original: Snapshot = invocation.snapshot();
+            let result: Result<(Duration, Instant), End> = invocation
+                .probe_retry_boundary(producer)
+                .map_err(|failure: Failed| failure.primary)?;
+            let (observed_base, boundary): (Duration, Instant) =
+                result.map_err(|_end: End| Failure::Control)?;
+            assert_eq!(observed_base, Duration::from_millis(40));
+            assert!(boundary > original.not_before && boundary < original.cutoff);
+            assert_eq!(producer.draw_bounds, [Duration::from_millis(20)]);
+            assert_probe_setup_state(
+                invocation,
+                producer,
+                original,
+                transient,
+                End::Failure,
+                (0, 0, 0, 1),
+            )
+        },
+    )
+}
+
+/// A retired-successor probe cannot relabel success or another exchange failure.
+/// # Errors
+/// Preserve real association, packet and actual probe setup refusals.
+/// # Panics
+/// Fail on a published completion, replaced cause, refunded work or retained backend.
+#[test]
+fn retired_successor_probe_refuses_wrong_exchange_and_preserves_charges() -> Result<(), Failure> {
+    let cases: [(ExchangeCase, Failure, bool); 2] = [
+        (ExchangeCase::Healthy, Failure::Control, true),
+        (ExchangeCase::EntropyFailure, Failure::Entropy, false),
+    ];
+    for (exchange, primary, completed) in cases {
+        with_fixture(
+            &ExchangeMode::ProtectedDatagram,
+            Some(experiment(4, 8, 16)?),
+            vec![Ok(())],
+            exchange,
+            |invocation: &mut Invocation<'_>,
+             _provider: &ProviderScope<'_>,
+             producer: &mut ScriptProducer<'_>| {
+                let original: Snapshot = invocation.snapshot();
+                let result: Result<Result<Step, Failed>, Failed> =
+                    invocation.probe_retired_successor(producer);
+                assert!(
+                    result.is_err(),
+                    "wrong exchange setup reached successor retirement"
+                );
+                let refusal: Failed = result.err().ok_or(Failure::Control)?;
+                assert_failure(&refusal, primary, None, None);
+                assert_probe_setup_state(
+                    invocation,
+                    producer,
+                    original,
+                    failed(primary),
+                    End::Failure,
+                    (1, 1, 1, 0),
+                )?;
+                let observed: &ExchangeObservation =
+                    producer.last_exchange.as_ref().ok_or(Failure::Control)?;
+                assert_eq!(observed.expiry_before, observed.expiry_after);
+                assert_eq!(observed.has_receipt, completed);
+                assert_eq!(producer.last_protected.is_some(), completed);
+                let lifetime: &Weak<()> =
+                    producer.backend_lifetime.as_ref().ok_or(Failure::Control)?;
+                assert_eq!(lifetime.strong_count(), 0);
+                if completed {
+                    let witness: &ProtectedWitness =
+                        producer.last_protected.as_ref().ok_or(Failure::Control)?;
+                    assert_eq!(witness.identity.strong_count(), 0);
+                }
+                Ok(())
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// The exact cookie-exhaustion marker reaches retirement; ordinary success still completes.
+/// # Errors
+/// Preserve real fixture owners, exhaustion setup and genuine successful exchange.
+/// # Panics
+/// Fail if all setups refuse, retirement invents an ordinal or success loses its receipt.
+#[test]
+fn retired_successor_probe_accepts_exhaustion_beside_ordinary_success() -> Result<(), Failure> {
+    let primary: Failure = Failure::Ledger(LedgerError::Reply(super::ReplyError::Cookies));
+    with_fixture(
+        &ExchangeMode::ProtectedDatagram,
+        Some(experiment(4, 8, 16)?),
+        vec![Ok(())],
+        ExchangeCase::ZeroCookies,
+        |invocation: &mut Invocation<'_>,
+         _provider: &ProviderScope<'_>,
+         producer: &mut ScriptProducer<'_>| {
+            let original: Snapshot = invocation.snapshot();
+            let result: Result<Step, Failed> = invocation
+                .probe_retired_successor(producer)
+                .map_err(|failure: Failed| failure.primary)?;
+            let refusal: Failed = failed_step(&result)?;
+            assert_failure(&refusal, primary, None, None);
+            assert_probe_setup_state(
+                invocation,
+                producer,
+                original,
+                failed(primary),
+                End::Context(ContextStage::Retire, Failure::Control),
+                (1, 1, 1, 0),
+            )?;
+            let observed: &ExchangeObservation =
+                producer.last_exchange.as_ref().ok_or(Failure::Control)?;
+            assert_eq!(observed.expiry_before, observed.expiry_after);
+            assert_eq!(observed.after.frames, 0);
+            assert_eq!(observed.after.phase, RequestPhase::Idle);
+            assert!(!observed.has_receipt);
+            assert!(producer.last_protected.is_none());
+            assert_eq!(
+                producer
+                    .backend_lifetime
+                    .as_ref()
+                    .ok_or(Failure::Control)?
+                    .strong_count(),
+                0
+            );
+            Ok(())
+        },
+    )?;
+    with_fixture(
+        &ExchangeMode::ProtectedDatagram,
+        Some(experiment(4, 8, 16)?),
+        vec![Ok(())],
+        ExchangeCase::Healthy,
+        |invocation: &mut Invocation<'_>,
+         _provider: &ProviderScope<'_>,
+         producer: &mut ScriptProducer<'_>| {
+            let result: Result<Step, Failed> = step_with(invocation, producer);
+            let Ok(Step::Complete(completion)): Result<Step, Failed> = result else {
+                return Err(Failure::Control);
+            };
+            assert_protected_counts(&completion);
+            let after: Snapshot = invocation.snapshot();
+            assert_eq!(
+                (after.transactions, after.refusals, after.observations),
+                (1, 0, 2)
+            );
+            assert_eq!((after.contexts, after.end), (1, Some(End::Completed)));
+            assert!(invocation.last_failure().is_none());
+            assert_eq!((producer.establish_calls, producer.exchange_calls), (1, 1));
+            Ok(())
+        },
+    )
+}
+
 /// The final guarded observation refuses expiry even with a live retry boundary.
 /// # Errors
 /// Preserve checked fixture setup and genuine failed-establishment admission.

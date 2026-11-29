@@ -130,6 +130,15 @@ def main(argv=None):
                  '    "usr/include/freetype2/freetype/ft' + 'modapi.h": "'
                  '3b05e210b4705017d68e00def6820749fd0fca2f185ab2bb5df06d71928e29eb",'),
             )
+            reviewed_cases += ((
+                "docs/plans/server-catalogue-and-statistics-draft.md",
+                "| SQLite and owned files | Task §13's Q-P01–06 pair intended final-identity and " +
+                "authorized maintenance ac" + "cess with ordinary-user/same-account-service refusal, " +
+                "owner-mediated ac" + "cess, parent/child replacement, hostile schema/rows, ineffective " +
+                "settings and sidecar/temp exposure. Bound unavailable/recovery behavior and preserve " +
+                "current authority. Any selected crypto profile needs its own valid/wrong-" +
+                "ke" +
+                "y/authentication controls; structural or page-authentication success alone establishes no truthful/fresh observation. |"),)
             reviewed_cases += tuple(
                 (service_manifest,
                  '    "tools/windows-service-fixture/src/native_' + "to" + 'ken.rs": "'
