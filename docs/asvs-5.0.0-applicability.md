@@ -6,11 +6,34 @@
 
 This Markdown document contains all **345** requirements from the pinned release. Common provenance fields are factored below. Each requirement retains its original planned verification and all earlier revision additions. Revision 1.4 explicitly corrects **16 records**, including **seven draft classification changes**; every other original field remains unchanged. The correction table and per-record notes retain the changed fields, prior values and reasons. Short summaries are adapted explanations, not authoritative standard text; read the full pinned clause, including stronger L3 conditions inside L1/L2 entries.
 
-The revised proposed dispositions are **109 directly applicable, 28 native adaptations, 181 proposed N/A and 27 needing a decision**. **Thirty-nine rows** have open questions. No control has been promoted to implemented, executed or conformant. Native adaptations are not claims of literal equivalence. All classifications remain draft and require owner review.
+The later dated SQLite follow-up below changes one additional record and retains
+its previous values; revision 1.4's correction history is unchanged.
+
+The current proposed dispositions, after the 29 November SQLite follow-up, are **110 directly applicable, 28 native adaptations, 180 proposed N/A and 27 needing a decision**. Revision 1.4 previously recorded 109/28/181/27; the follow-up reclassifies only `v5.0.0-1.2.4`. **Thirty-nine rows** have open questions. No control has been promoted to implemented, executed or conformant. Native adaptations are not claims of literal equivalence. All classifications remain draft and require owner review.
 
 The [architecture and threat model](windows-time-architecture.md) owns product decisions, trust boundaries, THR/CHECK identifiers and the CTRL-label map in Appendix C. The [full independent review report](windows-time-review.md) records scope, findings and rechecks. The preserved revisions 1.1–1.3 verification additions affect **42 unique rows**; revision 1.3 contributes detail to **23 rows**. Revision 1.4 correction notes are a separate history and do not erase those additions.
 
 ## Common provenance fields
+
+**29 November SQLite protection follow-up:** [OD-04 §§6.7–6.7.3](nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
+selects SQLite Q and its layered protection direction. Reassessment against the
+full pinned clauses changes `v5.0.0-1.2.4` from proposed N/A to directly applicable
+(proposed): the database-query surface is now planned. Its earlier field values
+and original verification remain below; parameterization/admission checks are
+planned, not executed.
+
+[Task §13](../tasks/server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026)
+routes Q-P01–06 to the existing applicable `11.1.1/11.1.2` key policy and purpose
+inventory, `11.2.1/11.2.2` reviewed crypto and bounded key/provider migration,
+`11.7.2` data exposure, `13.2.1` service identities, `14.1.1/14.1.2` classification
+and protection requirements, `15.2.5` capability isolation, `15.4.2` atomic
+resource custody and `16.5.1` sanitized errors. These full pinned clauses were
+read for this scope; their classifications and original verification are retained.
+The SQLite library introduces no separately authenticated database server.
+Conditional SQLCipher has no admitted graph/key/profile; root-key protection
+does not close `11.7.1`'s explicit full-memory-encryption decision. This is a scoped
+planning reconciliation, not a full ASVS re-audit or proof of literal conformity.
+All 345 IDs/levels and all unimplemented/unexecuted statuses remain.
 
 **25 November updater adoption:** [OD-05 §7.10](nevrotick-owner-decisions.md#710-tuf-authenticated-direct-msix-updater--25-november-2026)
 and [architecture §19.8](windows-time-architecture.md#198-tuf-authenticated-direct-msix-updater)
@@ -280,16 +303,38 @@ Revision 1.1 covers cumulative correction authority, privileged installer mainte
 | Chapter | Encoding and Sanitization |
 | Section | Injection Prevention |
 | Adapted requirement summary | Parameterize database queries and data selection expressions. |
-| Proposed applicability | Proposed N/A |
-| Literal standard scope | Feature-specific requirement outside the declared baseline |
-| Applicability rationale | No database query engine or ORM is planned; bounded typed configuration/state files do not execute query strings. |
-| Native control mapping | CTRL-SCOPE: exclude named feature and reassess before introduction. |
-| Decision / implementation owner | Architecture; QA |
+| Proposed applicability | Directly applicable (proposed) |
+| Literal standard scope | Database-query injection prevention |
+| Applicability rationale | OD-04 §6.7 selects embedded SQLite for advisory Q. Fixed reviewed SQL, bound data values and the code-owned schema/typed boundary must prevent stored or caller-supplied data from becoming executable query structure. No ORM or arbitrary SQL interface is selected. |
+| Native control mapping | CTRL-INPUT and CTRL-CONFIG: bounded typed admission, code-owned SQL/schema and verified connection capabilities; Q-S01/Q-S08 and Q-P03. |
+| Decision / implementation owner | Engine/storage; security; QA |
 | Original planned verification | Inspect feature/dependency/data-flow inventory and final artifact for the named excluded feature; absence is proposed, not verified. |
 | Open question | None recorded |
 | Implementation status | Not implemented |
 | Evidence status | Not executed |
 | Classification status | Draft; requires owner review |
+
+**29 November 2026 SQLite scope correction:** the accepted database direction
+supersedes this row's no-query-engine premise; implementation and evidence
+statuses remain unchanged.
+
+**Previous revision 1.4 values retained for traceability:**
+
+- **Proposed applicability:** Proposed N/A.
+- **Literal standard scope:** Feature-specific requirement outside the declared baseline.
+- **Applicability rationale:** No database query engine or ORM is planned; bounded typed configuration/state files do not execute query strings.
+- **Native control mapping:** CTRL-SCOPE: exclude named feature and reassess before introduction.
+- **Decision / implementation owner:** Architecture; QA.
+
+**Current planned verification — not executed:** Q-S01/Q-S08 and Q-P03 must use
+the actual adapter to show that valid values retain independent expected meaning
+and input containing query delimiters remains bound data, with no extra statement,
+schema mutation or protected effect. Reject caller-selected SQL/paths and
+unexpected schema/capabilities. Read, query transformation and migration must
+preserve typed-domain invariants under bounded work/output. Parameterization
+prevents query injection; it does not authenticate stored measurements or qualify
+Windows ownership. The retained original absence check describes the superseded
+feature exclusion and is no longer this row's current acceptance.
 
 ### v5.0.0-1.2.5
 

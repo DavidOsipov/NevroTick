@@ -6405,6 +6405,12 @@ concrete table/column/key, per-metric compatibility, bounded query, commit/clean
 and migration planning. [Task §12](../../tasks/server-catalogue-and-statistics.md#12-sqlite-schema-preparation--29-november-2026)
 routes the physical DDL, independent fixture and admission prerequisites. No
 consumer/runtime/native evidence or production age/scoring policy is adopted.
+The [accepted protection direction](../nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
+and [task §13](../../tasks/server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026)
+add complete-family owner/access isolation, strict SQLite/typed admission,
+advisory-only consumption and bounded recovery controls. The bounded SQLCipher
+feasibility result permits profile preparation, not dependency adoption or an
+executable/native pass. Q0's existing oracle/budget and storage holds remain.
 Section 7's Core priority and scoped holds remain controlling.
 
 ## 9. Verification commands, phase records and stop rules

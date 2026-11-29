@@ -1,6 +1,6 @@
 # Advisory statistics: SQLite schema v1 candidate
 
-**Document:** NV-Q-SCHEMA-001, revision 0.1.
+**Document:** NV-Q-SCHEMA-001, revision 0.2.
 **Status:** concrete design candidate, 29 November 2026; no implemented database,
 stable storage ABI, admitted dependency or executed qualification is claimed.
 **Owner:** the existing engine statistics writer and
@@ -9,6 +9,9 @@ stable storage ABI, admitted dependency or executed qualification is claimed.
 selects typed SQLite Q and the **10 MB = 10,000,000-byte complete Q-family cap**.
 [OD-04 §6.7.2](../nevrotick-owner-decisions.md#672-statistics-schema-planning--29-november-2026)
 records the planning request, not adoption of all candidate details below.
+[OD-04 §6.7.3](../nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
+accepts the layered protection baseline and separate authenticated-storage
+evaluation; dependency selection and native enforcement remain open.
 The [minimum records](server-catalogue-and-statistics-draft.md#101-minimum-logical-records)
 and [architecture §12.1.3](../windows-time-architecture.md#1213-network-state-reuses-existing-storage-owners)
 retain their meanings and owners. This plan makes the next schema freeze concrete.
@@ -65,6 +68,31 @@ The schema/metric catalogue owns units, sign, reason codes and context requireme
 Query output includes schema/evaluator version, coverage and generation. Check
 application/version markers against the code-owned expected schema; markers alone
 do not validate hostile or semantically incompatible content.
+
+### 2.1 Protection at every persistence boundary
+
+The accepted [draft §5.6 contract](server-catalogue-and-statistics-draft.md#56-how-can-unauthorized-sqlite-changes-be-prevented)
+applies to database creation/open, every read/write, query transformation,
+recovery and migration. Verify connection hardening and the code-owned schema;
+disabled extensions and unused capabilities cannot replace mandatory private
+typed construction at each boundary. A stored enum, marker, checksum or valid
+SQLite constraint is not evidence of an authorized observation. Bound hostile
+schema/data processing and preserve required foreign-key enforcement.
+
+The actual service owner/DACL and object/parent access must protect all Q files
+from creation through retirement, including newly created/replaced sidecars.
+Only the serialized engine writer has ordinary mutation access; lifecycle
+maintenance has a separately qualified narrow path. Do not expose raw handles,
+SQL or paths to UI callers. [Task §13](../../tasks/server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026)
+refines Q-S08 into paired valid/refusal controls without adding a new execution
+campaign. SQLCipher and external freshness state remain separate choices, not
+columns or mandatory crypto dependencies introduced by this schema.
+
+Even an authenticated old store cannot refresh age or source authority. Refuse
+affected Q on failed admission; retain bounded observed diagnostics and preserve
+E/current authentication/quorum/restrictions/correction accounting. Any Q-owned
+authentication metadata or retained failed/migration copy consumes §7's shared
+ceiling. Missing keys in a later authenticated profile cannot select plaintext.
 
 ## 3. Table structure
 
@@ -424,6 +452,7 @@ size-pressure retirement; resource loss is not a source-quality failure.
 | Old/new processes overlap | Single-writer identity excludes concurrent schema mutation; version mismatch refuses access. |
 | Interrupted migration/activation | Reconcile exact old/new identities and phase; no blind second copy or invented completion. |
 | Corrupt/missing/oversized Q | Existing bounded optional recovery; preserve E/acquisition; no automatic quota increase. |
+| Failed protection/schema/domain or selected authentication admission | Stop affected Q reads/writes; bounded history-unavailable projection and recovery, preserving live admission and E. Do not infer malicious intent or silently change the protection profile. |
 
 Migrations use the same domain construction as fresh input and preserve exact
 integers, context, coverage and replay exclusion. Added optional fields carry
@@ -448,7 +477,7 @@ DATA-A01–03, ST-T/CHECK, the literal oracle or the Q0 envelope.
 | **Q-S05** | Named consumers have bounded work/output and honest coverage; later events based on older/unknown evaluation frontiers page once in recorded order with original age intact; identical moments/different order cannot fabricate a detailed trend or diagnosis. |
 | **Q-S06** | Bounded cleanup preserves surviving context/coverage/frontier; churn, children, gap coalescing and pinned readers stay within admitted work/family bounds. |
 | **Q-S07** | Supported transitions preserve meaning; unknown version, interrupted migration, low headroom and downgrade recover/refuse without resetting E. |
-| **Q-S08** | Windows ownership/settings/file-family protection, actual-completion accounting and quota growth paths meet existing native gates; portable SQL checks prove no native pass. |
+| **Q-S08** | The accepted protection contract and task §13's Q-P01–06 controls cover final-token ownership/access, complete-family creation/replacement, effective SQLite/schema/typed admission, advisory authority and bounded failure; any crypto profile has separately admitted graph/key/temp/rollback limits. Actual-completion accounting and quota growth still need their native gates; portable SQL checks prove no native pass. |
 
 The [published host-only Q0 input/oracle](../../tools/statistics-q0/README.md)
 already supplies the six-slot ledger and two synthetic batches, with its prior

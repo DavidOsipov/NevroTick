@@ -29,6 +29,11 @@ coverage, bounded consumer queries, replay/cleanup and upgrade contracts.
 owns the remaining physical DDL/fixture and qualification work. Proposed field
 profiles do not close OPEN-DATA/OPEN-ST decisions or qualify runtime behavior.
 
+**Protection follow-up — 29 November 2026:** [OD-04 §6.7.3](../nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
+accepts the baseline in §5.6; [task §13](../../tasks/server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026)
+owns its paired acceptance controls and bounded authenticated-storage feasibility.
+SQLCipher remains a candidate; implementation and native qualification are open.
+
 ## 1. Purpose, authority and decision status
 
 David asked to record the discussion about safely supplied NTS, NTP and Roughtime server lists; observations and source reliability; compact storage; catalogue authentication; local database protection; and possible future NTS certificate pinning. This document identifies what information those features need, why they need it, who may produce and consume it, and what cannot be inferred from it. Logical inventory does not mean every field is persisted on every attempt.
@@ -606,13 +611,164 @@ remain OPEN-CAT-03 and the existing data-owner work.
 
 ### 5.6 How can unauthorized SQLite changes be prevented?
 
-Ordinary SQLite accesses files inside its caller's process; it is not a separately authenticated database server. [SQLite serverless model](https://www.sqlite.org/serverless.html) The proposed first boundary is the engine's actual identity, protected owner/DACL and service-SID isolation, including parent-directory create/delete/replace rights and child-file rights. Qualify another service sharing an account, ordinary users, stale handles, reparse/hardlink replacement and installer maintenance. A read-only database attribute or an ACL on the main file alone is insufficient. [Windows file security](https://learn.microsoft.com/en-us/windows/win32/fileio/file-security-and-access-rights)
+**Accepted baseline, 29 November 2026:** [OD-04 §6.7.3](../nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
+makes ownership/access isolation, strict admission, advisory-only consumption and
+bounded safe failure mandatory. The engine/storage and Windows owners implement
+these requirements through [Q-S08 and task §13](../../tasks/server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026).
+SQLCipher is an evaluation candidate; this section selects no crypto dependency,
+final ACL, service topology or production SQLite configuration.
 
-Apply that boundary to the entire Q/H family, temporary files, backups and migrations from creation onward. UI clients obtain bounded service projections, not database handles or arbitrary SQL/path access. Admit only fixed reviewed SQL/prepared statements with bound data values and finite query/work limits. Evaluate defensive mode, `trusted_schema=OFF`, disabled extension loading and unused schema capabilities against the exact SQLite build; schema admission/validated domain construction remain necessary. Verify effective settings and compile-time availability rather than treating an unrecognized PRAGMA's lack of error as success. Treat a previously writable database as hostile. [SQLite security guidance](https://www.sqlite.org/security.html), [extension loading](https://www.sqlite.org/c3ref/enable_load_extension.html), [PRAGMA behavior](https://www.sqlite.org/pragma.html)
+#### 5.6.1 Service ownership and the complete file family
 
-`integrity_check` checks structural consistency; it does not prove approved authorship, truthful measurements, completeness or freshness. Separate optional tamper-evidence and secrecy requirements. [SQLCipher](https://www.zetetic.net/sqlcipher/design/) offers page encryption and MACs, but requires a separately admitted dependency, key/custody lifecycle and verification of every actual temporary/output path. Application MACs likewise need independent key custody, exact covered identities/content and a defined set/sequence commitment—not an unprotected checksum/key stored beside the data. Neither option alone defeats whole valid-database rollback, an authorized compromised writer or an administrator controlling the process/keys. Do not call either an immutable audit trail.
+Ordinary SQLite runs inside its caller's process; it has no separate database
+server authentication boundary. The installer provisions the fixed engine data
+directory. Admission binds the intended object and permitted namespace to the
+actual final service identity. Check protected owner/DACL, inheritance and both
+parent and child rights; a path under ProgramData or a read-only main-file
+attribute does not establish isolation.
+[SQLite serverless model](https://www.sqlite.org/serverless.html),
+[Windows file security](https://learn.microsoft.com/en-us/windows/win32/fileio/file-security-and-access-rights).
 
-Any new encryption-key persistence must respect the existing qualified-VBS / separately qualified-TPM-for-fresh-state / no-persistent-secret-cache direction; this draft adds no DPAPI, software-key or plaintext-secret fallback. Q remains advisory even if encrypted. The existing NTS/DNS secret snapshots, privacy generations, exact committed-envelope binding and forget barriers stay in their own stores; “statistics” is not permission to merge DNS learning into Q.
+No broad Users, Authenticated Users or shared LocalService grant may substitute
+for the intended service access. Under architecture §4.1,
+qualify a per-service owner, appropriate OWNER RIGHTS control or an already
+permitted distinct-account alternative. A service SID in a DACL does not change
+the creator token's default owner; owner-mediated DACL changes are a separate
+boundary. Test actual effective access instead of assuming all restricted tokens
+behave alike. Exact supported MSIX provisioning remains unresolved.
+[Owner of a new object](https://learn.microsoft.com/en-us/windows/win32/secauthz/owner-of-a-new-object),
+[service SID](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/ns-winsvc-service_sid_info).
+
+Protect main/index content, WAL/SHM or rollback/statement journals, temporary,
+staging, retained, recovery and migration files from creation through actual
+retirement. Qualify inherited and explicit descriptors on newly created and
+replaced objects; moving a file does not establish the target directory's
+inheritance. Check stale/inherited handles, parent replacement, reparse/hardlink
+aliases and authorized maintenance. A second same-account service and an ordinary
+unelevated user must fail the forbidden operations beside intended-engine and
+explicit maintenance positive controls. UI/support clients receive only bounded
+service projections; no database handle, arbitrary SQL or caller-chosen path.
+Conditional H needs its own complete-family protection if later enabled.
+
+#### 5.6.2 Strict database and row admission
+
+Treat every previously writable or restored database as potentially hostile.
+Immediately configure each connection with verified defensive mode and
+`trusted_schema=OFF`; disable extension loading through both SQL and native
+entry points. Disable unused views/triggers and reject unexpected virtual tables
+or privileged custom functions under the code-owned schema. Qualify the exact
+build and migration requirements, including preserved foreign-key enforcement;
+do not copy unsupported flags or disable a required constraint mechanism.
+[SQLite security guidance](https://www.sqlite.org/security.html),
+[extension loading](https://www.sqlite.org/c3ref/enable_load_extension.html).
+
+Only reviewed prepared statements and bound data values enter ordinary runtime
+connections. Keep schema changes and any necessary migration capabilities in an
+explicitly bounded maintenance path; ordinary callers cannot request arbitrary
+DDL, ATTACH or SQL text. Verify actual feature availability and effective settings.
+An unknown PRAGMA can be silently ignored, so absence of an error is not a pass.
+Defensive mode prevents selected dangerous SQLite operations; it does not make
+ordinary valid UPDATEs or external file writes authentic.
+[Database configuration](https://www.sqlite.org/c3ref/c_dbconfig_defensive.html),
+[PRAGMA behavior](https://www.sqlite.org/pragma.html).
+
+Compare schema structure and required definitions with the code-owned expectation;
+an application/version marker in the same file is untrusted data. Every write,
+read, transformed query result and migration must pass mandatory private typed
+construction for field types, enums, units, ranges, context, coverage and version.
+SQLite constraints alone do not validate stored values during SELECT. Bound
+statement work, heap/individual allocations, result rows/bytes, readers and the
+handoff queue; interrupt/refuse exhausted optional work without blocking live
+acquisition. Exact limits belong to OPEN-DATA-03 and the admitted build profile.
+[Constraint enforcement](https://www.sqlite.org/lang_createtable.html#constraint_enforcement),
+[resource controls](https://www.sqlite.org/security.html).
+
+`integrity_check` is a bounded structural check, not proof of authorship, truthful
+measurements, completeness or freshness. Foreign-key checking is separate.
+Neither replaces the expected schema or typed consumer admission.
+[Integrity check](https://www.sqlite.org/pragma.html#pragma_integrity_check).
+
+#### 5.6.3 Authenticated-storage feasibility and its limits
+
+Evaluate an established authenticated-storage implementation for additional
+tamper detection. SQLCipher encrypts pages and verifies page HMACs; it modifies
+SQLite and brings its own exact native/crypto build and binding obligations.
+Its documented raw-key interface does not establish compatibility with the
+project's CNG/VBS/TPM custody model. Freeze the source/version/features, provider,
+Rust FFI, MSVC build, licensing, upstream SQLite baseline and required hardening
+before an implementation is admitted.
+[SQLCipher design](https://www.zetetic.net/sqlcipher/design/),
+[SQLCipher API](https://www.zetetic.net/sqlcipher/sqlcipher-api/).
+
+Verify every selected file/output path. SQLCipher encrypts database and journal
+page content, but documents that other transient files are not encrypted. A
+candidate that disables file-based temporary stores must bound its RAM/work and
+explicitly reconcile §10's file-backed-temp trial profile before execution; it
+cannot silently change the frozen oracle or claim that all journal metadata is
+secret. A compile-time memory-temp default alone does not prove that all actual
+temporary objects stay in memory; qualify effective settings and output classes.
+Authentication overhead, key envelopes owned by Q and simultaneous rekey/export,
+migration or rejected copies all share Q's 10,000,000-byte ceiling. Choose no
+page size, journal mode, RAM limit or component allocation by this text.
+[SQLite temporary-store settings](https://www.sqlite.org/pragma.html#pragma_temp_store).
+
+For an adopted encrypted profile, prove that the connection is keyed and the
+intended provider/authentication is active before consumption; SQLCipher can act
+as ordinary plaintext SQLite without a key. Verify capability and effective
+settings before interpreting authentication results. In particular,
+`cipher_integrity_check` returns no rows on success, while ordinary SQLite may
+silently ignore an unknown PRAGMA. Pair the admitted valid artifact with
+controlled invalid-authentication and unavailable-key cases; an empty response
+alone proves nothing. No newly documented version-specific API is assumed
+available before exact build admission.
+[Cipher integrity check](https://www.zetetic.net/sqlcipher/sqlcipher-api/#cipher_integrity_check).
+
+A checksum/key beside equally writable data provides no independent protection.
+Any application-level MAC alternative would need a reviewed identity/content and
+set/sequence commitment, independent key custody and atomic crash/recovery
+semantics. Do not hash or MAC only a live main file: committed state may also be
+in WAL. This plan selects no custom cryptographic VFS or home-grown MAC protocol.
+[WAL as database state](https://www.sqlite.org/wal.html).
+
+Authentication does not establish latest-state freshness, prevent deletion or
+make an authorized writer honest. Whole valid-store rollback needs independently
+protected freshness state if a named consumer requires that guarantee; an adjacent
+rollbackable counter is insufficient. Do not create an anti-rollback subsystem
+without that requirement or describe Q as an immutable audit trail. No guarantee
+against a compromised authorized engine, controlling administrator or kernel is
+established. These limits also apply to a correctly encrypted database.
+
+Persistent key custody follows the existing qualified-VBS / separately qualified
+TPM-for-fresh-state / no-persistent-secret-cache direction. No DPAPI, software-key
+or plaintext-secret fallback is added. Bind a distinct Q purpose and generation;
+do not reuse NTS/DNS payloads, keys, privacy epochs or forget semantics implicitly.
+Account for working keys/plaintext in the engine process and minimize their
+lifetime/exposure; hardware protection of a root key is not whole-process isolation.
+If an authenticated Q profile is later selected, unavailable qualified key custody
+makes that store unavailable; do not reopen it as plaintext or invent a new key
+and overwrite old history. Loss, rotation and recovery need explicit bounded
+contracts at the existing protected-storage owner.
+
+#### 5.6.4 Authority separation and safe failure
+
+All Q remains advisory, including structurally valid, authenticated and restored
+rows. It cannot supply current NTS authentication, independent votes, fresh
+agreement, restriction clearance, refunds of consumed correction budgets or
+clock-write authority. Later preference/cooldown must re-admit current policy,
+destination, context and qualified age under OPEN-DATA-01; historical monotonic
+deadlines cannot become fresh across restart. E, NTS/DNS secrets and privacy
+barriers retain their own stores and missing-state rules.
+
+On failed ownership/protection, schema/domain, selected authentication or capacity
+admission, stop affected Q use/writes and expose bounded history-unavailable
+diagnostics. Preserve ordinary independently admitted acquisition and mandatory
+E behavior; Q failure cannot bypass their guards. Record the observed failure
+class without claiming proven malice. Bounded recovery may restore an admitted
+Q generation; no blind history/E reset, quota increase, repeated repair loop or
+deletion of a live recovery journal. Any retained rejected file remains inside
+the same quota, so failure does not authorize another full copy. The existing
+OPEN-DATA-06/OPEN-ST-02 owners freeze repair, retention and explicit retirement
+semantics before implementation.
 
 ### 5.7 Can future NTS intermediate/root pins resist interception?
 
@@ -640,7 +796,7 @@ These are discussion items; they do not request a new approval before completing
 | OPEN-DATA-05 | For OD-02's scoped conflict gate, freeze historical-evidence, current-inhibition and qualified-resolution semantics; any required cross-restart minimum, bounded custody/retirement, missing-state and uncertain durable-outcome behavior before dependent admission. TA-W02 owns this freeze under [architecture §8.6](../windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026). Optional diagnostics and quality preferences are not clearance; no blanket durable quarantine is selected here. |
 | OPEN-DATA-06 | Reset/uninstall/reinstall/migration semantics and privacy export/redaction rules for each class. Do not solve optional-history recovery by deleting mandatory state. |
 | OPEN-PIN-01 | Whether to implement per-NTS pins, chosen representation/levels, accepted-chain semantics, key rotation and recovery UX; the selected TLS/Windows verifier must enforce the actual policy. |
-| OPEN-ST-01 | SQLite is selected for Q; the [schema candidate](statistics-sqlite-schema.md) defines proposed tables/fields/keys and queries. Physical DDL/profile freeze, exact version/build/binding/features, journal/synchronization settings, effective owner/DACL and complete file-family protection remain open. H format/default remains separate. Any additional cryptographic key custody needs separate admission under the existing protected-storage direction, qualification gates and pause. |
+| OPEN-ST-01 | SQLite is selected for Q; the [schema candidate](statistics-sqlite-schema.md) defines proposed tables/fields/keys and queries. OD-04 §6.7.3 now accepts §5.6's protection baseline. Physical DDL/profile freeze, exact version/build/binding/features, journal/synchronization settings, final owner/DACL and demonstrated complete-family enforcement remain open. H format/default remains separate. SQLCipher or another established authenticated-storage mechanism needs its own graph/key/temp/resource admission; task §13 records the bounded feasibility and remaining inputs. Existing protected-storage qualification gates and pause remain. |
 | OPEN-ST-02 | Aggregate durability/loss tolerance, exact external-segment publication and idempotency protocol, bounded migration/cleanup, and recovery from ambiguous outcomes. Decide what can be replayed when raw inputs are deliberately dropped; metadata alone cannot recreate them. |
 
 ## 7. Qualification scope and next implementation prerequisites
@@ -653,7 +809,7 @@ Before implementing a chosen slice, its existing owner must freeze the relevant 
 | --- | --- |
 | Catalogue admission | Admit the valid exact release-bound artifact beside wrong digest/key/lineage, duplicate IDs, post-check path replacement and validly authenticated excessive expansion. Old-but-valid and unknown-time cases follow the explicitly frozen freshness policy. |
 | Measurement/aggregation | Known fixtures preserve zero versus missing, correct stage denominators and M2 across disjoint compatible merges. Reject duplicate credit, overlapping windows, incompatible clock/reference/leap frames and dependence laundering; uncertain correction and dropped telemetry remain visible. |
-| SQLite and owned files | Valid final-identity access succeeds beside wrong-token, parent-directory replacement, hostile schema, extension and sidecar/temp exposure cases. Verify effective selected settings; a structurally valid substituted database cannot gain authority. |
+| SQLite and owned files | Task §13's Q-P01–06 pair intended final-identity and authorized maintenance access with ordinary-user/same-account-service refusal, owner-mediated access, parent/child replacement, hostile schema/rows, ineffective settings and sidecar/temp exposure. Bound unavailable/recovery behavior and preserve current authority. Any selected crypto profile needs its own valid/wrong-key/authentication controls; structural or page-authentication success alone establishes no truthful/fresh observation. |
 | Capacity and retention | Long readers, full WAL/temp space, too many contexts/files, oversized decoded batches, unknown age and insufficient VACUUM/migration headroom trigger bounded optional refusal/expiry with explicit gaps. Acquisition and mandatory-state rules remain intact. |
 | Publication and migration | Cut execution before/after file publication, database commit, acknowledgement and retirement, including a second recovery failure. Reconcile the same operation; neither duplicate import nor a lost reply increments aggregates twice or fabricates missing raw detail. |
 | NTS pins and generations | A legitimate accepted-path/backup-pin case succeeds beside unrelated matching certificates, wrong required level, invalid ordinary PKIX/name/date policy, rotation and stale session/association cases. No failure disables pins or enables plaintext. |

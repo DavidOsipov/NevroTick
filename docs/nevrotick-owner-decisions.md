@@ -1,6 +1,6 @@
 # NevroTick — owner decisions and remaining policy choices
 
-**Document:** NV-DEC-001, revision 1.40<br>
+**Document:** NV-DEC-001, revision 1.41<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -8,6 +8,13 @@
 **Research baseline:** [NevroTick at db53dda222739b9b076b1b47a81ace7761b1596b](https://github.com/DavidOsipov/NevroTick/tree/db53dda222739b9b076b1b47a81ace7761b1596b)  
 **Repository integration base:** [77ad8c416db32d5edfdc9e6a538d76637eaf44f0](https://github.com/DavidOsipov/NevroTick/tree/77ad8c416db32d5edfdc9e6a538d76637eaf44f0); later tooling, SBOM and dependency-refresh changes are preserved.  
 **Status:** Records owner instructions, engineering recommendations and unresolved research separately. This is documentation, not implementation or release qualification.
+
+**Statistics protection — 29 November 2026:**
+[OD-04 §6.7.3](#673-statistics-protection--29-november-2026)
+accepts service-specific ownership/access control, strict SQLite and typed-data
+admission, advisory-only consumption and bounded failure/recovery for Q. Evaluate
+SQLCipher or another established authenticated-storage mechanism separately;
+no crypto dependency, key fallback or native qualification is adopted.
 
 **Tough patch direction — 29 November 2026:**
 [OD-05 §7.12](#712-tough-verification-time-patch--29-november-2026)
@@ -1049,6 +1056,55 @@ qualification remain explicit prerequisites at their respective owners. Initial
 health/diagnostic consumers and later constrained preference/cooldown are planned;
 no persisted-history consumer is claimed implemented. Current source admission,
 quorum, mandatory E state and the existing Q0 oracle/pilot budget remain unchanged.
+
+#### 6.7.3 Statistics protection — 29 November 2026
+
+**Accepted direction:** David asked how to protect the statistics database from
+malicious changes and accepted the layered protection recommendation. Make the
+following requirements explicit in the existing Q design and implementation task:
+
+- Restrict the complete Q file family to the intended engine service and narrowly
+  authorized lifecycle maintenance. Qualify the actual service token, owner,
+  DACL, inheritance and parent/child create, write, delete and replace rights.
+  Service-SID entries alone do not establish ownership isolation between services
+  sharing an account. UI clients receive bounded service projections.
+- Treat stored bytes and schema as untrusted at admission. Use fixed prepared SQL,
+  bound values, verified defensive settings, disabled extension loading and unused
+  schema capabilities, the code-owned schema and mandatory typed construction on
+  writes, reads and migrations. Bound work, memory and output.
+- Keep Q advisory even after successful structural or cryptographic verification.
+  History cannot establish current authentication, independent votes, fresh
+  agreement, restriction clearance, restored correction budgets or clock authority.
+- On protection, schema, authentication or resource failure, make the affected Q
+  history unavailable and stop its writes. Preserve independently admitted live
+  acquisition and mandatory E rules. Use bounded recovery; do not automatically
+  reset history/E, increase quota or claim that every failure proves an attack.
+
+The [protection contract](plans/server-catalogue-and-statistics-draft.md#56-how-can-unauthorized-sqlite-changes-be-prevented)
+and [task §13](../tasks/server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026)
+own the detailed controls and evidence. The fixed installer-provisioned engine
+directory remains the placement direction; its exact namespace, supported MSIX
+lifecycle and final security descriptor remain qualification work.
+
+**Accepted evaluation, not dependency selection:** assess SQLCipher or another
+established authenticated-storage mechanism for additional tamper detection.
+Freeze its precise guarantee, supported Rust/Windows/native crypto graph,
+licensing/hardening, key custody, temporary-file coverage and failure behavior
+before adoption. Any new persistent key must obey the existing qualified VBS /
+separately qualified TPM / no-persistent-secret-cache direction; no new DPAPI,
+software-key or plaintext-secret fallback is authorized. This direction does not
+claim that the SQLite process or working keys reside entirely inside VBS/TPM,
+or that ordinary nonsecret Q requires a newly selected encryption mechanism.
+
+Authentication alone proves neither truthful measurements nor latest-state
+freshness. Whole valid-store rollback requires independently protected freshness
+state if a named consumer needs that guarantee; an adjacent rollbackable counter
+is insufficient. No immutable audit trail or protection against a compromised
+authorized writer, administrator controlling that writer, or kernel is claimed.
+Q-only crypto metadata, retained failures and simultaneous migration/recovery
+copies share the existing **10,000,000-byte** ceiling. Resource profiles, dependency
+admission, native evidence, current execution order and scoped holds remain open
+at their existing owners; the accepted plan completes none of those gates.
 
 ## 7. OD-05 — signing and release ownership
 

@@ -16,6 +16,14 @@ now defines table/field/key, consumer/query, commit/cleanup and migration planni
 [§12](#12-sqlite-schema-preparation--29-november-2026) records its continuation.
 Physical DDL/profile freeze and runtime/native qualification remain open.
 
+**Protection follow-up — 29 November 2026:**
+[OD-04 §6.7.3](../docs/nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
+accepts service-specific complete-family isolation, strict SQLite/typed admission,
+advisory-only use and bounded failure/recovery. [Section 13](#13-statistics-protection-preparation--29-november-2026)
+adds concrete controls to Q-S08 and records the bounded authenticated-storage
+feasibility result. SQLCipher, its graph/key/profile and native evidence remain
+unselected or unqualified; the existing Q0 budget and execution holds remain.
+
 **Server discovery refresh — 28 November 2026:** David requested collecting the
 supplied NTS directory and finding Roughtime servers before discussing the other
 audit topics. The [dated inventory and exact upstream snapshots](../docs/server-lists/2026-11-28/README.md)
@@ -2213,7 +2221,7 @@ are not admitted by this document.
 | Q-S05 — useful bounded consumers | DATA-16/17/23 and DATA-A03: latest source health, bounded compatible window comparison and recent events/gaps give independent expected projections; within-bucket order, exact raw replay and unqualified historical age stay unavailable. |
 | Q-S06 — retention and complete-family ceiling | DATA-20, OD-04 §6.7.1 and draft §5.4: freeze component/reserve/count/work bounds and quota-aware admission; a useful fitting batch and coherent oldest-eligible cleanup succeed beside over-limit refusal, held-reader/native lifetime and retained-context/frontier controls. |
 | Q-S07 — schema transitions | DATA-19, OPEN-DATA-06/OPEN-ST-02: old/new reader matrix, interrupted migration, insufficient headroom, downgrade and unsupported version preserve admissible state and mandatory E sentinels; no automatic reset. |
-| Q-S08 — integration and native qualification | Existing engine/storage and W11/ST-W owners: admit the exact dependency/feature/native build and effective settings, then qualify protected complete-family I/O, actual completion and restart assumptions. Schema/portable evidence cannot close these gates. |
+| Q-S08 — integration and native qualification | Existing engine/storage and W11/ST-W owners: §13's Q-P01–06 controls refine the accepted protection baseline; admit the exact dependency/feature/native build and effective settings, then qualify protected complete-family I/O, actual completion and restart assumptions. Any crypto profile needs separate admission. Schema/portable evidence cannot close these gates. |
 
 **Next bounded preparation:** at §3’s existing checkpoint, reuse the published
 [host-only Q0 input/oracle](../tools/statistics-q0/README.md) and its recorded
@@ -2377,5 +2385,383 @@ The exact concurrent development-plan delta is one Section 7 row recording the s
 Combined development plan: 605,566 bytes, SHA-256 `3b557da16c6661e2087276b20f1f8b446d53f2a6184808a201c8c2170151a7c1`. Final pre-review-append manifest SHA-256: `d4d6ab7ba563cc24f826498459ce88504a20606a9577f755f31d1773d585faac`. All ten candidate byte counts, SHA-256 values and Git blob hashes were checked, and each existing-file base blob matches the latest publication-base snapshot. The schema remains exactly 32,109 bytes at `2d1ae9efa4f7abd78d5a6f5a0bc0757d0223c6b3fbd76b5774888b741e18a56a`; Q-SCHEMA-R01's correction is unchanged. The task is the previously reviewed pre-receipt candidate at `cf3e57349c35d1eb402b4e946ee7e9534395c838ef7cb785cda4b1af989521bf`, ready for review-record recomposition.
 
 This recheck preserves the other workstream's reported result without independently qualifying or repeating its campaign. No source repair, fixture test, SQL, application, benchmark or native execution ran. The coordinator's 34 changed-link/zero-error result remains attributed rather than independently rerun here. No schema-policy change or new finding requires a full review. Proceed with final review-record composition, current-tree custody checks and the authorized documentation publication; verify inheritance of the unrelated paths in the resulting published tree.
+
+</details>
+
+## 13. Statistics protection preparation — 29 November 2026
+
+**Request and authority:** after discussing placement and malicious database
+changes, David accepted the layered recommendation. [OD-04 §6.7.3](../docs/nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
+records the decision; [draft §5.6](../docs/plans/server-catalogue-and-statistics-draft.md#56-how-can-unauthorized-sqlite-changes-be-prevented)
+owns the detailed contract and [schema §2.1](../docs/plans/statistics-sqlite-schema.md#21-protection-at-every-persistence-boundary)
+places it at each persistence/consumer boundary. This is planning, not implemented
+protection. Exact directory, service topology, security descriptor, runtime graph,
+resource settings and native evidence remain with their existing owners.
+
+**Current disposition:** baseline requirements and acceptance controls prepared.
+The source/documentary feasibility pass below is complete; one pinned SQLCipher
+build/protection-profile preparation is viable as a scoped next investigation.
+No candidate graph, key custody or executable experiment is admitted by that
+finding. Baseline DDL/typed-boundary preparation can proceed under §3/§12 without
+waiting for an optional crypto decision; dependent execution still needs its
+actual graph/settings/profile prerequisites.
+
+### 13.1 Paired acceptance controls
+
+These local Q-P identifiers refine Q-S08 and intersect Q-S01/05/06/07; they do not
+replace DATA/ST/CHECK owners or introduce another campaign. Portable database
+controls and native final-token controls have different evidence requirements.
+
+| ID and owner | Valid control and required refusal/limitation |
+| --- | --- |
+| **Q-P01 — service and object ownership; engine/storage with W11/ST-W** | Intended final engine identity creates, writes, reopens and retires permitted Q files; authorized maintenance works under its own narrow identity. Ordinary user and second same-account service cannot obtain forbidden read/write/delete/replace or owner-mediated DACL access. Observe actual owner, DACL, token, inheritance and parent/child rights on creation and replacement. Include stale/inherited handles and path aliases. No account name or configured service SID substitutes for effective Windows evidence. |
+| **Q-P02 — complete family and lifecycle; storage/package** | Each selected main/sidecar/temp/staging/recovery/migration path stays protected from creation through actual retirement. Positive crash/reopen and admitted update transitions work; exposed output, unexpected directory/alias, unsupported delete/recreate lifecycle or retained open-file growth fails admission. Every Q-owned copy and crypto metadata allocation remains within the shared 10,000,000-byte cap and existing reserve/release rules. |
+| **Q-P03 — connection/schema/domain admission; engine/storage** | Exact expected schema and bounded legitimate queries/migrations preserve their independently expected typed output and foreign-key behavior. Unsupported/ineffective settings, loadable extensions, unexpected schema capabilities, marker-only substitution, invalid stored types/enums/ranges/context and bypassed constructor paths are refused. Exercise actual reads and transformed query output, not only insertion constraints. Exhausted work/memory/output stops optional work. A valid in-range row is not thereby authenticated. |
+| **Q-P04 — advisory consumer authority; engine/Core** | Valid Q produces bounded health/diagnostic projections. Missing, malformed, structurally valid substituted and valid old restored Q cannot renew current NTS authentication, manufacture freshness, create independent votes, clear mandatory restrictions, refund correction budgets or authorize clock effects. E sentinels and current live admission remain unchanged. Later preference/cooldown retains its separate policy and age freeze; truthful/authenticated history alone does not qualify it. |
+| **Q-P05 — unavailable state and recovery; storage/diagnostics** | An admissible store resumes after bounded supported recovery. Failed ownership/schema/domain/selected authentication/capacity admission stops affected Q reads/writes with an accurate bounded diagnostic; no claim of proven attack, plaintext/key fallback, quota increase, blind reset or repeat-copy loop. Independently admitted acquisition and mandatory E rules continue. Retained failed files consume the same budget. |
+| **Q-P06 — conditional authenticated profile; storage/security/dependency owners** | Only after a profile is separately selected/admitted: valid keyed/authenticated Q reopens and yields the expected projection beside wrong/unavailable key, absent capability, disabled authentication, invalid authenticated content, interrupted migration and capacity refusal. Verify provider/keyed state/effective controls before interpreting an empty integrity result. A valid old restored store remains old; page authentication alone supplies no rollback, completeness or honest-writer guarantee. Qualify working-key lifetime and every actual output class. |
+
+The checks preserve ordinary valid operations beside refusals. No exploit payload,
+public probe or native/security test is executed by this acceptance table.
+
+### 13.2 Bounded authenticated-storage feasibility
+
+**Question:** can one established authenticated-storage profile add useful Q
+tamper detection while preserving the accepted service identity, protected-root
+direction, bounded processing and complete-family quota?
+
+**Completed pass:** repository and official-source inspection only, one scoped
+SQLCipher feasibility investigation. The current Engine manifest/lockfile has
+no admitted SQLite/SQLCipher runtime graph. The [SQLCipher design](https://www.zetetic.net/sqlcipher/design/)
+and [API](https://www.zetetic.net/sqlcipher/sqlcipher-api/) support page encryption
+and HMAC checks, but not the project's final Windows/key/lifecycle qualification.
+The [upstream source/build description](https://github.com/sqlcipher/sqlcipher)
+and [Rust binding](https://github.com/rusqlite/rusqlite) identify possible build
+routes, not a selected version/provider or complete compatible dependency graph.
+
+| Observed constraint | Required input before the dependent experiment |
+| --- | --- |
+| SQLCipher is a separate SQLite fork with a native crypto provider; a raw-key API does not prove a CNG/VBS integration. | Pin SQLCipher/SQLite, Rust binding and all native/provider sources/features; inspect build scripts, target/host behavior, final library inventory, licence compatibility and required compiler/linker protections. Reuse dependency admission/cooldown and the existing crypto owner. No provider is selected here. |
+| Protected root custody differs from working page keys in Engine memory. Existing architecture already distinguishes them. | Bind a distinct Q purpose/database/key generation to the actual wrapping/unwrapping owner, authorized identities, restart/loss/rotation behavior, redaction and working-key lifetime. Verify the qualified VBS or separately qualified fresh-state TPM route; API existence is insufficient. No new persistent software-root fallback. |
+| SQLCipher can operate as plaintext SQLite without a key; an empty `cipher_integrity_check` result also needs proven capability. | Specify the exact supported keyed/provider/authentication readbacks and valid/invalid controls. Do not assume a version-specific API or treat a silently ignored PRAGMA as success. Missing protection makes the selected authenticated store unavailable. |
+| Other transient files are not all encrypted. A memory-temp compile default is not proof of every effective output path. | Inventory selected file classes; reconcile [draft §10.5's file-backed-temp trial profile](../docs/plans/server-catalogue-and-statistics-draft.md#105-fair-persistence-and-resource-accounting) explicitly, freeze bounded RAM/work and observe effective settings/output. Journals, migration and recovery copies still require protection and quota accounting. [SQLite temp-store semantics](https://www.sqlite.org/pragma.html#pragma_temp_store) apply to the actual build. |
+| Page authentication does not establish freshest state, honest measurements or crash-safe migration within the cap. | Define the exact guarantee and commit/recovery/migration outcomes; budget authentication/key-envelope and simultaneous copies. Retain old-valid rollback as a limit unless a named consumer justifies independently protected freshness state. |
+
+**Result:** viable for the scoped source/build-profile preparation; dependency
+adoption and Windows protection qualification remain blocked on the inputs above.
+This is not a claim that SQLCipher satisfies NevroTick's full requirements. If it
+does not fit, record the concrete conflict before comparing another established
+mechanism; do not begin an unbounded provider search or invent custom crypto.
+
+**Next finite action and stop:** the existing storage/security/dependency owners
+prepare one pinned graph and protection/resource profile, marking each required
+input evidenced or missing, then end with viable for a named next step, blocked,
+or a concrete owner choice. No install, benchmark sweep, native operation or
+automatic retry belongs to this documentary pass. Re-enter only after relevant
+source, environment, profile or method evidence changes. Preparation neither
+consumes nor replenishes Q0's original six-slot oracle, two batches, one worker,
+15-minute total or 60-second adapter envelope; the proposed 512 MiB process and
+256 MiB output ceilings retain their experimental, unqualified status.
+Any later executable slice needs its current authorization and admitted inputs;
+existing protected-storage/native/fuzz holds and Core priority remain controlling.
+
+### 13.3 Decision reconciliation and publication evidence
+
+**Predecessor:** schema commit `1e82dc033524e99c6c5222935f5bc672937c72cd`.
+**Publication baseline:** `0e70b2b4beeb82718214dce5ae0d9daf621f9404`, tree
+`fcbd8dc534a1aec8b3cb6a2531be5d3b68116fe7`. The later KE receiving/process
+qualification change is preserved, including development §7 and its engine task.
+Retained SQLite, one writer, C/E/H separation, exact 10 MB cap, independent oracle,
+original Q0 budget, all dated review receipts and current runtime priorities.
+Promoted the accepted protection direction from general proposals into mandatory
+Q admission/failure requirements; added Q-P01–06 and the finite crypto-feasibility
+disposition. No dependency, production crypto profile, exact ACL, directory,
+retention policy, anti-rollback subsystem or execution hold is changed.
+
+**ASVS reconciliation:** [the applicability profile](../docs/asvs-5.0.0-applicability.md#v500-124)
+still excluded database-query parameterization under a pre-SQLite premise.
+Re-read the full pinned `v5.0.0-1.2.4` and the affected key, service, protection,
+resource-custody and error clauses identified in that profile. Reclassified only
+1.2.4 to directly applicable (proposed), retained its original fields/verification
+in the dated note and mapped current acceptance to Q-P03. Current counts are
+110 direct / 28 native adaptations / 180 proposed N/A / 27 needing a decision,
+still 345 IDs and 39 open-question rows. No implementation/evidence status or
+full-memory-encryption gap is closed. Architecture's current count is reconciled;
+historical review counts retain their original scope. ROADMAP adds no new milestone
+because this refines the existing statistics task and changes no phase ordering.
+
+This amendment changes documentation and task routing only. It runs no SQL,
+fixture, Rust/application, benchmark, Windows, service, package or clock operation.
+The fresh review and final document/candidate checks are recorded below at their
+actual completed identities; historical receipts retain their original scope.
+
+### 13.4 Completed independent review and candidate custody
+
+**Reviewer:** `q_protection_fresh_review`, launched with `fork_turns: none` and
+no inherited conversation or private KB/memory. The initial source/document
+review and one narrow ASVS/reference reconciliation recheck both completed with
+**READY for documentation publication**. No material finding remains. Optional
+QPROT-N01 is verified corrected. Neither verdict grants implementation, native,
+ASVS-conformance or release qualification.
+
+The initial complete candidate tree was
+`2cfec27cf3ac67a4403a20f494cb83ad8d23b5c1`, manifest SHA-256
+`b92b612e60e3846380467851152246352dd3196f643858a9dcec08c5e58a3c4f`.
+The reconciled complete pre-receipt tree is
+`e6ca905501e3e9bd0348880e0feb1c13f59fb87c`, manifest SHA-256
+`711ed5dc7e98651a2f115ba21213c2dbb2cca6b7ed7879d051318b2c4624776c`.
+Both use the publication baseline recorded in §13.3. The complete tree was frozen
+through a private alternate Git index; no user staging was replaced. All selected
+working bytes matched captured blobs, and the changed paths contain no applicable
+Git filter/encoding attributes. Review required no executable materialization.
+
+The table preserves the final reviewed file identities before this receipt was
+appended. All ten match the full reconciled candidate; final composition changes
+only this task by appending the attributed receipt/reports. The prior task bytes
+and both raw reports were checked exactly after composition. Other nine files
+retain their reviewed identities. No source, lockfile, workflow, fixture or policy
+configuration file changes. The 10 MB limit, original Q0 oracle/profile/budget,
+prior review records and development §7 remain unchanged.
+
+| Reviewed file | UTF-8 bytes | SHA-256 before receipt append |
+| --- | ---: | --- |
+| `docs/README.md` | 155660 | `28dbb6709acf26ff1685c02bf8090b4f38932b836a169a53115369299dfd5b0e` |
+| `docs/asvs-5.0.0-applicability.md` | 476472 | `25accc80ee68e317806e1b146ae188f41fa9c8e6a22dbf6725ec028e11e9a14c` |
+| `docs/nevrotick-owner-decisions.md` | 211362 | `899824b6a75891e7fcaffb0ef5217757a8efcbfa8f8436d697166e1d4968e798` |
+| `docs/plans/development-plan.md` | 606725 | `0fd27c7a7a47f3b79df23842166eb8eb9ac26d0a291a728ed48cf25810d64ae9` |
+| `docs/plans/server-catalogue-and-statistics-draft.md` | 184490 | `59c9b64cb0c5236804d66c097399605d7447b6f0e02fcd93bdb9ae316a3658ee` |
+| `docs/plans/server-catalogue-storage-tables.md` | 39072 | `61420f3ab6682161278aee0074dd4e39ae63fde045dbb151ec33d0d12e80e924` |
+| `docs/plans/statistics-sqlite-schema.md` | 34574 | `8e87247a6ce29d77408c773ac3c2782583c0c24ca57050d8e00203050f50811e` |
+| `docs/windows-time-architecture.md` | 762741 | `183c332b17457ab44e538fb85f54a37d6d716efb19896732ddc0111ea7fb44be` |
+| `tasks/development-backlog.md` | 131370 | `819f5807d3e414d4c573113ca042264c953e8fb85ef50ec450a10c59b41adfbf` |
+| `tasks/server-catalogue-and-statistics.md` | 320476 | `6e2f7895d558b8e6feb362dec6ab21c303c727a1f6680b112dfda1c4c22bb322` |
+
+**Coordinator verification:** `git diff --check` passed; the semantic amendment's
+33 net-new relative-link occurrences resolved, and the final composed link check
+reported zero errors. All 345 pinned ASVS IDs/levels are preserved; the only row
+classification change is 1.2.4. Counts are 110/28/180/27 with 39 open-question rows;
+all original planned-verification and implementation/evidence fields remain.
+Direct byte comparisons preserve draft §9 onward, task §§4–11 and the original
+schema-review receipt, development §7 and the unrelated engine task. The applicable
+`docs/SHA256SUMS.txt` is absent. This is document/custody verification, not a build,
+database, native protection or full-document integrity result.
+
+The reports below are retained verbatim, including their comprehension and scoped
+limits. Their temporary local paths describe the review environment; the lasting
+record is this task and its Git history. No second review campaign or product
+execution followed the narrow recheck.
+
+<details>
+<summary>Fresh independent protection review — verbatim</summary>
+
+The amendment turns the accepted database-protection direction into mandatory Q planning requirements: service-specific ownership and access isolation for every relevant file, verified SQLite/schema/domain admission, advisory-only consumption, and bounded unavailability and recovery. It adds paired acceptance controls to the existing schema and storage work. SQLCipher receives a bounded source-level feasibility assessment and a proposed next preparation step; the amendment does not select a cryptographic dependency, working configuration, key fallback, or executable experiment.
+
+The relevant system separates the network engine, privileged clock broker, ordinary-user UI, and lifecycle maintenance. SQLite has been selected for the planned advisory Q store, with one serialized engine writer and a shared 10,000,000-byte complete-family ceiling. The inspected Engine manifest and lockfile contain no SQLite/SQLCipher runtime graph; the existing Q0 artifact supplies synthetic inputs and an independent oracle, not a database implementation. Mandatory E state and optional NTS/DNS secret storage retain separate owners and failure rules. Exact Windows identity/provisioning, storage construction, runtime integration, and native qualification remain open; the protected-storage experiment pause and other scoped holds remain in force.
+
+## Review result
+
+- **Completion:** completed.
+- **Stage:** DOCUMENTATION publication of the Q protection amendment.
+- **Verdict:** **READY**.
+- **Material findings:** none in the inspected amendment and its relevant canonical dependencies.
+- **Reviewer:** `q_protection_fresh_review`, independent fresh-context review. The launch supplied the actual request, frozen candidate, scope, and budget without parent conversation. No private KB or memory was retrieved. No target edits were made.
+- **Budget used:** one initial source/document review; no corrective recheck or repeated general sweep.
+
+The verdict concerns the accuracy, authority, consistency, and usefulness of this documentation stage. It does not qualify an implementation, approve a dependency, lift an execution hold, accept residual risk, or grant a product-release permission.
+
+## Exact reviewed identity
+
+| Input | Identity |
+| --- | --- |
+| Repository | `/workspace/scratch/bc51c61d8270/NevroTick` |
+| Source baseline and observed HEAD | `0e70b2b4beeb82718214dce5ae0d9daf621f9404` |
+| Baseline tree | `fcbd8dc534a1aec8b3cb6a2531be5d3b68116fe7` |
+| Full reviewed candidate tree | `2cfec27cf3ac67a4403a20f494cb83ad8d23b5c1` |
+| Candidate manifest | `/workspace/scratch/bc51c61d8270/q-security-review/candidate-manifest.json` |
+| Manifest SHA-256 | `b92b612e60e3846380467851152246352dd3196f643858a9dcec08c5e58a3c4f` |
+| Supplied patch | `/workspace/scratch/bc51c61d8270/q-security-review/candidate.patch` |
+| Patch SHA-256 | `0fb1ccdeda6e6643b66585d30f3cc168e7eb23759bbc5456931dd01758dff0bd` |
+
+I independently verified the manifest digest, all nine candidate file SHA-256 values, all nine baseline and candidate Git blob identities, and each working file's equality to its candidate blob at initial inspection. The candidate changes exactly the manifest's nine paths: 384 insertions and 15 deletions. The supplied patch is byte-identical to the baseline-to-candidate Git diff. The worktree's nine modified paths at that inspection were the reviewed documentation changes; the review identity is the full candidate tree, not HEAD alone. Later amendments are outside this initial receipt.
+
+## Inputs actually inspected
+
+### Request and repository guidance
+
+The scoped request supplied at launch; root `AGENTS.md`; applicable routing and authority sections of `docs/README.md`; `.agents/skills/testing/CONTRACT.md`; `.agents/skills/planning/plan-independent-review/SKILL.md`; `.agents/skills/planning/references/review-and-handoff.md`; the development plan's lifecycle/checkpoint guidance; and `TOOLING.md`'s relevant retrieval procedures. The focused guidance portions of the available security-audit skill were used; no full-audit workflow was started.
+
+The root agent guide applies to the nine changed paths. The discovered nested `AGENTS.md` files belong to separate UI design/prototype subtrees and do not govern these paths. Context-mode was not exposed among the available tools, so inspection used scoped local reads and source-only Git/Python processing.
+
+### Candidate and canonical context
+
+All changed hunks in these nine candidate files were inspected:
+
+1. `docs/README.md` — statistics/protection routing and documentation authority.
+2. `docs/nevrotick-owner-decisions.md` — revision/status additions and OD-04 §6.7.3; surrounding §§6.7–6.7.2 were read for the existing SQLite, size, cleanup, and schema decisions.
+3. `docs/plans/development-plan.md` — protection continuation; current §7 and lifecycle/checkpoint guidance were inspected at the relevant boundaries.
+4. `docs/plans/server-catalogue-and-statistics-draft.md` — §5.6 and its four new subsections, OPEN-ST-01, acceptance routing, and relevant placement, size, and experimental-profile context.
+5. `docs/plans/server-catalogue-storage-tables.md` — the revised SQLite/archive protection row.
+6. `docs/plans/statistics-sqlite-schema.md` — status/authority, §2.1, failure transition, Q-S08, and surrounding common representation/ownership rules.
+7. `docs/windows-time-architecture.md` — the §12.1.3 amendment, with §4.1's effective-token/object-ownership contract and §§12.1–12.1.3's state, restoration, protected-root, and advisory-store boundaries.
+8. `tasks/development-backlog.md` — item 8's revised protection disposition.
+9. `tasks/server-catalogue-and-statistics.md` — new §13, status and Q-S08 routing, with §§3 and 12's existing preparation/budget gates and §10's heading/context.
+
+Additional relevant inputs were `docs/plans/windows-protected-storage.md` §§1–2, `tasks/windows-protected-storage.md`'s current delivery/hold and scope sections, `crates/nevrotick-engine/Cargo.toml`, a scoped SQLite/SQLCipher dependency search across the manifest/lockfile and relevant source/fixture paths, and `tools/statistics-q0/README.md`. Historical test receipts were treated as attributed source records, not rerun or promoted to current implementation evidence.
+
+### Primary external documentation
+
+The following official or upstream pages were opened and inspected at the relevant passages on 29 November 2026:
+
+- [SQLite security guidance](https://www.sqlite.org/security.html).
+- [SQLite PRAGMA documentation](https://www.sqlite.org/pragma.html), including unknown-PRAGMA and temporary-store behavior.
+- [SQLite constraint enforcement](https://www.sqlite.org/lang_createtable.html#constraint_enforcement).
+- [SQLCipher design](https://www.zetetic.net/sqlcipher/design/).
+- [SQLCipher API](https://www.zetetic.net/sqlcipher/sqlcipher-api/), including keying and `cipher_integrity_check`.
+- [SQLCipher upstream README](https://github.com/sqlcipher/sqlcipher), including plaintext compatibility and native build prerequisites.
+- [rusqlite upstream README](https://github.com/rusqlite/rusqlite), including SQLCipher feature/build routes.
+- [Microsoft: owner of a new object](https://learn.microsoft.com/en-us/windows/win32/secauthz/owner-of-a-new-object).
+
+These are primary-source checks of documentary claims, not a pinned dependency review. Their current upstream content does not identify a selected NevroTick version, provider, compatible licence graph, or supported Windows protection profile.
+
+## Assessment and decision reconciliation
+
+**The accepted scope is represented accurately.** OD-04 §6.7.3 adopts the baseline controls while explicitly reserving authenticated-storage adoption. Draft §5.6, schema §2.1, task Q-P01–06, architecture §12.1.3, and the index/backlog continuation carry the same distinction. The new feasibility disposition is limited to preparation of one pinned candidate; it does not treat an available API or a Rust binding as proof that the complete dependency or Windows profile works. Baseline DDL and typed-boundary preparation remain able to proceed independently of an optional cryptographic choice.
+
+**Ownership and complete-family protection are connected to actual qualification owners.** Draft §5.6.1 and Q-P01/02 retain the architecture's shared-account/default-owner concern and require effective final-token, parent/child, creation/replacement, maintenance, and stale-handle evidence. They do not substitute a service name or an allow ACE for observed isolation. Sidecars, temporary files, staging, retained failures, migration and recovery outputs remain in scope, and conditional H does not acquire an implicit Q qualification.
+
+**Admission reaches the important receiving and consuming boundaries.** Draft §5.6.2, schema §2.1, and Q-P03 require the expected schema and private typed construction on writes, reads, transformed query results, and migrations. The acceptance controls retain useful valid queries and migrations beside malformed values, marker substitution, ineffective settings, unexpected capabilities, and constructor bypass. Required foreign-key behavior and bounded work/memory/output remain explicit. These are meaningful planning controls; the candidate does not present them as executed enforcement.
+
+**Advisory authority and failure semantics remain coherent.** OD-04 §6.7.3, draft §5.6.4, and Q-P04/05 preserve current authentication, quorum, mandatory restrictions, correction accounting, and live acquisition. A structurally valid, authenticated, or old restored Q cannot grant those authorities. Future preference/cooldown remains subject to its own current-policy and qualified-age contract. Protection/admission failure has a bounded unavailable-state path; it does not justify a plaintext fallback, fresh key overwrite, automatic quota increase, repeated copy loop, blind E/history reset, or assertion of proven malice.
+
+**Cryptographic limits and custody obligations are not overstated.** Draft §5.6.3 and task §13.2 distinguish page authentication from freshness, completeness, and an honest authorized writer. They preserve the existing protected-root direction and separate it from working keys in Engine memory. The next preparation must reconcile temporary output, actual keyed/authenticated capability, loss/rotation/recovery, and all Q-owned authentication and simultaneous-copy allocations with the existing ceiling. No anti-rollback subsystem or custom cryptographic protocol is silently selected.
+
+**The predecessor's substantive obligations are preserved.** SQLite, one writer, C/E/H separation, the literal 10,000,000-byte cap, bounded cleanup, independent Q0 expectations, and the original pilot envelope remain. Q-P identifiers refine existing Q-S/DATA/ST/CHECK owners rather than add a separate campaign. Direct comparison confirmed that development §7 and `tasks/engine-transport-pilot.md` are unchanged between the baseline and candidate, preserving the unrelated current receiving/process qualification continuation.
+
+## Findings
+
+There are **no material findings requiring revision or blocking documentation publication**.
+
+### QPROT-N01 — nonblocking cross-reference ambiguity
+
+- **Classification:** editorial navigation issue; not a security defect or publication blocker.
+- **Evidence/location:** in `tasks/server-catalogue-and-statistics.md` §13.2, the temporary-file constraint row says to reconcile “§10's file-backed-temp trial profile.” Task §10 is the SQLite decision/review record. The actual experimental profile is in `docs/plans/server-catalogue-and-statistics-draft.md` §10.5, “Fair persistence and resource accounting.” Draft §5.6.3 and task §3 otherwise preserve the right dependency and scope.
+- **Consequence:** an implementer could first navigate to the wrong section; the surrounding canonical links and explicit execution prerequisites prevent this from changing the protection requirement or admitting execution.
+- **Owner:** catalogue/statistics documentation coordinator.
+- **Smallest correction:** replace that bare reference with an explicit link to `../docs/plans/server-catalogue-and-statistics-draft.md#105-fair-persistence-and-resource-accounting`, labelled “draft §10.5”.
+- **Disposition:** optional narrow editorial correction during final record composition. It does not require another general review. A changed protection meaning, execution prerequisite, or candidate dependency would require a scoped recheck of the affected conclusion.
+
+## Checks and limits
+
+Source-only identity checks passed as recorded above. `git diff --check` for the exact baseline/candidate pair completed with exit 0 and no diagnostics. A trusted reviewer-side parser inspected all **32 relative-link occurrences in added lines**, resolving their candidate-tree targets and local heading anchors with **zero errors**. This is a scoped Markdown/source check, not browser rendering or a full-document link audit. `docs/SHA256SUMS.txt` is absent, consistent with the guide; no documentation-bundle integrity result is claimed.
+
+No repository-controlled program, fixture, SQL statement, Rust build/test, native process, dependency installer, service/package operation, benchmark, exploit, or public probe was run. No production database, ACL, provider, key, or Windows resource behavior was observed. The runtime graph, licence/hardening compatibility, exact settings, actual quota mechanism, legitimate recovery behavior, and native protection evidence remain implementation-stage gaps with their existing owners. This review does not attempt to exhaust the codebase or all historical documents.
+
+## One permitted next action
+
+The coordinator may retain this verbatim review in the existing task's publication record, complete final candidate/record custody checks, and proceed with the already-authorized documentation publication. Preserve this receipt's exact reviewed identity if appending review evidence or making the QPROT-N01 reference correction; no implementation or executable qualification is authorized by this verdict.
+
+</details>
+
+<details>
+<summary>ASVS and reference reconciliation recheck — verbatim</summary>
+
+This reconciliation adds the planned SQLite query surface to the existing ASVS applicability profile, updates the corresponding current totals in architecture and navigation, and corrects the task's temporary-file cross-reference. It preserves the original database-protection amendment and its separation between mandatory baseline controls, conditional authenticated-storage evaluation, and later executable qualification.
+
+The system's implementation and qualification state is unchanged from the initial review. Q remains planned advisory storage; no SQLite/SQLCipher runtime graph, Windows protection result, or new cryptographic choice is admitted. The ASVS worksheet remains a draft planning profile. The reconciliation preserves its unresolved full-memory-encryption decision and all unimplemented/unexecuted statuses.
+
+## Focused recheck result
+
+- **Completion:** completed.
+- **Stage:** DOCUMENTATION publication.
+- **Verdict:** **READY** for the reconciled candidate.
+- **Scope:** only the four-path delta from the initially reviewed tree, its affected pinned ASVS clauses, the profile census/status invariants, and QPROT-N01.
+- **Material findings:** none introduced or left open by this delta.
+- **Changed disposition:** QPROT-N01 is **verified corrected**.
+- **Budget:** the permitted narrow reconciliation recheck was used. The original general review was not repeated.
+
+## Exact identity and custody
+
+| Input | Identity |
+| --- | --- |
+| Source baseline | `0e70b2b4beeb82718214dce5ae0d9daf621f9404` |
+| Baseline tree | `fcbd8dc534a1aec8b3cb6a2531be5d3b68116fe7` |
+| Initially reviewed tree | `2cfec27cf3ac67a4403a20f494cb83ad8d23b5c1` |
+| Reconciled full candidate tree | `e6ca905501e3e9bd0348880e0feb1c13f59fb87c` |
+| Reconciled manifest | `/workspace/scratch/bc51c61d8270/q-security-review/reconciled-manifest.json` |
+| Manifest SHA-256 | `711ed5dc7e98651a2f115ba21213c2dbb2cca6b7ed7879d051318b2c4624776c` |
+| Delta patch | `/workspace/scratch/bc51c61d8270/q-security-review/reconciliation.patch` |
+| Delta patch SHA-256 | `2dc028462050cd47c26278035c05bb0995669b8e3df99e1ed5e7c5997b410c5b` |
+| Unchanged original review | `/workspace/scratch/bc51c61d8270/q-security-review/independent-review.md` |
+| Original review SHA-256 | `267d489a1884eb73f162d1c8aed927887482359f165d90800b1f335598434a25` |
+
+The manifest digest matched. All ten listed files matched their candidate SHA-256 and baseline/candidate Git blob identities, and the working bytes matched the reconciled candidate when inspected. The supplied reconciliation patch is byte-identical to the Git diff between the two candidate trees. The actual delta consists of exactly these four paths:
+
+- `docs/README.md`.
+- `docs/asvs-5.0.0-applicability.md`.
+- `docs/windows-time-architecture.md`.
+- `tasks/server-catalogue-and-statistics.md`.
+
+The original report's digest is unchanged. This separate receipt does not replace or expand that report's reviewed identity.
+
+## Inputs actually inspected
+
+The actual four-path delta; the ASVS common provenance fields, changed 1.2.4 record and correction note, and the existing records cited by the new reconciliation; architecture's changed current-count paragraph; the task's ASVS reconciliation and corrected temporary-file prerequisite; the exact candidate-tree targets of all added relative links; and the ten-file manifest. Previously read repository review, testing, and handoff guidance was reused unchanged.
+
+I independently fetched the complete pinned ASVS JSON from [OWASP/ASVS at commit `5cf9b032440be53ce345ab3c130fda46ba1ce7a2`](https://github.com/OWASP/ASVS/blob/5cf9b032440be53ce345ab3c130fda46ba1ce7a2/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.json). The GitHub response identified source blob `16a314527781b79f2e499ac8f1e33eaf76234d22`. I read the full clauses for:
+
+`1.2.4`, `11.1.1`, `11.1.2`, `11.2.1`, `11.2.2`, `11.7.1`, `11.7.2`, `13.2.1`, `14.1.1`, `14.1.2`, `15.2.5`, `15.4.2`, and `16.5.1`.
+
+This is semantic inspection of those thirteen clauses plus a structural census of all 345 IDs/levels/status fields, not a new semantic audit of every ASVS requirement.
+
+## Clause reconciliation
+
+**1.2.4 is correctly reopened.** Its full pinned clause addresses database/data-selection injection protection. Embedded SQLite introduces the relevant query surface even without an ORM or arbitrary-SQL interface. The new directly-applicable proposal and Engine/storage/security/QA ownership fit that surface. Current planned verification pairs useful valid values with data containing delimiters, and checks that input cannot become additional query structure or protected effects. It explicitly supersedes the retained absence-of-feature check while preserving that original field as history. The mapping does not confuse parameterization with measurement authenticity or native Windows isolation.
+
+**The supporting clause mappings remain appropriately scoped.** The pinned key-lifecycle/purpose-inventory, established-crypto/migration, data-minimization, service-authentication, classification/protection, component-isolation, atomic-check/use, and sanitized-error clauses support the identified planning owners. The amendment does not change their draft classifications or original verification. Its explicit distinction between an embedded library and a separate authenticated database service avoids inventing a database-server deployment requirement.
+
+**The stronger in-use requirement remains open.** Pinned 11.7.1 specifically requires full memory encryption. The unchanged worksheet row remains “Needs decision,” and the reconciliation expressly says protected roots do not close that requirement. Neither conditional SQLCipher nor working-key minimization is promoted to satisfaction of that clause. This preserves the initial review's protection-boundary conclusion.
+
+## Independent census and preservation checks
+
+The row fields produce the advertised totals:
+
+| Proposed classification | Initial reviewed tree | Reconciled tree |
+| --- | ---: | ---: |
+| Directly applicable | 109 | 110 |
+| Native adaptation | 28 | 28 |
+| Proposed N/A | 181 | 180 |
+| Needs decision | 27 | 27 |
+| **Total** | **345** | **345** |
+
+Only `v5.0.0-1.2.4` changes classification. Its five changed table fields are applicability, literal scope, rationale, native mapping, and owner; all five prior values are retained in its dated note. Its original verification, level, open-question field, implementation status, evidence status, and draft-classification status remain unchanged. The new current verification is expressly unexecuted, and the previous exclusion check is expressly superseded for current acceptance.
+
+Across the full worksheet:
+
+- All **345 requirement IDs and shortcodes** match the pinned JSON, with no missing or extra ID.
+- Every minimum assigned level matches that source: **70 L1, 183 L2, 92 L3**.
+- All **345 implementation statuses** remain `Not implemented`.
+- All **345 evidence statuses** remain `Not executed`.
+- All **345 classification statuses** remain `Draft; requires owner review`.
+- **39 rows** retain an open question.
+- No other row's table fields change.
+- The full 11.7.1 record is byte-unchanged between the two reviewed trees.
+
+The architecture's current totals match this census. Its previous 109/28/181/27 totals remain explicitly historical, so the correction does not rewrite the earlier review's scope or imply newly passed controls.
+
+## Finding disposition
+
+**QPROT-N01 — verified corrected.** Task §13.2 now links its temporary-file prerequisite directly to `docs/plans/server-catalogue-and-statistics-draft.md` §10.5, “Fair persistence and resource accounting.” The candidate link and target anchor resolve. The correction changes navigation only; it retains the requirement to reconcile temporary-file behavior before dependent execution.
+
+There is no new material finding requiring REVISE or BLOCKED. The initial review's other conclusions remain valid for unchanged content; this recheck adds the scoped ASVS reconciliation evidence above.
+
+## Checks and limits
+
+`git diff --check` between the initial and reconciled candidate trees completed with exit 0 and no diagnostics. The reviewer-side source parser resolved all **six added relative-link occurrences** and their candidate-tree anchors with **zero errors**. Manifest/blob/hash comparisons, row-field comparisons, and the pinned-source census were source-only operations.
+
+No repository-controlled test/program, SQL, Rust compilation, native experiment, dependency installation, service/package operation, or public security probe ran. The recheck provides no database-enforcement, cryptographic-provider, Windows-identity, resource-limit, or ASVS-conformance result. It does not reassess unrelated historical ASVS exclusions or repeat the original protection review. No target files or the original report were edited by this reviewer.
+
+## One permitted next action
+
+Retain this separate reconciliation receipt beside the unchanged initial report in the existing task, complete final composition/custody checks, and proceed with the already-authorized documentation publication of the reconciled candidate. Execution and implementation remain governed by their existing prerequisites and holds.
 
 </details>

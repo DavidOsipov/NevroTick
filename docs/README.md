@@ -24,6 +24,15 @@ commit/frontier, cleanup and migration contract. [Task §12](../tasks/server-cat
 routes its DDL/fixture preparation and remaining qualification; the candidate is
 not a shipped schema or a new production policy.
 
+The [accepted protection follow-up](nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
+makes complete-family ownership/access isolation, strict SQLite/typed admission,
+advisory-only use and bounded safe failure mandatory. [Task §13](../tasks/server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026)
+records the paired controls and bounded SQLCipher feasibility; crypto dependency,
+key/profile selection and native qualification remain open.
+The [ASVS scope follow-up](asvs-5.0.0-applicability.md#v500-124) reopens database-query
+parameterization for planned SQLite, preserving the previous exclusion and all
+unimplemented/unexecuted statuses.
+
 **Tough patch, item 7 — 29 November 2026:**
 [OD-05 §7.12](nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026)
 accepts the pinned Tough 0.24.0 caller-supplied verification-time patch.

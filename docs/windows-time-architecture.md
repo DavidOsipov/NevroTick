@@ -3135,6 +3135,19 @@ query projections, commit/frontier, retirement and upgrade contracts. The
 owns the physical DDL/fixture and remaining qualification. It is a proposed schema,
 not a new authority, production retention/quality policy or implemented consumer.
 
+**Protection follow-up, 29 November 2026:**
+[OD-04 §6.7.3](nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
+accepts complete-family service ownership/access isolation, verified SQLite and
+typed-data admission, advisory-only use and bounded unavailable/recovery behavior.
+[Draft §5.6](plans/server-catalogue-and-statistics-draft.md#56-how-can-unauthorized-sqlite-changes-be-prevented)
+and [task §13](../tasks/server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026)
+own the detailed controls, including shared-account owner rights and newly created
+sidecars. SQLCipher remains a separately evaluated graph/key/temp-file profile;
+neither page authentication nor root-key isolation proves fresh or honest history.
+Existing E, NTS/DNS purposes, VBS/TPM qualification and §4.1's actual-token/service
+topology requirements remain. No production encryption dependency or native pass
+is adopted by this protection direction.
+
 The scheduler updates admitted live state without awaiting a database, snapshot,
 compression or diagnostic write. Only a bounded handoff feeds optional Q/H; its
 producer-incarnation/attempt/stage identity makes duplicate processing harmless
@@ -3473,7 +3486,7 @@ ASVS 5.0.0 is primarily an application-security verification standard for web ap
 
 The companion Markdown applicability worksheet retains every one of the 345 versioned requirement IDs. Each row identifies a short summary, disposition, rationale, native mapping, owner and planned evidence. **All implementation and execution fields remain unimplemented/unexecuted.** A native analogue is not automatically literal ASVS conformity. A missing test is not a reason to mark a requirement N/A. The source assigns 70 rows to L1, 183 to L2 and 92 to L3; some L1/L2 text adds stronger L3 conditions, so reviewing only the 92 L3-labelled rows would miss obligations.
 
-The revised planning classifications are **109 directly applicable, 28 native adaptations, 181 proposed N/A and 27 needing an explicit decision**. These counts describe scope proposals, not passed controls. **Thirty-nine rows** contain an open question, including conditional questions within otherwise applicable/adapted rows. Revision 1.4 explicitly reconciles seven classifications after full independent review; all 345 records retain their canonical IDs/levels and unimplemented/unexecuted status. Every row remains subject to owner review against the eventual implementation.
+After the [29 November SQLite scope correction](asvs-5.0.0-applicability.md#v500-124), the current planning classifications are **110 directly applicable, 28 native adaptations, 180 proposed N/A and 27 needing an explicit decision**. The earlier revision 1.4 counts were 109/28/181/27; only database-query clause `v5.0.0-1.2.4` changes classification in this follow-up. These counts describe scope proposals, not passed controls. **Thirty-nine rows** contain an open question, including conditional questions within otherwise applicable/adapted rows. Revision 1.4 explicitly reconciles seven classifications after full independent review; all 345 records retain their canonical IDs/levels and unimplemented/unexecuted status. Every row remains subject to owner review against the eventual implementation.
 
 ### 13.1 Material interpretation and conformity gaps
 
