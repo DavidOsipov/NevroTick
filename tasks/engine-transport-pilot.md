@@ -33659,6 +33659,58 @@ the configured stable-core tool profile, original 300-second lane limit and
 mutation cohorts remain necessary for the 95% per-file gate. All native,
 mapping and positive Core-admission prerequisites remain open.
 
+**Receiving line checkpoint and enumeration — 29 November 2026.** On clean
+signed `09964838aed01402cebf7cb9b65e42acaf71cc2f`, the configured
+`ke_association`/`coverage`/`ke_receiving` lane passed. The exact LLVM file row
+for `crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs` contains
+88 covered of 94 executable lines (93.617%), above the unchanged 90% gate.
+The run entered all 693 ordinary cases, including 367 KE cases. Independent
+readback matched the exact file denominator, all 853 frozen source entries
+(840 product inputs plus 13 helper/role files), current helper/tool pins and
+the retained stock19 reference. Entry/live storage reserves passed; the largest
+recorded work allocation was about 490 MB. The configured session intentionally
+retains its source, target and coverage artifacts, rather than claiming scratch
+removal. The receipt is
+`~/.local/share/nevrotick/ke-receiving-coverage-0996483/run-01/verification.json`,
+SHA-256 `e390090e19e94b360289a7de4622d34369b659cabb3441677d83b5501e81d2bb`.
+
+The separately configured `enumerate` lane then listed all 15 generated
+descriptors for the same selected owner; its inventory digest is
+`bd1ddf87e12fe650a8d39a1a13b9ffa226cdf42d7ad75eb274ffb9816a21276c`.
+Its receipt is
+`~/.local/share/nevrotick/ke-receiving-inventory-0996483/run-01/verification.json`,
+SHA-256 `c3f5573bfaf449e0496f94c674ff5293ee5335a70e8b8f5b386315c0f77d188b`.
+Listing grants no kills or score; campaign admission remains false. Reconcile
+these descriptors with every requirement-bearing function/guard and independent
+evidence for ungenerated behavior before admitting the selected full-file
+mutation cohort. Other critical owners, the 95% per-file gate, native Windows
+and positive Core admission remain open; neither receipt claims full qualification.
+
+The independent `qa-mutation-testing` generation-gap review binds receiving
+source SHA-256
+`db9cde047c7f19db376284870f0687895e11b68f40b2015c8b148cd74f960683`.
+The actual chain retains the context in `job.rs`, consumes the original
+`PendingJoinedOrdinary` in `datagram.rs` and projects the paired history/admission
+in `managed_preview.rs`. Its current generated/ungenerated map is:
+
+| Receiving obligation | Current generation and independent evidence |
+| --- | --- |
+| Original history/admission pairing, missing context and original context fields | Whole-function replacements at lines 68, 79 and 115. Joined tests `managed_joined_receiving_without_context_preserves_originals` and `managed_joined_receiving_checks_original_commit_boundary` check actual original facts. No individual field-copy/pairing mutants; retain this gap for separate discrimination. |
+| Receiving custody, Stop and source/endpoint policy | Whole-function replacements at 130, 172 and 191 plus three identity-logic mutants at 197–198. Actual-join Stop, equal-value replacement and changed restriction-epoch tests cover their named outcomes. Individual lock failures, absent receipt policy and endpoint-policy failure mapping have no generated descriptors; existing neighboring tests do not establish sensitivity to each omitted guard. |
+| Final time under the original cutoff | Whole-function replacement at 220 and five comparison/OR mutants at 224. Actual-join commit-boundary tests and `recovery/receiving_cases.rs` cover early/equal commit, exact cutoff, foreign invocation and healthy controlled handoff. |
+| Production mapping refusal and test-only fixture controls | No individual mutation of the production `MappingUnavailable` branch, fixture setters or historical getter. Actual no-mapping and controlled mapping/reissue tests retain their specific evidence; fixture behavior supplies no production mapping authority. |
+
+The file has no unsafe function/block, explicit mutation-skip attribute or
+production macro-generated validation. The seven whole-function `Default`
+replacements may be compiler-unviable; only observed compiler outcomes can
+classify them, and unviable variants receive no kill credit. Before full-file
+qualification, close or explicitly retain each ungenerated obligation with a
+discriminating actual-consumer control, reviewed isolated fault or source-domain
+argument. Run the exact unmodified mutation baseline and admit the reviewed
+selected inventory/cohort before execution. The other 14 KE subjects retain
+their own gates; no historic 1,324-descriptor catalogue or generated percentage
+closes these missing obligations.
+
 The implementation experiment prompted by the prematurely inferred priority
 change was stopped without main-tree integration or target execution. Its
 unfinished three-file original-quality draft is retained as
