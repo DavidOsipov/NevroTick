@@ -203,6 +203,14 @@ envelopes and floor/epoch recovery; W11/P4 retain numerical and holdover limits.
 The amendment preserves OD-23, in-round timing, server restrictions, correction
 accounting, ordinary independent NTS and the separate post-V1 reserve order.
 
+**Early Khronos/Ananke research — 29 November 2026:**
+[NV-TA-001 revision 1.11 §6.2](plans/time-assurance-integration.md#62-khronos-and-ananke-lessons-before-full-implementation--29-november-2026)
+separates source findings, existing V1 duties, a proposed recovery-sampling
+comparison and deferred full algorithms. The [existing TA cases](../tasks/time-assurance-integration.md#44-early-khronosananke-lessons--29-november-2026)
+receive concrete independence, selection, continuity and bounded-work controls.
+R-04/OPEN-CAT-02 still owns active-source changes; R-02's numerical/holdover/epoch
+choices remain open. No assumed probability guarantee or new policy follows.
+
 ### Required research result
 
 Design a bounded recovery path that can correct a very wrong local date when authenticated evidence is sufficient. Separate the supported **true date** from the initial **Windows date error**. Investigate both forward and backward 100-year errors, without assuming both directions or all runtime circumstances have already been approved for automatic steps.

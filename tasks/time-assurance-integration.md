@@ -2,8 +2,8 @@
 
 **Date:** 3 November 2026, Asia/Tbilisi<br>
 **Retained leap-policy integration baseline:** `DavidOsipov/NevroTick@7550f83292f959a6d0acbb2d396e964a6bcf4b01`; 4 November 2026, NV-TA-001 revision 1.2. Earlier amendment and receipt identities are retained below.<br>
-**Current design owner:** [NV-TA-001, revision 1.10](../docs/plans/time-assurance-integration.md), retaining the 27 November RFC/V1 contracts and adding the 29 November exceptional-recovery/shared-period amendment.<br>
-**Mode/status:** revision 1.10 extends the documentary design; its new recovery scheduler, conflict-gate and GUI consumers remain unqualified. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks at their recorded identities. The full engineering freeze and production qualification remain open. Khronos/Ananke remains post-V1.<br>
+**Current design owner:** [NV-TA-001, revision 1.11](../docs/plans/time-assurance-integration.md), retaining the 27 November RFC/V1 contracts, the 29 November exceptional-recovery/shared-period amendment and the same-day early Khronos/Ananke lessons.<br>
+**Mode/status:** revision 1.11 adds source-grounded dispositions and acceptance refinements to the documentary design; the recovery scheduler, conflict-gate and GUI consumers remain unqualified. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks at their recorded identities. The full engineering freeze and production qualification remain open. Full Khronos/Ananke remains post-V1; new recovery sampling is only a candidate.<br>
 **Coordinator:** existing numerical/protocol P2/P7 owner, with independent security and Windows reviewers; David owns material policy choices.
 
 **Accepted recovery amendment, 29 November 2026:**
@@ -209,7 +209,7 @@ run. Later unresolved choices do not block this documentation handoff.
 
 | ID / owner | Work and required input | Observable exit / current status |
 | --- | --- | --- |
-| **TA-W01 — coordinator/source reviewer** | Reconcile the request, primary sources, existing KHR/RGT stages and affected consumers | Source/design findings, RFC baseline and canonical routing are recorded. **Revision 1.10 documentary review completed in §6.6; new implementation/qualification remains open. Revisions 1.9 and 1.8 retain their original receipts in §§6.5 and 6.4** |
+| **TA-W01 — coordinator/source reviewer** | Reconcile the request, primary sources, existing KHR/RGT stages and affected consumers | Source/design findings, RFC baseline and canonical routing are recorded. **Revision 1.11 early-lessons documentary review completed in §6.7; implementation/qualification remains open. Revision 1.10 and revisions 1.9/1.8 retain their original receipts in §§6.6/6.5/6.4** |
 | **TA-W02 — protocol/security owner** | Use NV-TA-001 §8.4's RFC semantic baseline and §4.2's independent expectations; freeze §3.1's remaining typed construction, packet/work/date/rate limits, aggregation/fault assumptions, exact fixtures, retry-state lifecycle and evidence retention/clearance. Preserve mandatory roots, independent groups, selected sequential schedule, original time frames, generations and refusal. Distinguish date-specific NTS failures and retain compromised-key controls. Integrate NV-LP-001 without a circular bootstrap prerequisite. Freeze reserve-only envelope and expired-NTS-key/common-path threats at the later KHR entry | Reviewed executable contract and independent expected-result table for each selected slice; exact owners, assurance limits and forbidden effects. **RFC semantic mapping complete at documentary scope; V1 P2 engineering freeze pending; reserve-only work post-V1** |
 | **TA-W03 — Roughtime/dependency owner** | Evaluate §2.1's source recommendation; admit the exact wire/crypto implementation and graph under CHECK-26, then implement bounded inert decoding and mandatory-root-key evidence construction after TA-W02. Keep protocol-profile fixtures independent of the implementation | The mandatory-root verifier and wire decoder passed the selected GNU behavior, consumer contracts and cross-target compiler checks in §3.1. Wire and Engine per-file coverage and mutation are separate gates in §3.3. **V1 P2, in progress** |
 | **TA-W04 — core/engine owner** | Implement the actual pure evidence-admission consumer and model V1 Roughtime/NTS branch selection, receipt consumption, epoch changes, ancestry, uncertainty and outcomes with independent fixture truth. Retain acquisition during leap ambiguity, all-silent healthy controls and fresh post-guard admission under S1.4. Add reserve-specific behavior after TA-W05 | Applicable TA-C01–TA-C07/10/12/13/16/18/21 controls reach the actual consumer; no duplicate credit, stale admission, calendar-vote learning or extra clock controller. **V1 P2 in progress:** §3 records controlled exchange, interval/date, conflict and withdrawal consumers with selected development checks; live production issuers, full NTS receiving integration and applicable acceptance remain open. **Reserve portions post-V1** |
@@ -4242,6 +4242,34 @@ No new acceptance namespace, periodic Roughtime watchdog, pinning/trust-store
 policy or post-V1 reserve activation is selected. Exact thresholds, holdover and
 step/slew/cumulative values, clearance and native behavior remain open.
 
+### 4.4 Early Khronos/Ananke lessons — 29 November 2026
+
+**Research intake; planned expectations, not executed tests.**
+[NV-TA-001 §6.2](../docs/plans/time-assurance-integration.md#62-khronos-and-ananke-lessons-before-full-implementation--29-november-2026)
+reinforces the existing V1 contracts using RFC 9523, the Ananke paper and the
+original Chronos model. It adds no full Khronos implementation, confidence bound,
+provider approval, new numerical default or new V1 release gate.
+
+| Existing cases / owner | Concrete refinement and healthy neighbor |
+| --- | --- |
+| TA-C01/02/17; catalogue and TA-W02/06 | Same operator across two protocols, aliases or IPv4/IPv6 cannot add support; distinguish known shared reference/trust/path dependencies from proven separate groups and unknowns. Preserve dated provenance through the actual review/admission consumer. A separately evidenced valid group retains its support. Self-reported stratum 1, geography or list signature alone cannot establish independence. |
+| TA-C03/04/08; Core/Engine and TA-W02/04/08 | For `q=3, W=4`, three compatible groups and one otherwise eligible dissenter can satisfy the existing threshold; a 2–2 split cannot. Keep the dissenter in that evaluation's `W`. Losing fresh eligibility requires a new evaluation; with saved `q=3`, `W=3` cannot pass through automatic quorum reduction or Roughtime/plain votes. Record selection and nonresponse independently of accepted evidence. |
+| TA-C04/05/07/15; Core/platform and TA-W02/04/07 | A qualified prior projected with elapsed time and declared drift carries appropriately aged uncertainty, not a fresh observation. Compare a stable frame with the physically equivalent acknowledged-correction frame. Missing continuity, uncertain effect or expired prior cannot become an exact anchor; a fresh independently eligible recovery path remains usable under existing policy. |
+| TA-C07/09/13; evidence and TA-W02/04 | Nearby observations on opposite sides of midnight remain compatible when their full intervals justify it. A broad coarse interval cannot settle two conflicting precise clusters, and a disjoint unqualified interval cannot shrink the accepted result. Retain the §4.1 split-cluster counterexample and a useful qualified full-interval neighbor. |
+| TA-C08/12/14/19/21; Engine/policy and TA-W04/06/08 | A finite exhausted attempt stops, preserves conflicts/debt and returns the observed failure reason. Next eligible work follows the effective GUI period and per-peer restrictions. A later eligible healthy round may recover without automatic plain fallback, reset of retained restrictions/cumulative correction authority or invented interception diagnosis. |
+
+The **optional recovery-sampling candidate** is separate: TA-W02/04/06 with
+R-04/OPEN-CAT-02 first freeze the authorized population and comparison described
+in §6.2. If selected, extend TA-C03/08/14 with reproducible draws, RNG failure,
+repeated subsets, selective nonresponse and ordinary-path controls; verify useful
+progress within the original budgets and unchanged quorum. These conditional
+cases are not current sampler implementation work or an extra release blocker.
+Unselected catalogue entries stay inactive, and full reserve cases stay post-V1.
+
+Next action: the existing engineering freeze imports the applicable refinements
+when its dependent production consumer is ready. Development §7's current source
+continuation, native/provider holds and numerical/holdover/epoch decisions remain.
+
 ## 5. Exit and claim discipline
 
 **KHR-C01:** TA-W05/09 retain the actual evaluated candidate and disposition under
@@ -4536,3 +4564,55 @@ formal job, live-peer probe, browser or native Windows operation. It establishes
 neither full bundle integrity nor runtime enforcement. Item 3's remaining limits,
 holdover/epoch/settlement work, OPEN-8, RGT-C01, existing metric/native/package gates
 and all execution holds remain open at their current owners.
+
+### 6.7 Early Khronos/Ananke research checkpoint — 29 November 2026
+
+**Request and scope:** finish the planning-gap continuation and examine useful
+Khronos/Ananke ideas before their full implementation. The actual predecessor is
+`b8333aeca51d9f124f14ab48dcff0263c7a77aac`, whose accepted item-3 recovery/shared-period
+amendment is retained. Revision 1.11 adds §6.2 and this task's §4.4, catalogue
+handoff and routing in the existing roadmap, backlog, research/development plan
+and documentation guide: eight Markdown files, no product/source-policy change.
+
+Two primary-source research agents and one focused repository reviewer supplied
+bounded read-only inputs. The coordinator applied `plan-code-change`,
+`plan-architecture` and `qa-test-planning` to reuse existing owners and separate
+reinforced V1 contracts from the optional sampler and deferred full reserve.
+`plan-independent-review` and `qa-pre-commit` own combined readiness; the plugin
+security-audit skill was used only for defensive guidance, not a full audit.
+
+**Fresh reviewer:** `/root/final_planning_judge`, `fork_turns: "none"`, completed
+the read-only combined review without private KB/memory retrieval. It inspected
+all eight diffs, relevant authority/ownership, the cited RFC/paper sections and
+selected existing Roughtime/Core source. It independently reproduced candidate
+SHA-256 `f2208826655101c96703605ecf0c5c1b1d87b6889c801424ecf51721a46c3f79`.
+Serialization: Git changed-path order; `path + NUL + SHA256(file bytes)` records
+joined by LF without a terminal LF, then SHA-256. The coordinator captured the
+complete candidate tree `fced4f209f831a3717885da637315b713eaa19de` using an
+isolated temporary index on the real predecessor.
+
+**Verbatim reviewer comprehension and result:**
+
+> The proposed change adds a documented route for using Khronos and Ananke ideas before their full implementation. It connects source-dependency review, honest population accounting, interval aging and bounded recovery to existing V1 owners and acceptance cases. Randomized recovery traversal remains a proposal for evaluation; the change does not adopt the full algorithms, their numerical parameters, a continuous watchdog or their published security guarantees.
+>
+> The inspected system already contains controlled Roughtime verification and randomized selection of a bounded, independent trio, alongside a Chrony-derived fixture selection core. Those components do not establish the production source-admission, quorum, recovery or Windows clock-authority chain. Current policy requires default `q=3`, strict `q < W` and a strict majority of the pre-disagreement working NTS groups. Exceptional recovery uses the reconciled GUI synchronization period; full Khronos/Ananke remains in its existing post-V1 position.
+>
+> Verdict: READY for documentation publication
+>
+> No material findings in the reviewed candidate. The additions preserve current authority, describe research limitations accurately and assign the refinements to existing tasks. This verdict applies to documentation readiness; it supplies no implementation, test, native or release qualification.
+
+**Checks:** coordinator and reviewer independently passed whitespace/diff checks
+and all 16 added relative-link targets/anchors. The 22 primary TA-C identities,
+earlier documentation-review receipts and development §7 remain unchanged.
+Canonical owner decisions, architecture and OPEN-CAT-02 are unchanged. No
+top-level `docs/SHA256SUMS.txt` exists and no covered design-bundle file changed.
+Added text was inspected for unintended credentials; no full-history secret scan
+is claimed. Only TA-W01's review-status row and this receipt were added after the
+reviewed candidate; final complete-tree/publication checks cover that delta.
+
+No application build/test, public-peer query, Windows operation, dependency
+acquisition or formal job ran for this amendment. The next implementation action
+remains development §7; applicable existing consumers import §4.4 at their
+engineering freeze. Optional sampler adoption requires its bounded comparison and
+existing R-04/OPEN-CAT-02 disposition. Numerical/holdover/epoch, provider/native
+qualification and all current holds retain their existing owners.

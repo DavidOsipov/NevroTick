@@ -72,6 +72,14 @@ Remaining item-2/item-3 choices and consumers, and items 4–9, remain open for
 joint review. The rows route work to existing owners and preserve
 the audit numbering, not a new execution order.
 
+**Item-3 research follow-up, 29 November 2026:**
+[NV-TA-001 §6.2](../docs/plans/time-assurance-integration.md#62-khronos-and-ananke-lessons-before-full-implementation--29-november-2026)
+and [TA §4.4](time-assurance-integration.md#44-early-khronosananke-lessons--29-november-2026)
+map early Khronos/Ananke lessons to existing V1 grouping, uncertainty, continuity
+and bounded-recovery obligations. Randomized recovery selection is a candidate
+under R-04/OPEN-CAT-02, not automatic source replacement. This research does not
+settle the remaining item-3 limits or advance the post-V1 reserve.
+
 **Item 1 — server discovery collected:** the
 [dated NTS and Roughtime inventory](../docs/server-lists/2026-11-28/README.md)
 records the supplied `jauderho/nts-servers` list and independently located

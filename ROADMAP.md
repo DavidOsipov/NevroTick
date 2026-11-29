@@ -521,6 +521,14 @@ Ananke informs pool admission; it is not another protocol vote. V1 Roughtime
 bootstrap has its own RGT-C01 exit; it does not qualify KHR-C01 or require
 reserve adoption.
 
+**Early lessons, 29 November 2026:**
+[NV-TA-001 §6.2](docs/plans/time-assurance-integration.md#62-khronos-and-ananke-lessons-before-full-implementation--29-november-2026)
+maps source-independence, common-frame uncertainty, honest selection accounting
+and bounded-recovery lessons to existing V1 catalogue/TA/Core owners. A recovery
+sampling change remains an evaluation candidate under current source policy.
+This reuses design ideas without moving KHR-0, adopting a continuous watchdog,
+copying full-pool panic behavior or claiming Khronos/Ananke security bounds.
+
 Evaluate a bounded initial-date reserve, adapting Khronos's sampling/filtering
 idea from
 [Informational RFC 9523](https://www.rfc-editor.org/rfc/rfc9523.html) and

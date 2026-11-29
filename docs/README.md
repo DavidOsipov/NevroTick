@@ -9,6 +9,15 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Early Khronos/Ananke lessons — 29 November 2026:**
+[NV-TA-001 revision 1.11 §6.2](plans/time-assurance-integration.md#62-khronos-and-ananke-lessons-before-full-implementation--29-november-2026)
+completes the requested item-3 research follow-up. Existing V1 obligations gain
+concrete source-diversity, selection-accounting, continuity and finite-recovery
+[TA acceptance refinements](../tasks/time-assurance-integration.md#44-early-khronosananke-lessons--29-november-2026).
+Secure randomized recovery traversal remains a bounded candidate, with source
+activation owned by OPEN-CAT-02/R-04. Full Khronos/Ananke remains post-V1; no new
+numerical policy, runtime implementation or published security bound is adopted.
+
 **Exceptional recovery — 29 November 2026:**
 [OD-02 §4.6](nevrotick-owner-decisions.md#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026)
 accepts bounded automatic re-verification, complete time intervals, honest failure

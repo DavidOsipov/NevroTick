@@ -1,12 +1,13 @@
 # Roughtime, NTS and Khronos/Ananke coordination
 
-**Document:** NV-TA-001, revision 1.10<br>
+**Document:** NV-TA-001, revision 1.11<br>
 **Evidence reviewed:** 3 November 2026, Asia/Tbilisi<br>
 **Implementation-source review:** 27 November 2026, Asia/Tbilisi; §8.2<br>
 **RFC client-contract reconciliation:** 27 November 2026, Asia/Tbilisi; §§8.3–8.4<br>
 **Scope amended:** 29 November 2026; exceptional recovery and shared GUI synchronization period, §6.1<br>
 **Project baseline:** [9c6b5ef39b134c844a850deb9126823d668babe7](https://github.com/DavidOsipov/NevroTick/tree/9c6b5ef39b134c844a850deb9126823d668babe7)<br>
 **Revision 1.10 predecessor:** [bc794b6f20bb0f6902546c710682ac3a907df518](https://github.com/DavidOsipov/NevroTick/tree/bc794b6f20bb0f6902546c710682ac3a907df518); revision 1.9 contracts and receipts retain their stated scope.<br>
+**Revision 1.11 predecessor:** [b8333aeca51d9f124f14ab48dcff0263c7a77aac](https://github.com/DavidOsipov/NevroTick/tree/b8333aeca51d9f124f14ab48dcff0263c7a77aac); 29 November 2026, Khronos/Ananke lessons for existing V1 recovery, §6.2. No additional owner policy or runtime is adopted.<br>
 **Status:** owner-selected V1 bootstrap and bounded exceptional recovery; post-V1 reserve research remains separate. New recovery/cadence consumer enforcement, providers and native qualification are open.<br>
 **Execution and evidence owner:** [shared task](../../tasks/time-assurance-integration.md).
 
@@ -115,9 +116,9 @@ including the admitted Sandbox scope and remaining holds, continue to govern.
 | Mechanism | Proposed NevroTick role | Limit of that role |
 | --- | --- | --- |
 | NTS acquisition and primary estimator | Fresh authenticated observations for ordinary estimation and the existing recovery/correction policy | Authentication, source agreement, accuracy and permission to change the clock remain separate |
-| Roughtime | V1 preferred approximate UTC/date interval for cold bootstrap without an adequate trusted time basis | No NTS vote, direct Windows clock write or claim of fine precision |
+| Roughtime | V1 preferred approximate UTC/date interval for cold bootstrap; bounded event-triggered exceptional-recovery cross-check under §6.1 | No NTS vote, direct Windows clock write, claim of fine precision or continuous watchdog dependency |
 | Khronos-inspired recovery | Post-V1 conditional date candidate when the preferred branch cannot supply usable evidence | Unauthenticated Pool input remains provisional; cold-start guarantees need their own population, fault, era and sampling analysis |
-| Ananke-inspired admission | Post-V1 candidate policy for constructing and maintaining the reserve population | A pool policy, not another measurement protocol or independent vote; generic Pool answers are not an audited Ananke roster |
+| Ananke-inspired admission | Post-V1 candidate policy for constructing and maintaining the reserve population; §6.2 also applies its lessons to existing V1 provenance obligations | A pool policy, not another measurement protocol or independent vote; generic Pool answers are not an audited Ananke roster |
 | Existing engine policy and clock broker | Admit evidence, prepare eligible proposals, then enforce current authorization and actual-effect accounting | Agreement never expands privilege, replenishes budgets or bypasses the broker |
 
 **Roughtime source facts.** Experimental RFC 10049 uses configured long-term
@@ -408,6 +409,101 @@ clearance and native evidence remain open under their named owners. No earlier
 illustrative correction/holdover constants are adopted here. Cases in the
 [task's §4.3](../../tasks/time-assurance-integration.md#43-exceptional-recovery-acceptance-refinements--29-november-2026)
 must reach actual consumers before this amendment earns a production claim.
+
+### 6.2 Khronos and Ananke lessons before full implementation — 29 November 2026
+
+**Requested follow-up to audit item 3; research and engineering handoff.** This
+revision examines useful ideas before full Khronos/Ananke implementation. It
+reinforces existing V1 contracts and identifies one bounded selection candidate;
+it does not accept new numerical limits, replace OD-23 or advance KHR-0.
+
+#### Source findings and transfer limits
+
+- **Khronos:** RFC 9523 §§3.1–3.2 uses a diverse population, secure random
+  selection, consistency filtering and finite resampling. §4.1 treats server
+  load as a design constraint; §6 requires accounting for intervening clock
+  adjustments. Its watchdog can take over clock discipline, which NevroTick
+  has not adopted. §5.1 excludes control of all relevant communication paths.
+  The population, selection distribution, fault assumptions and parameters are
+  part of the argument, not optional details. [S3]
+- **Ananke:** the NDSS 2021 paper §VI-C–F proposes a cautiously admitted,
+  manually audited and diverse stratum-1 population for a slower Chronos
+  watchdog alongside ordinary synchronization. Shared upstream dependencies
+  motivate the design; a self-declared stratum or collection of distinct IPs
+  does not establish independence. This is a population/admission proposal,
+  not a new wire protocol or a qualified public roster supplied to NevroTick.
+  [S4]
+- **Continuity:** the original Chronos paper §III-B/Table I explicitly models
+  elapsed local-clock drift and treats initialization separately. For NevroTick,
+  the engineering implication is to use only a still-qualified prior estimate
+  and elapsed-time mapping; the disputed Windows wall clock is not a trusted
+  anchor. [S24; architecture §7.2.1]
+- **Authentication:** NTS does not prevent asymmetric delay without packet
+  modification. Multiple destinations help only under stated path/fault
+  assumptions; certificate interception is not required for this limitation.
+  Failed NTS cannot silently authorize unprotected NTP. [S2 §§8.6–8.7]
+
+These source findings support the following dispositions. They do not transfer
+published probabilities, expected attack times or sample/threshold constants to
+NevroTick's smaller configured population or its GUI-controlled recovery cadence.
+
+#### Apply through existing V1 owners
+
+The rows refine already-required behavior; they are not additional algorithms
+or completed implementation evidence.
+
+| Lesson and existing contract | Concrete V1 continuation / independent observation | Owner |
+| --- | --- | --- |
+| Audited independence — §5.1, §7.1 and architecture §7.2.2 | Preserve stable operator/source identity, known upstream/reference, hosting/path and trust dependencies, evidence provenance/review date and explicit unknowns in the existing catalogue review. NTP/NTS/Roughtime, IPv4/IPv6, keys and aliases cannot multiply one group's support. Operator votes and broader shared-failure assumptions remain distinct; country, ASN or stratum alone proves neither. | Catalogue R/DATA-01/24, OPEN-CAT-02; TA-W02/06, TA-C01/02/17 |
+| Honest selection populations — §5 and OD-23 | Retain configured/eligible, selected, responding and admitted identities with the round and policy revision. Freeze working `W` before cross-group disagreement filtering; do not remove dissenters to make a majority. A timeout does not renew an old model, erase recorded selection or lower saved `q`; genuine expiry requires a new evaluation. | Core/Engine; TA-W02/04/08, TA-C03/04/08 |
+| Common time frame and aging — §5.2 and architecture §7.2.1 | Compare whole intervals at a qualified common instant, carrying original observation age and acknowledged clock effects. A still-valid prior may check continuity with its declared drift allowance; invalid continuity becomes unavailable, not a zero-width anchor. No drift/holdover extension merely to fit disputed replies. | Core/platform/broker; TA-W02/04/07, TA-C04/05/07/15 |
+| Finite recovery — §6.1 and §7.2 | Keep one aggregate attempt budget and actual I/O custody. Exhaustion yields insufficient evidence, retains unresolved conflicts and ends the attempt. The next round uses the reconciled GUI synchronization period with peer backoff and postponement; no all-roster burst or retry-until-agreement. | Engine/policy; TA-W04/06/08, TA-C08/13/14/21 |
+| Separate evidence from effects — architecture §8.6 | Coarse Roughtime supports only justified interval decisions and the qualified exceptional contradiction gate. Plain evidence adds no NTS votes or replacement clock authority. Refine complete UTC uncertainty rather than voting independently on date/hour/minute/second; do not intersect every unqualified interval or average conflicting clusters into a fabricated answer. | Core/NTS/broker; TA-W02/04/07, TA-C01/07/09/12/13 |
+
+This strengthens the implementer's evidence obligations without asserting a
+new confidence percentage. User-visible agreement describes the admitted source
+groups, freshness and uncertainty under the actual model. It does not certify
+statistical independence or identify an attacker.
+
+#### Candidate for bounded recovery-source selection
+
+**Recommendation for evaluation, not selected behavior:** compare the current
+authorized recovery traversal with secure randomized ordering/subsets of already
+enabled, role-eligible independent groups. This can test whether recovery avoids
+repeatedly relying on the same subset without disturbing ordinary successful-path
+reuse. Sampling cannot depend on whether a reply agrees with the estimate being
+checked. A biased/diversity-weighted distribution is not RFC 9523's model.
+
+Before any dependent implementation, TA-W02/04/06 and R-04/OPEN-CAT-02 must make
+the eligible population, distribution, original deadlines, finite request/round
+budget, exhaustion behavior and qualified-result selection concrete. Retain
+OD-23's evaluation population/quorum and RFC 10049's selected-set/sequential-chain
+rules. Production randomness would need an admitted secure RNG, explicit failure
+behavior and reproducible injected draws for controlled tests; a fresh draw may
+legitimately repeat a set. Compare useful recovery, inconclusive/conflicting
+cases, resource cost and ordinary-path non-regression before recommending adoption.
+
+Changing active identities or contacting unselected catalogue entries remains
+the separate automatic-replacement choice in
+[OPEN-CAT-02](../server-catalogue-open-questions.md#22-open-cat-02--source-approval-presets-and-acquisition).
+Research, catalogue order and newly discovered entries grant no acquisition
+authority. This candidate adds no V1 release gate or immediate experiment; the
+existing engineering/decision stage records adopt, defer or reject with reasons.
+
+#### Keep deferred
+
+KHR-0 retains large-pool formation/refresh, full trimming/resampling/panic logic,
+reserve qualification and its conditional security claims. Continuous watchdog
+operation and takeover remain separately deferred alternatives. Do not copy
+whole-pool querying, one-third trimming or paper example thresholds into OD-23's
+small NTS quorum. None solves a common compromised path or supplies a safe
+cold-start claim without its required assumptions. V1 Roughtime → NTS recovery,
+the current executable task and the post-V1 order are unchanged.
+
+The [existing task refinements](../../tasks/time-assurance-integration.md#44-early-khronosananke-lessons--29-november-2026)
+map these lessons to existing acceptance IDs and keep the candidate separate from
+required V1 enforcement. R-02/item 3 still owns unresolved correction, holdover,
+epoch and clearance decisions; this research does not close them.
 
 ## 7. Catalogues, keys and aggregate resource limits
 
@@ -1022,7 +1118,7 @@ hidden prerequisite; CHR-0 requires RGT-C01 but remains post-V1.
 
 - **S1:** [RFC 10049, Roughtime](https://www.rfc-editor.org/rfc/rfc10049.html), October 2026, Experimental; §§4–9, 11. The 27 November client-contract audit used the supplied text fingerprint recorded in §8.3; §8.4 distinguishes normative rules, product choices and unresolved engineering qualification.
 - **S2:** [RFC 8915, Network Time Security](https://www.rfc-editor.org/rfc/rfc8915.html), especially §§8.3, 8.5–8.7. The project's existing NTS contracts remain controlling.
-- **S3:** [RFC 9523, Khronos](https://www.rfc-editor.org/rfc/rfc9523.html), Informational; §§3, 5–6.
+- **S3:** [RFC 9523, Khronos](https://www.rfc-editor.org/rfc/rfc9523.html), Informational; §§3–6, rechecked for §6.2 on 29 November 2026.
 - **S4:** Perry, Rozen-Schiff and Schapira, [A Devil of a Time: How Vulnerable is NTP to Malicious Timeservers?](https://www.ndss-symposium.org/wp-content/uploads/ndss2021_1A-2_24302_paper.pdf), NDSS 2021, §VI-B–F, pp. 11–15.
 - **S5:** Microsoft Learn, [CertGetCertificateChain](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/nf-wincrypt-certgetcertificatechain), `pTime` and revocation behavior; checked through Microsoft Learn MCP during the preceding Roughtime research.
 - **S6:** Roughenough at `04ca59bf321b46b650574aa9e67900f1a9c216a5`: [README](https://github.com/int08h/roughenough/blob/04ca59bf321b46b650574aa9e67900f1a9c216a5/README.md), [workspace manifest](https://github.com/int08h/roughenough/blob/04ca59bf321b46b650574aa9e67900f1a9c216a5/Cargo.toml), [validator](https://github.com/int08h/roughenough/blob/04ca59bf321b46b650574aa9e67900f1a9c216a5/crates/roughenough-client/src/validation.rs), [wire versions](https://github.com/int08h/roughenough/blob/04ca59bf321b46b650574aa9e67900f1a9c216a5/crates/roughenough-protocol/src/protocol_ver.rs).
@@ -1043,3 +1139,4 @@ hidden prerequisite; CHR-0 requires RGT-C01 but remains post-V1.
 - **S21:** RFC 10049 erratum 9238, [RFC Editor status and correction text](https://errata.rfc-editor.org/search/?rfc_number=10049), [report, 27 October 2026](https://mailarchive.ietf.org/arch/msg/ntp/6Flv19F-d52veYryjOxM_iy9MJ8/) and [coauthor response, 9 November](https://mailarchive.ietf.org/arch/msg/ntp/QxQI3jhZds_af4uiBTz2YZRNRE8/).
 - **S22:** NevroTick's checked-in [CNG verification mapping](https://github.com/DavidOsipov/NevroTick/blob/3e3536d808789dabb1b6577b069140ca13ad6e31/tools/crypto-cng-lifecycle/vendor/rustls-cng-crypto/src/verify.rs) and [provider signer](https://github.com/DavidOsipov/NevroTick/blob/3e3536d808789dabb1b6577b069140ca13ad6e31/tools/crypto-cng-lifecycle/vendor/rustls-cng-crypto/src/signer/ec.rs); the mapping comments Ed25519 out and the checked-in provider supplies no admitted Roughtime verifier. Architecture §18.7.1 remains the graph/licence authority.
 - **S23:** Tokio 1.54.1 [`JoinHandle` contract](https://docs.rs/tokio/1.54.1/tokio/task/struct.JoinHandle.html): dropping a handle detaches its task. This documents the lifecycle obligation; it is not execution or graph qualification for `roughtime` 0.2.1.
+- **S24:** Deutsch, Rozen Schiff, Dolev and Schapira, [Preventing (Network) Time Travel with Chronos](https://www.ndss-symposium.org/wp-content/uploads/2018/02/ndss2018_02A-2_Deutsch_paper.pdf), NDSS 2018, §III-B/Table I and §IV-A–B; checked 29 November 2026. Original drift/initialization model and conditional analysis, not NevroTick qualification.

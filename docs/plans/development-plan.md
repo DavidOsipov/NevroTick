@@ -6293,6 +6293,16 @@ The amendment creates no five-minute default, general watchdog, new source vote,
 correction budget or changed next executable task; numerical/holdover/epoch
 choices and every current hold remain open at their existing owner.
 
+**Early Khronos/Ananke lessons, 29 November 2026:**
+[NV-TA-001 revision 1.11 §6.2](time-assurance-integration.md#62-khronos-and-ananke-lessons-before-full-implementation--29-november-2026)
+and [TA §4.4](../../tasks/time-assurance-integration.md#44-early-khronosananke-lessons--29-november-2026)
+refine existing V1 source-independence, population, interval/continuity and finite
+recovery cases. Import these at the same TA/catalogue/Core engineering owners;
+section 7's next executable task is unchanged. Randomized recovery selection
+requires its separate bounded evaluation and R-04/OPEN-CAT-02 disposition before
+dependent work; it adds no immediate campaign or V1 gate. Full reserve/watchdog
+work retains its post-V1 placement and does not inherit qualification from V1.
+
 The [27 November implementation-source review](time-assurance-integration.md#82-implementation-source-review--27-november-2026)
 feeds TA-W02/03's exact profile, mandatory-root-key and dependency decisions.
 Its bounded portable child produces admitted bootstrap evidence or an explicit

@@ -36,6 +36,26 @@ The original continuation baseline was commit `d6bb2bdcd2145950586407698490b61d9
 
 UI receives bounded projections; it does not open the database. Quality history cannot authenticate a server, authorize a correction, clear mandatory state or renew full NTS authentication age.
 
+### Early Ananke lessons for source admission — 29 November 2026
+
+[NV-TA-001 §6.2](../docs/plans/time-assurance-integration.md#62-khronos-and-ananke-lessons-before-full-implementation--29-november-2026)
+routes the requested research to existing R/DATA-01/24, OPEN-CAT-02 and TA-W02/06
+owners. Preserve operator/source identity, known reference/trust/path dependencies,
+dated provenance and unknowns through reviewed input and current admission.
+Aliases, protocols and address families do not create independent votes; stratum,
+country, ASN and publisher signature alone cannot establish source independence.
+Reuse [TA-C01/02/17 refinements](time-assurance-integration.md#44-early-khronosananke-lessons--29-november-2026)
+and the existing evidence overlay; no second catalogue or mandatory new encoding
+is introduced. The full Ananke reserve population remains post-V1.
+
+Randomized traversal of already authorized recovery groups is an **evaluation
+candidate**, not an approved acquisition policy. The existing
+[OPEN-CAT-02](../docs/server-catalogue-open-questions.md#22-open-cat-02--source-approval-presets-and-acquisition)
+and R-04 decisions still govern automatic replacement or new active identities.
+Adding/reordering unselected records cannot change traffic; historical quality
+and research neither approve a provider nor weaken quorum. Current source/Q0-Q-J
+ordering and holds remain unchanged; this handoff runs no collector or peer probe.
+
 ### RFC 10049 evidence handoff — 27 November 2026
 
 The completed RFC audit refines existing DATA-18 ownership; it does not identify a missing evidence owner or select a new store. Use [NV-TA-001 §8.4](../docs/plans/time-assurance-integration.md#84-rfc-10049-client-contract-and-acceptance-mapping--27-november-2026) for the single client contract and acceptance mapping, [DATA-18](../docs/plans/server-catalogue-and-statistics-draft.md#data-18--sparse-evidence-and-unresolved-security-conflicts) for bounded proof custody/export, and [binary §5.1](../docs/plans/server-catalogue-binary-format.md#51-root-keys-and-protocol-profiles) for the already-recorded root/SRV and exact profile facts. RFC-M01/RFC-I02 are one proof/reporting refinement, not two independent defects. These documentary amendments establish no runtime conformance or new result for the historical receipts below.
