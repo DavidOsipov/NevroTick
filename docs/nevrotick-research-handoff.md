@@ -425,9 +425,11 @@ express the required policy, its existing admission gap remains open.
 
 ### Supplementary certificate distrust after V1
 
-**14 November owner deferral:** [OD-20](nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
-places [TRUST-0 / NV-TRUST-001](plans/post-v1-certificate-distrust.md) second after
-actual V1 release and MATH-C01, before multithreading. Both OneCRL and CRLite are
+**14 November owner deferral; scheduling amended 29 November:**
+[OD-20](nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
+defers [TRUST-0 / NV-TRUST-001](plans/post-v1-certificate-distrust.md) until after
+actual V1 release. Under [OD-16 §20.4](nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026),
+it is third, after NTS-SRV-C01 and MATH-C01 and before multithreading. Both OneCRL and CRLite are
 planned; root removal/distrust-after policy is a separately identified gap.
 Current V1 OPEN-8/CRYPTO-04 and CHECK-8/9/15/26/27 duties remain at their existing
 gates. Do not pull supplemental-feed implementation or its native campaigns

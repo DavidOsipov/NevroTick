@@ -1233,8 +1233,10 @@ material dependent choices when evidence makes them concrete.
 
 **Delivery:** the [roadmap DNS workstream](../ROADMAP.md#5-planned-dns-over-quic-and-certificate-pinning)
 links this plan. The current Windows time-client execution plan, UI-M0 limits,
-existing privilege boundaries retain their authority. The post-V1 order starts with
-MATH-0, then TRUST-0, MT-0, CLK-0 and KHR-0 under [OD-20](#24-od-20--supplementary-certificate-distrust-after-v1)
+existing privilege boundaries retain their authority. The post-V1 order starts
+with NTS-SRV-0, then MATH-0, TRUST-0, MT-0, CLK-0 and KHR-0 under
+[OD-16 §20.4](#204-nts-pool-srv-first--29-november-2026),
+[OD-20](#24-od-20--supplementary-certificate-distrust-after-v1)
 and [OD-21](#25-od-21--restricted-local-clock-changing-permissions). No DNS implementation, host configuration change, benchmark, native
 Windows result or new release qualification is established by this amendment.
 
@@ -2095,7 +2097,8 @@ advancement. Do not turn the stage into an unbounded general updater project.
 **V1 boundary:** this supersedes the earlier research recommendation to complete
 these supplemental integrations before V1. Both feed implementations, their
 new update mechanism and corresponding native campaigns are deferred until
-actual V1 release and MATH-C01; this documentation alone activates none of them.
+actual V1 release, NTS-SRV-C01 and MATH-C01; this documentation alone activates
+none of them.
 No additional V1 release blocker is created. Existing certificate-chain,
 hostname, signature, usage, validity, revocation/explicit-distrust, retrieval,
 bootstrap, association-lifetime and release requirements retain their current

@@ -15959,10 +15959,9 @@ source/identity/scope, commands, independent observed outcomes, raw redacted
 evidence, unexecuted rows and next action here. Keep documentation review in
 the linked plan. This entry executes no Windows/package/signing/credential/Store
 or Community operation and lifts none of the current holds. Under
-[OD-16 §20.1](../docs/nevrotick-owner-decisions.md#201-mathematics-experiments-first--13-november-2026)
-with the 14 November [OD-20 amendment](../docs/nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
-and the 27 November [OD-21 amendment](../docs/nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions),
-post-V1 work starts with MATH-0 evaluation/disposition, then TRUST-0/TRUST-C01,
+[OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026),
+post-V1 work starts with NTS-SRV-0/NTS-SRV-C01, then MATH-0 evaluation/disposition,
+TRUST-0/TRUST-C01,
 MT-0/MT-C01, [CLK-0/CLK-C01](../docs/plans/windows-clock-permissions.md) and Khronos.
 The original dated assignment and review receipts retain their evidence scope.
 
@@ -28325,8 +28324,10 @@ takeover, installation, product publication or release permission.
 **Disposition: deferred post-V1; documentation imported, implementation and
 qualification not started.** [OD-21](../docs/nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions)
 places [CLK-0](../ROADMAP.md#clk-0--restrict-local-clock-changing-permissions)
-after actual V1 release, MATH-C01, TRUST-C01 and MT-C01, immediately before
-Khronos/Ananke. [NV-CLK-001](../docs/plans/windows-clock-permissions.md) owns the
+after actual V1 release, NTS-SRV-C01, MATH-C01, TRUST-C01 and MT-C01, immediately
+before Khronos/Ananke, as amended by
+[OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026).
+[NV-CLK-001](../docs/plans/windows-clock-permissions.md) owns the
 proposal, Microsoft sources, limits, reassessment and feature-local cases.
 This entry adds no ready V1 assignment or new global CHECK identity.
 

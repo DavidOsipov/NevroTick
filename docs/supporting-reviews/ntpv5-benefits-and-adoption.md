@@ -261,8 +261,8 @@ optimizations; it predicts neither isolated F323 benefit nor NevroTick accuracy.
 
 ## 7. Scheduling, adoption and remaining uncertainty
 
-Under the 27 November [OD-21 amendment](../nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions),
-the [current roadmap](../../ROADMAP.md) is **V1 → MATH-0 → TRUST-0 → MT-0 →
+Under the 29 November [OD-16 §20.4 amendment](../nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026),
+the [current roadmap](../../ROADMAP.md) is **V1 → NTS-SRV-0 → MATH-0 → TRUST-0 → MT-0 →
 CLK-0 → Khronos/Ananke → GEO-0 → Android**. F323/v5 remain unscheduled, not
 automatic MATH-C01 additions. Use the maintained
 [development §7 continuation](../plans/development-plan.md#7-next-executable-task-for-a-development-agent)

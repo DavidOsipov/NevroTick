@@ -4506,10 +4506,12 @@ confirmed non-revocation. A qualified adapter is required only when the selected
 policy needs information/control the interface lacks. This selects neither a
 custom verifier nor universal soft-fail/strict-online policy.
 
-**Supplementary distrust deferred after V1 — 14 November 2026:**
+**Supplementary distrust deferred after V1 — 14 November 2026; scheduling amended 29 November:**
 [OD-20](nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
-places OneCRL/CRLite integration in post-V1 TRUST-0, second after MATH-C01 and
-before MT-0. [NV-TRUST-001](plans/post-v1-certificate-distrust.md) owns the proposed
+places OneCRL/CRLite integration in post-V1 TRUST-0, now third under
+[OD-16 §20.4](nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026),
+after NTS-SRV-C01 and MATH-C01 and before MT-0.
+[NV-TRUST-001](plans/post-v1-certificate-distrust.md) owns the proposed
 authenticated-data, actual accepted-chain, coverage/currentness and
 association-invalidation contract. Separate root removals and distrust-after
 constraints require their own scoped policy; the two feeds do not establish

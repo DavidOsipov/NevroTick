@@ -421,16 +421,17 @@ At actual future consumers, retain these cases under catalogue DATA-01/03/04/10/
 
 Prepare cases before V1 where OD-18 calls for it; execute actual reached V1
 behavior under its existing gates. New estimator experiments remain after actual
-V1 release. At **MATH-C01**, record `ADOPT_LIMITED`, `DEFER` or `REJECT` with
+V1 release and NTS-SRV-C01. At **MATH-C01**, record `ADOPT_LIMITED`, `DEFER` or `REJECT` with
 evidence, limits and a return trigger. Missing original artifacts can limit
 reproduction without blocking an independently specified comparison. Production
 adoption is not required to advance the sequence. The 14 November
 [OD-20 amendment](../nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
-and the 27 November [OD-21 amendment](../nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions)
+and the 27 November [OD-21 amendment](../nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions),
+as amended by [OD-16 §20.4 on 29 November](../nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026),
 set the current scheduling below; this research review retains its original
 date and evidence scope:
 
-**actual V1 release → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → Android.**
+**actual V1 release → NTS-SRV-C01 → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → Android.**
 
 Existing formal/native/fuzz/storage/UI holds and the separate RGT-0 → CHR-0
 direction remain. This documentation reports no new product test pass, measured

@@ -1009,7 +1009,8 @@ label; it must not be entered automatically on NTS failure.
 
 ## 4. Ordered Android stages
 
-Begin these stages only after V1 release, MATH-C01, TRUST-C01, MT-C01, CLK-C01, KHR-C01, any adopted cross-check implementation and
+Begin these stages only after V1 release, NTS-SRV-C01, MATH-C01, TRUST-C01,
+MT-C01, CLK-C01, KHR-C01, any adopted cross-check implementation and
 the GEO-C01 experiment disposition have been completed. GeoIP implementation is
 separately scoped if selected; it is not an Android prerequisite. This ordering
 leaves the current Windows plan intact.
@@ -1435,10 +1436,11 @@ UDP tunnel; this design uses local UDP and the companion's own remote transport.
 
 Current implementation follows the Windows development plan, including WGT-0
 capability at P6/P7 and RGT-C01 through existing P2/P7 before actual V1 release.
-WGT-C02 separately records externally observed catalog availability. Its first
-post-V1 TODO is **MATH-0**, followed by
-**TRUST-0**, **MT-0**, **CLK-0**, **KHR-0** and **GEO-0**. MATH-C01, TRUST-C01, MT-C01, CLK-C01, KHR-C01 and GEO-C01 precede
-Android work.
+WGT-C02 separately records externally observed catalog availability. Under
+[OD-16 §20.4](docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026),
+the first post-V1 stage is **NTS-SRV-0**, followed by **MATH-0**, **TRUST-0**,
+**MT-0**, **CLK-0**, **KHR-0** and **GEO-0**. NTS-SRV-C01, MATH-C01, TRUST-C01,
+MT-C01, CLK-C01, KHR-C01 and GEO-C01 precede Android work.
 The first Android stage is then **AND-0**, starting with device identification and
 read-only capability discovery. Dates for later stages are intentionally not promised before those
 results.
@@ -1480,7 +1482,8 @@ Do not let an unresolved later choice block read-only discovery or a controlled
 earlier fixture. Do not silently resolve a security-policy exception while
 implementing an earlier stage.
 
-WGT-C01/WGT-C02, MATH-C01, TRUST-C01, MT-C01, CLK-C01, KHR-C01, GEO-C01, RGT-C01, CHR-C01, SOCKS-C01, AND-C01–AND-C07 and DOQ-C01 are local roadmap exit IDs, not replacements for existing
+WGT-C01/WGT-C02, NTS-SRV-C01, MATH-C01, TRUST-C01, MT-C01, CLK-C01, KHR-C01,
+GEO-C01, RGT-C01, CHR-C01, SOCKS-C01, AND-C01–AND-C07 and DOQ-C01 are local roadmap exit IDs, not replacements for existing
 REQ/BND/DEC/THR/CHECK IDs. Apply the relevant canonical protocol, trust,
 input-contract, provenance, diagnostics and resource obligations; do not claim
 Windows-native checks qualify Android behavior.

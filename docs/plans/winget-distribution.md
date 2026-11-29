@@ -439,8 +439,11 @@ not a blind-review claim. Research includes primary source inspection only;
 no Windows execution, installer creation, trust-store change, signing, credential
 creation, Store action or Community PR occurred.
 
-The dated review below records revision 1.0 and its original scheduling. The
-14 November amendment linked in §1 controls the post-V1 order; OD-05 §7.9 now controls direct distribution. The quoted Store-first direction below is historical and superseded, not a current assignment. This receipt is unchanged.
+The dated review below records revision 1.0 and its original scheduling.
+[OD-16 §20.4](../nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026),
+linked in §1, controls the current post-V1 order; OD-05 §7.9 controls direct
+distribution. The quoted Store-first direction below is historical and
+superseded, not a current assignment. This receipt is unchanged.
 
 **Completed integrated review, 7 November 2026:** the distinct judge
 `/root/winget_judge` returned **READY to record this research/plan and pre-V1
