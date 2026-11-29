@@ -31,12 +31,18 @@ CNG_SOURCE_FILES: tuple[str, ...] = (
     "tools/crypto-cng-lifecycle/src/bin/init-probe.rs",
     "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs",
     "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs",
+    "tools/windows-sandbox/cng-lab-launch.ps1",
 )
 ALLOCATION_SOURCE_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES)
 EVENT_RESOURCE_FILES: tuple[str, ...] = (
     "metadata/build_event_resource.py", "metadata/event_resource_pe.py", "metadata/product.toml",
     "tools/windows-service-fixture/msix/prepare_payload.py",
     "tools/windows-service-fixture/msix/check_package.py",
+)
+ENGINE_HELPER_FILES: tuple[str, ...] = (
+    "scripts/verify-engine-native.py",
+    "tools/windows-sandbox/gated-console-launcher.rs",
+    "tools/windows-sandbox/cpu-os-v3-admission.rs",
 )
 
 
@@ -49,11 +55,153 @@ class WindowsReleaseRoleTests(unittest.TestCase):
         self.root: Path = Path(temporary.name)
         name: str
         for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
-                     *EVENT_RESOURCE_FILES):
+                     *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES):
             destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
         self.inventory: dict = tomllib.loads((self.root / SOURCE_FILES[0]).read_text(encoding="utf-8"))
+
+    def test_engine_helper_false_policy_is_refused_by_strict_configuration(self) -> None:
+        for name in STRICT.CONFIG_FILES:
+            destination: Path = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        snapshot: dict[str, bytes] = {name: (self.root / name).read_bytes() for name in STRICT.CONFIG_FILES}
+        self.assertIn("policy/verification-manifest.toml", STRICT.read_configuration(self.root, snapshot))
+        snapshot["policy/verification-manifest.toml"] = snapshot["policy/verification-manifest.toml"].replace(
+            b'scope = "direct-rustc-engine-diagnostic-source-binding"',
+            b'scope = "product-qualified"', 1)
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.read_configuration(self.root, snapshot)
+
+    def test_engine_helper_current_sources_bind_three_pending_diagnostics(self) -> None:
+        roles: dict = STRICT.windows_engine_diagnostic_roles(self.root)
+        self.assertEqual(set(roles), {"gated-launcher", "cpu-v3-probe", "gate-control"})
+        self.assertEqual([role.entry_source for role in roles.values()], [
+            "tools/windows-sandbox/gated-console-launcher.rs",
+            "tools/windows-sandbox/cpu-os-v3-admission.rs",
+            "scripts/verify-engine-native.py::CONTROL_SOURCE",
+        ])
+        self.assertEqual({role.target_cpu for role in roles.values()}, {"x86-64"})
+        self.assertEqual({role.profile for role in roles.values()}, {"release"})
+        self.assertEqual({role.runtime_policy for role in roles.values()},
+                         {"pending-complete-role-qualification"})
+        with self.assertRaises(AttributeError):
+            roles["gate-control"].runtime_policy = "enforced"
+
+    def test_engine_helper_missing_duplicate_foreign_and_crossed_rows_refuse(self) -> None:
+        section: dict = self.inventory["windows_engine_diagnostic_roles"]
+        changed: dict = copy.deepcopy(self.inventory)
+        del changed["windows_engine_diagnostic_roles"]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_engine_diagnostic_roles(self.root, changed)
+        changed = copy.deepcopy(self.inventory)
+        changed["windows_engine_diagnostic_roles"]["schema_version"] = True
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_engine_diagnostic_roles(self.root, changed)
+        for index, value in ((1, "gated-launcher"), (2, "foreign-helper")):
+            with self.subTest(value=value):
+                changed = copy.deepcopy(self.inventory)
+                changed["windows_engine_diagnostic_roles"]["roles"][index]["role"] = value
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_engine_diagnostic_roles(self.root, changed)
+        changed = copy.deepcopy(self.inventory)
+        changed["windows_engine_diagnostic_roles"]["roles"][0], changed[
+            "windows_engine_diagnostic_roles"]["roles"][1] = section["roles"][1], section["roles"][0]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_engine_diagnostic_roles(self.root, changed)
+
+    def test_engine_helper_wrong_attribution_and_false_qualification_refuse(self) -> None:
+        cases: tuple[tuple[str, object], ...] = (
+            ("artifact", "engine-service.exe"),
+            ("entry_source", "tools/windows-sandbox/gated-console-launcher.rs"),
+            ("producer", "scripts/verify.py::export_windows_artifacts"),
+            ("exporter", "scripts/verify.py::export_windows_artifacts"),
+            ("receiver", "scripts/verify-engine-native.py::native/launcher"),
+            ("target", "x86_64-unknown-linux-gnu"),
+            ("profile", "debug"), ("target_cpu", "x86-64-v3"),
+            ("image_class", "product-exe"), ("source_state", "product"),
+            ("runtime_policy", "qualified-native"), ("activation_owner", "SCM"),
+        )
+        for field, value in cases:
+            with self.subTest(field=field):
+                changed: dict = copy.deepcopy(self.inventory)
+                changed["windows_engine_diagnostic_roles"]["roles"][1][field] = value
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_engine_diagnostic_roles(self.root, changed)
+        changed = copy.deepcopy(self.inventory)
+        changed["windows_engine_diagnostic_roles"]["product_target_cpu"] = "x86-64"
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_engine_diagnostic_roles(self.root, changed)
+
+    def test_engine_helper_recipe_substitution_and_control_bypass_refuse(self) -> None:
+        path: Path = self.root / "scripts/verify-engine-native.py"
+        original: str = path.read_text(encoding="utf-8")
+        cases: tuple[tuple[str, str], ...] = (
+            ('LAUNCHER = "tools/windows-sandbox/gated-console-launcher.rs"',
+             'LAUNCHER = "tools/windows-sandbox/cpu-os-v3-admission.rs"'),
+            ('CPU = "tools/windows-sandbox/cpu-os-v3-admission.rs"',
+             'CPU = "tools/windows-sandbox/gated-console-launcher.rs"'),
+            ("CONTROL_SOURCE = '''", "CONTROL_SOURCE = +'''"),
+            ('control.write_text(CONTROL_SOURCE)', 'control.write_text("fn main() {}")'),
+            ('flags[flags.index("target-cpu=x86-64-v3")] = "target-cpu=x86-64"',
+             'flags[flags.index("target-cpu=x86-64-v3")] = "target-cpu=x86-64-v3"'),
+            ('*ALLOCATION.profile_flags("release"), *ALLOCATION.lint_flags(workspace)]',
+             '*ALLOCATION.profile_flags("debug"), *ALLOCATION.lint_flags(workspace)]'),
+            ('run(name + "-link", ["rustc", *direct,',
+             'run(name + "-link", ["clippy-driver", *direct,'),
+            ('("gate-control", "gate-control.rs")):', '("gate-control", "other.rs")):'),
+            ('images[name] = image', 'images[name] = work / "other.exe"'),
+            ('images, work, args.output_dir, run, facade_pdb_page_size=facade_pdb_page_size,',
+             '{}, work, args.output_dir, run, facade_pdb_page_size=facade_pdb_page_size,'),
+            ('for name, image in images.items():', 'for name, image in {}.items():'),
+            ('"cpu-v3-probe.exe" if mode == "cpu" else',
+             '"gate-control.exe" if mode == "cpu" else'),
+            ('selected_child = mode_profile(mode)[2]', 'selected_child = "gate-control.exe"'),
+        )
+        for before, after in cases:
+            with self.subTest(before=before):
+                self.assertEqual(original.count(before), 1)
+                path.write_text(original.replace(before, after, 1), encoding="utf-8")
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_engine_diagnostic_roles(self.root)
+        path.write_text(original, encoding="utf-8")
+        self.assertEqual(set(STRICT.windows_engine_diagnostic_roles(self.root)),
+                         {"gated-launcher", "cpu-v3-probe", "gate-control"})
+
+    def test_engine_helper_later_top_level_rebinding_refuses(self) -> None:
+        path: Path = self.root / "scripts/verify-engine-native.py"
+        original: str = path.read_text(encoding="utf-8")
+        marker: str = "\ndef build("
+        self.assertEqual(original.count(marker), 1)
+        additions: tuple[str, ...] = (
+            "\nLAUNCHER, CPU = CPU, LAUNCHER\n",
+            '\nCONTROL_SOURCE: str = "fn main() {}"\n',
+        )
+        for addition in additions:
+            with self.subTest(addition=addition):
+                path.write_text(original.replace(marker, addition + marker, 1), encoding="utf-8")
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "producer source changed"):
+                    STRICT.windows_engine_diagnostic_roles(self.root)
+        path.write_text(original, encoding="utf-8")
+        self.assertEqual(set(STRICT.windows_engine_diagnostic_roles(self.root)),
+                         {"gated-launcher", "cpu-v3-probe", "gate-control"})
+
+    def test_engine_helper_source_drift_after_snapshot_refuses(self) -> None:
+        snapshot: dict[str, bytes] = {name: (self.root / name).read_bytes()
+                                      for name in ENGINE_HELPER_FILES}
+        self.assertEqual(len(STRICT.windows_engine_diagnostic_roles(
+            self.root, source_snapshot=snapshot)), 3)
+        for name in ENGINE_HELPER_FILES:
+            with self.subTest(name=name):
+                path: Path = self.root / name
+                path.write_bytes(snapshot[name] + b"\n// source drift\n"
+                                 if name.endswith(".rs") else snapshot[name] + b"\n# source drift\n")
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_engine_diagnostic_roles(self.root, source_snapshot=snapshot)
+                path.write_bytes(snapshot[name])
+        self.assertEqual(len(STRICT.windows_engine_diagnostic_roles(
+            self.root, source_snapshot=snapshot)), 3)
 
     def refused(self, inventory: dict) -> None:
         with self.assertRaises(STRICT.ENV.Incomplete):
@@ -380,7 +528,9 @@ class WindowsCngRoleTests(unittest.TestCase):
         self.assertEqual({binding.runtime_policy for binding in bindings.values()},
                          {"pending-complete-role-qualification"})
         self.assertEqual(bindings["cng-public-api"].activation_owner,
-                         "pending-checked-in-laboratory-launcher")
+                         "tools/windows-sandbox/cng-lab-launch.ps1")
+        self.assertEqual(bindings["cng-init-probe"].activation_owner,
+                         "tools/windows-sandbox/cng-lab-launch.ps1")
         self.assertEqual(bindings["nts-ke-peer"].activation_owner,
                          "Windows-Sandbox-KE-laboratory-controller")
         with self.assertRaises(AttributeError):
@@ -421,6 +571,41 @@ class WindowsCngRoleTests(unittest.TestCase):
             changed = copy.deepcopy(self.inventory)
             changed["windows_cng_fixture_roles"]["roles"][1][field] = value
             self.refused(changed)
+
+    def test_laboratory_recipe_selection_and_owner_cannot_drift(self) -> None:
+        source: Path = self.root / "tools/windows-sandbox/cng-lab-launch.ps1"
+        original: bytes = source.read_bytes()
+        substitutions: tuple[tuple[bytes, bytes], ...] = (
+            (b"'cng-init-probe' = @{", b"'foreign-probe' = @{"),
+            (b"Image = 'nevrotick-cng-init-probe.exe'",
+             b"Image = 'nevrotick-crypto-cng-lifecycle.exe'"),
+            (b"Features = @('init-probe')", b"Features = @()"),
+            (b"CargoTarget = 'nevrotick-cng-init-probe'",
+             b"CargoTarget = 'nevrotick-nts-ke-probe'"),
+            (b"Cases = @('healthy', 'peer-short', 'peer-long')",
+             b"Cases = @('healthy', 'peer-short', 'peer-long', 'extra')"),
+            (b"$Role -cnotin @('cng-public-api', 'cng-init-probe')",
+             b"$selection.ContainsKey($Role) -eq $false"),
+            (b"$info.FileName = $imagePath", b"$info.FileName = $Role"),
+            (b"$reaped = $process.WaitForExit(2000)", b"$reaped = $false"),
+            (b"if ($exitCode -ne 0) { throw 'cng-launch:child-refused' }\n    Check-Deadline",
+             b"if ($exitCode -ne 0) { throw 'cng-launch:child-refused' }"),
+        )
+        old: bytes
+        new: bytes
+        for old, new in substitutions:
+            with self.subTest(old=old):
+                self.assertEqual(original.count(old), 1)
+                try:
+                    source.write_bytes(original.replace(old, new, 1))
+                    self.refused()
+                finally:
+                    source.write_bytes(original)
+        changed: dict = copy.deepcopy(self.inventory)
+        changed["windows_cng_fixture_roles"]["roles"][0]["activation_owner"] = (
+            "tools/windows-sandbox/nts-ke-healthy-peer.ps1")
+        self.refused(changed)
+        self.assertEqual(len(STRICT.windows_cng_fixture_role_bindings(self.root)), 4)
 
     def test_manifest_target_and_forwarding_changes_refuse_with_healthy_restore(self) -> None:
         path: Path = self.root / CNG_SOURCE_FILES[0]
@@ -818,6 +1003,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         "crates/nevrotick-engine/Cargo.toml", "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
     )
     CNG_FILES: tuple[str, ...] = CNG_SOURCE_FILES
+    ENGINE_FILES: tuple[str, ...] = ENGINE_HELPER_FILES
     ALLOCATION_FILES: tuple[str, ...] = ALLOCATION_SOURCE_FILES
     EVENT_RESOURCE_FILES: tuple[str, ...] = EVENT_RESOURCE_FILES
 
@@ -829,6 +1015,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.receipt: Path = private / "receipt.json"
         name: str
         for name in (*STRICT.CONFIG_FILES, *self.ROLE_FILES, *self.CNG_FILES,
+                     *self.ENGINE_FILES,
                      *self.ALLOCATION_FILES, *EVENT_RESOURCE_FILES,
                      ".cargo/config.toml", "rust-toolchain.toml",
                      "policy/tool-manifest.json", "scripts/check-strict.py", "scripts/check-environment.py"):
@@ -849,6 +1036,9 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
                                     for name in self.ROLE_FILES}
         cng_expected: dict[str, str] = {name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
                                         for name in self.CNG_FILES}
+        engine_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.ENGINE_FILES}
         allocation_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.ALLOCATION_FILES}
@@ -861,6 +1051,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual(report["role_source_sha256"], expected)
         self.assertEqual(report["cng_role_source_sha256"], cng_expected)
+        self.assertEqual(report["engine_helper_source_sha256"], engine_expected)
         self.assertEqual(report["allocation_role_source_sha256"], allocation_expected)
         self.assertEqual(report["event_resource_role_source_sha256"], event_expected)
         producer_text: str = (self.root / "scripts/verify-time-domain-windows-allocation.py").read_text()
@@ -872,11 +1063,12 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         })
         self.assertFalse(set(expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(cng_expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(engine_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(event_expected) & set(STRICT.CONFIG_FILES))
 
     def test_each_post_admission_edit_refuses_and_restored_sources_work(self) -> None:
         name: str
-        for name in (*self.ROLE_FILES, *self.CNG_FILES, *self.ALLOCATION_FILES,
+        for name in (*self.ROLE_FILES, *self.CNG_FILES, *self.ENGINE_FILES, *self.ALLOCATION_FILES,
                      *self.EVENT_RESOURCE_FILES):
             path: Path = self.root / name
             original: bytes = path.read_bytes()

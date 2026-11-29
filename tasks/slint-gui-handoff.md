@@ -1144,10 +1144,28 @@ is unchanged. The configured `verify.py::admit_product` source readback returns
 Replacing only this Settings entry with the original HEAD blob reproduces the
 previous `ff59bd784952c73d7c370cd9a35b213d7232468e6817d1b94f48b2359f943fbe`
 map. A new exact-content review manifest and successor evidence-consumer binding
-are still required; the old private basis is historical. Actual Slint code generation,
-`shell_bindings` callback execution and the Simple/Power rendered placement,
-including compact scrolling, remain open. This source result grants no human
-semantic approval, native UI qualification or service authority.
+are still required; the old private basis is historical.
+
+The selected GNU host development run on 29 November used staged tree
+`e669aa0985c1b8a8cbaad4da365641acd578328e` over HEAD
+`93204c570fa5e568a7c832262a46a86bd14e36d0` with a byte-admitted offline
+vendor set. The `cargo test -p nevrotick-ui --test shell_bindings --frozen
+--offline --jobs 6 -- --test-threads=1` invocation used two explicit vendor
+`--config` overrides recorded in the receipt. It compiled the generated Slint
+adapter and passed its one discovered, executed fixture test; none failed or
+was ignored. The independent raw-log review confirmed the Simple-mode Manage
+Service route,
+invalid-section refusal, no-submission service commands and neighboring
+Power/Diagnostics navigation. The receipt is
+`/home/david_osipov/.local/share/nevrotick/p5-shell-host-e669aa09-20261129/receipt.json`
+(SHA-256 `406d4bf008e1f402b42da0664c0681d3a35e6aacda8dc0c6ecc78cd631665d4a`);
+the retained directory contains 12 evidence files, and its 271 listed source
+hashes matched before and after. The test binary was removed
+after hash/size readback, so its recorded identity cannot be re-read
+from the retained receipt. This development check closes the selected host
+callback execution question. Simple/Power rendered placement and compact
+scrolling, the configured 50-frame capture, native UI qualification and human
+semantic text approval remain open. No service authority follows from it.
 
 **Unapproved review successor — 29 November 2026.** A separate private bundle
 for committed `21599fb6af86e97a2312690e7be6b7eca8f7d6c4` is retained at

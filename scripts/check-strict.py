@@ -144,6 +144,13 @@ WINDOWS_CNG_ROLE_SOURCES: dict[str, int] = {
     "tools/crypto-cng-lifecycle/src/bin/init-probe.rs": 512 * 1024,
     "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs": 512 * 1024,
     "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs": 512 * 1024,
+    "tools/windows-sandbox/cng-lab-launch.ps1": 64 * 1024,
+}
+CNG_LAB_LAUNCH_SHA256: str = "fe13b0ebca8a7068fed2eaec77332e189c25b45a1f5469340972137533676128"
+WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
+    "scripts/verify-engine-native.py": 256 * 1024,
+    "tools/windows-sandbox/gated-console-launcher.rs": 64 * 1024,
+    "tools/windows-sandbox/cpu-os-v3-admission.rs": 64 * 1024,
 }
 WINDOWS_ALLOCATION_ROLE_SOURCES: dict[str, int] = {
     "policy/time-domain-windows-allocation-observer.rs": 64 * 1024,
@@ -315,6 +322,27 @@ class WindowsAllocationManagedRole(NamedTuple):
     execution_host: str
     source_state: str
     entry_scope: str
+    runtime_policy: str
+
+
+class WindowsEngineDiagnosticRole(NamedTuple):
+    """One direct-rustc Engine test helper, without product or native credit."""
+
+    role: str
+    artifact: str
+    image_class: str
+    entry_source: str
+    producer: str
+    exporter: str
+    receiver: str
+    target: str
+    profile: str
+    target_cpu: str
+    subsystem: str
+    source_state: str
+    activation_owner: str
+    entry_scope: str
+    preentry_owner: str
     runtime_policy: str
 
 
@@ -700,6 +728,129 @@ def windows_allocation_observer_role(root: Path, inventory: dict | None = None, 
     return expected
 
 
+def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *,
+                                    source_snapshot: dict[str, bytes] | None = None
+                                    ) -> dict[str, WindowsEngineDiagnosticRole]:
+    """Bind three test helpers to the direct-rustc build/export/native child recipe.
+
+    The source-span pins deliberately require review when these five producer or
+    consumer functions change. They do not qualify emitted images, linked modules
+    or effective Windows process policy.
+    """
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_ENGINE_HELPER_SOURCES.items()
+        }
+    if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_ENGINE_HELPER_SOURCES):
+        raise ENV.Incomplete("Engine helper source snapshot differs from its fixed three-file roster.")
+    for name, maximum in WINDOWS_ENGINE_HELPER_SOURCES.items():
+        value: object = source_snapshot[name]
+        if (type(value) is not bytes or not 0 < len(value) <= maximum
+                or _windows_role_source_bytes(root, name, maximum=maximum) != value):
+            raise ENV.Incomplete("Engine helper source is stale or not bounded immutable bytes.")
+    script: bytes = source_snapshot["scripts/verify-engine-native.py"]
+    if hashlib.sha256(script).hexdigest() != (
+        "306cbbbb6656f13fa0aaa3de6ca786bf535f79b3611e3ef197fd449a66ea0087"
+    ):
+        raise ENV.Incomplete("Engine helper producer source changed; re-review its closed role binding.")
+    try:
+        tree: ast.Module = ast.parse(script.decode("utf-8"))
+    except (UnicodeError, SyntaxError) as error:
+        raise ENV.Incomplete("Engine helper producer is invalid UTF-8 Python.") from error
+    literals: dict[str, object] = {}
+    name: str
+    for name in ("SELF", "LAUNCHER", "CPU", "TARGET", "CONTROL_SOURCE"):
+        assignments: list[ast.Assign] = [
+            node for node in tree.body if isinstance(node, ast.Assign)
+            and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == name
+        ]
+        if (len(assignments) != 1 or not isinstance(assignments[0].value, ast.Constant)
+                or type(assignments[0].value.value) is not str):
+            raise ENV.Incomplete("Engine helper source owner is missing a unique literal.")
+        literals[name] = assignments[0].value.value
+    if (literals["SELF"] != "scripts/verify-engine-native.py"
+            or literals["LAUNCHER"] != "tools/windows-sandbox/gated-console-launcher.rs"
+            or literals["CPU"] != "tools/windows-sandbox/cpu-os-v3-admission.rs"
+            or literals["TARGET"] != "x86_64-pc-windows-msvc"
+            or hashlib.sha256(literals["CONTROL_SOURCE"].encode("utf-8")).hexdigest()
+            != "d8e6765a607e43f388b4e762f089d5241658f4e49ec7a2689592b2f0affc8e46"):
+        raise ENV.Incomplete("Engine helper literal source or target differs from the admitted recipe.")
+    extras: list[ast.Assign] = [
+        node for node in tree.body if isinstance(node, ast.Assign)
+        and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == "EXTRAS"
+    ]
+    if (len(extras) != 1 or not isinstance(extras[0].value, ast.Tuple)
+            or not {"SELF", "LAUNCHER", "CPU"}.issubset(
+                {item.id for item in extras[0].value.elts if isinstance(item, ast.Name)})):
+        raise ENV.Incomplete("Engine build no longer freezes its three checked-in helper inputs.")
+    # These exact spans cover: v3 product versus x86-64 diagnostic substitution,
+    # release-profile direct rustc, literal control generation, three-name image
+    # map, complete export pair, fixed native child selection and staged copy.
+    recipe_spans: dict[str, str] = {
+        "build": "bd5c37f8310cf0e0d0b452e5b043f602605dc804635b50cc579a5e7e12d19f13",
+        "export_build_artifacts": "ceb690f05846d41341f6d43a05fa0e45746bd9909c116230f52a4c118a2d9f09",
+        "mode_profile": "c8bc14eefaa9d228622b15a70f44c5efbdd35ab35f5481fba999c26e76440e12",
+        "native_supervisor": "be7184d70b31c3456c878caf31bcf648096f019d0cd637824551bf46751938bf",
+        "native": "fe94cc836ae5b7e6df8195a54c230e4201dbf2df4b19a5637866d462cbf14304",
+    }
+    lines: list[bytes] = script.splitlines(keepends=True)
+    for name, digest in recipe_spans.items():
+        functions: list[ast.FunctionDef] = [node for node in tree.body
+                                            if isinstance(node, ast.FunctionDef) and node.name == name]
+        if (len(functions) != 1 or hashlib.sha256(b"".join(
+                lines[functions[0].lineno - 1:functions[0].end_lineno])).hexdigest() != digest):
+            raise ENV.Incomplete("Engine helper build/export/native recipe changed; re-review its source binding.")
+    if inventory is None:
+        try:
+            inventory = tomllib.loads(_windows_role_source_bytes(
+                root, "policy/verification-manifest.toml", maximum=512 * 1024).decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Engine helper role inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("Engine helper role inventory must be a table.")
+    owner: str = "scripts/verify-engine-native.py"
+    common: dict[str, str] = {
+        "image_class": "direct-rustc-diagnostic-exe", "producer": owner + "::build",
+        "exporter": owner + "::export_build_artifacts", "target": "x86_64-pc-windows-msvc",
+        "profile": "release", "target_cpu": "x86-64", "subsystem": "console",
+        "source_state": "fixture", "activation_owner": "ordinary-user-native-supervisor",
+        "entry_scope": "rust-entry-source-only", "preentry_owner": "toolchain",
+        "runtime_policy": "pending-complete-role-qualification",
+    }
+    expected: dict[str, WindowsEngineDiagnosticRole] = {
+        "gated-launcher": WindowsEngineDiagnosticRole(
+            "gated-launcher", "gated-launcher.exe", common["image_class"], literals["LAUNCHER"],
+            common["producer"], common["exporter"], owner + "::native/launcher",
+            common["target"], common["profile"], common["target_cpu"], common["subsystem"],
+            common["source_state"], common["activation_owner"], common["entry_scope"],
+            common["preentry_owner"], common["runtime_policy"]),
+        "cpu-v3-probe": WindowsEngineDiagnosticRole(
+            "cpu-v3-probe", "cpu-v3-probe.exe", common["image_class"], literals["CPU"],
+            common["producer"], common["exporter"], owner + "::native/fixed-child",
+            common["target"], common["profile"], common["target_cpu"], common["subsystem"],
+            common["source_state"], common["activation_owner"], common["entry_scope"],
+            common["preentry_owner"], common["runtime_policy"]),
+        "gate-control": WindowsEngineDiagnosticRole(
+            "gate-control", "gate-control.exe", common["image_class"], owner + "::CONTROL_SOURCE",
+            common["producer"], common["exporter"], owner + "::native/fixed-child",
+            common["target"], common["profile"], common["target_cpu"], common["subsystem"],
+            common["source_state"], common["activation_owner"], common["entry_scope"],
+            common["preentry_owner"], common["runtime_policy"]),
+    }
+    section: object = inventory.get("windows_engine_diagnostic_roles")
+    wanted: dict[str, object] = {"schema_version": 1,
+                                 "scope": "direct-rustc-engine-diagnostic-source-binding",
+                                 "product_target_cpu": "x86-64-v3",
+                                 "roles": [dict(role._asdict()) for role in expected.values()]}
+    if (type(section) is not dict or type(section.get("schema_version")) is not int
+            or section != wanted):
+        raise ENV.Incomplete("Engine diagnostic roles differ from their closed source binding.")
+    return expected
+
+
 def _windows_role_source_bytes(root: Path, name: str, *, maximum: int) -> bytes:
     """Read bounded regular source without following symbolic links.
 
@@ -833,19 +984,25 @@ def windows_cng_fixture_role_bindings(root: Path, inventory: dict | None = None,
             for name, maximum in WINDOWS_CNG_ROLE_SOURCES.items()
         }
     if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_CNG_ROLE_SOURCES):
-        raise ENV.Incomplete("CNG role source snapshot differs from the fixed five-file roster.")
+        raise ENV.Incomplete("CNG role source snapshot differs from the fixed six-file roster.")
+    launch_source: object = source_snapshot["tools/windows-sandbox/cng-lab-launch.ps1"]
+    if (type(launch_source) is not bytes
+            or hashlib.sha256(launch_source).hexdigest() != CNG_LAB_LAUNCH_SHA256):
+        raise ENV.Incomplete("CNG laboratory launch recipe differs from its reviewed source.")
     expected: dict[str, WindowsReleaseRole] = {
         "cng-public-api": WindowsReleaseRole(
             "cng-public-api", "nevrotick-crypto-cng-lifecycle.exe", "nevrotick-crypto-cng-lifecycle",
             "tools/crypto-cng-lifecycle/Cargo.toml", "tools/crypto-cng-lifecycle/src/main.rs",
             "package-default-main", (), "console", "fixture",
-            "pending-checked-in-laboratory-launcher", "rust-entry-source-only", "toolchain",
+            "tools/windows-sandbox/cng-lab-launch.ps1",
+            "rust-entry-source-only", "toolchain",
             "pending-complete-role-qualification"),
         "cng-init-probe": WindowsReleaseRole(
             "cng-init-probe", "nevrotick-cng-init-probe.exe", "nevrotick-crypto-cng-lifecycle",
             "tools/crypto-cng-lifecycle/Cargo.toml", "tools/crypto-cng-lifecycle/src/bin/init-probe.rs",
             "declared-bin", ("init-probe",), "console", "fixture",
-            "pending-checked-in-laboratory-launcher", "rust-entry-source-only", "toolchain",
+            "tools/windows-sandbox/cng-lab-launch.ps1",
+            "rust-entry-source-only", "toolchain",
             "pending-complete-role-qualification"),
         "nts-ke-probe": WindowsReleaseRole(
             "nts-ke-probe", "nevrotick-nts-ke-probe.exe", "nevrotick-crypto-cng-lifecycle",
@@ -1031,7 +1188,8 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
                        role_snapshot: dict[str, bytes] | None = None,
                        cng_snapshot: dict[str, bytes] | None = None,
                        allocation_snapshot: dict[str, bytes] | None = None,
-                       event_resource_snapshot: dict[str, bytes] | None = None) -> dict:
+                       event_resource_snapshot: dict[str, bytes] | None = None,
+                       engine_helper_snapshot: dict[str, bytes] | None = None) -> dict:
     require_clippy_locations(root)
     data = snapshot or {name: (root / name).read_bytes() for name in CONFIG_FILES}
     parsed = {name: tomllib.loads(data[name].decode("utf-8")) for name in CONFIG_FILES}
@@ -1083,6 +1241,7 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
         raise ENV.Incomplete("Verification policy must retain reviewed per-module/file thresholds.")
     windows_release_role_bindings(root, inventory, source_snapshot=role_snapshot)
     windows_cng_fixture_role_bindings(root, inventory, source_snapshot=cng_snapshot)
+    windows_engine_diagnostic_roles(root, inventory, source_snapshot=engine_helper_snapshot)
     windows_allocation_observer_role(root, inventory, source_snapshot=allocation_snapshot)
     windows_allocation_managed_roles(root, inventory, source_snapshot=allocation_snapshot)
     windows_event_resource_role(root, inventory, source_snapshot=event_resource_snapshot)
@@ -1817,6 +1976,10 @@ def main(argv=None) -> int:
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_CNG_ROLE_SOURCES.items()
         }
+        engine_helper_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_ENGINE_HELPER_SOURCES.items()
+        }
         allocation_snapshot: dict[str, bytes] = {
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_ALLOCATION_ROLE_SOURCES.items()
@@ -1828,12 +1991,16 @@ def main(argv=None) -> int:
         config = read_configuration(ROOT, snapshot, role_snapshot=role_snapshot,
                                     cng_snapshot=cng_snapshot,
                                     allocation_snapshot=allocation_snapshot,
-                                    event_resource_snapshot=event_resource_snapshot)
+                                    event_resource_snapshot=event_resource_snapshot,
+                                    engine_helper_snapshot=engine_helper_snapshot)
         report["role_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in role_snapshot.items()
         }
         report["cng_role_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in cng_snapshot.items()
+        }
+        report["engine_helper_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in engine_helper_snapshot.items()
         }
         report["allocation_role_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in allocation_snapshot.items()
@@ -1898,6 +2065,11 @@ def main(argv=None) -> int:
             raise ENV.Incomplete("CNG role source inputs changed during the check; results are stale.")
         windows_cng_fixture_role_bindings(ROOT, config["policy/verification-manifest.toml"],
                                           source_snapshot=cng_snapshot)
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_ENGINE_HELPER_SOURCES[name]) != data
+               for name, data in engine_helper_snapshot.items()):
+            raise ENV.Incomplete("Engine helper role source inputs changed during the check; results are stale.")
+        windows_engine_diagnostic_roles(ROOT, config["policy/verification-manifest.toml"],
+                                        source_snapshot=engine_helper_snapshot)
         if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_ALLOCATION_ROLE_SOURCES[name]) != data
                for name, data in allocation_snapshot.items()):
             raise ENV.Incomplete("Allocation role source inputs changed during the check; results are stale.")

@@ -33,7 +33,7 @@
   },
   "mutation_equivalences": [],
   "source_file_count": 840,
-  "candidate_sha256": "28be4357111102c2af8c7072dfd07692ba20856508d548963d0ab794880ae663",
+  "candidate_sha256": "ff78f262dae91ce02364847abc7148289b8d05a2dbbfaf075f4ad93056964de9",
   "inputs_sha256": {
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
     "Cargo.lock": "7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6",
@@ -74,12 +74,12 @@
     "scripts/verify.py": "3751c7e495b3b758530c5e302fe850e09187e6ed85f42237fd0fbb0f06573681",
     "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
     "scripts/check-environment.py": "910ade85cc27a0fa091ec10554cf36d86ef13091a03ce4606749adbcc97f957f",
-    "scripts/check-strict.py": "d928ce84c2f849e0054e27b06cd40dfc10821106d6e035c801ddf897b53bf267",
+    "scripts/check-strict.py": "87b6101af30fb92c5b481d26b77b4b0bee2c2ee9e1ed0dd20a9a01023d7f5a1b",
     "scripts/slint_dependency_profile.py": "28d1646c4419a5547a93bd6b7637b6e6f74708b135b6318616b3f8ca86f4b024",
     "scripts/slint_linux_sdk.py": "fb093b629e52be3cc771dc7f5d59eec9f7e74e625c000cb553004fb995760a91",
     "scripts/tests/test_phase_plan_analysis.py": "26e9d8cc5a79f76688c3eb9b8edf4287e99445f0a8963e4dc11d8328f0bea527",
     "policy/analysis-tools.json": "be49c57c0262415314daeb41ff06b65283a221ab2b68b3f7edf372449f152f53",
-    "policy/verification-manifest.toml": "1aaa5cc8724a777b526f717e8dd1c1de4b73718f11dc90cc1f99b012e13b331f",
+    "policy/verification-manifest.toml": "4b858c42f4876d2fc08c0f16a370ef33d138e9b6fda1b9a3c8ad1a7a76cdcb6d",
     "tasks/s1.3-source-selection-readiness.md": "e533c7cb48772e57fac58158a1b2ce2f26a5e14e3898bc13ec74d3dea64e23a2",
     "tasks/s0.1-chrony-ledger.json": "062074e63412fdc3fa343acc7198d049d3809f2f006282daf16166d1fb4c8db5",
     "crates/time-core/src/quorum_policy.rs": "e0536c050bc79fdca0f550e572cae6889b3420b985ab9c2150ac7732caca942e",
@@ -1472,20 +1472,20 @@
   "scope": "Current OD-23 static quorum single-owner GNU Core preparation only; mutation qualification requires independent semantic review; production group admission, native and release qualification remain closed.",
   "campaign_admission": {
     "baseline": {
-      "path": "/tmp/core-quorum-baseline-20261129-final3/verification.json",
-      "sha256": "47e4216d4dd90f67ce65392461e26c1aa020b8c67fa1e87ebfcd198e0bc7c3ee"
+      "path": "/tmp/core-quorum-baseline-20261129-combined-1/verification.json",
+      "sha256": "fb87a5b3b5ee13f00eac8c929b65de7e9a5a1e193a8ca6e530eacaf8b079afe6"
     },
     "coverage": {
-      "path": "/tmp/core-quorum-coverage-20261129-final3/verification.json",
-      "sha256": "7d04a99f35532aaa40c770330bac4aa7bae959bcb2700a73dac2220ec80f68ac"
+      "path": "/tmp/core-quorum-coverage-20261129-combined-1/verification.json",
+      "sha256": "6d83f931e49a8ed82c39c699e3796e2b0ad7d0a3a2d9b0020f3296a94288a9d0"
     },
     "enumeration": {
-      "path": "/tmp/core-quorum-enumerate-20261129-final3/verification.json",
-      "sha256": "a0380c3fe16e4975ce1a394e9c475873e631c594e51af6dfceba5e7621b3deac"
+      "path": "/tmp/core-quorum-enumerate-20261129-combined-1/verification.json",
+      "sha256": "285fa6e3dacc52b703fa605048875038c0141121e6cf6d6163650f787d4dc35d"
     },
     "contracts": {
-      "path": "/tmp/core-quorum-contracts-20261129-final3/verification.json",
-      "sha256": "cbddb689db267c31de066e8a49e2267fc2aefbacb5d6d6104c36a55c979bce2f"
+      "path": "/tmp/core-quorum-contracts-20261129-combined-1/verification.json",
+      "sha256": "2b1e29d8bec1bac40bf8babd02c9a9c82c2a2d965dd89ffbf687a8ec6d461bc8"
     }
   }
 }

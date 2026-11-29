@@ -457,6 +457,72 @@ must be reported as incomplete under this checkpoint; it cannot be retried by
 renaming this slice. No Cargo graph, linked binary, Windows policy or package
 qualification follows from these source checks.
 
+### B1 CNG laboratory activation source child — 29 November 2026
+
+This separate CHECK-20/26 source child starts from staged tree
+e669aa0985c1b8a8cbaad4da365641acd578328e in an isolated worktree.
+The existing four CNG role rows remain diagnostic and runtime-pending. Their
+public-API main and feature-gated initializer probe now identify the same
+checked-in guest-only launch owner, tools/windows-sandbox/cng-lab-launch.ps1.
+The standalone strict reader adds that exact bounded source to its immutable
+snapshot, hash receipt and final live recheck, and requires its reviewed
+SHA-256 fe13b0ebca8a7068fed2eaec77332e189c25b45a1f5469340972137533676128.
+The Cargo role admission still requires the automatic main, exact declared
+init-probe bin and root feature forwarding; the launcher selects only those
+two image names and their distinct closed case sets. The separate frozen
+Windows build commands are recorded in the fixture README. A supplied image
+digest and this source link do not establish which graph produced PE bytes.
+
+The launcher accepts only exact role/case labels and a bounded RunId, checks
+the selected guest username/build/bitness markers and nonredirected fixed input
+and output leaves, holds read-only controller and image handles while checking
+their supplied hashes, launches one child with only its fixed case, caps each
+output stream at 4 KiB and the original monotonic deadline at 20 seconds,
+and attempts kill plus bounded exit/reap on every incomplete path. The
+post-exit source/image reads also precede the final deadline check. Blocking
+native calls, file I/O and process start need an independent external
+watchdog; the markers prove neither actual Sandbox identity nor an unelevated
+token. Exit zero is labelled only as a laboratory child observation. No native, provider,
+Windows Sandbox, PE/PDB, package, product or release execution occurred here.
+
+The initial role cohort passed 46/46, but source review found that a
+case-insensitive PowerShell hashtable lookup would have admitted a differently
+cased role spelling. The one causal repair replaced that lookup with an exact
+closed role comparison and added a source-drift negative. The first source role
+cohort passed 46/46; strict-policy controls passed 45/45; actual standalone
+strict admission returned PASSED. Those pre-review logs under
+/tmp/nevrotick-b1-cng-activation-checks/ have SHA-256 values
+4b07a2dd36662bb486c63bf86226ed243fbff6451be503fe38a4e0ce9adfbb0d
+(roles-final.log),
+258044ffa526b46478604d6dad3e5b32e88f4b23d8a74099bd936bd898c0cf1a
+(strict-policy-final.log), and
+b2414867b50784e676f83a31de213ad027e2c5a03ac72f22ff3745caf7105984
+(standalone-final.log). The source controls reject missing, crossed, extra,
+feature-bypassed, redirected and post-capture-changed recipe/role inputs and
+restore the healthy candidate. The runner itself has not been parsed or run
+under PowerShell on an admitted Windows guest; source-only guards do not prove
+runtime cleanup. B1 complete module/build input attribution, B2 PE/PDB,
+B4 host/child policy and B5 installed/native protection remain open.
+
+**Fresh source review and final repair:** a reviewer found that a child could
+exit after HasExited returned false but before Kill, causing Kill to throw and
+skip the only WaitForExit call. The launcher now attempts the bounded exit/reap
+observation independently after a failed kill. The same review required the
+post-hash deadline check, source-visible types on consequential PowerShell
+state and the narrower guest-marker claim above. The source control now also
+rejects removing that wait or final deadline check. This consumed the second
+and final causal repair round for this activation child. The final launcher
+SHA-256 is the pinned value above. The final focused cohorts passed 46/46 role
+tests and 45/45 strict-policy tests; standalone strict returned PASSED. Final
+logs in the same directory are roles-review-final.log
+(SHA-256 b6a4f62c8a28c8850173b0c6515131dace5298bc9b45a5e6bda4c00857ea4b4b),
+strict-policy-review-final.log
+(309d71da27aba3038e23726663fb74f791edd253552fc54f5d432a7d1da1ed5d)
+and standalone-review-final.log
+(b2414867b50784e676f83a31de213ad027e2c5a03ac72f22ff3745caf7105984).
+PowerShell parse/execution, native timing/cleanup and token/Sandbox-context
+admission remain open for the separately owned Windows handoff.
+
 ### B1 direct-rustc allocation observer role — 29 November 2026
 
 The next source child binds the existing test-only allocation observer under a
@@ -749,6 +815,151 @@ and `824436bccf77218e231dbb32aa390eddbd2e952d4a203a2c10e5210fe0807814`.
 The exact Core product/source map and staged tree still need requalification
 after these bound-input changes. No Rust compiler, Cargo, emitted DLL, Windows,
 signing, package or native qualification follows from these Python controls.
+
+### B1 Engine native diagnostic helper source binding — 29 November 2026
+
+This successor source child was prepared in the isolated
+`/tmp/nevrotick-b1-engine-helpers-e669aa09` worktree from staged tree
+`e669aa0985c1b8a8cbaad4da365641acd578328e` on HEAD `93204c570fa5e568a7c832262a46a86bd14e36d0`.
+It has **not** been applied to the main staged candidate. The closed manifest
+section names the three direct-`rustc` diagnostic images: gated launcher,
+CPU-v3 probe and generated gate control. The strict checker binds their
+checked-in/literal sources, complete native runner source, diagnostic x86-64
+substitution, release build, export and fixed native-child route. The Engine
+product/facade path retains its separate v3 requirement. These rows assert
+source attribution only, with runtime policy explicitly pending.
+
+The first source-admission RED accepted a forged qualification section.
+After two implementation repair rounds, the role cohort passed 51 cases and
+standalone strict passed, but the combined 96-case run retained four failures
+and thirteen errors because the separate strict-policy fixture omitted the
+new source inputs. A coordinator-owned one-line fixture copy resolved that
+integration seam: 96/96 passed. Fresh read-only review then identified two
+remaining source-admission counterexamples: a later top-level producer
+reassignment and TOML Boolean `schema_version`. The bounded review repair
+pins the complete producer bytes, requires an exact integer version and adds
+both refusal controls. The final combined cohort passed **97/97** in
+17.358 seconds; standalone strict returned `PASSED`. The late-rebinding
+control inserts its valid top-level assignment before the producer's `build`
+function, so it models a reachable change. Raw final log:
+`/tmp/nevrotick-b1-engine-helpers-e669aa09.logs/final-combined.log`
+(SHA-256 `62e61bb1682edb3670d6d20268ea013995012be2efd30af17df0c5e7b5bf933d`).
+The initial RED, incomplete combined run and prior green runs remain in the
+same log directory; neither their failures nor the consumed repair rounds
+are erased. The reviewer confirmed the two original blockers closed in
+source; it did not run target code. No Cargo, image/PDB, native Windows,
+complete module, package, signing or installed-policy qualification follows.
+
+The reached `verify.py::admit_product` fixture then exposed one more source
+copy omission: its synthetic checkout lacked the three new helper inputs.
+The healthy graph control failed at that setup read, before its intended
+assertion; this was not a product-behavior RED. Adding only the helper roster
+to `ProductAdmissionTests.setUp` made the full `test_verify.py` cohort pass
+**213/213** in 52.679 seconds. The first failure log is
+`/tmp/nevrotick-b1-engine-helpers-e669aa09.logs/product-fixture-red.log`
+(SHA-256 `3fc2736a32484b0ecee5a6e84dae087d359c56ec9c3e317427020403bc54bf41`);
+the full green log is `product-fixture-final.log` in the same directory
+(SHA-256 `920a53a4525a6fdfc36e7538e1b3b64b1246bb3d44f5ff0f410d399914566148`).
+
+The changed manifest and checker invalidate the preceding Core source map.
+For this isolated successor, the 840-file Core map is
+`21f645e836261f10503388b3997189a8e8ccd9eafdcc2f5bb4409388aadc5af8`;
+the one-owner policy changes only those two direct input pins and its candidate
+hash. Fresh configured preparation passed on that map: **627 ordinary plus 114
+doctests**, **41/41 executable lines**, the same **18** listed descriptors and
+the legal external consumer plus the intended private-field `E0451` refusal.
+The four retained receipts are `/tmp/core-quorum-{baseline,coverage,enumerate,contracts}-20261129-b1-1/verification.json`;
+their SHA-256 values in that order are `3b79245b9346b42e508b93b7769533fb40ea74602e6e3ca4e1acc4fbe04dc8d3`,
+`c37c7231ccf0c96ddbe0423db0ae3e6eaca059bfb24aea476ae881e648fc5686`,
+`9bd4793b7b00a100058effad28b11564b30d6cc967751687a1e68abe9e8f9446`
+and `f4df4fe1222a7405bf769e1648af14b75766a9628e67382da7413258e8513cfe`.
+The newly admitted bounded mutation run generated **18** variants: **16/16
+viable killed**, two compiler-unviable, zero survivors or timeouts; its report
+is `/tmp/core-quorum-mutation-20261129-b1-1/verification.json` (SHA-256
+`e0062ced49beaab845a998d61dab8a52bf7ab2015be1d9e304ecaecdaa14d8cc`).
+An independent read-only review checked every outcome against the private
+quorum assertions; ungenerated constructor/default/None/maximum rules retain
+direct boundary controls. Display has no viable generated mutant and only two
+of four enum variants receive direct formatting assertions. This is the scoped
+static-file result; the runner deliberately reports `qualification_passed:
+false`, and live group/vote/Apply/native/release qualification remains open.
+The 13 strict-analysis configuration tests and standalone `check-strict.py
+--workspace --fixtures` also passed on the isolated successor. A fresh
+read-only seven-file review found no material defect and retained the source
+attribution limit for the diagnostic Rust helper bodies.
+
+Integrate only after the preceding signed staged candidate is closed. Then
+confirm the successor reproduces the source map below, bind P6 SBOM to its
+exact commit and retain B1–B5/native/complete-MSIX gates.
+
+### B1 combined source and Core gate checkpoint — 29 November 2026
+
+The Engine-helper and final CNG-activation source children were combined over
+staged tree `e669aa0985c1b8a8cbaad4da365641acd578328e` in the isolated
+`/tmp/nevrotick-b1-engine-helpers-e669aa09` worktree. The new launcher is
+`tools/windows-sandbox/cng-lab-launch.ps1` (SHA-256
+`fe13b0ebca8a7068fed2eaec77332e189c25b45a1f5469340972137533676128`).
+The CNG function, activation test and B1 task section match the final reviewed
+child byte-for-byte; the overlapping manifest/checker retain both new role
+families. A fresh independent review found no further material source defect
+in this bounded combination. Its PowerShell, emitted PE/PDB and native Windows
+behavior remain unexecuted and unqualified.
+
+The combined role/strict cohort passed **98/98** (`/tmp/nevrotick-b1-combined-roles-strict-final.log`,
+SHA-256 `2b8801462429ab77e7f093be406760118ceeff8bb8e2846d3e36d8a00e28e58c`).
+The full product test cohort passed **213/213** with its declared test import
+path (`/tmp/nevrotick-b1-combined-product-final-with-path.log`, SHA-256
+`ced8ee35008f21166a91da48b9ae1d8e924710057ac096e8b4d7e8b976d8d095`).
+Its first module-style invocation lacked `scripts/tests` on `PYTHONPATH`, so
+eleven MSIX fixture cases failed to import `test_windows_versioninfo` before
+their assertions; that setup failure is retained at
+`/tmp/nevrotick-b1-combined-product-final.log` (SHA-256
+`f7207e9cd4560683b55b6f59b4fb09bf191f1498c5d5f4789742170aec1e1ed3`).
+The corrected invocation changed only the runner import path. The standalone
+`check-strict.py --workspace --fixtures` returned `PASSED`
+(`/tmp/nevrotick-b1-combined-strict-final.log`, SHA-256
+`824436bccf77218e231dbb32aa390eddbd2e952d4a203a2c10e5210fe0807814`);
+the strict-analysis configuration cohort passed **13/13**
+(`/tmp/nevrotick-b1-combined-strict-analysis-final.log`, SHA-256
+`f64c70bbc7f1636ac8efd877f93fbb5fc4278688556ee273e5558ef47d176e7c`).
+
+The combined complete product map remains **840 files**, now with canonical
+SHA-256 `ff78f262dae91ce02364847abc7148289b8d05a2dbbfaf075f4ad93056964de9`.
+The changed bound inputs are only the manifest (SHA-256
+`4b858c42f4876d2fc08c0f16a370ef33d138e9b6fda1b9a3c8ad1a7a76cdcb6d`)
+and strict checker (`87b6101af30fb92c5b481d26b77b4b0bee2c2ee9e1ed0dd20a9a01023d7f5a1b`).
+The four fresh Core preparation reports for this exact map are
+`/tmp/core-quorum-{baseline,coverage,enumerate,contracts}-20261129-combined-1/verification.json`,
+with SHA-256 values respectively
+`fb87a5b3b5ee13f00eac8c929b65de7e9a5a1e193a8ca6e530eacaf8b079afe6`,
+`6d83f931e49a8ed82c39c699e3796e2b0ad7d0a3a2d9b0020f3296a94288a9d0`,
+`285fa6e3dacc52b703fa605048875038c0141121e6cf6d6163650f787d4dc35d`
+and `2b1e29d8bec1bac40bf8babd02c9a9c82c2a2d965dd89ffbf687a8ec6d461bc8`.
+They passed **627 ordinary plus 114 doctests**, **41/41** executable lines,
+the same **18** mutation descriptors and the legal external consumer plus its
+intended private-field `E0451` refusal. The admitted policy has SHA-256
+`e9d458b615a8e26248b402cc4d0e93394835843bd8b41df7b0afd30d0210af1b`.
+
+The separately retained mutation outcome is
+`/tmp/core-quorum-mutation-20261129-combined-1/verification.json` (SHA-256
+`adba5104bc630d7df3d69544b37edae7e65a57588654be12ffd65ea4ebc9a821`).
+It reports **18 generated, 16/16 viable killed**, two compiler-unviable, zero
+survivors/timeouts/exclusions and a passed **95% per-file gate**. An independent
+read-only judge matched all 16 kills to quorum behavior test failures after
+successful build and both unviable variants to compiler failures; ungenerated
+constructor/default/None/maximum guards have direct boundary controls but no
+mutation credit. The wrapper correctly reports `qualification_passed: false`:
+this is the static Core quorum file gate, without live group/vote/Apply,
+Engine-to-Core, native or release qualification.
+
+The policy's `campaign_admission` deliberately binds **four preparation
+receipts**; this fifth mutation result is cited here rather than made a
+circular policy input. The Core task's existing reference to mutation outcomes
+must be read with that separation. Its bytes are a policy-bound input, so
+editing that task after these runs would invalidate this exact candidate and
+all five receipts. This combined successor is still isolated and must follow
+the signed staged predecessor; P6 complete-workspace SBOM and exact-commit
+publication remain separate next actions.
 
 ## Candidate and custody
 

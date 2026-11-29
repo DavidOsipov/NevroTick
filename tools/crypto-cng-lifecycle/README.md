@@ -111,6 +111,37 @@ cargo deny --frozen --offline --target x86_64-unknown-linux-gnu --no-default-fea
 The existing CRYPTO-01/02/04 task owns frozen compilation, PE artifact readback
 and the separate native trust, handshake, closure and restoration qualification.
 
+## B1 laboratory activation source recipe
+
+The checked-in guest-only activation owner is
+tools/windows-sandbox/cng-lab-launch.ps1. It starts one previously built
+diagnostic image for one exact case under a 20-second monotonic deadline,
+with a 4 KiB cap on each output stream and a bounded kill/reap attempt on
+failure. Each provider-global-cache case needs a fresh process. The owner
+has no Engine, clock, trust-store, service, production or release authority.
+The launcher checks that deadline again after its final source/image reads
+before a positive result. Blocking native calls, file I/O and process start
+still need the owned Sandbox controller's independent watchdog. Username,
+build and bitness markers do not prove Sandbox identity or an unelevated token;
+the native controller must admit those separately.
+
+The required separate frozen build selections, from this standalone Cargo
+root, are:
+
+    cargo build --frozen --offline --release --target x86_64-pc-windows-msvc --no-default-features --bin nevrotick-crypto-cng-lifecycle
+    cargo build --frozen --offline --release --target x86_64-pc-windows-msvc --no-default-features --features init-probe --bin nevrotick-cng-init-probe
+
+Stage exactly the selected image under the fixed
+C:\NevroTickCngInput_<RunId> leaf, alongside cng-lab-launch.ps1, and
+precreate a separate C:\NevroTickCngOutput_<RunId> leaf in the owned
+Windows Sandbox. Supply lowercase SHA-256 digests for the script and image.
+The launcher accepts cng-public-api with healthy, peer-short or peer-long;
+cng-init-probe accepts its six fixed source-declared labels. Its one-line
+result is an observation of child exit and reaping only. The strict source
+checker binds the launcher's exact bytes and the Cargo role/feature map;
+actual build provenance, PE/PDB, native provider behavior and guest policy
+remain under separate admission and qualification owners.
+
 ## Bounded ordinary-validation KE producer source
 
 **11 November Engine continuation:** the live CLI delegates to Engine. Its
