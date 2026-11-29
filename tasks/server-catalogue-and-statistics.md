@@ -2830,3 +2830,106 @@ is limited to the documentation candidate, relative links, preserved historical
 receipts/oracle/budgets and independent cadence review. No Rust, SQL, benchmark,
 Windows service, hardware or native durability test is represented by this edit.
 Roadmap order, backend/protection choices and existing scoped holds remain.
+
+
+### 14.3 Independent reconciliation of the published cadence contract
+
+**Completed, 30 November 2026:** fresh-context reviewer `q_cycle_fresh_review`
+first reviewed unpublished candidate tree
+`512676fa2adb2263ff0c49cd04f5773cbf271f58` against predecessor
+`473055df962618e61d4586f8ff6be48c5be1f7a1`. Before publication, `main` advanced
+independently to [the cycle-cadence commit](https://github.com/DavidOsipov/NevroTick/commit/b4fb0bd45309cad2e0b02c6e91781512813ffb58),
+tree `98c0cd6cb2fc0b79d840ec9df0648cf81cadae41`, implementing the same owner
+correction through the current §14/Q-S09 and schema §4.1. The duplicate working
+candidate was not published; the committed contract and all concurrent content
+were retained.
+
+The same independent reviewer then inspected the actual committed seven-file
+diff and affected context. Its separate reconciliation returned **READY for the
+current documentary contract**, with no material issue. The original report
+retains its unpublished identity and is not presented as review of the later
+commit. Both completed reports, including their comprehension paragraphs and
+limits, follow verbatim. No author verdict or parent discussion was supplied to
+the fresh review; the recheck received the changed identity and scope.
+
+**Composition checks:** the coordinator verified all 17 distinct added/changed
+relative-link targets in the published seven-file diff, with no broken targets,
+and a clean whitespace check. The final follow-up appends only this review
+record: the complete prior task content is retained verbatim and all other
+committed files remain unchanged. Candidate custody uses a private Git index;
+the original index is preserved. The scoped preservation findings below retain
+their inspected identities. No runtime, SQL, Rust, Windows or device qualification
+is claimed. Subsequent implementation follows §14.1's existing prerequisites and
+execution holds.
+
+<details>
+<summary>Original unpublished-candidate review — verbatim</summary>
+
+The amendment makes statistics publication follow each synchronization cycle admitted by the existing scheduling contract. The effective GUI Automatic/Custom policy determines cadence; admitted manual or retry cycles also publish. Failed or cancelled cycles retain their actual outcomes. A separate five-minute statistics timer is rejected.
+
+NevroTick’s documented design uses bounded RAM aggregation and one serialized engine-owned SQLite writer for advisory Q. Attempt populations, statistical windows, commit identities and mandatory E state have separate meanings. These are planning contracts; this amendment establishes neither an implemented production writer nor qualified Windows behavior.
+
+## Verdict and identity
+
+**READY for documentation publication only.** Independent fresh-context review, completed in one bounded read-only pass on **30 November 2026, Asia/Tbilisi**. No private KB or author discussion was accessed.
+
+- Base commit: `473055df962618e61d4586f8ff6be48c5be1f7a1`.
+- Base tree: `807cea85660ac305088ca95a5217ae3fc94249ac`.
+- Complete reviewed candidate tree: `512676fa2adb2263ff0c49cd04f5773cbf271f58`.
+
+Project content was read from the frozen tree with `git show`; working-tree status was inspected only for custody. All eight candidate file sizes, SHA-256 hashes and blob IDs matched `candidate-manifest.json`. The supplied `candidate.patch` exactly matched the base-to-candidate Git diff.
+
+## Inputs actually inspected
+
+The owner’s correction; root `AGENTS.md` and applicable-guide inventory; `docs/README.md` routing, authority and integrity guidance; `plan-independent-review/SKILL.md`; planning `review-and-handoff.md`; testing `CONTRACT.md`; and relevant `TOOLING.md` guidance. Inspected the complete eight-file diff and relevant frozen context: architecture §8.6, OD-04 §6.7–6.7.4, draft §§5.2–5.4, schema §§1–4/7–9, task §§3/12/13/14, development-plan §7 and statistics continuation, and backlog item 8. Context-mode was unavailable; bounded Git/shell reads supplied the excerpts.
+
+## Assessment and findings
+
+**No material findings.**
+
+- **Cadence and lifecycle:** Architecture §8.6 preserves reconciled effective policy, peer limits, pause, coalescing and no catch-up/overlap. Task §14 distinguishes cycles from clicks and attempts; unsuccessful cycles are included without inventing sent attempts. Logical finalization does not release resources before native completion. Later admissible facts retain distinct identities and original populations; unknown clock effects remain with their authoritative owner.
+- **Publication and populations:** Draft §5.3.1 and schema §4 compose cycle deltas with existing atomic receipt/frontier updates. Open buckets receive successive updates without premature sealing. Attempt-start attribution, separate assessment populations and context compatibility remain intact. Handoff, commit and acknowledgement are distinct observations. Concrete cycle/finalization-to-producer mapping is a named Q-S04 prerequisite before adapter work, not an implementation claim.
+- **Bounds and preservation:** Q-S05–07 pair useful publication with slow/full/refused storage and restart ambiguity. Queue/RAM/work bounds, honest gaps and independent mandatory-state durability remain required. The 10,000,000-byte complete-family ceiling remains a disk limit. SQLite, protection requirements, advisory authority, cleanup, execution priority and scoped holds are preserved.
+
+Independent documentary checks found only the eight declared planning files changed, no whitespace errors, and no broken targets among 29 relative-link occurrences in added lines. Development-plan §7, draft §§9–10 and task §§1–13 were preserved. The root documentation checksum manifest is absent; no bundle-integrity result is claimed.
+
+## Limits and one permitted next action
+
+No product tests, database workload, network/native execution, dependency acquisition or external-source verification occurred. Exact runtime mapping, numerical/resource profiles, journal/synchronization settings, loss tolerance and implementation qualification remain open.
+
+**Permitted next action:** finalize this documentation-publication stage in the existing task, retaining this report verbatim and binding the final composed candidate before publication under existing authorization.
+
+</details>
+
+<details>
+<summary>Committed-candidate reconciliation — verbatim</summary>
+
+The committed amendment implements the same documentary correction: actual scheduled, authorized manual and recovery rounds update statistics, with bounded RAM collection and one ordinary changed-record transaction at terminal completion when Q is healthy. It rejects a separate five-minute timer and includes unsuccessful rounds.
+
+The surrounding design still separates scheduler cadence, peer attempts, statistical buckets, advisory persistence and mandatory-state barriers. Schema §4.1 now specifies contiguous batch sequencing more explicitly. Production integration, durability settings and native qualification remain open; historical Q0 fixtures do not establish production cadence.
+
+## Verdict, changed identity and scope
+
+**READY for the current committed documentary contract.** Targeted independent reconciliation completed on 30 November 2026, Asia/Tbilisi.
+
+- Commit: `b4fb0bd45309cad2e0b02c6e91781512813ffb58`.
+- Tree: `98c0cd6cb2fc0b79d840ec9df0648cf81cadae41`.
+- Compared against: `473055df962618e61d4586f8ff6be48c5be1f7a1`.
+
+Read the complete seven-file diff from frozen Git objects, including OD-04 §6.7.4, schema §4.1/Q-S09, task §14 and architecture §12.1.3; directly inspected surrounding schema §4 and architecture §12.1.3. The earlier report remains scoped exclusively to unpublished tree `512676fa2adb2263ff0c49cd04f5773cbf271f58`.
+
+## Findings and preservation
+
+**No material issue found.** Q-S09 consolidates cadence acceptance instead of extending Q-S04–07. The architecture hook moves to storage ownership. Neither changes the owner’s requested behavior.
+
+Serialized handoff assigns contiguous ingestion intervals while retaining original fact identities/times; interleaving cannot fabricate loss or duplicate credit. Its overlap guard does not supersede §8.6’s unchanged scheduling restrictions. Open-bucket updates, bounded failure/shutdown, native-resource custody and ambiguous-commit recovery remain coherent. Commit/checkpoint/power-loss distinctions are clearer, without selecting durability or claiming SSD endurance.
+
+Byte comparisons confirmed unchanged development-plan §7, architecture §8.6, draft §§9–10, Q0 fixture tree/receipt, schema-review receipts and protection section/receipts. Whitespace checking passed. Task preparation changes add routing without enlarging Q0’s budget.
+
+## Limits and permitted next action
+
+No runtime/native tests, database work, external research or complete link census occurred. Concrete integration/resource profiles remain prerequisites.
+
+**Permitted next action:** retain this reconciliation against the committed identity in the existing task; use the committed contract for subsequent authorized preparation without publishing the duplicate candidate.
+
+</details>
