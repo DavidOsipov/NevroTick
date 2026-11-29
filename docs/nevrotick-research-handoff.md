@@ -152,8 +152,9 @@ product task, accepted roadmap order or execution hold.
 
 Use [the clock-limit handoff](../tasks/windows11-integration.md#431-clock-correction-limits-preparation--5-november-2026)
 for supported target-date/era versus local-error fields, one-use step authority,
-durable unknown outcomes and qualified actual feedback. This source preparation
-selects no exceptional quorum, floor-supersession rule or production envelope.
+durable unknown outcomes and qualified actual feedback. Amended OD-23 owns the
+default/configurable quorum; additional exceptional requirements, floor
+supersession and the production correction envelope retain their own gates.
 
 **V1 Roughtime and post-V1 reserve — 27 November 2026:** [OD-02](nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026) places RGT-C01 in V1 P2/P7; Khronos/Ananke remains post-V1. [NV-TA-001](plans/time-assurance-integration.md)
 and the [shared task](../tasks/time-assurance-integration.md) now retain the
@@ -188,6 +189,19 @@ proof reconstruction. RFC requirements, stronger product policy and the two
 documented interpretation hazards remain explicit. TA-W02 still freezes checked
 types, resource/rate limits, aggregation and independent fixtures before the
 dependent implementation. No RFC, native or RGT-C01 qualification is claimed.
+
+**Accepted item-3 refinement — 29 November 2026:**
+[OD-02 §4.6](nevrotick-owner-decisions.md#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026)
+and [architecture §8.6](windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026)
+accept bounded exceptional re-verification, complete UTC intervals and the narrow
+qualified contradiction gate. Recovery rounds use the same reconciled effective
+GUI synchronization period; no separate five-minute default is selected.
+[NV-TA-001 revision 1.10](plans/time-assurance-integration.md#61-exceptional-recovery-and-the-configured-synchronization-period)
+and the existing TA/GUI/broker owners retain consumer and native qualification.
+R-02 still owns exact anomaly/materiality/clearance rules, automatic correction
+envelopes and floor/epoch recovery; W11/P4 retain numerical and holdover limits.
+The amendment preserves OD-23, in-round timing, server restrictions, correction
+accounting, ordinary independent NTS and the separate post-V1 reserve order.
 
 ### Required research result
 

@@ -1948,9 +1948,129 @@ comparison epochs distinct. A Roughtime-conditioned NTS association or a second
 calculation over dependent observations creates no extra independent vote.
 Status must distinguish signed Roughtime from any later unauthenticated reserve
 ancestry without erasing bootstrap history after successful NTS. Auxiliary mechanisms have no separate
-clock writer, ordinary NTS vote or implicit veto authority. The existing engine
+clock writer, ordinary NTS vote or implicit veto authority. The explicit narrow
+exceptional-correction gate adopted in §8.6 does not create a general tracking veto.
+The existing engine
 policy and broker retain their respective admission and effect responsibilities.
 OPEN-8 and the current source/clock/resource contracts still apply.
+
+### 8.6 Exceptional recovery and synchronization-period scheduling — 29 November 2026
+
+**Accepted design; production implementation and qualification open.**
+[OD-02 §4.6](nevrotick-owner-decisions.md#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026)
+adds bounded post-startup re-verification to the startup path above.
+[NV-TA-001 §6.1](plans/time-assurance-integration.md#61-exceptional-recovery-and-the-configured-synchronization-period)
+and [the existing task](../tasks/time-assurance-integration.md#43-exceptional-recovery-acceptance-refinements--29-november-2026)
+own the receiving consumers and independent cases. This amendment adds no current
+clock authority, production default numerical envelope or native qualification.
+
+#### Trigger, evidence and correction ownership
+
+1. Admit an unexplained anomaly using fresh evidence, its uncertainty and the
+   expected effects of any authorized correction. An offset greater than one
+   second is a planning candidate; freeze its observation window, materiality,
+   hysteresis and re-entry rule before production admission. A noisy reply is
+   not proof of clock error. Latch an active recovery/repair so an explained
+   remaining offset does not repeatedly cancel and restart it. New independent
+   faults still follow current generation, ownership and cancellation rules.
+2. Check clock/mapping/boot continuity, competing ownership and outstanding
+   correction outcomes. Reconcile ambiguous effects rather than replaying them.
+   Invalidate old-frame observations or use only the qualified rebase.
+3. Acquire fresh eligible NTS evidence; expand through the approved diverse
+   roster only within shared source/request/elapsed-time limits. Use the admitted
+   Roughtime procedure for needed date bootstrap or a bounded event-triggered
+   exceptional-recovery cross-check. No all-public-server burst, resampling until
+   agreement, newly enabled plain helper or premature Khronos activation follows.
+4. Compare complete UTC intervals at one qualified reference instant and scale,
+   propagating source/network uncertainty, observation age, applied correction
+   and bootstrap ancestry. Never independently vote or set date/hour/minute/second.
+   A broad interval containing conflicting precise candidates cannot adjudicate
+   them or supply a narrower precision claim. RFC 10049's seconds/radius format
+   supplies no universal guarantee to resolve every error just above one second.
+   [Roughtime §§4.1.4 and 5.2.5](https://www.rfc-editor.org/rfc/rfc10049.html).
+5. Apply §7.2.2 unchanged: default `q=3`, strict `q < W`, and agreement
+   `A >= max(q, floor(W/2)+1)` over the bound pre-disagreement working independent
+   NTS population. Preserve roster/evidence revisions when expanding it.
+   Roughtime/plain NTP cannot fill missing NTS votes. Same-operator and shared
+   trust/path dependencies remain recorded; mechanism labels do not prove
+   independence or statistical significance.
+6. Only a qualified estimate may reach the broker, which rechecks current
+   ownership, policy, freshness, supported date/direction, authorization and
+   cumulative limits. Automatic verification grants no additional step/slew
+   authority. On failure, retain only still-qualified holdover, then expose
+   unavailable/expired synchronization without renewing evidence age.
+
+**Narrow contradiction gate:** a proposed exceptional correction is withheld
+when a fresh, independently established and qualified Roughtime result materially
+contradicts its NTS evidence after the common-frame and uncertainty checks above.
+TA-W02 freezes useful separation, independence/fault assumptions and the permitted
+clearance rule; TA-W04 and the broker enforce it at the receiving effect boundary.
+A Roughtime-dependent bootstrap candidate inconsistent with its date basis remains
+rejected under §8.1. Independent corroboration must not be manufactured from that
+dependency. Preserve unresolved signed conflicts across new rounds, route changes
+and timeouts; lower-trust agreement cannot clear them. New resolving evidence or
+an explicitly authorized qualified resolution is required. Relabelling an
+exceptional correction as repeated ordinary changes cannot evade existing bounds.
+
+An unavailable, stale, invalid or insufficiently discriminating optional check
+does not create this contradiction. Independently healthy ordinary NTS keeps its
+existing policy; no periodic Roughtime requirement or general watchdog veto is
+introduced. Acquisition may continue while an exceptional effect is withheld.
+
+#### One synchronization-period policy
+
+The Engine schedules subsequent automatic recovery rounds from the **same
+reconciled effective synchronization-period policy configured in the GUI**.
+**Time check interval — Automatic** uses the ordinary scheduler's effective
+period; **Custom** uses the admitted whole-minute setting. There is no separate
+recurring recovery period, hidden five-minute default or UI-owned timer. Reuse
+the ordinary scheduler's qualified monotonic cadence anchor and freeze its
+Automatic-period/deadline-update semantics through TA-W02/04 before integration.
+
+This outer cadence is neither an in-round timeout nor a replacement for NTP
+polling, NTS-KE/Roughtime backoff, ordered measurements, rate limits, KoD or denied
+source disposition. At actual send/connect admission, retain per-peer floors,
+aggregate work and current policy/route state. Eligible alternatives can proceed
+without resetting a restricted peer. Elapsed periods do not re-enable DENY/RSTR
+sources or turn an unavailable route into an allowed one.
+
+Under §12.2, unsaved drafts and proven not-committed refusals leave effective
+policy unchanged. Committed-but-applying or indeterminate outcomes require
+reconciliation; neither UI nor Engine may guess that the old/new period is
+effective. Admit affected scheduling only from the reconciled policy and current
+schedule evidence. A successful period change updates one schedule without
+erasing peer debt, restarting evidence age or creating overlapping/catch-up rounds.
+
+Retry now requests one bounded eligible assessment. Explicit one-off postponement
+or pause/resume preserves the recurring synchronization setting and uses existing
+authorization/current-state guards. Retry, reconnect and network return cannot
+silently clear a pause, postponement, exclusion or backoff. Coalesce repeated
+triggers; wake does not replay missed ticks. Preserve required restriction and
+pause state through the existing restart/epoch owner; unknown elapsed-time mapping
+requires reconciliation, not a deadline reset based on the wrong Windows clock.
+
+The UI shows the actual next eligible attempt and limiting reason, or states
+that the schedule is unknown/action is required. Use current service snapshots
+and qualified monotonic/generation deadlines. Muting reminders is a separate
+per-user presentation choice and does not stop recovery. Pausing acquisition
+does not pause evidence aging, holdover expiry, already-applied-effect cleanup,
+settlement or cumulative accounting. Coalesce repeated incident notifications.
+
+#### Failure explanations and trust limits
+
+Keep insufficient sources, excessive uncertainty, authenticated disagreement,
+certificate-validation failure, coarse-date-only evidence and local discontinuity
+distinct. Authentication establishes provenance under its trust basis, not UTC
+accuracy. Network loss/delay does not identify intent; an installed root,
+unfamiliar issuer or certificate failure alone is not proof of interception.
+Record the actual service verifier/trust policy and cross-source dependencies.
+Several NTS identities sharing a compromised trust authority do not remove that
+dependency by agreeing. Roughtime's separately admitted keys can supply another
+trust basis; catalogue/client integrity and evidence independence remain required.
+See [RFC 8915 §8](https://www.rfc-editor.org/rfc/rfc8915.html#section-8) and
+[Windows chain-engine selection](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/nf-wincrypt-certgetcertificatechain).
+No new pinning/root-store policy, certificate bypass or automatic trust-store
+modification is selected; OPEN-8/§18.7.2 retain their existing ownership.
 
 ---
 

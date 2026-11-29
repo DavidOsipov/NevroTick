@@ -1,12 +1,13 @@
 # Roughtime, NTS and Khronos/Ananke coordination
 
-**Document:** NV-TA-001, revision 1.9<br>
+**Document:** NV-TA-001, revision 1.10<br>
 **Evidence reviewed:** 3 November 2026, Asia/Tbilisi<br>
 **Implementation-source review:** 27 November 2026, Asia/Tbilisi; §8.2<br>
 **RFC client-contract reconciliation:** 27 November 2026, Asia/Tbilisi; §§8.3–8.4<br>
-**Scope amended:** 27 November 2026<br>
+**Scope amended:** 29 November 2026; exceptional recovery and shared GUI synchronization period, §6.1<br>
 **Project baseline:** [9c6b5ef39b134c844a850deb9126823d668babe7](https://github.com/DavidOsipov/NevroTick/tree/9c6b5ef39b134c844a850deb9126823d668babe7)<br>
-**Status:** owner-selected V1 Roughtime bootstrap and post-V1 reserve research; no new runtime mechanism, provider preset, dependency or correction authority is qualified.<br>
+**Revision 1.10 predecessor:** [bc794b6f20bb0f6902546c710682ac3a907df518](https://github.com/DavidOsipov/NevroTick/tree/bc794b6f20bb0f6902546c710682ac3a907df518); revision 1.9 contracts and receipts retain their stated scope.<br>
+**Status:** owner-selected V1 bootstrap and bounded exceptional recovery; post-V1 reserve research remains separate. New recovery/cadence consumer enforcement, providers and native qualification are open.<br>
 **Execution and evidence owner:** [shared task](../../tasks/time-assurance-integration.md).
 
 ## 1. Scope, authority and delivery order
@@ -17,6 +18,15 @@ recovery from a severely wrong initial date. Independent replacement of
 Chrony-derived implementations remains post-V1 and requires RGT-C01. This document
 proposes how the time mechanisms cooperate. It does not turn every brainstorm
 alternative into an owner decision.
+
+**Accepted item-3 refinement, 29 November 2026:**
+[OD-02 §4.6](../nevrotick-owner-decisions.md#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026)
+selects bounded event-triggered re-verification and the narrow exceptional-effect
+conflict gate in §6.1. Subsequent recovery rounds use the same reconciled effective
+GUI synchronization-period policy as ordinary checks. This replaces the discussed
+five-minute retry proposal; no independent recovery-period setting is adopted.
+It leaves ordinary NTS, OD-23, in-round protocol timing, correction authority,
+continuous-watchdog deferral and the post-V1 reserve order intact.
 
 **Later owner refinement, 3 November 2026:** use Roughtime as the preferred
 initial date source, then NTS; invoke Khronos/Ananke with an NTP population only
@@ -334,7 +344,7 @@ watchdog.
 | LI=1/2 demonstrably contradicts covered local knowledge or continuous UTC | Conflict belongs to that observation, not every configured identity | Reject it from discipline and diagnose; healthy peers retain their votes and fresh consistent observations can re-enter. One peer cannot extend a guard, rewrite history or schedule a leap |
 | Fresh comparable evidence agrees | Compatibility is conditional on provenance and uncertainty | Record the bounded corroboration; no new vote, tighter precision claim or expanded correction budget |
 | Plain reserve contradicts qualified NTS | Provisional evidence has weaker authentication | Bounded diagnosis; no plain replacement clock or unlimited veto |
-| Fresh Roughtime and NTS contradict | No generic majority across mechanisms | Preserve conflict and evidence; reject an inconsistent Roughtime-dependent bootstrap candidate. Outside that dependency, existing NTS policy controls; a new correction inhibitor requires qualification |
+| Fresh Roughtime and NTS contradict | No generic majority across mechanisms; a useful independent contradiction is distinct from an unavailable optional check | Preserve conflict and reject an inconsistent Roughtime-dependent bootstrap candidate. The accepted §6.1 gate withholds the proposed exceptional correction on a qualified independent material contradiction; consumer/clearance qualification remains open. Ordinary independently healthy NTS retains its existing policy |
 | Cold bootstrap; no usable Roughtime result within budget | No replies, too few independent operators, unsupported wire/transport or rejected intervals are different causes | Without a separately enabled and admissible plain-helper route, V1 exposes blocked recovery or retains independently usable cached/strict NTS. Existing explicit helpers retain architecture §8.1’s gates and cannot clear signed conflict. Only a qualified post-V1 profile invokes the Khronos/Ananke reserve; all NTS gates still precede clock effects |
 | Invalid Roughtime packet/signature | Could be corruption, interference or protocol grease, not proof of a lying authenticated server | Reject the reply and continue within budget; exhaustion follows the unavailable-evidence outcome above. No new trust or malfeasance accusation from signature failure alone |
 | NTS certificate-time failure with the Roughtime-derived candidate | Date incompatibility is a hypothesis, not proof Roughtime is wrong | Try other admitted NTS authorities; bounded alternate-date reserve diagnosis requires the separately qualified post-V1 conflict policy |
@@ -355,6 +365,49 @@ removal. Retain the bounded reconstructible transcript under the existing
 and §8.4.4; ordinary diagnostics carry redacted summaries, not packet dumps.
 Local proof generation, user alert, bounded remeasurement and export implement
 the selected reporting disposition; automatic external upload is not selected.
+
+### 6.1 Exceptional recovery and the configured synchronization period
+
+**Accepted design amendment, 29 November 2026; implementation/qualification open.**
+[Architecture §8.6](../windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026)
+is canonical. Reuse the existing P2/P4/P5/P7 owners and TA-C cases, without changing
+the current executable development task or the retained native/provider holds.
+
+After an admitted unexplained anomaly, check continuity, ownership and pending
+effects; acquire fresh NTS observations and a bounded Roughtime cross-check when
+useful. The greater-than-one-second trigger remains a candidate requiring its
+uncertainty/window/hysteresis and active-repair controls. Roughtime does not
+promise to resolve every such error or authorize a direct step. Compare complete
+UTC intervals at a common qualified instant/scale; retain aging, delay assumptions,
+operator/key/trust overlap and bootstrap ancestry. Keep §7.2's aggregate bounds,
+OD-23's unchanged NTS quorum and the explicitly enabled plain-helper policy.
+
+A **qualified independent material contradiction** withholds the proposed
+exceptional correction. TA-W02 must freeze sufficient useful separation,
+independence/fault assumptions, freshness and the exact clearance policy before
+TA-W04/07/08 qualify the receiving consumer and broker boundary. Inconsistent
+bootstrap ancestry is still rejected; dependent observations cannot manufacture
+independent corroboration. Timeout, a new round, a route change or plain agreement
+cannot erase signed conflict. Missing, stale, invalid or too-broad optional
+evidence does not create this gate, and healthy independent ordinary NTS acquires
+no continuous Roughtime dependency or general veto. Keep verification success
+separate from current correction permission and cumulative accounting.
+
+| Existing owner | Required implementation/qualification refinement |
+| --- | --- |
+| TA-W02/04; Engine policy/scheduler | Use the reconciled effective **Time check interval** policy for subsequent recovery rounds. Automatic uses its effective scheduler period; Custom uses the admitted value. Freeze the shared monotonic cadence anchor and effective-period update/activation semantics; do not create a second scheduler or recovery default. |
+| TA-W06/08; acquisition/actual I/O | Retain §8.4.2's per-peer backoff, authenticated reset, original measurement deadlines and ordering, alongside NTS/NTP restrictions and aggregate limits. The outer GUI period does not shorten these or re-enable an excluded source. Eligible alternative peers retain their own current admission. |
+| Existing policy/mandatory-state owner with TA-W04 | Draft/proven not-committed refusals preserve policy; committed/applying/indeterminate results reconcile under architecture §12.2 before affected scheduling. Period changes, UI reconnect, service restart and wake do not reset restrictions or create overlapping/catch-up work. Unknown elapsed-time mappings remain explicitly unresolved. |
+| TA-W04/08 and S0.5/D2 | Retry now is a bounded eligible request. One-off postponement and explicit pause/resume preserve the recurring period and authority; network return/retry cannot silently end them. Mute reminders is separate. Evidence aging, holdover expiry, cleanup, settlement and accounting continue. Publish actual eligibility and its limiting reason, or unknown/remedy-required state. |
+| TA-W07/08; OPEN-8/diagnostics | Distinguish unavailable sources, uncertainty, authenticated contradiction, certificate failure, coarse-date-only evidence and local discontinuity. Record actual verifier/trust and shared dependencies. Network symptoms, root presence or unfamiliar issuers do not alone prove interception; no trust-store/pinning change or certificate bypass follows. |
+
+The [GUI handoff](../../tasks/slint-gui-handoff.md#recovery-cadence-and-diagnostics-handoff--29-november-2026)
+owns status, authorized controls and notification coalescing. Existing numerical
+step/slew/cumulative limits, holdover expiry, boot/epoch recovery, exact conflict
+clearance and native evidence remain open under their named owners. No earlier
+illustrative correction/holdover constants are adopted here. Cases in the
+[task's §4.3](../../tasks/time-assurance-integration.md#43-exceptional-recovery-acceptance-refinements--29-november-2026)
+must reach actual consumers before this amendment earns a production claim.
 
 ## 7. Catalogues, keys and aggregate resource limits
 
@@ -692,6 +745,12 @@ where relevant, not a new production server deliverable. [S1, §§8.3, 9, 11]
 
 #### 8.4.2 Acquisition retries and the complete measurement
 
+**Outer recovery scheduling, 29 November 2026:** §6.1 reuses the GUI-configured
+effective synchronization period between recovery rounds. It does not replace
+the following per-peer acquisition floor/reset rules, sequential measurement
+schedule, in-round wait/deadline or finite work budgets. Changing that period,
+Retry now, postponement/resumption, restart or network return cannot reset them.
+
 **RFC-W01 — retry behavior.** RFC §5 requires exponential backoff for UDP
 requests and TCP connection establishment and prohibits resetting the retry
 interval before a properly signed response. NevroTick selects the recommended
@@ -941,6 +1000,12 @@ adoption. The [transport-qualified retry binding](../../tasks/time-assurance-int
 checks each selected numeric endpoint with its transport and supports the same
 port for UDP and TCP. Production integration still needs live catalogue-owned identity,
 qualified Windows retirement and restart continuity.
+
+Carry §6.1's accepted recovery/cadence amendment through TA-W02/04/06/07/08 and
+the existing GUI/policy/broker owners. Freeze shared scheduling/currentness and
+the narrow contradiction clearance contract, then run §4.3's healthy/refused
+cases at their actual consumers. Documentary adoption supplies no new runtime,
+correction or native pass.
 
 Continue instantiating §8.4's documented RFC baseline in TA-W02's checked
 Roughtime/NTS types, limits, aggregation and independent fixtures at the existing

@@ -75,6 +75,14 @@ It is a dated engineering judgment; all phase exits and existing holds remain.
 
 ## Phase and stage ownership
 
+**Recovery-policy intake — 29 November 2026:** the
+[existing time-assurance task](time-assurance-integration.md#43-exceptional-recovery-acceptance-refinements--29-november-2026)
+and [GUI handoff](slint-gui-handoff.md#recovery-cadence-and-diagnostics-handoff--29-november-2026)
+own bounded exceptional recovery and the shared GUI synchronization-period
+cadence under OD-02 §4.6. P2/P4/P5/P7 consumers and native qualification remain
+open; the clock-limit matrix retains numerical/holdover/epoch decisions. No
+separate five-minute default, new task sequence or hold lift follows.
+
 | Phase / stages | Task and role owner | Readiness, prerequisites and observable exit |
 | --- | --- | --- |
 | P0 S0.1 | [Source readiness](s0.1-source-readiness.md), [protocol comparison](s0.1-protocol-comparison.md), [crypto feasibility](s0.1-crypto-feasibility.md); protocol/dependency/security | Existing bounded source/kernel/provider records. Exact graph/provenance and held native/provider choices remain separate; CHECK-20/26 and S0.1 exit remain scoped. |

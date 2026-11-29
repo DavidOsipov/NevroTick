@@ -6058,6 +6058,16 @@ result or execution permission is adopted. Inspected NevroTick source:
 The bounded upstream/API comparison below supplies definitions and contrary
 evidence; it is not an exhaustive implementation audit or Windows qualification.
 
+**Later policy amendment — 29 November 2026:**
+[OD-02 §4.6](../docs/nevrotick-owner-decisions.md#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026)
+and [architecture §8.6](../docs/windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026)
+accept bounded exceptional re-verification and recovery rounds using the GUI's
+effective synchronization period. [TA §4.3](time-assurance-integration.md#43-exceptional-recovery-acceptance-refinements--29-november-2026)
+routes the qualified contradiction gate, schedule/currentness, pause/cleanup and
+broker refusal controls to existing consumers. The matrix below still owns
+step/slew/cumulative limits, holdover and boot/epoch/incomplete-effect evidence;
+the amendment supplies no numerical default, native pass or execution hold lift.
+
 Keep four inputs distinct: product tolerances for disruption/error/availability;
 native representation and observed capability; model/environment assumptions;
 and broker-enforced authority. Measurements inform policy but cannot choose it.

@@ -6283,6 +6283,16 @@ assignments and ready/held/deferred status in that existing task. This routing
 neither grants Roughtime clock authority nor lifts section 7's source, physical
 qualification or scoped native gates.
 
+**Exceptional-recovery handoff, 29 November 2026:**
+[NV-TA-001 revision 1.10 §6.1](time-assurance-integration.md#61-exceptional-recovery-and-the-configured-synchronization-period)
+and [TA §4.3](../../tasks/time-assurance-integration.md#43-exceptional-recovery-acceptance-refinements--29-november-2026)
+add the accepted bounded re-verification/narrow exceptional-correction gate and
+shared GUI synchronization-period policy. Existing TA-W02/04/06/07/08, policy,
+P4 broker and S0.5/D2 owners carry its actual consumer and native evidence.
+The amendment creates no five-minute default, general watchdog, new source vote,
+correction budget or changed next executable task; numerical/holdover/epoch
+choices and every current hold remain open at their existing owner.
+
 The [27 November implementation-source review](time-assurance-integration.md#82-implementation-source-review--27-november-2026)
 feeds TA-W02/03's exact profile, mandatory-root-key and dependency decisions.
 Its bounded portable child produces admitted bootstrap evidence or an explicit

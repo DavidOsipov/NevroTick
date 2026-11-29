@@ -9,6 +9,20 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Exceptional recovery — 29 November 2026:**
+[OD-02 §4.6](nevrotick-owner-decisions.md#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026)
+accepts bounded automatic re-verification, complete time intervals, honest failure
+diagnostics and a narrow qualified contradiction gate for exceptional correction.
+[Architecture §8.6](windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026)
+and [NV-TA-001 revision 1.10](plans/time-assurance-integration.md#61-exceptional-recovery-and-the-configured-synchronization-period)
+use the **same GUI-configured effective synchronization period** for recovery
+rounds; no separate five-minute default. Protocol backoff and current policy
+still determine actual eligibility. The [TA acceptance refinements](../tasks/time-assurance-integration.md#43-exceptional-recovery-acceptance-refinements--29-november-2026)
+and [GUI handoff](../tasks/slint-gui-handoff.md#recovery-cadence-and-diagnostics-handoff--29-november-2026)
+retain implementation, configuration reconciliation, pause versus mute and native
+evidence. Item 3 is partially decided; numerical limits, holdover/epoch and
+production qualification remain open. The HTML demo timers do not implement it.
+
 **Production quorum — 29 November 2026:**
 [OD-23](nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)
 accepts default NTS quorum `q=3`, configurable in Advanced mode, with strict
@@ -21,8 +35,8 @@ fault assumptions and numerical limits still need profile qualification. The
 existing Core/Engine tasks own consumer enforcement. The
 [v0.4 prototype](nevrotick-design-v0.4/README.md) shows draft, validation, Apply and
 source-loss states; [GUI handoff](../tasks/slint-gui-handoff.md#advanced-nts-quorum-handoff--29-november-2026)
-retains native integration. Item 2 remains partial and items 3–9 stay for joint
-discussion. No runtime or native qualification follows.
+retains native integration. Items 2 and 3 remain partial; their remaining choices
+and items 4–9 stay for joint discussion. No runtime or native qualification follows.
 
 **Server discovery and joint TODOs — 28 November 2026:**
 the [NTS/Roughtime collection](server-lists/2026-11-28/README.md) preserves the
@@ -31,8 +45,9 @@ immutable source snapshots, licenses and protocol limitations. The
 [catalogue task](../tasks/server-catalogue-and-statistics.md) owns collection;
 the [existing backlog](../tasks/development-backlog.md#joint-production-decisions--28-november-2026)
 retains the other eight audit topics for joint discussion with David. OD-23 later
-settles item 2's default/configurable quorum and strict working-count rule; other choices and the production server
-preset remain open.
+settles item 2's default/configurable quorum and strict working-count rule;
+OD-02 §4.6 later settles item 3's recovery direction/shared cadence. Other choices
+and the production server preset remain open.
 
 **Exploit-hardening coverage — 28 November 2026:**
 [Architecture §15.4](windows-time-architecture.md#154-per-process-mitigation-profiles-and-startup-admission)

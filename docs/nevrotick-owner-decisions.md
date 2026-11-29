@@ -1,6 +1,6 @@
 # NevroTick — owner decisions and remaining policy choices
 
-**Document:** NV-DEC-001, revision 1.34<br>
+**Document:** NV-DEC-001, revision 1.35<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -8,6 +8,13 @@
 **Research baseline:** [NevroTick at db53dda222739b9b076b1b47a81ace7761b1596b](https://github.com/DavidOsipov/NevroTick/tree/db53dda222739b9b076b1b47a81ace7761b1596b)  
 **Repository integration base:** [77ad8c416db32d5edfdc9e6a538d76637eaf44f0](https://github.com/DavidOsipov/NevroTick/tree/77ad8c416db32d5edfdc9e6a538d76637eaf44f0); later tooling, SBOM and dependency-refresh changes are preserved.  
 **Status:** Records owner instructions, engineering recommendations and unresolved research separately. This is documentation, not implementation or release qualification.
+
+**Exceptional recovery and cadence — 29 November 2026:**
+[OD-02 §4.6](#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026)
+accepts bounded automatic re-verification, interval-based evidence and a narrow
+exceptional-correction conflict gate. Recovery rounds use the GUI-configured
+effective synchronization period, not a separate five-minute default. Item 3's
+numerical correction/holdover limits and production/native enforcement remain open.
 
 **Production quorum decision — 29 November 2026:**
 [OD-23](#27-od-23--production-quorum-and-evidence-policy), amended in the same
@@ -90,7 +97,7 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | ID | Owner instruction | Recorded status | What still needs evidence or a decision |
 | --- | --- | --- | --- |
 | OD-01 | Take selected upstream code, stress-test it, and alter it when bugs or justified optimizations are found; independently replace Chrony-derived implementations after Roughtime | **Accepted current reuse and future replacement direction** | Exact source/dependency licence inventory and notices; permitted Rust/native graph; justified behavioral deviations; future replacement qualification, rights review and public licence selection |
-| OD-02 | Support very large clock recovery with several NTS sources, potentially a 100-year error; be more conservative with plain NTP; include Roughtime bootstrap in network-only V1, without local PPS/GNSS/refclock inputs | **Accepted behavior goal; V1 protocol/hardware scope clarified 27 November 2026** | Supported true-date interval, era anchor, additional exceptional-recovery requirements above OD-23's default agreement floor, direction/startup/runtime rules, correction budgets and real Windows evidence; RGT-C01 protocol/provider/trust qualification before V1. Twelve hours is a tentative plain-NTP candidate, not an approved constant |
+| OD-02 | Support authenticated large-error recovery, network-only V1 Roughtime bootstrap and bounded exceptional re-verification; schedule recovery rounds using the GUI-configured synchronization period | **V1 scope clarified 27 November; exceptional recovery/cadence accepted 29 November 2026, §4.6** | Supported true-date/era envelope, qualified anomaly/conflict/clearance rules, step/slew and cumulative limits, holdover/epoch continuity and real Windows enforcement; RGT-C01 protocol/provider/trust qualification before V1. No local PPS/GNSS/refclock input or independently adopted five-minute recovery default |
 | OD-03 | Prefer `pool.ntp.org` as the default source; use the supplied NTS directory to find secure servers | **Accepted provider preference; default-profile interaction unresolved** | Pool vendor-zone allocation; which role the Pool fills alongside NTS; qualified NTS operators and compatible time scales |
 | OD-04 | Bring concrete policy choices to David when agents encounter them and record the outcomes | **Accepted decision process** | Individual exception decisions stay open until a bounded proposal and evidence exist |
 | OD-05 | Prepare one complete hardened MSIX for direct distribution; no Microsoft Store publication. Add the TUF-authenticated About updater with one target-bound Update now decision; preserve approved upstream signatures, required signing scope and David's release authority | **Direct distribution accepted 21 November; updater design accepted 25 November 2026; signing implementation unresolved** | §7.10 assigns the updater plan and phase joins. Exact client/provider/key custody, trustworthy update time, durable trust, supported provisioning/recovery and final native/signature evidence remain open; no unsigned-release or trust-bypass approval |
@@ -264,6 +271,54 @@ NTS authenticates the peer and data under its trust basis; a faulty source, corr
 
 OPEN-5/6/7/8 remain open for the exact parameters and enforcement evidence. See research R-02/R-03/R-05.
 
+### 4.6 Exceptional recovery and shared synchronization period — 29 November 2026
+
+**Direct owner acceptance:** David accepted the item-3 recovery recommendation
+and instructed that retries use the time synchronization period configured in
+the GUI instead of a separate default retry interval. The following is accepted
+product behavior for implementation and qualification, not a runtime pass:
+
+- Re-verify an admitted unexplained post-startup anomaly automatically within
+  finite source, work and elapsed-time budgets. Check local continuity and clock
+  ownership, acquire fresh NTS evidence, and use a bounded event-triggered
+  Roughtime cross-check where useful. Refine complete UTC intervals; do not vote
+  or write calendar fields independently. The greater-than-one-second trigger
+  is a qualification candidate, not a Roughtime accuracy guarantee or step grant;
+  an already authorized repair must not loop through repeated reacquisition.
+- Retain Roughtime's coarse bootstrap role, NTS's precise authenticated role,
+  explicitly enabled plain-helper limits, OD-23's quorum and one privileged
+  clock writer. No protocol-majority vote or auxiliary replacement for missing
+  NTS groups is selected. Khronos remains separately deferred.
+- A fresh, independently established, useful and qualified material Roughtime/NTS
+  contradiction in exceptional recovery withholds that proposed exceptional
+  correction until its qualified resolution policy is satisfied. Missing, stale,
+  invalid or too-broad optional evidence cannot itself veto independently healthy
+  ordinary NTS. Retain signed conflicts and bootstrap ancestry; timeout or
+  lower-trust agreement does not clear them. This is the explicit narrow addition
+  to the earlier no-implicit-veto rule, not continuous Roughtime supervision.
+- Use the same reconciled effective service policy behind **Time check interval**
+  for ordinary checks and subsequent recovery rounds: Automatic uses the
+  scheduler's effective period; Custom uses the admitted value. No separate
+  recurring recovery setting or fixed five-minute fallback is selected.
+  Per-peer backoff, KoD/exclusions, in-round protocol timing and aggregate limits
+  remain binding. Drafts do not reschedule; uncertain activation requires
+  reconciliation under architecture §12.2.
+- Provide bounded Retry now, one-off postponement and explicit pause/resume under
+  existing authority. Muting reminders is separate. Preserve evidence aging,
+  holdover expiry, pending-effect cleanup and consumed correction authority.
+  Show observed failure, useful remedy and actual next eligible attempt, or an
+  unknown schedule. A timeout, certificate failure or installed root alone does
+  not prove interception. No new certificate trust/pinning policy is adopted.
+
+[Architecture §8.6](windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026)
+owns the contract; [NV-TA-001 §6.1](plans/time-assurance-integration.md#61-exceptional-recovery-and-the-configured-synchronization-period)
+and the existing TA, R-02, W11/P4 and GUI owners carry implementation and checks.
+Item 3 remains partial: exact trigger/hysteresis and materiality/clearance rules,
+supported automatic correction envelope, step/slew and cumulative limits,
+holdover expiry, boot/epoch continuity and incomplete-effect recovery still need
+their existing decisions and evidence. Earlier illustrative 500 ppm or holdover
+values are not adopted by this amendment. Existing native/execution holds remain.
+
 ## 5. OD-03 — the Pool preference and an NTS preset
 
 ### 5.1 Two constraints on the requested default
@@ -309,7 +364,9 @@ retains items 2–9 with their existing owners and dependencies.
 The default quorum of three in item 2 was subsequently accepted and amended in
 [OD-23](#27-od-23--production-quorum-and-evidence-policy), 29 November 2026:
 Advanced configuration and strict `q < W` working independent NTS groups.
-Remaining item-2 choices and items 3–9 stay open for joint discussion;
+Item 3's recovery direction and shared GUI cadence are subsequently accepted in
+[OD-02 §4.6](#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026).
+Remaining item-2/item-3 choices and items 4–9 stay open for joint discussion;
 collection alone does not approve a production server preset. Continue already
 authorized preparation and implementation under the current contracts. Bring a
 concrete decision when the dependent work needs it; this instruction neither
@@ -2283,7 +2340,8 @@ owns the production contract and useful/refused cases;
 own source evidence and remaining parameter/provider work. The existing
 [Core task](../tasks/s1.3-source-selection-readiness.md) and
 [joint TODO](../tasks/development-backlog.md#joint-production-decisions--28-november-2026)
-retain consumer implementation/qualification and items 3–9. The
+retain consumer implementation/qualification, item 3's remaining choices and
+items 4–9; OD-02 §4.6 now owns the accepted recovery direction/cadence. The
 [v0.4 HTML prototype](nevrotick-design-v0.4/README.md) illustrates the configurable
 policy; [GUI handoff](../tasks/slint-gui-handoff.md) owns the later native work.
 The HTML simulation does not implement protected persistence, UAC or production

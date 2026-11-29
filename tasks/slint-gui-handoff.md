@@ -22,6 +22,12 @@ three, an Advanced editor and strict `q < W` against current working NTS groups.
 The HTML reference is an offline simulation; native Slint and production Apply
 remain future S0.5/D2 work under the existing task order and holds.
 
+**Recovery cadence — 29 November 2026:** the
+[accepted recovery handoff](#recovery-cadence-and-diagnostics-handoff--29-november-2026)
+uses the existing GUI synchronization-period policy for recovery rounds. There
+is no separate five-minute retry default. This is a documentation/acceptance
+update; HTML scheduler behavior, native Slint and production integration remain open.
+
 **Exploit-hardening closure — 28 November 2026:** the [bounded desktop queue](#exploit-hardening-closure--28-november-2026)
 imports the source audit at `a95da288d07cb4fc1bf0ff925ec7f453eaa2d70b`.
 Current startup controls, complete role qualification and final installed
@@ -56,6 +62,80 @@ when updating the patch. Native Windows local-date checks still own
 midnight, timezone changes and daylight-saving behavior.
 [OD-13 calendar decision](../docs/nevrotick-owner-decisions.md#slint-calendar-dependency--24-november-2026)
 [Build evidence](build-optimization.md#replace-chrono-in-the-selected-slint-desktop-graph)
+
+## Recovery cadence and diagnostics handoff — 29 November 2026
+
+**Accepted product contract; implementation and qualification open.**
+[Architecture §8.6](../docs/windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026),
+[time-assurance §6.1](../docs/plans/time-assurance-integration.md#61-exceptional-recovery-and-the-configured-synchronization-period)
+and [feature §3.3.3](../docs/windows-time-features.md#333-recovery-cadence-and-controls--29-november-2026)
+own the accepted recovery behavior. This handoff imports the UI seam into existing
+S0.5/P5 and D2; it creates no parallel scheduler or current native admission.
+
+**Settings → Time check interval** remains the single synchronization-period
+control. Automatic uses the service scheduler's effective policy; Custom uses
+the admitted whole-minute setting. Recovery rounds use that same effective
+period. Do not add a separate recovery-period editor or fixed five-minute
+fallback. Display a service-owned next eligible attempt and the limiting reason,
+since endpoint backoff, KoD, exclusions and aggregate budgets can require later
+attempts. A denied source is not automatically re-enabled at the next period.
+
+The UI owns only its draft and presentation. Schedule from the service's actual
+reconciled effective policy, not a last-confirmed value assumed still active
+after a lost commit acknowledgement. Draft edits, cancellation and a proven
+precommit refusal preserve the effective policy. An indeterminate commit or
+activation outcome requires readback; keep saved/effective/unknown states
+distinct, without blind Apply, guessed cadence or UI-owned rescheduling.
+
+**Retry now** requests one bounded eligible assessment. **Postpone** is a one-off
+deferral and **Pause recovery attempts** lasts until its selected resume condition;
+both preserve the configured synchronization period and existing authorization
+guards. Retry now, reconnect and wake respect explicit pauses and postponement;
+resuming before the selected deadline/condition requires an explicit authorized
+request. Coalesce repeated events and create no catch-up burst. **Mute reminders**
+controls the user's notifications
+only. None resets peer restrictions, fresh-evidence ages, holdover expiry,
+correction budgets or pending-operation cleanup/settlement. Use qualified
+monotonic/generation deadlines and current service snapshots; a wrong wall clock
+or stale observer cannot produce a reassuring countdown.
+
+Present complete time intervals with meaningful uncertainty and separate coarse
+date evidence from precise NTS agreement. Roughtime/plain NTP supply no NTS votes;
+default three, strict `q < W` and the majority rule remain. A qualified independent
+material contradiction can withhold the proposed exceptional correction under
+the canonical policy. An unavailable/broad/stale optional check is a different
+state and cannot itself veto independent healthy NTS. Do not offer calendar-field
+voting, a trust bypass, or new correction authority through recovery controls.
+
+Use observed-condition copy for insufficient authenticated sources, uncertain
+measurements, authenticated disagreement, certificate-validation failure,
+coarse-date-only recovery and local discontinuity. A certificate failure,
+unfamiliar issuer, installed root or timeout alone does not support an
+**Interception detected** label. Keep one incident with updated status/next
+action; repeated failed rounds do not generate identical pop-ups.
+
+| Planned case | Required future consumer/UI observation |
+| --- | --- |
+| Effective Automatic and Custom policies, followed by a failed recovery round | The same effective synchronization policy determines recovery cadence; no fixed five-minute fallback or second period setting. |
+| Draft edit/cancel/proven precommit refusal versus an indeterminate commit/activation | The first group leaves policy unchanged; the latter reconciles actual saved/effective state. Stale UI data cannot schedule or blindly reapply a policy. |
+| Per-peer backoff, RATE, DENY/RSTR or no currently eligible source | Show the actual next eligible attempt or the required remedy; manual retry and elapsed periods cannot clear restrictions. |
+| Postpone, pause, explicit resume/end postponement, mute, network return, sleep/wake and repeated clicks | Separate recovery intent from notification preference. Retry/network return respect pauses and deferrals; early resumption requires an explicit authorized request. Preserve selected expiry/resume conditions, coalesce work and avoid catch-up bursts. |
+| Wall-clock jump, stale snapshot or unknown elapsed-time mapping | Use qualified monotonic/generation evidence or show an unknown schedule; do not restart deadlines on navigation or render. |
+| Qualified material Roughtime/NTS conflict beside unavailable, stale or broad optional evidence | Only the qualified conflict invokes the exceptional-correction gate; the neighboring cases preserve independent healthy NTS, quorum and provenance. |
+| Valid repair still exceeds the candidate anomaly threshold | Do not repeatedly restart it; continue within its existing authority, while evidence ages and cleanup remains active. |
+| Repeated source/certificate failures followed by a genuine state change | Coalesced observed-condition messages; no unsupported interception claim, false fresh synchronization or repeated identical notifications. |
+
+The current offline v0.4 reference already exposes Automatic/Custom interval
+editing and sample recovery/notification states. Its fixed demonstration timers
+do not implement the accepted scheduler or new pause/postpone contract. This
+documentation change executes no HTML, Slint, service, protocol, accessibility or
+Windows qualification. The next admitted S0.5/D2 slice must trace policy/schedule
+snapshots and authorized requests through the real receiving owner, preserve
+typed localization/critical-copy approval, and verify the existing acceptance
+owners with healthy/refused controls: AC-07 for cadence/configuration,
+AC-09/10/11 for bootstrap and exceptional conflict, AC-12/13 for anomaly and
+recovery, and AC-16/17 for diagnostics and controls. Existing Core/Engine priority
+and D1–D3/native holds remain.
 
 ## Advanced NTS quorum handoff — 29 November 2026
 

@@ -97,6 +97,14 @@ Support an explicitly selected plain-NTP profile for environments that need it. 
 
 Polling, retries and reacquisition are bounded by the admitted provider and resource policy. Users should not need to choose a polling interval or understand oscillator-frequency parameters during normal setup.
 
+**Accepted recovery cadence — 29 November 2026:** automatic recovery rounds use
+the same effective synchronization-period policy configured through
+**Settings → Time check interval**. Automatic uses the scheduler's effective
+period; Custom uses the admitted whole-minute value. No separate recovery-period
+setting or fixed five-minute retry default is selected. Endpoint backoff,
+exclusions and resource limits still constrain actual attempts. See
+[the settings contract](#333-recovery-cadence-and-controls--29-november-2026).
+
 Respect server Kiss-o'-Death control packets: show a useful source-level reason
 when polling is slowed or access is refused. Use the reviewed upstream behavior
 and admission rules in [architecture §7.3](windows-time-architecture.md#73-ntp-client-behavior).
@@ -194,6 +202,15 @@ Changing an already-active installation to observe-only stops new product actuat
 
 Handle offline startup, source outages, adapter/network changes, suspend/resume, external clock changes and separate engine/broker failures. Use bounded retry/reacquisition and preserve valid protected state. Ordinary network recovery should not require reinstalling, clearing settings or restarting the UI.
 
+An unexplained post-startup anomaly initiates a bounded assessment of local
+continuity, ownership and fresh time evidence. The candidate greater-than-one-second
+trigger needs qualified evidence and uncertainty handling; it grants no automatic
+step authority and must not repeatedly restart a valid correction already in
+progress. Broaden acquisition only within the approved source roster and aggregate
+budgets. Failed rounds return to the effective synchronization period, with actual
+eligibility and any explicit pause shown to the user. [Architecture §8.6](windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026)
+owns the recovery policy; implementation and numeric trigger qualification remain open.
+
 Distinguish local family enablement from actual destination reachability. Both
 families may be configured while one upstream path fails. Reuse a recent working
 path within the active network/profile, with expiry and bounded recovery checks;
@@ -218,6 +235,19 @@ alone permits normal tracking outside the protected boundaries (§10.5).
 These are two separate operations: obtaining acceptable authenticated time, and authorizing the resulting Windows clock correction.
 
 Try usable cached NTS associations and normal NTS establishment first. For V1 cold-date recovery, prefer an admitted Roughtime interval and carry its signed provenance, uncertainty and source-dependency limits into isolated NTS validation. Roughtime cannot directly set the clock or vote in normal NTS selection. [RGT-C01](../ROADMAP.md#rgt-0--roughtime-bootstrap-for-a-badly-wrong-clock) requires the actual interval → NTS → broker path and its refusal cases before V1; implementation, provider admission and Windows qualification remain open. The post-V1 Khronos/Ananke reserve is not required for this exit. If no usable bootstrap route exists, report blocked recovery while preserving any independently usable cached/strict NTS.
+
+The accepted event-triggered recovery cross-check also compares qualified
+Roughtime and NTS evidence as complete UTC intervals at a common reference
+instant, preserving uncertainty, age and bootstrap dependencies. Never vote or
+write date, hour, minute and second independently, combine protocols into one
+majority, or describe a broad interval as precise confirmation. A fresh,
+independently established material contradiction withholds the proposed
+exceptional correction under architecture §8.6. Missing, stale, invalid or
+insufficiently discriminating optional evidence does not itself veto independently
+healthy NTS. Default `q = 3`, strict `q < W` and the majority requirement remain;
+Roughtime/plain-NTP answers cannot replace missing NTS groups. This accepts a
+narrow exceptional-recovery check, not continuous Roughtime supervision or a new
+certificate trust/pinning policy. Provider/consumer qualification remains open.
 
 The optional plain-NTP recovery helpers are **off by default**. An administrator can select one or two plain-NTP helpers to supply a provisional date only when certificate-date circularity is the relevant blocker. Two-helper mode requires both; it never degrades silently to one. Enabling one-helper mode must explain that it is weaker: one unauthenticated source supplies the date used to check certificates. Both modes visibly label the unauthenticated date basis during recovery; two agreeing helpers do not make the hint authenticated.
 
@@ -256,6 +286,15 @@ connects real producers, sinks and the later S5.3 viewer/export; current GUI
 examples are not a live event stream.
 
 Differentiate observed facts from hypotheses. For example: **No reply from the configured servers** is an observation; **Your firewall is blocking NTP** is only a possible cause without further evidence. Offer checks the user can take without recommending weaker authentication.
+
+Recovery distinguishes insufficient authenticated sources, excessive measurement
+uncertainty, authenticated-source disagreement, certificate-validation failure,
+coarse-date-only evidence and local clock discontinuity. Report the observed
+condition and useful remedy; a timeout, certificate failure, unfamiliar issuer
+or installed root alone cannot justify **Interception detected**. Show the last
+verified synchronization and next eligible attempt, or explain why that schedule
+is unknown or requires action. Repeated observations of one unresolved incident
+update its status without a new notification at every synchronization period.
 
 Expandable time-scale details distinguish source policy, missing announcements,
 conflicting claims, calendar coverage and unverified Windows event knowledge.
@@ -451,6 +490,41 @@ native Slint, live snapshots, policy persistence and actual Apply remain the
 [S0.5/D2 handoff](../tasks/slint-gui-handoff.md#advanced-nts-quorum-handoff--29-november-2026).
 This addition does not activate D2 or qualify Windows behavior.
 
+#### 3.3.3 Recovery cadence and controls — 29 November 2026
+
+Use the existing **Time check interval** setting for ordinary synchronization
+and automatic recovery-round cadence. Explain that it schedules measurement
+attempts, not mandatory clock changes or a guaranteed recovery deadline. Automatic
+derives its period from the service scheduler; Custom uses the same admitted
+whole-minute policy. Neither selects a hidden fixed recovery interval.
+
+The service's reconciled effective policy owns scheduling. Editing a draft or a
+proven precommit refusal does not change it. An indeterminate commit/activation
+outcome requires readback: do not assume the previous value remains effective,
+guess a retry period or repeat Apply blindly. The UI presents last-confirmed,
+saved and effective values distinctly and uses service-owned current schedule
+evidence; an observer with unknown/stale evidence shows that limitation.
+
+Show the actual next eligible attempt and its reason when provider backoff,
+Kiss-o'-Death, exclusions, resource limits or postponement prevent the configured
+cadence. **Retry now** requests one bounded eligible assessment. **Postpone** is
+a one-off deferral; **Pause recovery attempts** persists until the selected resume
+condition. These requests use the existing authorization and current-state
+guards. Neither silently edits the synchronization period nor clears server
+restrictions. Retry now and network-return events respect explicit pauses and
+postponement; resuming before the selected deadline/condition requires an explicit
+request under the existing authorization guards. Wake/reconnect and repeated clicks coalesce;
+missed periods do not create a catch-up burst.
+
+**Mute reminders** is a separate per-user notification choice and leaves recovery
+running. Pausing recovery leaves evidence aging, holdover expiry and required
+cleanup/settlement active; it neither stops services nor grants a new clock
+correction. Deadlines use qualified monotonic/generation semantics, never a
+possibly wrong wall-clock countdown. Changing screens or refreshing the UI does
+not create a new schedule. The [Slint handoff](../tasks/slint-gui-handoff.md#recovery-cadence-and-diagnostics-handoff--29-november-2026)
+owns implementation and acceptance; HTML demonstration timers are not production
+scheduler evidence. D2 and native qualification remain open.
+
 ### 3.4 Diagnostics
 
 Present **Current issue → What it affects → Suggested next action**, followed by recent events and expandable technical evidence. About remains available in Simple and Advanced modes and through the existing tray About route. It includes the actual installed product version/channel, the running GUI version when different, license/privacy information, **Check for updates** and a user-initiated link to the official release page. Opening that page grants no package-installation intent. Installed identity comes from the admitted package owner; a Cargo version, fixture label, text-contract number or still-running old executable cannot establish it. Unavailable installed identity stays **Unknown**, with the check/apply behavior governed by the trusted owner.
@@ -507,6 +581,7 @@ A blocked or conflicting state can take precedence over a still-usable prior mod
 | Normal trust profile | Existing NTS-only baseline pending OD-03 resolution | Pool preference does not establish an NTS preset or silently authorize a default trust downgrade |
 | Source preset | Recommended target five qualified NTS operator groups; supplied directory is discovery input | R-04/OPEN-CAT-02 retain admission and exact identities. Pool defaults require a vendor zone and an explicit role |
 | Agreement | Default `q = 3`; Advanced integer `1..15`; strict `q < W`; effective agreement `max(q, floor(W/2)+1)` with an unambiguous common witness | OD-23 / architecture §7.2.2; default three needs at least four working NTS groups. Source loss preserves saved `q`. Production profile/consumer and native Apply qualification remain open |
+| Synchronization and recovery cadence | One GUI-configured effective synchronization-period policy; no separate recovery default | Architecture §8.6 and §3.3.3 here; Automatic uses the scheduler's effective period, Custom the admitted whole-minute setting. Per-peer backoff/exclusions remain binding; unknown policy outcomes require reconciliation |
 | Time-network route | Direct, Automatic interface and Automatic IP mode | Machine policy; qualify current pinned/only-family controls. Proxy support is deferred beyond first delivery to SOCKS-0; unsupported proxy state cannot reset to Direct |
 | Plain NTP | Available by deliberate profile change | Administrator; permanently visible unauthenticated label |
 | Recovery hints | Off | Administrator explicitly chooses one or two helpers |
@@ -689,6 +764,22 @@ retaining product ownership never implicitly hands synchronization to Windows.
 | AC-24 | F-01/09 | Exercise the real privileged receiver with a forged UI “verified” result, wrong hash/length/publisher/signature, stale target/policy/installed identity/time evidence and concurrent older observer. Each is denied independently; the valid exact-target neighbor succeeds. No release-page, WinGet or App Installer fallback bypasses rejection. | CHECK-3/13/16/18/23/25/26/27 |
 | AC-25 | F-01/07/09/10 | Cancel before effects; deliver late results; deny UAC; close/kill UI or helper; lose the OS acknowledgement; interrupt/reboot during maintenance. Prevent stale publication/future effects, retain actual work custody, reconcile unknown outcome before retry and preserve the qualified recovery path. Installed and running versions remain distinct. | CHECK-3/12/13/14/18/21/23/27 |
 | AC-26 | F-01/09/10 | Offline/expired metadata/uncertain time and external management produce truthful check/blocked states. Long or hostile signed notes and incomplete translated consent cannot alter actions, hide terms, auto-fetch or create false verification claims. Use bounded literal text, complete approved English-group fallback and actual keyboard/Narrator/UIA at re-entry. | CHECK-14/17/21/22/25/26 |
+
+**Recovery refinements — 29 November 2026; existing acceptance owners:**
+
+- **AC-07:** recovery follows the same reconciled effective GUI period in
+  Automatic and Custom. Pair successful activation with draft/cancel/proven
+  refusal and indeterminate outcomes; no guessed old policy or separate default.
+- **AC-09/10/11:** qualified independent Roughtime/NTS conflict withholds the
+  proposed exceptional correction; missing/broad/stale optional evidence cannot
+  veto healthy independent NTS, add votes or grant correction authority.
+- **AC-12/13:** anomaly, sleep/reconnect and recovery preserve peer backoff,
+  exclusions, evidence aging and cleanup. Do not repeatedly restart a valid
+  repair, reset budgets or issue catch-up bursts after missed periods.
+- **AC-16/17:** exercise retry, explicit postpone/pause/resume and mute as distinct
+  controls, including keyboard/accessibility at its admitted stage. Retry and
+  network return respect explicit pauses/deferrals. Show actual eligibility or
+  unknown state; coalesce incidents and avoid unsupported interception claims.
 
 **AC-21/22 scope after OD-11:** direct-family/interface, path-history and shared
 Apply/reconciliation cases remain current P2/P5 work. Proxy-specific cases are

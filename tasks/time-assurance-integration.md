@@ -2,9 +2,20 @@
 
 **Date:** 3 November 2026, Asia/Tbilisi<br>
 **Retained leap-policy integration baseline:** `DavidOsipov/NevroTick@7550f83292f959a6d0acbb2d396e964a6bcf4b01`; 4 November 2026, NV-TA-001 revision 1.2. Earlier amendment and receipt identities are retained below.<br>
-**Current design owner:** [NV-TA-001, revision 1.9](../docs/plans/time-assurance-integration.md), including the 27 November V1 scope, post-V1 clock-permissions, implementation-source and RFC 10049 amendments below.<br>
-**Mode/status:** RFC semantic baseline revised to 1.9. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks. The full engineering freeze and production qualification remain open. Khronos/Ananke remains post-V1.<br>
+**Current design owner:** [NV-TA-001, revision 1.10](../docs/plans/time-assurance-integration.md), retaining the 27 November RFC/V1 contracts and adding the 29 November exceptional-recovery/shared-period amendment.<br>
+**Mode/status:** revision 1.10 extends the documentary design; its new recovery scheduler, conflict-gate and GUI consumers remain unqualified. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks at their recorded identities. The full engineering freeze and production qualification remain open. Khronos/Ananke remains post-V1.<br>
 **Coordinator:** existing numerical/protocol P2/P7 owner, with independent security and Windows reviewers; David owns material policy choices.
+
+**Accepted recovery amendment, 29 November 2026:**
+[OD-02 §4.6](../docs/nevrotick-owner-decisions.md#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026)
+and [NV-TA-001 §6.1](../docs/plans/time-assurance-integration.md#61-exceptional-recovery-and-the-configured-synchronization-period)
+select bounded event-triggered recovery and a narrow qualified contradiction gate
+for the proposed exceptional correction. Reuse the GUI's reconciled effective
+synchronization-period policy; there is no separate five-minute recovery default.
+Protocol backoff/measurement limits, ordinary independent NTS, OD-23, correction
+authority and post-V1 order remain. [§4.3](#43-exceptional-recovery-acceptance-refinements--29-november-2026)
+refines existing acceptance owners; this is a documentation handoff, not executed
+consumer/native qualification or a new current source task.
 
 **Current V1 scope, 27 November 2026:**
 [OD-02](../docs/nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026)
@@ -198,7 +209,7 @@ run. Later unresolved choices do not block this documentation handoff.
 
 | ID / owner | Work and required input | Observable exit / current status |
 | --- | --- | --- |
-| **TA-W01 — coordinator/source reviewer** | Reconcile the request, primary sources, existing KHR/RGT stages and affected consumers | Source/design findings, RFC semantic baseline and canonical routing are recorded. **Revision 1.9 independent reviews completed: ready for documentary handoff only, §6.5. The revision 1.8 receipt remains in §6.4; historical receipts keep their original scopes** |
+| **TA-W01 — coordinator/source reviewer** | Reconcile the request, primary sources, existing KHR/RGT stages and affected consumers | Source/design findings, RFC baseline and canonical routing are recorded. **Revision 1.10 documentary review completed in §6.6; new implementation/qualification remains open. Revisions 1.9 and 1.8 retain their original receipts in §§6.5 and 6.4** |
 | **TA-W02 — protocol/security owner** | Use NV-TA-001 §8.4's RFC semantic baseline and §4.2's independent expectations; freeze §3.1's remaining typed construction, packet/work/date/rate limits, aggregation/fault assumptions, exact fixtures, retry-state lifecycle and evidence retention/clearance. Preserve mandatory roots, independent groups, selected sequential schedule, original time frames, generations and refusal. Distinguish date-specific NTS failures and retain compromised-key controls. Integrate NV-LP-001 without a circular bootstrap prerequisite. Freeze reserve-only envelope and expired-NTS-key/common-path threats at the later KHR entry | Reviewed executable contract and independent expected-result table for each selected slice; exact owners, assurance limits and forbidden effects. **RFC semantic mapping complete at documentary scope; V1 P2 engineering freeze pending; reserve-only work post-V1** |
 | **TA-W03 — Roughtime/dependency owner** | Evaluate §2.1's source recommendation; admit the exact wire/crypto implementation and graph under CHECK-26, then implement bounded inert decoding and mandatory-root-key evidence construction after TA-W02. Keep protocol-profile fixtures independent of the implementation | The mandatory-root verifier and wire decoder passed the selected GNU behavior, consumer contracts and cross-target compiler checks in §3.1. Wire and Engine per-file coverage and mutation are separate gates in §3.3. **V1 P2, in progress** |
 | **TA-W04 — core/engine owner** | Implement the actual pure evidence-admission consumer and model V1 Roughtime/NTS branch selection, receipt consumption, epoch changes, ancestry, uncertainty and outcomes with independent fixture truth. Retain acquisition during leap ambiguity, all-silent healthy controls and fresh post-guard admission under S1.4. Add reserve-specific behavior after TA-W05 | Applicable TA-C01–TA-C07/10/12/13/16/18/21 controls reach the actual consumer; no duplicate credit, stale admission, calendar-vote learning or extra clock controller. **V1 P2 in progress:** §3 records controlled exchange, interval/date, conflict and withdrawal consumers with selected development checks; live production issuers, full NTS receiving integration and applicable acceptance remain open. **Reserve portions post-V1** |
@@ -215,6 +226,18 @@ qualified baseline at its post-V1 entry; simulation supplies no implementation
 or Windows qualification for either route.
 TA-W07 requires the whole NTS/Windows path, not a successful Roughtime packet
 exchange. Split an oversized assignment into bounded slices inside this task.
+
+**Revision 1.10 intake — 29 November 2026:** TA-W02 freezes the qualified anomaly,
+material contradiction/clearance, shared cadence anchor and effective-period
+activation contract. TA-W04 owns full-interval/generation and recovery state;
+TA-W06/08 preserve actual per-peer admission, restriction continuity and aggregate
+budgets; TA-W07 and existing broker owners qualify exceptional-effect refusal and
+authorized resolution. S0.5/D2 consumes authoritative schedule/status and guarded
+controls through the [GUI handoff](slint-gui-handoff.md#recovery-cadence-and-diagnostics-handoff--29-november-2026).
+Use §4.3's existing TA-C/AC mappings, preserving every earlier receipt at its
+original identity. New implementation/native outcomes remain **open**. Shared
+policy and clock-limit questions remain with R-02/W11/P4; no new parallel task,
+provider roster, five-minute default or independent clock writer is introduced.
 
 ### 3.1 V1 Roughtime admission contract — 27 November 2026
 
@@ -4194,6 +4217,31 @@ no-default-upload policy. A later explicitly selected sender needs its own
 qualified disclosure/endpoint policy and exponential report retry state; it
 cannot use acquisition success or an invalid packet as report authority.
 
+### 4.3 Exceptional recovery acceptance refinements — 29 November 2026
+
+**Planned, not executed by this documentation change.** Implement
+[architecture §8.6](../docs/windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026)
+and NV-TA-001 revision 1.10 through the existing owners. Pair each refusal with
+the useful neighbor below; prior controlled-component passes do not qualify these
+new production paths. Freeze exact inputs, expected effects, budgets and source
+identity before dependent execution.
+
+| Existing cases / receiving owner | Required new distinction and useful control |
+| --- | --- |
+| TA-C04/05; policy/scheduler and platform | Automatic and Custom use the same reconciled effective GUI synchronization policy for recovery. Pair successful activation with drafts, cancellation, proven precommit refusal, stale revision, lost acknowledgement and applying/unknown outcomes. Unknown activation cannot invent old/new cadence; period changes update one schedule without erasing restrictions. |
+| TA-C05/12/15; Core/Engine and broker | A fresh unexplained anomaly triggers bounded re-verification. A noisy/uncertain reply and an already authorized repair still above the candidate one-second threshold must not create a restart loop. Preserve ownership, frame invalidation/rebase and pending-effect settlement; acquisition success grants no extra step or movement budget. |
+| TA-C01/02/07/13/21; evidence/policy | Compare complete UTC intervals across midnight, date/era and scale boundaries with age/delay uncertainty and retained bootstrap ancestry. Qualified independent material contradiction withholds the exceptional proposal; a broad interval containing conflicting fine estimates cannot adjudicate them. Missing/stale/invalid optional evidence leaves healthy independent ordinary NTS under existing policy. |
+| TA-C08/12/13/21; selection/conflict owner | Default `q=3` with four working independent NTS groups and three agreeing is the useful neighbor; three working plus any Roughtime/plain replies cannot pass strict `q < W`. Roster expansion binds its new pre-disagreement population. Timeout, route changes, repeated rounds or lower-trust agreement cannot clear retained signed conflict; qualified new resolving evidence follows the frozen clearance rule. |
+| RFC-W01 / TA-C04/14/19; actual send/connect owner | Exercise GUI periods shorter and longer than peer floors, in-round retries, RATE and DENY/RSTR, eligible alternative peers and budget exhaustion. The outer cadence neither replaces protocol waits nor resets debt/exclusions. Reconnect, Retry now, repeated triggers and wake coalesce; no missed-tick burst, primary starvation or all-catalogue fan-out. |
+| TA-C04/05/15/16; policy/UI/broker | One-off postponement and explicit pause preserve the recurring period. Retry/network return cannot silently clear them; their admitted expiry/resume condition or explicit authorized early resume can. Mute affects reminders only. Evidence aging, holdover expiry, cleanup/settlement and accounting continue. UI reconnect/restart or unknown clock-frame mapping cannot reset deadlines or manufacture an eligible countdown. |
+| TA-C16/19/20; trust/diagnostics/UI | Distinguish too few sources, excessive uncertainty, authenticated conflict, certificate failure, coarse-date-only evidence and local discontinuity. Additional roots, unfamiliar issuers, signature failure or network timeout alone cannot establish interception. Preserve actual trust provenance/shared dependencies and OPEN-8 policy. A genuine state change updates one incident; repeated failed rounds do not emit identical notifications. |
+
+The GUI receiving cases refine existing feature AC-07/09/10/11/12/13/16/17 through
+the existing [Slint handoff](slint-gui-handoff.md#recovery-cadence-and-diagnostics-handoff--29-november-2026).
+No new acceptance namespace, periodic Roughtime watchdog, pinning/trust-store
+policy or post-V1 reserve activation is selected. Exact thresholds, holdover and
+step/slew/cumulative values, clearance and native behavior remain open.
+
 ## 5. Exit and claim discipline
 
 **KHR-C01:** TA-W05/09 retain the actual evaluated candidate and disposition under
@@ -4444,3 +4492,47 @@ No product build/test, dependency resolution, formal job, public-peer probe or
 native execution was performed for this amendment. TA-W02's engineering exit,
 RGT-C01, OPEN-8, CHECK-26/27 and the existing source/Windows/resource/roster gates
 remain open at their current scopes.
+
+### 6.6 Exceptional recovery documentation checkpoint — 29 November 2026
+
+**Real upstream predecessor:** `bc794b6f20bb0f6902546c710682ac3a907df518`.
+NV-TA-001 revision 1.10 and OD-02 §4.6 record David's accepted recovery direction
+and explicit substitution of the GUI-configured synchronization period for the
+discussed separate retry default. The amendment changes sixteen documentation
+and checksum files, preserving the current executable task and historical receipts.
+
+| Stage | Skill / requirement | Action and documentary evidence | Remaining owner / next condition |
+| --- | --- | --- | --- |
+| Scope, architecture and threat reconciliation | `plan-code-change`, `plan-architecture`, `plan-threat-model`; OD-02/23 and existing policy/clock boundaries | Added the narrow exceptional-effect gate and shared effective-period policy; retained in-round protocol rules, ordinary independent NTS, source ancestry, quorum, broker authority and existing trust decisions. Separate read-only policy and GUI documentation workers completed their bounded assignments | TA-W02/04/06/07/08 and existing policy/broker owners freeze and enforce the new contract before dependent production work; numerical/native choices remain open |
+| Acceptance design | `qa-test-planning` and testing contract | §4.3 refines existing TA-C/AC owners with independent useful/refused cases. All 22 primary TA-C IDs and 26 feature AC IDs remain unique; no parallel case namespace or execution pass was added | Actual consumer, resource, per-file and native qualification remain with their existing owners |
+| Combined review and commit preparation | `plan-independent-review`, shared handoff procedure and `qa-pre-commit` | Fresh-context review below completed with no material revision required. Coordinator checks passed for whitespace, 49 changed local-link occurrences, retained case IDs, changed README checksum entries and documentation-only scope. Added text was inspected for unexpected credentials; this is not a full-history secret scan | Publication binds the final tree on real upstream ancestry; no product/runtime/native/release qualification follows |
+
+**Fresh-context reviewer:** `/root/item3_final_review`, conversation inheritance
+disabled; completed read-only review of all sixteen changed files and relevant
+original authority/configuration sections. The reviewer independently reproduced
+the changed-file identity
+`e2fe7ba837ef80505285604a5e68bc2f7a933d7187092b428757088fc15a06fb`:
+in Git changed-path order, join `path + NUL + SHA256(file bytes)` records with LF
+and no terminal LF, then SHA-256 that UTF-8 sequence. The synthetic local review
+baseline was explicitly not upstream history. The full returned review is retained
+in the publication commit message; its two comprehension paragraphs follow verbatim.
+
+> The amendment records bounded automatic re-verification after an admitted unexplained clock anomaly, using complete UTC intervals, fresh eligible NTS evidence and a useful event-triggered Roughtime cross-check. Subsequent recovery rounds use the same reconciled effective **Time check interval** policy configured through the GUI: Automatic follows the service scheduler’s effective period and Custom uses the admitted value. It also records the narrow qualified-contradiction gate for exceptional correction, observed-condition diagnostics, and separate retry, postpone, pause/resume and notification-mute behavior.
+>
+> The supplied repository records describe existing controlled protocol, Roughtime verification, interval/conflict and Engine components with candidate-specific development evidence, alongside a fixture Slint GUI and an offline HTML reference. They do not establish an integrated production recovery scheduler, qualified exceptional-effect gate, native GUI policy activation or complete Windows clock-control path. This amendment leaves those consumers and their qualification open, preserves the current development order and execution holds, and keeps numerical correction/holdover choices, continuous watchdog operation and the post-V1 reserve outside the adopted change.
+
+**Verdict:** ready for documentation publication; no material finding or residual
+risk acceptance. Independently checked whitespace, 47 distinct local source/target
+link pairs and both changed README hashes passed. The different link counts are
+occurrences versus distinct pairs. After review, only TA-W01's review-status row
+and this receipt changed; the normative policy, acceptance refinements and other
+fifteen files remain at the reviewed bytes. Final structural/scope and publication
+tree checks cover that receipt delta without relabeling the reviewed identity.
+No top-level `docs/SHA256SUMS.txt` exists; only the two covered v0.4 README hashes
+were refreshed, with other manifest entries preserved.
+
+This amendment runs no product build, application/HTML test, dependency resolution,
+formal job, live-peer probe, browser or native Windows operation. It establishes
+neither full bundle integrity nor runtime enforcement. Item 3's remaining limits,
+holdover/epoch/settlement work, OPEN-8, RGT-C01, existing metric/native/package gates
+and all execution holds remain open at their current owners.

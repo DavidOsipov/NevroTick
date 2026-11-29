@@ -678,8 +678,9 @@ experiments.
 **Status:** required V1 bootstrap capability under
 [OD-02's 27 November clarification](docs/nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026),
 superseding the later-only scheduling of the 3 November initial-recovery direction.
-No Roughtime implementation, provider selection or Windows qualification is
-established. This stage is distinct from KHR-0.
+The existing task records controlled Roughtime implementation and development
+checks; production integration, provider admission and Windows qualification
+remain open. This stage is distinct from KHR-0.
 
 **Order:** implement and qualify RGT-0 within existing P2/P7 owners, closing
 RGT-C01 before actual V1 release. The post-V1
@@ -694,6 +695,16 @@ reviewer and Windows qualification owner.
 records the research, proposed joint state/evidence rules and open choices;
 [TA-W01–TA-W09](tasks/time-assurance-integration.md#3-work-assignments-and-finite-exits)
 own the bounded work and evidence. RGT-C01 remains separate from KHR-C01.
+
+**Accepted exceptional-recovery amendment — 29 November 2026:**
+[architecture §8.6](docs/windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026)
+adds bounded event-triggered Roughtime/NTS re-verification and the qualified narrow
+exceptional-correction conflict gate. Subsequent recovery rounds use the same
+GUI-configured effective synchronization period, while protocol backoff and
+current authority remain binding. [TA-W02/04/06/07/08](tasks/time-assurance-integration.md#43-exceptional-recovery-acceptance-refinements--29-november-2026)
+and the GUI/broker owners retain implementation and qualification. This does not
+select continuous watchdog operation, a second retry default or earlier Khronos
+delivery, and it does not close item 3's numerical/holdover/epoch choices.
 
 The [27 November source assessment](docs/plans/time-assurance-integration.md#82-implementation-source-review--27-november-2026)
 recommends RFC 10049 with selected Roughenough protocol/validation reuse and
