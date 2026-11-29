@@ -1767,6 +1767,23 @@ This is local dependency-graph projection evidence, with a final exact-candidate
 SBOM and generated/native/package/installed-component reconciliation still
 open under P6/P7.
 
+**Current Windows-target inventory — 29 November 2026.** Against source
+commit `31fe308853c25bd3139e79abac4ff8ca30694fda` with the pending
+`TOOLING.md` correction, the configured generator first refused its final
+source recheck when that documentation changed during the run. The refusal
+published no selected report. A stable-input retry completed for the default
+feature set and `x86_64-pc-windows-msvc` target. Its receipt is
+`/tmp/nevrotick-p6-sbom-31fe308-20261129-2/sbom-inputs.json` (SHA-256
+`3bac1963b9279e2c92f85f8dfe8aab6003edea522e4a1d7f5e9a7820c53c0f5e`):
+2,537 source inputs, eight selected reports, eight retained raw reports and
+16 Cargo tree captures. Independent standard-library readback matched the
+source and output hashes and selected graph/scope classifications; the eight
+selected reports passed the pinned CycloneDX 1.5 Draft 7 schema. This is a
+dirty-source development inventory. This task update changes the source
+snapshot again. Re-run on the frozen exact candidate and reconcile the
+complete distributed MSIX, native roles and installed bytes before P6/P7
+qualification or publication.
+
 ## Cargo intermediate-layout upgrade check — 9 November 2026
 
 **R4-B-02: future compatibility watch; no current failure or upgrade selected.**

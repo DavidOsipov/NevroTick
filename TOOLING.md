@@ -1020,13 +1020,16 @@ Pass `--no-default-features` and repeat `--features <actual-feature>` when those
 match the build being inventoried. An owned, reviewed offline vendor tree can be
 selected with `--vendor-dir <absolute-canonical-path>`. No universal all-features
 selection is used. The wrapper admits each original producer report against
-frozen Cargo metadata, then derives the selected package and direct-dependency
-relation from a bounded `cargo tree` under the same target and features. Selected
-reports must contain exactly those package identities and direct edges, all of
-which must exist in the original report. Original producer bytes and warnings
-remain separately identified as diagnostic provenance. Dependency-component
-`scope` is omitted from selected reports because the tree does not identify
-build versus runtime edges; the original scope remains in the raw report.
+frozen Cargo metadata, then derives selected packages and direct dependencies
+from a bounded combined `cargo tree`. A second tree under the same target and
+features identifies normal dependency edges. Selected reports contain exactly
+the selected package identities and direct edges from the original report. A
+dependency reachable through a normal runtime path has CycloneDX
+`scope: required`; a selected build-only or proc-macro subtree has
+`scope: excluded`. Both tree outputs and their hashes are retained. Original
+producer bytes and warnings remain separately identified as diagnostic
+provenance. The original report's broader scope is not copied into the selected
+report.
 These graph and reference checks are not full CycloneDX JSON-schema validation
 or proof of the exact linked binary graph.
 

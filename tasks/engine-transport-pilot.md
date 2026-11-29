@@ -33383,6 +33383,38 @@ Rebind and independently review the producer, reader and external watchdog
 against that exact map before any C: physical stock19 attempt. The original
 mapping/reference and Engine-to-Core production admission remain held.
 
+**Current receiving basis and stock19 admission — 29 November 2026.** The
+previous basis map `ff78f262…` differs from the current 840-product-input map
+`9044b8ca815d0e8e9f7ab34899cc5c52f2eb31966d20f222826ad504cbce57d5`
+at `scripts/check-strict.py`; its old receipts were not relabelled. A private
+rebound basis runner (SHA-256
+`e25bd7ff2a72f2b5796d31b97fd2b56a6301344ce10f0372e60814f62f59b5d3`)
+passed its isolated plan and a bounded physical user-service run. The terminal
+`/tmp/nevrotick-current-basis-v7-evidence-w6rps14s/run-01/reports/run-01/verification.json`
+has SHA-256 `f0576cb2ec34d1b658e7b25ca87fa2cd9ffb9e77a1cf294262e2651375da4c54`
+and records `passed`: 45 graph lanes, two discoveries and 318/90/693/91
+ordinary/doctest results in four test lanes. Independent readback matched all
+60 physical evidence files; its compact record is
+`/tmp/nevrotick-current-basis-v7-readback-l9n531si/basis-custody-summary.json`
+(SHA-256 `86ed325f40801a33b9c2e98d67e1211dc62f1a86aa056ea1a8778fb7b23c79eb`).
+The first readback lacked its `/dev/shm` evidence mount and refused before
+inspection; a corrected isolated readback passed without rerunning the basis.
+The service exited and retired. This qualifies the source-preparation basis
+only, not stock19, native Windows, per-file metrics or a positive Engine-to-Core
+sample.
+
+The preliminary private 19-lane producer passed source-only plan and refusal
+controls, but independent review found three admission blockers before any
+physical run: its runner pinned an older controller hash, its outer reader
+admitted an older lane reader bound to the prior candidate, and its external
+watchdog was bound to the older D: source/storage layout. The C: path has only
+the earlier bounded ACL/FUSE pilots. Repair and independently review the
+cross-file pins and C: watchdog against the frozen candidate, then check
+privacy, capacity, mount and retirement at actual admission. No stock19
+physical lane or qualification is claimed here. The original reference,
+mapping, quality, catalogue, native and positive Core admission gates remain
+held at their current owners.
+
 The implementation experiment prompted by the prematurely inferred priority
 change was stopped without main-tree integration or target execution. Its
 unfinished three-file original-quality draft is retained as
