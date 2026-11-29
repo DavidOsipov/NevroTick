@@ -1022,10 +1022,11 @@ selected with `--vendor-dir <absolute-canonical-path>`. No universal all-feature
 selection is used. The wrapper admits each original producer report against
 frozen Cargo metadata, then derives selected packages and direct dependencies
 from a bounded combined `cargo tree`. A second tree under the same target and
-features identifies normal dependency edges. Selected reports contain exactly
-the selected package identities and direct edges from the original report. A
-dependency reachable through a normal runtime path has CycloneDX
-`scope: required`; a selected build-only or proc-macro subtree has
+features uses `--edges normal,no-proc-macro` to identify runtime reachability
+before host and target occurrences of a package are merged. Selected reports
+contain exactly the selected package identities and direct edges from the
+original report. A dependency reachable through a normal runtime path has
+CycloneDX `scope: required`; a selected build-only or proc-macro subtree has
 `scope: excluded`. Both tree outputs and their hashes are retained. Original
 producer bytes and warnings remain separately identified as diagnostic
 provenance. The original report's broader scope is not copied into the selected
