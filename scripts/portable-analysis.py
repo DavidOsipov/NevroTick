@@ -558,7 +558,7 @@ def engine_ke_role_facts() -> dict:
         "maximum_mutants": 512, "maximum_listed_per_file": 512, "maximum_listed_total": 3072,
         "baseline_wall_seconds": 300, "coverage_wall_seconds": 300,
         "enumeration_wall_seconds": 240, "mutation_wall_seconds": 1200,
-        "mutation_build_seconds": 90, "mutation_test_seconds": 60,
+        "mutation_build_seconds": 90, "mutation_test_seconds": 120,
         "jobs": 6, "test_threads": 1, "coverage_test_threads": 1,
         "mutation_jobs": 6, "mutation_jobserver_tasks": 0,
         "mutation_process_limit": 512, "mutation_message_format": "json",
@@ -1735,7 +1735,8 @@ def mutation_campaign_command(scope: Scope, tools: Path, subject: str, command: 
     if (policy is not None and "mutation_error_values" in policy
             and scope.policy != "policy/time-core-analysis.json" and not domain_campaign):
         raise Incomplete("The chart error inventory card admits listing only, never a campaign.")
-    expected.extend(["--baseline", "run", "--build-timeout", "90", "--timeout", "60",
+    test_seconds: str = str(policy["mutation_test_seconds"]) if engine_ke_features(scope) else "60"
+    expected.extend(["--baseline", "run", "--build-timeout", "90", "--timeout", test_seconds,
                      "--output", "/work/mutation/" + subject])
     if command != expected:
         raise Incomplete("Mutation command is not the exact admitted campaign invocation.")
@@ -2321,9 +2322,10 @@ def run_analysis_lanes(scope, subjects, policy, work, tools, run, report, lane):
                 if canonical_sha256({key: value for key, value in actual.items() if key != "diff"}) != canonical_sha256(mutant):
                     raise Incomplete("Equivalence does not match the complete frozen mutation enumeration.")
         report["mutation"] = {}
+        test_seconds: str = str(policy["mutation_test_seconds"]) if engine_ke_features(scope) else "60"
         for name, filename in subjects.items():
             campaign = run("mutation-campaign:" + name,
-                [*commands[name], "--baseline", "run", "--build-timeout", "90", "--timeout", "60",
+                [*commands[name], "--baseline", "run", "--build-timeout", "90", "--timeout", test_seconds,
                  "--output", "/work/mutation/" + name], remaining_timeout(deadline, policy["mutation_wall_seconds"]),
                 mutation_subject=name)
             outcome_directory = work / "mutation" / name / "mutants.out"

@@ -149,10 +149,10 @@
       "scripts/analysis-controls.py": "f39eb0123e279331e38b48addc5bdc61d29dcbb3e26e8c18ec99512b0affe1a0",
       "scripts/analysis-runtime.py": "0de6d23b2e52fea78ee81f038d216c962ef87511df53443984bb6e6aacb79dc9",
       "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",
-      "scripts/portable-analysis.py": "d1a0a36608182af4bf97bc95758fdb504d269d8afe14aca6f1d674fc25382a18",
+      "scripts/portable-analysis.py": "f7ea5fa4b960d3cdf25f02d03ecf6f2bbfb372eed4319108ad78708c94be01df",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
-      "scripts/tests/test_portable_analysis.py": "0b6b43616259b9c7454271d1ef550d336bf5fc4b86036b57ec865d7a11e3e443",
-      "scripts/tests/test_verify_engine_analysis.py": "74bff1c940c1a8610514456a047fd6f66ec51ffcb2b439c29ebf71610c758801",
+      "scripts/tests/test_portable_analysis.py": "b9729e3aacb4a1b00a5a6f0a0e92141e873a0b070dc9c12d50187c0ae22ac28a",
+      "scripts/tests/test_verify_engine_analysis.py": "eb2d8537fca4c42cb70be239e54194b6cb8f31facbd9bf71f9c889370f75a2d9",
       "scripts/verify-engine-analysis.py": "605bb90578e4fee16785fa3550863f597db2968ad70fbba8245ec5022e6ba56a",
       "tools/crypto-cng-lifecycle/Cargo.lock": "9969ca7781fb872cfcf824435ebf349a084186267ca4ae8de96896ae066a97a3",
       "tools/crypto-cng-lifecycle/Cargo.toml": "e2eb4dfa6a2417dbf06d626a3dd9ec69a52e3e92154b0cc200b35d46d51a8f15",
@@ -866,7 +866,7 @@
       "unavailable_measurements_still_consume_once_after_rejected_neighbors"
     ]
   },
-  "campaigns_admitted": false,
+  "campaigns_admitted": true,
   "coverage_minimum_line_percent": 90,
   "coverage_test_threads": 1,
   "coverage_wall_seconds": 300,
@@ -903,13 +903,74 @@
   "minimum_free_bytes": 7516192768,
   "mutation_build_seconds": 90,
   "mutation_equivalences": [],
-  "mutation_inventories": {},
+  "mutation_inventories": {
+    "ke_association": {
+      "count": 50,
+      "sha256": "0e84c96b9c21ba93c43fada8956282fdadb17b35c6a7d8cbba1182374784c0ba"
+    },
+    "ke_core": {
+      "count": 139,
+      "sha256": "c970e023c453c619dd43a12f8ae6d5ca19455d5068f88d4cfe8e06a165320a29"
+    },
+    "ke_datagram": {
+      "count": 190,
+      "sha256": "d426ea3ccb193831afefbce680e09709df9c619983508a62a746eedfe1aae4ff"
+    },
+    "ke_fault": {
+      "count": 42,
+      "sha256": "98310a0538ceedfebd0067e775bd1eba86e93ab4cfa14a95341514b7ebc77244"
+    },
+    "ke_handoff": {
+      "count": 18,
+      "sha256": "3b28a94c46b33aedb1895c0df7bea6b49a6eabbbd329488460d09486c378270c"
+    },
+    "ke_job": {
+      "count": 70,
+      "sha256": "b16685a8cfbcb2e8282eae2fc776dbb2b019c85154b688a8a63f8366e18017cf"
+    },
+    "ke_ledger": {
+      "count": 294,
+      "sha256": "0f21f2c3ffed807ee4aca7063556cb0294702a2c3b3fffe6b55fd8f44704879a"
+    },
+    "ke_managed_preview": {
+      "count": 220,
+      "sha256": "4943e81ecd55f237f46ab3abfec84b2539fd76ea54ac675f1afc2b912333bce9"
+    },
+    "ke_preview_target": {
+      "count": 18,
+      "sha256": "34194719cdbdfcdddce7595e8d42834d0510154afc160f01b7eb9d13128553c9"
+    },
+    "ke_process": {
+      "count": 3,
+      "sha256": "ee2260e37180be4c4e22d7511f2377502ab24c318c531a1a57b26dd8a6d8c929"
+    },
+    "ke_receiving": {
+      "count": 15,
+      "sha256": "bd1ddf87e12fe650a8d39a1a13b9ffa226cdf42d7ad75eb274ffb9816a21276c"
+    },
+    "ke_recovery": {
+      "count": 143,
+      "sha256": "9c0e2ddab0919a917ce8f57b896d0ee7d84dec8d5a9dcaf0771db2c8a7b6a9af"
+    },
+    "ke_request": {
+      "count": 6,
+      "sha256": "873305ce2e5581f99cb4db5e3a53ce4e9294520512f49a3df6a3486f8c321cb5"
+    },
+    "ke_response": {
+      "count": 78,
+      "sha256": "87ccf4484edd73911e0d4384e56831809151e9f57c652839558857ab2159bd32"
+    },
+    "ke_retirement": {
+      "count": 53,
+      "sha256": "c12cc9f20b371b81e72e2e9942b9ab12526fdf292a5196ea84ae4e4e162156f7"
+    }
+  },
   "mutation_jobs": 6,
   "mutation_jobserver_tasks": 0,
   "mutation_message_format": "json",
   "mutation_minimum_viable_killed_percent": 95,
   "mutation_process_limit": 512,
-  "mutation_test_seconds": 60,
+  "mutation_test_seconds": 120,
   "mutation_wall_seconds": 1200,
   "owned_output_maximum_allocated_bytes": 3221225472,
   "owned_output_maximum_entries": 32768,

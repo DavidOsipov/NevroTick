@@ -34045,6 +34045,69 @@ commit. Run/job metadata were independently retrieved; complete raw hosted logs
 were not re-adjudicated here. The current receiving basis/stock19, per-file
 metrics, native and production gates above remain open.
 
+###### Bounded receiving mutation result — 29 November 2026
+
+The complete `ke_association` inventory was enumerated against the unchanged `0ca3e11e`
+product candidate and reviewed before campaign admission: 1,339 descriptors
+across all 15 KE owners, including the 15 selected `ke_receiving` descriptors
+with digest `bd1ddf87e12fe650a8d39a1a13b9ffa226cdf42d7ad75eb274ffb9816a21276c`.
+The all-owner enumeration receipt is
+`~/.local/share/nevrotick/ke-all-enumeration-0ca-20261129/run-01/verification.json`,
+SHA-256 `5cfadfde63543dc98c65793eda92f3d96cbeb2ac4b66bb845b0c2cbefbde3463`.
+Enumeration supplied no mutation score. The first configured receiving
+campaign stopped in its unmodified baseline before any mutant: its 60-second
+test phase included approximately 30 seconds of compilation, then timed out
+after 275 of 660 library cases. That failed receipt remains at
+`~/.local/share/nevrotick/ke-receiving-mutation-0ca-20261129/run-01/verification.json`,
+SHA-256 `eef9fec75353bfd373a01f78f3157758e6558b3b562f357fdff6e5ee4c0249b6`.
+An independent ordinary run completed the same 660 cases in 51.56 seconds;
+the baseline failure was an insufficient test-phase budget, not a failed
+assertion or a classified mutant.
+
+The exact KE role now admits 120 seconds for that test phase. Other roles
+retain 60 seconds; the 90-second build phase, 1,200-second campaign budget,
+worker/resource limits, 90% line and 95% viable per-file mutation gates are
+unchanged. The KE policy records the reviewed 15-owner inventory and opens
+bounded campaigns; the source-policy role remains closed. The focused Python
+admission/checker selection passed 137 tests. A fresh enumeration on the
+changed helper snapshot retained the same 15 receiving descriptors and
+reported no score; its receipt is
+`~/.local/share/nevrotick/ke-receiving-enumeration-120-20261129/run-01/verification.json`,
+SHA-256 `3644d7cb3b7810c37988f1cc8225db103c12d8efe534df35be18f7636d00efdb`.
+
+The current-helper configured `ke_receiving` coverage run also passed 93/94
+executable lines (98.936%), above the unchanged 90% gate. Its receipt is
+`~/.local/share/nevrotick/ke-receiving-coverage-120-20261129/run-01/verification.json`,
+SHA-256 `3952d36cf42ca3f6a1b535d63a2c9a86146d0ddb55028d2dedd417041c9de3a0`.
+It and the following mutation run capture the same 853 source/helper hashes;
+the earlier coverage result above retains its original, different helper identity.
+
+The second configured `ke_receiving` mutation campaign passed. Its unmodified
+baseline completed 695 ordinary tests and 91 doctests within the 120-second
+test phase. The 15 selected outcomes comprise eight caught viable mutants and
+seven compiler-unviable mutants, with no survivor, timeout or exclusion:
+8/8 viable killed, 100%, above the unchanged 95% gate. The receipt is
+`~/.local/share/nevrotick/ke-receiving-mutation-0ca-20261129/run-02/verification.json`,
+SHA-256 `6834a6683447295ff6b383f7340eb4ae94857d89a34103873101fca94fcbfd79`.
+The independent 15-descriptor classification, captured source/tool hash checks,
+and generated-versus-ungenerated guard inventory are retained at
+`~/.local/share/nevrotick/ke-receiving-mutation-0ca-20261129/independent-review-run-02.md`,
+SHA-256 `08da9661d29d151ac01782dc5d60e09aa008ff834ca4be6fd496e5c87973899b`.
+The runner receipt itself leaves its independent-classification field pending;
+the later review is separate evidence. No generated descriptor isolates the
+`receipt_policy() == None` refusal. A source trace of the sole private managed
+history constructor, matched managed endpoint/stamp guard, and original
+retired-commit policy transfer found no admitted joined managed path to `None`;
+reassess that defensive branch if its producer changes. The current-snapshot
+90% line and 95% generated-viable mutation gates pass for this selected file
+and unchanged product candidate. Ungenerated guard behavior retains its
+separate actual-handler controls, without mutation credit.
+The other 14 KE owners, native Windows retirement and original mapping, positive
+Core admission and production eligibility remain open. The Core quorum
+policy was not rebound to these shared-helper edits; its earlier campaign
+receipts retain their historical source identity and supply no current Core
+campaign credit.
+
 ###### Calculate each original joined ordinary receipt
 
 S2.1/W11-W01 and CHECK-7/11/21/24/25/27. The normally retired managed

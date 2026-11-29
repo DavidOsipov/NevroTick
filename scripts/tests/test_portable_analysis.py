@@ -4806,11 +4806,15 @@ class EngineKeEquivalenceAdmissionTests(unittest.TestCase):
         self.assertTrue(MODULE.engine_ke_equivalences_valid(empty))
         MODULE.require_engine_ke_role(self.scope, empty)
 
-    def test_ke_scratch_profile_requires_exact_role_and_literal_limits(self):
-        limits = {"minimum_free_bytes": 7516192768,
+    def test_ke_scratch_profile_requires_exact_role_and_literal_limits(self) -> None:
+        limits: dict[str, int] = {"minimum_free_bytes": 7516192768,
                   "owned_output_maximum_allocated_bytes": 3221225472}
-        policy = {**self.policy, **limits, "mutation_equivalences": []}
+        policy: dict = {**self.policy, **limits, "mutation_equivalences": []}
         MODULE.require_engine_ke_role(self.scope, policy)
+        self.assertEqual(MODULE.engine_ke_role_facts()["mutation_test_seconds"], 120)
+        for seconds in (60, 121, True, 120.0):
+            with self.subTest(test_timeout=seconds), self.assertRaises(MODULE.Incomplete):
+                MODULE.require_engine_ke_role(self.scope, {**policy, "mutation_test_seconds": seconds})
         for field, expected in limits.items():
             self.assertIs(type(MODULE.engine_ke_role_facts()[field]), int)
             self.assertEqual(MODULE.engine_ke_role_facts()[field], expected)
@@ -4843,37 +4847,43 @@ class EngineKeEquivalenceAdmissionTests(unittest.TestCase):
             with self.subTest(existing_lane=lane):
                 self.assertEqual(MODULE.admission_profile(args, self.scope, policy), "stable-core")
 
-    def test_six_worker_role_keeps_exact_admission_and_campaign_command(self):
-        policy = {**self.policy, "mutation_jobs": 6, "mutation_jobserver_tasks": 0,
+    def test_six_worker_role_keeps_exact_admission_and_campaign_command(self) -> None:
+        policy: dict = {**self.policy, "mutation_jobs": 6, "mutation_jobserver_tasks": 0,
                   "mutation_equivalences": [],
                   "campaigns_admitted": True,
                   "mutation_inventories": {name: {"count": 1, "sha256": "a" * 64}
                                            for name, _path in MODULE.ENGINE_KE_SUBJECTS}}
-        args = SimpleNamespace(lane="mutation", subject="ke_core", tool_admission_profile="stable-core")
-        tools = Path("/owned/synthetic-tools")
-        command = [str(tools / "cargo-mutants"), "mutants", "--package", "nevrotick-engine",
+        args: SimpleNamespace = SimpleNamespace(lane="mutation", subject="ke_core", tool_admission_profile="stable-core")
+        tools: Path = Path("/owned/synthetic-tools")
+        command: list[str] = [str(tools / "cargo-mutants"), "mutants", "--package", "nevrotick-engine",
             "--file", "crates/nevrotick-engine/src/nts_ke_experiment/mod.rs",
             "--test-workspace", "false", "--cap-lints", "false", "--jobs", "6",
             "--jobserver", "true", "--jobserver-tasks", "0", "--cargo-arg=--message-format=json",
             "--features", "ke-association-prototype", "--baseline", "run", "--build-timeout", "90",
-            "--timeout", "60", "--output", "/work/mutation/ke_core"]
+            "--timeout", "120", "--output", "/work/mutation/ke_core"]
         self.assertEqual(MODULE.admission_profile(args, self.scope, policy), "stable-core")
         MODULE.mutation_campaign_command(self.scope, tools, "ke_core", command,
             expected_jobs=6, expected_message_format="json", policy=policy)
-        extra_tokens = command.copy()
+        for seconds in ("60", "121"):
+            substituted_timeout: list[str] = command.copy()
+            substituted_timeout[substituted_timeout.index("--timeout") + 1] = seconds
+            with self.subTest(test_timeout=seconds), self.assertRaises(MODULE.Incomplete):
+                MODULE.mutation_campaign_command(self.scope, tools, "ke_core", substituted_timeout,
+                    expected_jobs=6, expected_message_format="json", policy=policy)
+        extra_tokens: list[str] = command.copy()
         extra_tokens[extra_tokens.index("--jobserver-tasks") + 1] = "6"
         with self.assertRaises(MODULE.Incomplete):
             MODULE.mutation_campaign_command(self.scope, tools, "ke_core", extra_tokens,
                 expected_jobs=6, expected_message_format="json", policy=policy)
-        closed = {**policy, "campaigns_admitted": False}
+        closed: dict = {**policy, "campaigns_admitted": False}
         with self.assertRaises(MODULE.Incomplete):
             MODULE.mutation_campaign_command(self.scope, tools, "ke_core", command,
                 expected_jobs=6, expected_message_format="json", policy=closed)
         for workers in (8, 10):
-            bad = {**policy, "mutation_jobs": workers}
+            bad: dict = {**policy, "mutation_jobs": workers}
             with self.subTest(workers=workers), self.assertRaises(MODULE.Incomplete):
                 MODULE.admission_profile(args, self.scope, bad)
-            substituted = command.copy()
+            substituted: list[str] = command.copy()
             for flag in ("--jobs", "--jobserver-tasks"):
                 substituted[substituted.index(flag) + 1] = str(workers)
             with self.subTest(coherent_foreign_command=workers), self.assertRaises(MODULE.Incomplete):
