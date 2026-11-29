@@ -82,7 +82,7 @@ applying time to its own clock.
 | Android local SNTP bridge | This document, stages AND-0–AND-5, after KHR-C01 and GEO-C01. Future work with device-specific feasibility gates. |
 | Android-to-Windows time service | AND-6 below. Retains the original companion-to-NevroTick idea as a separately gated future server extension. |
 | System-wide Windows DNS | [Planned DoQ feature](#5-planned-dns-over-quic-and-certificate-pinning) and [detailed DNS/cache design](docs/plans/system-dns-cache-design.md): DNS answers for the whole computer and its applications, DoQ-only upstream resolution with leaf/intermediate pinning, DNSSEC with hardware acceleration and multiple CPU cores, and an evaluated adaptive cache. Native integration, actual coverage and performance remain to be qualified. |
-| Roughtime bootstrap before V1 | [RGT-0](#rgt-0--roughtime-bootstrap-for-a-badly-wrong-clock): obtain an authenticated approximate-time interval to bootstrap NTS when the local date is badly wrong; implementation, provider/trust-policy and Windows qualification are open P2/P7 work, with RGT-C01 required before V1. |
+| Roughtime bootstrap before V1 | [RGT-0](#rgt-0--roughtime-bootstrap-for-a-badly-wrong-clock): qualify an approximate-time interval for the existing broker's coarse correction, then ordinary strict NTS refinement when the local date is badly wrong. Implementation, source/fault/trust policy and Windows qualification remain open; RGT-C01 is required before V1. |
 | Chrony-independent implementation | [CHR-0](#chr-0--independently-replace-chrony-derived-implementations): owner-selected post-V1 replacement stage requiring RGT-C01, without immediate pre-V1 activation. Remove reliance on Chrony's licence for the replacement implementation; the future public licence remains open, and David will authorize Microsoft to use the resulting code in Windows within the rights established for it. |
 | Optional SOCKS5 time acquisition | [SOCKS-0](#socks-0--optional-socks5-time-acquisition): deferred beyond the first Windows P0–P7 delivery under [OD-11](docs/nevrotick-owner-decisions.md#15-od-11--socks5-scope-and-deferral). Direct family/interface policy and successful-path reuse stay in the current plan. No new predecessor to KHR-0, Android, V1 RGT-C01 or post-V1 CHR-0 is introduced. |
 
@@ -533,7 +533,8 @@ Evaluate a bounded initial-date reserve, adapting Khronos's sampling/filtering
 idea from
 [Informational RFC 9523](https://www.rfc-editor.org/rfc/rfc9523.html) and
 [Ananke's cautious pool-formation proposal](https://www.ndss-symposium.org/wp-content/uploads/ndss2021_1A-2_24302_paper.pdf).
-The V1 preferred route is Roughtime → NTS. After post-V1 qualification, invoke
+The V1 preferred recovery route is qualified Roughtime → brokered coarse
+correction → ordinary strict NTS refinement. After post-V1 qualification, invoke
 this reserve only when the
 preferred branch cannot supply usable date evidence, then complete full NTS
 recovery before any broker clock change. Healthy NTS does not periodically run
@@ -683,6 +684,17 @@ experiments.
 
 ### RGT-0 — Roughtime bootstrap for a badly wrong clock
 
+**Selected sequence — 29 November 2026:**
+[OD-02 §4.7](docs/nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
+and [NV-TA-001 §9.6](docs/plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+adopt qualified Roughtime → existing broker coarse correction → ordinary strict
+NTS → refinement. The first effect stands on its own qualified Roughtime basis;
+NTS unavailability retains aged approximate time with precision pending, without
+automatic rollback or repeated steps. The isolated whole-interval verifier is
+a separate alternative, not a universal V1 prerequisite. Exact profiles and
+native results remain open; [TA §4.7](tasks/time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026)
+owns the mapped acceptance controls.
+
 **Status:** required V1 bootstrap capability under
 [OD-02's 27 November clarification](docs/nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026),
 superseding the later-only scheduling of the 3 November initial-recovery direction.
@@ -732,10 +744,11 @@ usable cached/strict NTS. A separately enabled, policy-admissible plain-helper r
 retains [architecture §8.1’s existing gates](docs/windows-time-architecture.md#81-recovery-order);
 Roughtime failure does not enable helpers or clear signed conflict.
 The Khronos/Ananke-inspired provisional-date reserve remains post-V1 and is
-not required for RGT-C01. Feed an admitted candidate into isolated TLS verification
-and date/era interpretation, then complete authenticated NTS acquisition before any
-broker-authorized system-clock correction. Preserve the interval's uncertainty
-and trust provenance; a signed server assertion is not proof of accurate UTC.
+not required for RGT-C01. Admit the complete qualified interval and supported
+date/era/scale through the existing broker's coarse-effect guards. After actual
+restoration and generation reconciliation, perform ordinary strict NTS and normal
+refinement. Preserve uncertainty and trust provenance; a signed server assertion
+alone is not proof of accurate UTC or clock authority.
 
 This extends the recovery goal already recorded in
 [OD-02](docs/nevrotick-owner-decisions.md#4-od-02--distinguish-authenticated-recovery-from-ordinary-correction),
@@ -744,8 +757,8 @@ and [R-02](docs/nevrotick-research-handoff.md#4-r-02--century-scale-authenticate
 The earlier cached-NTS, strict-NTS-KE and optional plain-hint contracts remain
 the baseline until the V1 extension in
 [architecture §8.5](docs/windows-time-architecture.md#85-v1-roughtime-bootstrap-and-post-v1-reserve)
-is qualified. DEC-7's independent-anchor route does not waive its NTS, trust or
-broker gates.
+is qualified. DEC-7's selected coarse route must satisfy its own first-effect
+guards; subsequent NTS trust, agreement and refinement gates remain independent.
 [RFC 10049](https://www.rfc-editor.org/rfc/rfc10049.html), published as
 Experimental in October 2026, explicitly supports NTS certificate-time bootstrap
 in §6. Its long-term server keys supply trust roots independently of X.509 time
@@ -763,24 +776,29 @@ validation. This is a protocol basis to qualify, not a qualified service list.
   authenticated reset and resource use. Retain the all-pairs raw signed causal
   test separately from delay/age projection and DATA-18's reconstructible proof.
   Specify the faulty-server/path assumptions and refusal behavior. Qualify the
-  handoff to the actual NTS verifier, including the unresolved Windows
-  trust/revocation gate OPEN-8; supplying a better date does not itself close it.
+  coarse proposal, actual broker effect and restored-clock handoff to NTS under
+  OPEN-8's ordinary strict Windows policy. Qualified residual-error restoration
+  does not itself close trust/revocation qualification or prove interval-wide PKI.
 - [ ] Keep valid cached/strict NTS acquisition ahead of unnecessary bootstrap.
-  Roughtime must not directly set Windows time, vote as an NTS source, disable
+  Roughtime may support only its independently qualified existing-broker coarse
+  proposal; it cannot gain a second writer, vote as an NTS source, disable
   certificate checks or authorize ordinary plain-NTP discipline. The qualified
   post-V1 reserve supplies only a labelled provisional TLS date; distinguish
   absent or insufficient Roughtime evidence, signed conflict, date-specific NTS
   incompatibility and other
   NTS failures. Preserve protected
-  NTS observations, candidate-time revalidation, source agreement and the broker's
-  current correction authority. V1 adds no automatic plain-NTP reserve or silent
+  NTS observations, the selected route's verification, source agreement and the
+  broker's current correction authority. Preserve approximate-only state if NTS
+  fails after the first justified effect. V1 adds no automatic plain-NTP reserve or silent
   downgrade; the existing strict-default/explicit-enable policy retains its scope.
 - [ ] Retain deterministic cases for local-date errors in both directions around
   100 years, supported/unsupported true dates and era boundaries. Challenge
   malformed responses, bad signatures, request mismatch/replay, contradictory
   intervals, delay/uncertainty excess, source loss and changed/compromised keys.
-  Demonstrate successful NTS acquisition with valid controls and rejection without
-  clock effects on failure. Native experiments use an owned disposable Windows
+  Demonstrate a useful qualified coarse correction followed by NTS refinement,
+  refusal before effects on invalid inputs, and truthful coarse-only or uncertain-
+  effect handling when later NTS or acknowledgement fails. No automatic rollback
+  or replenished authority. Native experiments use an owned disposable Windows
   environment under the existing execution gates; public services are not stress
   targets.
 - [ ] Qualify bootstrap provenance and the comparison-epoch handoff to any adopted
@@ -794,8 +812,9 @@ validation. This is a protocol basis to qualify, not a qualified service list.
 **Exit RGT-C01:** retain a pinned implementation and trust configuration, reviewed
 interval/admission and key-maintenance policy, controlled protocol evidence,
 actual provider interoperability and Windows verifier/recovery evidence. Show
-both successful bounded bootstrap into NTS and observable blocked outcomes without
-unauthorized clock changes or weakened TLS checks. Record the qualified envelope
+both useful bounded coarse bootstrap into NTS and honest approximate-only,
+blocked and indeterminate outcomes without unauthorized effects, false precision
+or weakened TLS checks. Record the qualified envelope
 and remaining limitations; a research note or successful handshake alone does not
 complete the stage. RGT-C01 is required before V1 and remains a prerequisite of
 post-V1 CHR-0; it does not activate Chrony replacement immediately.

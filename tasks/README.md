@@ -9,6 +9,14 @@ for the next bounded source child. RGT-C01 is V1 P2/P7 work through the existing
 [time-assurance task](time-assurance-integration.md); other post-V1 work stays separate.
 Physical qualification and dependent production mapping/history admission remain open.
 
+**Selected coarse recovery — 29 November 2026:**
+[OD-02 §4.7](../docs/nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
+and [TA §4.7](time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026)
+route qualified Roughtime → existing broker coarse correction → ordinary strict
+NTS → refinement through the current owners. NTS failure retains justified aged
+approximate time with precision pending. The isolated whole-interval verifier
+is a separate alternative; current source priority and native holds remain.
+
 **Post-V1 routing — 29 November 2026:** [OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026)
 places [NTS-SRV-0/NTS-SRV-C01](engine-transport-pilot.md#post-v1-nts-pool-discovery--nts-srv-0)
 immediately after actual V1 release, then MATH-C01 → TRUST-C01 → MT-C01 →

@@ -38,7 +38,7 @@ do not establish an approved support promise or completed rehearsal.
 
 ## Reading the views
 
-The runtime view shows where authority changes. The sequence view shows who validates a proposed correction and acknowledges applied state. The validation view traces bounded input through domain construction to current authority and effects. The recovery view keeps provisional TLS time separate from the Windows clock. The lifecycle view explains ownership and rollback. Revision 1.4 preserves all five diagram source blocks and their process/installation boundaries. The full review reconciles conditional native HTTP retrieval, entropy exceptions and verifier date-range qualification in the main plan and worksheet; it does not create a new process or package. See the [full review report](windows-time-review.md). Full invariants, threat scenarios, limitations and test gates remain in the main plan.
+The runtime view shows where authority changes. The sequence view shows who validates a proposed correction and acknowledges applied state. The validation view traces bounded input through domain construction to current authority and effects. The recovery view separates the selected brokered Roughtime coarse correction from the plain-helper route's isolated TLS date; both retain their own evidence and effect gates. The lifecycle view explains ownership and rollback. Revision 1.4 preserves all five diagram source blocks and their process/installation boundaries. The full review reconciles conditional native HTTP retrieval, entropy exceptions and verifier date-range qualification in the main plan and worksheet; it does not create a new process or package. See the [full review report](windows-time-review.md). Full invariants, threat scenarios, limitations and test gates remain in the main plan.
 
 ## 1. Runtime architecture
 
@@ -138,36 +138,70 @@ This is the adopted design, not an executed application validation result.
 
 ## 4. Recovery decision flow
 
+**Recovery amendment — 29 November 2026:**
+[OD-02 §4.7](nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
+and [NV-TA-001 §9.6](plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+select the direct coarse-recovery path below. It mirrors the current
+[architecture §8.1](windows-time-architecture.md#81-recovery-order), which owns
+all evidence and effect-admission requirements. Eligible cached/strict NTS
+retains priority; startup or restart alone supplies no recovery authority.
+
 ```mermaid
 flowchart TD
     S["Need authenticated time"] --> C{"Usable cached NTS association?"}
     C -->|"Yes"| P["Request fresh protected NTS samples"]
     C -->|"No or rejected"| K["Attempt strict NTS-KE"]
     K -->|"Valid TLS"| P
-    K -->|"Failure"| D{"Certificate-date circularity only?"}
+    K -->|"No independent usable NTS"| D{"Material clock error needs recovery?"}
     D -->|"No"| H["Holdover or blocked; report cause"]
-    D -->|"Yes"| O{"Bootstrap explicitly enabled?"}
-    O -->|"No"| H
-    O -->|"Yes"| N["Collect one or two configured plain NTP hints"]
-    N --> V{"Bounded date interval and helper policy pass?"}
-    V -->|"No"| H
-    V -->|"Yes"| T["Isolated TLS verifier uses candidate time"]
-    T -->|"All other certificate checks pass"| A["Collect protected NTS samples"]
-    T -->|"Failure"| H
-    A --> F["Verify source agreement and certificate-time consistency"]
-    F -->|"Pass"| R["Fresh isolated TLS validation at authenticated candidate time"]
-    F -->|"Fail"| H
-    R -->|"Pass; retain bootstrap provenance"| B["Broker checks ownership and correction policy"]
-    R -->|"Fail"| H
+    D -->|"Yes"| G["Acquire qualified Roughtime enclosure"]
+    G --> J{"Complete evidence and coarse authority pass?"}
+    J -->|"No"| H
+    J -->|"Yes"| W["Existing broker applies one coarse correction"]
+    W -->|"Unknown outcome"| X["Reconcile effect; never replay"]
+    W -->|"Acknowledged"| R["Rebase or invalidate mapping"]
+    R --> N["Attempt ordinary strict NTS"]
+    N -->|"Fresh protected observations"| Q
+    N -->|"Failure"| A["Approximate time retained; precision pending"]
+    A --> E["Age evidence; retry on effective synchronization period"]
+    E --> N
     P -->|"Cached association rejected"| K
     P --> Q{"Fresh evidence meets source policy?"}
-    Q -->|"Yes"| B
-    Q -->|"No"| H
-    B -->|"Authorized"| W["Apply and acknowledge bounded correction"]
+    Q -->|"Yes"| B["Broker checks normal correction authority"]
+    Q -->|"No"| L["Retain only qualified state; show cause and retry limits"]
+    B -->|"Authorized"| T["Refine and track; preserve ancestry"]
     B -->|"Rejected"| H
 ```
 
-The operating-system clock is unchanged throughout candidate-time TLS work. Plain hints never enter the ordinary source population or authorize a clock write. Two-helper mode requires both helpers and does not silently become one-helper mode. Agreement and a subsequent fresh handshake improve consistency; they cannot erase the residual expired-compromised-key attack or manufacture trusted UTC from unauthenticated hints. The detailed admission rules in sections 8.1-8.4 remain authoritative.
+The complete qualified Roughtime enclosure must justify the first brokered
+coarse effect even if subsequent NTS fails. Preserve original evidence, fault
+assumptions, age, uncertainty, saved-floor/supersession rules, current ownership
+and cumulative authority at the effect. An acknowledged correction invalidates
+old-frame work or uses a qualified rebase; an uncertain outcome requires
+reconciliation. Failure of later NTS retains justified approximate time with
+precision pending and aged uncertainty, with no automatic rollback or repeated
+coarse step. The [shared synchronization-period policy](windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026)
+and current protocol/resource limits govern retries. Roughtime adds no ordinary
+NTS vote, second privileged writer or TLS-based proof of absolute UTC.
+
+**Separate plain-helper route:** explicit administrator-enabled policy may
+collect one or two plain NTP hints for an isolated TLS time provider. It must
+pass the existing date/era/floor/delay/agreement rules, preserve normal identity,
+chain, signature, algorithm and configured revocation checks, acquire protected
+NTS observations with configured agreement, and complete fresh isolated final
+validation before an NTS-based broker proposal. The Windows clock remains
+unchanged throughout that candidate-time work. Two-helper mode requires both
+helpers and cannot silently become one-helper mode. Subsequent NTS success
+cannot erase the expired-compromised-key residual or manufacture trusted UTC
+from unauthenticated hints.
+
+The [stronger interval-wide isolated verifier](windows-time-architecture.md#1872-certificate-policy-is-a-separate-windows-integration-decision)
+is a separately selected alternative, not a universal V1 prerequisite. Ordinary
+strict Windows PKI after bounded-error restoration does not prove certificate
+or status validity across the complete Roughtime enclosure. The detailed
+[architecture §§8.1–8.6](windows-time-architecture.md#8-recovery-when-the-system-date-breaks-tls)
+remain authoritative; this diagram adds no numerical policy, implementation,
+native qualification or execution-hold release.
 
 ## 5. Installation and removal ownership flow
 

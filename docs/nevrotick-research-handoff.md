@@ -156,19 +156,33 @@ durable unknown outcomes and qualified actual feedback. Amended OD-23 owns the
 default/configurable quorum; additional exceptional requirements, floor
 supersession and the production correction envelope retain their own gates.
 
-**V1 Roughtime and post-V1 reserve — 27 November 2026:** [OD-02](nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026) places RGT-C01 in V1 P2/P7; Khronos/Ananke remains post-V1. [NV-TA-001](plans/time-assurance-integration.md)
-and the [shared task](../tasks/time-assurance-integration.md) now retain the
-owner-selected Roughtime-first cold bootstrap and conditional Khronos/Ananke
-provisional-date reserve. R-02 still owns era, interval, fresh
-agreement and saved-floor supersession questions; TA-C01–TA-C22 add combined
-dependency/frame/conflict cases without replacing these requirements. Neither
-an auxiliary agreement nor a new source label proves independent corroboration
-or grants correction authority. V1 covers Roughtime failure, preservation of
-signed conflicts and honest blocked recovery; forced-reserve and common-path
-Pool manipulation plus expired-credential cases apply when the post-V1 reserve
-is admitted. Existing explicitly enabled helper threats retain their own gates.
-The dated provider census is source evidence, not live availability or an
-admitted roster. Qualify the V1 Roughtime-only path and honest unavailable outcome without requiring the deferred reserve; the owner amendment governs delivery order.
+**V1 Roughtime and post-V1 reserve — 27 November 2026, amended 29 November:**
+[OD-02](nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026)
+places RGT-C01 in V1 P2/P7; Khronos/Ananke remains post-V1. The selected
+[coarse-recovery amendment](nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
+now uses qualified Roughtime → existing brokered coarse Windows correction →
+ordinary strict NTS → normal refinement. Healthy strict and eligible cached NTS
+remain first; this route is for a materially wrong/unreliable clock with no
+independently usable NTS. Qualified Roughtime can justify the first effect even
+when subsequent NTS is unavailable. It supplies no NTS vote or engine privilege.
+
+R-02 retains complete UTC enclosure, group-fault/dependence, age/uncertainty,
+provenance, era/leap and saved-floor obligations; current target, ownership and
+correction-accounting guards still belong to the broker. The all-three fixture
+intersection is not qualified as a conservative production enclosure for
+`f > 0`. [NV-TA-001 §9.6](plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+and [TA §4.7](../tasks/time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026)
+own the changed consumer controls. Continuing NTS outage retains the justified
+approximate time with aged uncertainty and precision pending; retry at the
+effective GUI period without automatic rollback, repeated coarse jumps or a
+restart budget reset. The effect invalidates/rebases dependent mappings and
+pending work. Later NTS success retains the bootstrap/effect provenance.
+
+Signed conflict, refusal and explicitly enabled helper controls remain. The
+dated provider census is source evidence, not live availability or an admitted
+roster. Qualify useful coarse restoration and honest unavailable outcomes without
+the deferred reserve; forced-reserve/Pool manipulation cases activate only with
+post-V1 reserve admission.
 
 The [27 November implementation-source review](plans/time-assurance-integration.md#82-implementation-source-review--27-november-2026)
 recommends selected Roughenough protocol/validation reuse with a separately
@@ -231,7 +245,7 @@ Specify:
 
 - Source and trust of the era anchor; supported interval; behavior with no saved state, old binaries, clock rollback and invalid protected state.
 - Full-width internal time representation, exact units, interval conversion and checked arithmetic. No implicit narrowing to signed 32-bit Unix time or ambiguous modulo timestamp differences.
-- NTS certificate-time bootstrap, cached-association path, fresh request/replay checks, candidate-time revalidation and retained provenance.
+- Qualified Roughtime enclosure at the existing broker's coarse-effect boundary, bounded-error restoration and ordinary strict NTS afterward; retain cached-association, fresh request/replay and bootstrap provenance controls. Whole-interval isolated certificate validation belongs to its separately chosen alternative or the retained helper path.
 - Operator/endpoint deduplication, uncertainty/interval agreement and production majority/minimum-source semantics under amended OD-23: default `q=3`, Advanced configuration and strict `q < W` fresh independent working NTS groups. Qualify any additional exceptional-recovery requirements separately; quorum supplies no correction authority.
 - Separate acquisition-time and unexpected running-system recovery; approved target interval/directions, one-use authority, cumulative budgets, restart/reboot policy and ambiguous-acknowledgment reconciliation.
 - Observable failure behavior and recovery remedies when certificates, era, quorum or broker authority cannot be established.
@@ -311,7 +325,7 @@ their own decision and qualification gates.
 | Existing owner and dependent behavior | Next bounded deliverable | Useful/refused controls and completion evidence |
 | --- | --- | --- |
 | R-02/R-04, OPEN-5/6; S0.7 → Core/Engine production voting and freshness | Bind amended OD-23's default/configurable `q=3`, strict `q < W` and §7.2.2's versioned profile to configuration, final sample admission, selection and published agreement/quality. Complete provider/fault/group-evidence qualification and age/uncertainty parameters; preserve routine/exceptional authority separation. | Default three can qualify with four working and three agreeing; three working beside two unavailable must refuse. Lower/higher custom values, equal `q=W`, stale Apply/consumer evidence, aliases, a 2–2 split and one fresh source plus predictors cannot bypass the saved policy. Complete only when consumers preserve `q`, the pre-disagreement `W`, original age/deadline and uncertainty meaning under CHECK-7/8/14/25. The [current Engine/Core handoff](../tasks/engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026) retains its separate first-sample exit. |
-| R-02/R-05, OPEN-5/6/8; S0.7 → S2.3 authenticated date/era recovery | Bind supported true-date/era hypotheses, anchor provenance, helper mode, whole-interval scale/leap interpretation and candidate-time verification to the recovery state transitions. Separate these fields from initial local error and the broker's accepted target/direction/approval envelope. Identify the next unresolved authority choice and its evidence-backed options. | A supported large-error case completes isolated NTS recovery beside ambiguous era, unsupported true date, helper loss/conflict, invalid credentials and insufficient fresh agreement. Observe useful acquisition without a preliminary clock write; admit a later proposal only through the independent broker gate. CHECK-7/8/9/10/12 and the controlled cases below. |
+| R-02/R-05, OPEN-5/6/8; S0.7 → S2.3 authenticated date/era recovery | Implement the selected [NV-TA-001 §9.6](plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026) profile: complete fault-qualified Roughtime enclosure and provenance → current broker guards/one coarse effect → ordinary strict NTS → normal refinement. Bind supported date/era/leap interpretation, target/error envelope, floor, ownership, persistent accounting and mapping invalidation; retain separate helper and isolated-PKI contracts. | A supported materially wrong-clock case reaches one justified coarse effect before strict NTS, beside healthy independent NTS, invalid/stale evidence, ambiguous era, unsupported date, denied authority and lost acknowledgement. Continuing NTS outage keeps justified approximate time, ages uncertainty and retries at the effective GUI period without rollback/repeated jump/restart reset; genuine later NTS agreement permits normal refinement. CHECK-7/8/9/10/12/15 and TA §4.7 remain unexecuted production controls. |
 | R-02, OPEN-6; security and mandatory-state/S3.3 → persisted-floor recovery | Specify the floor's uncertainty/model/source provenance and a narrowly authorized supersession transition: current writer/revision, independent replacement evidence, preserved old record, commit/recovery outcomes and dependent model/association invalidation. Apply [mandatory-state lifetime and bounded recovery](windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery) to its schema, finite retained evidence and interrupted transitions. | Correct independent sources beside an intact future floor reach only the approved supersession or explicit refusal/remedy. Forged, stale, unauthorized, missing and interrupted state cannot gain authority. Exact-candidate checks must show preserved provenance, consumed correction budgets, step authority and installation ownership across restart; supersession itself performs no clock write. CHECK-9/15; optional cache deletion or future TA-C10 cannot replace this ordinary P2 exit. |
 
 Each row needs a recorded decision status, enforcing producer/consumer, candidate
@@ -320,10 +334,11 @@ definition alone does not complete the consumer. Correction defaults/ceilings,
 cumulative accounting, holdover and boot epochs continue through
 [W11 §4.31](../tasks/windows11-integration.md#431-clock-correction-limits-preparation--5-november-2026)
 and S4.1–S4.5; reuse that field matrix and ordered handoff. The
-[current development order](plans/development-plan.md#resume-in-dependency-order--23-november-2026)
-still starts with the independent reference and read-side mapping issuer. Controlled-profile
-measurement and unrelated Core/service/package preparation need not wait for a
-shipped preset or exceptional-recovery choice they do not consume.
+[current development order](plans/development-plan.md#7-next-executable-task-for-a-development-agent)
+retains the source/receiving continuation and the separate HELD/BLOCKED physical
+reference gap. This amendment restarts no equipment inquiry or native budget.
+Controlled-profile measurement and unrelated Core/service/package preparation
+need not wait for a shipped preset or recovery choice they do not consume.
 
 ### Required controlled cases
 
@@ -335,6 +350,8 @@ shipped preset or exceptional-recovery choice they do not consume.
 | A demonstrably false LI=1/2 claim beside healthy peers; later consistent observation | Exclude the contradictory observation, preserve healthy votes and fresh re-entry; no dynamic leap schedule, indefinite guard renewal or lowered minimum |
 | No trusted floor, stale build, corrupted state, restored old snapshot | No permissive default or unearned date trust |
 | Intact future floor from previously accepted bad evidence; correct independent sources return | Execute only the approved supersession/refusal path; retain provenance and consumed broker authority |
+| Qualified Roughtime and materially wrong/unreliable time without usable NTS; strict NTS succeeds or remains unavailable afterward | One current broker-authorized coarse effect can precede NTS. A later NTS failure preserves justified approximate time with aged uncertainty and precision pending; retries create no rollback or repeated step. Genuine NTS agreement later supports normal refinement |
+| Healthy strict/eligible cached NTS beside unavailable Roughtime; invalid/stale/fault-narrowed enclosure beside a valid coarse candidate | Healthy independent NTS is preserved. Only the qualified full enclosure can support the coarse proposal; a narrow all-three intersection with `f > 0` is insufficient. Denied ownership, an unresolved floor or an ambiguous prior effect still blocks new clock effects |
 | One malicious NTS source, duplicate operator aliases, contradictory intervals, loss of quorum | No duplicate votes, no silent minimum reduction, no unauthenticated substitute |
 | Historical predictors remain usable while fresh corroboration is lost | Selection, reported agreement and exceptional correction follow their distinct frozen eligibility rules |
 | One/two bad helpers, disagreement, timeout, replay, no NTS completion | Hints cannot change Windows time or enter ordinary selection |
@@ -438,27 +455,28 @@ probe. Development §7 separates the next source child from blocked physical-ref
 
 ## 7. R-05 — Windows trust with a wrong system date
 
-**Item-4 feasibility continuation — 29 November 2026:**
-[NV-TA-001 §§9.1–9.5](plans/time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
-and [TA §4.6](../tasks/time-assurance-integration.md#46-windows-wrong-date-profile--29-november-2026)
-now define the Windows-aware candidate, actual accepted-path/status-evidence
-contract, supported/refused matrix and finite next discriminator. The current
-strict laboratory derivative differs from historical upstream findings; its
-source and ordinary native receipts do not qualify full wrong-date recovery.
-Keep host error, true-date range, checked conversion and broker authority
-separate. Source preparation can proceed at the existing consumer; exact
-shipping trust/offline/currentness and floor-supersession decisions, dated native
-fixture admission and complete qualification remain open. No new trust path,
-exception or preliminary clock step is selected.
+**Selected item-4 continuation — 29 November 2026:**
+[OD-02 §4.7](nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026),
+[NV-TA-001 §9.6](plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+and [TA §4.7](../tasks/time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026)
+select brokered Roughtime coarse restoration followed by ordinary strict Windows
+PKI/NTS. Whole-interval isolated PKI from §§9.1–9.5 remains a separately chosen
+alternative, not a universal V1 prerequisite. The direct profile must qualify
+its bounded-error restoration and actual ordinary verifier/service context;
+setting one clock point proves no interval-wide certificate or status validity.
+It selects no softer revocation, alternate roots, date range or numeric effect
+limits. Host error, supported true date, checked conversion and broker authority
+remain distinct. Exact trust/offline/currentness and floor-supersession choices,
+native fixture admission and complete qualification remain open.
 
-The V1 [Roughtime handoff](plans/time-assurance-integration.md#9-windows-gate-and-explicit-decision-alternatives)
-must qualify this same OPEN-8 boundary. TA-W07 owns its coordinated Windows
-experiment when the artifacts/environment are admitted; successful Roughtime or
-Khronos results cannot bypass the required verifier/revocation policy. Distinguish
-certificate-time incompatibility from other failures; no date-search loop may
-make an unrelated trust/name/revocation error disappear. Qualify isolated fresh
-verification/session state for both bootstrap bases. A preliminary
-global clock step remains a separate, unselected authority alternative.
+TA-W07 retains OPEN-8 and its historical Windows evidence/budget under current
+development §7. Historical point and interval fixtures are not qualification of
+this newly selected path. Required identity, chain, revocation and status policy
+still apply after coarse restoration; no date-search loop may erase another
+trust/name/revocation failure. If NTS remains unavailable, retain justified
+approximate time and report precision pending under R-02; do not undo or repeat
+the coarse effect merely to obtain TLS success. Isolated alternatives retain
+their fresh verification/session and whole-interval evidence requirements.
 
 Qualify the exact Rust TLS provider, verifier, native dependencies and selected Windows service context. A provisional time argument does not establish that every Windows trust/revocation operation uses that time.
 

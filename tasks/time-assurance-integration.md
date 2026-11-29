@@ -2,18 +2,28 @@
 
 **Date:** 3 November 2026, Asia/Tbilisi<br>
 **Retained leap-policy integration baseline:** `DavidOsipov/NevroTick@7550f83292f959a6d0acbb2d396e964a6bcf4b01`; 4 November 2026, NV-TA-001 revision 1.2. Earlier amendment and receipt identities are retained below.<br>
-**Current design owner:** [NV-TA-001, revision 1.13](../docs/plans/time-assurance-integration.md), retaining the RFC/V1, recovery/shared-period, early Khronos/Ananke and quorum amendments, with the item-4 Windows feasibility profile.<br>
-**Mode/status:** revision 1.13 adds a Windows wrong-date candidate profile and supported/refused-case matrix while retaining separate quorum/enclosure/authority, conflict and outage-control requirements. Production consumers remain unqualified. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks at their recorded identities. The full engineering freeze and production qualification remain open. The controlled intersection has no faulty-group-tolerance qualification. Full Khronos/Ananke remains post-V1; new recovery sampling is only a candidate.<br>
+**Current design owner:** [NV-TA-001, revision 1.14](../docs/plans/time-assurance-integration.md), retaining the RFC/V1, recovery/shared-period, early Khronos/Ananke and quorum amendments, with selected brokered coarse recovery in §9.6.<br>
+**Mode/status:** revision 1.14 selects qualified Roughtime → existing broker coarse correction → ordinary strict NTS → refinement. Source/effect uncertainty, independent authority, conflict and outage controls remain; the isolated whole-interval PKI profile is a separate alternative. Production consumers remain unqualified. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks at their recorded identities. The full engineering freeze and production qualification remain open. The controlled intersection has no faulty-group-tolerance qualification. Full Khronos/Ananke remains post-V1; new recovery sampling is only a candidate.<br>
 **Coordinator:** existing numerical/protocol P2/P7 owner, with independent security and Windows reviewers; David owns material policy choices.
 
-**Item-4 continuation, 29 November 2026:**
-[NV-TA-001 §§9.1–9.5](../docs/plans/time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
-and [§4.6](#46-windows-wrong-date-profile--29-november-2026) specify bounded
-Windows-aware verifier preparation at TA-W02/04/07 and R-05. Current laboratory
-strictness is distinguished from historical upstream behavior. Actual accepted
-path/status evidence, complete time predicates, connection custody and useful
-recovery remain required; shipping trust/offline choices and native evidence stay
-open. Preserve §3.53's source-bound continuation, spent budget and all holds.
+**Selected direct coarse recovery, 29 November 2026:**
+[OD-02 §4.7](../docs/nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026),
+[NV-TA-001 §9.6](../docs/plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+and [§4.7](#47-direct-coarse-recovery-controls--29-november-2026) route the existing
+TA-W02/04/07/08, R-02/R-05 and broker/GUI owners. The first effect must stand on
+qualified Roughtime evidence even if NTS never succeeds. Acknowledged coarse
+restoration with NTS unavailable retains aged approximate time and precision-
+pending status; no automatic rollback, budget refill or false NTS Tracking.
+Ordinary strict platform PKI after qualified bounded-error restoration does not
+inherit a whole-interval native proof. Exact profiles and native results remain
+open. Development §7 priority and all existing execution holds are preserved.
+
+**Retained item-4 research, revision 1.13:**
+[§§9.1–9.5](../docs/plans/time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
+and [§4.6](#46-windows-wrong-date-profile--29-november-2026) retain source findings
+and the separately selected isolated verifier alternative. Its full-interval
+experiment is not a universal V1 prerequisite; §3.53's source/artifact identity,
+spent budget and dependent native holds retain their original scope.
 
 **Decision-review amendment, 29 November 2026:** implement
 [NV-TA-001 §6.3](../docs/plans/time-assurance-integration.md#63-review-amendments-and-quorum-principle--29-november-2026)
@@ -115,9 +125,10 @@ consistent re-entry. Native explicit events remain kernel-owned; no synthetic
 ±1-second request or extra correction budget is introduced. Existing phase order,
 execution holds and historical review receipts remain unchanged.
 
-RGT-0 is required V1 work at its existing P2/P7 entry, without changing the next
-Core task or selecting providers/dependencies, public licensing or direct clock
-correction from Roughtime/Khronos. V1 released → NTS-SRV-C01 → MATH-C01 disposition → TRUST-C01
+RGT-0 is required V1 work at its existing P2/P7 entry. The selected Roughtime
+coarse proposal uses the existing broker; provider/dependency/licence admission,
+actual enforcement and the current Core task retain their scope. Khronos gains
+no direct correction authority. V1 released → NTS-SRV-C01 → MATH-C01 disposition → TRUST-C01
 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → Android applies under
 [OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026); CHR-0 requires RGT-C01 but stays
 post-V1. Roughtime-only qualification does not depend on adopting Khronos.
@@ -165,16 +176,19 @@ unverified operational claims.
 live catalogue/key/policy/clock-frame issuers, provider interoperability, remaining
 current-candidate per-file metrics, native Windows verification/recovery,
 performance and either roadmap exit. The controlled implementations and selected
-checks do not qualify the complete interval → NTS → broker recovery path.
+checks do not qualify the selected interval → broker coarse correction → strict
+NTS → refinement path.
 [The latest OPEN-8 continuation](#353-ta-w07-rebind-the-open-8-overlay-after-the-authentication-bracket-change)
-still requires the cross-link, exact PE/PDB binding, cold Windows observations and
-complete-interval receiving path. The earlier Sandbox readiness receipt belongs
+retains its missing cross-link, exact PE/PDB binding, cold Windows observations
+and isolated complete-interval receiving result. Those gaps remain prerequisites
+for claims/execution depending on that experiment, not every independent source
+slice of the newly selected direct route. The earlier Sandbox readiness receipt belongs
 to its own candidate and does not qualify this task's current binaries.
 
 | Predecessor obligation | Disposition in this task |
 | --- | --- |
 | KHR-0 evaluation and its four outcomes | Retained; linked to one explicit task and joint evidence model |
-| RGT-0 interval → NTS → broker recovery | Retained; moved into V1 P2/P7 by the 27 November scope, with no preliminary global clock write adopted |
+| RGT-0 recovery order | Superseded by OD-02 §4.7: complete qualified Roughtime interval → existing broker coarse correction → ordinary strict NTS → refinement. RGT-C01 remains V1 P2/P7 work; direct effect/ordinary PKI qualification is open |
 | NTS quorum, source minimum and 16-source/resource limits | Retained; auxiliary mechanisms receive no extra vote or separate unbounded budget |
 | OPEN-8 and saved-floor supersession | Retained as dependent gates; external agreement does not close them |
 | Runtime comparison and feedback | Added proposed dependency/epoch contracts and combined hostile/valid cases |
@@ -228,13 +242,13 @@ run. Later unresolved choices do not block this documentation handoff.
 
 | ID / owner | Work and required input | Observable exit / current status |
 | --- | --- | --- |
-| **TA-W01 — coordinator/source reviewer** | Reconcile the request, primary sources, existing KHR/RGT stages and affected consumers | Source/design findings, RFC baseline and canonical routing are recorded. **Revision 1.13 item-4 combined documentary review completed in §6.9, including verified I4-J01 correction. Revision 1.12 and earlier reviews retain §§6.8/6.7/6.6/6.5/6.4 and their original scope; implementation/qualification remains open** |
+| **TA-W01 — coordinator/source reviewer** | Reconcile the request, primary sources, existing KHR/RGT stages and affected consumers | Source/design findings, RFC baseline and canonical routing are recorded. **Revision 1.14 direct coarse-recovery amendment and fresh independent review complete at documentary/source-contract scope; §6.10. Revision 1.13 and earlier reviews retain §§6.9/6.8/6.7/6.6/6.5/6.4 and their original scope; implementation/qualification remains open** |
 | **TA-W02 — protocol/security owner** | Use NV-TA-001 §8.4's RFC semantic baseline and §4.2's independent expectations; freeze §3.1's remaining typed construction, packet/work/date/rate limits, aggregation/fault assumptions, exact fixtures, retry-state lifecycle and evidence retention/clearance. Preserve mandatory roots, independent groups, selected sequential schedule, original time frames, generations and refusal. Distinguish date-specific NTS failures and retain compromised-key controls. Integrate NV-LP-001 without a circular bootstrap prerequisite. Freeze reserve-only envelope and expired-NTS-key/common-path threats at the later KHR entry | Reviewed executable contract and independent expected-result table for each selected slice; exact owners, assurance limits and forbidden effects. **RFC semantic mapping complete at documentary scope; V1 P2 engineering freeze pending; reserve-only work post-V1** |
 | **TA-W03 — Roughtime/dependency owner** | Evaluate §2.1's source recommendation; admit the exact wire/crypto implementation and graph under CHECK-26, then implement bounded inert decoding and mandatory-root-key evidence construction after TA-W02. Keep protocol-profile fixtures independent of the implementation | The mandatory-root verifier and wire decoder passed the selected GNU behavior, consumer contracts and cross-target compiler checks in §3.1. Wire and Engine per-file coverage and mutation are separate gates in §3.3. **V1 P2, in progress** |
 | **TA-W04 — core/engine owner** | Implement the actual pure evidence-admission consumer and model V1 Roughtime/NTS branch selection, receipt consumption, epoch changes, ancestry, uncertainty and outcomes with independent fixture truth. Retain acquisition during leap ambiguity, all-silent healthy controls and fresh post-guard admission under S1.4. Add reserve-specific behavior after TA-W05 | Applicable TA-C01–TA-C07/10/12/13/16/18/21 controls reach the actual consumer; no duplicate credit, stale admission, calendar-vote learning or extra clock controller. **V1 P2 in progress:** §3 records controlled exchange, interval/date, conflict and withdrawal consumers with selected development checks; live production issuers, full NTS receiving integration and applicable acceptance remain open. **Reserve portions post-V1** |
 | **TA-W05 — KHR numerical/security owner** | After actual V1 release, NTS-SRV-C01, MATH-C01 disposition, TRUST-C01, MT-C01 and CLK-C01, evaluate cold-start reserve candidates, Ananke-inspired admission, initial roster/refresh and bounded sampling against the unchanged baseline; do not import periodic-watchdog security bounds | KHR-0's recovery/error/false-acceptance/latency/cost evidence plus `ADOPT_LIMITED`, `DEFER` or `REJECT`; adoption needs qualified bounded implementation. **Future KHR phase** |
 | **TA-W06 — RGT transport/trust owner** | Reconcile the dated census and linked first-schema key inventory by wire version/operator/key/upstream; consume required key/profile bindings, admit update/rollback rules, and qualify advertised UDP/TCP alternatives and finite interoperability work; controlled counterpart first. Observe NV-TA-001 §8.4's acquisition backoff and authenticated reset at actual sends/connect attempts under TA-C14/19 | Exact compatibility, transport/retry and minimum-independent-source success/failure evidence, including TA-C17; terms and observed availability scope retained. Catalogue entries and decoded public-key lengths are not live passes. **V1 P2/P7 evidence pending** |
-| **TA-W07 — Windows/NTS owner** | Prepare NV-TA-001 §§9.1–9.5's complete-interval/path/status contract with TA-W02/04 and R-05. With admitted artifacts and owned disposable environment, exercise the V1 Roughtime date-basis route under OPEN-8/R-02/R-05, actual error categories and fresh isolated verification across hypotheses; exercise reserve only after post-V1 admission | Valid supported-date recovery and explicit failure for bad identity/revocation/era; applicable TA-C11/19/20/22 and §4.6, no unauthorized effect, observed cleanup/restoration. **Bounded source preparation identified; V1 P2/P7 gate open; historical budget/native holds remain** |
+| **TA-W07 — Windows/NTS owner** | Prepare NV-TA-001 §9.6's qualified coarse-effect/new-generation/ordinary-PKI contract with TA-W02/04/08, R-02/R-05 and existing W11/P4 broker owners. Admit exact artifacts and owned disposable environment before actual coarse effects, strict NTS refinement and failed-NTS controls. §§9.1–9.5's isolated alternative needs separate selection; reserve remains post-V1 | Useful supported coarse recovery plus strict NTS refinement, honest approximate-only/blocked/indeterminate outcomes and actual restoration; applicable TA-C09/11/15/19/20/22 and §4.7. **Source contract selected; V1 P2/P4/P7 implementation/qualification open; historical budgets and native holds remain** |
 | **TA-W08 — engine/performance/security owner** | Exercise V1 Roughtime failure, acquisition backoff/reset, resource, cancellation, conflict and broker boundaries, including DATA-18 proof/export custody, bounded alert/remeasurement, healthy cached/strict NTS and the absent reserve. Add forced-reserve cases only for a qualified post-V1 profile | Applicable TA-C08/11/12/14–TA-C22 plus integrated cases; aggregate limits, preserved conflict and actual effects observed. **V1 P2/P7 evidence pending; reserve-only work post-V1** |
 | **TA-W09 — coordinator/independent reviewer** | Reconcile candidate-specific evidence and remaining policy/operational gaps at each exit | RGT-C01 before V1; separate post-V1 KHR-C01 disposition and CHR-0 dependency. **Both exits open; no combined automatic pass** |
 
@@ -243,7 +257,11 @@ TA-W02/04/07/08 have separately scoped V1 and reserve portions; incomplete
 post-V1 reserve work cannot block the Roughtime-only exit. TA-W05 compares the
 qualified baseline at its post-V1 entry; simulation supplies no implementation
 or Windows qualification for either route.
-TA-W07 requires the whole NTS/Windows path, not a successful Roughtime packet
+TA-W02/04/07/08 import §4.7's coarse-proposal admission, broker outcome,
+generation rebase, ordinary NTS and precision-pending contracts at their existing
+engineering freeze. The first correction cannot require an NTS quorum that is
+only obtainable after restoring time; later NTS refinement retains OD-23.
+TA-W07 requires the whole selected NTS/Windows path, not a successful Roughtime packet
 exchange. Split an oversized assignment into bounded slices inside this task.
 
 **Revision 1.10 intake — 29 November 2026:** TA-W02 freezes the qualified anomaly,
@@ -4137,27 +4155,27 @@ and qualified-reserve controls remain post-V1; retain them as deferred, not pass
 | ID / owner / layer | Controlled case and valid neighbor | Expected result and forbidden effect | Canonical mapping |
 | --- | --- | --- | --- |
 | **TA-C01 — core/security; portable** | One operator appears as NTS, Roughtime and watchdog; distinct servers also relay one issuer/time assertion. Control uses independently evidenced groups and time bases | No triple independence credit or duplicate vote. Preserve genuinely separate observations while counting the common issuer/time premise once; control preserves distinct support | CHECK-7/8 |
-| **TA-C02 — protocol/security; portable** | NTS was bootstrapped using Roughtime; control has an independently admitted time basis | Retain bootstrap ancestry; successful later validation does not erase it | CHECK-9/14 |
+| **TA-C02 — protocol/security; portable** | NTS follows Roughtime-restored Windows time or a separately selected isolated date; control has an independently admitted time basis | Retain bootstrap ancestry; successful later validation does not erase it | CHECK-9/14 |
 | **TA-C03 — numerical; deterministic model** | Pool filtered/retried until it matches the initial estimate; control uses the frozen independent sampling policy | Expose changed selection/assumptions; no imported security bound or manufactured corroboration | CHECK-7/8 |
 | **TA-C04 — protocol/engine; portable** | Response arrives after key removal, policy/pool generation change or deadline; renewal changes issuer/key, endpoint or route. Current-generation admitted renewal is the control | Stale result cannot affect new state; revalidate changed identity/routing instead of inheriting authority. Valid neighbor admitted once | CHECK-6/8/27 |
 | **TA-C05 — core/platform; model then native as applicable** | Clock step, uncertain acknowledgement, suspend, reboot or VM restore during a round; stable-frame control | Invalidate or qualified rebase; no mixed-frame comparison or age renewal | CHECK-10/11/12 |
 | **TA-C06 — crypto/protocol; portable** | Root key omitted/wrong, old compromised delegation, replay or mismatched request; a newly signed response carries historical authentic time evidence. Current valid keyed and sufficiently fresh response is the control | Diagnostic self-consistency cannot become root-authenticated evidence; packet freshness cannot renew historical authority evidence. Evaluate the old-key threat under the declared multi-source policy | CHECK-6/9/26 |
-| **TA-C07 — numerical/TLS; portable plus actual verifier** | Very broad interval or certificate boundary inside it; biased samples all remain inside a valid coarse interval. Control has an independently justified sufficiently precise interval inside the allowed range | No midpoint-only assurance or false precision. Preserve interval width and ordinary sample-quality checks; valid bounded case proceeds without inventing accuracy from signature acceptance | CHECK-7/9 |
+| **TA-C07 — numerical/TLS; portable plus actual verifier** | Very broad interval or certificate boundary inside it; biased samples all remain inside a valid coarse interval. Control has an independently justified sufficiently precise interval inside the allowed range | Preserve the complete interval and qualified coarse-error/sample-quality bounds. Direct recovery uses ordinary strict PKI without claiming interval-wide certificate/status proof; the separately selected stronger profile rejects uncovered validity boundaries. Valid bounded cases progress under their declared assurance | CHECK-7/9 |
 | **TA-C08 — acquisition; controlled network** | Honest sources selectively lost, including a selected honest endpoint whose response misses the deadline; available but insufficient groups; healthy full set | Distinguish selected, responding and admitted support. V1 refuses insufficient Roughtime support. Without a separately enabled, admissible helper route, cold bootstrap stays blocked or independently usable cached/strict NTS continues; existing explicit helpers retain their full policy and a qualified post-V1 reserve may produce a labelled provisional date. No minimum reduction, ordinary plain-NTP discipline or retry-until-agreement. Healthy acquisition succeeds | CHECK-6/8/27 |
-| **TA-C09 — domain/Windows; model then disposable guest** | Local date wrong by about ±100 years, true date inside/outside supported range and NTP-era boundaries; valid supported case | Independent era interpretation; explicit rejection of ambiguity/out-of-range arithmetic; no correction from rough evidence alone | CHECK-9/10 |
+| **TA-C09 — domain/Windows; model then disposable guest** | Local date wrong by about ±100 years, true date inside/outside supported range and NTP-era boundaries; valid supported case | Independent era interpretation; explicit rejection of ambiguity/out-of-range arithmetic; no effect from unqualified rough evidence. A complete qualified Roughtime basis plus current broker authority permits the coarse correction before NTS, with its own supported range and uncertainty | CHECK-9/10 |
 | **TA-C10 — storage/recovery; portable then applicable native owner** | Intact but wrong future floor, restored old signed catalogue, or ordered historical credentials after first boot/state loss/restart/offline recovery; consistent current-state control | Relative ordering cannot establish present freshness. Only approved supersession/refusal path; no erasure of provenance, mandatory state or consumed budgets | CHECK-9/15 |
-| **TA-C11 — Windows/NTS; disposable guest** | Roughtime succeeds but wrong-name, revoked, unavailable-revocation or untrusted NTS fails; date-only failure and valid full-path controls | OPEN-8 policy governs; distinguish failures, preserve required verification and try other eligible identities. No arbitrary-date search to bypass non-date errors; observe cleanup/recovery | CHECK-9/27 |
+| **TA-C11 — Windows/NTS; disposable guest** | Qualified brokered Roughtime correction succeeds but wrong-name, revoked, unavailable-revocation or untrusted NTS fails; date-only failure and valid full-path controls | OPEN-8 policy governs; distinguish failures, preserve required verification and try other eligible identities. Retain justified approximate time and aged precision-pending status; no automatic rollback, new step or date search to bypass errors. Observe actual effect, cleanup and recovery | CHECK-9/27 |
 | **TA-C12 — engine; controlled network/model** | Qualified NTS with a false late plain-reserve alarm or Roughtime outage; healthy route control | Ordinary NTS continues under its policy; reserve stays inactive absent a recovery trigger, with no unauthenticated replacement, unlimited veto or invented agreement | CHECK-7/8/14 |
 | **TA-C13 — policy; portable** | Fresh authenticated disagreement, followed by timeout or unavailable/expired authority evidence; control supplies sufficient new resolving evidence | Distinguish contradiction, stale evidence and network failure. No generic mechanism-majority winner or silent downgrade; timeout does not clear conflict; reviewed clearance rule works | CHECK-7/9/14 |
 | **TA-C14 — engine/performance; controlled network/native where needed** | Repeated conflicts, slow verification, cancellation, failed renewal and expanded rounds; normal bounded round | One aggregate work budget; actual job retains permit; no primary-acquisition starvation, unbounded public-server burst or silent route fallback | CHECK-21/27 |
 | **TA-C15 — broker/platform; model then disposable guest** | Concurrent mechanism proposals and lost acknowledgement; one valid authorized correction | One serialized authority/effect, actual consumption and no double step or budget refill | CHECK-10/12 |
-| **TA-C16 — integration/UI contract; portable then selected product layer** | Khronos absent in V1; compare strict/no-helper recovery with a separately enabled, policy-valid helper route. Post-V1 disabled/deferred/rejected, untriggered during healthy NTS or required but unavailable; qualified triggered reserve as a post-V1 control | RGT/NTS remains independently testable; disclose route and missing reserve, retain bootstrap ancestry and UI deferrals. V1 can recover without the reserve through Roughtime or separately enabled admissible helpers, each retaining its provenance and all NTS/broker gates. With no admitted bootstrap route, cold recovery stays blocked while independently usable cached/strict NTS remains available. An untriggered reserve is not a reserve pass | CHECK-9/14 |
+| **TA-C16 — integration/UI contract; portable then selected product layer** | Khronos absent in V1; compare strict/no-helper recovery with a separately enabled, policy-valid helper route. Post-V1 disabled/deferred/rejected, untriggered during healthy NTS or required but unavailable; qualified triggered reserve as a post-V1 control | RGT/NTS remains independently testable; disclose route and missing reserve, retain bootstrap ancestry and UI deferrals. V1 can recover without the reserve through Roughtime or separately enabled admissible helpers, with provenance retained: the selected Roughtime route first qualifies its own coarse effect, while plain helpers retain NTS gates before their first effect. With no admitted bootstrap route, cold recovery stays blocked while independently usable cached/strict NTS remains available. An untriggered reserve is not a reserve pass | CHECK-9/14 |
 | **TA-C17 — catalogue/protocol; portable then controlled peers** | Four hosts under one operator, duplicate PQ mode, draft-only peers, or two valid operators where three are required; three admitted independent RFC peers as control | Count compatible admitted groups; refuse insufficient Roughtime support. This refusal does not enable plain helpers or the post-V1 reserve; a separately enabled admissible helper route retains its own policy. Reject incompatible wire data; test qualified TCP after UDP failure without inventing an extra operator | CHECK-6/8/9/26 |
 | **TA-C18 — policy/network; deterministic model then controlled peers** | Suppress Roughtime traffic but leave NTS reachable. Compare strict/no-helper mode with two explicitly enabled, admissible agreeing helpers and no signed conflict; healthy Roughtime is the preferred-route control | Without an admitted helper route, V1 exposes blocked cold bootstrap or retains independently usable cached/strict NTS. The policy-enabled healthy helper neighbor can proceed through every architecture §8.1 NTS/broker gate; signed conflict cannot be erased by helpers. Only a separately qualified post-V1 profile activates the Khronos/Ananke reserve. No weakened NTS checks, source minimum, clock privilege or ordinary-protocol downgrade; normal Roughtime route succeeds | CHECK-6/9/14/27 |
 | **TA-C19 — protocol/policy; portable plus actual verifier** | One invalid/greased Roughtime reply, certificate-time incompatibility, wrong name, explicit revocation and network timeout; valid responses and genuinely date-dependent recovery as controls | Distinct cause/branch behavior; invalid packets cannot select arbitrary time or prove authenticated misbehavior. No NTS connection-error catch-all that declares Roughtime wrong | CHECK-6/9/14 |
 | **TA-C20 — trust/security; controlled credentials and peers** | Common-path forged Pool date plus a compromised expired test NTS key; valid current authority and saved-bound controls | Candidate-date/certificate self-consistency is not independent proof. Enforce configured saved bounds, NTS agreement and revocation; record unsupported assurance when those constraints cannot exclude the scenario, not a fabricated safe recovery | CHECK-9/14/15 |
 | **TA-C21 — policy; portable** | Signed Roughtime contradiction followed by reserve agreement, timeout or a route change; sufficient independent resolving evidence as control | Conflict and provenance survive; only the frozen clearance policy admits final recovery. No majority across mechanism labels | CHECK-7/9/14 |
-| **TA-C22 — TLS/session lifecycle; controlled verifier then native owner** | Change candidate date while resumable state or old verification remains; fresh isolated full-handshake control | No stale certificate-time assurance or cross-hypothesis session reuse; fresh identity/verification/protected-observation gates pass independently, within aggregate limits | CHECK-9/12/27 |
+| **TA-C22 — TLS/session lifecycle; controlled verifier then native owner** | Change clock/policy generation or candidate date while resumable state or old verification remains; fresh full handshake after acknowledged coarse restoration is the direct-route control, with isolated full validation only for that selected alternative | No stale certificate-time assurance or cross-hypothesis session reuse; fresh identity/verification/protected-observation gates pass independently, within aggregate limits | CHECK-9/12/27 |
 
 **Leap-policy refinements to existing cases — planned, not executed:** TA-W02/04
 reuse TA-C04/05 for dataset/rule/mapping changes, crossing or delayed replies and
@@ -4221,7 +4239,7 @@ UTC, an ordinary NTS vote or clock-write authority.
 | **RFC-W06 — time encoding and delegation**; TA-W02/03/04, TA-C06/07/09 | At decoding, MIDP=1 means Unix epoch plus one second. `MINT=MIDP=MAXT` passes the inclusive delegation predicate with nonzero RADI; legitimate RADI=1 and RADI=2 controls remain valid even when their intervals extend outside delegation endpoints. A separately supported date/interval passes the pure eligibility consumer. | Wrong epoch/units/width, zero RADI, MIDP outside either endpoint, wrapped/saturated arithmetic or unsupported date conversion cannot create eligible evidence. A wrong host clock cannot decide delegation validity. Strict endpoint or universal RADI≥3 rejection fails the healthy controls. Wire/delegation validity and whole-interval product eligibility must have separate results. |
 | **RFC-M02 — complete sequence and continuous chain**; TA-W02/03/04/06, TA-C01/06/08/17/19 | For an independently fixed random selection `S` of `N≥3` separately operated admitted servers, observe exactly the selected `S \|\| S \|\| S` schedule: `3N` successful serial request/response links, at least nine. A random first 32-byte nonce and distinct subsequent 32-byte linking random values preserve one chain across traversal boundaries. Retransmission retains exact request bytes and first-send time; only its first admitted reply advances the chain. | Two total traversals, a missing/reshuffled traversal, reset chain, wrong/partial previous-response hash input or aliases counted as separate operators cannot complete the measurement. Timeout, invalid response or RNG failure cannot advance a fabricated link or relabel a partial round complete. A restarted round uses a fresh first nonce and full schedule while preserving conflict, backoff and aggregate budgets under §8.4. The three-traversal total is the documented interpretation, not a claimed RFC erratum. |
 | **RFC-M03 — raw all-pairs causality**; TA-W02/04, TA-C06/07/13/21 | The raw signed pair `(MIDP,RADI)=(12,1),(10,1)` passes equality (`11≤11`); the chronologically increasing, disjoint pair `(10,1),(20,1)` also passes the causal predicate. Date-admission/aggregation remains separate. | In receive order `(20,1),(15,10),(10,1)`, adjacent checks pass but pair 1/3 fails (`19>11`). The complete measurement must report authenticated causal contradiction. Checking only neighbors, monotonic centers or interval overlap fails this witness; adding local delay/aging to raw proof bounds cannot hide it. The proof establishes at least one wrong assertion, not which operator lied. |
-| **RFC-M04 — processing, receipt and evaluation intervals**; TA-W02/04, TA-C04/05/07/09/14/22 | With zero drift/capture error and zero RTT, `[999,1001]` advances after 60 seconds to `[1059,1061]`. For §8.4's illustrative sufficient enclosure, `m_s=0`, `m_r=2`, `m_e=62`, raw `[1000,1002]` and zero drift/capture error yield `[1060,1064]`; the two seconds of asymmetric delay remain represented. A selected more conservative model may widen these bounds while containing all admissible true-time cases. | A fixed old center, omitted delay, inward rounding or late verification that renews age fails. Missing qualified rate/capture/scale/continuity assumptions or stale generations cannot yield current eligible evidence. A certificate starting at 1060 cannot cover all of `[1059,1061]`; a valid window covering the complete admitted interval passes this date predicate while every other NTS check remains required. RFC §6's notation hazard is not an independently verified erratum. |
+| **RFC-M04 — processing, receipt and evaluation intervals**; TA-W02/04, TA-C04/05/07/09/14/22 | With zero drift/capture error and zero RTT, `[999,1001]` advances after 60 seconds to `[1059,1061]`. For §8.4's illustrative sufficient enclosure, `m_s=0`, `m_r=2`, `m_e=62`, raw `[1000,1002]` and zero drift/capture error yield `[1060,1064]`; the two seconds of asymmetric delay remain represented. A selected more conservative model may widen these bounds while containing all admissible true-time cases. | A fixed old center, omitted delay, inward rounding or late verification that renews age fails. Missing qualified rate/capture/scale/continuity assumptions or stale generations cannot yield current eligible evidence. A certificate starting at 1060 cannot cover all of `[1059,1061]`; the separately selected interval-wide isolated profile refuses that predicate and admits a window covering the full interval through its remaining gates. Direct recovery retains the full source/effect enclosure and uses §9.6's ordinary strict PKI with declared residual-error/boundary handling, without an interval-wide claim. RFC §6's notation hazard is not an independently verified erratum. |
 | **RFC-M01 — reconstructible proof and local/reporting disposition**; TA-W02/04/08 with DATA-18, TA-C06/13/19/21 | An independently generated valid contradictory chain reconstructs from ordered expected long-term root, exact framed request, exact framed response and each later 32-byte `rand`. Authorized export from the dedicated bounded evidence owner preserves the RFC response sequence with base64 fields; the owner surfaces a local alert and schedules only bounded remeasurement. A consistent healthy chain produces no causal-malfeasance report; ordinary logs remain redacted summaries. | Missing `rand`/packet material, changed header/order/root or altered link yields explicit incomplete/invalid proof, without clearing conflict. Invalid signatures, protocol grease, timeout or broader NTS/Roughtime disagreement alone cannot create a malfeasance submission. Preserve no-default-upload; an explicitly selected future reporting route must satisfy §8.4's conditional endpoint/HTTPS POST/media-type and separate reporting-backoff contract. Storage/export failure or resource refusal retains the safety outcome, not a false complete proof or automatic global ban. |
 
 [DATA-18](../docs/plans/server-catalogue-and-statistics-draft.md#data-18--sparse-evidence-and-unresolved-security-conflicts)
@@ -4301,10 +4319,10 @@ freeze; keep the original TA-C/CHECK mappings and historical §3 receipts.
 | Existing cases / owner | Concrete independent expectation and useful neighbor |
 | --- | --- |
 | TA-C01/03/04/07/09; TA-W02/04, Core/R-02/R-04 | Bind the full original current group population and an independently justified integer fault budget before constructing the physical enclosure. Three truthful `[-10,10] ms` intervals plus one incorrect `[1,2] ms` at `f=1` preserve `[-10,10] ms`; maximum overlap cannot narrow the security input. A useful qualified full enclosure reaches its consumer without being confused with the estimator interval. Missing enclosure input cannot silently reduce `W`. |
-| TA-C07/09/13/22; TA-W02/04/07, NTS consumer | Preserve separated feasible-time components or a conservative hull. For `[0,1],[0,10],[9,10]` with `f=1`, retain both `[0,1]` and `[9,10]`; refuse a certificate-time/exceptional predicate valid only for one. A predicate valid across the complete admitted hypotheses can proceed through its other gates. Empty support or unknown/expired assumptions refuse the dependent use; no guessed or agreement-tuned `f`. |
+| TA-C07/09/13/22; TA-W02/04/07, coarse-effect/NTS consumers | Preserve separated feasible-time components or a conservative hull. For `[0,1],[0,10],[9,10]` with `f=1`, retain both `[0,1]` and `[9,10]`; a coarse-effect predicate must hold across all admitted hypotheses. The separately selected interval-wide isolated profile also refuses a certificate-time predicate valid only for one component. Direct recovery follows NV-TA-001 §9.6's ordinary strict PKI and declared residual-error/boundary policy without claiming interval-wide certificate validity. Useful complete-set predicates can proceed through their other gates. Empty support or unknown/expired assumptions refuse the dependent use; no guessed or agreement-tuned `f`. |
 | TA-C04/05/07/09; Core/platform | Preserve exact endpoint/positive-width and scale/frame rules before outward conversion. Rounding separated open intervals cannot manufacture agreement. With an independent estimate `x=8` and hull `[-10,10]`, an error bound about `x` is at least `18`, not the half-width `10`; the midpoint control uses `x=0`. Retain original age and unapplied correction separately. |
 | TA-C12/13/19/21; TA-W02/04/08, evidence owner | A fresh qualified material contradiction inhibits only its dependent bootstrap/exceptional effect. Invalid or greased traffic establishes no authenticated misbehavior, and missing/stale/too-broad optional evidence does not veto healthy independent ordinary NTS. Retain historical evidence and explicit current restriction scope. |
-| TA-C01/02/07/13/15/21; TA-W02/04/07/08, DATA-18/broker | Supply the frozen independent resolving evidence or qualified authorized resolution, discharge only the applicable inhibition, and demonstrate a fresh recovery candidate passing unchanged NTS/quorum/whole-interval/broker gates. Original history, ancestry and spent authority remain. Timeout, merely healthy later agreement or source removal without the resolution predicates cannot pass this transition. |
+| TA-C01/02/07/13/15/21; TA-W02/04/07/08, DATA-18/broker | Supply the frozen independent resolving evidence or qualified authorized resolution, discharge only the applicable inhibition, and demonstrate a fresh recovery candidate passing the selected route's gates: complete coarse evidence and broker authority for the first effect; required NTS quorum/quality and broker guards for later refinement. Original history, ancestry and spent authority remain. Timeout, merely healthy later agreement or source removal without the resolution predicates cannot pass this transition. |
 | TA-C04/05/10/13/21; TA-W02/04/08, mandatory-state owner | Exercise source/key/policy/boot changes, missing required safety state and indeterminate resolution publication; reconcile applicability and current authority instead of creating an empty restriction. Late earlier evidence cannot authorize the new generation. Optional proof pruning/loss cannot clear inhibition; retained historical detail alone cannot reactivate a duly resolved restriction. Pair with a committed, reconciled, useful resolution. |
 | TA-C03/08/12/13; Core/Engine, R-04/TA-W02/04/06/08 | At `q=3,n=5`, faulty response plus another outage may retain `W=4` with three honest witnesses; faulty silence plus another outage gives `W=3` and refuses. With `n=6,F=1,O=1`, four honest groups can meet count gates whether the faulty group replies or is silent. Check geometry/age/independence separately; neither case admits a preset or guarantees selection. Preserve saved `q` and the active-source cap. |
 | TA-C04/05/16; TA-W04/08 and S0.5/D2, AC-07/16/17 | With `W=0` or unknown, an otherwise authorized cadence-only edit, pause/resume and separately permitted source-maintenance request follow their own current revision/activation guards. They supply no votes or clock authority. The neighboring quorum/combined-source Apply correctly refuses stale/insufficient `W`; unknown effective policy still requires reconciliation. |
@@ -4319,7 +4337,10 @@ Continue the current source task; no optional sampler campaign or hold lift foll
 
 ### 4.6 Windows wrong-date profile — 29 November 2026
 
-**Planned receiving and qualification controls, not execution results.**
+**Retained isolated-profile controls, not execution results or a universal V1 gate.**
+The owner-selected direct route uses §4.7 below. Shared source, identity, state
+and native-lifecycle controls remain relevant; whole-interval native-PKI tests
+apply only when that stronger profile is separately selected.
 [NV-TA-001 §§9.1–9.5](../docs/plans/time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
 owns item 4's candidate profile and full supported/refused matrix. Keep existing
 TA-C/CHECK identities, source-bound point fixtures and all historical §3 records.
@@ -4344,6 +4365,32 @@ and material reentry prerequisites. Source preparation remains possible; neither
 this table nor another source review authorizes native execution or a weaker
 shipping trust policy. Development §7 remains the current continuation.
 
+### 4.7 Direct coarse recovery controls — 29 November 2026
+
+**Planned independent controls, not execution results.**
+[NV-TA-001 §9.6](../docs/plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+owns the selected V1 sequence. Reuse existing TA-C/CHECK identities and the
+existing R-02/R-05, broker/W11/P4 and GUI owners.
+
+| Existing cases / owner | Independent expectation and useful neighbor |
+| --- | --- |
+| TA-C01/06/07/08/09/17; TA-W02/04/06 | Qualified independent sources and the complete fresh fault-model enclosure can justify a bounded coarse target without a prior NTS quorum. Missing keys, correlated/insufficient support, faulty-interval clipping, stale/wide/ambiguous evidence and excessive delay refuse before effect. Current controlled intersection is not a production positive control. |
+| TA-C05/09/10/15; Core/broker/W11 | Admit one coarse proposal under current ownership, floor/supersession, scale/date and effect authority. Pair supported forward/backward recovery with forbidden target, changed generation, consumed allowance and unknown outcome. Engine privilege or successful parsing cannot substitute; a valid broker effect is acknowledged and accounted once. |
+| TA-C04/05/14/15; Engine/state/broker | An acknowledged step invalidates or explicitly rebases affected UTC-relative observations/mappings without refreshing original age. Crash, lost acknowledgement, Stop, restart, suspend and retry preserve reservations and reconcile actual outcome before another effect. No duplicate step or budget refill. |
+| TA-C02/07/11/19/22; R-05/TA-W07 | Restored bounded-error Windows time supports fresh full strict NTS under the actual service/trust profile. Refuse non-date certificate and required revocation failures. Preserve the residual uncertainty and demonstrate declared handling of validity-boundary cases; a point-time pass never earns the optional whole-interval PKI claim. |
+| TA-C11/14/16/19; Engine/GUI | With a justified acknowledged coarse correction, forced NTS transport, trust or quorum failure retains approximate time, original basis and aged uncertainty. Show precision pending and actual next eligible attempt. No automatic rollback, invented NTS freshness, ordinary plain-NTP fallback or repeat-step loop. |
+| TA-C04/10/13/16/21; policy/state/GUI | Coarse assurance expiry/unknown age and material contradiction remain distinct from NTS unavailability. Neither restores old time automatically or clears conflict. Qualified resolving evidence supports useful recovery without erasing prior effect/accounting; independent healthy NTS retains its route. |
+| TA-C02/07/12/15/22; Core/NTS/broker | Fresh NTS measurements agreeing under current source/quality policy can reach normal refinement. Authentication alone, missing mapping, insufficient NTS groups or scale/ownership failure withholds the dependent refinement without rewriting the earlier coarse result. |
+| TA-C08/12/16/18; routing/scheduler | Healthy strict/eligible cached NTS bypasses unnecessary coarse bootstrap. Service startup or an isolated TLS error alone creates no recovery authority. Plain-helper and deferred-reserve routes retain their own pre-effect NTS gates; subsequent recovery rounds obey the GUI period plus protocol backoff and aggregate limits. |
+
+Freeze exact residual-error, source-fault, effect and ordinary-PKI profiles,
+typed outcomes and independent expected results before each dependent source
+slice. Portable controls cannot qualify native clock effects. Native admission
+requires exact artifacts, an owned disposable guest, independent observation,
+finite budget and verified restoration. Preserve historical §3 identities and
+spent budgets; optional isolated-verifier gaps do not block independent direct-
+route source preparation. Development §7 remains the current executable priority.
+
 ## 5. Exit and claim discipline
 
 **KHR-C01:** TA-W05/09 retain the actual evaluated candidate and disposition under
@@ -4356,8 +4403,10 @@ Its disposition precedes Android without requiring GeoIP implementation or
 altering the qualified Khronos/Ananke population and sampling distribution.
 
 **RGT-C01 — required before V1:** TA-W02/03/04/06/07 and applicable TA-W08/09 evidence demonstrate
-qualified interval → NTS → broker recovery with refusal cases and actual Windows
-limits. If no reserve is adopted, TA-C16 establishes that disclosed configuration;
+qualified interval → broker coarse correction → ordinary strict NTS → refinement,
+with useful coarse-only, refused and indeterminate outcomes and actual Windows
+limits under §4.7. The optional isolated profile is not a universal prerequisite.
+If no reserve is adopted, TA-C16 establishes that disclosed configuration;
 full KHR implementation is not required for Roughtime-only qualification. Claiming
 the selected combined profile requires its reserve implementation and TA-C17–22
 alongside the applicable dependency/frame/resource cases. CHR-0 retains RGT-C01
@@ -4845,3 +4894,111 @@ application build/test, dependency acquisition, live-peer query, Windows
 operation, clock/trust-store change or formal job ran. OPEN-8's spent budget and
 changed-input reentry requirements, current development §7 priority, provider/
 native holds and all separately owned shipping decisions remain in force.
+
+### 6.10 Brokered coarse-recovery checkpoint — 29 November 2026
+
+**Request and scope:** David proposed Roughtime correction of Windows time
+before NTS precision recovery, then instructed the repository documentation and
+tasks to be updated. NV-DEC-001 revision 1.36, OD-02 §4.7, and NV-TA-001 revision
+1.14 select qualified Roughtime → existing broker coarse correction → ordinary
+strict NTS → normal refinement. This amendment reconciles 23 Markdown files:
+canonical decisions/architecture/plan/features, task and catalogue consumers,
+GUI handoff, roadmap/backlog/navigation and the affected agent guidance. It
+changes no application source or prototype.
+
+The first effect requires its own complete source/fault/uncertainty and broker
+authority even if NTS never succeeds. A justified acknowledged correction may
+remain approximate with precision pending. Ordinary strict platform PKI is the
+selected assurance after bounded-error restoration; complete-interval isolated
+PKI is a separate alternative. Source/effect profiles, service/trust choices and
+production/native qualification remain open under their existing owners.
+
+**Integration and current priority:** the initial predecessor was
+`1a983ad4aa469ddfd62b4e9c7ebbfbd9f6b822a5`. During review, main advanced to
+`60f980e007b1f411c94e3edb1dfa11a68719379b` with the Engine stock19 WSL placement
+closeout. A clean three-way merge preserved that entire concurrent change; this
+amendment's Engine delta remains 28 intake lines with no removals. Development
+§7's receiving/source-storage priority is retained. Its one current Roughtime
+row has a deliberately updated continuation distinguishing the selected direct
+route from the optional isolated experiment; the rest of §7 is unchanged.
+
+**Editors and follow-up:** `/root/coarse_recovery_architecture` completed the
+architecture/recovery-diagram amendment and a bounded consistency sweep.
+`/root/coarse_recovery_companions` completed the feature/research/Engine/Windows/
+crypto/GUI/backlog handoffs and four catalogue-routing corrections. The
+coordinator owned shared decisions, plan, TA acceptance, navigation and final
+integration. These editor results are preparation inputs, not independent final
+approval or implementation evidence.
+
+**Fresh final judge:** `/root/coarse_recovery_final_judge`, launched with
+`fork_turns: "none"`, completed the combined review and affected-only successor
+revalidation. It inspected the 23 changed paths with relevant current context,
+the complete independent-review procedure/testing contract, actual Roughtime
+round/interval and NTS receiving source, workspace patches, the laboratory
+Windows verifier and primary RFC/Microsoft documentation. It reports no private
+discussion/memory retrieval and no use of editor verdicts as evidence.
+
+| Review identity | Frozen input |
+| --- | --- |
+| Initial tree / base | `2b4c7879df26d5b15b1caf48abed574f6a88e14f` / `1a983ad4aa469ddfd62b4e9c7ebbfbd9f6b822a5` |
+| Initial changed-content SHA-256 | `82ebdf7a0a910463296e1fe9b60def6280880dc26de0a5b52da4fbb806f300a6` |
+| Accepted complete successor tree / base | `58cd1e2a3ce17622d43170bb3056c89aab559295` / `60f980e007b1f411c94e3edb1dfa11a68719379b` |
+| Independently reproduced successor SHA-256 | `d520f3e6650aa064725b8e9f6f9e4d213f64e2c7d2846e40c4e3072718854606` |
+| Completion / verdict | Completed; **READY for documentation acceptance and preparation of the next bounded source contract** |
+
+Digest serialization is Git changed-path order, LF-joined
+`path + NUL + SHA256(file bytes)` records without a terminal LF, then SHA-256.
+The full returned judge report is retained in the publication commit message.
+
+**CR-D01 — Medium, verified fixed:** the editor's follow-up found that TA §4.2
+RFC-M04 and §4.5's TA-C07/09/13/22 row still had unscoped certificate-time
+predicates that could reinstate mandatory interval-wide PKI. The coordinator
+qualified both rows and NV-TA-001 §8.4.3's consumer reference: the full feasible
+set remains mandatory at coarse-effect admission; interval-wide certificate
+proof belongs to the separately selected isolated profile; direct recovery
+follows §9.6's ordinary strict PKI and declared residual/boundary policy. The
+fresh judge independently inspected the original and corrected locations and
+verified the correction against the canonical contracts. Reopen if later
+consumers universalize the isolated predicate or claim interval-wide assurance
+from point-time acceptance. No other material finding remains within the
+completed review's stated scope.
+
+**Verbatim reviewer comprehension:**
+
+> The amendment makes qualified Roughtime evidence sufficient to propose one independently authorized coarse Windows correction through NevroTick’s existing broker role. Fresh ordinary strict NTS then supplies observations for normal refinement. An acknowledged coarse correction remains useful when NTS is unavailable, with aging uncertainty and precision pending. Healthy strict or eligible cached NTS retains precedence, and whole-interval isolated PKI becomes a separately selected alternative.
+>
+> The inspected source contains a controlled three-peer, nine-receipt Roughtime path with an all-three interval intersection, and a laboratory Windows verifier derivative with strict revocation-error handling and checked date conversion. The ordinary non-test receipt consumer still returns `MappingUnavailable` after its other admission checks. The integrated coarse-effect-to-NTS journey, production source/fault/error profiles, positive mapping admission, and native Windows recovery remain planned or unqualified.
+
+**Verification:** the complete substantive candidate was captured with a private
+alternate Git index, preserving the empty real index. The working content
+matched the frozen tree; all 23 changed paths have no filter, EOL or encoding
+transformation. Whitespace checks pass. All 112 added local links/fragments
+resolve; the 22 primary TA-C and 29 source identities remain unique. Historical
+TA §3.1–3.53 and prior §6 receipts remain unchanged, and all seven fenced
+catalogue review packets are preserved. Apart from the explicit routing-row
+change above, development §7 is unchanged. The companion recovery Mermaid
+matches the canonical architecture block; Markdown fences are balanced. No
+diagram rendering is claimed.
+
+The repository skill validator passed all 68 skills, including metadata,
+prompts, links and inventories; the skill-authoring quick validator passed the
+narrow crypto-skill amendment. `AGENTS.md` is 32764 UTF-8 bytes, below its
+32768-byte limit. Added-text review found no private-key/token or merge-conflict
+marker in the selected patterns; this is not a whole-repository secret audit.
+No top-level `docs/SHA256SUMS.txt` exists; covered design bundles are untouched.
+
+After the accepted substantive review, only TA-W01's completion status and this
+checkpoint were added. The coordinator verifies that receipt-only delta and the
+complete publication tree separately. No application build/test, dependency
+acquisition, public time-service query, native Windows/clock/trust-store change
+or formal job ran. Current controlled intersection and `MappingUnavailable`
+limits, historical identities, consumed budgets and dependent holds retain their
+scope; documentary review does not close RGT-C01.
+
+**Next permitted action:** prepare the single bounded source contract in
+[NV-TA-001 §9.6.3](../docs/plans/time-assurance-integration.md#963-finite-next-implementation-handoff)
+through TA-W02/04/07/08 and existing broker owners within the current development
+priority: complete coarse evidence → proposal → refused/indeterminate/acknowledged
+effect → new generation → ordinary NTS outcome, with [§4.7's independent controls](#47-direct-coarse-recovery-controls--29-november-2026).
+This is preparation authority only; later native work retains its own admitted
+artifacts, environment, finite budget, independent observation and restoration.

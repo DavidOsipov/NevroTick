@@ -31,8 +31,12 @@ My goal is a simpler app with **NTS** (Network Time Security).
 GPS synchronization, external reference-clock hardware and amateur-radio
 integrations are outside the planned timekeeping scope.
 
-**V1 time sources:** NTP/NTS and Roughtime for cold-date bootstrap into NTS,
-under the [27 November scope clarification](docs/nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026).
+**V1 time sources:** NTP/NTS and Roughtime for badly wrong-clock recovery.
+The [selected recovery sequence](docs/nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
+is qualified Roughtime → brokered coarse Windows correction → strict NTS →
+normal refinement. Healthy NTS retains priority. If NTS remains unavailable after
+a justified coarse correction, the planned status is approximate time restored
+with precision pending; no automatic rollback or claim of NTS synchronization.
 No PPS/GNSS device is required to install, run or develop the client. Independent
 laboratory references remain possible accuracy-test methods; the current blocked
 trial does not establish a hardware feature or a recurring equipment inquiry.

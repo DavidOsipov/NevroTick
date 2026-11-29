@@ -28,6 +28,12 @@ uses the existing GUI synchronization-period policy for recovery rounds. There
 is no separate five-minute retry default. This is a documentation/acceptance
 update; HTML scheduler behavior, native Slint and production integration remain open.
 
+**Brokered coarse recovery — 29 November 2026:** the
+[current recovery presentation handoff](#brokered-coarse-recovery-handoff--29-november-2026)
+imports the selected Roughtime → broker coarse correction → strict NTS flow.
+Approximate-time restoration and precise NTS synchronization are distinct states;
+existing HTML/Slint fixtures and their receipts do not implement this amendment.
+
 **Exploit-hardening closure — 28 November 2026:** the [bounded desktop queue](#exploit-hardening-closure--28-november-2026)
 imports the source audit at `a95da288d07cb4fc1bf0ff925ec7f453eaa2d70b`.
 Current startup controls, complete role qualification and final installed
@@ -62,6 +68,51 @@ when updating the patch. Native Windows local-date checks still own
 midnight, timezone changes and daylight-saving behavior.
 [OD-13 calendar decision](../docs/nevrotick-owner-decisions.md#slint-calendar-dependency--24-november-2026)
 [Build evidence](build-optimization.md#replace-chrono-in-the-selected-slint-desktop-graph)
+
+## Brokered coarse recovery handoff — 29 November 2026
+
+**Accepted direction; new UI behavior remains to be implemented.**
+[OD-02 §4.7](../docs/nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026),
+[NV-TA-001 §9.6](../docs/plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+and [TA §4.7](time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026)
+govern the actual service/broker flow; F-08 and AC-09/11/13/16/17 retain its UI
+acceptance owners. Healthy strict and eligible cached NTS remain first. A
+materially wrong/unreliable clock with no independently usable NTS may receive
+one qualified Roughtime-based coarse correction through the existing broker,
+then ordinary strict NTS and normal refinement. UI actions and the unprivileged
+engine confer no clock authority.
+
+Present the service-owned evidence and observed effect separately: qualified
+coarse evidence available; correction pending/refused/unknown; confirmed
+approximate time restored; and precise NTS synchronization pending or established
+only under its normal admission rules. After a confirmed effect, suitable copy
+is **Approximate time restored — precise synchronization pending**. Report the
+complete uncertainty, evidence age, retained bootstrap provenance and current
+next eligible NTS attempt. Do not label a broker proposal, lost acknowledgement,
+successful TLS handshake or coarse correction as precise synchronization.
+
+Continuing NTS outage does not undo a justified coarse effect. Age uncertainty
+and withdraw unsupported current-accuracy claims as evidence expires, while
+preserving the actual correction outcome. Retry follows the same reconciled
+effective GUI period, protocol backoff and explicit pause/postpone rules below.
+Retry, reopening the window and service restart cannot repeat the jump, reset
+spent authority or revive stale evidence. Show unresolved floor, ownership,
+mapping or prior-effect state honestly; the UI never chooses a point from a
+Roughtime interval or masks an invalidated mapping.
+
+| Planned S0.5/D2 case | Required consumer and presentation observation |
+| --- | --- |
+| Healthy strict/eligible cached NTS beside missing Roughtime | Preserve normal NTS operation; do not enter coarse recovery because its optional evidence is absent. |
+| Qualified Roughtime, materially wrong clock, authorized coarse effect, then NTS success | Publish the confirmed coarse outcome first; later show precise synchronization only after normal NTS admission/refinement. Retain original coarse evidence/effect provenance. |
+| Same justified coarse effect followed by unavailable or refused NTS | Keep approximate time and precision-pending status, aged uncertainty and actual next eligible attempt. No rollback, repeated step or false Tracking; strict certificate errors remain visible. |
+| Refused/indeterminate broker outcome, sleep/restart, repeated retry or expired evidence | Reconcile the actual service/broker state before claiming restoration; retain spent budgets, mapping invalidation and distinct unknown outcomes. No new authority comes from the UI or a restart. |
+
+Existing source, translated catalogs, HTML demonstrations, screenshot approvals
+and native/portable receipts retain their exact historical scope. Their earlier
+provisional-date-only or NTS-before-effect flow needs a separately admitted source
+and critical-text update; this document does not retroactively qualify it.
+Restore D2 before live status/commands, keep D1/D3 at their existing triggers,
+and preserve development §7's source/receiving priority and all execution holds.
 
 ## Recovery cadence and diagnostics handoff — 29 November 2026
 

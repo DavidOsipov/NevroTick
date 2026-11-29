@@ -264,7 +264,7 @@ does not construct authenticated evidence or make RGT-0 a current prerequisite.
 
 ### DATA-13 — Roughtime and reserve bootstrap evidence
 
-**Class:** Conditional future profile. **Producer:** qualified Roughtime or reserve procedure. **Consumers:** single bootstrap evidence-policy owner and isolated NTS verification; never a new direct clock writer.
+**Class:** V1 Roughtime and conditional post-V1 reserve; runtime qualification pending. **Producer:** qualified Roughtime or reserve procedure. **Consumers:** the single bootstrap evidence-policy owner, the existing broker for the selected qualified Roughtime coarse correction, and ordinary strict NTS after restoration under [NV-TA-001 §9.6](time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026). Isolated NTS verification retains its separately selected path. These records introduce no new clock writer; complete evidence and current broker authority remain independent gates.
 
 | Field group | Meaning and presence |
 | --- | --- |

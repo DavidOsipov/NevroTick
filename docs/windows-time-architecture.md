@@ -1087,7 +1087,7 @@ prototype demonstrates interaction states only. Neither it nor the current
 | Freshness anchor | Original accepted observation identity/time supporting a valid current model, plus clock/source/path generations. A newly received but statistically rejected packet does not renew it. |
 | Expiry | Finite observation-age deadline and aged-uncertainty ceiling; enforce both at selection and current consumption. Age does not stop while a proposal is queued. |
 | Missing agreement | Preserve saved `q` and publish the cause: availability unknown, `W <= q`, too few agreeing witnesses or ambiguous regions. Historical predictors retain only separately admitted prediction/holdover roles; no automatic smaller quorum and no false synchronized state. |
-| Exceptional recovery | Same configured `q`, `q < W` and majority gates for reused ordinary NTS evidence, plus separately qualified OD-02 recovery/broker requirements. Agreement supplies no exceptional correction or floor-supersession authority. |
+| Exceptional recovery | Same configured `q`, `q < W` and majority gates for ordinary NTS evidence, plus separately qualified OD-02 recovery/broker requirements. The Roughtime coarse correction in §8.1 uses its own qualified cohort and authority; it supplies no ordinary NTS votes or floor-supersession authority. |
 | Fault assumptions | Proposed initial qualification: at most one incorrect group, with missing/expired groups exercised separately and together. Shared path/reference failures need explicit assumptions; no general accuracy or availability guarantee follows. |
 
 **Working is an evidence state.** Directory membership, a reachable socket, a
@@ -1253,10 +1253,15 @@ Use checked units, compatible scale/era hypotheses, the admitted endpoint
 inclusion rules and outward rounding. Preserve exact geometry before any
 conversion; rounding or a hull cannot turn an invalid zero-width result into
 useful evidence. Every time and regime still admitted by the enclosure must
-satisfy the relevant certificate-time or correction predicate; choosing a
-convenient point is insufficient. Preserve existing non-time certificate checks
-and OPEN-8. Missing enclosure evidence blocks that dependent security/effect
-claim; it need not prevent bounded acquisition or a separately qualified
+satisfy the requested correction predicate or, when separately selected, the
+interval-wide certificate predicate; choosing a convenient point is insufficient.
+For §8.1's selected V1 path, this complete enclosure justifies the broker's coarse
+correction. Ordinary strict Windows PKI then runs using restored bounded-error
+Windows time; its success does not prove certificate/status validity throughout
+the full enclosure. The stronger isolated interval-wide validation profile in
+§18.7.2 is a separate alternative, not a universal V1 prerequisite. Preserve
+ordinary certificate checks and OPEN-8. Missing enclosure evidence blocks that
+dependent security/effect claim; it need not prevent bounded acquisition or a separately qualified
 independent path. TA-W02/R-02/R-04 freeze group/fault semantics and the consumer
 contract before production use. A known shared failure may affect several
 operator groups and must be covered by that model; names, keys or geography
@@ -1902,23 +1907,45 @@ Do not add mixed authenticated/unauthenticated voting in version 1. It complicat
 
 ### 8.1 Recovery order
 
-The V1 target adds Roughtime as the preferred cold-date bootstrap after usable cached/strict NTS, under [OD-02](nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026) and [§8.5](#85-v1-roughtime-bootstrap-and-post-v1-reserve). RGT-C01 must qualify this extension before V1; the sequence below is required behavior, not an implemented or native-qualified result. The separately requested one or two plain-NTP backup servers remain **bootstrap-only time hints** under explicit administrator-enabled policy, disabled in the strict default profile. Neither bootstrap route is a normal NTS source-set member. Roughtime failure does not enable plain helpers, clear signed conflict or activate the post-V1 Khronos/Ananke reserve.
+**Selected V1 coarse recovery — 29 November 2026.**
+[OD-02 §4.7](nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
+and [NV-TA-001 §9.6](plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+select qualified Roughtime evidence → one authorized coarse correction by the
+existing broker → ordinary strict NTS using restored Windows time → normal
+refinement/tracking. Eligible cached or strict NTS retains priority. The first
+effect must be justified by Roughtime independently of any later NTS success.
+RGT-C01 must qualify this extension before V1; this is required behavior, not an
+implemented or native-qualified result. The separately requested one or two
+plain-NTP backup servers remain **bootstrap-only time hints** under explicit
+administrator-enabled policy, disabled in the strict default profile. Neither
+bootstrap route is a normal NTS source-set member. Roughtime failure does not
+enable plain helpers, clear signed conflict or activate the post-V1 reserve.
 
 1. Load protected state and assess whether there is a usable authenticated time model or floor. Derive the saved floor conservatively from an accepted estimate minus a precisely defined uncertainty quantity, not from an arbitrary OS timestamp or an estimate's center. Record the model/version, source evidence, provenance and delay/fault assumptions. Regression standard error, a confidence interval and root distance are not interchangeable hard bounds. The floor is a lower-bound hint under the declared assumptions across an unknown powered-off interval, not proof of current UTC or infallible accepted evidence.
 2. Try cached NTS cookies and keys with fresh request UIDs only when section 7.4's lifetime/current-trust policy permits. Packet authentication can work without a new certificate-time check. A server may reject old cookies; that causes bounded re-establishment, not plain tracking.
-3. Try normal NTS-KE with ordinary validation. Successful strict or cached NTS acquisition takes precedence over the hint branch.
-4. Only if an unreliable date and certificate-time validity are the blocker, try the admitted V1 Roughtime bootstrap. Require the selected wire/profile, trusted root-key binding, request freshness, compatible independent support and bounded interval under NV-TA-001. Missing or unusable evidence produces an explicit unavailable result; signed contradictions retain their conflict state. Separately enabled plain helpers may supply a provisional interval only under their existing policy, with no silent fallback or conflict clearance. If neither policy admits a route, remain in holdover/Blocked.
-5. Validate the provisional time interval and its provenance. Check its configured absolute date range, NTP-era interpretation, persisted authenticated floor, delay limits and agreement rule. Preserve Roughtime uncertainty and dependency assumptions; signatures alone do not establish UTC accuracy. Never compare solely against a narrow range around an OS clock already assumed to be years wrong.
-6. Use that provisional time only in a separate TLS verifier/time provider. Keep hostname, trust-anchor, signature, algorithm and configured revocation checks. The Windows clock is unchanged.
-7. Obtain protected NTS observations and enforce the configured authenticated-source agreement. Require the resulting candidate time to be consistent with the certificate validity used, the stored floor and policy bounds.
-8. Perform a fresh, isolated validation/handshake using the resulting authenticated candidate time. Do not share relaxed resumption state with ordinary sessions. Only after the complete gate may the engine propose a correction to the broker.
-9. Preserve the bootstrap provenance and unresolved conflicts. A later fresh handshake does not retroactively prove that an unauthenticated hint was trustworthy or that a signed Roughtime assertion was accurate.
+3. Try normal NTS-KE with ordinary validation. Independently usable strict or cached NTS acquisition takes precedence. A failed handshake, restart or service start alone supplies no recovery or correction authority.
+4. When independently usable NTS cannot bootstrap a materially wrong Windows clock, use the admitted Roughtime recovery assessment. Require the selected wire/profile, trusted root-key binding, request freshness, independent support and qualified complete time enclosure under NV-TA-001. Missing or unusable evidence produces an explicit unavailable result; signed contradictions retain their conflict state. A material clock error and an admissible correction must be established from current evidence before any effect, not inferred from NTS failure alone.
+5. Preserve every fault-model-feasible UTC component, or a justified conservative hull, under §7.2.2. At the actual effect, retain the original observations, cohort/fault assumptions, dependencies, age, delay/drift/rounding allowance, scale/era and current mapping generations. Check the complete enclosure against the qualified uncertainty/materiality, absolute date, leap interpretation, saved-floor and correction predicates. A selected center is not the evidence bound; never compare solely against a narrow range around the faulty OS date. The current controlled all-three intersection does not qualify tolerance of any `f > 0` faulty source, a production roster or this clock effect.
+6. The Engine may submit that qualified coarse proposal to the existing broker. The broker independently rechecks current ownership, authority, policy, generations, evidence age, supported target/direction and cumulative budgets, then reserves, applies and settles one bounded operation under §10.2.1. Freeze the admitted evidence representation and its enforcing owners before integration; an unchecked Engine “Roughtime valid” flag supplies no authority, and the broker gains no network/protocol-parsing surface. Roughtime evidence must justify the effect even if all subsequent NTS attempts fail. No second privileged writer, direct Engine clock call, floor deletion or budget reset is introduced. An incompatible intact floor requires the existing qualified supersession route; it cannot be bypassed by the coarse proposal.
+7. After the actual acknowledged correction, invalidate old-frame work or apply the qualified rebase, preserving the original evidence age and applied-effect accounting. Attempt ordinary strict NTS-KE/Windows certificate validation using the restored bounded-error Windows clock. Keep hostname, chain, trust-anchor, signature, algorithm, revocation/offline and retrieval policy unchanged. An uncertain effect outcome must be reconciled before another proposal; never replay the step or report an unacknowledged effect as completed.
+8. Fresh protected NTS observations must meet §7.2.2's ordinary agreement, current scale/era, freshness and correction rules before refinement/tracking. If NTS fails or lacks agreement, retain the independently justified approximate clock with precision pending, age its uncertainty and retry at §8.6's GUI-configured effective synchronization period subject to protocol limits. NTS failure does not automatically roll the clock back, repeat the coarse step, alternate hypotheses or renew its evidence. A later correction needs fresh applicable evidence and authority.
+9. Preserve Roughtime ancestry and unresolved conflicts through the full handshake, protected observations and later refinements. Ordinary PKI acceptance at restored Windows time does not establish certificate or status validity across the whole Roughtime enclosure. Later NTS success cannot retroactively justify an unsafe first effect.
+
+**Separate provisional-verifier routes.** Explicitly enabled plain helpers may
+supply only an isolated candidate date, with no direct Windows correction.
+Their existing date/era/floor/delay/agreement checks, protected NTS acquisition,
+configured agreement and fresh isolated final validation remain required before
+an NTS-based broker proposal. They do not gain the signed coarse-recovery
+authority above. Two-helper mode still requires both helpers. A stronger
+interval-wide isolated verifier is a separately chosen alternative under
+§18.7.2; its accepted-path/status proof is not an extra prerequisite for the
+selected direct V1 route.
 
 RFC 8915 discusses certificate-time bootstrapping, saved-time floors, delay threats and downgrade avoidance. This design narrows that recovery into an explicit state transition. One or two unauthenticated sources cannot establish cryptographic time authenticity. In particular, an attacker with an expired compromised certificate key and influence over the hinted date remains a threat. [S20]
 
-rustls exposes a configurable time provider, making process-local provisional verification feasible without setting global UTC first. The implementation must pin and test the exact library version, crypto provider, certificate verifier and session-resumption behavior. A time provider changes the time used for checks; it is not permission to disable certificate verification. [S21]
+For a separately selected isolated route, rustls exposes a configurable time provider, making process-local provisional verification feasible without setting global UTC first. The implementation must pin and test the exact library version, crypto provider, certificate verifier and session-resumption behavior. A time provider changes the time used for checks; it is not permission to disable certificate verification. [S21]
 
-**Windows verifier qualification:** a supplied date does not shift every Windows trust/revocation check. Microsoft documents that CRL validity itself depends on current system time; the inspected platform-verifier also soft-fails unknown revocation and can perform blocking retrieval. Section 18.7.2 makes the exact trust/revocation/offline/egress policy an OPEN-8 gate. The flow below is conditional on that gate; it is not evidence that arbitrary-date recovery already works with normal Windows chain semantics. If required checks cannot be satisfied, remain in holdover/Blocked and explain the cause. [S80, S81]
+**Windows verifier qualification:** a supplied process-local date does not shift every Windows trust/revocation check. Microsoft documents that CRL validity itself depends on current system time; the pinned upstream platform-verifier observations remain historical, distinct from §18.7.2's stricter laboratory derivative. The selected direct route first restores Windows time within its qualified error bound, then applies ordinary strict policy. OPEN-8 still owns exact service-context trust/revocation/offline/egress and native qualification. A failed required NTS check leaves precision pending with the cause visible; it cannot undo or justify the prior coarse effect. No certificate bypass, weak revocation fallback, new root set or complete-interval PKI guarantee follows. [S80, S81]
 
 ### Recovery decision flow
 
@@ -1928,34 +1955,35 @@ flowchart TD
     C -->|"Yes"| P["Request fresh protected NTS samples"]
     C -->|"No or rejected"| K["Attempt strict NTS-KE"]
     K -->|"Valid TLS"| P
-    K -->|"Failure"| D{"Certificate-date circularity only?"}
+    K -->|"No independent usable NTS"| D{"Material clock error needs recovery?"}
     D -->|"No"| H["Holdover or blocked; report cause"]
-    D -->|"Yes"| G["Try admitted V1 Roughtime bootstrap"]
-    G --> J{"Usable signed interval?"}
-    J -->|"Yes"| T
-    J -->|"Signed conflict"| H
-    J -->|"Unavailable"| O{"Plain helpers explicitly enabled and policy admits route?"}
-    O -->|"No"| H
-    O -->|"Yes"| N["Collect one or two configured plain NTP hints"]
-    N --> V{"Bounded date interval and helper policy pass?"}
-    V -->|"No"| H
-    V -->|"Yes"| T["Isolated TLS verifier uses candidate time"]
-    T -->|"All other certificate checks pass"| A["Collect protected NTS samples"]
-    T -->|"Failure"| H
-    A --> F["Verify source agreement and certificate-time consistency"]
-    F -->|"Pass"| R["Fresh isolated TLS validation at authenticated candidate time"]
-    F -->|"Fail"| H
-    R -->|"Pass; retain bootstrap provenance"| B["Broker checks ownership and correction policy"]
-    R -->|"Fail"| H
+    D -->|"Yes"| G["Acquire qualified Roughtime enclosure"]
+    G --> J{"Complete evidence and coarse authority pass?"}
+    J -->|"No"| H
+    J -->|"Yes"| W["Existing broker applies one coarse correction"]
+    W -->|"Unknown outcome"| X["Reconcile effect; never replay"]
+    W -->|"Acknowledged"| R["Rebase or invalidate mapping"]
+    R --> N["Attempt ordinary strict NTS"]
+    N -->|"Fresh protected observations"| Q
+    N -->|"Failure"| A["Approximate time retained; precision pending"]
+    A --> E["Age evidence; retry on effective synchronization period"]
+    E --> N
     P -->|"Cached association rejected"| K
     P --> Q{"Fresh evidence meets source policy?"}
-    Q -->|"Yes"| B
-    Q -->|"No"| H
-    B -->|"Authorized"| W["Apply and acknowledge bounded correction"]
+    Q -->|"Yes"| B["Broker checks normal correction authority"]
+    Q -->|"No"| L["Retain only qualified state; show cause and retry limits"]
+    B -->|"Authorized"| T["Refine and track; preserve ancestry"]
     B -->|"Rejected"| H
 ```
 
-The operating-system clock is unchanged throughout candidate-time TLS work. Roughtime and plain hints never enter the ordinary NTS voting population or authorize a clock write; the admitted signed interval must satisfy the same candidate-date, floor and final verifier gates. The diagram describes the required V1 extension; no reserve implementation or recovery qualification is implied. Two-helper mode requires both helpers and does not silently become one-helper mode. Agreement and a subsequent fresh handshake improve consistency; they cannot erase the residual expired-compromised-key attack or manufacture trusted UTC from unauthenticated hints. The detailed admission rules in sections 8.1-8.4 remain authoritative.
+The diagram shows the selected direct route. Roughtime supplies only the
+qualified coarse evidence for the existing broker; it never joins ordinary NTS
+votes or makes a TLS success a clock-accuracy proof. The separately enabled
+plain-helper/isolated-verifier route above leaves Windows time unchanged until
+its complete NTS-based broker gate. Its subsequent handshake cannot erase the
+expired-compromised-key residual or manufacture trusted UTC from plain hints.
+Neither the diagram nor a restart supplies implementation, native qualification
+or additional correction authority. The detailed rules in §§8.1–8.6 govern.
 
 An intact protected floor can nevertheless be ahead of true UTC after previously
 accepted bad evidence. Before enabling persisted-floor recovery, define a narrowly
@@ -1980,9 +2008,22 @@ If bootstrap fails, retain holdover where available and display the exact remedy
 
 ### 8.3 Trust data shown to users and diagnostics
 
-Keep separate fields for packet authentication (`none`/`NTS`), certificate-time basis (`trusted-local`, `saved-authenticated-model`, `roughtime-bootstrap`, `plain-bootstrap`, `operator-approximate`), current time quality, source agreement and retained bootstrap history. `roughtime-bootstrap` identifies an admitted signed approximate-date interval used for isolated NTS validation; it is not another NTP packet-authentication mode or a claim of exact UTC.
+Keep separate fields for packet authentication (`none`/`NTS`), certificate-time basis (`trusted-local`, `saved-authenticated-model`, `roughtime-bootstrap`, `plain-bootstrap`, `operator-approximate`), current time quality, source agreement and retained bootstrap history. `roughtime-bootstrap` identifies admitted signed approximate-date ancestry. Record whether it supported an acknowledged brokered coarse correction followed by ordinary strict NTS or a separately selected isolated-verifier route; it is not another NTP packet-authentication mode or a claim of exact UTC.
 
-During signed Roughtime recovery, use wording such as: “Checking secure time servers using a signed approximate date. The system clock has not changed.” For the separately enabled plain-helper route, retain: “Checking secure time servers using an unauthenticated time estimate. The system clock has not changed.” After acquisition, show “NTS synchronized” with the surviving source count and a discoverable bootstrap-history note. Preserve the original basis through the actual connection, full handshake and protected receipt; later validation does not erase it. Do not claim that NTS, Roughtime signatures or two helper servers guarantee absolute UTC against every attacker.
+Before the coarse effect, say that signed approximate-time evidence is being
+checked and the clock has not yet changed. After its acknowledged application,
+use wording such as: “Approximate time restored using Roughtime. NTS precision
+pending.” Show the original evidence age, conservatively aged uncertainty,
+actual applied/uncertain effect status and next eligible attempt or refusal
+reason. If its bound expires, remove the current qualified-time claim without
+rolling the clock back. For the separately enabled plain-helper route, retain:
+“Checking secure time servers using an unauthenticated time estimate. The system
+clock has not changed.” Show “NTS synchronized” only after fresh protected
+observations, current agreement and normal readiness/effect requirements pass;
+a TLS handshake alone cannot establish it. Preserve the original basis through
+the actual connection, full handshake and protected receipt. Do not claim that
+NTS, Roughtime signatures or two helpers guarantee absolute UTC against every
+attacker.
 
 **27 November provenance refinement:** these are required production data and
 presentation meanings. TA-W02 freezes their typed representation and failure
@@ -1992,7 +2033,7 @@ relabeling a laboratory result as Roughtime-authenticated evidence.
 
 ### 8.4 Required negative behavior
 
-DNS failure, packet loss, NTS server outage, a wrong-name certificate, an unknown trust anchor, invalid signature, prohibited algorithm, forged NTS NAK or AEAD failure must never enable ordinary plain-NTP discipline. Bootstrap samples cannot alter regular source statistics, persisted drift, leap scheduling or the Windows clock. Every gate requires a valid neighboring case so an implementation that rejects all recovery cannot pass.
+DNS failure, packet loss, NTS server outage, a wrong-name certificate, an unknown trust anchor, invalid signature, prohibited algorithm, forged NTS NAK or AEAD failure must never enable ordinary plain-NTP discipline. Bootstrap evidence cannot enter regular source statistics, persisted drift or leap scheduling. Plain hints never directly change Windows time; qualified Roughtime may justify only §8.1's independently authorized brokered coarse effect. Subsequent NTS failure cannot grant another step, rollback or relaxed trust path. Every gate requires a valid neighboring case so an implementation that rejects all recovery cannot pass.
 
 Leap-policy selection uses the whole independently supported date/era interval,
 not the faulty host date. Provisional acquisition remains available while scale
@@ -2006,10 +2047,12 @@ the event-free interpretation required before a resulting clock proposal.
 moves RGT-0/RGT-C01 into V1 P2 recovery and P7 integrated acceptance.
 [NV-TA-001](plans/time-assurance-integration.md) and the
 [shared task](../tasks/time-assurance-integration.md) retain the implementation
-and qualification work. Roughtime supplies the preferred authenticated
-approximate-date interval for cold bootstrap, followed by full NTS verification,
-protected fresh observations, configured agreement and revalidation before the
-broker. Healthy retained/strict NTS needs no additional bootstrap query.
+and qualification work. [OD-02 §4.7](nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
+now selects §8.1's qualified Roughtime enclosure for one authorized brokered
+coarse correction before ordinary strict NTS, then fresh protected observations,
+configured agreement and normal refinement. Healthy eligible cached/strict NTS
+needs no additional bootstrap query. The coarse correction is independently
+justified and remains honestly approximate when subsequent NTS cannot complete.
 Provider/key, interval, dependency and OPEN-8 qualification remain open; this
 requirement is not a claim of implemented or admitted production support.
 
@@ -2042,8 +2085,10 @@ a scoped future supersession of the opt-in helper default in section 8.1/DEC-7,
 not a claim that its implementation or exact source/default policy is ready.
 OPEN-6/OD-03 still own concrete defaults, vendor deployment and source admission;
 the existing baseline remains until the extension and OPEN-8 path are qualified.
-Continuous monitoring remains a separately deferred alternative. No preliminary
-global clock step follows from the bootstrap-source priority.
+Continuous monitoring remains a separately deferred alternative. The future
+reserve and plain hints gain no preliminary global clock authority from source
+priority; only the separately qualified Roughtime route in §8.1 has the selected
+coarse-effect contract.
 
 Classify no/insufficient compatible Roughtime operators, invalid replies, signed
 conflict and date-specific NTS incompatibility separately from name, trust,
@@ -2069,6 +2114,9 @@ OPEN-8 and the current source/clock/resource contracts still apply.
 **Accepted design; production implementation and qualification open.**
 [OD-02 §4.6](nevrotick-owner-decisions.md#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026)
 adds bounded post-startup re-verification to the startup path above.
+[OD-02 §4.7](nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
+selects §8.1's coarse recovery when independently usable NTS cannot bootstrap a
+materially wrong clock; startup/restart alone does not authorize it.
 [NV-TA-001 §6.1](plans/time-assurance-integration.md#61-exceptional-recovery-and-the-configured-synchronization-period)
 and [the existing task](../tasks/time-assurance-integration.md#43-exceptional-recovery-acceptance-refinements--29-november-2026)
 own the receiving consumers and independent cases. This amendment adds no current
@@ -2098,17 +2146,24 @@ clock authority, production default numerical envelope or native qualification.
    them or supply a narrower precision claim. RFC 10049's seconds/radius format
    supplies no universal guarantee to resolve every error just above one second.
    [Roughtime §§4.1.4 and 5.2.5](https://www.rfc-editor.org/rfc/rfc10049.html).
-5. Apply §7.2.2 unchanged: default `q=3`, strict `q < W`, and agreement
+5. For ordinary NTS evidence, apply §7.2.2 unchanged: default `q=3`, strict `q < W`, and agreement
    `A >= max(q, floor(W/2)+1)` over the bound pre-disagreement working independent
    NTS population. Preserve roster/evidence revisions when expanding it.
    Roughtime/plain NTP cannot fill missing NTS votes. Same-operator and shared
    trust/path dependencies remain recorded; mechanism labels do not prove
-   independence or statistical significance.
+   independence or statistical significance. The selected initial Roughtime
+   coarse effect instead requires its own complete qualified cohort/enclosure
+   and broker authority under §8.1; ordinary NTS quorum is not a circular
+   prerequisite for that first effect.
 6. Only a qualified estimate may reach the broker, which rechecks current
    ownership, policy, freshness, supported date/direction, authorization and
    cumulative limits. Automatic verification grants no additional step/slew
-   authority. On failure, retain only still-qualified holdover, then expose
-   unavailable/expired synchronization without renewing evidence age.
+   authority. After an acknowledged coarse correction, a failed NTS refinement
+   retains the justified approximate clock with precision pending and aged
+   uncertainty; no automatic rollback or repeated coarse effect follows. Retain
+   only still-qualified coarse evidence or holdover, then expose unavailable/
+   expired synchronization without renewing age. Retries use the shared period
+   below, not a fresh step allowance.
 
 **Narrow contradiction gate:** a proposed exceptional correction is withheld
 when a fresh, independently established and qualified Roughtime result materially
@@ -2134,7 +2189,7 @@ freeze the following distinction before dependent production recovery:
 | --- | --- |
 | Historical signed evidence — DATA-18 | Original proof/provenance and its disposition, with bounded custody. A signed causal contradiction establishes at least one wrong assertion, not the culprit. Product cross-protocol disagreement is a separate evidence class; malformed/invalid packets are neither. |
 | Current scoped inhibition — evidence-policy owner | Identify which bootstrap hypothesis or exceptional proposal is withheld, why the evidence is qualified/material, and its source/key/policy/clock bindings. Preserve ordinary independently healthy NTS under the existing rule; no global source ban follows from a mechanism label. |
-| Qualified resolution and re-admission — TA-W02/04/08 with broker | Record the independently justified evidence or explicitly authorized qualified decision, its scope, current generations and applicable policy rule. Discharge only the covered inhibition, then require a fresh eligible estimate and all current NTS/broker gates before effects. Preserve the historical evidence/disposition and consumed authority. |
+| Qualified resolution and re-admission — TA-W02/04/08 with broker | Record the independently justified evidence or explicitly authorized qualified decision, its scope, current generations and applicable policy rule. Discharge only the covered inhibition, then require fresh qualified evidence and every current gate for the selected coarse or NTS effect. Preserve the historical evidence/disposition and consumed authority. |
 
 A later healthy round, proof pruning, elapsed retry period, route change or a
 fresh process is not itself a resolution. Source withdrawal or correction may
@@ -2224,8 +2279,10 @@ Service health and clock trust are independent. Retry deadlines use a monotonic 
 | --- | --- | --- |
 | Initializing | Verify active product ownership before any base-rate/reset write; no network-derived correction | Observe-only or conflicting/ambiguous ownership means read-only initialization; invalid critical policy goes to Blocked |
 | Acquiring | Retain only a policy-valid prior model | Gather fresh current-generation samples using cached NTS and/or strict KE; agreement leads to Tracking |
-| BootstrapHints | No OS change based on hints | Enabled narrow branch for certificate-time circularity; accepted interval leads to BootstrapNts; failure remains visible |
-| BootstrapNts | Provisional authenticated measurements only | Isolated TLS time and session state; complete certificate/time/agreement gate before proposing correction |
+| BootstrapHints | No OS change based on plain hints | Separately enabled isolated-verifier branch for certificate-time circularity; accepted interval leads to BootstrapNts; failure remains visible |
+| BootstrapNts | Provisional authenticated measurements only | Separately selected isolated TLS time/session state; complete applicable certificate/time/agreement gate before an NTS-based correction |
+| CoarseRecovery | At most the single currently authorized brokered coarse operation | Qualified complete Roughtime evidence and current broker guards justify the effect independently; reconcile uncertain outcome before continuation; restart grants no fresh authority |
+| PrecisionPending | Retain acknowledged approximate clock; no automatic rollback or repeated coarse step | Ordinary strict NTS uses restored Windows time; age the coarse bound, retry on the effective synchronization period and enter normal refinement only on qualified evidence; expiry removes the bounded-time claim |
 | Tracking | Acknowledged base frequency plus one finite phase plan | Continuous age/uncertainty/consensus checks; no indefinite green status after source loss |
 | Holdover | Learned stable frequency; bounded residual only if policy explicitly permits | No new phase correction from missing sources; uncertainty increases; fresh agreement leads through Acquiring |
 | Conflict | No new correction from disputed sources | Retain a valid prior model while it remains within budget; plain helpers cannot arbitrate an NTS disagreement |
@@ -2393,7 +2450,7 @@ neutral adjustment constant is selected here. [S114]
 
 Normal operation should prefer bounded slewing. An initial or exceptional step is governed by explicit fields: threshold, maximum magnitude or accepted target-date interval, direction permissions, count budget, boot/acquisition window and required evidence. After normal tracking, a surprising large offset first triggers reacquisition and conflict checks.
 
-The bootstrap feature can recover a usable NTS association even when a subsequent global step exceeds policy. These are separate decisions. OD-02 adopts very large authenticated recovery, including a local error near 100 years, as a behavior goal requiring qualification. Define supported true-date/era bounds separately from local error; retain authenticated agreement and all section 8 checks. The default safety profile requires administrator approval outside its tested automatic limits until a wider preauthorized recovery policy is qualified. Twelve hours is only a tentative plain-NTP research candidate, not an approved constant. An unattended-recovery profile can preauthorize a wider target-date range at installation; its consequences must be visible. Do not claim that a narrow step bound both repairs arbitrary multi-year errors automatically and tightly limits global clock changes.
+An eligible cached/strict NTS path or a separately qualified isolated-verifier branch can recover a usable association even when a subsequent global step exceeds policy; acquisition and clock authority remain separate. The selected §8.1 coarse route requires the existing broker's authority before its initial Roughtime correction and cannot rely on later NTS success to justify it. OD-02 adopts very large authenticated recovery, including a local error near 100 years, as a behavior goal requiring qualification. Define supported true-date/era bounds separately from local error; retain the selected evidence profile and all section 8 checks. The default safety profile requires administrator approval outside its tested automatic limits until a wider preauthorized recovery policy is qualified. Twelve hours is only a tentative plain-NTP research candidate, not an approved constant. An unattended-recovery profile can preauthorize a wider target-date range at installation; its consequences must be visible. Do not claim that a narrow step bound both repairs arbitrary multi-year errors automatically and tightly limits global clock changes.
 
 Persist step-budget consumption across SCM restarts within the same Windows boot. A crash loop must not reopen unlimited “first three updates” opportunities. Bind a one-time approval to a generation, evidence snapshot, target interval and expiry, not a reusable “allow all future steps” flag.
 
@@ -3434,7 +3491,7 @@ The operating system, kernel, SCM and cryptographic platform are trusted compone
 
 The principal invariants are:
 
-1. **No direct plain-bootstrap clock write.** A bootstrap hint can affect a private certificate-verification time only; it cannot become a normal source, leap vote or drift observation.
+1. **No direct plain-bootstrap clock write.** A plain bootstrap hint can affect a private certificate-verification time only; it cannot become a normal source, leap vote or drift observation. Qualified Roughtime uses §8.1's separate brokered coarse-evidence contract and gains no ordinary NTS vote or second clock writer.
 2. **No silent authentication downgrade.** NTS failure does not enable plain NTP discipline or W32Time fallback.
 3. **No authority from well-formed data.** Deserialization and authorization are separate gates; a source snapshot is not proof that the engine is honest.
 4. **No freshness from the wall clock being corrected.** IPC deadlines, correction budgets and retry expiry use broker-owned suitable monotonic/active-time observations and generations.
@@ -3516,7 +3573,7 @@ The following are design threat scenarios, not confirmed application vulnerabili
 
 **Path:** DNS error, NTS NAK, failed TLS/AEAD or timeout → retry/fallback code → unauthenticated observations enter the normal model.
 
-**Control and failure:** Engine uses explicit separate NTS-only, NTP-only and observe-only profiles. Bootstrap hint types cannot convert into normal samples. Broker policy identifies the active profile and cannot accept a worker-selected downgrade; any explicit mode change requires administrative policy revision. Failed NTS remains acquiring/holdover/conflict/blocked with truthful status.
+**Control and failure:** Engine uses explicit separate NTS-only, NTP-only and observe-only profiles. Bootstrap hint types cannot convert into normal samples. Broker policy identifies the active profile and cannot accept a worker-selected downgrade; any explicit mode change requires administrative policy revision. Failed NTS remains acquiring/holdover/conflict/blocked, or precision pending after an independently justified coarse correction, with truthful aged status and no automatic rollback.
 
 **Residual and owner:** Explicit NTP-only mode remains unauthenticated. Product owner owns its availability and labeling. **Verification:** CHECK-9/14, P2/P5: every listed failure keeps plain samples from actuation/model/leap history; explicitly selected NTP-only mode works and is labelled unauthenticated.
 
@@ -4745,18 +4802,31 @@ profile, full native-job bound or production date envelope. The following pinned
 upstream soft-failure/overflow observations retain their historical source scope;
 they do not describe those corrected derivative operations.
 
+**Selected V1 profile:** [OD-02 §4.7](nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
+and [NV-TA-001 §9.6](plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+select §8.1's brokered bounded-error clock restoration followed by ordinary
+strict Windows PKI at restored Windows time. The complete Roughtime enclosure
+must justify the first effect independently; subsequent NTS retains ordinary
+identity/chain/signature/algorithm/revocation/offline, service-context and native
+work qualification. This profile does not claim TLS, root/CTL/distrust or status
+validity at every instant in that enclosure, and requires no new root set or
+weak certificate/revocation fallback. NTS failure retains only the justified
+approximate-time claim, with precision pending and uncertainty aging.
+
+**Separately selected stronger alternative:** the preceding
 [NV-TA-001 §§9.1–9.5](plans/time-assurance-integration.md#91-current-baseline-and-scope--29-november-2026)
 and [TA §4.6](../tasks/time-assurance-integration.md#46-windows-wrong-date-profile--29-november-2026)
-own the bounded Windows-aware feasibility candidate. Complete-time admission
-must be bound to the actual accepted path, current profile and supporting status
-evidence at the same TLS/NTS consumer. Two opaque endpoint successes may use
-different paths with an uncovered middle; they cannot replace the whole-interval
-predicate. The first candidate uses one path covering the complete set, with
-root/CTL/distrust and status currentness separately qualified. A new final full
-handshake may legitimately use a renewed certificate/path with its own complete
-proof; preserve the original observations' basis and bootstrap ancestry.
-Shipping trust/offline choices, the accepted-object/time interface, native
-qualification and existing execution holds remain open.
+preserve the bounded isolated Windows-aware verifier candidate. If this
+interval-wide profile is selected, complete-time admission must be bound to the
+actual accepted path, current profile and supporting status evidence at the same
+TLS/NTS consumer. Two opaque endpoint successes may use different paths with an
+uncovered middle; they cannot replace its whole-interval predicate. Its first
+candidate uses one path covering the complete set, with root/CTL/distrust and
+status currentness separately qualified. A new final full handshake may use a
+renewed certificate/path with its own complete proof; preserve original basis
+and ancestry. These stronger interface/proof obligations are not universal V1
+prerequisites for the selected direct profile. Shipping trust/offline choices,
+native qualification and existing execution holds remain open for each route.
 
 `rustls-platform-verifier` 0.7.1, associated with source `252e25161a91af476cbea620e29d277592d27ec7`, is the preferred **normal-operation candidate**, not an approved bootstrap solution. Its inspected Windows path uses the supplied validation time with the OS chain builder, checks leaf revocation, permits unknown revocation status, and uses the default chain engine. A null engine handle selects the current-user context, so test the actual service account and effective stores, not only an interactive user's browser. Its URL retrieval timeout is not proof of an overall connection deadline. Keep certificate debugging/logging/test features disabled. [S80, S81]
 
@@ -5694,7 +5764,7 @@ Every check below is **planned / not executed**. Owners are future engineering r
 | CHECK-6 | Raw NTP/NTS vectors, replay, malformed extensions, wrong UID/key/origin, KoD/NAK handling and storms; RFC 8915 alignment checklist | Invalid packet has no time/cookie effect; valid neighboring packet accepted exactly once; admitted KoD changes only permitted control state, never supplies a time sample | P1/P2, protocol |
 | CHECK-7 | Symmetric/asymmetric delay, variable drift, one/two falsetickers, 2-source disagreement; §10.5 calendar/LI/segment cases | Expected selection/principal/supporters and no-majority behavior; healthy all-LI=0 admission, no crossed-event fit or LI-created leap; no fastest-peer shortcut | P1, numerical core |
 | CHECK-8 | Identity/operator/endpoint duplication, source loss and configured quorum changes; §7.2.2 profile cases | One group cannot obtain duplicate votes or contributor influence; saved `q` survives loss/rejection, strict `q < W` and pre-disagreement majority hold at consumption | P1/P2, core/security |
-| CHECK-9 | Clock years wrong, cached keys, expired/future certificates, 1/2 helpers and expired-compromised-key attack | No plain-clock actuation; wrong identity still rejected; residual attack documented honestly | P2, protocol/security |
+| CHECK-9 | Clock years wrong, eligible cached/strict NTS priority, qualified Roughtime coarse recovery with NTS success/failure, expired/future certificates, 1/2 helpers and expired-compromised-key attack | Complete Roughtime enclosure independently justifies the first broker effect; ordinary strict NTS refines only on current evidence. Failure retains approximate time with aged uncertainty/precision pending, no rollback/repeated step. No plain-clock actuation or trust bypass; optional interval-wide proof is separately scoped | P2/P4/P7, protocol/security and clock backend |
 | CHECK-10 | Actual Windows rate/step sign, units, quantization, cancellation, acknowledgement loss and cumulative correction accounting; native handled/missing/unexpected leap cases | Actual integrated effects consume policy budgets; no double step or synthetic leap correction, arithmetic overflow or stale correction; independently known safe residual correction succeeds | P0/P4, clock backend |
 | CHECK-11 | S3/S4/Modern Standby, manual step, VM restore, network/VPN switch; leap guard and mapping/presentation changes | Generations invalidate old/crossing work; no integration of sleep as delivered active slew; fresh post-guard recovery succeeds even with all LI=0 | P4, platform |
 | CHECK-12 | Kill engine/broker during transient slew; crash loops, boot before login, UI exit and a successor setting a rate during outage | Owned recovery cleans up within measured bounds; successor/ambiguous state and observe-only restart emit no fresh reset; step budget survives SCM restart | P4, platform/security |
@@ -5828,9 +5898,9 @@ Dependencies are S0.1 and a frozen numerical/input contract. Exit requires CHECK
 
 **Outcome:** an unprivileged engine acquires and explains authenticated time under normal and badly skewed-clock conditions.
 
-S2.1 implements bounded UDP/DNS lifecycle, NTP-only observation and KoD handling derived from the section 7.3 upstream review. S2.2 implements NTS-KE/exporter/AEAD/cookies and NTS KoD/NAK semantics against the RFC 8915 checklist using the provider and exact graph admitted through CHECK-26; test AES-preferred TLS negotiation and independent interoperability. S2.3 adds protected cache reuse, strict KE and the opt-in virtual-time bootstrap branch only after OPEN-8 Windows trust/revocation policy qualifies. S2.4 verifies downgrade prevention, replay, endpoint changes, retry budgets, secret handling and CHECK-27 native-work retention/cancellation, closing the remaining checklist evidence before P2 exit.
+S2.1 implements bounded UDP/DNS lifecycle, NTP-only observation and KoD handling derived from the section 7.3 upstream review. S2.2 implements NTS-KE/exporter/AEAD/cookies and NTS KoD/NAK semantics against the RFC 8915 checklist using the provider and exact graph admitted through CHECK-26; test AES-preferred TLS negotiation and independent interoperability. S2.3 adds protected cache reuse, strict KE and §8.1's selected Roughtime evidence/coarse-proposal handoff, followed by ordinary strict NTS after acknowledged restoration. OPEN-8 qualifies the actual Windows trust/revocation profile; separately enabled plain hints and a separately selected interval-wide verifier retain their own gates. S2.4 verifies downgrade prevention, replay, endpoint changes, retry budgets, secret handling and CHECK-27 native-work retention/cancellation, closing the remaining checklist evidence before P2 exit.
 
-Exit requires CHECK-6/8/9/17, the NTS graph subset of CHECK-26 and engine native-work subset of CHECK-27 using controlled endpoints and at least two independent interoperable NTS implementations where practical. Public endpoint testing obeys published rate policies and does not substitute for adversarial local fixtures. No privileged clock actuation is needed to prove this phase.
+Exit requires the P2 portions of CHECK-6/8/9/17, the NTS graph subset of CHECK-26 and engine native-work subset of CHECK-27 using controlled endpoints and at least two independent interoperable NTS implementations where practical. Public endpoint testing obeys published rate policies and does not substitute for adversarial local fixtures. P2 source/controlled handoff checks require no new privileged experiment; they cannot qualify the complete coarse-restoration journey. Actual broker effects retain P4/CHECK-10 and integrated V1/P7 qualification, including subsequent NTS failure and uncertain-effect recovery.
 
 The [W11-W01 reference trial](../tasks/windows11-integration.md#w11-w01-application-timing-reference-trial--20-november-2026)
 and [S2.1/S2.2 admission handoff](../tasks/engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026)
@@ -5929,9 +5999,9 @@ These decisions have proposed directions, not missing research disguised as impl
 | OPEN-3 | Final account/token/object-owner/DACL topology, including runtime replacement | Virtual-account broker plus restricted LocalService engine | Security/platform, S0.2 |
 | OPEN-4 | Race-safe mutual IPC authentication and revocation semantics | Named pipes with OS identity proof; local RPC fallback | Security/platform, S0.3 |
 | OPEN-5 | Automatic step threshold/range/direction/count, cumulative correction windows/ceilings, durable reservation/settlement, boot epochs, production profile/freshness and holdover budgets | Amended OD-23 accepts default `q=3`, Advanced configuration and strict `q < W`; qualify remaining profile/consumer behavior. OD-02 retains era/target/correction authority. Plain-NTP 12 hours remains tentative; no arbitrary constant or session/repair budget reset | Product/core/platform, S0.4/S0.7 |
-| OPEN-6 | Bootstrap absolute date/era range and one/two-helper default; Pool role and NTS preset | Existing opt-in baseline pending OD-03 resolution; two helpers preferred, explicit weaker one; evidence-defined protected floor and narrowly authorized supersession without budget resets. Pool vendor zone/provider qualification required | Product/security, S0.7/P2 |
+| OPEN-6 | Roughtime coarse-recovery cohort/fault/uncertainty/materiality and absolute date/era profile; one/two-plain-helper default, Pool role and NTS preset | OD-02 §4.7 selects the brokered Roughtime route, with numerical policy and provider qualification open. Plain helpers retain the opt-in baseline pending OD-03; evidence-defined protected floor and narrowly authorized supersession preserve spent budgets. Pool vendor zone/provider qualification required | Product/security, S0.7/P2/P4 |
 | OPEN-7 | Qualify selected leap mapping/presentation, OS event knowledge/behavior, finite guard/cancellation/recovery and finite-slew failure envelope | §10.5 selects Windows-only explicit events, local reviewed knowledge and guard plus measured-residual recovery; exact event-time claim needs native evidence | Platform/core, S0.4/P4; pure S1.4 cases in NV-LP-001 |
-| OPEN-8 | Service-context trust stores, enterprise/distrust, revocation/offline policy, supported verifier-date conversions, provisional-time/ECH/session and full-authentication/key lifetime limits and all direct/delegated certificate/DNS/NTS destinations | Qualify leaf/chain/unknown-status policy, actual retrieval owner and HTTP versions/framing/length/transport/redirect obligations; supplied time does not shift every OS check. Resolve the pinned extreme-date source lead, bound native work and preserve fresh NTS-only recovery/approved LAN sources | Security/protocol/platform, S0.7/P2/CHECK-9/27 |
+| OPEN-8 | Service-context trust stores, enterprise/distrust, revocation/offline policy, supported verifier-date conversions, ECH/session/full-authentication/key lifetime limits and all direct/delegated certificate/DNS/NTS destinations; isolated provisional-time profile only when separately selected | Qualify ordinary strict Windows PKI after §8.1's bounded-error restoration without claiming interval-wide validity. Keep leaf/chain/unknown-status policy, actual retrieval owner and HTTP versions/framing/length/transport/redirect obligations; supplied process-local time does not shift every OS check. Preserve historical extreme-date source scope, checked current conversion, bounded native work and approved LAN sources; no weakened fallback | Security/protocol/platform, S0.7/P2/CHECK-9/27 |
 | OPEN-9 | Literal ASVS hardware/authentication/encryption/logging and legacy plain-NTP entropy exceptions | OD-04: David decides concrete evidence-backed exceptions individually; transparent applicability profile, no blanket acceptance or L3 claim | Product/security-policy owner, S0.7/P7 |
 | OPEN-10 | Slint Windows accessibility, lifecycle and measured resource fit | OD-13 selects the complete v0.4 Slint replacement, with winit/software as the starting configuration; current fixture source and portable evidence do not close exact graph/distribution, native resource/accessibility or delivered-candidate gates | UI/accessibility, S0.5/UI-M0; CHECK-21/22 |
 | OPEN-11 | Direct MSIX package/publisher trust, updater qualification, delivered-artifact and release operations | OD-05 §7.9 selects direct MSIX; §7.10 adopts §19.8's TUF-authenticated user-initiated updater. Exact client/provider/keys/hosting, protected trust/time and surviving deployment/recovery remain unqualified; both qualification tracks must pass before live apply. Installed-code/helper admission, wrong-clock/offline behavior, exact downloaded/installed evidence, support terms and compromise recovery remain open. Source/package preparation continues; Store is rejected and MSI unselected | David/release/security with W11-W05/W11-W10, P0/P6; exact support/release decision at P7 |

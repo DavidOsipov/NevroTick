@@ -1,5 +1,32 @@
 # Windows 11 integration: agent task and evidence record
 
+**Current coarse-recovery intake — 29 November 2026:**
+[OD-02 §4.7](../docs/nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026),
+[NV-TA-001 §9.6](../docs/plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+and [TA §4.7](time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026)
+select qualified Roughtime → existing brokered coarse Windows correction →
+ordinary strict NTS → normal refinement. Healthy strict and eligible cached NTS
+remain first; the coarse path requires materially wrong/unreliable local time
+and no independently usable NTS. Qualified Roughtime can justify its first
+effect even if later NTS fails. The network engine remains unprivileged.
+
+W11-W01/W11-W02 and the existing broker/P4 owners must qualify the complete
+enclosure/fault/age/provenance handoff, current floor/target/ownership guards,
+durable reservation and charged unknown effects, actual correction outcome,
+mapping invalidation/rebase and later sample admission. NTS outage after a
+justified coarse effect retains approximate time, ages uncertainty and shows
+precision pending; effective GUI cadence governs retries without automatic
+rollback, repeat jumps or restart budget reset. R-05/TA-W07 retain ordinary
+strict Windows PKI and actual service/native-job qualification. Whole-interval
+isolated PKI is a separate alternative; setting one point is no proof of
+interval-wide certificate/status validity or authority to weaken trust policy.
+
+This intake changes future required behavior, not the historical native or
+artifact receipts below. [Development §7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
+retains current source/receiving priority, the spent TA-W07 experiment budget,
+physical-reference HELD/BLOCKED status and all execution holds. No clock,
+service, trust-store, native experiment or new numerical limit is admitted here.
+
 **Exploit-hardening closure — 28 November 2026:** the [finite W11-W05/W11-W10 queue](#exploit-hardening-closure--28-november-2026)
 maps the source audit at `a95da288d07cb4fc1bf0ff925ec7f453eaa2d70b` to role
 manifests, actual activation owners and final installed evidence. Source work

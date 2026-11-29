@@ -1,5 +1,33 @@
 # Engine transport/runtime pilot
 
+**Current coarse-recovery intake — 29 November 2026:**
+[OD-02 §4.7](../docs/nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026),
+[NV-TA-001 §9.6](../docs/plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
+and [TA §4.7](time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026)
+select qualified Roughtime evidence → existing brokered coarse correction →
+ordinary strict NTS → normal refinement. Preserve healthy strict/eligible cached
+NTS first. Only materially wrong/unreliable time with no independently usable
+NTS enters the coarse route. The Engine remains the unprivileged acquisition
+and provenance owner; its evidence cannot bypass the broker's floor, ownership,
+current authorization, target/error and durable correction-accounting guards.
+
+Qualify the complete conservative enclosure, admitted fault/dependence model,
+age/uncertainty and signed provenance at the effect boundary; the current
+all-three fixture intersection is not production `f > 0` qualification.
+Reconcile the actual effect and invalidate/rebase affected time mappings,
+pending work and dependent histories before further admission. Coarse
+restoration can remain useful without later NTS: preserve justified approximate
+time, age uncertainty, publish precision pending and retry eligible NTS at the
+effective GUI period. No NTS failure causes automatic rollback, repeat coarse
+jumps or a restart budget reset. Later NTS refinement retains bootstrap ancestry
+and ordinary quorum/quality/authority gates; Roughtime adds no NTS vote.
+
+Whole-interval isolated PKI remains a separately chosen alternative, not a
+universal V1 prerequisite. This intake supplies no implemented scheduler,
+production provider, mapping or native pass. [Development §7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
+keeps current source/receiving priority, spent native budgets and all holds;
+the source and exact historical receipts below retain their original scope.
+
 **Current owner amendment — 6 November 2026:** [OD-10 §14.1](../docs/nevrotick-owner-decisions.md#141-first-release-deferral--6-november-2026)
 defers **all formal-proof work until after the first released software version
 (V1)**. Retain the proof receipts and incomplete obligations below; their older
