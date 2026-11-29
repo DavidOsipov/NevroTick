@@ -87,6 +87,16 @@ precommit refusal preserve the effective policy. An indeterminate commit or
 activation outcome requires readback; keep saved/effective/unknown states
 distinct, without blind Apply, guessed cadence or UI-owned rescheduling.
 
+**Outage control, 29 November 2026:** under architecture §7.2.2, the current-`W`
+quorum Apply gate must not become a guard on every Settings operation. With
+`W=0` or unknown, an otherwise authorized cadence-only edit, pause/resume or
+separately permitted source-maintenance request follows its own current revision
+and activation rules. Preserve saved quorum, restrictions and unknown-policy
+reconciliation; these controls grant no agreement, new source identity or clock
+effect. Pair them with a quorum/combined-source Apply that refuses insufficient
+or stale `W`. S0.5/D2 and TA-W04/08 own the actual receiver observations under
+AC-07/16/17 and TA-C04/05/16; the HTML prototype supplies no execution evidence.
+
 **Retry now** requests one bounded eligible assessment. **Postpone** is a one-off
 deferral and **Pause recovery attempts** lasts until its selected resume condition;
 both preserve the configured synchronization period and existing authorization

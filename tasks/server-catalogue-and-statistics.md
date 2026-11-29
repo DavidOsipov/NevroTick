@@ -56,6 +56,25 @@ Adding/reordering unselected records cannot change traffic; historical quality
 and research neither approve a provider nor weaken quorum. Current source/Q0-Q-J
 ordering and holds remain unchanged; this handoff runs no collector or peer probe.
 
+### Decision-review admission and conflict handoff — 29 November 2026
+
+[Architecture §7.2.2](../docs/windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026)
+and [TA §4.5](time-assurance-integration.md#45-decision-review-amendments--29-november-2026)
+bind catalogue evidence to a declared fault/loss profile. Record known shared
+reference/path/trust dependencies and unknowns; distinct operators alone cannot
+justify the faulty-group bound. Evaluate five versus six qualified groups for
+the documented `q=3,F=1,O=1` response/silence-plus-outage case. This is count
+feasibility, not a new preset, provider approval, automatic replacement or a
+guaranteed UTC enclosure. R/DATA-01/24 and R-04/OPEN-CAT-02 remain the owners.
+
+DATA-18 and OPEN-DATA-05 must distinguish historical proof, current scoped
+inhibition and qualified resolution under architecture §8.6. Freeze any required
+mandatory-state minimum, restart/missing-state and uncertain publication behavior
+before dependent production admission. Optional proof loss supplies no clearance;
+retained history alone does not reactivate a duly resolved restriction. Preserve
+the historical review that rejected premature adoption of a blanket quarantine
+store. TA-W02/04/08 owns a useful positive recovery case as well as refusal.
+
 ### RFC 10049 evidence handoff — 27 November 2026
 
 The completed RFC audit refines existing DATA-18 ownership; it does not identify a missing evidence owner or select a new store. Use [NV-TA-001 §8.4](../docs/plans/time-assurance-integration.md#84-rfc-10049-client-contract-and-acceptance-mapping--27-november-2026) for the single client contract and acceptance mapping, [DATA-18](../docs/plans/server-catalogue-and-statistics-draft.md#data-18--sparse-evidence-and-unresolved-security-conflicts) for bounded proof custody/export, and [binary §5.1](../docs/plans/server-catalogue-binary-format.md#51-root-keys-and-protocol-profiles) for the already-recorded root/SRV and exact profile facts. RFC-M01/RFC-I02 are one proof/reporting refinement, not two independent defects. These documentary amendments establish no runtime conformance or new result for the historical receipts below.

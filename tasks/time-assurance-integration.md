@@ -2,9 +2,19 @@
 
 **Date:** 3 November 2026, Asia/Tbilisi<br>
 **Retained leap-policy integration baseline:** `DavidOsipov/NevroTick@7550f83292f959a6d0acbb2d396e964a6bcf4b01`; 4 November 2026, NV-TA-001 revision 1.2. Earlier amendment and receipt identities are retained below.<br>
-**Current design owner:** [NV-TA-001, revision 1.11](../docs/plans/time-assurance-integration.md), retaining the 27 November RFC/V1 contracts, the 29 November exceptional-recovery/shared-period amendment and the same-day early Khronos/Ananke lessons.<br>
-**Mode/status:** revision 1.11 adds source-grounded dispositions and acceptance refinements to the documentary design; the recovery scheduler, conflict-gate and GUI consumers remain unqualified. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks at their recorded identities. The full engineering freeze and production qualification remain open. Full Khronos/Ananke remains post-V1; new recovery sampling is only a candidate.<br>
+**Current design owner:** [NV-TA-001, revision 1.12](../docs/plans/time-assurance-integration.md), retaining the 27 November RFC/V1 contracts and 29 November recovery/shared-period and early Khronos/Ananke lessons, with the requested decision-review amendments.<br>
+**Mode/status:** revision 1.12 specifies the separate quorum/enclosure/authority contracts, conflict-resolution obligations and outage controls; their production consumers remain unqualified. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks at their recorded identities. The full engineering freeze and production qualification remain open. The controlled intersection has no faulty-group-tolerance qualification. Full Khronos/Ananke remains post-V1; new recovery sampling is only a candidate.<br>
 **Coordinator:** existing numerical/protocol P2/P7 owner, with independent security and Windows reviewers; David owns material policy choices.
+
+**Decision-review amendment, 29 November 2026:** implement
+[NV-TA-001 §6.3](../docs/plans/time-assurance-integration.md#63-review-amendments-and-quorum-principle--29-november-2026)
+through [§4.5](#45-decision-review-amendments--29-november-2026)'s existing cases.
+Quorum agreement, a fault-qualified physical enclosure and consumer authority
+remain separate. TA-W02 freezes useful conflict resolution and interval/fault
+semantics before production admission; DATA-18 retains bounded history and
+scoped restrictions. The count-feasibility sizing example selects no new roster,
+fault budget or automatic replacement. Development §7 remains the current source
+continuation.
 
 **Accepted recovery amendment, 29 November 2026:**
 [OD-02 §4.6](../docs/nevrotick-owner-decisions.md#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026)
@@ -209,7 +219,7 @@ run. Later unresolved choices do not block this documentation handoff.
 
 | ID / owner | Work and required input | Observable exit / current status |
 | --- | --- | --- |
-| **TA-W01 — coordinator/source reviewer** | Reconcile the request, primary sources, existing KHR/RGT stages and affected consumers | Source/design findings, RFC baseline and canonical routing are recorded. **Revision 1.11 early-lessons documentary review completed in §6.7; implementation/qualification remains open. Revision 1.10 and revisions 1.9/1.8 retain their original receipts in §§6.6/6.5/6.4** |
+| **TA-W01 — coordinator/source reviewer** | Reconcile the request, primary sources, existing KHR/RGT stages and affected consumers | Source/design findings, RFC baseline and canonical routing are recorded. **Revision 1.12 decision-review documentary review completed in §6.8. Revisions 1.11/1.10/1.9/1.8 retain their original receipts in §§6.7/6.6/6.5/6.4; implementation/qualification remains open** |
 | **TA-W02 — protocol/security owner** | Use NV-TA-001 §8.4's RFC semantic baseline and §4.2's independent expectations; freeze §3.1's remaining typed construction, packet/work/date/rate limits, aggregation/fault assumptions, exact fixtures, retry-state lifecycle and evidence retention/clearance. Preserve mandatory roots, independent groups, selected sequential schedule, original time frames, generations and refusal. Distinguish date-specific NTS failures and retain compromised-key controls. Integrate NV-LP-001 without a circular bootstrap prerequisite. Freeze reserve-only envelope and expired-NTS-key/common-path threats at the later KHR entry | Reviewed executable contract and independent expected-result table for each selected slice; exact owners, assurance limits and forbidden effects. **RFC semantic mapping complete at documentary scope; V1 P2 engineering freeze pending; reserve-only work post-V1** |
 | **TA-W03 — Roughtime/dependency owner** | Evaluate §2.1's source recommendation; admit the exact wire/crypto implementation and graph under CHECK-26, then implement bounded inert decoding and mandatory-root-key evidence construction after TA-W02. Keep protocol-profile fixtures independent of the implementation | The mandatory-root verifier and wire decoder passed the selected GNU behavior, consumer contracts and cross-target compiler checks in §3.1. Wire and Engine per-file coverage and mutation are separate gates in §3.3. **V1 P2, in progress** |
 | **TA-W04 — core/engine owner** | Implement the actual pure evidence-admission consumer and model V1 Roughtime/NTS branch selection, receipt consumption, epoch changes, ancestry, uncertainty and outcomes with independent fixture truth. Retain acquisition during leap ambiguity, all-silent healthy controls and fresh post-guard admission under S1.4. Add reserve-specific behavior after TA-W05 | Applicable TA-C01–TA-C07/10/12/13/16/18/21 controls reach the actual consumer; no duplicate credit, stale admission, calendar-vote learning or extra clock controller. **V1 P2 in progress:** §3 records controlled exchange, interval/date, conflict and withdrawal consumers with selected development checks; live production issuers, full NTS receiving integration and applicable acceptance remain open. **Reserve portions post-V1** |
@@ -4270,6 +4280,34 @@ Next action: the existing engineering freeze imports the applicable refinements
 when its dependent production consumer is ready. Development §7's current source
 continuation, native/provider holds and numerical/holdover/epoch decisions remain.
 
+### 4.5 Decision-review amendments — 29 November 2026
+
+**Planned independent expectations; not production execution evidence.**
+[Architecture §§7.2.2/8.6](../docs/windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026)
+and NV-TA-001 §6.3 own the requested amendments. The inherited J-01–J-05 review
+references identify dispositions, not another acceptance namespace. Use the
+following refinements at the existing TA-W02/04/07/08 and Core/Engine receiving
+freeze; keep the original TA-C/CHECK mappings and historical §3 receipts.
+
+| Existing cases / owner | Concrete independent expectation and useful neighbor |
+| --- | --- |
+| TA-C01/03/04/07/09; TA-W02/04, Core/R-02/R-04 | Bind the full original current group population and an independently justified integer fault budget before constructing the physical enclosure. Three truthful `[-10,10] ms` intervals plus one incorrect `[1,2] ms` at `f=1` preserve `[-10,10] ms`; maximum overlap cannot narrow the security input. A useful qualified full enclosure reaches its consumer without being confused with the estimator interval. Missing enclosure input cannot silently reduce `W`. |
+| TA-C07/09/13/22; TA-W02/04/07, NTS consumer | Preserve separated feasible-time components or a conservative hull. For `[0,1],[0,10],[9,10]` with `f=1`, retain both `[0,1]` and `[9,10]`; refuse a certificate-time/exceptional predicate valid only for one. A predicate valid across the complete admitted hypotheses can proceed through its other gates. Empty support or unknown/expired assumptions refuse the dependent use; no guessed or agreement-tuned `f`. |
+| TA-C04/05/07/09; Core/platform | Preserve exact endpoint/positive-width and scale/frame rules before outward conversion. Rounding separated open intervals cannot manufacture agreement. With an independent estimate `x=8` and hull `[-10,10]`, an error bound about `x` is at least `18`, not the half-width `10`; the midpoint control uses `x=0`. Retain original age and unapplied correction separately. |
+| TA-C12/13/19/21; TA-W02/04/08, evidence owner | A fresh qualified material contradiction inhibits only its dependent bootstrap/exceptional effect. Invalid or greased traffic establishes no authenticated misbehavior, and missing/stale/too-broad optional evidence does not veto healthy independent ordinary NTS. Retain historical evidence and explicit current restriction scope. |
+| TA-C01/02/07/13/15/21; TA-W02/04/07/08, DATA-18/broker | Supply the frozen independent resolving evidence or qualified authorized resolution, discharge only the applicable inhibition, and demonstrate a fresh recovery candidate passing unchanged NTS/quorum/whole-interval/broker gates. Original history, ancestry and spent authority remain. Timeout, merely healthy later agreement or source removal without the resolution predicates cannot pass this transition. |
+| TA-C04/05/10/13/21; TA-W02/04/08, mandatory-state owner | Exercise source/key/policy/boot changes, missing required safety state and indeterminate resolution publication; reconcile applicability and current authority instead of creating an empty restriction. Late earlier evidence cannot authorize the new generation. Optional proof pruning/loss cannot clear inhibition; retained historical detail alone cannot reactivate a duly resolved restriction. Pair with a committed, reconciled, useful resolution. |
+| TA-C03/08/12/13; Core/Engine, R-04/TA-W02/04/06/08 | At `q=3,n=5`, faulty response plus another outage may retain `W=4` with three honest witnesses; faulty silence plus another outage gives `W=3` and refuses. With `n=6,F=1,O=1`, four honest groups can meet count gates whether the faulty group replies or is silent. Check geometry/age/independence separately; neither case admits a preset or guarantees selection. Preserve saved `q` and the active-source cap. |
+| TA-C04/05/16; TA-W04/08 and S0.5/D2, AC-07/16/17 | With `W=0` or unknown, an otherwise authorized cadence-only edit, pause/resume and separately permitted source-maintenance request follow their own current revision/activation guards. They supply no votes or clock authority. The neighboring quorum/combined-source Apply correctly refuses stale/insufficient `W`; unknown effective policy still requires reconciliation. |
+| Conditional TA-C03/08/14; TA-W02/04/06 and R-04 | Before any optional sampler evaluation, name the current randomized Roughtime selector/authorized NTS traversal, exact proposed difference and measurable benefit. Retain legitimate repeated sets, RNG failure, selective nonresponse, ordinary-path stability and original budgets. A source activation or replacement choice remains separate. |
+
+TA-W02 must turn the selected next slice's rows into concrete input, output,
+failure, lifecycle and actual-consumer expectations. Remaining fault/width/age,
+materiality/clearance, provider and native choices are still prerequisites to
+their dependent production uses. The mathematical examples are independent
+documentation controls, not formal jobs, protocol executions or runtime passes.
+Continue the current source task; no optional sampler campaign or hold lift follows.
+
 ## 5. Exit and claim discipline
 
 **KHR-C01:** TA-W05/09 retain the actual evaluated candidate and disposition under
@@ -4616,3 +4654,81 @@ remains development §7; applicable existing consumers import §4.4 at their
 engineering freeze. Optional sampler adoption requires its bounded comparison and
 existing R-04/OPEN-CAT-02 disposition. Numerical/holdover/epoch, provider/native
 qualification and all current holds retain their existing owners.
+
+### 6.8 Decision-review and quorum amendment checkpoint — 29 November 2026
+
+**Request and scope:** David asked to implement the completed decision review's
+amendments and record a useful quorum principle/mechanism. The reviewed predecessor
+is `31fe308853c25bd3139e79abac4ff8ca30694fda`; the earlier decision review inspected
+revision 1.11 at `d63f1f0251a612da2bd68873c479e6c9c27c9772`. The intervening commit
+changes tooling and its receipts, not the reviewed recovery/quorum contracts.
+Revision 1.12 amends eleven Markdown files at the existing canonical owners;
+production code and the current source continuation remain unchanged.
+
+**Publication predecessor:** `3ccf80a16507c11f94a7ffb2b7f6b1449cbab063` landed
+during review. The coordinator inspected its complete three-file delta in
+`TOOLING.md`, `tasks/build-optimization.md` and `tasks/engine-transport-pilot.md`:
+SBOM scope documentation and dated source-basis evidence, with existing physical/
+native/production holds retained. These files do not overlap the eleven amended
+paths; all were preserved at their new upstream bytes. Relevant runtime code,
+canonical recovery/quorum contracts and development §7 are unchanged. The
+reviewed tree/digest below retain their original identity.
+
+| Review disposition | Documentary amendment and remaining condition |
+| --- | --- |
+| J-01 — conflict lifecycle | OD-02/architecture §8.6 now separate historical proof, current scoped inhibition and qualified resolution, with a required useful recovery case. Exact resolution predicates, any mandatory-state minimum, restart/missing-state and uncertain-commit behavior remain TA-W02/04/08 and DATA-18 work before dependent production use. |
+| J-03 — physical enclosure | OD-23/architecture §7.2.2 now require every fault-model-feasible time hypothesis or its conservative enclosure before dependent TLS/clock use. The reference set, exact geometry and estimate-relative error semantics are explicit. The current all-group intersection does not implement or qualify the new faulty-group contract. |
+| J-02 — availability envelope | The roster inequality covers both faulty replies and faulty silence plus other outages. The six-group example is conditional count feasibility; five groups, default three, a silent fault and another outage still refuse. R-04/OPEN-CAT-02 retains actual profile/provider admission. |
+| J-04/J-05 — selection and outage controls | NV-TA-001 §6.2 names the existing randomized selector before an optional comparison. Architecture/GUI/TA handoffs retain authorized cadence, pause/resume and maintenance at zero/unknown working capacity, beside correctly refused quorum changes. Actual receiving enforcement remains open. |
+
+The coordinator used `plan-code-change`, `plan-architecture`, `plan-threat-model`
+and `qa-test-planning`; `plan-independent-review` and `qa-pre-commit` own the
+combined handoff. Fresh-context read-only advisers `/root/quorum_mechanism_check`
+and `/root/amendment_owner_map` completed focused mathematics and owner/lifecycle
+analyses. Their inputs informed this candidate; they supplied no runtime pass.
+
+**Final independent judge:** `/root/quorum_amendment_final_judge`,
+`fork_turns: "none"`, completed a read-only combined review without private
+KB/memory/conversation retrieval. It inspected all eleven diffs, applicable
+instructions and authority, affected architecture/plan/task/feature boundaries,
+and the actual static quorum, synthetic selection, controlled interval,
+recovery-date/conflict and randomized-selector source. It independently verified
+the complete candidate tree `0ae9e1ed88d7f49990a0a0500c13829ba0f44584` and digest
+`4ccaccb2e2fa145629dfef79b63f09af50d6f8b9294692501b0bc115a59ccefa`.
+Digest serialization: Git changed-path order, LF-joined
+`path + NUL + SHA256(file bytes)` records without a terminal LF, then SHA-256.
+The full returned review is retained in the publication commit message.
+
+**Verbatim reviewer comprehension:**
+
+> The amendment makes quorum a sequence of distinct decisions: admit the current source population, establish configured agreement, construct a conservative time enclosure under explicit fault assumptions, and authorize the particular consumer or effect. It also separates historical conflict evidence from an active restriction and its qualified resolution, adds a useful recovery requirement, accounts for faulty silence alongside other outages, and preserves authorized outage controls without weakening quorum.
+>
+> The current implementation supplies static quorum arithmetic, synthetic Core selection, and controlled Roughtime acquisition with randomized trio/order selection, exact interval intersection, whole-date interpretation, and a retained invocation-level conflict latch. Those components do not implement the proposed production fault-tolerant enclosure, conflict-resolution policy, or complete TLS/broker receiving chain. The documents identify those qualifications as open and retain the existing development order, execution holds, and post-V1 placement of full Khronos/Ananke.
+
+**Verdict:** completed, ready for documentary publication and the existing
+development §7 continuation. No material documentary correction was required;
+this establishes neither production readiness nor permission for a held campaign.
+
+**Checks:** coordinator and judge independently reproduced the conditional roster
+inequality over 14,520 profiles in `q=1..15`, `n=1..16`; the coordinator checked
+72,660 faulty reply/silence patterns with zero mismatches. Coordinator-authored
+standard-library arithmetic also checked five interval examples, exact open
+overlap controls and estimate-relative error bounds. These are bounded ordinary
+mathematical checks, not target execution, solver work or formal qualification.
+Both reviews of the 20 added local-link targets/anchors and whitespace checks
+passed. All 22 primary TA-C identities, historical implementation receipts from
+§3.1 onward, earlier §6 review receipts and development §7 remain unchanged.
+The source-selection task and relevant application source remain at predecessor
+bytes. Added text was inspected for unintended credentials; no full-history
+secret scan is claimed. No top-level `docs/SHA256SUMS.txt` exists, and no covered
+design-bundle artifact changed.
+
+After the frozen review, only TA-W01's status, this checkpoint and the plan's
+publication-predecessor line were amended in this change. The coordinator checks
+that metadata/receipt delta and the complete tree on the newer upstream parent
+without relabeling the reviewed tree/digest. No application build/test,
+dependency acquisition, live-peer query, Windows operation or formal job ran.
+The next implementation action remains development §7; existing receiving owners
+import §4.5 at their engineering freeze. Numerical fault/width/age/materiality/
+clearance profiles, provider and native qualifications, OPEN-8, full Khronos/Ananke
+deferral and all existing holds retain their current owners and scope.

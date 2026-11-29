@@ -80,6 +80,17 @@ and bounded-recovery obligations. Randomized recovery selection is a candidate
 under R-04/OPEN-CAT-02, not automatic source replacement. This research does not
 settle the remaining item-3 limits or advance the post-V1 reserve.
 
+**Decision-review amendments, 29 November 2026:**
+[NV-TA-001 §6.3](../docs/plans/time-assurance-integration.md#63-review-amendments-and-quorum-principle--29-november-2026)
+and [TA §4.5](time-assurance-integration.md#45-decision-review-amendments--29-november-2026)
+carry the approved quorum/evidence principle and required production closures:
+fault-qualified whole time hypotheses at the actual TLS/clock consumer, scoped
+conflict inhibition with a qualified useful resolution, and outage controls
+independent of the quorum editor's guard. R-04 qualifies roster capacity against
+faulty response, faulty silence and other outages; the six-group count example
+does not replace the unselected preset with a new default. Exact profiles,
+clearance predicates and runtime/native evidence remain open for items 2 and 3.
+
 **Item 1 — server discovery collected:** the
 [dated NTS and Roughtime inventory](../docs/server-lists/2026-11-28/README.md)
 records the supplied `jauderho/nts-servers` list and independently located

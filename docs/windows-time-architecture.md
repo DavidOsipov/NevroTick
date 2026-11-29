@@ -1131,6 +1131,15 @@ draft and last acknowledged policy. On unknown outcome, reconcile the operation
 identity/current policy before retry; never claim that a submitted draft is saved.
 An acknowledgement confirms configuration, not fresh agreement or a clock effect.
 
+The current-`W` Apply gate belongs to quorum and combined source/quorum changes.
+An otherwise authorized cadence-only edit, pause/resume or separately permitted
+source-maintenance acquisition follows its own revision, activation and resource
+guards even when `W=0` or unknown. It cannot fabricate working capacity, change
+saved `q`, contact an unselected identity without acquisition authority, or grant
+a clock effect. Unknown effective policy still requires §12.2 reconciliation.
+Exercise these useful outage controls beside a source/quorum Apply that correctly
+refuses insufficient or stale evidence.
+
 Advanced mode exposes the field, default reset and exact current range with
 working, agreeing and required counts. Initial/load states do not show a typing
 error. Validate edited input on blur or Apply, clear resolved errors on input,
@@ -1186,6 +1195,104 @@ outage and an incorrect source, but competing maximum regions can still require
 refusal. Quorum is an agreement gate, not a guaranteed UTC enclosure or liveness
 claim.
 
+**Main quorum mechanism — separate agreement, enclosure and authority,
+29 November 2026.** OD-23's current population and count gates remain mandatory.
+Preserve their distinct outputs through Engine → Core → NTS/broker:
+
+1. Admit a versioned population with one current observation/model contribution
+   per evidenced operator group, original age and the declared shared-failure
+   assumptions. Freeze it before cross-group disagreement filtering.
+2. Apply the saved `q`, strict `q < W`, majority and existing unique-component/
+   common-witness rules. Retain the witnesses and numerical contributors
+   separately. Passing selection establishes only its stated agreement.
+3. Before a physical time bound is consumed, establish a conservative enclosure
+   under the admitted source-fault, delay, drift, scale and mapping assumptions.
+   An estimate or selection interval cannot be relabelled as that enclosure.
+4. At the actual dependent consumer, recheck the complete interval, original
+   validity/context and applicable conflict restrictions. The broker additionally
+   checks current correction authority and spent budgets. No new votes or effect
+   authority arise from a successful earlier step.
+
+**Conservative feasible-time reference contract.** For a role-specific frozen
+cohort of `N` current group intervals `I_i` at one qualified instant and scale,
+let `f` be its explicitly admitted maximum number of intervals that may fail
+to contain true UTC, with `0 <= f < N`. Define:
+
+```text
+U_f = { t | at least N - f of the original N group intervals contain t }
+```
+
+If at most `f` group intervals are wrong and every remaining interval is a
+conservative enclosure, true UTC belongs to at least `N-f` intervals and hence
+to `U_f`. This is a conditional engineering argument, not an established
+production fault model or a formal-qualification result. For the ordinary NTS
+enclosure, `N=W` from that evaluation. Roughtime retains its own separately
+qualified cohort and fault assumptions; it never adds to ordinary `W`.
+If a working group lacks the required enclosure input, do not silently remove
+it from `W` and reuse the old agreement; the dependent enclosure remains
+unavailable until its complete input/profile contract is satisfied.
+
+The production representation/algorithm must preserve every component of this
+feasible set or an independently justified conservative enclosure of it. A
+bounded enclosing hull is allowed to lose precision, never to exclude a feasible
+time. Do not choose the densest component, the component nearest the host clock,
+or an intersection of only preferred supporters. Keep all original admitted
+groups in this calculation; a new population or expiry requires a newly bound
+evaluation. Do not shrink `f` because a source disappeared, increase it until a
+desired answer appears, or derive it from the same agreement being checked.
+
+For the four-interval example above with `f=1`, the reference set is
+`[-10,10] ms`, not `[1,2] ms`. With `[-10,10]`, `[-10,-5]` and `[5,10]`
+at `f=1`, both separated components remain possible. Their hull cannot be
+presented as unique precise agreement. Empty support, unqualified fault
+assumptions or uncertainty too broad for the requested consumer yields an
+explicit unavailable/insufficient result. A nonempty enclosure neither clears
+signed conflict nor bypasses ordinary selection's ambiguity refusal.
+
+Use checked units, compatible scale/era hypotheses, the admitted endpoint
+inclusion rules and outward rounding. Preserve exact geometry before any
+conversion; rounding or a hull cannot turn an invalid zero-width result into
+useful evidence. Every time and regime still admitted by the enclosure must
+satisfy the relevant certificate-time or correction predicate; choosing a
+convenient point is insufficient. Preserve existing non-time certificate checks
+and OPEN-8. Missing enclosure evidence blocks that dependent security/effect
+claim; it need not prevent bounded acquisition or a separately qualified
+independent path. TA-W02/R-02/R-04 freeze group/fault semantics and the consumer
+contract before production use. A known shared failure may affect several
+operator groups and must be covered by that model; names, keys or geography
+cannot justify `f`.
+
+If a separate estimator reports `x` and the conservative hull is `[L,U]`,
+a symmetric physical error bound about `x` is at least
+`max(abs(x-L), abs(x-U))`, with conservative conversion/rounding. Half the
+hull width applies only about its midpoint; it is not automatically the bound
+about the estimator output or the still-uncorrected Windows clock. Keep the
+unapplied correction and each uncertainty meaning separate.
+
+**Roster sizing for an explicit loss budget.** This planning calculation checks
+the count gates only. Let `n` be the authorized, qualified roster size, `F`
+the maximum faulty groups (which may reply or stay silent), and `O` additional
+unavailable nonfaulty groups. Assume the remaining honest groups supply fresh,
+admissible compatible evidence. Covering all allocations of those losses needs:
+
+```text
+n >= max(q + F + O + 1, 2*F + O + 1)
+```
+
+If all faulty groups are silent, the spare-group gate needs
+`n-F-O >= q+1`. If all respond, honest witnesses must exceed half of
+`n-O`, requiring `n >= 2*F+O+1`; intermediate mixtures do not strengthen
+these count requirements. Thus `q=3,F=1,O=1` needs at least six groups for
+count feasibility. Five can work with one faulty responder and one outage but
+refuses when the faulty group is silent and `W` falls to three.
+
+This calculation chooses no `F`, `O`, provider or shipping preset. Even a
+count-feasible roster can fail interval usefulness, unique-selection, shared-path,
+freshness, permission or resource requirements. Qualify those separately under
+R-04/OPEN-CAT-02; six names are not six qualified groups. The 16-source active
+limit remains; an infeasible loss budget cannot silently raise it or lower
+saved `q`. Report actual working/agreeing counts and the limiting condition.
+
 **Consumer ownership and completion.** Configuration/R-04 owns cohort identity,
 revision and admitted providers; Engine owns authenticated observation admission
 and original provenance; Core owns valid model transformations, grouping,
@@ -1208,6 +1315,9 @@ qualification under CHECK-7/8/14 and admission CHECK-25.
 | `q=3`, eight working groups with only three agreeing | No agreement: strict majority requires five. Removing dissenters cannot change that evaluation's denominator. |
 | Explicit `q=1`, two working groups; one later unavailable | Both must agree initially; one survivor cannot satisfy `1 < 1` or become a single-source fallback. |
 | Several endpoints represent only two operators | Two votes; no restored influence through duplicate contributors. |
+| Faulty responder plus another outage versus faulty silence plus another outage in a five-group, `q=3` profile | The first may satisfy the count gate with `W=4`; the second refuses at `W=3`. Exercise the six-group count-feasible neighbor without treating it as a selected preset or guaranteed useful interval. |
+| Three truthful broad intervals plus one narrow wrong interval; independently bounded healthy control | Preserve the full fault-model-feasible enclosure. A smaller maximum overlap cannot narrow TLS/clock authority; a genuinely qualified complete enclosure may pass its consumer's separate predicate. |
+| Disjoint or empty feasible-time support; changed/unknown faulty-group budget | Preserve all supported hypotheses or a conservative hull; refuse a dependent predicate that is not valid across them. Do not tune the budget or choose a component to force agreement. |
 | One fresh group plus historical predictors | Preserve admitted prediction history; no manufactured fresh quorum. |
 | Authenticated packet rejected by estimator; KE/cookie renewal or NAK | Appropriate transport/control state may change; observation freshness does not renew. |
 | Projection, reselection, restored prior or retry backoff | Original age/deadline retained; aged uncertainty grows under its declared model. |
@@ -2016,6 +2126,38 @@ An unavailable, stale, invalid or insufficiently discriminating optional check
 does not create this contradiction. Independently healthy ordinary NTS keeps its
 existing policy; no periodic Roughtime requirement or general watchdog veto is
 introduced. Acquisition may continue while an exceptional effect is withheld.
+
+**Conflict lifecycle and useful resolution — 29 November 2026.** TA-W02 must
+freeze the following distinction before dependent production recovery:
+
+| Logical record / existing owner | Required meaning and transition |
+| --- | --- |
+| Historical signed evidence — DATA-18 | Original proof/provenance and its disposition, with bounded custody. A signed causal contradiction establishes at least one wrong assertion, not the culprit. Product cross-protocol disagreement is a separate evidence class; malformed/invalid packets are neither. |
+| Current scoped inhibition — evidence-policy owner | Identify which bootstrap hypothesis or exceptional proposal is withheld, why the evidence is qualified/material, and its source/key/policy/clock bindings. Preserve ordinary independently healthy NTS under the existing rule; no global source ban follows from a mechanism label. |
+| Qualified resolution and re-admission — TA-W02/04/08 with broker | Record the independently justified evidence or explicitly authorized qualified decision, its scope, current generations and applicable policy rule. Discharge only the covered inhibition, then require a fresh eligible estimate and all current NTS/broker gates before effects. Preserve the historical evidence/disposition and consumed authority. |
+
+A later healthy round, proof pruning, elapsed retry period, route change or a
+fresh process is not itself a resolution. Source withdrawal or correction may
+be an input to the frozen rule, but excluding sources until the remainder agrees
+is not proof of resolution and cannot manufacture a smaller quorum/fault budget.
+An authorized resolution cannot waive required cryptographic, interval, quorum
+or clock-ownership checks. Historical proof alone does not reactivate a duly
+resolved restriction; new relevant evidence or changed applicability follows
+the same qualified policy.
+
+Freeze sufficient evidence, materiality, conflict scope, invalidation and
+clearance before the actual consumer. The freeze must also decide any required
+mandatory-state minimum, restart/missing-state behavior and indeterminate
+commit/activation handling under DATA-18/OPEN-DATA-05 and §12.2. Optional proof
+loss cannot silently clear an active restriction; an uncertain durable outcome
+requires reconciliation before dependent effect admission. This selects no
+blanket quarantine store, indefinite packet archive or automatic expiry.
+
+Acceptance must demonstrate both refusal while the qualified inhibition stands
+and useful recovery after its specified resolution, with original evidence
+history, current independent support and spent budgets preserved. A permanently
+rejecting implementation cannot satisfy the positive case. Bounded attempt work
+does not establish a bounded conflict lifetime or eventual availability.
 
 #### One synchronization-period policy
 

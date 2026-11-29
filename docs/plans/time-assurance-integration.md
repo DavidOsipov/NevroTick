@@ -1,6 +1,6 @@
 # Roughtime, NTS and Khronos/Ananke coordination
 
-**Document:** NV-TA-001, revision 1.11<br>
+**Document:** NV-TA-001, revision 1.12<br>
 **Evidence reviewed:** 3 November 2026, Asia/Tbilisi<br>
 **Implementation-source review:** 27 November 2026, Asia/Tbilisi; §8.2<br>
 **RFC client-contract reconciliation:** 27 November 2026, Asia/Tbilisi; §§8.3–8.4<br>
@@ -8,6 +8,7 @@
 **Project baseline:** [9c6b5ef39b134c844a850deb9126823d668babe7](https://github.com/DavidOsipov/NevroTick/tree/9c6b5ef39b134c844a850deb9126823d668babe7)<br>
 **Revision 1.10 predecessor:** [bc794b6f20bb0f6902546c710682ac3a907df518](https://github.com/DavidOsipov/NevroTick/tree/bc794b6f20bb0f6902546c710682ac3a907df518); revision 1.9 contracts and receipts retain their stated scope.<br>
 **Revision 1.11 predecessor:** [b8333aeca51d9f124f14ab48dcff0263c7a77aac](https://github.com/DavidOsipov/NevroTick/tree/b8333aeca51d9f124f14ab48dcff0263c7a77aac); 29 November 2026, Khronos/Ananke lessons for existing V1 recovery, §6.2. No additional owner policy or runtime is adopted.<br>
+**Revision 1.12 predecessor:** [3ccf80a16507c11f94a7ffb2b7f6b1449cbab063](https://github.com/DavidOsipov/NevroTick/tree/3ccf80a16507c11f94a7ffb2b7f6b1449cbab063); 29 November 2026, requested independent-review amendments and quorum principle, §6.3. The reviewed revision 1.11 was published in `d63f1f0`; the revision 1.12 review baseline was `31fe308`. The intervening tooling and evidence-documentation amendments change none of these contracts.<br>
 **Status:** owner-selected V1 bootstrap and bounded exceptional recovery; post-V1 reserve research remains separate. New recovery/cadence consumer enforcement, providers and native qualification are open.<br>
 **Execution and evidence owner:** [shared task](../../tasks/time-assurance-integration.md).
 
@@ -308,6 +309,13 @@ Roughtime is a coarse constraint, not a fine-precision referee. Freeze what
 to provide useful corroboration. A broad interval containing every candidate
 should report insufficient discrimination, not improved precision.
 
+Apply architecture §7.2.2's separate agreement, feasible-time enclosure and
+consumer-authority contracts. Preserve all time hypotheses permitted by the
+admitted faulty-group model, or a conservative enclosure of them. Do not promote
+a maximum-overlap component or the controlled all-group intersection into a
+fault-tolerant physical date bound. This is a receiving security obligation
+before dependent TLS/exceptional-effect use, not merely an accuracy label.
+
 Do not validate certificate dates using only a convenient interval midpoint.
 For example, a 1–3 January interval spans both sides of a certificate's 2 January
 start date. Define the complete interval-admission rule, units, supported calendar
@@ -474,6 +482,14 @@ repeatedly relying on the same subset without disturbing ordinary successful-pat
 reuse. Sampling cannot depend on whether a reply agrees with the estimate being
 checked. A biased/diversity-weighted distribution is not RFC 9523's model.
 
+Name the actual baseline first: the controlled Roughtime selector in
+[`selection.rs`](../../crates/nevrotick-engine/src/roughtime/round/selection.rs)
+already randomizes feasible trios/orderings under the task's §3.21 scope. State
+whether the proposed difference concerns ordinary NTS traversal, production
+Roughtime population admission or another authorized population. More randomness
+is not a success criterion; no existing controlled receipt proves a production
+benefit.
+
 Before any dependent implementation, TA-W02/04/06 and R-04/OPEN-CAT-02 must make
 the eligible population, distribution, original deadlines, finite request/round
 budget, exhaustion behavior and qualified-result selection concrete. Retain
@@ -504,6 +520,32 @@ The [existing task refinements](../../tasks/time-assurance-integration.md#44-ear
 map these lessons to existing acceptance IDs and keep the candidate separate from
 required V1 enforcement. R-02/item 3 still owns unresolved correction, holdover,
 epoch and clearance decisions; this research does not close them.
+
+### 6.3 Review amendments and quorum principle — 29 November 2026
+
+**Owner-requested documentary implementation of the completed decision review.**
+OD-02 §4.6 and OD-23 record the direction; architecture §§7.2.2/8.6 are canonical.
+The four-agent review distinguished a sound research handoff from unresolved
+production guarantees. This revision makes those obligations and useful exits
+concrete without claiming their implementation or choosing numerical defaults.
+
+| Review issue / existing owner | Required next-stage contract |
+| --- | --- |
+| J-01; TA-W02/04/08, DATA-18, broker | Separate historical authenticated evidence, current scoped inhibition and qualified resolution. Freeze the resolving evidence/authority, applicability and generations, any mandatory-state minimum and missing/uncertain-commit behavior. Preserve history and consumed authority; demonstrate useful recovery after the permitted transition as well as refusal before it. A timeout, proof loss or merely healthy later round is not clearance. |
+| J-03; TA-W02/04/07, R-02/R-04, Core/NTS | Qualify a complete physical enclosure under the declared group-fault model before dependent certificate-time/exceptional-effect use. Architecture §7.2.2's feasible-time set is the conservative reference contract; all components or a conservative hull survive. Freeze exact endpoint, scale, age, width and estimate-relative error semantics. Ordinary quorum and signed-conflict rules remain separate. |
+| J-02; R-04/OPEN-CAT-02, TA-W02/04/06/08 | Qualify roster capacity against faulty responses, faulty silence and additional outages. The `q=3,F=1,O=1` example needs six groups for count feasibility; it admits no preset and guarantees no useful unique interval. Preserve saved quorum and the 16-source limit. |
+| J-04/J-05; TA-W02/04/06/08, S0.5/D2 | Identify the existing randomized-selector/traversal baseline before any optional comparison. Exercise authorized cadence-only, pause/resume and source-maintenance controls with `W=0`/unknown beside a correctly refused quorum/source Apply; no new acquisition authority or policy guess follows. |
+
+The current controlled Roughtime intersection assumes its participating group
+intervals are correct enclosures. It has no `f>0` aggregation qualification;
+static quorum arithmetic does not establish current source evidence. Preserve
+their historical results and require the new independent expectations to reach
+the actual production consumer, including the certificate-time decision.
+
+The [task's §4.5](../../tasks/time-assurance-integration.md#45-decision-review-amendments--29-november-2026)
+uses existing TA-C/CHECK owners. Numerical fault/width/materiality/clearance
+profiles, provider approval, native evidence and all existing holds remain open.
+The current development continuation and full post-V1 reserve order are unchanged.
 
 ## 7. Catalogues, keys and aggregate resource limits
 
@@ -960,6 +1002,16 @@ model and its supported dates/rates/errors before the dependent consumer. Retain
 the source-fault and aggregation assumptions: several consistent signatures do
 not independently prove UTC, and median-plus-maximum-radius is not a generally
 valid enclosure of the contributing intervals.
+
+The controlled consumer currently intersects all visits within each declared
+group and then all three group intervals, preserving exact positive-width open
+geometry before outward conversion. This does not implement fault-tolerant
+aggregation. TA-W02/04 must instantiate and qualify architecture §7.2.2's
+conservative feasible-time contract before a dependent production date consumer
+relies on such tolerance. Bind the full original cohort, justified fault budget,
+all hypotheses and receiving predicate. Never widen/round projected intervals
+to erase a raw signed causal contradiction; its retained restriction has the
+separate §6.3/architecture §8.6 resolution owner.
 
 RFC §6's aged-interval notation must not freeze the measurement center while
 only widening it. With `t0=1000`, `delta=0`, `sigma=1`, `phi=0` and 60 elapsed

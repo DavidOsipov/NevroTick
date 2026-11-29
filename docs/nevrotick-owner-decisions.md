@@ -319,6 +319,24 @@ holdover expiry, boot/epoch continuity and incomplete-effect recovery still need
 their existing decisions and evidence. Earlier illustrative 500 ppm or holdover
 values are not adopted by this amendment. Existing native/execution holds remain.
 
+**Independent-review amendments, 29 November 2026:** David requested that the
+completed decision review's amendments be implemented in the documentation and
+that a useful quorum principle/mechanism be made explicit. For this recovery
+contract, keep historical signed-conflict evidence, current scoped effect
+inhibition and a qualified resolution record distinct. TA-W02 must freeze the
+resolution predicates and restart/missing-state/uncertain-commit behavior before
+dependent production admission. A useful positive recovery path must preserve
+provenance and spent authority; retaining a conflict forever cannot satisfy that
+case. Timeout, proof pruning or a merely successful later round supplies no
+clearance. No blanket quarantine store or new trust authority is selected.
+
+The whole UTC enclosure used for certificate-time or clock decisions must be
+justified under the admitted source-fault model. An accuracy disclaimer cannot
+substitute for this receiving guard. Architecture §§7.2.2/8.6 and
+[NV-TA-001 §6.3](plans/time-assurance-integration.md#63-review-amendments-and-quorum-principle--29-november-2026)
+own the concrete obligations; exact numerical/fault/clearance profiles and
+consumer/native qualification remain open.
+
 ## 5. OD-03 — the Pool preference and an NTS preset
 
 ### 5.1 Two constraints on the requested default
@@ -2319,11 +2337,38 @@ conditional physical UTC-error envelope distinct. Existing contracts already
 require truthful freshness/uncertainty reporting; a smaller overlap or model
 variance cannot establish a physical accuracy claim by itself.
 
+**Main quorum principle, 29 November 2026:** preserve four separate decisions:
+admit the current source population, establish configured-minimum/majority
+agreement, establish a source-fault-qualified whole UTC enclosure, and authorize
+the particular consumer/effect. One successful decision cannot stand in for the
+next. Keep the configured quorum and frozen pre-disagreement population through
+this chain; source loss or inconvenient disagreement never authorizes reducing
+the required evidence.
+
+Architecture §7.2.2 supplies a conservative feasible-time reference mechanism:
+retain every time hypothesis supported under the declared faulty-group budget,
+or a conservative enclosure of all such hypotheses. A narrow maximum overlap
+cannot be reused as a physical bound merely because it has many witnesses.
+This refines the evidence contract around the retained Chrony-derived estimator;
+it selects no replacement estimator, runtime algorithm, numerical fault budget
+or new clock writer.
+
+Size and qualify the authorized roster against a stated combination of faulty
+responses, faulty silence and other outages. Five groups with `q=3` cannot retain
+new agreement after a faulty silent group and another unavailable group leave
+`W=3`. The architecture's count-feasibility example evaluates six groups for
+that specific one-fault-plus-one-other-outage objective; it is not an admitted
+default roster or a general availability guarantee. R-04/OPEN-CAT-02 retains
+provider admission and any source activation; exhaustion reports insufficient
+evidence under the saved policy.
+
 **Recommendations still requiring profile qualification or a later decision:**
 
 - Target five qualified operator groups, with default quorum three and at least
   four working groups. Exact membership, provider permission and independence evidence remain
-  R-04/OPEN-CAT-02; five directory names do not qualify five groups.
+  R-04/OPEN-CAT-02; five directory names do not qualify five groups. Assess this
+  initial target against the explicit loss budget above before selecting a
+  production profile; a larger count-feasible candidate still needs qualification.
 - Use at most one incorrect group as the initial qualification baseline, with
   outages exercised separately and together. Record common-path/reference limits;
   this is a proposed fault model, not an accepted accuracy or availability guarantee.

@@ -6303,6 +6303,16 @@ requires its separate bounded evaluation and R-04/OPEN-CAT-02 disposition before
 dependent work; it adds no immediate campaign or V1 gate. Full reserve/watchdog
 work retains its post-V1 placement and does not inherit qualification from V1.
 
+**Decision-review amendments, 29 November 2026:**
+[NV-TA-001 revision 1.12 §6.3](time-assurance-integration.md#63-review-amendments-and-quorum-principle--29-november-2026)
+and [TA §4.5](../../tasks/time-assurance-integration.md#45-decision-review-amendments--29-november-2026)
+refine the same existing Core/TA/catalogue/GUI receiving owners. Before dependent
+production admission, freeze the fault-qualified complete interval and scoped
+conflict-resolution transition with positive recovery, preserved state/authority
+and outage controls. Roster count feasibility is separate from provider approval
+and useful time bounds; no six-group preset or new fault budget is selected.
+Section 7's current source continuation and all holds remain unchanged.
+
 The [27 November implementation-source review](time-assurance-integration.md#82-implementation-source-review--27-november-2026)
 feeds TA-W02/03's exact profile, mandatory-root-key and dependency decisions.
 Its bounded portable child produces admitted bootstrap evidence or an explicit

@@ -211,6 +211,18 @@ receive concrete independence, selection, continuity and bounded-work controls.
 R-04/OPEN-CAT-02 still owns active-source changes; R-02's numerical/holdover/epoch
 choices remain open. No assumed probability guarantee or new policy follows.
 
+**Decision-review continuation — 29 November 2026:**
+[NV-TA-001 revision 1.12 §6.3](plans/time-assurance-integration.md#63-review-amendments-and-quorum-principle--29-november-2026)
+and [TA §4.5](../tasks/time-assurance-integration.md#45-decision-review-amendments--29-november-2026)
+make R-02's next consumer obligations explicit. Freeze a conservative physical
+enclosure under the admitted group-fault model before dependent TLS/exceptional
+effects; a narrow agreement component or an accuracy disclaimer is insufficient.
+Separate conflict history, scoped inhibition and qualified resolution, with a
+useful recovery transition that preserves provenance and spent authority.
+DATA-18/OPEN-DATA-05 retains exact restart, missing-state and uncertain-commit
+choices; the current controlled intersection and conflict latch do not qualify
+those production contracts.
+
 ### Required research result
 
 Design a bounded recovery path that can correct a very wrong local date when authenticated evidence is sufficient. Separate the supported **true date** from the initial **Windows date error**. Investigate both forward and backward 100-year errors, without assuming both directions or all runtime circumstances have already been approved for automatic steps.
@@ -394,6 +406,16 @@ The NTP Pool preference is recorded, but Pool service is plain NTP and a shipped
 Produce one admission record per selected provider: official identity and ports, operator/reference dependencies, geographic suitability, permission/terms and date, leap/smear policy and its operator/configuration provenance, separately recorded announcement behavior, DNS/delegated endpoint rules, normal/burst/KoD limits, TLS/AEAD/Windows-verifier behavior, observation environment and open conditions. V1 requires admitted unsmeared-UTC provenance; unknown or smeared scale is ineligible, but an unsmeared provider's absent/unknown announcement behavior is not a scale failure. NTS, LI=0 and agreement alone do not prove scale. Apply bounded backoff and provider restrictions. Do not freeze IP addresses or treat two rotating Pool results as assured independent operators.
 
 ### R-04 preset admission and consumer closure — 26 November 2026
+
+**Roster-capacity refinement — 29 November 2026:** apply OD-23's main principle
+and architecture §7.2.2's conditional loss-budget calculation when qualifying the
+candidate preset. At `q=3,F=1,O=1`, at least six qualified groups are needed
+for count feasibility across faulty response/silence plus another outage; five
+is insufficient when both lost groups leave `W=3`. This neither approves a
+six-provider preset nor guarantees a useful interval or common-path tolerance.
+Preserve the existing shortlist as discovery evidence; qualify actual roles,
+dependencies, terms, source capacity and aggregate cost before admission.
+R-04/OPEN-CAT-02 retains source activation and automatic replacement decisions.
 
 **Disposition:** OD-03's exact shipped role split and OPEN-CAT-02's preset binding
 and replacement scope remain open. The source/default owner next prepares one

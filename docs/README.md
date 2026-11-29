@@ -9,6 +9,17 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Decision-review amendments and quorum principle — 29 November 2026:**
+[OD-02/OD-23](nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)
+and [architecture §§7.2.2/8.6](windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026)
+separate current population, agreement, fault-qualified time enclosure and
+consumer authority. [NV-TA-001 revision 1.12 §6.3](plans/time-assurance-integration.md#63-review-amendments-and-quorum-principle--29-november-2026)
+and [TA §4.5](../tasks/time-assurance-integration.md#45-decision-review-amendments--29-november-2026)
+require useful qualified conflict resolution, conservative complete time
+hypotheses, explicit roster loss budgets and authorized outage controls.
+The six-group count example selects no roster or fault budget. Production
+consumers and exact profiles remain open; current execution order is unchanged.
+
 **Early Khronos/Ananke lessons — 29 November 2026:**
 [NV-TA-001 revision 1.11 §6.2](plans/time-assurance-integration.md#62-khronos-and-ananke-lessons-before-full-implementation--29-november-2026)
 completes the requested item-3 research follow-up. Existing V1 obligations gain
