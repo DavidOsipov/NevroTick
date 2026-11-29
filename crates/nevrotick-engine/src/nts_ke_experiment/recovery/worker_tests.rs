@@ -2180,6 +2180,8 @@ enum LoopbackSuccessor {
 enum LoopbackReceivingEvent {
     /// Preserve the joined job's original authority.
     None,
+    /// Hold the actual policy cell only during the joined receiving decision.
+    PolicyContended,
     /// Advance the live source definition while preserving its values.
     ReplaceConfiguration,
     /// Advance only the actual source restriction epoch while it remains available.
@@ -2188,6 +2190,8 @@ enum LoopbackReceivingEvent {
     ReenableEndpoint,
     /// Latch the original prepared invocation's Stop scope.
     Stop,
+    /// Poison the original, still-unlatched Stop gate after actual join.
+    StopPoisoned,
     /// Deliver the joined originals without a receiving context.
     WithoutContext,
     /// Observe the first receipt at its exact original commit.
@@ -2238,8 +2242,10 @@ impl LoopbackScenario {
             LoopbackReceivingEvent::ReenableSource => [4, 3],
             LoopbackReceivingEvent::ReenableEndpoint => [3, 4],
             LoopbackReceivingEvent::None
+            | LoopbackReceivingEvent::PolicyContended
             | LoopbackReceivingEvent::ReplaceConfiguration
             | LoopbackReceivingEvent::Stop
+            | LoopbackReceivingEvent::StopPoisoned
             | LoopbackReceivingEvent::WithoutContext
             | LoopbackReceivingEvent::AtFirstCommit
             | LoopbackReceivingEvent::BeforeFirstCommit => {
@@ -2620,15 +2626,18 @@ fn run_managed_loopback_observing<T: Send>(
                     remote,
                 )
                 .map_err(|failure: Failure| RunFailed::Operation(Failed::from(failure)))?;
-                receive_loopback_join(joined, profile, fixture.receiving, scenario.receiving_event)
+                receive_loopback_selected(
+                    joined,
+                    profile,
+                    fixture.receiving,
+                    scenario.receiving_event,
+                    &fixture.source,
+                    remote,
+                )
             });
         let peer_result: Result<[LoopbackPeerLeg<T>; 2], Failure> =
             peer_worker.join().unwrap_or(Err(Failure::Control));
-        assert_eq!(
-            provider_before_join,
-            Some(1),
-            "the actual collector must retain the managed provider until join"
-        );
+        assert_eq!(provider_before_join, Some(1));
         assert_eq!(provider_lifetime.get().map(Weak::strong_count), Some(0));
         let first_endpoints: Result<(std::net::SocketAddr, std::net::SocketAddr), Failure> =
             peer_result
@@ -2655,6 +2664,66 @@ fn run_managed_loopback_observing<T: Send>(
     })?;
     scenario.assert_final_policy(&fixture.source, &fixture.alias, remote)?;
     assert_loopback_custody(slot, &peer, &fixture.config_lifetime, scenario.successor)
+}
+
+/// Select the real post-join receiving path with an optional held original policy cell.
+/// # Errors
+/// Preserve binding, readback or joined receiving refusal.
+/// # Panics
+/// Fail if receiving contention changes already committed policy records.
+#[cfg(any(windows, target_os = "linux"))]
+fn receive_loopback_selected(
+    joined: ReceivingOutcome,
+    profile: Option<ExperimentalProfile>,
+    receiving: ManagedReceivingContext,
+    event: LoopbackReceivingEvent,
+    source: &crate::SourceHandle,
+    remote: std::net::SocketAddr,
+) -> Result<ReceivedInvocation, RunFailed> {
+    if !matches!(event, LoopbackReceivingEvent::PolicyContended) {
+        return receive_loopback_join(joined, profile, receiving, event);
+    }
+    let as_failure = |error: crate::SourcePolicyError| -> RunFailed {
+        RunFailed::Operation(Failed::from(Failure::SourcePolicy(error)))
+    };
+    let binding: crate::source_policy::SourceBinding = source.bind(remote).map_err(as_failure)?;
+    let before: crate::SourcePolicySnapshot = source.policy_snapshot(remote).map_err(as_failure)?;
+    let received: ReceivedInvocation = crate::source_policy::fixture_while_locked(&binding, || {
+        receive_loopback_join(
+            joined,
+            profile,
+            receiving,
+            LoopbackReceivingEvent::PolicyContended,
+        )
+    })
+    .map_err(as_failure)??;
+    let after: crate::SourcePolicySnapshot = source.policy_snapshot(remote).map_err(as_failure)?;
+    let original_records: [&crate::SourceRestrictionSnapshot; 2] =
+        [before.source(), before.endpoint()];
+    let current_records: [&crate::SourceRestrictionSnapshot; 2] =
+        [after.source(), after.endpoint()];
+    // Compare retained record facts; each snapshot recomputes its own elapsed wait.
+    for (original, current) in original_records.into_iter().zip(current_records) {
+        assert_eq!(
+            (
+                original.interval(),
+                original.maximum_interval(),
+                original.floor(),
+                original.refused(),
+                original.unavailable(),
+                original.revision(),
+            ),
+            (
+                current.interval(),
+                current.maximum_interval(),
+                current.floor(),
+                current.refused(),
+                current.unavailable(),
+                current.revision(),
+            ),
+        );
+    }
+    Ok(received)
 }
 
 /// Send the sealed originals through the selected real receiving path.
@@ -2685,10 +2754,12 @@ fn receive_loopback_join(
             Some(receiving.with_observed_at(sample))
         }
         LoopbackReceivingEvent::None
+        | LoopbackReceivingEvent::PolicyContended
         | LoopbackReceivingEvent::ReplaceConfiguration
         | LoopbackReceivingEvent::ReenableSource
         | LoopbackReceivingEvent::ReenableEndpoint
-        | LoopbackReceivingEvent::Stop => Some(receiving),
+        | LoopbackReceivingEvent::Stop
+        | LoopbackReceivingEvent::StopPoisoned => Some(receiving),
     };
     let result: ReceivedInvocation = receive_joined(
         joined,
@@ -2724,6 +2795,7 @@ fn apply_loopback_receiving_event(
 ) -> Result<(), Failure> {
     match event {
         LoopbackReceivingEvent::None
+        | LoopbackReceivingEvent::PolicyContended
         | LoopbackReceivingEvent::WithoutContext
         | LoopbackReceivingEvent::AtFirstCommit
         | LoopbackReceivingEvent::BeforeFirstCommit => {}
@@ -2753,6 +2825,37 @@ fn apply_loopback_receiving_event(
         LoopbackReceivingEvent::Stop => {
             assert_eq!(stop.request_stop()?, StopDisposition::Latched);
         }
+        LoopbackReceivingEvent::StopPoisoned => poison_joined_receiving_stop(stop)?,
+    }
+    Ok(())
+}
+
+/// Poison only the genuine joined invocation's original, false Stop latch.
+/// # Errors
+/// Refuse contention, a latched scope, or failure to observe poison with the latch unchanged.
+#[cfg(any(windows, target_os = "linux"))]
+fn poison_joined_receiving_stop(stop: &StopHandle) -> Result<(), Failure> {
+    let latch: &std::sync::Mutex<bool> = &stop.scope.stopped;
+    let caught: Result<Result<(), Failure>, Box<dyn std::any::Any + Send>> =
+        std::panic::catch_unwind(|| -> Result<(), Failure> {
+            let guard: std::sync::MutexGuard<'_, bool> =
+                latch.try_lock().map_err(|_| Failure::Control)?;
+            if *guard {
+                return Err(Failure::Control);
+            }
+            std::panic::resume_unwind(Box::new(()));
+        });
+    let Err(payload): Result<Result<(), Failure>, Box<dyn std::any::Any + Send>> = caught else {
+        return Err(Failure::Control);
+    };
+    drop(payload);
+    let Err(std::sync::TryLockError::Poisoned(original)): std::sync::TryLockResult<
+        std::sync::MutexGuard<'_, bool>,
+    > = latch.try_lock() else {
+        return Err(Failure::Control);
+    };
+    if **original.get_ref() {
+        return Err(Failure::Control);
     }
     Ok(())
 }
@@ -5101,6 +5204,29 @@ fn managed_joined_receiving_reports_absent_mapping_for_both_originals() -> Resul
     )
 }
 
+/// Contention at the joined receiving gate preserves both originals and retires the slot.
+/// # Errors
+/// Preserve fixture, joined receiving and original arithmetic refusals.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn managed_joined_receiving_refuses_contended_policy_with_healthy_neighbor() -> Result<(), Failure>
+{
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    assert_joined_receiving_event(
+        &SLOTS[0],
+        &ADMISSIONS[0],
+        LoopbackReceivingEvent::PolicyContended,
+        ProtectedReceiptAdmission::SourcePolicy(crate::SourcePolicyError::Contended),
+    )?;
+    assert_joined_receiving_event(
+        &SLOTS[1],
+        &ADMISSIONS[1],
+        LoopbackReceivingEvent::None,
+        ProtectedReceiptAdmission::MappingUnavailable,
+    )
+}
+
 /// Preserve both original replies when the joined collector has no receiving context.
 /// # Errors
 /// Preserve fixture, joined receiving and original arithmetic refusals.
@@ -5170,6 +5296,28 @@ fn managed_joined_receiving_refuses_stop_after_commit() -> Result<(), Failure> {
         &ADMISSION,
         LoopbackReceivingEvent::Stop,
         ProtectedReceiptAdmission::ControlUnavailable,
+    )
+}
+
+/// A poisoned original Stop gate refuses both histories before ordinary latch checks.
+/// # Errors
+/// Preserve real loopback, joined receiving and original arithmetic failures.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn managed_joined_receiving_refuses_poisoned_stop_with_healthy_neighbor() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    assert_joined_receiving_event(
+        &SLOTS[0],
+        &ADMISSIONS[0],
+        LoopbackReceivingEvent::StopPoisoned,
+        ProtectedReceiptAdmission::ControlUnavailable,
+    )?;
+    assert_joined_receiving_event(
+        &SLOTS[1],
+        &ADMISSIONS[1],
+        LoopbackReceivingEvent::None,
+        ProtectedReceiptAdmission::MappingUnavailable,
     )
 }
 

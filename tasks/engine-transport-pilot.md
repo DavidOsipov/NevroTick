@@ -33701,15 +33701,275 @@ in `managed_preview.rs`. Its current generated/ungenerated map is:
 | Production mapping refusal and test-only fixture controls | No individual mutation of the production `MappingUnavailable` branch, fixture setters or historical getter. Actual no-mapping and controlled mapping/reissue tests retain their specific evidence; fixture behavior supplies no production mapping authority. |
 
 The file has no unsafe function/block, explicit mutation-skip attribute or
-production macro-generated validation. The seven whole-function `Default`
-replacements may be compiler-unviable; only observed compiler outcomes can
-classify them, and unviable variants receive no kill credit. Before full-file
+production macro-generated validation. Six whole-function replacements require
+`Default`; the seventh replaces `check_current` with `Ok(())`. Only observed
+compiler outcomes can classify viability, and unviable variants receive no kill
+credit. Before full-file
 qualification, close or explicitly retain each ungenerated obligation with a
 discriminating actual-consumer control, reviewed isolated fault or source-domain
 argument. Run the exact unmodified mutation baseline and admit the reviewed
 selected inventory/cohort before execution. The other 14 KE subjects retain
 their own gates; no historic 1,324-descriptor catalogue or generated percentage
 closes these missing obligations.
+
+**Post-join policy contention source preparation — 29 November 2026.** The
+private successor to `111f4c0` adds one actual-loopback regression in the existing
+worker fixture. It joins and takes the real worker before holding the original
+source policy cell across both receiving decisions. Both retained originals must
+report `SourcePolicy(Contended)`. Peer packet/timing/ancestry and work assertions
+remain on the shared path; retained source/endpoint record fields are compared
+before and after (the derived elapsed wait is sampled separately). A fresh
+one-use component slot/admission supplies the healthy `MappingUnavailable`
+neighbor. The first attempt incorrectly reused an ownerless one-shot slot and
+failed with `Control`; `job.rs::reserve` permits reissue only for the exact
+retained `ManagedProvider`, so this test makes no component-slot reuse claim.
+
+The GNU focused case passed 1/1, the affected receiving cohort passed 9/9, and
+Clippy/format checks passed. The initial Clippy 114/100-line refusal was resolved
+by extracting the coherent post-join helper without a lint suppression. A private
+diagnostic sensitivity run observed `ForeignReceipt` for both originals instead
+of the required `SourcePolicy(Contended)`; the production file was restored and
+the focused test passed again. The exact mutation setup is not retained as a
+campaign receipt and receives no kill credit. Logs remain under
+`~/.local/share/nevrotick/ke-receiving-contended-111f4c0-run/logs/`:
+
+| Record | SHA-256 |
+| --- | --- |
+| `focused-final-source.log` | `55c4baf2cbd3266809fb3e96af3b233d038c5f9363bbf010a9e83368e90b5ec4` |
+| `receiving-cohort.log` | `7ee44bdfe6ccfd4dd2d7d9850fc4480ade18e9035ae12116f398396e519753a4` |
+| `clippy-final.log` | `86c6174bdcdfb53229322abc906a0c1a4b8086b97678f4d405f9de5212f84619` |
+| `sensitivity.log` | `79cb2eadc689a9c53033d49d9e79990ff73362e98e7ecddacba9c47b38445877` |
+
+This is source preparation, with renewed full-candidate roster/stock19 and
+metric admission still open. Adding this test changes the product fingerprint;
+the earlier `e55e1c9d` receipts retain their original source identity. The
+production receiving file remains unchanged. Independent constructor review
+also found that a genuine managed joined receipt currently cannot have a missing
+policy: both retired commits obtain it from the stamp checked against the same
+protected endpoint, and the sole history constructor moves it unchanged. Retain
+the defensive missing-policy refusal and recheck this argument when those
+constructors change. The distinct poisoned-Stop-lock receiving path was the next
+finite fault-control frontier; the following control addresses that branch.
+
+**Post-join Stop-lock control — 29 November 2026.** The combined source candidate
+adds a second actual-loopback case. After actual collection, join and take, a
+caught unwind poisons the original Stop mutex without setting its latch. The
+fixture independently reads the poisoned guard and requires the latch to remain
+false. Both original receipts must report `ControlUnavailable`; the shared
+receipt/history, charged-work, policy, provider/configuration retirement and
+Taken-custody checks still apply. A separate fresh one-use invocation reaches
+the healthy `MappingUnavailable` outcome. This closes the named Stop-lock
+test-design gap without adding a production seam or changing Stop semantics.
+
+The frozen combined worker fixture has SHA-256
+`c3569a810191978318156c7ff6f646615e16a44182f28eb527e6b8ec25a3b8c6`.
+Under isolated GNU execution with `ke-association-prototype`, the focused case
+passed 1/1, the affected receiving cohort passed 10/10, and Clippy plus format
+checks passed. One isolated private fault changed only the Stop-lock error
+mapping from `ControlUnavailable` to `ForeignReceipt`. It compiled, then failed
+the intended two-receipt assertion with exit 101. The original production source
+was restored byte-for-byte and the focused case passed again. The retained fault
+is alternative sensitivity evidence, not a generated mutation or score.
+Evidence is under
+`~/.local/share/nevrotick/ke-receiving-stop-poison-111f4c0-run/`:
+
+| Record | SHA-256 |
+| --- | --- |
+| `manifest.json` | `ab97a8379a2b25d33b675b0ecb326096d562868e6a36e4bedfd2f04e402957c4` |
+| `logs/focused.log` | `ebe07ad9de82a2949b59859afb090dbe9654cd180228a01b651f678379d7d31c` |
+| `logs/cohort.log` | `e750baedec0809c30e72c999c9ff85f2e2ccdd5c5f9aa72489117a11b84b3637` |
+| `logs/clippy.log` | `83c6505b9404dd694ae4851d942aafd9629eb5360894db10c9943904537199de` |
+| `logs/sensitivity.log` | `35ec92d67e3d366983247ae655e7d196541d2bec9a04cb3f03d42a4d470ab369` |
+| `stop-lock-map-fault.patch` | `515f4ff021fa737b165ebd6d33d724e3b9773332a038dcaa5dc6426252048341` |
+| `receiving-map-fault.rs` | `acacb0e2248db11fe5c0ea6dcea688aa0a75cc0af50ce6d1fcbf28ab7fc068db` |
+
+Production `receiving.rs` remains at the exact `db9cde04` source above. These
+two new tests change the product fingerprint and expected explicit-feature
+ordinary roster from 693 to 695; they supply no renewed stock19, coverage or
+95% mutation qualification. Trusted inert-data readback of all 840 recorded
+product inputs found only the worker fixture changed; the current product map
+has SHA-256 `0ca3e11e6251c4e7de53011f6c6727c7a17ca03f15f80fe84021cc97b2204edd`.
+This identity check executes no Rust or qualification campaign.
+The existing private capture recipe accepts only a clean HEAD matching current
+main; it does not itself verify a signature. The private preparation commit's
+GPG/pinentry attempt timed out, leaving the staged tree intact and creating no
+commit. A fresh-context independent source/log reviewer traced the complete
+joined handoff and retained assertions and found no material source/test issue;
+the stale open-Stop-frontier note above was reconciled. Preserve signing for
+commit/publication. A fresh independent feasibility review confirmed that the
+repository's staged-candidate guide permits complete frozen-index verification
+without creating a commit. Prepare an explicitly distinguished staged-index
+mode under the controls below before one newly bound full capture and metrics
+admission. Keep the successful `d1981b3`/`e55e1c9d` receipts
+at their historical identities. Native Windows, positive mapping/Core admission
+and the other critical owners remain open.
+
+The independent read-only rebind review identified the finite continuation:
+use a new owner-only evidence directory and the unchanged 19-command recipe;
+rebind HEAD/tree/index, all nine protected inputs and the 840-input product map;
+require default 318/90 and explicit-feature 695/91 ordinary/doctest rosters.
+The old private basis reader's predecessor `lib.rs`/line-number adjustment must
+be replaced by validation of the actual current Rustdoc roster, not relabelled
+as new evidence. Regenerate basis and combined plans and their producer/helper/
+reader pins together, then exercise the final-layout pilot. Preserve the
+16 GiB ext4, 5 GiB shared-memory and 6 GiB available-memory entry floors, 4 GiB
+live floors, 6 GiB/256-task service cap and 900/930/1200-second work/hard/total
+limits. Only after source/plan review and the existing `--preflight` succeeds,
+run one `service-launch.py --capture-reviewed` attempt for the coherent candidate.
+
+**Staged-index capture preparation — 29 November 2026.** This reconciles the
+earlier mistaken implication that signing was a global compilation prerequisite.
+The historical clean-HEAD recipe and `e55e1c9d` consumer remain unchanged.
+The private successor must label `staged-index-v1`, retain the actual base HEAD
+and its tree, and separately bind the reviewed index tree, complete stage-zero
+path/mode/blob inventory, its full byte inventory, and both root/materialized
+raw index hashes. Materialize every unchanged/additional/deleted staged path;
+compare logical entries across worktrees and each raw index against its own
+bookends. Reject unsupported filters, symlinks/submodules, sparse/split indexes,
+unstaged/untracked source, missing or extra paths, and executable-mode changes.
+The independent reader must authenticate that complete inventory and the nine
+protected inputs before importing candidate helpers; the existing configured
+execution remains the 840-input product campaign, not a claim that every staged
+file is compiled. No Git-pointer discovery, unsigned commit or fabricated HEAD.
+
+Freeze the new helper/plan/producer/launcher/reader pins together and retain the
+existing resource, vendor/tool, 19-lane, exact-roster, retirement and read-only
+readback gates. Before capture, exercise same-HEAD/different-index and closing
+change refusal; full-tree content/mode/missing/extra/deletion/symlink controls;
+stale or duplicate rosters and Rustdoc coordinates; changed candidate-kind,
+tree, helper or protected pin; and separation from the historical receipt mode.
+This is a newly reviewed preparation method, not an admitted or passed capture.
+Its total work bound is 75 minutes: 35 preparation, 10 focused controls, 10 review
+and at most the existing 20-minute complete physical/readback window. Preserve
+failures and consumed work; no automatic retry or budget reset. The signed-clean
+path remains available if signing returns first. Commit/push and all native,
+mapping, mutation and release gates retain their existing requirements.
+
+**Staged-index stock19 result — 29 November 2026.** The single physical attempt
+passed all 19 configured lanes, 44 dependency commands and two discoveries.
+Ordinary and optimized execution each retained the exact 318 default / 695
+explicit-feature roster, including 369 KE cases and both new receiving controls.
+Rustdoc retained the actual 90 / 91 examples. Six basis references matched the
+original physical rows. This is Linux-host execution and Windows-target compiler
+evidence; no native Windows operation ran.
+
+The capture distinguishes actual base HEAD `111f4c0e4abf628f997a67e2b50782e0ee3b795e`
+from frozen index tree `bba56fb38757b4b053c9c9419c3d50a9b67cd6ae`.
+Independent readback verified all 2,537 staged paths, bytes, Git blobs and modes,
+the root/materialized logical entries and each raw-index pin, and the unchanged
+840-input product fingerprint `0ca3e11e6251c4e7de53011f6c6727c7a17ca03f15f80fe84021cc97b2204edd`.
+It observed actual read-only `EROFS` refusal and exit zero. Root stayed frozen
+through launcher completion and independent closeout; subsequent documentation
+and admission changes are separate inputs, not that original staged tree.
+
+Service work took 499.241 seconds; complete launch/readback took 519.847271
+seconds within the unchanged 900/930/1200-second limits. Across 991 samples,
+minimum output, scratch and available memory were respectively 17,126,862,848,
+7,918,477,312 and 9,880,907,776 bytes. Peak memory was 2,021,548,032 bytes and
+the maximum observed task count was 67. All recorded memory/PID limit events
+were zero. The observer joined, compiler scratch disappeared and three target
+retirements were recorded. Independent closing inspection found `MainPID=0`,
+`LoadState=not-found` and `ActiveState=inactive`.
+
+| Record under `~/.local/share/nevrotick/stock19-staged-111f4c0.2l1ukuxn/` | SHA-256 |
+| --- | --- |
+| `combined-plan.json` | `bf579a115578841fe25f3294ec59ffd5cf1cd2736982468ed744f9c4847fbe76` |
+| `staged-tree.json` | `b4dee6459a034c1e0e62c25536beabc2b48aacbd46fec918c8794ef3590b2c1e` |
+| `combined-capture/verification.json` | `6629a885cc76ed861a3f32d30d110d9196435d23bf1bde88875ef2c124e4aa99` |
+| `combined-capture/resources.json` | `d508fc79afe0df4ac075810cdc7851521ce78d7cb805c26b0bfcc74f2516300b` |
+| `service/closure.json` | `c413dc2516b97cd1e6df1d718e0b5755d5eefe872a181cb522218ee9c4179475` |
+| `launch-result.json` | `7fc9458d445b7e87158fc382f15adef8375cfb83ec73e9522cd1ec9d7a5ba433` |
+| `independent-readback.stdout` | `6f1b7d45a91144e1e2c75747b995b861c25bf1e561cbc65e396bacf31c6d0833` |
+
+Before capture, the independent review corrected executable-mode admission to
+Git's owner-execute semantics. Eleven helper controls and seven positive / eleven
+negative mode/roster boundary controls passed, retaining the first failed control
+and resource preflight. The final closure-scope control and read-only layout pilot
+also passed. Public metrics admission of this new staged generation is the next
+source action; this checkpoint supplies no current coverage or mutation score.
+The older `e55e1c9d` receipts retain their original identities and totals.
+
+**Current changed-input metric admission — 29 November 2026.** The public Engine
+KE and source-policy roles now admit the staged-index generation through a
+data-only reader. It checks the retained complete 2,537-file checkout, exact
+bytes/modes, source and helper pins, physical case rosters and retired service
+before opening a metric session. The previous `e55e1c9d` branch remains separate.
+The committed small fixture exercises the actual reader with valid and changed
+bytes, owner-execute mode and an extra directory without requiring local raw
+receipts on another checkout. Four portable controls passed on the integrated
+source; the private physical reader controls passed eight cases. The author
+reported 115 affected Python tests on the exact four-file patch, and an
+independent source reviewer found no remaining admission defect. Both policies
+retain 90% line, 95% viable per-file mutation and closed campaign settings.
+
+The configured `ke_association`/`coverage`/`ke_receiving` lane passed against
+the `0ca3e11e` product and `fe13cc27` historical staged context. All 695 ordinary
+cases, including 369 KE cases, executed. The exact
+`crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs` row reports 93 of 94
+executable lines (98.936%). The retained receipt is
+`~/.local/share/nevrotick/ke-receiving-coverage-0ca3-staged/run-01/verification.json`,
+SHA-256 `2e2c0090e645b51fda396ecddf437503c343f525cfcfd6b3beda3e636b8ab53a`.
+The configured receiving enumeration then listed 15 descriptors with digest
+`bd1ddf87e12fe650a8d39a1a13b9ffa226cdf42d7ad75eb274ffb9816a21276c`.
+Its receipt is
+`~/.local/share/nevrotick/ke-receiving-enumeration-0ca3-staged/run-01/verification.json`,
+SHA-256 `e0fca3c9c9d33c703ef9b151299413bc3a96d2af232cf1ccd5f515fab5c4a961`.
+Enumeration deliberately reports `campaign_admission: false` and no score.
+
+The first coverage invocation refused before admission because its new output
+parent did not exist. After creating that owned parent, the next attempt refused
+before a metric session because the default vendor pointer named an absent tree.
+The successful attempt explicitly selected the retained vendor tree used by the
+passed stock19 capture; neither refusal was counted as a behavioral failure or
+silently converted to a pass. Current per-file mutation still needs a separately
+reviewed bounded receiving cohort, an unmodified baseline, observed viable
+outcomes and the unchanged 95% gate. The public role cannot admit a receiving-only
+mutation campaign by populating one of its fifteen host-owner inventories;
+`campaigns_admitted` remains false. Other KE owners, Windows, mapping and positive
+Core eligibility remain open.
+
+After closeout, main fast-forwarded to remote `3a368bafda3352a814543213c44e4825acf09644`
+and then `4a7a55af15fb77dfa72ea0105795245e38e4e357`, preserving both staged
+paths. The first successor changed none of the 840 product inputs or nine
+captured protected files. The second changed advisory statistics authority,
+including the protected development plan, after this capture; it changed no
+product input or receiving priority. The capture retains its original frozen
+plan identity, and the newer plan is reconciled for subsequent work. OD-05 §7.12's
+Tough patch direction remains source preparation; its runtime/crypto graph,
+independent time issuer and updater qualification stay open. All native/mapping
+holds and the other per-file gates remain.
+
+**Completed scratch retirement — 29 November 2026.** After main-tree integration,
+the two completed GNU `target` caches were retired, retaining their logs, runner,
+patches and fault bytes. Three finished private source worktrees (the two
+receiving controls and the metrics rebind) were then removed through Git after
+verifying exact source/index recovery under
+`.git/nevrotick-recovery/20261129-receiving-prep.u00v3mh7/manifest.json`
+(SHA-256 `171ddb39344ed621464808e89017abb690d9a2170fb709e1fbfdd84c96e2ad18`).
+Recovery includes base HEADs, raw indexes, separate staged/working patches and
+changed source bytes/modes. Exact-path historical replay now requires restoring
+the saved worktree; compiled test caches must be rebuilt. Current main source
+and its index were unchanged by retirement. The two measured cleanup steps
+increased filesystem availability by 611,700,736 and 337,543,168 bytes; other
+ongoing source preparation means the stock19 entry floors still need a fresh
+check. The first cache pre-deletion probe refused an incorrect `run.py`
+assumption before mutation; inventory was corrected to preserve the actual
+logs/patches. Systemd/PAM descriptor inspection remained unavailable; the
+unrelated shell was a zombie, and no attributable build/test consumer remained.
+
+The subsequent stock19 entry preflight found only 14,503,186,432 free bytes,
+below its 16 GiB reserve. A separately inventoried cleanup retired seven completed
+ordinary target caches and six duplicate sealed source trees. Exact source
+equivalence, owners, contained hardlinks and current consumers were checked;
+one source copy per distinct candidate, original logs/receipts, vendor/tools,
+active work and LLVM replay artifacts were retained. All 13 removals completed
+without permission failure; measured availability increased to 17,252,450,304
+bytes, a gain of 2,749,263,872 bytes. The original preflight refusal remains
+retained, followed by the successful fresh entry check above. The cleanup ledger
+is `~/.local/share/nevrotick/p3-original-read.NOg7AKkW/cache-retirement.json`,
+SHA-256 `a926a7269a649c75c564a834b399b3f4d795ca2f0302e3f8d1714d959ff95265`.
+Exact-path replay requires restoring retained sources or rebuilding ordinary
+outputs. This scoped WSL cleanup makes no C:/D: inventory or native claim.
 
 The implementation experiment prompted by the prematurely inferred priority
 change was stopped without main-tree integration or target execution. Its

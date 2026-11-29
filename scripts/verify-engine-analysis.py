@@ -5810,6 +5810,33 @@ ENGINE_STOCK19_CASE_DIGESTS: dict[str, str] = {
     "default": "93705d1beb0f3d849f6b481197f3df531ea5139d1011f7de0ff0a1b60d9a315d",
     "ep1": "b777ccfc61a27f8b18c857cb53b072744be0940cf47e4a844a79e5d50bc0aa05",
 }
+ENGINE_STAGED_CANDIDATE: str = "0ca3e11e6251c4e7de53011f6c6727c7a17ca03f15f80fe84021cc97b2204edd"
+ENGINE_STAGED_SCOPE: str = "engine-current-stock19-staged-index-v1"
+ENGINE_STAGED_ROOT: Path = Path("/home/david_osipov/.local/share/nevrotick/stock19-staged-111f4c0.2l1ukuxn")
+ENGINE_STAGED_CONTEXT: str = "fe13cc270d40db30c89b0b70e83d16483c555a771c0910ac90ff857676997ab7"
+ENGINE_STAGED_PLAN: str = "bf579a115578841fe25f3294ec59ffd5cf1cd2736982468ed744f9c4847fbe76"
+ENGINE_STAGED_MANIFEST: str = "b4dee6459a034c1e0e62c25536beabc2b48aacbd46fec918c8794ef3590b2c1e"
+ENGINE_STAGED_HELPER: str = "c89ebae4d60bb8c7260be53c2a95f8f51b2ef3a22054e5d83b02c1496080043d"
+ENGINE_STAGED_FILE_COUNT: int = 2537
+ENGINE_STAGED_TERMINAL: str = "6629a885cc76ed861a3f32d30d110d9196435d23bf1bde88875ef2c124e4aa99"
+ENGINE_STAGED_CLOSURE: str = "c413dc2516b97cd1e6df1d718e0b5755d5eefe872a181cb522218ee9c4179475"
+ENGINE_STAGED_LAUNCH: str = "7fc9458d445b7e87158fc382f15adef8375cfb83ec73e9522cd1ec9d7a5ba433"
+ENGINE_STAGED_READBACK: str = "6f1b7d45a91144e1e2c75747b995b861c25bf1e561cbc65e396bacf31c6d0833"
+ENGINE_STAGED_ROSTER: dict[str, tuple[int, str]] = {
+    "default-ordinary": ENGINE_STOCK19_ROSTER["default-ordinary"],
+    "ep1-ordinary": (695, "db5eb62afd78d0a1498e23f5dfb17c029966394ee65af19881b40dc641a6ed5a"),
+    "default-doctests": ENGINE_STOCK19_ROSTER["default-doctests"],
+    "ep1-doctests": ENGINE_STOCK19_ROSTER["ep1-doctests"],
+}
+ENGINE_STAGED_CASE_DIGESTS: dict[str, str] = {
+    "default": "93705d1beb0f3d849f6b481197f3df531ea5139d1011f7de0ff0a1b60d9a315d",
+    "ep1": "6c7bec1c232ab1be446e292fe261a248a0c8b7fe8b162cb3ad8cc35436bea173",
+}
+ENGINE_STAGED_ADDED_CASES: frozenset[str] = frozenset(
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::" + name
+    for name in ("managed_joined_receiving_refuses_contended_policy_with_healthy_neighbor",
+                 "managed_joined_receiving_refuses_poisoned_stop_with_healthy_neighbor")
+)
 ENGINE_JOINED_RECEIVING_BOUNDARY_MANIFEST = "b4ee2b0f5681f9e8f55a9a241f3df961155be941f6585ad945a35b60b73c66a1"
 ENGINE_JOINED_RECEIVING_BOUNDARY_TERMINAL = "a3a9c8ef61bd5a642abad9010d36bc5deb439b63fa6222392cd3b7c500a5eb16"
 ENGINE_JOINED_RECEIVING_BOUNDARY_CONTROL = "c7b2ad32b5b8e63da5ac8e9f51064f635739c19dfe56c567821ed87db208c008"
@@ -6166,7 +6193,7 @@ def execute_engine_ke_fixtures(args, report: dict) -> None:
 
 def engine_review_input_count(candidate: object) -> int | None:
     """Select each combined review candidate without changing the older binding."""
-    if candidate == ENGINE_STOCK19_CANDIDATE:
+    if candidate in (ENGINE_STOCK19_CANDIDATE, ENGINE_STAGED_CANDIDATE):
         return 840
     if candidate in ENGINE_JOINED_RECEIVING_FAMILY:
         return 768
@@ -6179,6 +6206,8 @@ def engine_review_input_count(candidate: object) -> int | None:
 
 def engine_review_terminal_pin(candidate: object) -> str:
     """Choose the immutable combined terminal for the admitted review generation."""
+    if candidate == ENGINE_STAGED_CANDIDATE:
+        return ENGINE_STAGED_TERMINAL
     if candidate == ENGINE_STOCK19_CANDIDATE:
         return ENGINE_STOCK19_TERMINAL
     if candidate == ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE:
@@ -6217,6 +6246,8 @@ def engine_ke_bound_inputs(candidate: object) -> tuple[str, ...]:
 
 def engine_ke_case_counts(candidate: object) -> tuple[int, int]:
     """Keep historical rosters distinct from the exact review candidate."""
+    if candidate == ENGINE_STAGED_CANDIDATE:
+        return 695, 369
     if candidate == ENGINE_STOCK19_CANDIDATE:
         return 693, 367
     if candidate == ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE:
@@ -6264,6 +6295,9 @@ def validate_engine_ke_inventory(names: object, *, candidate: object = None) -> 
             or not ENGINE_KE_MANAGED_REPORT_TESTS.issubset(names)
             or not ENGINE_KE_TRANSPORT_CURRENTNESS_TESTS.issubset(names)
             or not ENGINE_KE_LOOPBACK_AND_TRANSPORT_CUTOFF_TESTS.issubset(names)
+            or (candidate == ENGINE_STAGED_CANDIDATE
+                and (not ENGINE_STAGED_ADDED_CASES.issubset(names)
+                     or COMMON.canonical_sha256(names) != ENGINE_STAGED_ROSTER["ep1-ordinary"][1]))
             or (candidate == ENGINE_STOCK19_CANDIDATE
                 and COMMON.canonical_sha256(names) != ENGINE_STOCK19_ROSTER["ep1-ordinary"][1])
             or (candidate == ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE
@@ -6303,6 +6337,8 @@ def validate_engine_ke_doctest_inventory(names: object, *, candidate: object = N
     digest = ENGINE_KE_SOURCE_SCALE_DOCTEST_DIGEST
     if candidate == ENGINE_STOCK19_CANDIDATE:
         digest = ENGINE_STOCK19_ROSTER["ep1-doctests"][1]
+    elif candidate == ENGINE_STAGED_CANDIDATE:
+        digest = ENGINE_STAGED_ROSTER["ep1-doctests"][1]
     elif candidate in ENGINE_JOINED_RECEIVING_FAMILY:
         digest = ENGINE_JOINED_RECEIVING_ROSTER["ep1-doctests"][1]
     elif candidate == ENGINE_PLACEMENT_CANDIDATE:
@@ -6409,40 +6445,152 @@ def engine_ke_development_ordinary_cases(text: str) -> list[dict[str, str]]:
     return cases
 
 
-def admit_current_stock19(binding: dict, identity: dict[str, str]) -> dict[str, str]:
+def admit_staged_checkout(root: Path, plan: dict) -> dict[str, str]:
+    """Recheck every frozen source byte and mode without executing private helper code."""
+    path: Path = root / "staged-tree.json"
+    manifest: dict = read_json(path, maximum=2 * 1024**2,
+                               expected_sha256=ENGINE_STAGED_MANIFEST, owned_evidence=True)
+    helper: Path = root / "staged-input.py"
+    if (helper.is_symlink() or PRODUCT.sha256(helper) != ENGINE_STAGED_HELPER
+            or plan.get("staged_manifest_sha256") != ENGINE_STAGED_MANIFEST
+            or plan.get("staged_helper_sha256") != ENGINE_STAGED_HELPER
+            or type(manifest) is not dict
+            or set(manifest) != {"kind", "root", "materialized", "logical_entries",
+                                 "logical_sha256", "files", "files_sha256"}
+            or manifest["kind"] != "staged-index-v1"
+            or type(manifest["files"]) is not dict or len(manifest["files"]) != ENGINE_STAGED_FILE_COUNT
+            or type(manifest["logical_entries"]) is not dict
+            or set(manifest["files"]) != set(manifest["logical_entries"])
+            or COMMON.canonical_sha256(manifest["files"]) != manifest["files_sha256"]
+            or COMMON.canonical_sha256(manifest["logical_entries"]) != manifest["logical_sha256"]):
+        raise Incomplete("Staged manifest/helper or complete roster differs.")
+    entry: dict = plan["entry"]
+    base: dict = manifest["root"]
+    materialized: dict = manifest["materialized"]
+    if (type(base) is not dict or type(materialized) is not dict
+            or any(base.get(key) != materialized.get(key) for key in ("head", "head_tree", "index_tree"))
+            or base.get("head") != entry["head"] or base.get("head_tree") != entry["tree"]
+            or base.get("index_tree") != entry["index_tree"]
+            or base.get("index_sha256") != entry["root_index_sha256"]
+            or materialized.get("index_sha256") != entry["index_sha256"]):
+        raise Incomplete("Staged index bookends differ.")
+    checkout: Path = root / "checkout"
+    if checkout.is_symlink() or checkout.resolve(strict=True) != checkout or not checkout.is_dir():
+        raise Incomplete("Staged checkout path is linked.")
+    expected: set[str] = set(manifest["files"])
+    expected_dirs: set[str] = {str(parent) for name in expected for parent in Path(name).parents
+                               if str(parent) != "."}
+    found: set[str] = set()
+    for directory, directories, names in os.walk(checkout, followlinks=False):
+        directory_path: Path = Path(directory)
+        for name in directories:
+            child: Path = directory_path / name
+            if child.is_symlink() or child.relative_to(checkout).as_posix() not in expected_dirs:
+                raise Incomplete("Staged checkout has linked or unlisted directory.")
+        for name in names:
+            relative: str = (directory_path / name).relative_to(checkout).as_posix()
+            if relative != ".git":
+                if relative not in expected or relative in found:
+                    raise Incomplete("Staged checkout has unlisted or repeated file.")
+                found.add(relative)
+    if found != expected:
+        raise Incomplete("Staged checkout file roster differs.")
+    admitted: dict[str, str] = {str(path): ENGINE_STAGED_MANIFEST, str(helper): ENGINE_STAGED_HELPER}
+    total: int = 0
+    for name, row in manifest["files"].items():
+        name: str
+        row: dict
+        logical: dict = manifest["logical_entries"][name]
+        if (type(name) is not str or not name or name.startswith("/") or ".." in Path(name).parts
+                or type(row) is not dict or set(row) != {"mode", "blob", "sha256", "bytes"}
+                or type(logical) is not dict or logical != {"mode": row["mode"], "blob": row["blob"]}
+                or row["mode"] not in ("100644", "100755")
+                or type(row["bytes"]) is not int or not 0 <= row["bytes"] <= 128 * 1024**2):
+            raise Incomplete("Staged file declaration differs.")
+        member: Path = checkout / name
+        fd: int = os.open(member, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as handle:
+            before: os.stat_result = os.fstat(handle.fileno())
+            data: bytes = handle.read(row["bytes"] + 1)
+            after: os.stat_result = os.fstat(handle.fileno())
+        observed: os.stat_result = member.lstat()
+        fields: tuple[str, ...] = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+        if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or len(data) != row["bytes"]
+                or any(getattr(before, key) != getattr(after, key) or
+                       getattr(before, key) != getattr(observed, key) for key in fields)
+                or ("100755" if before.st_mode & stat.S_IXUSR else "100644") != row["mode"]
+                or hashlib.sha256(data).hexdigest() != row["sha256"]
+                or hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest() != row["blob"]):
+            raise Incomplete("Staged file byte/mode/identity differs.")
+        total += len(data)
+        admitted[str(member)] = row["sha256"]
+    if total > 2 * 1024**3 or any(admitted.get(str(checkout / name)) != digest
+                                 for name, digest in entry["protected"].items()):
+        raise Incomplete("Staged source budget or original protected bookend differs.")
+    return admitted
+
+
+def admit_current_stock19(binding: dict, identity: dict[str, str], *, staged: bool = False) -> dict[str, str]:
     """Admit the retained physical stock19 and its distinct independent readback."""
+    candidate: str = ENGINE_STAGED_CANDIDATE if staged else ENGINE_STOCK19_CANDIDATE
+    stock_root: Path = ENGINE_STAGED_ROOT if staged else ENGINE_STOCK19_ROOT
+    terminal_pin: str = ENGINE_STAGED_TERMINAL if staged else ENGINE_STOCK19_TERMINAL
+    plan_pin: str = ENGINE_STAGED_PLAN if staged else ENGINE_STOCK19_PLAN
+    closure_pin: str = ENGINE_STAGED_CLOSURE if staged else ENGINE_STOCK19_CLOSURE
+    launch_pin: str = ENGINE_STAGED_LAUNCH if staged else ENGINE_STOCK19_LAUNCH
+    readback_pin: str = ENGINE_STAGED_READBACK if staged else ENGINE_STOCK19_READBACK
+    context_pin: str = ENGINE_STAGED_CONTEXT if staged else ENGINE_STOCK19_CONTEXT
+    roster_pins: dict[str, tuple[int, str]] = ENGINE_STAGED_ROSTER if staged else ENGINE_STOCK19_ROSTER
+    case_digests: dict[str, str] = ENGINE_STAGED_CASE_DIGESTS if staged else ENGINE_STOCK19_CASE_DIGESTS
+    scope: str = ENGINE_STAGED_SCOPE if staged else "engine-current-stock19"
     evidence: dict[str, str] = binding.get("ordinary_evidence", binding.get("development_evidence"))
-    terminal_path: Path = ENGINE_STOCK19_ROOT / "combined-capture/verification.json"
-    if (binding.get("candidate_sha256") != ENGINE_STOCK19_CANDIDATE
-            or evidence != {"path": str(terminal_path), "sha256": ENGINE_STOCK19_TERMINAL}
+    terminal_path: Path = stock_root / "combined-capture/verification.json"
+    if (binding.get("candidate_sha256") != candidate
+            or evidence != {"path": str(terminal_path), "sha256": terminal_pin}
             or ("root_graph_evidence" in binding and binding["root_graph_evidence"] != {
-                "path": str(ENGINE_STOCK19_ROOT / "combined-plan.json"), "sha256": ENGINE_STOCK19_PLAN,
+                "path": str(stock_root / "combined-plan.json"), "sha256": plan_pin,
             })
-            or len(identity) != 840 or COMMON.canonical_sha256(identity) != ENGINE_STOCK19_CANDIDATE):
+            or len(identity) != 840 or COMMON.canonical_sha256(identity) != candidate):
         raise Incomplete("Current stock19 binding or complete product identity differs.")
-    root: Path = ENGINE_STOCK19_ROOT
+    root: Path = stock_root
     terminal: dict = read_json(terminal_path, maximum=8 * 1024**2,
-                               expected_sha256=ENGINE_STOCK19_TERMINAL, owned_evidence=True)
+                               expected_sha256=terminal_pin, owned_evidence=True)
     plan: dict = read_json(root / "combined-plan.json", maximum=256 * 1024,
-                          expected_sha256=ENGINE_STOCK19_PLAN, owned_evidence=True)
+                          expected_sha256=plan_pin, owned_evidence=True)
     closure: dict = read_json(root / "service/closure.json", maximum=64 * 1024,
-                             expected_sha256=ENGINE_STOCK19_CLOSURE, owned_evidence=True)
+                             expected_sha256=closure_pin, owned_evidence=True)
     launch: dict = read_json(root / "launch-result.json", maximum=64 * 1024,
-                            expected_sha256=ENGINE_STOCK19_LAUNCH, owned_evidence=True)
+                            expected_sha256=launch_pin, owned_evidence=True)
     readback: dict = read_json(root / "independent-readback.stdout", maximum=64 * 1024,
-                              expected_sha256=ENGINE_STOCK19_READBACK, owned_evidence=True)
+                              expected_sha256=readback_pin, owned_evidence=True)
     context: dict = terminal.get("entry")
-    if (terminal.get("status") != "passed" or terminal.get("scope") != "engine-current-stock19"
-            or terminal.get("product_sha256") != ENGINE_STOCK19_CANDIDATE
-            or terminal.get("frozen_sha256") != ENGINE_STOCK19_CANDIDATE
+    if (terminal.get("status") != "passed" or terminal.get("scope") != scope
+            or terminal.get("product_sha256") != candidate
+            or terminal.get("frozen_sha256") != candidate
             or terminal.get("source") != identity or terminal.get("closing") != context
-            or plan.get("entry") != context or plan.get("product_sha256") != ENGINE_STOCK19_CANDIDATE
-            or type(context) is not dict or set(context) != {"head", "tree", "index_sha256", "protected"}
-            or context["head"] != "d1981b3d6efe2454fc78a11f679a064204812b3f"
-            or COMMON.canonical_sha256(context) != ENGINE_STOCK19_CONTEXT
+            or plan.get("entry") != context or plan.get("product_sha256") != candidate
+            or type(context) is not dict
+            or set(context) != ({"head", "tree", "index_sha256", "index_tree",
+                                 "root_index_sha256", "staged_manifest_sha256", "kind", "protected"}
+                                if staged else {"head", "tree", "index_sha256", "protected"})
+            or context["head"] != ("111f4c0e4abf628f997a67e2b50782e0ee3b795e" if staged
+                                    else "d1981b3d6efe2454fc78a11f679a064204812b3f")
+            or COMMON.canonical_sha256(context) != context_pin
+            or (staged and (context["kind"] != "staged-index-v1"
+                            or context["tree"] != "f2a7d0983a6c34359a0c1071eb6d79fafea35334"
+                            or context["index_tree"] != "bba56fb38757b4b053c9c9419c3d50a9b67cd6ae"
+                            or context["root_index_sha256"] != "916c023621005ddfd9708b790d2aa2b612976869f63e1ec51aba945c017e0bdd"
+                            or context["index_sha256"] != "ebb28df97f8f9cc6eb475f1997800b47047d9db398be4ee30e8b73f4abae2f13"
+                            or context["staged_manifest_sha256"] != ENGINE_STAGED_MANIFEST
+                            or plan.get("scope") != ENGINE_STAGED_SCOPE + "-plan-only"
+                            or plan.get("candidate_kind") != "staged-index-v1"
+                            or terminal.get("candidate_kind") != "staged-index-v1"
+                            or plan.get("staged_helper_sha256") != ENGINE_STAGED_HELPER
+                            or terminal.get("staged_helper_sha256") != ENGINE_STAGED_HELPER
+                            or terminal.get("staged_manifest_sha256") != ENGINE_STAGED_MANIFEST))
             or type(context["protected"]) is not dict or len(context["protected"]) != 9
             or ("source_context_sha256" in binding
-                and binding["source_context_sha256"] != ENGINE_STOCK19_CONTEXT)
+                and binding["source_context_sha256"] != context_pin)
             or terminal.get("recipe_sha256") != plan.get("recipe_sha256")
             or terminal.get("lanes_sha256") != plan.get("lanes_sha256")
             or terminal.get("helper_sha256") != plan.get("helper_sha256")
@@ -6454,30 +6602,42 @@ def admit_current_stock19(binding: dict, identity: dict[str, str]) -> dict[str, 
                 "pids.events": {"max": "0"},
             }
             or terminal.get("memory_limit") != 6 * 1024**3 or terminal.get("pids_limit") != 256
-            or closure.get("scope") != "engine-current-stock19-service-observation"
-            or closure.get("terminal_sha256") != ENGINE_STOCK19_TERMINAL
+            or closure.get("scope") != scope + "-service-observation"
+            or closure.get("terminal_sha256") != terminal_pin
             or closure.get("invocation_id") != terminal.get("invocation_id")
-            or closure.get("plan_sha256") != ENGINE_STOCK19_PLAN
+            or closure.get("plan_sha256") != plan_pin
             or closure.get("reviewed_wall_seconds") != 900 or closure.get("service_hard_seconds") != 930
             or launch.get("status") != "passed_physical_and_independent_readback"
-            or launch.get("terminal_sha256") != ENGINE_STOCK19_TERMINAL
-            or launch.get("closure_sha256") != ENGINE_STOCK19_CLOSURE
-            or launch.get("product_sha256") != ENGINE_STOCK19_CANDIDATE
-            or launch.get("plan_sha256") != ENGINE_STOCK19_PLAN
+            or launch.get("terminal_sha256") != terminal_pin
+            or launch.get("closure_sha256") != closure_pin
+            or launch.get("product_sha256") != candidate
+            or launch.get("plan_sha256") != plan_pin
             or launch.get("readback") != readback
-            or readback.get("scope") != "engine-current-stock19-readback"
+            or readback.get("scope") != scope + "-readback"
             or readback.get("status") != "passed" or readback.get("write_refused") != "EROFS"
-            or readback.get("terminal_sha256") != ENGINE_STOCK19_TERMINAL
-            or readback.get("closure_sha256") != ENGINE_STOCK19_CLOSURE
+            or readback.get("terminal_sha256") != terminal_pin
+            or readback.get("closure_sha256") != closure_pin
             or any(readback.get(key) != count for key, count in
                    (("stock_commands", 19), ("graph_commands", 44), ("graph_projections", 4),
                     ("discoveries", 2), ("basis_references", 6), ("retirements", 3)))):
         raise Incomplete("Current stock19 terminal, service closure or independent readback differs.")
-    admitted: dict[str, str] = {str(terminal_path): ENGINE_STOCK19_TERMINAL,
-                                str(root / "combined-plan.json"): ENGINE_STOCK19_PLAN,
-                                str(root / "service/closure.json"): ENGINE_STOCK19_CLOSURE,
-                                str(root / "launch-result.json"): ENGINE_STOCK19_LAUNCH,
-                                str(root / "independent-readback.stdout"): ENGINE_STOCK19_READBACK}
+    admitted: dict[str, str] = admit_staged_checkout(root, plan) if staged else {}
+    admitted.update(admit_stock19_members(root, terminal, plan, closure, context, binding, terminal_path,
+                                          terminal_pin, plan_pin, closure_pin, launch_pin, readback_pin,
+                                          roster_pins, case_digests))
+    return admitted
+
+
+def admit_stock19_members(root: Path, terminal: dict, plan: dict, closure: dict, context: dict,
+                          binding: dict, terminal_path: Path, terminal_sha: str, plan_sha: str,
+                          closure_sha: str, launch_sha: str, readback_sha: str,
+                          roster_pins: dict[str, tuple[int, str]], case_digests: dict[str, str]) -> dict[str, str]:
+    """Check exact physical member custody and execution for either stock19 generation."""
+    admitted: dict[str, str] = {str(terminal_path): terminal_sha,
+                                str(root / "combined-plan.json"): plan_sha,
+                                str(root / "service/closure.json"): closure_sha,
+                                str(root / "launch-result.json"): launch_sha,
+                                str(root / "independent-readback.stdout"): readback_sha}
     files: dict = closure.get("files")
     if type(files) is not dict or set(files) != {"scratch-after.json", "service.log", "unit-after.log", "writer.exit"}:
         raise Incomplete("Current stock19 service retirement member set differs.")
@@ -6497,7 +6657,7 @@ def admit_current_stock19(binding: dict, identity: dict[str, str]) -> dict[str, 
         member: Path = Path(name)
         if (member.is_absolute() or ".." in member.parts or not member.parts
                 or PRODUCT.sha256(root / "checkout" / member) != digest):
-            raise Incomplete("Original stock19 protected checkout differs from its d198 bookend.")
+            raise Incomplete("Original stock19 protected checkout differs from its bound bookend.")
     rows: tuple[tuple[str, str, int], ...] = (
         ("graph", "graph", 44), ("projections", "graph", 4),
         ("lanes", "reports", 19), ("discoveries", "reports", 2),
@@ -6547,11 +6707,11 @@ def admit_current_stock19(binding: dict, identity: dict[str, str]) -> dict[str, 
         names: list[str] = sorted(name for cases in roster.values() for name in cases)
         pairs: list[tuple[str, str]] = sorted((binary, name) for binary, cases in roster.items() for name in cases)
         docs: list[str] = terminal["doctests"][profile]
-        if (len(names) != ENGINE_STOCK19_ROSTER[profile + "-ordinary"][0]
-                or COMMON.canonical_sha256(names) != ENGINE_STOCK19_ROSTER[profile + "-ordinary"][1]
-                or COMMON.canonical_sha256(pairs) != ENGINE_STOCK19_CASE_DIGESTS[profile]
-                or len(docs) != ENGINE_STOCK19_ROSTER[profile + "-doctests"][0]
-                or COMMON.canonical_sha256(docs) != ENGINE_STOCK19_ROSTER[profile + "-doctests"][1]):
+        if (len(names) != roster_pins[profile + "-ordinary"][0]
+                or COMMON.canonical_sha256(names) != roster_pins[profile + "-ordinary"][1]
+                or COMMON.canonical_sha256(pairs) != case_digests[profile]
+                or len(docs) != roster_pins[profile + "-doctests"][0]
+                or COMMON.canonical_sha256(docs) != roster_pins[profile + "-doctests"][1]):
             raise Incomplete("Current stock19 independently pinned exact rosters differ.")
         for label in ("ordinary", "optimized"):
             lane: str = profile + "-" + label
@@ -6583,6 +6743,8 @@ def admit_engine_ke_evidence(binding: dict) -> dict:
     """Readmit the current development receipt and its required physical EP1 logs."""
     evidence = binding["ordinary_evidence"]
     candidate = binding["candidate_sha256"]
+    if candidate == ENGINE_STAGED_CANDIDATE:
+        return admit_current_stock19(binding, PRODUCT.admit_product(ROOT)[1], staged=True)
     if candidate == ENGINE_STOCK19_CANDIDATE:
         return admit_current_stock19(binding, PRODUCT.admit_product(ROOT)[1])
     source_scale = candidate == ENGINE_KE_SOURCE_SCALE_CANDIDATE
@@ -7237,6 +7399,8 @@ def execute_engine_ke_profile(args, report: dict) -> None:
                   scope="Selected registered GNU KE owners; remaining file and Windows-arm evidence stays open",
                   source_context_sha256=binding["source_context_sha256"],
                   source_context_scope=(
+                      "Original staged HEAD, tree, index, complete checkout and nine protected-byte bookends; current metric helper pins are separate."
+                      if binding["candidate_sha256"] == ENGINE_STAGED_CANDIDATE else
                       "Original d198 Git, tree, index and nine protected-byte bookends; current metric helper pins are separate."
                       if binding["candidate_sha256"] == ENGINE_STOCK19_CANDIDATE else
                       "Exact complete frozen checkout used by the combined producer."
@@ -7245,6 +7409,8 @@ def execute_engine_ke_profile(args, report: dict) -> None:
                   candidate_sha256=binding["candidate_sha256"],
                   ordinary_reference=binding["ordinary_evidence"],
                   ordinary_reference_scope=(
+                      "Exact staged stock19 physical terminal, plan, closure, manifest and independent readback; metrics remain separate."
+                      if binding["candidate_sha256"] == ENGINE_STAGED_CANDIDATE else
                       "Exact d198 stock19 physical terminal, plan, closure and independent readback; metrics remain separate."
                       if binding["candidate_sha256"] == ENGINE_STOCK19_CANDIDATE else
                       "Exact current combined terminal and graph; physical EP1 ordinary, optimized and Rustdoc rosters."
@@ -7578,6 +7744,8 @@ SOURCE_POLICY_BOUND_INPUTS = tuple(dict.fromkeys((
 
 def source_policy_combined_roster(candidate: object) -> tuple[dict, int] | None:
     """Select the roster and private-case count for the exact combined product."""
+    if candidate == ENGINE_STAGED_CANDIDATE:
+        return ENGINE_STAGED_ROSTER, 77
     if candidate == ENGINE_STOCK19_CANDIDATE:
         return ENGINE_STOCK19_ROSTER, 77
     if candidate == ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE:
@@ -7639,7 +7807,7 @@ def source_policy_test_inventory(binding: dict) -> tuple[list[str], list[str]]:
             SOURCE_POLICY_SOURCE_SCALE_CANDIDATE, ENGINE_REVIEW_CANDIDATE,
             ENGINE_SCALE_CONFLICT_CANDIDATE, ENGINE_PLACEMENT_CANDIDATE, ENGINE_PROTECTED_DEBIT_CANDIDATE,
             ENGINE_FINAL_FRAME_CANDIDATE, ENGINE_STALE_DEBIT_CANDIDATE,
-            *ENGINE_JOINED_RECEIVING_FAMILY, ENGINE_STOCK19_CANDIDATE)
+            *ENGINE_JOINED_RECEIVING_FAMILY, ENGINE_STOCK19_CANDIDATE, ENGINE_STAGED_CANDIDATE)
         else (18, 13))
     if (len(selected) != (combined[1] if combined else 68)
             or "source_policy::tests::public_policy_diagnostics_are_literal_bounded_and_redacted" not in ordinary
@@ -9737,6 +9905,8 @@ def admit_source_policy_development(binding: dict, identity: dict) -> dict:
     Cargo and compiler configuration byte must still match the development
     source; new runtime inputs require new development evidence.
     """
+    if binding["candidate_sha256"] == ENGINE_STAGED_CANDIDATE:
+        return admit_current_stock19(binding, identity, staged=True)
     if binding["candidate_sha256"] == ENGINE_STOCK19_CANDIDATE:
         return admit_current_stock19(binding, identity)
     evidence = binding["development_evidence"]
@@ -9828,6 +9998,8 @@ def execute_source_policy_profile(args, report: dict) -> None:
                   scope="Selected managed laboratory KoD owners; no NTS, native or product qualification",
                   dependency_profile="default", development_reference=binding["development_evidence"],
                   development_reference_scope=(
+                      "Exact staged stock19 terminal, manifest, complete source and independent readback; metric helpers are separate."
+                      if binding["candidate_sha256"] == ENGINE_STAGED_CANDIDATE else
                       "Exact d198 stock19 physical terminal, plan, closure and independent readback; metric helper pins are separate."
                       if binding["candidate_sha256"] == ENGINE_STOCK19_CANDIDATE else
                       "Exact current 19-lane development; helpers and metric results retain separate admission."

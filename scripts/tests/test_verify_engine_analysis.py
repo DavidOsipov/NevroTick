@@ -3147,7 +3147,7 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
     def test_current_engine_ke_requires_joined_receiving_inputs_and_roster(self):
         policy = json.loads((ROOT / MODULE.ENGINE_KE_POLICY).read_bytes())
         binding = MODULE.validate_engine_ke_policy(policy)
-        candidate: str = MODULE.ENGINE_STOCK19_CANDIDATE
+        candidate: str = MODULE.ENGINE_STAGED_CANDIDATE
         self.assertEqual(binding["candidate_sha256"], candidate)
         current_only = (
             "crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs",
@@ -3179,9 +3179,10 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
             "nts_ke_experiment::receiving::fixture::controlled_validity_covers_both_outer_capture_edges",
         )
         names = binding["test_inventory"]
-        self.assertEqual(len(names), 693)
-        self.assertEqual(sum(name.startswith("nts_ke_experiment::") for name in names), 367)
+        self.assertEqual(len(names), 695)
+        self.assertEqual(sum(name.startswith("nts_ke_experiment::") for name in names), 369)
         current_additions: tuple[str, ...] = (
+            *sorted(MODULE.ENGINE_STAGED_ADDED_CASES),
             "nts_ke_experiment::datagram::tests::managed_retired_deny_commits_zero_width_receive_capture",
             worker + "managed_joined_receive_stop_preserves_original_nak_and_work",
             worker + "managed_loopback_first_and_terminal_receipts_keep_same_association_bracket",
@@ -3200,13 +3201,13 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
             predecessor, candidate=MODULE.ENGINE_JOINED_RECEIVING_CANDIDATE), predecessor)
         with self.assertRaisesRegex(MODULE.Incomplete, "684 actual Engine tests"):
             MODULE.validate_engine_ke_inventory(names, candidate=MODULE.ENGINE_JOINED_RECEIVING_CANDIDATE)
-        with self.assertRaisesRegex(MODULE.Incomplete, "693 actual Engine tests"):
+        with self.assertRaisesRegex(MODULE.Incomplete, "695 actual Engine tests"):
             MODULE.validate_engine_ke_inventory(predecessor, candidate=candidate)
         for case in required:
             self.assertIn(case, names)
             substitute = case.rpartition("::")[0] + "::foreign_control"
             substituted = sorted(substitute if name == case else name for name in names)
-            with self.subTest(required=case), self.assertRaisesRegex(MODULE.Incomplete, "693 actual Engine tests"):
+            with self.subTest(required=case), self.assertRaisesRegex(MODULE.Incomplete, "695 actual Engine tests"):
                 MODULE.validate_engine_ke_inventory(substituted, candidate=candidate)
 
         docs = binding["doctest_inventory"]
@@ -6948,7 +6949,7 @@ class EngineSourcePolicyAnalysisRoleTests(unittest.TestCase):
     def test_current_source_policy_rejects_old_doc_identity_and_stopped_terminal(self):
         policy = json.loads((ROOT / MODULE.SOURCE_POLICY_POLICY).read_bytes())
         binding = MODULE.validate_source_policy_policy(policy)
-        candidate: str = MODULE.ENGINE_STOCK19_CANDIDATE
+        candidate: str = MODULE.ENGINE_STAGED_CANDIDATE
         self.assertEqual(binding["candidate_sha256"], candidate)
         self.assertEqual(len(binding["test_inventory"]), 318)
         moved = "crates/nevrotick-engine/src/measurement.rs - measurement::NominalPhaseNs (line 762)"
@@ -7510,9 +7511,9 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
     def test_exact_current_rosters_and_closed_campaigns(self) -> None:
         ke_binding: dict = MODULE.validate_engine_ke_policy(self.ke_policy)
         source_binding: dict = MODULE.validate_source_policy_policy(self.source_policy)
-        self.assertEqual(ke_binding["candidate_sha256"], MODULE.ENGINE_STOCK19_CANDIDATE)
-        self.assertEqual(source_binding["candidate_sha256"], MODULE.ENGINE_STOCK19_CANDIDATE)
-        self.assertEqual(MODULE.COMMON.canonical_sha256(self.identity), MODULE.ENGINE_STOCK19_CANDIDATE)
+        self.assertEqual(ke_binding["candidate_sha256"], MODULE.ENGINE_STAGED_CANDIDATE)
+        self.assertEqual(source_binding["candidate_sha256"], MODULE.ENGINE_STAGED_CANDIDATE)
+        self.assertEqual(MODULE.COMMON.canonical_sha256(self.identity), MODULE.ENGINE_STAGED_CANDIDATE)
         self.assertFalse(self.ke_policy["campaigns_admitted"])
         self.assertFalse(self.source_policy["campaigns_admitted"])
         self.assertEqual(self.ke_policy["mutation_inventories"], {})
@@ -7539,15 +7540,69 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
         old: dict = copy.deepcopy(binding)
         old["ordinary_evidence"]["sha256"] = MODULE.ENGINE_JOINED_RECEIVING_BOUNDARY_TERMINAL
         with self.assertRaisesRegex(MODULE.Incomplete, "stock19 binding"):
-            MODULE.admit_current_stock19(old, self.identity)
+            MODULE.admit_current_stock19(old, self.identity, staged=True)
         wrong_graph: dict = copy.deepcopy(binding)
         wrong_graph["root_graph_evidence"]["sha256"] = "0" * 64
         with self.assertRaisesRegex(MODULE.Incomplete, "stock19 binding"):
-            MODULE.admit_current_stock19(wrong_graph, self.identity)
+            MODULE.admit_current_stock19(wrong_graph, self.identity, staged=True)
         stale: dict[str, str] = dict(self.identity)
         stale["Cargo.lock"] = "0" * 64
         with self.assertRaisesRegex(MODULE.Incomplete, "complete product identity"):
-            MODULE.admit_current_stock19(binding, stale)
+            MODULE.admit_current_stock19(binding, stale, staged=True)
+
+    def test_portable_staged_manifest_checks_bytes_mode_and_paths(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="nevrotick-staged-fixture-") as temporary:
+            root: Path = Path(temporary)
+            checkout: Path = root / "checkout"
+            (checkout / "sub").mkdir(parents=True)
+            payloads: dict[str, bytes] = {"alpha": b"alpha", "sub/beta": b"beta", "sub/gamma": b"gamma"}
+            files: dict[str, dict[str, object]] = {}
+            logical: dict[str, dict[str, str]] = {}
+            for name, payload in payloads.items():
+                name: str
+                payload: bytes
+                member: Path = checkout / name
+                member.write_bytes(payload)
+                mode: str = "100755" if name == "sub/beta" else "100644"
+                member.chmod(0o755 if mode == "100755" else 0o644)
+                blob: str = hashlib.sha1(b"blob " + str(len(payload)).encode() + b"\0" + payload).hexdigest()
+                logical[name] = {"mode": mode, "blob": blob}
+                files[name] = {**logical[name], "sha256": hashlib.sha256(payload).hexdigest(), "bytes": len(payload)}
+            base: dict[str, str] = {"head": "a" * 40, "head_tree": "b" * 40,
+                                    "index_tree": "c" * 40, "index_sha256": "d" * 64}
+            manifest: dict[str, object] = {"kind": "staged-index-v1", "root": base,
+                                           "materialized": {**base, "index_sha256": "e" * 64},
+                                           "logical_entries": logical, "logical_sha256": MODULE.COMMON.canonical_sha256(logical),
+                                           "files": files, "files_sha256": MODULE.COMMON.canonical_sha256(files)}
+            manifest_bytes: bytes = (json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n").encode()
+            (root / "staged-tree.json").write_bytes(manifest_bytes)
+            helper_bytes: bytes = b"test-owned inert helper bytes\n"
+            (root / "staged-input.py").write_bytes(helper_bytes)
+            manifest_pin: str = hashlib.sha256(manifest_bytes).hexdigest()
+            helper_pin: str = hashlib.sha256(helper_bytes).hexdigest()
+            entry: dict[str, object] = {"head": base["head"], "tree": base["head_tree"],
+                                        "index_tree": base["index_tree"], "root_index_sha256": base["index_sha256"],
+                                        "index_sha256": "e" * 64,
+                                        "protected": {"alpha": files["alpha"]["sha256"]}}
+            plan: dict[str, object] = {"entry": entry, "staged_manifest_sha256": manifest_pin,
+                                       "staged_helper_sha256": helper_pin}
+            with patch.object(MODULE, "ENGINE_STAGED_FILE_COUNT", 3), \
+                 patch.object(MODULE, "ENGINE_STAGED_MANIFEST", manifest_pin), \
+                 patch.object(MODULE, "ENGINE_STAGED_HELPER", helper_pin):
+                admitted: dict[str, str] = MODULE.admit_staged_checkout(root, plan)
+                self.assertEqual(admitted[str(checkout / "alpha")], files["alpha"]["sha256"])
+                (checkout / "alpha").chmod(0o744)
+                with self.assertRaisesRegex(MODULE.Incomplete, "byte/mode/identity differs"):
+                    MODULE.admit_staged_checkout(root, plan)
+                (checkout / "alpha").chmod(0o644)
+                (checkout / "alpha").write_bytes(b"ALPHA")
+                with self.assertRaisesRegex(MODULE.Incomplete, "byte/mode/identity differs"):
+                    MODULE.admit_staged_checkout(root, plan)
+                (checkout / "alpha").write_bytes(b"alpha")
+                (checkout / "extra").mkdir()
+                with self.assertRaisesRegex(MODULE.Incomplete, "unlisted directory"):
+                    MODULE.admit_staged_checkout(root, plan)
+
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
   "admission_status": "admitted-engine-ke-source-analysis",
   "baseline_wall_seconds": 300,
   "binding": {
-    "candidate_sha256": "e55e1c9de3dcd0f0c5805ced2a7873fa8bab33cf6b1c7ad6b2e08035c6fa4771",
+    "candidate_sha256": "0ca3e11e6251c4e7de53011f6c6727c7a17ca03f15f80fe84021cc97b2204edd",
     "doctest_inventory": [
       "crates/nevrotick-engine/src/address_round.rs - series::address_round::AddressPolicyRefusal (line 436) - compile fail",
       "crates/nevrotick-engine/src/address_round.rs - series::address_round::AddressRoundConfig (line 132) - compile fail",
@@ -127,7 +127,7 @@
       "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs": "551504714a02e282fd72347ef2f87f9763d602793f164d08dd25cabe7c5b5109",
       "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_tests.rs": "fae441b87e2b4545a895af5f76ac4c47fe7909387a6f4479db41eb0fa75610c4",
       "crates/nevrotick-engine/src/nts_ke_experiment/recovery/tests.rs": "e4b8e252e09aa93f6fda1b4621ff99e1d060491b94b7374b4b335b25e227c709",
-      "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs": "2c9b51322b9d43e12b1e341f878c83c1e73a3d840f1210e8c4d31d1e9067d19b",
+      "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs": "c3569a810191978318156c7ff6f646615e16a44182f28eb527e6b8ec25a3b8c6",
       "crates/nevrotick-engine/src/nts_ke_experiment/request.rs": "1efaca2025c5dd4ab74f195b63e7ef85fcb7156663c9a282b9700626819e2c5a",
       "crates/nevrotick-engine/src/nts_ke_experiment/request_tests.rs": "51c98de256d862dd9e974ff3f6471ede5d21c76d8046c93e1c3fc528d43fa857",
       "crates/nevrotick-engine/src/nts_ke_experiment/response.rs": "e17ac51ed38ec9e06ea4bdb11e72238b72c6121e024c47db18ab334c281d0315",
@@ -152,21 +152,21 @@
       "scripts/portable-analysis.py": "d1a0a36608182af4bf97bc95758fdb504d269d8afe14aca6f1d674fc25382a18",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
       "scripts/tests/test_portable_analysis.py": "0b6b43616259b9c7454271d1ef550d336bf5fc4b86036b57ec865d7a11e3e443",
-      "scripts/tests/test_verify_engine_analysis.py": "7f4e6d8709601751e0b7235f10cbdb2c22d1ac1cc03f1c4116ae073b1f361397",
-      "scripts/verify-engine-analysis.py": "9b2a286bfe3fd9990069c293092c9007e08e54c6d7004921ef6c0e5172152dd6",
+      "scripts/tests/test_verify_engine_analysis.py": "74bff1c940c1a8610514456a047fd6f66ec51ffcb2b439c29ebf71610c758801",
+      "scripts/verify-engine-analysis.py": "605bb90578e4fee16785fa3550863f597db2968ad70fbba8245ec5022e6ba56a",
       "tools/crypto-cng-lifecycle/Cargo.lock": "9969ca7781fb872cfcf824435ebf349a084186267ca4ae8de96896ae066a97a3",
       "tools/crypto-cng-lifecycle/Cargo.toml": "e2eb4dfa6a2417dbf06d626a3dd9ec69a52e3e92154b0cc200b35d46d51a8f15",
       "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs": "893da89369ddbbb67583f2722bf25e22c8a2c438c4e07a62780719bbdf5a65a1"
     },
     "ordinary_evidence": {
-      "path": "/home/david_osipov/.local/share/nevrotick/stock19-rebind-ba44f1e.5PgiK740/combined-capture/verification.json",
-      "sha256": "7aee31ab9a3ae57bf8a1bbef448e521adf34ef1bcb9c1197a094cb029c645657"
+      "path": "/home/david_osipov/.local/share/nevrotick/stock19-staged-111f4c0.2l1ukuxn/combined-capture/verification.json",
+      "sha256": "6629a885cc76ed861a3f32d30d110d9196435d23bf1bde88875ef2c124e4aa99"
     },
     "root_graph_evidence": {
-      "path": "/home/david_osipov/.local/share/nevrotick/stock19-rebind-ba44f1e.5PgiK740/combined-plan.json",
-      "sha256": "49522eca46bc44b914d101b948af9d336082f4d7deb35875ac399485e022eeb3"
+      "path": "/home/david_osipov/.local/share/nevrotick/stock19-staged-111f4c0.2l1ukuxn/combined-plan.json",
+      "sha256": "bf579a115578841fe25f3294ec59ffd5cf1cd2736982468ed744f9c4847fbe76"
     },
-    "source_context_sha256": "d020d166acb1b723c8c65cb5d4c72e8669c55ea72d101d5af37c53027f28239e",
+    "source_context_sha256": "fe13cc270d40db30c89b0b70e83d16483c555a771c0910ac90ff857676997ab7",
     "source_file_count": 840,
     "test_inventory": [
       "absent_measurement_refuses_quality_with_actual_valid_neighbor",
@@ -415,8 +415,10 @@
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_deny_worker_retains_exact_history_without_numerical_projection",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_receive_stop_preserves_original_nak_and_work",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_receiving_checks_original_commit_boundary",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_receiving_refuses_contended_policy_with_healthy_neighbor",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_receiving_refuses_each_changed_restriction_epoch",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_receiving_refuses_equal_source_replacement_after_commit",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_receiving_refuses_poisoned_stop_with_healthy_neighbor",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_receiving_refuses_stop_after_commit",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_receiving_reports_absent_mapping_for_both_originals",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_receiving_without_context_preserves_originals",
