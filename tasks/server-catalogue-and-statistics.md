@@ -207,6 +207,27 @@ Exit evidence: immutable fixture/oracle/configuration/adapter identities; actual
 
 Only a named remaining question justifies a larger profile or H/catalogue lane. The optional 150-minute envelope is a future ceiling, not required work or a gate for this draft. Consequential unresolved product choices use NV-DEC-001; this handoff invents no additional approval step for routine work within accepted contracts.
 
+### Q0 no-raw fixture preparation — 29 November 2026
+
+The host-only preparation in `tools/statistics-q0/` supplies the fixed six-slot
+ledger, two disjoint 1,600-slot batches, independent literal/numeric expectations,
+and complete-byte pins for the selected Q0 pilot. Its source identities are
+`fixture.py` SHA-256 `6e12a7dd78fde7df0c92e8f4663f04e923afa9447def7b108f0b6486ffad1620`,
+`oracle.py` `983651736936d58a865ae07e5caf338a2d29dcba26bb01808f439eb444b3080a`,
+and `test_fixture.py` `ac7e75f4d394923dd234201e739692140a26534dfeb7664699363e7bd82737fb`.
+The oracle pins the ledger to 3,002 bytes, the first batch to 692,743 bytes,
+and the second to 698,470 bytes, with their complete digests in `oracle.py`.
+Two reviewers independently checked the finite counts and metric aggregates.
+The six focused checks passed under Python 3.12.3 in the isolated preparation
+and again in the main checkout with `python3 -I -B -S tools/statistics-q0/test_fixture.py -v`.
+
+These JSON payloads are test inputs, not the Q schema or persisted records. No
+SQLite writer, database I/O, configured trial, native run, resource measurement,
+or product admission occurred. The next preparation must freeze the relational
+schema and queries, actual producer/acknowledgement/restart semantics, and the
+complete Q-family 10,000,000-byte enforcement with protected growth and cleanup
+reserve before a writer trial. Section 3's one-trial and resource limits remain.
+
 ## 4. Actual evidence and remaining gaps
 
 At the original continuation checkpoint, two source/design helpers supplied the minimum record profile and comparison card; the coordinator reconciled them into §10. A third agent with fresh context reviewed the frozen integrated candidate and canonical requirements, excluding helper proposals and author discussion. Its receipt and the later proposal audit remain below under their original identities; they do not qualify the current binary refinement. A failed agent-start attempt is not a completed review.
