@@ -1609,6 +1609,7 @@ class EvidenceTests(unittest.TestCase):
             parent = Path(temporary)
             session = MODULE.Session.__new__(MODULE.Session)
             session.root, session.output = parent / "checkout", parent / "output"
+            session.scope = SCOPE
             session.root.mkdir(); session.output.mkdir()
             session.work = session.output / "work"; session.work.mkdir(mode=0o700)
             session.source = session.work / "source"; session.source.mkdir()
@@ -1912,6 +1913,7 @@ class EvidenceTests(unittest.TestCase):
             session = MODULE.Session.__new__(MODULE.Session)
             session.check = lambda: None
             session.root = root
+            session.scope = SCOPE
             session.work = root / "work"
             session.output = root
             session.base = root / "base"
@@ -1963,6 +1965,7 @@ class EvidenceTests(unittest.TestCase):
             session = MODULE.Session.__new__(MODULE.Session)
             session.check = unittest.mock.Mock()
             session.root = root
+            session.scope = SCOPE
             session.work = root / "work"
             session.output = root
             session.base = root / "base"
@@ -3054,6 +3057,7 @@ class EvidenceTests(unittest.TestCase):
             base = Path(temp)
             session = MODULE.Session.__new__(MODULE.Session)
             session.root, session.work, session.source = base / "root", base / "work", base / "work/source"
+            session.scope = SCOPE
             session.output, session.config = base / "output", base / "work/cargo-home/config.toml"
             session.output.mkdir()
             session.base, session.stable, session.vendor, session.tools = (base / n for n in ("payload", "stable", "vendor", "tools"))
@@ -3100,6 +3104,7 @@ class EvidenceTests(unittest.TestCase):
             base = Path(temporary)
             session = MODULE.Session.__new__(MODULE.Session)
             session.root = session.output = base
+            session.scope = SCOPE
             session.work, session.source, session.config = base / "work", base / "source", base / "config"
             session.base, session.stable, session.vendor, session.tools = (base / name for name in ("payload", "stable", "vendor", "tools"))
             session.admission_profile = "stable-core"

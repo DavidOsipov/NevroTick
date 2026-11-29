@@ -175,8 +175,10 @@ profile. The [healthy fixture checkpoint](../../tasks/s0.1-crypto-feasibility.md
 owns the new peer-only binary, guest store helper and unexecuted controls.
 The peer changes only this tool's binary inventory; its dependencies and the
 qualified client/verifier remain unchanged. Preparation stopped before guest
-dispatch on insufficient host memory. Compile/native work awaits restored
-headroom and David's continuation; all remaining gates stay open.
+dispatch on insufficient host memory at that checkpoint. The
+[later Engine task](../../tasks/engine-transport-pilot.md) records selected
+peer links and certificate-free guest checks under their exact source pins;
+current product, native and installed-role gates remain open.
 
 The authored peer CLI is `nevrotick-nts-ke-peer LEAF_DER LEAF_PKCS8_DER READY_PATH`.
 All three paths belong to the owned guest's private NTFS directory. It accepts
@@ -185,7 +187,9 @@ literal 24-byte one-cookie response and checks TLS close-notify. Readiness is
 only `port=<number>\n`; the final stdout reports fixed counts. No certificate,
 cookie, exporter or signing-key bytes are logged. The original key read buffer
 is wiping-owned; the DER copy consumed by the provider and native copies remain
-unqualified. This is uncompiled fixture source, not a runnable/admitted peer.
+unqualified. The original source-only fixture description does not by itself
+admit a current runnable peer; later linked-image and guest observations retain
+their own exact-candidate scope.
 The separately [reviewed guest controller](../windows-sandbox/nts-ke-healthy-peer.ps1)
 owns the fixed untrusted → missing-status → healthy → wrong-identity sequence,
 bounded child outputs and exact temporary-store restoration. It remains

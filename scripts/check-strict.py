@@ -11,6 +11,7 @@ configured guards on fixed fixtures; it does not qualify application code.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import importlib.util
 import json
@@ -137,6 +138,24 @@ WINDOWS_RELEASE_ROLE_SOURCES: dict[str, int] = {
     "crates/nevrotick-engine/Cargo.toml": 64 * 1024,
     "crates/nevrotick-engine/src/bin/nevrotick-observe.rs": 512 * 1024,
 }
+WINDOWS_CNG_ROLE_SOURCES: dict[str, int] = {
+    "tools/crypto-cng-lifecycle/Cargo.toml": 64 * 1024,
+    "tools/crypto-cng-lifecycle/src/main.rs": 512 * 1024,
+    "tools/crypto-cng-lifecycle/src/bin/init-probe.rs": 512 * 1024,
+    "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs": 512 * 1024,
+    "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs": 512 * 1024,
+}
+WINDOWS_ALLOCATION_ROLE_SOURCES: dict[str, int] = {
+    "policy/time-domain-windows-allocation-observer.rs": 64 * 1024,
+    "scripts/verify-time-domain-windows-allocation.py": 128 * 1024,
+}
+WINDOWS_EVENT_RESOURCE_ROLE_SOURCES: dict[str, int] = {
+    "metadata/build_event_resource.py": 64 * 1024,
+    "metadata/event_resource_pe.py": 64 * 1024,
+    "metadata/product.toml": 256 * 1024,
+    "tools/windows-service-fixture/msix/prepare_payload.py": 64 * 1024,
+    "tools/windows-service-fixture/msix/check_package.py": 64 * 1024,
+}
 CONFIG_FILES = (
     "policy/rust-workspace.toml", "rustfmt.toml", "clippy.toml", "deny.toml",
     ".config/nextest.toml", ".cargo/audit.toml", ".cargo/mutants.toml",
@@ -248,7 +267,7 @@ pub fn cancel_unpolled_future<F: Future>(future: F) {
 
 
 class WindowsReleaseRole(NamedTuple):
-    """Checked source binding for one existing export, not runtime qualification."""
+    """Checked source binding for one selected executable, not runtime qualification."""
 
     role: str
     artifact: str
@@ -263,6 +282,422 @@ class WindowsReleaseRole(NamedTuple):
     entry_scope: str
     preentry_owner: str
     runtime_policy: str
+
+
+class WindowsAllocationObserverRole(NamedTuple):
+    """Closed direct-rustc diagnostic attribution, never a Cargo binary role."""
+
+    role: str
+    image_pattern: str
+    symbols_pattern: str
+    entry_source: str
+    producer: str
+    receiver: str
+    library_owner: str
+    target: str
+    profiles: tuple[str, ...]
+    subsystem: str
+    source_state: str
+    activation_owner: str
+    entry_scope: str
+    preentry_owner: str
+    runtime_policy: str
+
+
+class WindowsAllocationManagedRole(NamedTuple):
+    """Generated source attribution, not an emitted-image or CLR policy claim."""
+
+    role: str
+    artifact: str
+    source_owner: str
+    producer: str
+    receiver: str
+    execution_host: str
+    source_state: str
+    entry_scope: str
+    runtime_policy: str
+
+
+class WindowsEventResourceRole(NamedTuple):
+    """One optional lab resource image, without an executable-policy claim."""
+
+    role: str
+    artifact: str
+    image_class: str
+    target: str
+    producer: str
+    reader: str
+    payload_consumer: str
+    package_consumer: str
+    selection: str
+    source_state: str
+    activation_owner: str
+    entry_scope: str
+    runtime_policy: str
+
+
+WINDOWS_ALLOCATION_HOST_ROLE: dict[str, str] = {
+    "role": "time-domain-allocation-powershell-host",
+    "artifact": "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "producer": "os-installed-WindowsPowerShell",
+    "receiver": "scripts/verify-time-domain-windows-allocation.py::native",
+    "source_state": "os-owned-native-hash-only",
+    "runtime_policy": "pending-host-and-CLR-qualification",
+}
+
+
+def allocation_managed_source_bytes(source: bytes) -> tuple[bytes, bytes]:
+    """Extract the one literal PowerShell script and its one Add-Type C# input."""
+    if type(source) is not bytes or not 0 < len(source) <= WINDOWS_ALLOCATION_ROLE_SOURCES[
+            "scripts/verify-time-domain-windows-allocation.py"]:
+        raise ENV.Incomplete("Allocation managed producer source is not bounded bytes.")
+    try:
+        tree: ast.Module = ast.parse(source.decode("utf-8"))
+    except (UnicodeError, SyntaxError) as error:
+        raise ENV.Incomplete("Allocation managed producer source is invalid Python.") from error
+    definitions: list[ast.Assign] = [node for node in tree.body if isinstance(node, ast.Assign)
+                                     and any(isinstance(target, ast.Name) and target.id == "NATIVE_SUPERVISOR"
+                                             for target in node.targets)]
+    if (len(definitions) != 1 or len(definitions[0].targets) != 1
+            or not isinstance(definitions[0].targets[0], ast.Name)
+            or not isinstance(definitions[0].value, ast.Constant)
+            or type(definitions[0].value.value) is not str):
+        raise ENV.Incomplete("Allocation supervisor must have one literal source definition.")
+    supervisor: str = definitions[0].value.value
+    native_functions: list[ast.FunctionDef] = [node for node in tree.body
+                                               if isinstance(node, ast.FunctionDef) and node.name == "native"]
+    if len(native_functions) != 1:
+        raise ENV.Incomplete("Allocation managed producer has no unique native receiving owner.")
+    host_assignments: list[ast.Assign] = [node for node in ast.walk(native_functions[0])
+                                          if isinstance(node, ast.Assign)
+                                          and len(node.targets) == 1
+                                          and isinstance(node.targets[0], ast.Name)
+                                          and node.targets[0].id == "powershell"]
+    host_expression: ast.expr = ast.parse(
+        'Path("/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe")', mode="eval").body
+    launches: list[ast.Call] = [node for node in ast.walk(native_functions[0])
+                                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                                and isinstance(node.func.value, ast.Name) and node.func.value.id == "ENV"
+                                and node.func.attr == "run"]
+    launch_expression: ast.expr = ast.parse(
+        '[str(powershell), "-NoLogo", "-NoProfile", "-NonInteractive", "-File", '
+        'windows_path(supervisor), "-RequestPath", windows_path(request)]', mode="eval").body
+    if (len(host_assignments) != 1 or ast.dump(host_assignments[0].value) != ast.dump(host_expression)
+            or len(launches) != 1 or len(launches[0].args) != 1
+            or ast.dump(launches[0].args[0]) != ast.dump(launch_expression)):
+        raise ENV.Incomplete("Allocation native owner does not launch the checked OS host and supervisor.")
+    supervisor_assignments: list[ast.Assign] = [node for node in ast.walk(native_functions[0])
+                                                if isinstance(node, ast.Assign)
+                                                and len(node.targets) == 1
+                                                and isinstance(node.targets[0], ast.Name)
+                                                and node.targets[0].id == "supervisor"]
+    supervisor_expression: ast.expr = ast.parse('directory / "native-supervisor.ps1"', mode="eval").body
+    if (len(supervisor_assignments) != 1
+            or ast.dump(supervisor_assignments[0].value) != ast.dump(supervisor_expression)):
+        raise ENV.Incomplete("Allocation native owner does not stage the checked supervisor artifact.")
+    writes: list[ast.Call] = [node for node in ast.walk(native_functions[0]) if isinstance(node, ast.Call)
+                              and isinstance(node.func, ast.Attribute) and node.func.attr == "write_text"
+                              and isinstance(node.func.value, ast.Name) and node.func.value.id == "supervisor"]
+    if (len(writes) != 1 or len(writes[0].args) != 1 or not isinstance(writes[0].args[0], ast.Name)
+            or writes[0].args[0].id != "NATIVE_SUPERVISOR"
+            or len(writes[0].keywords) != 1 or writes[0].keywords[0].arg != "encoding"
+            or not isinstance(writes[0].keywords[0].value, ast.Constant)
+            or writes[0].keywords[0].value.value != "utf-8"):
+        raise ENV.Incomplete("Allocation native owner does not write the checked literal supervisor.")
+    opening: str = "\n    Add-Type -OutputAssembly $adapterPath -OutputType Library -TypeDefinition @'\n"
+    closing: str = "\n'@\n    $report.adapter_sha256"
+    load: str = "\n    Add-Type -Path $adapterPath\n"
+    if (supervisor.count(opening) != 1 or supervisor.count(closing) != 1
+            or supervisor.count(load) != 1
+            or supervisor.count("Add-Type ") != 2
+            or supervisor.count("$adapterPath = Join-Path $destination 'native-supervisor-adapter.dll'") != 1
+            or supervisor.count("@'") != 1 or supervisor.count("'@") != 1
+            or '@"' in supervisor or '"@' in supervisor
+            or "<#" in supervisor or "#>" in supervisor):
+        raise ENV.Incomplete("Allocation Add-Type source or generated adapter relationship changed.")
+    start: int = supervisor.index(opening) + len(opening)
+    end: int = supervisor.index(closing)
+    if (not start < end < supervisor.index(load)
+            or not supervisor[start:end].startswith("using System;\n")
+            or "public static class NevroTickAllocationSupervisor" not in supervisor[start:end]):
+        raise ENV.Incomplete("Allocation Add-Type source does not precede its checked load.")
+    return supervisor.encode("utf-8"), supervisor[start:end].encode("utf-8")
+
+
+def windows_allocation_managed_roles(root: Path, inventory: dict | None = None, *,
+                                     source_snapshot: dict[str, bytes] | None = None
+                                     ) -> tuple[WindowsAllocationManagedRole, WindowsAllocationManagedRole]:
+    """Admit distinct generated supervisor and Add-Type source roles."""
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_ALLOCATION_ROLE_SOURCES.items()
+        }
+    if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_ALLOCATION_ROLE_SOURCES):
+        raise ENV.Incomplete("Allocation managed source snapshot differs from its fixed roster.")
+    source: bytes = source_snapshot["scripts/verify-time-domain-windows-allocation.py"]
+    allocation_managed_source_bytes(source)
+    if inventory is None:
+        payload: bytes = _windows_role_source_bytes(
+            root, "policy/verification-manifest.toml", maximum=512 * 1024)
+        try:
+            inventory = tomllib.loads(payload.decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Allocation managed role inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("Allocation managed role inventory must be a table.")
+    runner: str = "scripts/verify-time-domain-windows-allocation.py"
+    host: str = "os-owned-WindowsPowerShell-native-hash-only"
+    expected: tuple[WindowsAllocationManagedRole, WindowsAllocationManagedRole] = (
+        WindowsAllocationManagedRole(
+            "time-domain-allocation-supervisor", "native-supervisor.ps1", runner + "::NATIVE_SUPERVISOR",
+            runner + "::native", "WindowsPowerShell::-File", host, "generated-fixture",
+            "literal-powershell-source-only", "pending-managed-host-native-qualification"),
+        WindowsAllocationManagedRole(
+            "time-domain-allocation-adapter", "native-supervisor-adapter.dll",
+            runner + "::NATIVE_SUPERVISOR::Add-Type-TypeDefinition",
+            "NATIVE_SUPERVISOR::Add-Type-OutputAssembly", "NATIVE_SUPERVISOR::Add-Type-Path",
+            host, "generated-fixture", "literal-csharp-source-only",
+            "pending-emitted-dll-and-clr-qualification"),
+    )
+    section: object = inventory.get("windows_allocation_managed_roles")
+    wanted: dict[str, object] = {"schema_version": 1,
+                                 "scope": "generated-allocation-managed-source-binding",
+                                 "host": WINDOWS_ALLOCATION_HOST_ROLE,
+                                 "roles": [dict(role._asdict()) for role in expected]}
+    if type(section) is not dict or section != wanted:
+        raise ENV.Incomplete("Allocation managed roles differ from their closed source binding.")
+    return expected
+
+
+def windows_event_resource_role(root: Path, inventory: dict | None = None, *,
+                                source_snapshot: dict[str, bytes] | None = None
+                                ) -> WindowsEventResourceRole:
+    """Bind the optional no-code fixture's checked sources and selected routes."""
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_EVENT_RESOURCE_ROLE_SOURCES.items()
+        }
+    if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_EVENT_RESOURCE_ROLE_SOURCES):
+        raise ENV.Incomplete("Event resource role source roster differs from its fixed inputs.")
+    for name, maximum in WINDOWS_EVENT_RESOURCE_ROLE_SOURCES.items():
+        payload: object = source_snapshot[name]
+        if type(payload) is not bytes or not 0 < len(payload) <= maximum:
+            raise ENV.Incomplete("Event resource role source is not bounded immutable bytes.")
+
+    def module(name: str) -> ast.Module:
+        try:
+            return ast.parse(source_snapshot[name].decode("utf-8"))
+        except (UnicodeError, SyntaxError) as error:
+            raise ENV.Incomplete("Event resource role source is invalid Python.") from error
+
+    def function(tree: ast.Module, name: str) -> ast.FunctionDef:
+        matches: list[ast.FunctionDef] = [node for node in tree.body
+                                          if isinstance(node, ast.FunctionDef) and node.name == name]
+        if len(matches) != 1:
+            raise ENV.Incomplete("Event resource role source owner is missing or duplicated.")
+        return matches[0]
+
+    def constant(tree: ast.Module, name: str) -> object:
+        matches: list[ast.expr] = [node.value for node in tree.body
+                                   if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)
+                                   and node.target.id == name and node.value is not None]
+        matches += [node.value for node in tree.body if isinstance(node, ast.Assign)
+                    and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                    and node.targets[0].id == name]
+        if len(matches) != 1:
+            raise ENV.Incomplete("Event resource role source constant is missing or duplicated.")
+        try:
+            return ast.literal_eval(matches[0])
+        except (ValueError, TypeError, RecursionError) as error:
+            raise ENV.Incomplete("Event resource role source constant is not literal.") from error
+
+    def call_count(owner: ast.FunctionDef, name: str) -> int:
+        return sum(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                   and node.func.id == name for node in ast.walk(owner))
+
+    def imports(tree: ast.Module, name: str) -> int:
+        return sum(isinstance(node, ast.ImportFrom) and node.module == "metadata.event_resource_pe"
+                   and any(item.name == name and item.asname is None for item in node.names)
+                   for node in tree.body)
+
+    builder: ast.Module = module("metadata/build_event_resource.py")
+    reader: ast.Module = module("metadata/event_resource_pe.py")
+    payload_owner: ast.Module = module("tools/windows-service-fixture/msix/prepare_payload.py")
+    package_owner: ast.Module = module("tools/windows-service-fixture/msix/check_package.py")
+    flags: tuple[str, ...] = ("-flavor", "link", "/dll", "/noentry", "/machine:x64",
+                              "/nodefaultlib", "/manifest:no", "/noimplib", "/timestamp:0",
+                              "/threads:1", "/WX")
+    if (constant(builder, "TARGET") != "x86_64-pc-windows-msvc"
+            or constant(builder, "LINK_FLAGS") != flags
+            or constant(builder, "MANIFEST") != "authoring/service-events.man"
+            or constant(payload_owner, "EVENT_RESOURCE_FILE") != "nevrotick-test-events.dll"
+            or constant(package_owner, "EVENT_RESOURCE") != "nevrotick-test-events.dll"):
+        raise ENV.Incomplete("Event resource role target, no-code link or filename changed.")
+    build: ast.FunctionDef = function(builder, "build_event_resource")
+    link: ast.FunctionDef = function(builder, "_link")
+    resource_reader: ast.FunctionDef = function(reader, "read_resource_dll")
+    function(reader, "_pe_resource_section")
+    payload_reader: ast.FunctionDef = function(payload_owner, "event_resource_image")
+    payload_main: ast.FunctionDef = function(payload_owner, "main")
+    package_main: ast.FunctionDef = function(package_owner, "main")
+    link_argv: ast.stmt = ast.parse(
+        'argv = [str(linker), *LINK_FLAGS, "/out:" + name, "service-events.res"]').body[0]
+    reader_entry: ast.stmt = ast.parse('section = _pe_resource_section(data)').body[0]
+    staged_image: ast.stmt = ast.parse(
+        '_write_payload(staging, provider.package_resource_file, image)').body[0]
+    checked_payload: ast.expr = ast.parse(
+        'verify_event_resources(provider, read_resource_dll(image))', mode="eval").body
+    if (call_count(build, "_link") != 1 or call_count(build, "read_resource_dll") != 1
+            or call_count(build, "_write_payload") != 2
+            or imports(builder, "read_resource_dll") != 1
+            or imports(payload_owner, "read_resource_dll") != 1
+            or not any(ast.dump(node) == ast.dump(link_argv) for node in ast.walk(link))
+            or sum(isinstance(node, ast.Name) and node.id == "argv" and isinstance(node.ctx, ast.Store)
+                   for node in ast.walk(link)) != 1
+            or any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                   and isinstance(node.func.value, ast.Name) and node.func.value.id == "argv"
+                   and node.func.attr in {"append", "extend", "insert", "remove", "clear", "pop"}
+                   for node in ast.walk(link))
+            or not any(ast.dump(node) == ast.dump(staged_image) for node in ast.walk(build))
+            or call_count(resource_reader, "_pe_resource_section") != 1
+            or len(resource_reader.body) < 2
+            or not isinstance(resource_reader.body[0], ast.Expr)
+            or not isinstance(resource_reader.body[0].value, ast.Constant)
+            or type(resource_reader.body[0].value.value) is not str
+            or ast.dump(resource_reader.body[1]) != ast.dump(reader_entry)
+            or call_count(payload_reader, "read_resource_dll") != 1
+            or not any(ast.dump(node) == ast.dump(checked_payload) for node in ast.walk(payload_reader))):
+        raise ENV.Incomplete("Event resource role producer or no-code reader relationship changed.")
+    selected_payload: ast.stmt = ast.parse(
+        'payload[EVENT_RESOURCE_FILE] = event_resource_image(*event_inputs, event_source)').body[0]
+    selected_package: ast.expr = ast.parse(
+        'BASE_PAYLOAD | {EVENT_RESOURCE} if args.include_event_resource else BASE_PAYLOAD', mode="eval").body
+    base_payload: list[ast.expr] = [node.value for node in package_owner.body
+                                    if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)
+                                    and node.target.id == "BASE_PAYLOAD" and node.value is not None]
+    event_assignments: list[ast.Assign] = [node for node in ast.walk(payload_main)
+                                           if isinstance(node, ast.Assign)
+                                           and any(isinstance(target, ast.Subscript)
+                                                   and isinstance(target.value, ast.Name)
+                                                   and target.value.id == "payload"
+                                                   and isinstance(target.slice, ast.Name)
+                                                   and target.slice.id == "EVENT_RESOURCE_FILE"
+                                                   for target in node.targets)]
+    selected_options: list[ast.Call] = [node for node in ast.walk(package_main)
+                                        if isinstance(node, ast.Call)
+                                        and isinstance(node.func, ast.Attribute)
+                                        and node.func.attr == "add_argument"
+                                        and node.args and isinstance(node.args[0], ast.Constant)
+                                        and node.args[0].value == "--include-event-resource"]
+    parse_calls: list[ast.Call] = [node for node in ast.walk(package_main)
+                                   if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                                   and isinstance(node.func.value, ast.Name) and node.func.value.id == "cli"
+                                   and node.func.attr == "parse_args"]
+    if (not any(isinstance(node, ast.If)
+                and ast.dump(node.test) == ast.dump(ast.parse('event_inputs is not None', mode="eval").body)
+                and any(ast.dump(statement) == ast.dump(selected_payload) for statement in node.body)
+                for node in ast.walk(payload_main))
+            or len(event_assignments) != 1
+            or len(base_payload) != 1
+            or any(isinstance(node, ast.Name) and node.id == "EVENT_RESOURCE"
+                   or isinstance(node, ast.Constant) and node.value == "nevrotick-test-events.dll"
+                   for node in ast.walk(base_payload[0]))
+            or not any(isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)
+                       and node.target.id == "payload_names" and node.value is not None
+                       and ast.dump(node.value) == ast.dump(selected_package)
+                       for node in ast.walk(package_main))
+            or len(selected_options) != 1 or len(selected_options[0].args) != 1
+            or {keyword.arg for keyword in selected_options[0].keywords} != {"action", "help"}
+            or not any(keyword.arg == "action" and isinstance(keyword.value, ast.Constant)
+                       and keyword.value.value == "store_true"
+                       for keyword in selected_options[0].keywords)
+            or len(parse_calls) != 1 or parse_calls[0].args or parse_calls[0].keywords
+            or sum(isinstance(node, ast.Attribute) and node.attr == "include_event_resource"
+                   for node in ast.walk(package_main)) != 1
+            or any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                   and node.func.attr == "set_defaults" for node in ast.walk(package_main))):
+        raise ENV.Incomplete("Event resource role optional payload or package route changed.")
+    try:
+        product: dict = tomllib.loads(source_snapshot["metadata/product.toml"].decode("utf-8"))
+    except (UnicodeError, ValueError) as error:
+        raise ENV.Incomplete("Event resource default metadata is invalid UTF-8 TOML.") from error
+    diagnostics: object = product.get("diagnostics")
+    pending: object = product.get("pending")
+    provider_rows: list[dict] = ([row for row in pending if type(row) is dict
+                                  and row.get("path") == "diagnostics.provider"]
+                                 if type(pending) is list else [])
+    if ((diagnostics is not None and (type(diagnostics) is not dict or "event_provider" in diagnostics))
+            or len(provider_rows) != 1 or provider_rows[0].get("owner") != "W11-W08"
+            or provider_rows[0].get("required_stage") != "release"):
+        raise ENV.Incomplete("Event resource default provider is no longer pending and unselected.")
+    if inventory is None:
+        payload: bytes = _windows_role_source_bytes(
+            root, "policy/verification-manifest.toml", maximum=512 * 1024)
+        try:
+            inventory = tomllib.loads(payload.decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Event resource role inventory is invalid UTF-8 TOML.") from error
+    expected: WindowsEventResourceRole = WindowsEventResourceRole(
+        "lab-event-resource", "nevrotick-test-events.dll", "resource-only-dll",
+        "x86_64-pc-windows-msvc", "metadata/build_event_resource.py::build_event_resource",
+        "metadata/event_resource_pe.py::read_resource_dll",
+        "tools/windows-service-fixture/msix/prepare_payload.py::event_resource_image",
+        "tools/windows-service-fixture/msix/check_package.py::--include-event-resource",
+        "explicit-laboratory-profile-only", "fixture", "W11-W08/W11-W10-resource-consumer",
+        "unsigned-no-code-resource-source-only", "pending-signed-installed-resource-qualification")
+    section: object = inventory.get("windows_event_resource_role") if type(inventory) is dict else None
+    wanted: dict[str, object] = {"schema_version": 1,
+                                 "scope": "optional-laboratory-event-resource-source-binding",
+                                 **expected._asdict()}
+    if type(section) is not dict or type(section.get("schema_version")) is not int or section != wanted:
+        raise ENV.Incomplete("Event resource role differs from its closed fixture-only source binding.")
+    return expected
+
+
+def windows_allocation_observer_role(root: Path, inventory: dict | None = None, *,
+                                     source_snapshot: dict[str, bytes] | None = None
+                                     ) -> WindowsAllocationObserverRole:
+    """Admit one generated observer role and its bounded immutable source inputs."""
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_ALLOCATION_ROLE_SOURCES.items()
+        }
+    if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_ALLOCATION_ROLE_SOURCES):
+        raise ENV.Incomplete("Allocation role source snapshot differs from its fixed roster.")
+    for name, maximum in WINDOWS_ALLOCATION_ROLE_SOURCES.items():
+        payload: object = source_snapshot[name]
+        if type(payload) is not bytes or not 0 < len(payload) <= maximum:
+            raise ENV.Incomplete("Allocation role source snapshot is not bounded immutable bytes.")
+    if inventory is None:
+        payload: bytes = _windows_role_source_bytes(
+            root, "policy/verification-manifest.toml", maximum=512 * 1024)
+        try:
+            inventory = tomllib.loads(payload.decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Allocation role inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("Allocation role inventory must be a table.")
+    expected: WindowsAllocationObserverRole = WindowsAllocationObserverRole(
+        "time-domain-allocation-observer", r"NevroTick-[0-9a-f]{32}\.exe",
+        r"NevroTick-[0-9a-f]{32}\.pdb", "policy/time-domain-windows-allocation-observer.rs",
+        "scripts/verify-time-domain-windows-allocation.py::build",
+        "scripts/verify-time-domain-windows-allocation.py::native", "time-domain",
+        "x86_64-pc-windows-msvc", ("debug", "release", "verify-release"), "console",
+        "fixture", "ordinary-user-supervisor", "rust-entry-source-only", "toolchain",
+        "pending-complete-role-qualification")
+    section: object = inventory.get("windows_allocation_observer_role")
+    wanted: dict[str, object] = dict(expected._asdict())
+    wanted["profiles"] = list(expected.profiles)
+    if (type(section) is not dict or set(section) != {"schema_version", "scope", *wanted}
+            or type(section.get("schema_version")) is not int or section["schema_version"] != 1
+            or section.get("scope") != "direct-rustc-allocation-diagnostic-source-binding"
+            or section != {"schema_version": 1,
+                           "scope": "direct-rustc-allocation-diagnostic-source-binding", **wanted}):
+        raise ENV.Incomplete("Allocation observer role differs from its closed source binding.")
+    return expected
 
 
 def _windows_role_source_bytes(root: Path, name: str, *, maximum: int) -> bytes:
@@ -358,6 +793,151 @@ def windows_lab_service_role_bindings(root: Path, inventory: dict | None = None
                                   scope="standalone-laboratory-service-source-binding", expected=expected)
 
 
+def _cng_automatic_binary_sources(root: Path) -> set[str]:
+    """Enumerate Cargo's direct and directory-main auto-discovered bin entries."""
+    directory: Path = root / "tools/crypto-cng-lifecycle/src/bin"
+    if directory.is_symlink() or not directory.is_dir():
+        raise ENV.Incomplete("CNG binary source directory is missing or redirected.")
+    try:
+        children: list[Path] = list(directory.iterdir())
+        if len(children) > 256:
+            raise ENV.Incomplete("CNG binary source directory exceeds its entry bound.")
+        discovered: set[str] = set()
+        child: Path
+        for child in children:
+            if child.is_symlink():
+                raise ENV.Incomplete("CNG binary source directory contains a redirect.")
+            if child.is_file() and child.suffix == ".rs":
+                discovered.add(child.name)
+            elif child.is_dir():
+                nested: Path = child / "main.rs"
+                if nested.is_symlink():
+                    raise ENV.Incomplete("CNG binary source directory contains a redirect.")
+                if nested.exists():
+                    if not nested.is_file():
+                        raise ENV.Incomplete("CNG directory-main entry is not a regular file.")
+                    discovered.add(f"{child.name}/main.rs")
+        return discovered
+    except OSError as error:
+        raise ENV.Incomplete("CNG binary source directory cannot be enumerated.") from error
+
+
+def windows_cng_fixture_role_bindings(root: Path, inventory: dict | None = None, *,
+                                      source_snapshot: dict[str, bytes] | None = None
+                                      ) -> dict[str, WindowsReleaseRole]:
+    """Bind the complete standalone CNG diagnostic bin roster to source only."""
+    live_capture: bool = source_snapshot is None
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_CNG_ROLE_SOURCES.items()
+        }
+    if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_CNG_ROLE_SOURCES):
+        raise ENV.Incomplete("CNG role source snapshot differs from the fixed five-file roster.")
+    expected: dict[str, WindowsReleaseRole] = {
+        "cng-public-api": WindowsReleaseRole(
+            "cng-public-api", "nevrotick-crypto-cng-lifecycle.exe", "nevrotick-crypto-cng-lifecycle",
+            "tools/crypto-cng-lifecycle/Cargo.toml", "tools/crypto-cng-lifecycle/src/main.rs",
+            "package-default-main", (), "console", "fixture",
+            "pending-checked-in-laboratory-launcher", "rust-entry-source-only", "toolchain",
+            "pending-complete-role-qualification"),
+        "cng-init-probe": WindowsReleaseRole(
+            "cng-init-probe", "nevrotick-cng-init-probe.exe", "nevrotick-crypto-cng-lifecycle",
+            "tools/crypto-cng-lifecycle/Cargo.toml", "tools/crypto-cng-lifecycle/src/bin/init-probe.rs",
+            "declared-bin", ("init-probe",), "console", "fixture",
+            "pending-checked-in-laboratory-launcher", "rust-entry-source-only", "toolchain",
+            "pending-complete-role-qualification"),
+        "nts-ke-probe": WindowsReleaseRole(
+            "nts-ke-probe", "nevrotick-nts-ke-probe.exe", "nevrotick-crypto-cng-lifecycle",
+            "tools/crypto-cng-lifecycle/Cargo.toml", "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs",
+            "declared-bin", (), "console", "fixture", "Windows-Sandbox-KE-laboratory-controller",
+            "rust-entry-source-only", "toolchain", "pending-complete-role-qualification"),
+        "nts-ke-peer": WindowsReleaseRole(
+            "nts-ke-peer", "nevrotick-nts-ke-peer.exe", "nevrotick-crypto-cng-lifecycle",
+            "tools/crypto-cng-lifecycle/Cargo.toml", "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs",
+            "declared-bin", (), "console", "fixture", "Windows-Sandbox-KE-laboratory-controller",
+            "rust-entry-source-only", "toolchain", "pending-complete-role-qualification"),
+    }
+    checked: dict[str, WindowsReleaseRole] = _windows_role_bindings(
+        root, inventory, section_name="windows_cng_fixture_roles",
+        scope="standalone-cng-diagnostic-source-binding", expected=expected,
+        source_snapshot=source_snapshot)
+    cargo_source: object = source_snapshot["tools/crypto-cng-lifecycle/Cargo.toml"]
+    if type(cargo_source) is not bytes:
+        raise ENV.Incomplete("CNG role Cargo source must be bounded immutable bytes.")
+    try:
+        manifest: dict = tomllib.loads(cargo_source.decode("utf-8"))
+    except (UnicodeError, ValueError) as error:
+        raise ENV.Incomplete("CNG role Cargo source is invalid UTF-8 TOML.") from error
+    if manifest.get("workspace") != {
+            "resolver": "3",
+            "exclude": ["vendor/rustls-cng-crypto", "vendor/rustls-platform-verifier"]}:
+        raise ENV.Incomplete("CNG standalone workspace or inherited dependencies differ.")
+    package: object = manifest.get("package")
+    if (type(package) is not dict or type(package.get("autobins", True)) is not bool
+            or not package.get("autobins", True) or "default-run" in package):
+        raise ENV.Incomplete("CNG automatic package main differs from its selected target.")
+    declared: list[dict[str, object]] = [
+        {"name": "nevrotick-cng-init-probe", "path": "src/bin/init-probe.rs",
+         "required-features": ["init-probe"]},
+        {"name": "nevrotick-nts-ke-probe", "path": "src/bin/nts-ke-probe.rs"},
+        {"name": "nevrotick-nts-ke-peer", "path": "src/bin/nts-ke-peer.rs"},
+    ]
+    if manifest.get("bin") != declared:
+        raise ENV.Incomplete("CNG Cargo declared binary roster differs from four-role admission.")
+    if manifest.get("features") != {"init-probe": ["rustls-cng-crypto/fixture-init-probe"]}:
+        raise ENV.Incomplete("CNG init-probe feature forwarding or default enrollment differs.")
+    targets: object = manifest.get("target")
+    windows_target: object = targets.get("cfg(windows)") if type(targets) is dict else None
+    windows_dependencies: object = (windows_target.get("dependencies")
+                                    if type(windows_target) is dict else None)
+    selected_vendor: dict[str, object] = {"version": "=0.1.2", "default-features": False}
+    vendor_spec: object = (windows_dependencies.get("rustls-cng-crypto")
+                           if type(windows_dependencies) is dict else None)
+    if (type(vendor_spec) is not dict or set(vendor_spec) != set(selected_vendor)
+            or type(vendor_spec["version"]) is not str
+            or vendor_spec["version"] != selected_vendor["version"]
+            or type(vendor_spec["default-features"]) is not bool
+            or vendor_spec["default-features"] is not False):
+        raise ENV.Incomplete("CNG Windows vendor dependency differs from no-default feature admission.")
+    direct_tables: list[tuple[str, object]] = [
+        (group, manifest.get(group, {}))
+        for group in ("dependencies", "dev-dependencies", "build-dependencies")
+    ]
+    if type(targets) is not dict:
+        raise ENV.Incomplete("CNG target dependency tables are missing.")
+    target_name: str
+    target_value: object
+    for target_name, target_value in targets.items():
+        if type(target_value) is not dict:
+            raise ENV.Incomplete("CNG target dependency table is malformed.")
+        group: str
+        for group in ("dependencies", "dev-dependencies", "build-dependencies"):
+            direct_tables.append((f"target.{target_name}.{group}", target_value.get(group, {})))
+    table_name: str
+    table_value: object
+    for table_name, table_value in direct_tables:
+        if type(table_value) is not dict:
+            raise ENV.Incomplete("CNG direct dependency table is malformed.")
+        dependency_name: str
+        dependency_value: object
+        for dependency_name, dependency_value in table_value.items():
+            is_vendor: bool = (dependency_name == "rustls-cng-crypto"
+                               or (type(dependency_value) is dict
+                                   and dependency_value.get("package") == "rustls-cng-crypto"))
+            if is_vendor and (table_name != "target.cfg(windows).dependencies"
+                              or dependency_name != "rustls-cng-crypto"
+                              or dependency_value != selected_vendor):
+                raise ENV.Incomplete("CNG alternate direct vendor feature activation is unadmitted.")
+    if _cng_automatic_binary_sources(root) != {
+            "init-probe.rs", "nts-ke-probe.rs", "nts-ke-peer.rs"}:
+        raise ENV.Incomplete("CNG Cargo auto-discovered binary roster differs from four-role admission.")
+    if live_capture and any(_windows_role_source_bytes(root, name, maximum=maximum) != source_snapshot[name]
+                            for name, maximum in WINDOWS_CNG_ROLE_SOURCES.items()):
+        raise ENV.Incomplete("CNG role source inputs changed during admission.")
+    return checked
+
+
 def _windows_role_bindings(root: Path, inventory: dict | None, *, section_name: str,
                            scope: str, expected: dict[str, WindowsReleaseRole],
                            source_snapshot: dict[str, bytes] | None = None
@@ -448,7 +1028,10 @@ def _windows_role_bindings(root: Path, inventory: dict | None, *, section_name: 
 
 
 def read_configuration(root: Path, snapshot: dict | None = None, *,
-                       role_snapshot: dict[str, bytes] | None = None) -> dict:
+                       role_snapshot: dict[str, bytes] | None = None,
+                       cng_snapshot: dict[str, bytes] | None = None,
+                       allocation_snapshot: dict[str, bytes] | None = None,
+                       event_resource_snapshot: dict[str, bytes] | None = None) -> dict:
     require_clippy_locations(root)
     data = snapshot or {name: (root / name).read_bytes() for name in CONFIG_FILES}
     parsed = {name: tomllib.loads(data[name].decode("utf-8")) for name in CONFIG_FILES}
@@ -499,6 +1082,10 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
             or inventory.get("critical_file_minimum_mutation_percent") != 95):
         raise ENV.Incomplete("Verification policy must retain reviewed per-module/file thresholds.")
     windows_release_role_bindings(root, inventory, source_snapshot=role_snapshot)
+    windows_cng_fixture_role_bindings(root, inventory, source_snapshot=cng_snapshot)
+    windows_allocation_observer_role(root, inventory, source_snapshot=allocation_snapshot)
+    windows_allocation_managed_roles(root, inventory, source_snapshot=allocation_snapshot)
+    windows_event_resource_role(root, inventory, source_snapshot=event_resource_snapshot)
     require_nextest_configuration(parsed[".config/nextest.toml"])
     require_analysis_configuration(parsed)
     native_configs = {
@@ -1226,9 +1813,41 @@ def main(argv=None) -> int:
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_RELEASE_ROLE_SOURCES.items()
         }
-        config = read_configuration(ROOT, snapshot, role_snapshot=role_snapshot)
+        cng_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_CNG_ROLE_SOURCES.items()
+        }
+        allocation_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_ALLOCATION_ROLE_SOURCES.items()
+        }
+        event_resource_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_EVENT_RESOURCE_ROLE_SOURCES.items()
+        }
+        config = read_configuration(ROOT, snapshot, role_snapshot=role_snapshot,
+                                    cng_snapshot=cng_snapshot,
+                                    allocation_snapshot=allocation_snapshot,
+                                    event_resource_snapshot=event_resource_snapshot)
         report["role_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in role_snapshot.items()
+        }
+        report["cng_role_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in cng_snapshot.items()
+        }
+        report["allocation_role_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in allocation_snapshot.items()
+        }
+        report["event_resource_role_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in event_resource_snapshot.items()
+        }
+        managed_supervisor: bytes
+        managed_adapter: bytes
+        managed_supervisor, managed_adapter = allocation_managed_source_bytes(
+            allocation_snapshot["scripts/verify-time-domain-windows-allocation.py"])
+        report["allocation_managed_source_sha256"] = {
+            "native-supervisor.ps1": hashlib.sha256(managed_supervisor).hexdigest(),
+            "native-supervisor-adapter.dll::csharp-source": hashlib.sha256(managed_adapter).hexdigest(),
         }
         if explicit_fixtures:
             import verify as product
@@ -1274,6 +1893,23 @@ def main(argv=None) -> int:
         if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_RELEASE_ROLE_SOURCES[name]) != data
                for name, data in role_snapshot.items()):
             raise ENV.Incomplete("Workspace role source inputs changed during the check; results are stale.")
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_CNG_ROLE_SOURCES[name]) != data
+               for name, data in cng_snapshot.items()):
+            raise ENV.Incomplete("CNG role source inputs changed during the check; results are stale.")
+        windows_cng_fixture_role_bindings(ROOT, config["policy/verification-manifest.toml"],
+                                          source_snapshot=cng_snapshot)
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_ALLOCATION_ROLE_SOURCES[name]) != data
+               for name, data in allocation_snapshot.items()):
+            raise ENV.Incomplete("Allocation role source inputs changed during the check; results are stale.")
+        windows_allocation_observer_role(ROOT, config["policy/verification-manifest.toml"],
+                                         source_snapshot=allocation_snapshot)
+        windows_allocation_managed_roles(ROOT, config["policy/verification-manifest.toml"],
+                                         source_snapshot=allocation_snapshot)
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_EVENT_RESOURCE_ROLE_SOURCES[name]) != data
+               for name, data in event_resource_snapshot.items()):
+            raise ENV.Incomplete("Event resource role source inputs changed during the check; results are stale.")
+        windows_event_resource_role(ROOT, config["policy/verification-manifest.toml"],
+                                    source_snapshot=event_resource_snapshot)
         report["status"] = "passed"
     except (ENV.Incomplete, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         report["error"] = str(error)

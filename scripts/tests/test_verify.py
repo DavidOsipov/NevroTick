@@ -550,6 +550,9 @@ class ProductAdmissionTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         for name in (*VERIFY.SOURCE_FILES, *VERIFY.STRICT.CONFIG_FILES, *VERIFY.CHECKER_FILES,
+                     *VERIFY.STRICT.WINDOWS_CNG_ROLE_SOURCES,
+                     *VERIFY.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
+                     *VERIFY.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
                      *VERIFY.UI_TEXT_CHECKER_FILES, *VERIFY.UI_NATIVE_INPUT_CHECKER_FILES):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)

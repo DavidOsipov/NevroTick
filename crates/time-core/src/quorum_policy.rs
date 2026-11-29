@@ -43,6 +43,22 @@ impl std::error::Error for QuorumError {}
 /// Only integer values 1..=15 can be constructed. Parsing an Advanced-setting
 /// draft and recording an acknowledged saved policy belong to other owners.
 /// In particular, losing working sources never rewrites this value.
+///
+/// A caller can use the checked constructor and inspect the retained setting:
+///
+/// ```
+/// use time_core::ConfiguredQuorum;
+/// let configured: ConfiguredQuorum = ConfiguredQuorum::new(3)?;
+/// assert_eq!(configured.value(), 3);
+/// # Ok::<(), time_core::QuorumError>(())
+/// ```
+///
+/// The checked field cannot be supplied by an external caller:
+///
+/// ```compile_fail,E0451
+/// use time_core::ConfiguredQuorum;
+/// let _ = ConfiguredQuorum { value: 3 };
+/// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ConfiguredQuorum {
     /// Checked setting independent of available source count.

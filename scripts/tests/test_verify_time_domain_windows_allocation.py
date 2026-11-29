@@ -5,6 +5,7 @@ import copy
 import importlib.util
 from pathlib import Path
 import json
+import os
 import struct
 import tempfile
 import unittest
@@ -41,8 +42,10 @@ def observer_build_receipt(directory: Path) -> tuple[Path, Path]:
     pair: MODULE.ObserverPair = MODULE.observer_pair(image)
     inputs: dict[str, str] = {"Cargo.lock": "a" * 64}
     built: dict[str, object] = {
-        "schema_version": 2, "status": "passed", "lane": "build",
+        "schema_version": MODULE.EVIDENCE_SCHEMA, "status": "passed", "lane": "build",
         "purpose": "test_only_time_domain_allocator_requests",
+        "observer_role": MODULE.observer_role_record("release"),
+        "managed_roles": MODULE.managed_role_record(),
         "product_source_sha256": inputs, "candidate_sha256": MODULE.canonical_digest(inputs),
         "extra_inputs_sha256": {name: MODULE.PRODUCT.sha256(ROOT / name) for name in MODULE.EXTRA_INPUTS},
         "profile": "release", "direct_profile_flags": MODULE.profile_flags("release"),
@@ -126,6 +129,28 @@ def fixture():
                         "no_universal_zero_allocation_or_absence_of_leaks_claim",
                         "no_appverifier_pageheap_or_release_qualification"]}
     return value, claims
+
+
+def native_supervision_fixture(image_hash: str, supervisor_hash: str, request_hash: str,
+                               adapter_hash: str, observer_output: dict[str, object]) -> dict[str, object]:
+    """Independent completed-result shape for the Python native receiver."""
+    token: dict[str, object] = {"user_sid": "S-1-5-21-10-20-30-1001", "elevated": False,
+                                "administrator": False, "elevation_type": 3}
+    return {"schema_version": 1, "status": "completed", "registry_writes": False,
+            "image_settings_before": [], "image_settings_after": [], "image_sha256_before": image_hash,
+            "image_sha256_after": image_hash, "supervisor_sha256": supervisor_hash,
+            "request_sha256": request_hash, "os": {"is_64_bit": True},
+            "runtime_inputs_unchanged": True, "adapter_sha256": adapter_hash,
+            "runtime_files_sha256": {"csc.exe": "5" * 64},
+            "execution": {"pid": 123, "exit_code": 0, "failure": None, "gate_sent": True,
+                          "cleanup_complete": True, "output_overflow": False,
+                          "active_processes_before_cleanup": 0,
+                          "active_processes_before_handle_release": 1,
+                          "process_handle_released": True, "streams_released": True,
+                          "active_processes_after_cleanup": 0, "cleanup_failure": None,
+                          "stdin_encoding": "utf-8", "stdin_preamble_hex": "EF-BB-BF",
+                          "stderr": "", "stdout": json.dumps(observer_output),
+                          "parent_token": token, "child_token": copy.deepcopy(token)}}
 
 
 def emitted_fixture(root):
@@ -256,6 +281,13 @@ class AllocationAdmissionTests(unittest.TestCase):
     def test_duplicate_json_and_network_or_redirected_windows_paths_are_rejected(self):
         with self.assertRaises(MODULE.Incomplete): MODULE.decode(b'{"status":"passed","status":"failed"}')
         with self.assertRaises(MODULE.Incomplete): MODULE.decode(b'{"value":NaN}')
+        bounded: object = MODULE.decode(b"[" * 32 + b"0" + b"]" * 32)
+        for _ in range(32):
+            self.assertIs(type(bounded), list)
+            bounded = bounded[0]
+        self.assertEqual(bounded, 0)
+        with self.assertRaisesRegex(MODULE.Incomplete, "structural depth"):
+            MODULE.decode(b"[" * 33 + b"0" + b"]" * 33)
         self.assertEqual(MODULE.windows_path(Path('/mnt/c/Users/a/AppData/Local/NevroTick/test')),
                          'C:\\Users\\a\\AppData\\Local\\NevroTick\\test')
         for path in ('//server/share/file', '/tmp/owned.exe', '/mnt/c/Users/a:alternate/file'):
@@ -456,7 +488,7 @@ class AllocationAdmissionTests(unittest.TestCase):
 
     def test_native_refuses_old_or_changed_pair_before_windows_staging_or_dispatch(self) -> None:
         change: str
-        for change in ("old_schema", "schema_float", "missing_record", "missing_symbols", "symbol_path", "symbol_digest",
+        for change in ("old_schema", "schema_float", "missing_role", "foreign_role", "missing_managed_role", "foreign_adapter_source", "missing_record", "missing_symbols", "symbol_path", "symbol_digest",
                        "symbol_identity", "pe_record", "pdb_bytes", "thin_image", "path_loop"):
             with self.subTest(change=change), tempfile.TemporaryDirectory() as temporary:
                 root: Path = Path(temporary)
@@ -464,8 +496,12 @@ class AllocationAdmissionTests(unittest.TestCase):
                 image: Path
                 receipt, image = observer_build_receipt(root)
                 built: dict[str, object] = json.loads(receipt.read_text())
-                if change == "old_schema": built["schema_version"] = 1
-                if change == "schema_float": built["schema_version"] = 2.0
+                if change == "old_schema": built["schema_version"] = 3
+                if change == "schema_float": built["schema_version"] = 3.0
+                if change == "missing_role": del built["observer_role"]
+                if change == "foreign_role": built["observer_role"]["receiver"] = "foreign"
+                if change == "missing_managed_role": del built["managed_roles"]
+                if change == "foreign_adapter_source": built["managed_roles"]["roles"][1]["source_sha256"] = "f" * 64
                 if change == "missing_record": del built["artifact"]
                 if change == "missing_symbols": del built["artifact"]["symbols"]
                 if change == "symbol_path": built["artifact"]["symbols"]["path"] = str(root / "other.pdb")
@@ -490,6 +526,155 @@ class AllocationAdmissionTests(unittest.TestCase):
                 self.assertFalse(native.exists())
                 dispatch.assert_not_called()
 
+    def test_managed_producer_mismatch_refuses_before_native_effects(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root: Path = Path(temporary)
+            receipt: Path
+            image: Path
+            receipt, image = observer_build_receipt(root)
+            changed_supervisor: str = MODULE.NATIVE_SUPERVISOR.replace(
+                "Add-Type -Path $adapterPath", "Add-Type -Path $otherPath", 1)
+            args: SimpleNamespace = SimpleNamespace(build_receipt=receipt, native_dir=root / "windows")
+            dispatch: MagicMock
+            with (patch.object(MODULE, "NATIVE_SUPERVISOR", changed_supervisor),
+                  patch.object(MODULE.PRODUCT, "admit_product") as product,
+                  patch.object(MODULE.ENV, "run") as dispatch,
+                  self.assertRaisesRegex(MODULE.Incomplete, "checked literal producer source")):
+                MODULE.native(args, {})
+            self.assertFalse(args.native_dir.exists())
+            product.assert_not_called()
+            dispatch.assert_not_called()
+
+    def test_build_refuses_changed_role_before_product_or_tool_admission(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root: Path = Path(temporary)
+            for name in ("policy/verification-manifest.toml", MODULE.OBSERVER, MODULE.RUNNER):
+                destination: Path = root / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes((ROOT / name).read_bytes())
+            manifest: Path = root / "policy/verification-manifest.toml"
+            original: str = manifest.read_text()
+            self.assertIn('activation_owner = "ordinary-user-supervisor"', original)
+            manifest.write_text(original.replace('activation_owner = "ordinary-user-supervisor"',
+                                                 'activation_owner = "elevated"', 1))
+            args: SimpleNamespace = SimpleNamespace(
+                vendor_dir=root, toolchain_dir=root, xwin_config=root, xwin_inventory=root,
+                profile="release")
+            product: MagicMock
+            with (patch.object(MODULE, "ROOT", root),
+                  patch.object(MODULE.PRODUCT, "admit_product") as product,
+                  self.assertRaises(MODULE.Incomplete)):
+                MODULE.build(args, {})
+            product.assert_not_called()
+
+    def test_generated_pair_name_requires_literal_exe_and_pdb_suffixes(self) -> None:
+        role: dict[str, object] = MODULE.observer_role_record("release")
+        stem: str = "NevroTick-" + "a" * 32
+        MODULE.require_observer_artifact_name(stem + ".exe", role)
+        MODULE.require_observer_artifact_name(stem + ".pdb", role, symbols=True)
+        for name, symbols in ((stem + "Xexe", False), (stem + "Xpdb", True),
+                              ("NevroTick-" + "g" * 32 + ".exe", False)):
+            with self.subTest(name=name), self.assertRaises(MODULE.Incomplete):
+                MODULE.require_observer_artifact_name(name, role, symbols=symbols)
+
+    def test_native_refuses_changed_observer_or_runner_before_staging(self) -> None:
+        for changed_name in (MODULE.OBSERVER, MODULE.RUNNER):
+            with self.subTest(changed_name=changed_name), tempfile.TemporaryDirectory() as temporary:
+                root: Path = Path(temporary)
+                receipt: Path
+                image: Path
+                receipt, image = observer_build_receipt(root)
+                source: Path = root / "source"
+                for name in (*MODULE.EXTRA_INPUTS, "policy/verification-manifest.toml"):
+                    destination: Path = source / name
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_bytes((ROOT / name).read_bytes())
+                changed: Path = source / changed_name
+                changed.write_bytes(changed.read_bytes() + b"\n# changed source after build\n")
+                native: Path = root / "windows"
+                args: SimpleNamespace = SimpleNamespace(build_receipt=receipt, native_dir=native)
+                dispatch: MagicMock
+                with (patch.object(MODULE, "ROOT", source),
+                      patch.object(MODULE.PRODUCT, "admit_product", return_value=({}, {"Cargo.lock": "a" * 64})),
+                      patch.object(MODULE.ENV, "run") as dispatch,
+                      self.assertRaisesRegex(MODULE.Incomplete, "matching guarded observer build receipt")):
+                    MODULE.native(args, {})
+                self.assertFalse(native.exists())
+                dispatch.assert_not_called()
+
+    def test_build_receipt_snapshot_rejects_swap_during_read(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root: Path = Path(temporary)
+            receipt: Path
+            image: Path
+            receipt, image = observer_build_receipt(root)
+            replacement: Path = root / "replacement.json"
+            replacement.write_bytes(receipt.read_bytes() + b" ")
+            original_read: Callable[[int, int], bytes] = MODULE.os.read
+            swapped: bool = False
+
+            def swap(descriptor: int, amount: int) -> bytes:
+                nonlocal swapped
+                payload: bytes = original_read(descriptor, amount)
+                if not swapped:
+                    replacement.replace(receipt)
+                    swapped = True
+                return payload
+
+            with (patch.object(MODULE.os, "read", side_effect=swap),
+                  self.assertRaisesRegex(MODULE.Incomplete, "changed during its bounded snapshot")):
+                MODULE.build_receipt_snapshot(receipt)
+            self.assertTrue(swapped)
+
+    def test_native_refuses_swapped_oversized_and_redirected_receipts_before_staging(self) -> None:
+        for change in ("after_snapshot", "oversized", "leaf_symlink", "parent_symlink",
+                       "bad_top_level", "bad_lanes"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as temporary:
+                root: Path = Path(temporary)
+                receipt: Path
+                image: Path
+                receipt, image = observer_build_receipt(root)
+                replacement: Path = root / "replacement.json"
+                if change == "oversized":
+                    receipt.write_bytes(b"x" * (MODULE.MAX_JSON + 1))
+                elif change == "leaf_symlink":
+                    receipt.unlink()
+                    receipt.symlink_to(replacement)
+                elif change == "parent_symlink":
+                    link: Path = root / "redirected"
+                    link.symlink_to(root, target_is_directory=True)
+                    receipt = link / receipt.name
+                elif change == "bad_lanes":
+                    built: dict[str, object] = json.loads(receipt.read_text())
+                    built["lanes"] = ["not a lane"] * 7
+                    receipt.write_text(json.dumps(built))
+                elif change == "bad_top_level":
+                    receipt.write_text("[]")
+                native: Path = root / "windows"
+                args: SimpleNamespace = SimpleNamespace(build_receipt=receipt, native_dir=native)
+                original_snapshot: Callable[[Path], MODULE.ReceiptSnapshot] = MODULE.build_receipt_snapshot
+                captured: bool = False
+
+                def swap_after_snapshot(path: Path) -> MODULE.ReceiptSnapshot:
+                    nonlocal captured
+                    result: MODULE.ReceiptSnapshot = original_snapshot(path)
+                    if change == "after_snapshot" and not captured:
+                        replacement.write_bytes(path.read_bytes() + b" ")
+                        replacement.replace(path)
+                        captured = True
+                    return result
+
+                dispatch: MagicMock
+                with (patch.object(MODULE.PRODUCT, "admit_product", return_value=({}, {"Cargo.lock": "a" * 64})),
+                      patch.object(MODULE, "build_receipt_snapshot", side_effect=swap_after_snapshot),
+                      patch.object(MODULE.ENV, "run") as dispatch,
+                      self.assertRaises(MODULE.Incomplete)):
+                    MODULE.native(args, {})
+                self.assertFalse(native.exists())
+                dispatch.assert_not_called()
+                if change == "after_snapshot":
+                    self.assertTrue(captured)
+
     def test_changed_pair_reader_invalidates_receipt_before_native_effects(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root: Path = Path(temporary)
@@ -498,7 +683,7 @@ class AllocationAdmissionTests(unittest.TestCase):
             receipt, image = observer_build_receipt(root)
             snapshot: Path = root / "source"
             name: str
-            for name in sorted(set(MODULE.EXTRA_INPUTS) | {"scripts/windows_pe.py"}):
+            for name in sorted(set(MODULE.EXTRA_INPUTS) | {"scripts/windows_pe.py", "policy/verification-manifest.toml"}):
                 destination: Path = snapshot / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes((ROOT / name).read_bytes())
@@ -525,6 +710,258 @@ class AllocationAdmissionTests(unittest.TestCase):
 
     def test_native_staging_uses_sealed_pair_after_original_paths_change(self) -> None:
         self.assert_native_staging(True)
+
+    def test_native_binds_emitted_adapter_bytes_before_accepting_observation(self) -> None:
+        adapter_bytes: bytes = b"MZ" + b"inert managed adapter custody control" * 4
+        expected_hash: str = hashlib.sha256(adapter_bytes).hexdigest()
+        case: str
+        for case in ("healthy", "wrong_digest", "missing", "leaf_symlink", "parent_symlink",
+                     "oversized", "replaced_after_readback"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as temporary:
+                root: Path = Path(temporary)
+                receipt: Path
+                image: Path
+                receipt, image = observer_build_receipt(root)
+                native: Path = root / "windows"
+                args: SimpleNamespace = SimpleNamespace(build_receipt=receipt, native_dir=native)
+                original_hash: Callable[[Path], str] = MODULE.PRODUCT.sha256
+
+                def digest(path: Path) -> str:
+                    return "f" * 64 if str(path).endswith("/powershell.exe") else original_hash(path)
+
+                def dispatch(command: list[str], **kwargs: object) -> dict[str, object]:
+                    staged_image: Path = next(native.glob("*.exe"))
+                    request: Path = native / "native-request.json"
+                    supervisor: Path = native / "native-supervisor.ps1"
+                    observer_output: dict[str, object]
+                    observer_output, _ = fixture()
+                    observer_output["runner_claims_unverified"] = json.loads(request.read_text())["claims"]
+                    reported_hash: str = (hashlib.sha256(b"different bytes").hexdigest()
+                                          if case == "wrong_digest" else expected_hash)
+                    supervision: dict[str, object] = native_supervision_fixture(
+                        original_hash(staged_image), original_hash(supervisor), original_hash(request),
+                        reported_hash, observer_output)
+                    (native / "native-supervision.json").write_text(json.dumps(supervision))
+                    adapter: Path = native / "native-supervisor-adapter.dll"
+                    if case == "leaf_symlink":
+                        external: Path = root / "external.dll"
+                        external.write_bytes(adapter_bytes)
+                        adapter.symlink_to(external)
+                    elif case == "oversized":
+                        with adapter.open("wb") as stream:
+                            stream.truncate(MODULE.PE.MAX_PE_BYTES + 1)
+                    elif case != "missing":
+                        adapter.write_bytes(adapter_bytes)
+                    if case == "parent_symlink":
+                        moved: Path = root / "moved-native"
+                        native.rename(moved)
+                        native.symlink_to(moved, target_is_directory=True)
+                    return {"command": command, "exit_code": 0, "output": "", "failure": None}
+
+                actual_validate: Callable[[dict[str, object], dict[str, str]], dict[str, object]] = (
+                    MODULE.validate_observation)
+
+                def validate_then_swap(value: dict[str, object], claims: dict[str, str]) -> dict[str, object]:
+                    assessment: dict[str, object] = actual_validate(value, claims)
+                    if case == "replaced_after_readback":
+                        replacement: Path = root / "replacement.dll"
+                        replacement.write_bytes(adapter_bytes)
+                        replacement.replace(native / "native-supervisor-adapter.dll")
+                    return assessment
+
+                report: dict[str, object] = {}
+                with (patch.object(MODULE.PRODUCT, "admit_product", return_value=({}, {"Cargo.lock": "a" * 64})),
+                      patch.object(MODULE, "windows_path", return_value="X:\\owned"),
+                      patch.object(MODULE.PRODUCT, "sha256", side_effect=digest),
+                      patch.object(MODULE.ENV, "run", side_effect=dispatch),
+                      patch.object(MODULE, "validate_observation", side_effect=validate_then_swap)):
+                    if case == "healthy":
+                        MODULE.native(args, report)
+                        self.assertEqual(report["status"], "passed")
+                        self.assertEqual(report["adapter_artifact_sha256"], expected_hash)
+                    else:
+                        expected_error: str = ("supervision|Supervision" if case == "parent_symlink"
+                                               else "adapter|Adapter")
+                        with self.assertRaisesRegex(MODULE.Incomplete, expected_error):
+                            MODULE.native(args, report)
+                        self.assertNotEqual(report.get("status"), "passed")
+                if case == "parent_symlink":
+                    self.assertIn("native_supervision_snapshot_error", report)
+                    self.assertIn("native_command", report)
+                else:
+                    self.assertIn("native_supervision", report)
+                    self.assertEqual(report["native_supervision"]["execution"]["cleanup_complete"], True)
+
+    def test_emitted_adapter_snapshot_checks_exact_limit_and_named_identity(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory: Path = Path(temporary) / "native"
+            directory.mkdir()
+            identity: tuple[int, int, int] = MODULE._directory_identity(
+                directory.stat(follow_symlinks=False))
+            adapter: Path = directory / MODULE.ADAPTER_FILE
+            adapter.write_bytes(b"12345678")
+            exact: MODULE.ReceiptSnapshot = MODULE.bounded_regular_snapshot(
+                adapter, minimum=1, maximum=8, subject="Generated adapter DLL",
+                expected_parent_identity=identity)
+            self.assertEqual(exact.payload, b"12345678")
+            adapter.write_bytes(b"123456789")
+            with self.assertRaisesRegex(MODULE.Incomplete, "bounded regular file"):
+                MODULE.bounded_regular_snapshot(adapter, minimum=1, maximum=8,
+                                                subject="Generated adapter DLL",
+                                                expected_parent_identity=identity)
+            adapter.write_bytes(b"original")
+            replacement: Path = directory / "replacement.dll"
+            replacement.write_bytes(b"original")
+            original_read: Callable[[int, int], bytes] = MODULE.os.read
+            swapped: bool = False
+
+            def replace_after_read(descriptor: int, amount: int) -> bytes:
+                nonlocal swapped
+                payload: bytes = original_read(descriptor, amount)
+                if not swapped:
+                    replacement.replace(adapter)
+                    swapped = True
+                return payload
+
+            with (patch.object(MODULE.os, "read", side_effect=replace_after_read),
+                  self.assertRaisesRegex(MODULE.Incomplete, "changed during its bounded snapshot")):
+                MODULE.emitted_adapter_snapshot(directory, identity)
+            self.assertTrue(swapped)
+            moved: Path = Path(temporary) / "moved-native"
+            directory.rename(moved)
+            directory.symlink_to(moved, target_is_directory=True)
+            with self.assertRaisesRegex(MODULE.Incomplete, "adapter|Adapter"):
+                MODULE.emitted_adapter_snapshot(directory, identity)
+
+    def test_native_supervision_is_bounded_before_parse_and_keeps_failures(self) -> None:
+        adapter_bytes: bytes = b"MZ" + b"inert managed adapter custody control" * 4
+        adapter_hash: str = hashlib.sha256(adapter_bytes).hexdigest()
+        case: str
+        for case in ("healthy", "exact_cap", "over_cap", "missing", "leaf_symlink",
+                     "parent_symlink", "swapped_during_read", "replaced_after_parse",
+                     "failed_command_partial", "failed_command_missing", "deep_json",
+                     "failed_command_deep_json", "parser_recursion",
+                     "failed_command_parser_recursion"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as temporary:
+                root: Path = Path(temporary)
+                receipt: Path
+                image: Path
+                receipt, image = observer_build_receipt(root)
+                native: Path = root / "windows"
+                args: SimpleNamespace = SimpleNamespace(build_receipt=receipt, native_dir=native)
+                original_hash: Callable[[Path], str] = MODULE.PRODUCT.sha256
+                original_read: Callable[[int, int], bytes] = MODULE.os.read
+                captured: list[bytes] = []
+                swapped: bool = False
+
+                def digest(path: Path) -> str:
+                    return "f" * 64 if str(path).endswith("/powershell.exe") else original_hash(path)
+
+                def dispatch(command: list[str], **kwargs: object) -> dict[str, object]:
+                    staged_image: Path = next(native.glob("*.exe"))
+                    request: Path = native / "native-request.json"
+                    supervisor: Path = native / "native-supervisor.ps1"
+                    observer_output: dict[str, object]
+                    observer_output, _ = fixture()
+                    observer_output["runner_claims_unverified"] = json.loads(request.read_text())["claims"]
+                    supervision: dict[str, object] = native_supervision_fixture(
+                        original_hash(staged_image), original_hash(supervisor), original_hash(request),
+                        adapter_hash, observer_output)
+                    if case == "failed_command_partial":
+                        supervision["status"] = "failed"
+                        supervision["execution"]["cleanup_failure"] = "owned cleanup failed"
+                    payload: bytes = json.dumps(supervision).encode("utf-8")
+                    self.assertLess(len(payload), MODULE.MAX_JSON)
+                    if case in ("exact_cap", "over_cap"):
+                        size: int = MODULE.MAX_JSON + (1 if case == "over_cap" else 0)
+                        payload += b" " * (size - len(payload))
+                    if case in ("deep_json", "failed_command_deep_json"):
+                        payload = b"[" * 1200 + b"0" + b"]" * 1200
+                    if case in ("parser_recursion", "failed_command_parser_recursion"):
+                        payload = b"[" * 10000 + b"0" + b"]" * 10000
+                    captured.append(payload)
+                    report_path: Path = native / "native-supervision.json"
+                    if case == "leaf_symlink":
+                        external: Path = root / "foreign-report.json"
+                        external.write_bytes(payload)
+                        report_path.symlink_to(external)
+                    elif case not in ("missing", "failed_command_missing"):
+                        report_path.write_bytes(payload)
+                    (native / "native-supervisor-adapter.dll").write_bytes(adapter_bytes)
+                    if case == "parent_symlink":
+                        moved: Path = root / "moved-native-report"
+                        native.rename(moved)
+                        native.symlink_to(moved, target_is_directory=True)
+                    if case == "swapped_during_read":
+                        (root / "replacement-report.json").write_bytes(payload)
+                    command_failed: bool = case in ("failed_command_partial", "failed_command_missing",
+                                                    "failed_command_deep_json", "failed_command_parser_recursion")
+                    return {"command": command, "exit_code": 1 if command_failed else 0,
+                            "output": "PowerShell failed" if command_failed else "",
+                            "failure": None}
+
+                def guarded_read(descriptor: int, amount: int) -> bytes:
+                    nonlocal swapped
+                    path: str = os.readlink(f"/proc/self/fd/{descriptor}")
+                    is_report: bool = path.endswith("/native-supervision.json")
+                    if case == "over_cap" and is_report:
+                        raise AssertionError("Oversized report was read before size admission.")
+                    payload: bytes = original_read(descriptor, amount)
+                    if case == "swapped_during_read" and is_report and not swapped:
+                        (root / "replacement-report.json").replace(native / "native-supervision.json")
+                        swapped = True
+                    return payload
+
+                actual_validate: Callable[[dict[str, object], dict[str, str]], dict[str, object]] = (
+                    MODULE.validate_observation)
+
+                def validate_then_replace(value: dict[str, object], claims: dict[str, str]) -> dict[str, object]:
+                    assessment: dict[str, object] = actual_validate(value, claims)
+                    if case == "replaced_after_parse":
+                        replacement: Path = root / "replacement-after-parse.json"
+                        replacement.write_bytes(captured[0])
+                        replacement.replace(native / "native-supervision.json")
+                    return assessment
+
+                report: dict[str, object] = {}
+                with (patch.object(MODULE.PRODUCT, "admit_product", return_value=({}, {"Cargo.lock": "a" * 64})),
+                      patch.object(MODULE, "windows_path", return_value="X:\\owned"),
+                      patch.object(MODULE.PRODUCT, "sha256", side_effect=digest),
+                      patch.object(MODULE.ENV, "run", side_effect=dispatch),
+                      patch.object(MODULE.os, "read", side_effect=guarded_read),
+                      patch.object(MODULE, "validate_observation", side_effect=validate_then_replace)):
+                    if case in ("healthy", "exact_cap"):
+                        MODULE.native(args, report)
+                        self.assertEqual(report["status"], "passed")
+                        self.assertEqual(report["native_supervision_sha256"],
+                                         hashlib.sha256(captured[0]).hexdigest())
+                        self.assertEqual(report["native_supervision_bytes"], len(captured[0]))
+                    elif case in ("failed_command_partial", "failed_command_missing",
+                                  "failed_command_deep_json", "failed_command_parser_recursion"):
+                        with self.assertRaisesRegex(MODULE.Incomplete, "Command failed"):
+                            MODULE.native(args, report)
+                        if case == "failed_command_partial":
+                            self.assertEqual(report["native_supervision"]["execution"]["cleanup_failure"],
+                                             "owned cleanup failed")
+                    else:
+                        pattern: str = "Native JSON" if case in ("deep_json", "parser_recursion") else "supervision|Supervision"
+                        with self.assertRaisesRegex(MODULE.Incomplete, pattern):
+                            MODULE.native(args, report)
+                        self.assertNotEqual(report.get("status"), "passed")
+                self.assertIn("native_command", report)
+                if case in ("over_cap", "missing", "leaf_symlink", "parent_symlink", "failed_command_missing",
+                            "swapped_during_read", "deep_json", "failed_command_deep_json",
+                            "parser_recursion", "failed_command_parser_recursion"):
+                    self.assertIn("native_supervision_snapshot_error", report)
+                if case in ("deep_json", "failed_command_deep_json"):
+                    self.assertIn("structural depth", report["native_supervision_snapshot_error"])
+                    self.assertNotIn("native_supervision", report)
+                if case in ("parser_recursion", "failed_command_parser_recursion"):
+                    self.assertIn("decoder nesting limit", report["native_supervision_snapshot_error"])
+                    self.assertNotIn("native_supervision", report)
+                json.dumps(report)
+                if case == "swapped_during_read":
+                    self.assertTrue(swapped)
 
     def assert_native_staging(self, replace_original: bool) -> None:
         with tempfile.TemporaryDirectory() as temporary:

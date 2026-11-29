@@ -1404,6 +1404,11 @@ def mutation_jobserver_tasks(scope: Scope, policy: dict, *, workers: int) -> int
     This is not a Windows jobserver profile or an observed concurrency result.
     """
     mutation_jobs({"mutation_jobs": workers})
+    if _core_quorum_role(scope, policy):
+        require_core_quorum_role(scope, policy)
+        if workers != mutation_jobs(policy):
+            raise Incomplete("Core quorum workers differ from the exact role.")
+        return policy["mutation_jobserver_tasks"]
     if _core_h02_role(scope, policy):
         require_core_h02_role(scope, policy)
         if workers != mutation_jobs(policy):
@@ -1670,6 +1675,17 @@ def mutation_campaign_command(scope: Scope, tools: Path, subject: str, command: 
         raise Incomplete("Engine Roughtime inventory grants no mutation campaign.")
     jobs = mutation_jobs({"mutation_jobs": expected_jobs})
     message_format = mutation_message_format({"mutation_message_format": expected_message_format})
+    if _core_quorum_role(scope, {} if policy is None else policy):
+        if policy is None:
+            raise Incomplete("Core quorum requires its exact closed role policy.")
+        require_core_quorum_role(scope, policy)
+        if not policy["campaigns_admitted"]:
+            raise Incomplete("Core quorum campaigns remain closed pending current evidence.")
+        if jobs != mutation_jobs(policy) or message_format != mutation_message_format(policy):
+            raise Incomplete("Core quorum campaign parameters differ from its role.")
+        if not callable(_CORE_QUORUM_CAMPAIGN_ADMISSION):
+            raise Incomplete("Core quorum requires its current evidence reader at the effect.")
+        _CORE_QUORUM_CAMPAIGN_ADMISSION(ROOT, policy)
     if _core_h02_role(scope, {} if policy is None else policy):
         if policy is None:
             raise Incomplete("H02 requires its exact closed role policy.")
@@ -3042,6 +3058,85 @@ CORE_H02_SUBJECTS = (
     ("combination_lifecycle", "crates/time-core/src/combination/lifecycle.rs"),
 )
 
+# OD-23's new single-owner role imports no settled-rate or H02 evidence.
+CORE_QUORUM_POLICY = "policy/core-quorum-analysis.json"
+CORE_QUORUM_SUBJECTS = (("quorum_policy", "crates/time-core/src/quorum_policy.rs"),)
+_CORE_QUORUM_CAMPAIGN_ADMISSION = None
+
+
+def core_quorum_role_facts() -> dict[str, object]:
+    """Freeze the quorum preparation resource bounds and per-file gates."""
+    return {
+        "schema_version": 1, "package": "time-core",
+        "critical_files": list(dict(CORE_QUORUM_SUBJECTS).values()),
+        "tool_admission_profile": "stable-core",
+        "coverage_minimum_line_percent": 90,
+        "mutation_minimum_viable_killed_percent": 95,
+        "baseline_wall_seconds": 300, "coverage_wall_seconds": 300,
+        "enumeration_wall_seconds": 240, "contracts_wall_seconds": 300,
+        "mutation_wall_seconds": 1200, "mutation_build_seconds": 90,
+        "mutation_debug_info": 0, "mutation_test_seconds": 60,
+        "jobs": 6, "test_threads": 1, "coverage_test_threads": 1,
+        "mutation_jobs": 6, "mutation_jobserver_tasks": 0,
+        "mutation_process_limit": 512, "mutation_message_format": "json",
+        "mutation_minimum_free_bytes": 7 * 1024 ** 3,
+        "maximum_mutants": 512, "maximum_listed_per_file": 512,
+        "maximum_listed_total": 512,
+        "campaigns_admitted": False,
+        "external_consumer_limits": {"legal_executions": 1, "negative_compilations": 1},
+        "mutation_equivalences": [],
+    }
+
+
+def _core_quorum_role(scope: Scope, policy: dict[str, object]) -> bool:
+    """Detect renamed or partial quorum roles before a shared effect."""
+    return (scope.policy == CORE_QUORUM_POLICY or scope.subjects == CORE_QUORUM_SUBJECTS
+            or policy.get("critical_files") == list(dict(CORE_QUORUM_SUBJECTS).values()))
+
+
+def require_core_quorum_role(scope: Scope, policy: dict[str, object]) -> None:
+    """Admit only the exact one-owner role; campaign evidence is separate."""
+    facts: dict[str, object] = core_quorum_role_facts()
+    extra: set[str] = {"source_file_count", "candidate_sha256", "inputs_sha256",
+             "mutation_inventories", "test_inventories", "scope"}
+    if type(policy) is dict and policy.get("campaigns_admitted") is True:
+        extra.add("campaign_admission")
+    if (type(scope) is not Scope or scope.package != "time-core"
+            or scope.policy != CORE_QUORUM_POLICY or scope.subjects != CORE_QUORUM_SUBJECTS
+            or type(policy) is not dict or set(policy) != set(facts) | extra
+            or any(type(policy.get(key)) is not type(value) or policy[key] != value
+                   for key, value in facts.items() if key != "campaigns_admitted")
+            or type(policy.get("campaigns_admitted")) is not bool
+            or type(policy.get("source_file_count")) is not int
+            or not 0 < policy["source_file_count"] <= 4096
+            or type(policy.get("candidate_sha256")) is not str
+            or re.fullmatch(r"[a-f0-9]{64}", policy["candidate_sha256"]) is None
+            or type(policy.get("inputs_sha256")) is not dict or not policy["inputs_sha256"]
+            or type(policy.get("scope")) is not str or not 0 < len(policy["scope"]) <= 2048):
+        raise Incomplete("Core quorum needs its exact one-owner current-candidate role.")
+    rows: dict[str, dict[str, object]] = policy["mutation_inventories"]
+    if type(rows) is not dict or rows and set(rows) != {"quorum_policy"}:
+        raise Incomplete("Core quorum needs no inventory before discovery or its exact owner.")
+    for row in rows.values():
+        if (type(row) is not dict or set(row) != {"count", "sha256"}
+                or type(row["count"]) is not int or not 0 < row["count"] <= 512
+                or type(row["sha256"]) is not str
+                or re.fullmatch(r"[a-f0-9]{64}", row["sha256"]) is None):
+            raise Incomplete("Core quorum inventory needs a bounded descriptor digest.")
+    if policy["campaigns_admitted"]:
+        refs: dict[str, dict[str, str]] = policy["campaign_admission"]
+        if (type(refs) is not dict
+                or set(refs) != {"baseline", "coverage", "enumeration", "contracts"}
+                or set(rows) != {"quorum_policy"}):
+            raise Incomplete("Core quorum campaign needs all current metric and compiler records.")
+        for ref in refs.values():
+            if (type(ref) is not dict or set(ref) != {"path", "sha256"}
+                    or type(ref["path"]) is not str or not 0 < len(ref["path"]) <= 4096
+                    or not Path(ref["path"]).is_absolute() or "\n" in ref["path"]
+                    or type(ref["sha256"]) is not str
+                    or re.fullmatch(r"[a-f0-9]{64}", ref["sha256"]) is None):
+                raise Incomplete("Core quorum campaign needs bounded physical receipt identities.")
+
 
 def core_h02_role_facts() -> dict:
     """Freeze the two-owner preparation role; no campaign or compiler claim yet."""
@@ -3150,6 +3245,11 @@ def admission_profile(args, scope, policy):
                 or profile != "stable-core" or args.lane != "coverage"
                 or getattr(args, "profile", None) != "roughtime" or getattr(args, "subject", None) != "all"):
             raise Incomplete("Engine Roughtime line coverage requires its exact stable coverage-only role.")
+        return profile
+    if _core_quorum_role(scope, policy):
+        require_core_quorum_role(scope, policy)
+        if profile != "stable-core" or args.lane not in {"contracts", "coverage", "mutation"}:
+            raise Incomplete("Core quorum requires its fixed stable preparation lanes.")
         return profile
     if _core_h02_role(scope, policy):
         require_core_h02_role(scope, policy)

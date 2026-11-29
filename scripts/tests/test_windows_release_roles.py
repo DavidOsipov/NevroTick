@@ -1,4 +1,4 @@
-"""Independent source-only controls for the fixed Windows release export pair."""
+"""Independent source-only controls for fixed Windows release and diagnostic roles."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -25,6 +25,19 @@ SOURCE_FILES: tuple[str, ...] = (
     "crates/nevrotick-ui/Cargo.toml", "crates/nevrotick-ui/src/main.rs",
     "crates/nevrotick-engine/Cargo.toml", "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
 )
+CNG_SOURCE_FILES: tuple[str, ...] = (
+    "tools/crypto-cng-lifecycle/Cargo.toml",
+    "tools/crypto-cng-lifecycle/src/main.rs",
+    "tools/crypto-cng-lifecycle/src/bin/init-probe.rs",
+    "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs",
+    "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs",
+)
+ALLOCATION_SOURCE_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES)
+EVENT_RESOURCE_FILES: tuple[str, ...] = (
+    "metadata/build_event_resource.py", "metadata/event_resource_pe.py", "metadata/product.toml",
+    "tools/windows-service-fixture/msix/prepare_payload.py",
+    "tools/windows-service-fixture/msix/check_package.py",
+)
 
 
 class WindowsReleaseRoleTests(unittest.TestCase):
@@ -35,7 +48,8 @@ class WindowsReleaseRoleTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root: Path = Path(temporary.name)
         name: str
-        for name in SOURCE_FILES:
+        for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
+                     *EVENT_RESOURCE_FILES):
             destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
@@ -87,6 +101,26 @@ class WindowsReleaseRoleTests(unittest.TestCase):
             b'runtime_policy = "pending-complete-role-qualification"', b'runtime_policy = "enforced"', 1)
         with self.assertRaises(STRICT.ENV.Incomplete):
             STRICT.read_configuration(self.root, snapshot)
+
+    def test_resource_role_missing_crossed_or_false_qualified_refuses_configuration(self) -> None:
+        for name in STRICT.CONFIG_FILES:
+            destination: Path = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        snapshot: dict[str, bytes] = {name: (self.root / name).read_bytes() for name in STRICT.CONFIG_FILES}
+        manifest: bytes = snapshot["policy/verification-manifest.toml"]
+        self.assertIn("policy/verification-manifest.toml", STRICT.read_configuration(self.root, snapshot))
+        missing: bytes = manifest.split(b"\n[windows_event_resource_role]\n", 1)[0] + b"\n"
+        crossed: bytes = manifest.replace(b'artifact = "nevrotick-test-events.dll"',
+                                          b'artifact = "native-supervisor-adapter.dll"', 1)
+        false_qualified: bytes = manifest.replace(
+            b'runtime_policy = "pending-signed-installed-resource-qualification"',
+            b'runtime_policy = "qualified-installed-resource"', 1)
+        for changed in (missing, crossed, false_qualified):
+            with self.subTest(changed=changed[-75:]):
+                snapshot["policy/verification-manifest.toml"] = changed
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "Event resource"):
+                    STRICT.read_configuration(self.root, snapshot)
 
     def test_closed_section_and_exact_primitive_types_are_required(self) -> None:
         field: str
@@ -317,6 +351,465 @@ class WindowsLabServiceRoleTests(unittest.TestCase):
         self.refused(self.inventory)
 
 
+class WindowsCngRoleTests(unittest.TestCase):
+    """Bind all four CNG diagnostic targets without manufacturing runtime credit."""
+
+    def setUp(self) -> None:
+        temporary: tempfile.TemporaryDirectory = tempfile.TemporaryDirectory(prefix="nevrotick-cng-roles-")
+        self.addCleanup(temporary.cleanup)
+        self.root: Path = Path(temporary.name)
+        name: str
+        for name in ("policy/verification-manifest.toml", *CNG_SOURCE_FILES):
+            destination: Path = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory: dict = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+
+    def refused(self, inventory: dict | None = None) -> None:
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_cng_fixture_role_bindings(
+                self.root, self.inventory if inventory is None else inventory)
+
+    def test_exact_four_roles_are_immutable_and_keep_runtime_pending(self) -> None:
+        bindings: dict[str, STRICT.WindowsReleaseRole] = STRICT.windows_cng_fixture_role_bindings(self.root)
+        self.assertEqual(set(bindings), {"cng-public-api", "cng-init-probe", "nts-ke-probe", "nts-ke-peer"})
+        self.assertEqual(bindings["cng-public-api"].cargo_target, "package-default-main")
+        self.assertEqual(bindings["cng-init-probe"].required_features, ("init-probe",))
+        self.assertEqual({binding.subsystem for binding in bindings.values()}, {"console"})
+        self.assertEqual({binding.source_state for binding in bindings.values()}, {"fixture"})
+        self.assertEqual({binding.runtime_policy for binding in bindings.values()},
+                         {"pending-complete-role-qualification"})
+        self.assertEqual(bindings["cng-public-api"].activation_owner,
+                         "pending-checked-in-laboratory-launcher")
+        self.assertEqual(bindings["nts-ke-peer"].activation_owner,
+                         "Windows-Sandbox-KE-laboratory-controller")
+        with self.assertRaises(AttributeError):
+            bindings["nts-ke-peer"].artifact = "other.exe"
+
+    def test_missing_duplicate_foreign_and_crossed_rows_refuse(self) -> None:
+        changed: dict = copy.deepcopy(self.inventory)
+        del changed["windows_cng_fixture_roles"]
+        self.refused(changed)
+        changed = copy.deepcopy(self.inventory)
+        changed["windows_cng_fixture_roles"]["roles"].pop()
+        self.refused(changed)
+        replacement: str
+        for replacement in ("cng-public-api", "ui", "lab-engine"):
+            changed = copy.deepcopy(self.inventory)
+            changed["windows_cng_fixture_roles"]["roles"][1]["role"] = replacement
+            self.refused(changed)
+        changed = copy.deepcopy(self.inventory)
+        changed["windows_cng_fixture_roles"]["roles"][1]["entry_source"] = (
+            changed["windows_cng_fixture_roles"]["roles"][2]["entry_source"])
+        self.refused(changed)
+
+    def test_schema_identity_and_false_qualification_refuse(self) -> None:
+        field: str
+        value: object
+        for field, value in (("schema_version", True), ("scope", "product-runtime"),
+                             ("roles", {}), ("observed", "passed")):
+            changed: dict = copy.deepcopy(self.inventory)
+            changed["windows_cng_fixture_roles"][field] = value
+            self.refused(changed)
+        for field, value in (("artifact", "nevrotick-nts-ke-peer.exe"),
+                             ("package", "nevrotick-engine"), ("cargo_target", "package-default-main"),
+                             ("required_features", []), ("subsystem", "gui"),
+                             ("source_state", "production"), ("activation_owner", "SCM"),
+                             ("entry_scope", "complete-native-startup"),
+                             ("preentry_owner", "none"), ("runtime_policy", "enforced"),
+                             ("observed", "passed")):
+            changed = copy.deepcopy(self.inventory)
+            changed["windows_cng_fixture_roles"]["roles"][1][field] = value
+            self.refused(changed)
+
+    def test_manifest_target_and_forwarding_changes_refuse_with_healthy_restore(self) -> None:
+        path: Path = self.root / CNG_SOURCE_FILES[0]
+        original: str = path.read_text()
+        before: str
+        after: str
+        for before, after in (
+                ('name = "nevrotick-crypto-cng-lifecycle"', 'name = "other-package"'),
+                ('init-probe = ["rustls-cng-crypto/fixture-init-probe"]', 'init-probe = []'),
+                ('init-probe = ["rustls-cng-crypto/fixture-init-probe"]',
+                 'init-probe = ["rustls-cng-crypto/other"]'),
+                ('init-probe = ["rustls-cng-crypto/fixture-init-probe"]',
+                 'default = ["init-probe"]\ninit-probe = ["rustls-cng-crypto/fixture-init-probe"]'),
+                ('path = "src/bin/init-probe.rs"', 'path = "src/bin/nts-ke-peer.rs"'),
+                ('required-features = ["init-probe"]', 'required-features = []'),
+                ('name = "nevrotick-nts-ke-peer"', 'name = "other-peer"')):
+            with self.subTest(change=after):
+                self.assertEqual(original.count(before), 1)
+                try:
+                    path.write_text(original.replace(before, after, 1))
+                    self.refused()
+                finally:
+                    path.write_text(original)
+                self.assertEqual(len(STRICT.windows_cng_fixture_role_bindings(self.root)), 4)
+
+    def test_direct_windows_vendor_feature_cannot_bypass_probe_gate(self) -> None:
+        path: Path = self.root / CNG_SOURCE_FILES[0]
+        original: bytes = path.read_bytes()
+        selected: bytes = b'rustls-cng-crypto = { version = "=0.1.2", default-features = false }'
+        self.assertEqual(original.count(selected), 1)
+        try:
+            path.write_bytes(original.replace(selected, selected[:-2] +
+                                              b', features = ["fixture-init-probe"] }', 1))
+            self.refused()
+        finally:
+            path.write_bytes(original)
+        self.assertEqual(len(STRICT.windows_cng_fixture_role_bindings(self.root)), 4)
+
+    def test_vendor_defaults_and_alternate_direct_activation_refuse(self) -> None:
+        path: Path = self.root / CNG_SOURCE_FILES[0]
+        original: bytes = path.read_bytes()
+        selected: bytes = b'rustls-cng-crypto = { version = "=0.1.2", default-features = false }'
+        self.assertEqual(original.count(selected), 1)
+        candidates: tuple[bytes, ...] = (
+            original.replace(selected, b'rustls-cng-crypto = { version = "=0.1.2" }', 1),
+            original.replace(selected,
+                             b'rustls-cng-crypto = { version = "=0.1.2", default-features = true }', 1),
+            original.replace(b'[dependencies]\n',
+                             b'[dependencies]\nrustls-cng-crypto = { version = "=0.1.2", '
+                             b'default-features = false, features = ["fixture-init-probe"] }\n', 1),
+            original.replace(selected, selected + b'\ncng-alias = { package = "rustls-cng-crypto", '
+                             b'version = "=0.1.2", default-features = false, '
+                             b'features = ["fixture-init-probe"] }', 1),
+            original + b'\n[target.\'cfg(target_os = "windows")\'.dependencies]\n'
+                       b'rustls-cng-crypto = { version = "=0.1.2", default-features = false, '
+                       b'features = ["fixture-init-probe"] }\n',
+        )
+        candidate: bytes
+        for candidate in candidates:
+            with self.subTest(candidate=candidate[-130:]):
+                self.assertNotEqual(candidate, original)
+                try:
+                    path.write_bytes(candidate)
+                    self.refused()
+                finally:
+                    path.write_bytes(original)
+                self.assertEqual(len(STRICT.windows_cng_fixture_role_bindings(self.root)), 4)
+
+    def test_vendor_default_feature_flag_requires_a_boolean(self) -> None:
+        path: Path = self.root / CNG_SOURCE_FILES[0]
+        original: bytes = path.read_bytes()
+        selected: bytes = b'rustls-cng-crypto = { version = "=0.1.2", default-features = false }'
+        self.assertEqual(original.count(selected), 1)
+        try:
+            path.write_bytes(original.replace(selected,
+                b'rustls-cng-crypto = { version = "=0.1.2", default-features = 0 }', 1))
+            self.refused()
+        finally:
+            path.write_bytes(original)
+        self.assertEqual(len(STRICT.windows_cng_fixture_role_bindings(self.root)), 4)
+
+    def test_workspace_inherited_vendor_alias_cannot_enable_probe(self) -> None:
+        path: Path = self.root / CNG_SOURCE_FILES[0]
+        original: bytes = path.read_bytes()
+        self.assertEqual(original.count(b'[dependencies]\n'), 1)
+        candidate: bytes = original.replace(
+            b'[dependencies]\n', b'[dependencies]\ncng-workspace-alias = { workspace = true }\n', 1)
+        candidate += (b'\n[workspace.dependencies]\n'
+                      b'cng-workspace-alias = { package = "rustls-cng-crypto", version = "=0.1.2", '
+                      b'default-features = false, features = ["fixture-init-probe"] }\n')
+        try:
+            path.write_bytes(candidate)
+            self.refused()
+        finally:
+            path.write_bytes(original)
+        self.assertEqual(len(STRICT.windows_cng_fixture_role_bindings(self.root)), 4)
+
+    def test_extra_declared_or_auto_discovered_binary_refuses(self) -> None:
+        path: Path = self.root / CNG_SOURCE_FILES[0]
+        original: bytes = path.read_bytes()
+        try:
+            path.write_bytes(original + b'\n[[bin]]\nname = "extra"\npath = "src/bin/extra.rs"\n')
+            self.refused()
+        finally:
+            path.write_bytes(original)
+        source_dir: Path = self.root / "tools/crypto-cng-lifecycle/src/bin"
+        extra: Path = source_dir / "extra.rs"
+        extra.write_text("fn main() {}\n")
+        self.refused()
+        extra.unlink()
+        nested: Path = source_dir / "extra"
+        nested.mkdir()
+        (nested / "main.rs").write_text("fn main() {}\n")
+        self.refused()
+        shutil.rmtree(nested)
+        self.assertEqual(len(STRICT.windows_cng_fixture_role_bindings(self.root)), 4)
+
+    def test_missing_redirected_oversized_and_incomplete_snapshot_refuse(self) -> None:
+        name: str
+        for name in CNG_SOURCE_FILES:
+            path: Path = self.root / name
+            payload: bytes = path.read_bytes()
+            try:
+                path.unlink()
+                self.refused()
+                path.symlink_to(ROOT / name)
+                self.refused()
+                path.unlink()
+                path.write_bytes(b"x" * (STRICT.WINDOWS_CNG_ROLE_SOURCES[name] + 1))
+                self.refused()
+            finally:
+                path.unlink(missing_ok=True)
+                path.write_bytes(payload)
+        source: dict[str, bytes] = {name: (self.root / name).read_bytes() for name in CNG_SOURCE_FILES}
+        self.assertEqual(len(STRICT.windows_cng_fixture_role_bindings(
+            self.root, source_snapshot=source)), 4)
+        changed: dict = dict(source)
+        del changed[CNG_SOURCE_FILES[-1]]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_cng_fixture_role_bindings(self.root, source_snapshot=changed)
+        changed = dict(source)
+        changed[CNG_SOURCE_FILES[1]] = bytearray(changed[CNG_SOURCE_FILES[1]])
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_cng_fixture_role_bindings(self.root, source_snapshot=changed)
+        self.assertEqual(len(STRICT.windows_cng_fixture_role_bindings(self.root)), 4)
+
+
+class AllocationObserverRoleTests(unittest.TestCase):
+    """Check the diagnostic direct-rustc role without Cargo or native work."""
+
+    def setUp(self) -> None:
+        temporary: tempfile.TemporaryDirectory = tempfile.TemporaryDirectory(prefix="nevrotick-allocation-role-")
+        self.addCleanup(temporary.cleanup)
+        self.root: Path = Path(temporary.name)
+        for name in ("policy/verification-manifest.toml", *ALLOCATION_SOURCE_FILES):
+            destination: Path = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory: dict = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+
+    def test_current_role_is_separate_and_pending(self) -> None:
+        role: STRICT.WindowsAllocationObserverRole = STRICT.windows_allocation_observer_role(self.root)
+        self.assertEqual(role.profiles, ("debug", "release", "verify-release"))
+        self.assertEqual(role.target, "x86_64-pc-windows-msvc")
+        self.assertEqual(role.activation_owner, "ordinary-user-supervisor")
+        self.assertEqual(role.runtime_policy, "pending-complete-role-qualification")
+        self.assertNotIn(role.role, STRICT.windows_release_role_bindings(ROOT))
+
+    def test_generated_managed_roles_bind_separate_literal_sources(self) -> None:
+        self.assertEqual(self.inventory["windows_allocation_managed_roles"]["host"]["role"],
+                         "time-domain-allocation-powershell-host")
+        roles: tuple[STRICT.WindowsAllocationManagedRole, STRICT.WindowsAllocationManagedRole] = (
+            STRICT.windows_allocation_managed_roles(self.root))
+        self.assertEqual(tuple(role.artifact for role in roles),
+                         ("native-supervisor.ps1", "native-supervisor-adapter.dll"))
+        self.assertEqual(roles[0].entry_scope, "literal-powershell-source-only")
+        self.assertEqual(roles[1].entry_scope, "literal-csharp-source-only")
+        self.assertEqual(roles[1].runtime_policy, "pending-emitted-dll-and-clr-qualification")
+        self.assertEqual(roles[0].execution_host, "os-owned-WindowsPowerShell-native-hash-only")
+        self.assertNotEqual(roles[0].role, roles[1].role)
+        source: bytes = (self.root / "scripts/verify-time-domain-windows-allocation.py").read_bytes()
+        supervisor: bytes
+        adapter: bytes
+        supervisor, adapter = STRICT.allocation_managed_source_bytes(source)
+        self.assertIn(b"Add-Type -OutputAssembly $adapterPath", supervisor)
+        self.assertIn(b"public static class NevroTickAllocationSupervisor", adapter)
+        self.assertNotEqual(hashlib.sha256(supervisor).digest(), hashlib.sha256(adapter).digest())
+
+    def test_managed_role_missing_changed_and_mismatched_producers_refuse(self) -> None:
+        missing: dict = copy.deepcopy(self.inventory)
+        del missing["windows_allocation_managed_roles"]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_allocation_managed_roles(self.root, missing)
+        for field, replacement in (("producer", "foreign::generate"),
+                                   ("receiver", "foreign::load"),
+                                   ("runtime_policy", "qualified-managed-runtime")):
+            with self.subTest(field=field):
+                changed: dict = copy.deepcopy(self.inventory)
+                changed["windows_allocation_managed_roles"]["roles"][1][field] = replacement
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_allocation_managed_roles(self.root, changed)
+        changed_host: dict = copy.deepcopy(self.inventory)
+        changed_host["windows_allocation_managed_roles"]["host"]["artifact"] = "foreign.exe"
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_allocation_managed_roles(self.root, changed_host)
+        snapshot: dict[str, bytes] = {name: (self.root / name).read_bytes()
+                                       for name in ALLOCATION_SOURCE_FILES}
+        runner: str = "scripts/verify-time-domain-windows-allocation.py"
+        for original, replacement in ((b"Add-Type -Path $adapterPath", b"Add-Type -Path $otherPath"),
+                                      (b"    Add-Type -Path $adapterPath\n",
+                                       b"    # Add-Type -Path $adapterPath\n"),
+                                      (b"    Add-Type -Path $adapterPath\n",
+                                       b'    $inert = @"\n    Add-Type -Path $adapterPath\n"@\n'),
+                                      (b"    Add-Type -Path $adapterPath\n",
+                                       b"    $inert = @'\n    Add-Type -Path $adapterPath\n'@\n"),
+                                      (b"supervisor.write_text(NATIVE_SUPERVISOR, encoding=\"utf-8\")",
+                                       b"supervisor.write_text(other_source, encoding=\"utf-8\")"),
+                                      (b'supervisor = directory / "native-supervisor.ps1"',
+                                       b'supervisor = directory / "other-supervisor.ps1"'),
+                                      (b'Path("/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe")',
+                                       b'Path("/mnt/c/foreign.exe")')):
+            with self.subTest(original=original):
+                changed_source: dict[str, bytes] = dict(snapshot)
+                self.assertIn(original, snapshot[runner])
+                changed_source[runner] = snapshot[runner].replace(original, replacement, 1)
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_allocation_managed_roles(self.root, source_snapshot=changed_source)
+        snapshot.pop(runner)
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_allocation_managed_roles(self.root, source_snapshot=snapshot)
+
+    def test_missing_foreign_and_false_qualification_refuse(self) -> None:
+        changes: tuple[tuple[str, object], ...] = (
+            ("role", "ui"), ("producer", "foreign::build"), ("receiver", "foreign::native"),
+            ("profiles", ["release"]), ("subsystem", "gui"), ("target", "x86_64-unknown-linux-gnu"),
+            ("activation_owner", "elevated"), ("runtime_policy", "qualified-native"),
+            ("image_pattern", "*.exe"), ("symbols_pattern", "*.pdb"),
+        )
+        missing: dict = copy.deepcopy(self.inventory)
+        del missing["windows_allocation_observer_role"]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_allocation_observer_role(self.root, missing)
+        for field, replacement in changes:
+            with self.subTest(field=field):
+                changed: dict = copy.deepcopy(self.inventory)
+                changed["windows_allocation_observer_role"][field] = replacement
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_allocation_observer_role(self.root, changed)
+        changed = copy.deepcopy(self.inventory)
+        changed["windows_allocation_observer_role"]["observed_native"] = True
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_allocation_observer_role(self.root, changed)
+
+    def test_bounded_sources_and_snapshot_roster(self) -> None:
+        snapshot: dict[str, bytes] = {name: (self.root / name).read_bytes() for name in ALLOCATION_SOURCE_FILES}
+        self.assertEqual(STRICT.windows_allocation_observer_role(self.root, source_snapshot=snapshot).role,
+                         "time-domain-allocation-observer")
+        changed: dict[str, bytes] = dict(snapshot)
+        changed.pop(ALLOCATION_SOURCE_FILES[-1])
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_allocation_observer_role(self.root, source_snapshot=changed)
+        for name in ALLOCATION_SOURCE_FILES:
+            path: Path = self.root / name
+            original: bytes = path.read_bytes()
+            try:
+                path.unlink()
+                path.symlink_to(ROOT / name)
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_allocation_observer_role(self.root)
+            finally:
+                path.unlink(missing_ok=True)
+                path.write_bytes(original)
+
+
+class EventResourceRoleTests(unittest.TestCase):
+    """Bind one optional no-code lab image without emitting or loading it."""
+
+    def setUp(self) -> None:
+        temporary: tempfile.TemporaryDirectory = tempfile.TemporaryDirectory(prefix="nevrotick-event-role-")
+        self.addCleanup(temporary.cleanup)
+        self.root: Path = Path(temporary.name)
+        for name in ("policy/verification-manifest.toml", *EVENT_RESOURCE_FILES):
+            destination: Path = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory: dict = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+
+    def test_current_optional_role_is_resource_only_and_default_provider_is_pending(self) -> None:
+        role: STRICT.WindowsEventResourceRole = STRICT.windows_event_resource_role(self.root)
+        self.assertEqual(role.artifact, "nevrotick-test-events.dll")
+        self.assertEqual(role.image_class, "resource-only-dll")
+        self.assertEqual(role.selection, "explicit-laboratory-profile-only")
+        self.assertEqual(role.entry_scope, "unsigned-no-code-resource-source-only")
+        self.assertEqual(role.runtime_policy, "pending-signed-installed-resource-qualification")
+        source: dict = tomllib.loads((self.root / "metadata/product.toml").read_text())
+        self.assertNotIn("event_provider", source.get("diagnostics", {}))
+        self.assertEqual([row["owner"] for row in source["pending"]
+                          if row["path"] == "diagnostics.provider"], ["W11-W08"])
+        with self.assertRaises(AttributeError):
+            role.image_class = "code-dll"
+
+    def test_closed_role_refuses_missing_crossed_and_false_qualified_rows(self) -> None:
+        missing: dict = copy.deepcopy(self.inventory)
+        del missing["windows_event_resource_role"]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_event_resource_role(self.root, missing)
+        for field, replacement in (("role", "time-domain-allocation-adapter"),
+                                   ("artifact", "native-supervisor-adapter.dll"),
+                                   ("image_class", "code-bearing-dll"),
+                                   ("producer", "foreign::build"),
+                                   ("reader", "scripts/windows_pe.py::pe_image_declarations"),
+                                   ("payload_consumer", "foreign::stage"),
+                                   ("package_consumer", "foreign::package"),
+                                   ("selection", "default-product"),
+                                   ("runtime_policy", "enforced"),
+                                   ("schema_version", True)):
+            with self.subTest(field=field):
+                changed: dict = copy.deepcopy(self.inventory)
+                changed["windows_event_resource_role"][field] = replacement
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_event_resource_role(self.root, changed)
+        changed = copy.deepcopy(self.inventory)
+        changed["windows_event_resource_role"]["cfg_enforced"] = True
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_event_resource_role(self.root, changed)
+
+    def test_changed_producer_reader_optional_routes_and_provider_default_refuse(self) -> None:
+        snapshot: dict[str, bytes] = {name: (self.root / name).read_bytes()
+                                      for name in EVENT_RESOURCE_FILES}
+        changes: tuple[tuple[str, bytes, bytes], ...] = (
+            ("metadata/build_event_resource.py", b'"/noentry",', b'"/entry:foreign",'),
+            ("metadata/build_event_resource.py", b'"/nodefaultlib",', b'"/defaultlib",'),
+            ("metadata/build_event_resource.py",
+             b'argv = [str(linker), *LINK_FLAGS, "/out:" + name, "service-events.res"]',
+             b'argv = [str(linker), "/out:" + name, "service-events.res"]'),
+            ("metadata/build_event_resource.py",
+             b'argv = [str(linker), *LINK_FLAGS, "/out:" + name, "service-events.res"]',
+             b'argv = [str(linker), *LINK_FLAGS, "/out:" + name, "service-events.res"]\n'
+             b'        argv += ["/entry:foreign"]'),
+            ("metadata/build_event_resource.py",
+             b'_write_payload(staging, provider.package_resource_file, image)',
+             b'_write_payload(staging, provider.package_resource_file, b"foreign")'),
+            ("metadata/event_resource_pe.py", b'section = _pe_resource_section(data)',
+             b'section = data'),
+            ("metadata/event_resource_pe.py", b'section = _pe_resource_section(data)',
+             b'return {}\n    section = _pe_resource_section(data)'),
+            ("tools/windows-service-fixture/msix/prepare_payload.py",
+             b'payload[EVENT_RESOURCE_FILE] = event_resource_image(*event_inputs, event_source)',
+             b'payload[EVENT_RESOURCE_FILE] = b"foreign"'),
+            ("tools/windows-service-fixture/msix/check_package.py",
+             b'BASE_PAYLOAD | {EVENT_RESOURCE} if args.include_event_resource else BASE_PAYLOAD',
+             b'BASE_PAYLOAD | {EVENT_RESOURCE}'),
+            ("tools/windows-service-fixture/msix/check_package.py",
+             b'BASE_PAYLOAD: set[str] = {MANIFEST, "Inert.exe", *SERVICES, *ASSETS}',
+             b'BASE_PAYLOAD: set[str] = {MANIFEST, "Inert.exe", *SERVICES, *ASSETS, EVENT_RESOURCE}'),
+            ("tools/windows-service-fixture/msix/check_package.py",
+             b'args = cli.parse_args()',
+             b'cli.set_defaults(include_event_resource=True)\n    args = cli.parse_args()'),
+            ("metadata/product.toml", b'path = "diagnostics.provider"',
+             b'path = "diagnostics.already_selected"'),
+        )
+        for name, before, after in changes:
+            with self.subTest(name=name, before=before):
+                self.assertEqual(snapshot[name].count(before), 1)
+                changed: dict[str, bytes] = dict(snapshot)
+                changed[name] = snapshot[name].replace(before, after, 1)
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_event_resource_role(self.root, source_snapshot=changed)
+        selected: dict[str, bytes] = dict(snapshot)
+        selected["metadata/product.toml"] += b'\n[diagnostics.event_provider]\nname = "foreign"\n'
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_event_resource_role(self.root, source_snapshot=selected)
+        self.assertEqual(STRICT.windows_event_resource_role(self.root, source_snapshot=snapshot).role,
+                         "lab-event-resource")
+
+    def test_source_snapshot_requires_bounded_immutable_complete_files(self) -> None:
+        snapshot: dict[str, bytes] = {name: (self.root / name).read_bytes()
+                                      for name in EVENT_RESOURCE_FILES}
+        missing: dict[str, bytes] = dict(snapshot)
+        del missing[EVENT_RESOURCE_FILES[-1]]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_event_resource_role(self.root, source_snapshot=missing)
+        for value in (bytearray(snapshot[EVENT_RESOURCE_FILES[0]]), b"x" * (64 * 1024 + 1)):
+            changed: dict = dict(snapshot)
+            changed[EVENT_RESOURCE_FILES[0]] = value
+            with self.assertRaises(STRICT.ENV.Incomplete):
+                STRICT.windows_event_resource_role(self.root, source_snapshot=changed)
+
+
 class StandaloneRoleCustodyTests(unittest.TestCase):
     """Observe standalone admission, receipt identity and completion bookends."""
 
@@ -324,6 +817,9 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         "crates/nevrotick-ui/Cargo.toml", "crates/nevrotick-ui/src/main.rs",
         "crates/nevrotick-engine/Cargo.toml", "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
     )
+    CNG_FILES: tuple[str, ...] = CNG_SOURCE_FILES
+    ALLOCATION_FILES: tuple[str, ...] = ALLOCATION_SOURCE_FILES
+    EVENT_RESOURCE_FILES: tuple[str, ...] = EVENT_RESOURCE_FILES
 
     def setUp(self) -> None:
         temporary: tempfile.TemporaryDirectory = tempfile.TemporaryDirectory(prefix="nevrotick-standalone-role-")
@@ -332,7 +828,9 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.root: Path = private / "source"
         self.receipt: Path = private / "receipt.json"
         name: str
-        for name in (*STRICT.CONFIG_FILES, *self.ROLE_FILES, ".cargo/config.toml", "rust-toolchain.toml",
+        for name in (*STRICT.CONFIG_FILES, *self.ROLE_FILES, *self.CNG_FILES,
+                     *self.ALLOCATION_FILES, *EVENT_RESOURCE_FILES,
+                     ".cargo/config.toml", "rust-toolchain.toml",
                      "policy/tool-manifest.json", "scripts/check-strict.py", "scripts/check-environment.py"):
             destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -349,16 +847,37 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
     def test_healthy_standalone_receipt_binds_every_role_source(self) -> None:
         expected: dict[str, str] = {name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
                                     for name in self.ROLE_FILES}
+        cng_expected: dict[str, str] = {name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+                                        for name in self.CNG_FILES}
+        allocation_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.ALLOCATION_FILES}
+        event_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.EVENT_RESOURCE_FILES}
         status: int
         report: dict
         status, report = self.invoke()
         self.assertEqual(status, 0)
         self.assertEqual(report["role_source_sha256"], expected)
+        self.assertEqual(report["cng_role_source_sha256"], cng_expected)
+        self.assertEqual(report["allocation_role_source_sha256"], allocation_expected)
+        self.assertEqual(report["event_resource_role_source_sha256"], event_expected)
+        producer_text: str = (self.root / "scripts/verify-time-domain-windows-allocation.py").read_text()
+        literal: str = producer_text.split("NATIVE_SUPERVISOR = r'''", 1)[1].split("'''", 1)[0]
+        csharp: str = literal.split("-TypeDefinition @'\n", 1)[1].split("\n'@\n", 1)[0]
+        self.assertEqual(report["allocation_managed_source_sha256"], {
+            "native-supervisor.ps1": hashlib.sha256(literal.encode("utf-8")).hexdigest(),
+            "native-supervisor-adapter.dll::csharp-source": hashlib.sha256(csharp.encode("utf-8")).hexdigest(),
+        })
         self.assertFalse(set(expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(cng_expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(event_expected) & set(STRICT.CONFIG_FILES))
 
     def test_each_post_admission_edit_refuses_and_restored_sources_work(self) -> None:
         name: str
-        for name in self.ROLE_FILES:
+        for name in (*self.ROLE_FILES, *self.CNG_FILES, *self.ALLOCATION_FILES,
+                     *self.EVENT_RESOURCE_FILES):
             path: Path = self.root / name
             original: bytes = path.read_bytes()
 
@@ -412,6 +931,131 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
                              hashlib.sha256(original).hexdigest())
         finally:
             manifest.write_bytes(original)
+        status, report = self.invoke()
+        self.assertEqual((status, report["status"]), (0, "passed"))
+
+    def test_cng_validation_uses_capture_and_rejects_a_later_live_change(self) -> None:
+        original_reader: Callable[..., bytes] = STRICT._windows_role_source_bytes
+        manifest: Path = self.root / self.CNG_FILES[0]
+        original: bytes = manifest.read_bytes()
+        inspection_calls: list[Path] = []
+        changed: bool = False
+
+        def capture(root: Path, name: str, *, maximum: int) -> bytes:
+            nonlocal changed
+            payload: bytes = original_reader(root, name, maximum=maximum)
+            if name == self.CNG_FILES[-1] and not changed:
+                manifest.write_bytes(b"invalid Cargo TOML after capture")
+                changed = True
+            return payload
+
+        def inspect(root: Path) -> dict:
+            inspection_calls.append(root)
+            return {}
+
+        try:
+            with patch.object(STRICT, "_windows_role_source_bytes", side_effect=capture):
+                status: int
+                report: dict
+                status, report = self.invoke(inspect)
+            self.assertTrue(changed)
+            self.assertEqual(inspection_calls, [self.root])
+            self.assertEqual(status, 1)
+            self.assertIn("CNG role source", report["error"])
+            self.assertEqual(report["cng_role_source_sha256"][self.CNG_FILES[0]],
+                             hashlib.sha256(original).hexdigest())
+        finally:
+            manifest.write_bytes(original)
+        status, report = self.invoke()
+        self.assertEqual((status, report["status"]), (0, "passed"))
+
+    def test_cng_refusal_precedes_tool_inspection_and_restores_cleanly(self) -> None:
+        manifest: Path = self.root / self.CNG_FILES[0]
+        original: bytes = manifest.read_bytes()
+        inspection_calls: list[Path] = []
+
+        def inspect(root: Path) -> dict:
+            inspection_calls.append(root)
+            return {}
+
+        try:
+            manifest.write_bytes(original.replace(
+                b'init-probe = ["rustls-cng-crypto/fixture-init-probe"]', b'init-probe = []', 1))
+            status: int
+            report: dict
+            status, report = self.invoke(inspect)
+            self.assertEqual(status, 1)
+            self.assertEqual(report["status"], "incomplete")
+            self.assertIn("feature forwarding", report["error"])
+            self.assertEqual(inspection_calls, [])
+        finally:
+            manifest.write_bytes(original)
+        status, report = self.invoke()
+        self.assertEqual((status, report["status"]), (0, "passed"))
+
+    def test_event_resource_source_change_after_snapshot_refuses_standalone_success(self) -> None:
+        source: Path = self.root / EVENT_RESOURCE_FILES[0]
+        original: bytes = source.read_bytes()
+        inspected: list[Path] = []
+
+        def edit(root: Path) -> dict:
+            inspected.append(root)
+            source.write_bytes(original + b"\n# changed after source admission\n")
+            return {}
+
+        try:
+            status: int
+            report: dict
+            status, report = self.invoke(edit)
+            self.assertEqual(inspected, [self.root])
+            self.assertEqual(status, 1)
+            self.assertIn("Event resource role source", report["error"])
+        finally:
+            source.write_bytes(original)
+        status, report = self.invoke()
+        self.assertEqual((status, report["status"]), (0, "passed"))
+
+    def test_event_resource_default_on_refuses_before_tool_inspection(self) -> None:
+        source: Path = self.root / "tools/windows-service-fixture/msix/check_package.py"
+        original: bytes = source.read_bytes()
+        inspected: list[Path] = []
+
+        def inspect(root: Path) -> dict:
+            inspected.append(root)
+            return {}
+
+        try:
+            self.assertEqual(original.count(b"args = cli.parse_args()"), 1)
+            source.write_bytes(original.replace(b"args = cli.parse_args()",
+                                                b"cli.set_defaults(include_event_resource=True)\n"
+                                                b"    args = cli.parse_args()", 1))
+            status: int
+            report: dict
+            status, report = self.invoke(inspect)
+            self.assertEqual(status, 1)
+            self.assertIn("optional payload or package route", report["error"])
+            self.assertEqual(inspected, [])
+        finally:
+            source.write_bytes(original)
+        status, report = self.invoke()
+        self.assertEqual((status, report["status"]), (0, "passed"))
+
+    def test_new_auto_discovered_bin_after_admission_refuses_completion(self) -> None:
+        extra: Path = self.root / "tools/crypto-cng-lifecycle/src/bin/extra.rs"
+
+        def inspect(root: Path) -> dict:
+            self.assertEqual(root, self.root)
+            extra.write_text("fn main() {}\n")
+            return {}
+
+        try:
+            status: int
+            report: dict
+            status, report = self.invoke(inspect)
+            self.assertEqual(status, 1)
+            self.assertIn("auto-discovered binary roster", report["error"])
+        finally:
+            extra.unlink(missing_ok=True)
         status, report = self.invoke()
         self.assertEqual((status, report["status"]), (0, "passed"))
 

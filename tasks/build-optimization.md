@@ -365,6 +365,391 @@ The review's catalogue-migration issue is addressed in `fa1d7dc` and `b4ae328`
 as recorded in the GUI handoff; current hosted product execution retains its
 own result and must not be inferred from the commit titles or these Python tests.
 
+### B1 standalone CNG/TLS diagnostic source roles — 29 November 2026
+
+The next B1/CHECK-20/26 source child starts from `93204c570fa5e568a7c832262a46a86bd14e36d0`
+in an isolated detached worktree. `plan-code-change`, `security-build-deployment`,
+`evolve-data-contracts`, contract and static QA own this source-only step. The
+existing closed immutable role record now binds the standalone CNG fixture's
+automatic main and three declared binaries, including the `init-probe` feature
+forwarding edge. The separate five-file source snapshot, exact package/target
+roster, auto-discovered `src/bin` entries, pending runtime state, source hashes
+and final live recheck are admitted by standalone `check-strict.py`. The existing
+workspace UI/Observe and laboratory-service sections retain their own rosters.
+
+Independent controls require four healthy immutable source bindings; refuse
+missing, duplicate, foreign and crossed rows, false qualification, package,
+entry, target and feature substitutions, extra declared or auto-discovered bins,
+redirected/oversized/missing sources and changed source after capture. A CNG
+source refusal occurs before tool inspection; restored source remains healthy.
+The selected finite checkpoint uses one focused role cohort, the affected
+strict-policy cohort and one actual standalone strict invocation, each bounded
+to 120 seconds wall, 90 seconds CPU, 512 MiB address space and 128 MiB output.
+Two causal repair rounds are available; no Cargo, native Windows or PE campaign
+is selected for this source child.
+
+The initially executed focused role cohort passed 27 cases, the strict-policy
+cohort passed 45, and the actual standalone strict command returned `PASSED`.
+The final source candidate adds two standalone refusal controls after that first
+run. Its final focused role cohort passed 29/29, the strict-policy cohort 45/45,
+and the actual standalone command returned `PASSED`, with exit zero in every case.
+Raw logs remain under `/tmp/nevrotick-b1-cng-source-93204c5/`; the final role log
+has SHA-256 `33df4f42280197ed8817de083d77089648c48c872fc331ffc9f53dcbaf5fa29a`,
+the strict-policy log `d6f5c20cb5b82f80e1d21ab629707291638c8b5a49a98947d8e6e288bfd8dd02`
+and the standalone log `b2414867b50784e676f83a31de213ad027e2c5a03ac72f22ff3745caf7105984`.
+These checks establish code-owned source attribution only. Complete module/build input
+closure, actual emitted PE/PDB and startup effects, linked native/provider code,
+supported Windows behavior, complete MSIX/signatures and installed protection
+remain open under B1–B5 and W11-W05/W11-W10. The main and init probe still need
+an identified checked-in laboratory activation owner; client/peer controller
+source is not native qualification.
+
+**Fresh-review repair, same source child:** an independent reviewer found that
+adding `features = ["fixture-init-probe"]` directly to the selected Windows
+`rustls-cng-crypto` dependency bypassed the initial check of the root feature
+forwarding edge. The new actual source-admission control produced the intended
+pre-repair RED: 30 role tests ran, 29 passed, and only the direct-vendor-feature
+case failed because `Incomplete` was not raised. The first failure is retained at
+`/tmp/nevrotick-b1-cng-source-93204c5/roles-vendor-red.log`, SHA-256
+`a94372e706320929e99b63ba4a0404bb8ca8dcf027df5ff94df489f5785b904a`.
+
+The causal repair requires the exact selected Windows dependency declaration
+(`=0.1.2`, `default-features = false`, no explicit feature list), and refuses
+another direct declaration or alias for that vendor in this standalone Cargo
+manifest. Controls also refuse omitted or enabled vendor defaults and an alternate
+Windows target declaration, then restore the healthy candidate. The final role
+cohort passed 31/31, the affected strict-policy cohort 45/45, and standalone
+`check-strict.py` passed. Final logs in the same directory are
+`roles-vendor-green.log` (`d9f7b509b61f7c8747580cfaf669b2759af3b0c4eda434392eb7960928e93f97`),
+`strict-policy-vendor-final.log` (`dbf59354aa42bbcddff97ef1ea8602b7109c7b4938b056a22c3d50d3ca359a95`)
+and `standalone-vendor-final.log` (`b2414867b50784e676f83a31de213ad027e2c5a03ac72f22ff3745caf7105984`).
+The repaired checker and role-test SHA-256 values are
+`56fc79be5f9b1bc5d9f43399da07341f687cf9d1091133a255165d70f6bbcb50` and
+`04339013aecf591fdf467bd8adc86b5df5b2cdc5a3573ffaa819390488ba1ae6`.
+One of two allowed causal repair rounds was used. Complete transitive feature
+unification, linked modules, emitted PE/PDB and native policy still require their
+separate B1–B5 evidence; this source control does not qualify them.
+
+**Second and final bounded repair:** fresh review found two additional ways for
+the selected manifest to evade the first direct-dependency check. TOML integer
+`0` compared equal to Python `False` in the selected dependency dictionary;
+a `[workspace.dependencies]` alias with `fixture-init-probe` could be inherited
+through `{ workspace = true }` without exposing its package name in the scanned
+direct table. Two separate actual source-admission controls produced the intended
+RED: 33 tests ran, 31 passed and exactly these two refused-case assertions failed
+because `Incomplete` was not raised. The original failure is retained at
+`/tmp/nevrotick-b1-cng-source-93204c5/roles-workspace-bool-red.log`, SHA-256
+`a7292774e163f043cbe2c0624ea3a3a9c589d7154013d48577fdb3888ccff3a4`.
+
+The final checker requires a boolean `default-features = false` on the selected
+Windows vendor dependency and the exact current standalone `[workspace]` shape,
+which has no inherited dependency table. The healthy source remains accepted;
+the final role cohort passed 33/33, strict policy 45/45, and actual standalone
+strict admission returned `PASSED`. Final logs are
+`roles-workspace-bool-final.log` (`ad2217fa85cd2b84dbb05fe218fd570b2cfd7a27129752c096965b6f91380d4a`),
+`strict-policy-workspace-bool-final.log` (`50a4b11e9a6bb7bc550a12cec1eabaa48977e724f7314baca1720aeeb7fed02a`)
+and `standalone-workspace-bool-final.log` (`b2414867b50784e676f83a31de213ad027e2c5a03ac72f22ff3745caf7105984`).
+The checker and role-test SHA-256 values are now
+`e5cd46bf05622afd38a9fd7456e90f2b2b0811604409a38ed8929b677b956543` and
+`88784df3e32e4b3b935a0190ce03219bde5347dc7f1f409392db23a921457897`.
+Both allowed causal repair rounds are consumed. Any further source-policy issue
+must be reported as incomplete under this checkpoint; it cannot be retried by
+renaming this slice. No Cargo graph, linked binary, Windows policy or package
+qualification follows from these source checks.
+
+### B1 direct-rustc allocation observer role — 29 November 2026
+
+The next source child binds the existing test-only allocation observer under a
+separate closed `windows_allocation_observer_role` section. It is generated by
+the direct `rustc` path in `verify-time-domain-windows-allocation.py::build`,
+not a Cargo binary. The row fixes its generated EXE and matching PDB names,
+Rust entry source, build/native owners, `time-domain` library, MSVC target,
+three profiles, console subsystem, ordinary-user supervisor and pending
+runtime qualification. The standalone strict checker captures bounded
+observer and runner bytes separately from TOML configuration, records both
+hashes and rechecks both before reporting success.
+
+Build admits the same role before vendor/tool admission, uses its checked
+source and target for the direct compiler calls, and records the role in
+outer build receipt schema 3. Native admission reads one at-most-1-MiB
+regular receipt through a no-follow path, hashes and decodes those same
+bytes, and checks that file identity again before Windows staging and at
+final readback. It compares the current role, profile, source hashes and
+schema-3 receipt before creating the staging directory. Schema-2 receipts
+are historical and refuse. Generated
+image/PDB names are checked against the role. The existing complete PE/PDB
+reader, exact `0xA00` console EXE gate, original pair recheck and source-map
+bookends remain in force.
+
+The final focused source-only cohorts passed **113 tests**: 36 role,
+45 strict-policy and 32 allocation controls;
+the standalone strict entry passed and recorded the two allocation-source
+hashes. The tests cover healthy and missing/foreign/false-qualified roles,
+bounded source snapshots, post-admission source changes, literal generated
+EXE/PDB suffixes, schema-2 and altered role receipts, receipt swap during
+read and after snapshot, oversized/symlinked receipts, malformed top-level
+and lane shapes, and refusal before product/tool or native staging. Dispatch is
+mocked; no Rust compiler, Cargo build, native Windows observer, fuzz,
+mutation, package or product verifier ran in this child. Final role,
+strict-policy and allocation logs are respectively
+`/tmp/nevrotick-b1-alloc-roles-receipt.log` (`c95bb17f238e92d118f38a8d70ba6277202d1251c9a573001700d29d6fc0ccde`),
+`/tmp/nevrotick-b1-alloc-strict-receipt.log` (`110e3b84c5394e6cb08a27157cc49125c62c6131079b723e3b6711021c7773d7`),
+and `/tmp/nevrotick-b1-alloc-allocation-receipt.log`
+(`a2a81a74e3695a6e9cd6d350755645e5ae97c1145337a5818cefbcf630fb437f`).
+The strict receipt is `/tmp/nevrotick-b1-alloc-strict-receipt.json` (SHA-256
+`1bd297628b50616afb0a526079ab8bfb9fba1847bca1769dc2f68c778b6d6588`).
+The first command selected CPU 24 outside this environment's 0–13 affinity;
+`taskset` refused before any test ran. The bounded retries used CPU 0.
+Fresh source review found that the previous native lane hashed and decoded
+separate live reads of its receipt. The single snapshot and pre-staging
+identity check close that specific custody gap; the check's supported scope
+is the bounded local file, not a native Windows execution result.
+These are local source-policy results for the isolated stacked candidate;
+current emitted-image/native, module closure, product and release gates remain
+open under B1–B5 and CHECK-19/20/26.
+
+### B1/B4 generated allocation supervisor source roles — 29 November 2026
+
+The next bounded source child separates the OS-owned PowerShell host, the
+generated `native-supervisor.ps1`, its Add-Type C# source for
+`native-supervisor-adapter.dll`, and the existing direct-rustc observer child.
+The closed managed-role table records each producer, receiver and pending
+runtime boundary. The OS host remains an externally installed image whose
+hash is read before native launch; its row does not borrow the observer child's PE
+flags or establish a CLR/JIT mitigation. The adapter row identifies literal
+C# source, not an independently admitted emitted DLL.
+
+The strict checker snapshots the runner source, extracts its one literal
+supervisor and C# here-string, and checks the source-visible script write,
+fixed OS-host launch, Add-Type output and load relationships. It records
+separate source hashes and rechecks the captured runner before success.
+Build records both managed roles alongside the unchanged observer role in
+receipt schema 4. Native admission matches that exact role/source record
+before creating its Windows staging directory, checks the staged PowerShell
+bytes against the literal source hash, and rechecks source/role identity
+after execution. Earlier schema-3 receipts deliberately refuse. Existing
+observer PE/PDB gates, original receipt custody and child-token checks remain.
+
+Focused source controls exercise healthy host/script/adapter roles; missing,
+changed and mismatched declarations; changed literal producer/load/host paths;
+missing or substituted build-receipt source identity; and refusal before
+build product admission or native staging. These checks are source-only and
+mock native dispatch. Actual emitted adapter DLL bytes are reported by the
+PowerShell supervisor but are not independently read back by the Python
+receiving owner. PowerShell/CLR execution, effective mitigation, emitted DLL
+custody, installed Windows behavior and product/release qualification remain
+held under B1–B5 and CHECK-19/20/26.
+
+The final incremental source candidate passed **116 focused Python tests**:
+38 role, 45 strict-policy and 33 allocation controls. The standalone strict
+entry passed and recorded separate supervisor and C# source hashes. Its
+receipt is `/tmp/nevrotick-b1-managed-strict-receipt.json` (SHA-256
+`cd3a9e4b524bb28c4648b8986df88943b594846517314de2b7e9ec699a299c6e`).
+The role, strict-policy and allocation logs are respectively
+`/tmp/nevrotick-b1-managed-roles.log`
+(`99f58fe3270214b1679e2e26222effb103f1b38f23448777d28425c908067600`),
+`/tmp/nevrotick-b1-managed-strict.log`
+(`9482d8df1af9e480490be6764bad64788a2d1f50d978482798279e6942c0070e`),
+and `/tmp/nevrotick-b1-managed-allocation.log`
+(`7b7ee34eaf9729a5fe6eed8c304479049053cf6fa11d6e930de312b0a6949a0d`).
+No Rust compiler, Cargo build, native Windows observer, fuzz, mutation or
+package execution ran in this child.
+
+### B1/B4 emitted allocation adapter byte custody — 29 November 2026
+
+The subsequent isolated source child closes the Python receiver's missing
+readback of the generated `native-supervisor-adapter.dll`. After the guarded
+PowerShell result and child-cleanup record, the native lane now opens that
+exact child under the original fresh directory through no-follow path
+components. It requires a nonempty regular file within the existing 64 MiB PE
+byte ceiling, stable file and parent-directory identity, and equality between
+the SHA-256 of bytes actually read and the supervisor's `adapter_sha256`.
+The same snapshot must remain unchanged before `status=passed`. Refusal keeps
+the raw supervision and cleanup observations in the incomplete report. This
+is byte custody only: it does not establish that Add-Type executed or loaded,
+that the emitted DLL is a valid protected PE, or that PowerShell/CLR/native
+Windows behavior qualified. The earlier source-role note above remains its
+historical, narrower checkpoint.
+
+The actual Python `native()` receiver is controlled with a healthy emitted
+byte file and wrong digest, missing file, leaf/parent redirection, oversized
+file and same-byte replacement after first readback. A separate bounded
+snapshot control checks exact maximum versus one over and a named-file swap
+during reading. The first attempted `unittest -k` selection used a literal
+`|` and selected zero tests (exit 5); no pass is claimed from that attempt.
+The corrected full allocation file passed **35 tests** in 2.161 seconds
+(`/tmp/nevrotick-b1-adapter-allocation-tests.log`, SHA-256
+`f84b3b5f6b4f72ae3bf8010eb2e8bbdba0e4ad54206228f084792a2a0b90c87f`).
+The unchanged-role and strict-policy cohorts passed **38** and **45** tests
+respectively (`/tmp/nevrotick-b1-adapter-role-tests.log`, SHA-256
+`e285d8b8016cfd20da0fde595f891fa2c9f4597269e7f003734c491463c87bf0`;
+`/tmp/nevrotick-b1-adapter-strict-tests.log`, SHA-256
+`716c47020f9cb52f8e98555792cd2a50a5466149f43690f1584ac8bf6758fb42`).
+The standalone `check-strict.py --workspace --fixtures` entry passed with
+`/tmp/nevrotick-b1-adapter-strict-receipt.json` (SHA-256
+`5b4c3a488343257e6a96603f0d558021cf5c91b14d30672832d67eba1767f984`).
+An independent source reviewer found no defect in this narrow patch and did
+not execute its tests. These are isolated source-fixture results; the shared
+candidate and native/package qualification remain separate.
+
+An adjacent preexisting resource boundary remains open: `native()` currently
+calls `supervision.read_bytes()` before `decode()` applies `MAX_JSON = 1 MiB`.
+The next bounded source child should read that original report through a
+no-follow, pre-allocation size-limited snapshot, retaining a healthy report
+and rejecting oversized, missing, redirected and changed reports before
+parsing. No current pre-allocation JSON bound or native Windows result is
+claimed here.
+
+### B1/B4 bounded native supervision report — 29 November 2026
+
+The immediately preceding open item is closed for this subsequent isolated
+source child. `native()` now snapshots the original `native-supervision.json`
+through the same no-follow regular-file reader before JSON decoding. The
+reader requires 1–1,048,576 bytes, checks the original native-directory and
+file identities before/after the read, and refuses oversized files before
+reading their payload. A SHA-256 and byte count bind the decoded original
+report, and an exact second snapshot is required before `status=passed`.
+The raw file remains in the owned native directory. A parseable partial
+supervision/cleanup record is retained in the incomplete Python report if
+the native command fails; if the file is absent, redirected or malformed,
+the snapshot/parse error is recorded while an actual command failure keeps
+precedence. No report-file size or parse outcome is promoted into a Windows
+execution pass by itself.
+
+Source review found two related valid-JSON failure shapes after the byte
+snapshot repair: extreme nesting can make `json.loads` raise
+`RecursionError`, and shallower parseable nesting can make the later
+incomplete-receipt `json.dumps` raise it. The shared bounded decoder now
+normalizes parser recursion to `Incomplete` and limits parsed container
+depth to 32 before placing values in any report. Its actual callers are the
+two Cargo artifact-line readers, native observer output, the frozen build
+receipt and this supervision receipt. The admitted producer uses
+`ConvertTo-Json -Depth 16`; current inert fixtures for those callers have
+maximum container depth five. These source/fixture observations justify
+the common 32-depth limit for this child, without asserting all possible
+Windows output has been observed.
+
+An actual `native()` fixture checks ordinary success, a valid JSON document
+at exactly 1 MiB, an over-cap file with a no-read sentinel, missing and
+redirected files, named-file replacement during read and after parse, and
+command failure with both a retained partial cleanup record and an absent
+report. Additional actual-consumer cases use a 1,200-array valid JSON value
+that must be rejected before storage/receipt serialization and a 10,000-array
+value that reaches the decoder recursion guard. Both retain the original
+command failure when its result is nonzero. A direct decoder control accepts
+32 nested containers and refuses 33; every actual-consumer case also
+serializes its retained Python report. Before the production change, the
+focused one-test run failed in
+five subcases and errored in three; it established missing hash/readback,
+redirect handling and final-recheck behavior, not a passing test. Its log is
+`/tmp/nevrotick-b1-supervision-red.log` (SHA-256
+`2099754444d8adf05fa285c501d62e5cebf689aa814cc2631adbdbb8ade5523f`).
+The first full allocation run after the change had one fixture-expectation
+failure: a parent symlink is now refused before parsing, so no decoded
+supervision object exists. The test was corrected to require the retained
+command and snapshot error in that case; the first failure log is
+`/tmp/nevrotick-b1-supervision-allocation-tests.log` (SHA-256
+`f4e20e1a8bbd8b159659cfcfb5c331fafe3e4513ce5d0b81bcbb59314f33825f`).
+The first full allocation pass of **36 tests** preceded the nested-JSON
+challenge (`/tmp/nevrotick-b1-supervision-allocation-tests-final.log`,
+SHA-256 `c125c26292d0709d44ec9ddff2b8679b4fccb671fcb7489a694f4ad549b5ad4a`).
+After the depth repair, both focused controls passed (log
+`/tmp/nevrotick-b1-supervision-deep-focused.log`, SHA-256
+`0dd567ca4c1c62ba5f2f9f9c265eb7f88c158e8f37c53546185d47c618211620`)
+and the complete allocation file passed **36 tests** in 3.700 seconds
+(`/tmp/nevrotick-b1-supervision-allocation-final2.log`, SHA-256
+`40c0cc49a88ec65b6a8c7971c31a25a51d484c4c81c2ea1cefa638222e8094af`).
+Strict-policy and role cohorts passed **45** and **38** tests on that source
+(`/tmp/nevrotick-b1-supervision-strict-final2.log`, SHA-256
+`5ce98168fe7eb5c1df2c5a71dfd194f05a70a41db53f14021ae2e327d1f7c4cb`;
+`/tmp/nevrotick-b1-supervision-roles-final2.log`, SHA-256
+`0138ca80173ff327933ac01545bac0ebce05d1eda8c9bd88f7610025c70681cb`).
+The standalone strict entry passed with
+`/tmp/nevrotick-b1-supervision-strict-final2.json` (SHA-256
+`5657e0bbd99a1cff7d58c41f3137ecb9322bf6c74f5b45a87db457b0686861b6`).
+An independent read-only source reviewer found no remaining blocker in the
+bounded receiver, depth refusal, command-failure precedence or file recheck.
+This is an isolated source-fixture result. Actual PowerShell/CLR execution,
+emitted DLL PE/profile admission, Windows runtime and complete product/package
+qualification remain held under B1–B5 and their existing owners.
+
+### B1 optional event-resource DLL source role — 29 November 2026
+
+This bounded CHECK-20/26 source child binds one optional ScmFixture image,
+`nevrotick-test-events.dll`, as a resource-only DLL in the existing verification
+manifest. The closed fixture row identifies `metadata/build_event_resource.py`
+as producer, `metadata/event_resource_pe.py::read_resource_dll` as the unsigned
+no-code reader, the explicit `msix/prepare_payload.py::event_resource_image`
+payload route and `msix/check_package.py --include-event-resource` package route.
+The builder retains its exact `/dll /noentry /nodefaultlib` link profile. The
+default `metadata/product.toml` still leaves `diagnostics.provider` pending under
+W11-W08, so this row selects no production provider or default package payload.
+Its activation and signed/installed resource outcomes remain pending. It grants
+no CFG/CET or process-mitigation credit and changes neither the EXE `0xA00`
+gate nor any possible, separately justified `0x800` profile.
+
+`check-strict.py` now admits bounded immutable snapshots of the five checked
+source files, matches the exact role and selected producer/reader/optional-route
+syntax, records separate source hashes and rechecks live source before standalone
+success. This structural source control does not prove arbitrary reader/linker
+semantics, emitted image bytes, signed representation, native loading or installed
+provider behavior. Those remain with their existing MD-P4, W11-W08/W11-W10 and
+B1–B5 owners; complete image/module attribution is still open.
+
+The initial actual strict-path RED had four intended failures: missing, crossed
+and falsely qualified resource rows passed configuration admission, and a changed
+producer after snapshot still allowed standalone success. Independent source
+review then found three more false accepts in the first candidate: a default-on
+package option, a reader return before its PE check and a post-assembly linker
+argument. Each was reproduced by a separate failing in-memory source mutation.
+One causal repair round made all three refuse. The reviewer rechecked those
+specimens and found no remaining scoped material issue.
+
+The final focused role/strict-policy cohort passed **90/90** in **15.383 seconds**
+with exit zero. The actual standalone `python3 -B scripts/check-strict.py`
+returned `PASSED` with exit zero; its own message retains pending application
+workspace and critical-code gates. Logs are
+`/tmp/nevrotick-b1-resource-red.log` (`31f79d9ceedeaf647b29fc7f27cf050454d6c70dbe87b558d4f88b5fd69980ef`),
+`/tmp/nevrotick-b1-resource-review-red.log` (`4258100c0b26955932277137c76025bc05fbc752271b260890e435371d530fb0`),
+`/tmp/nevrotick-b1-resource-focused-final.log` (`c5e4842ff0a011a22bc79605e7e2913567801eae4ecf3da5fb6bd77399ae2c11`)
+and `/tmp/nevrotick-b1-resource-strict-final.log`
+(`b2414867b50784e676f83a31de213ad027e2c5a03ac72f22ff3745caf7105984`).
+One reached indirect test fixture needed its existing source roster repaired:
+`scripts/verify.py::admit_product` calls the strict configuration reader, but
+`scripts/tests/test_verify.py::ProductAdmissionTests` initially omitted even the
+earlier CNG source-role inputs. Its healthy graph control failed at that missing
+source before reaching the new event row; this is a fixture setup failure, not a
+product RED. The single fixture copy list now includes the existing CNG and
+allocation inputs plus this event-resource roster. The same healthy graph
+control and its missing-member refused neighbor each passed, one test per
+command. Their RED, healthy and refused logs are respectively
+`/tmp/nevrotick-b1-resource-product-fixture-red.log`
+(`ac0f27848d2d0b85f59bc8415629b85a0a66e95ec5491dd4eae5214f67d1592f`),
+`/tmp/nevrotick-b1-resource-product-fixture-green.log`
+(`f858292fd414d2f142fab0cb592bbe994624bddd944d16796164c4411ec6fb12`)
+and `/tmp/nevrotick-b1-resource-product-fixture-negative.log`
+(`34574adfe353760633c38e5200dc03c3b1fe37b422ea666b8e3ba8950b936f38`).
+This consumes the second and final allowed causal repair round; it changes only
+the inert product-admission test fixture, not the product verifier.
+The earlier shared staged tree `87d43e10921c385b338e4b0eed8a46f7be765c61`
+independently reproduced that missing-CNG fixture failure before integration
+(`/tmp/nevrotick-stage-tree-87d43e10-product-admission.log`, SHA-256
+`bf4ad4ea40025064081d646bb266884128cddf96edda182fd0a68d99c4e42852`).
+The reviewed adapter-byte, supervision-report and event-resource patches were
+then applied to the shared candidate; all seven affected code/test files matched
+the isolated final bytes. On that combined working candidate, the allocation,
+role/strict, full product-admission and SBOM cohorts passed **36**, **90**, **48**
+and **44** tests respectively. The standalone strict entry also passed. Their
+logs are `/tmp/nevrotick-combined-final-{allocation,roles-strict,product-admission,sbom,strict}.log`
+with SHA-256 respectively `d11c6c3f28c5ea3c2ec878059a68f2ec7d65790eb355b235bb689b364bbe24d4`,
+`4cbe6106f7c0df76f2791273d4ad4d049ea6a7c0347d20f414921f89701d2990`,
+`b594c25decd1d3f155c8ca7befbc501cd53a30a3fbb557b31ba6c198147ff79a`,
+`84b146d7b59cf418f125d95559848b7cbef02f448af2094f51c180258c759283`
+and `824436bccf77218e231dbb32aa390eddbd2e952d4a203a2c10e5210fe0807814`.
+The exact Core product/source map and staged tree still need requalification
+after these bound-input changes. No Rust compiler, Cargo, emitted DLL, Windows,
+signing, package or native qualification follows from these Python controls.
+
 ## Candidate and custody
 
 Initial HEAD: `bd78e324f697ae9492e9c567b5234d408e5eb636`, with concurrent staged,
@@ -886,6 +1271,203 @@ validation. The possible repeated-`dependsOn`/schema tension and complete
 native, generated, package and installed-product SBOM reconciliation remain
 open. The run is local Linux fixture evidence, not Windows or release
 qualification.
+
+**Private SBOM vendor input continuation — 29 November 2026.** A read-only
+complete-workspace schema probe on committed `93204c570fa5e568a7c832262a46a86bd14e36d0`
+stopped after 1.408 seconds: frozen offline Cargo could not obtain
+`clipboard-win 5.4.3` from its cache. No product report was emitted. The
+temporary detached worktree was removed; the exact tool/schema/script pins and
+stderr are retained under `/tmp/nevrotick-p6-full-schema-u_208ryd/`. A separate
+healthy two-target generator fixture produced 3,217 original bytes that passed
+the official CycloneDX 1.5 JSON schema under local Draft 7 validation, but
+that fixture is not the complete product graph.
+
+The wrapper now accepts an **explicit absolute canonical** `--vendor-dir` and
+uses the existing product dependency-policy, cooldown, lockfile and full-file
+vendor admission before Cargo graph/generator commands. It mounts only that
+tree read-only at `/vendor`, with a private Cargo source replacement and no
+shared pointer or configuration change. The private Cargo configuration is
+self-bound read-only in the sandbox and checked after generation. The source
+snapshot binds the policy and lock; the receipt records vendor file-map,
+policy, lock, configuration and cooldown digests without absolute vendor or
+checkout paths; a second full admission precedes atomic
+report publication. A missing, linked, foreign or malformed vendor and changed
+lock bytes refuse before Cargo graph/generator commands. Later source, vendor
+or private-config drift refuses before publication. The read-only bind cannot
+freeze the original host vendor against transient edit-and-restore between
+hash checks; the bounded run assumes a stable owned vendor without an
+adversarial concurrent host writer. The two synthetic vendor-admission tests,
+the actual missing-vendor refusal and two actual path-only route/configuration
+controls passed locally; the first complete-workspace attempt and schema
+observation are recorded below. The independently checked owned
+595-package vendor store contains the missing package, but that observation
+alone does not qualify the new wrapper or a package SBOM. Keep the original
+native/generated/package/installed reconciliation open. The repeated-`dependsOn`
+question is answered only for the diagnostic producer reports below.
+
+**Legacy-license producer warning continuation — 29 November 2026.** One
+isolated complete-workspace run on `93204c5` plus the P6 vendor-input patch
+passed full vendor admission, then withheld publication when pinned
+`cargo-cyclonedx 0.5.9` emitted eight invalid-SPDX warnings. No wrapper output
+directory or product SBOM receipt was published. The retained raw diagnostic
+under `/tmp/nevrotick-p6-vendor-schema-vYce1H/` isolates the source: frozen
+Cargo metadata emitted no warning; the producer generated eight original
+reports and warned on the raw slash-form license declarations of `cexpr`,
+`filetime`, `minimal-lexical`, `quick-error`, `rustc-hash 1.1.0`,
+`scoped-tls-hkt`, `unicode-vo` and `version_check`. Independent read-only
+validation of all eight diagnostic reports against the pinned official
+CycloneDX 1.5 JSON schema found zero errors and no duplicate `dependsOn`
+entries. This schema result describes **diagnostic producer bytes only**; it
+does not undo the wrapper refusal or qualify a package/native/product SBOM.
+
+The [Rust Style Guide Cargo convention](https://doc.rust-lang.org/style-guide/cargo.html)
+recognizes `/` as a conventional spelling of `OR` in a Cargo license field.
+The producer retains those eight raw declarations as CycloneDX **named
+licenses**, not SPDX expression fields. Only the explicit fully admitted
+private-vendor route has a narrow exception for those reviewed full registry
+package IDs, versions and raw strings; the default cache route still refuses
+every producer warning:
+each exact producer warning must resolve uniquely against reachable Cargo
+metadata, every reached report component and nested component is checked,
+and the simultaneously reached `rustc-hash 2.1.3` must retain its separate
+ordinary SPDX expression. An extra or missing warning, wrong identity/version,
+wrong raw or emitted license, unlisted slash-form named license or missing
+report component still refuses. The receipt retains original raw strings,
+the exact warning lines and a separately labelled conventional OR reading,
+with no absolute private vendor or checkout path;
+it does not rewrite vendor manifests, claim a validated SPDX expression for
+the named field or select a broad lax license mode. The full 37-case SBOM test
+file passed on the current dirty candidate in 214.314 seconds, before an
+annotation-only cleanup; focused controls and a read-only check against the
+retained diagnostic bytes passed. A fresh bounded vendor-backed wrapper run
+and an exact final committed-candidate source/receipt check remain pending.
+
+**Active target/feature graph projection — 29 November 2026, open source
+slice.** The next bounded dirty-candidate run on HEAD `93204c5` plus the
+retained Core and P6 changes passed private-vendor admission, frozen Cargo
+metadata and the pinned generator. It exited 1 after about 322 seconds at
+the independent `cargo tree` comparison, before publication:
+`SBOM components disagree with the actual target/feature Cargo tree`.
+The original UI producer report contained 324 distinct package name/version
+pairs, while the Windows-target, normal/build, UI-root Cargo tree contained
+249. A separate workspace-wide tree had 261 pairs versus 335 in the union of
+the eight producer reports. The producer's metadata traversal reaches
+inactive optional or non-Windows branches; even an all-target UI tree omitted
+ten report components. No projected report or receipt exists for this run.
+The preserved dirty-source patch, source-hash map, 26 child-command outputs,
+exit status and raw diagnostic comparisons are under
+`/tmp/nevrotick-p6-dirty-candidate-Utyw2i/`. This is a local development
+observation, not final committed-source, native, installed-package or release
+qualification. Do not remove the exact target/feature guard to make it green.
+
+The next P6 source slice retains each original producer report and its hash as
+separate diagnostic provenance, first checks it against the exact producer
+metadata graph, then derives a bounded selected report from an independently
+parsed per-member `cargo tree --prefix depth --edges normal,build` under the
+same target/features. Admit only unambiguous Cargo-ID mappings and complete
+selected node/direct-edge equality; reject malformed, oversized, ambiguous or
+unreconstructible trees without output. Validate the selected report against
+the pinned CycloneDX 1.5 schema and independently specified healthy/negative
+controls. Preserve all eight exact raw license warnings, recheck named-license
+content for selected packages, and distinguish warnings for removed packages
+from selected report components. An observed tree and selected SBOM still do
+not establish the exact linked Windows binaries or complete package payload;
+P6's native/generated/signed/distributed/installed reconciliation remains
+open. Run one bounded complete-workspace vendor-backed candidate only after
+the parser/projection and focused controls are frozen and independently reviewed.
+
+**Projection development checkpoint.** The first full focused run exercised 42
+cases in 217.903 seconds: 41 passed and one old target-leakage test failed
+because it still expected the newly projectable producer superset to be
+refused. That assertion was replaced with a real-Cargo healthy Windows-branch
+selection, retained raw Unix-branch diagnostic, and a tree edge absent from
+the raw report that must still refuse without output. Five new small parser/
+projection controls passed; the updated real-Cargo branch control passed in
+16.946 seconds. The parser now accepts only the observed depth-row grammar;
+unexpected build/proc-macro headers refuse. Repeated displayed rows contribute
+a union of distinct direct ID pairs, while the raw producer retains its
+separate metadata occurrence-count check. Selected dependency `scope` is
+omitted because the tree does not label build versus runtime context; raw
+scope remains in unchanged diagnostic bytes. Projection admits only the pinned
+producer/target metadata properties and known report sections, preventing
+unreviewed reference-bearing sections from surviving component removal.
+
+Read-only replay of the eight archived original producer reports and depth
+trees yielded the independent graph counts, including UI 249 package IDs and
+554 unique edges. Each of the eight selected diagnostic projections passed
+the pinned official CycloneDX 1.5 JSON schema with zero errors; the UI
+projection contains 248 dependency components, 249 rows and no dependency
+`scope`. Those are archived diagnostic observations, not a wrapper publication
+or a current candidate qualification. The final focused source/test freeze,
+independent review, vendor-backed run and final package reconciliation remain
+open.
+
+The complete focused test file was then run once with the updated target
+fixture and strict producer/target metadata-property controls:
+`timeout 360s python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_sbom.py -v`.
+It passed **43/43** in 225.329 seconds, exit 0, with unchanged source hashes
+before/after. The raw stdout/stderr, command and identity record are under
+`/tmp/nevrotick-p6-projection-focused-lj2yx9rs/`. The tested generator and
+test hashes were `4e9aef31dac8356222074ed651a6fb367eef13bdc5b4a62a5ea51138883a9cc1`
+and `919f272bd643b1ecf1e8166cb5dcc3e419b43e0c83c17e8830440d3328f18fff`.
+This is local focused fixture evidence, not a complete-workspace wrapper pass.
+The selected schema observation above was independently run on archived inputs;
+full CycloneDX schema admission is still a separate mandatory check before a
+selected report can be treated as qualified. No final package/SBOM release
+claim follows from the focused fixture or archived validation.
+
+**Source-snapshot custody follow-up.** Independent review found that the
+standalone wrapper parsed `policy/sbom.toml` and
+`policy/tool-manifest.json` before taking the source snapshot used in its
+receipt. A persistent concurrent edit in that interval could have caused a
+receipt to hash bytes different from those used for policy or producer
+admission. The wrapper now captures the source first, parses both files from
+their captured bytes with strict UTF-8 decoding, and compares each original
+file's exact bytes again before Cargo graph or generator commands. Its later
+whole-source rechecks remain. A focused fixture changes each file separately
+during environment inspection using semantically harmless edits and requires
+refusal before any Cargo graph/generator command or output.
+
+The resulting complete focused test file passed **44/44** in 224.527 seconds,
+exit 0, with unchanged source hashes before/after. The exact command, raw
+stdout/stderr and source-hash record are under
+`/tmp/nevrotick-p6-source-custody-focused-nd5ewhnl/`; the tested generator
+hash was `0998c9735eace20756f975f256612b8d4d922f1c3c9b3e0b4e2f0b9ef1705b4b`
+and test hash was
+`48b9fe3d22681d5bdfd4dd1f8ee2fc7903f29c0bf796c70733373347f7074293`.
+This is local fixture evidence. At that checkpoint, a complete-workspace
+vendor-backed wrapper run and separate pinned CycloneDX schema validation
+remained open.
+
+**Complete-workspace local projection diagnostic — 29 November 2026.** One
+bounded explicit-vendor run then exited 0 in 19.587 seconds with unchanged
+source during execution. Its raw result, logs, selected reports, original
+producer diagnostics, tree captures and receipt are under
+`/tmp/nevrotick-p6-full-projection-dveicb7c/`; the receipt SHA-256 is
+`9d9cc7e6d2c7e510607c38d65703d774dd87f6fce0789b533bb66a716696c206`.
+This was `HEAD 93204c5` plus staged Core and unstaged P6/tooling source, not an
+exact committed candidate. The receipt binds 2,536 source inputs and the
+wrapper's admitted 29,754-file private vendor map. The output contains exactly
+eight selected CycloneDX reports, eight unchanged raw producer reports and
+eight Cargo tree captures, with no missing or extra files. Independent readback
+matched every recorded output hash and every selected package/direct-edge set
+to the captured tree; the UI has 249 selected packages and 554 unique edges,
+versus 324 packages and 824 unique edges in its raw producer report. All eight
+selected reports had zero errors under the pinned official CycloneDX 1.5
+Draft 7 schema, SHA-256
+`2d956c1d05c092695457a91f3b5c57c749793c013ec224a0935807cfc8ae4480`.
+Eight original legacy-license warnings reconcile to raw named-license
+components; five are present in the selected graph and three are correctly
+marked absent. The independent readback did not repeat full vendor admission;
+the wrapper performed its own admission and final recheck.
+
+This is local Rust dependency-inventory evidence. It does not validate the
+exact compiled Windows units, native/generated inputs, complete MSIX payload,
+signatures, distributed or installed bytes, or release readiness. The external
+schema check is distinct from the wrapper's structural admission. This task
+note changes a source-snapshot input after the run, and the eventual signed
+commit changes its candidate identity; a final exact-candidate SBOM receipt
+and complete-product reconciliation remain open.
 
 ## Cargo intermediate-layout upgrade check — 9 November 2026
 

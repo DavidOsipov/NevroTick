@@ -39,6 +39,13 @@ def valid_bom():
     }
 
 
+def read_raw_producer_reports(output: Path) -> dict[str, bytes]:
+    """Read the separate unchanged producer diagnostics by original report path."""
+    directory: Path = output / "diagnostics/producer"
+    return {path.relative_to(directory).as_posix().removesuffix(".raw"): path.read_bytes()
+            for path in directory.rglob("*.raw")}
+
+
 class BomStructureControls(unittest.TestCase):
     def test_cargo_metadata_root_must_be_an_object(self) -> None:
         with self.assertRaisesRegex(SBOM.ENV.Incomplete, "metadata object"):
@@ -157,6 +164,162 @@ class BomStructureControls(unittest.TestCase):
             self.assertFalse(output.exists())
 
 
+class ActiveTreeProjectionControls(unittest.TestCase):
+    """Specify selected packages/edges independently of the projection code."""
+
+    def setUp(self) -> None:
+        self.root_id: str = "path+file:///work/fixture#root-control@1.0.0"
+        self.a_id: str = "registry+https://github.com/rust-lang/crates.io-index#a-control@1.0.0"
+        self.b_id: str = "registry+https://github.com/rust-lang/crates.io-index#b-control@1.0.0"
+        self.off_id: str = "registry+https://github.com/rust-lang/crates.io-index#off-control@1.0.0"
+        registry: str = "registry+https://github.com/rust-lang/crates.io-index"
+        self.packages: dict[str, dict[str, Any]] = {}
+        for package_id, name in ((self.root_id, "root-control"), (self.a_id, "a-control"),
+                                 (self.b_id, "b-control"), (self.off_id, "off-control")):
+            self.packages[package_id] = {
+                "id": package_id, "name": name, "version": "1.0.0",
+                "source": None if package_id == self.root_id else registry,
+                "manifest_path": ("/work/fixture/Cargo.toml" if package_id == self.root_id
+                                  else "/vendor/" + name + "/Cargo.toml"),
+                "targets": [{"kind": ["bin" if package_id == self.root_id else "lib"]}],
+            }
+        self.tree: str = ("0root-control v1.0.0 (/work/fixture)\n"
+                          "1a-control v1.0.0\n1b-control v1.0.0")
+        self.bom: dict[str, Any] = {
+            "bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
+            "metadata": {"timestamp": "2026-11-29T00:00:00Z",
+                         "tools": [{"vendor": "CycloneDX", "name": "cargo-cyclonedx",
+                                    "version": "0.5.9"}],
+                         "component": {"bom-ref": self.root_id, "name": "root-control",
+                                       "version": "1.0.0", "type": "application", "scope": "required",
+                                       "components": []},
+                         "properties": [{"name": "cdx:rustc:sbom:target:triple",
+                                         "value": "x86_64-pc-windows-msvc"}]},
+            "components": [{"bom-ref": package_id, "name": name, "version": "1.0.0",
+                            "type": "library", "scope": "excluded"}
+                           for package_id, name in ((self.a_id, "a-control"),
+                                                    (self.b_id, "b-control"),
+                                                    (self.off_id, "off-control"))],
+            "dependencies": [
+                {"ref": self.root_id, "dependsOn": [self.a_id, self.b_id, self.off_id]},
+                {"ref": self.a_id, "dependsOn": [self.b_id]},
+                {"ref": self.b_id}, {"ref": self.off_id},
+            ],
+        }
+
+    def test_selected_nodes_and_edges_remove_inactive_and_stale_scope(self) -> None:
+        original: dict[str, Any] = copy.deepcopy(self.bom)
+        selected: set[str]
+        edges: dict[str, set[str]]
+        selected, edges = SBOM.parse_active_tree(self.tree, self.root_id, self.packages)
+        self.assertEqual(selected, {self.root_id, self.a_id, self.b_id})
+        self.assertEqual(edges, {self.root_id: {self.a_id, self.b_id},
+                                 self.a_id: set(), self.b_id: set()})
+        encoded: bytes = SBOM.project_active_report(self.bom, selected, edges)
+        report: dict[str, Any] = SBOM.decode_report(encoded)
+        self.assertEqual(self.bom, original)
+        self.assertEqual({component["bom-ref"] for component in report["components"]},
+                         {self.a_id, self.b_id})
+        self.assertTrue(all("scope" not in component for component in report["components"]))
+        self.assertEqual(report["dependencies"], [
+            {"ref": self.root_id, "dependsOn": [self.a_id, self.b_id]},
+            {"ref": self.a_id, "dependsOn": []}, {"ref": self.b_id, "dependsOn": []},
+        ])
+        self.assertNotIn(self.off_id, encoded.decode("utf-8"))
+
+    def test_repeated_expansions_union_edges_and_star_keeps_parent(self) -> None:
+        tree: str = ("0root-control v1.0.0 (/work/fixture)\n"
+                     "1a-control v1.0.0\n2b-control v1.0.0\n"
+                     "1a-control v1.0.0\n2b-control v1.0.0 (*)\n"
+                     "2off-control v1.0.0\n"
+                     "1b-control v1.0.0 (*)")
+        selected: set[str]
+        edges: dict[str, set[str]]
+        selected, edges = SBOM.parse_active_tree(tree, self.root_id, self.packages)
+        self.assertEqual(selected, {self.root_id, self.a_id, self.b_id, self.off_id})
+        self.assertEqual(edges[self.root_id], {self.a_id, self.b_id})
+        self.assertEqual(edges[self.a_id], {self.b_id, self.off_id})
+
+    def test_malformed_tree_and_ambiguous_identity_refuse(self) -> None:
+        bad: tuple[str, ...] = (
+            self.tree.replace("1a-control", "2a-control"),
+            self.tree.replace("1a-control", "1unknown-control"),
+            self.tree.replace("1a-control v1.0.0", "1a-control v9.9.9"),
+            self.tree.replace("(/work/fixture)", "(/foreign/fixture)"),
+            self.tree.replace("1a-control v1.0.0", "1a-control v1.0.0 (*)"),
+            self.tree.replace("1a-control v1.0.0", "1a-control v1.0.0 (surprise)"),
+            self.tree + "\n0root-control v1.0.0 (/work/fixture)",
+            "[build-dependencies]\n" + self.tree,
+            self.tree + "\n[proc-macro]",
+            self.tree + "\n3off-control v1.0.0",
+        )
+        for tree in bad:
+            with self.subTest(tree=tree), self.assertRaises(SBOM.ENV.Incomplete):
+                SBOM.parse_active_tree(tree, self.root_id, self.packages)
+        ambiguous: dict[str, dict[str, Any]] = copy.deepcopy(self.packages)
+        ambiguous["foreign-source#a-control@1.0.0"] = {
+            **ambiguous[self.a_id], "id": "foreign-source#a-control@1.0.0"
+        }
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "multiple Cargo IDs"):
+            SBOM.parse_active_tree(self.tree, self.root_id, ambiguous)
+
+    def test_tree_budgets_have_healthy_neighbors(self) -> None:
+        self.assertEqual(len(SBOM.parse_active_tree(self.tree, self.root_id, self.packages)[0]), 3)
+        with patch.object(SBOM, "MAX_TREE_BYTES", len(self.tree.encode("utf-8")) - 1):
+            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "text budget"):
+                SBOM.parse_active_tree(self.tree, self.root_id, self.packages)
+        with patch.object(SBOM, "MAX_TREE_ROWS", 2):
+            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "row budget"):
+                SBOM.parse_active_tree(self.tree, self.root_id, self.packages)
+        deep: str = self.tree.replace("1b-control", "2b-control")
+        with patch.object(SBOM, "MAX_TREE_DEPTH", 1):
+            with self.assertRaises(SBOM.ENV.Incomplete):
+                SBOM.parse_active_tree(deep, self.root_id, self.packages)
+
+    def test_projection_rejects_missing_duplicate_and_unreviewed_fields(self) -> None:
+        selected: set[str]
+        edges: dict[str, set[str]]
+        selected, edges = SBOM.parse_active_tree(self.tree, self.root_id, self.packages)
+        missing: dict[str, Any] = copy.deepcopy(self.bom)
+        missing["dependencies"][0]["dependsOn"].remove(self.b_id)
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "selected Cargo edge"):
+            SBOM.project_active_report(missing, selected, edges)
+        duplicate: dict[str, Any] = copy.deepcopy(self.bom)
+        duplicate["dependencies"][0]["dependsOn"].append(self.a_id)
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "unique selected Cargo edge"):
+            SBOM.project_active_report(duplicate, selected, edges)
+        for path, value in (("top", {"vulnerabilities": []}),
+                            ("metadata", {"annotations": []}),
+                            ("component", {"evidence": {}}),
+                            ("edge", {"provides": []})):
+            with self.subTest(path=path):
+                report: dict[str, Any] = copy.deepcopy(self.bom)
+                if path == "top":
+                    report.update(value)
+                elif path == "metadata":
+                    report["metadata"].update(value)
+                elif path == "component":
+                    report["components"][0].update(value)
+                else:
+                    report["dependencies"][0].update(value)
+                with self.assertRaisesRegex(SBOM.ENV.Incomplete, "unreviewed"):
+                    SBOM.project_active_report(report, selected, edges)
+        for field, value in (
+            ("tools", [{"vendor": "CycloneDX", "name": "other", "version": "0.5.9"}]),
+            ("properties", [{"name": "cdx:rustc:sbom:target:triple",
+                             "value": "x86_64-unknown-linux-gnu"}]),
+            ("properties", [{"name": "cdx:rustc:sbom:target:triple", "value": []}]),
+            ("properties", [{"name": "cdx:rustc:sbom:target:triple",
+                             "value": "x86_64-pc-windows-msvc"},
+                            {"name": "omitted-package", "value": self.off_id}]),
+        ):
+            with self.subTest(field=field, value=value):
+                report = copy.deepcopy(self.bom)
+                report["metadata"][field] = value
+                with self.assertRaisesRegex(SBOM.ENV.Incomplete, "producer or target property"):
+                    SBOM.project_active_report(report, selected, edges)
+
+
 class ReportAdmissionControls(unittest.TestCase):
     def test_completed_directory_publication_never_replaces_existing_output(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sbom-no-replace-", dir="/tmp") as temporary:
@@ -257,6 +420,263 @@ class ReportAdmissionControls(unittest.TestCase):
             SBOM.decode_report(over)
 
 
+class LegacyLicenseWarningControls(unittest.TestCase):
+    """Use literal producer rows and package identities independent of the allowlist."""
+
+    REGISTRY: str = "registry+https://github.com/rust-lang/crates.io-index"
+    SPECIMENS: tuple[tuple[str, str, str, str], ...] = (
+        ("cexpr", "0.6.0", "Apache-2.0/MIT", "Apache-2.0 OR MIT"),
+        ("filetime", "0.2.29", "MIT/Apache-2.0", "MIT OR Apache-2.0"),
+        ("minimal-lexical", "0.2.1", "MIT/Apache-2.0", "MIT OR Apache-2.0"),
+        ("quick-error", "2.0.1", "MIT/Apache-2.0", "MIT OR Apache-2.0"),
+        ("rustc-hash", "1.1.0", "Apache-2.0/MIT", "Apache-2.0 OR MIT"),
+        ("scoped-tls-hkt", "0.1.5", "MIT/Apache-2.0", "MIT OR Apache-2.0"),
+        ("unicode-vo", "0.1.0", "MIT/Apache-2.0", "MIT OR Apache-2.0"),
+        ("version_check", "0.9.5", "MIT/Apache-2.0", "MIT OR Apache-2.0"),
+    )
+
+    def setUp(self) -> None:
+        self.packages: dict[str, dict[str, str]] = {}
+        self.lines: list[str] = []
+        for name, version, raw, _ in self.SPECIMENS:
+            package_id: str = f"{self.REGISTRY}#{name}@{version}"
+            self.packages[package_id] = {"id": package_id, "name": name, "version": version,
+                                         "source": self.REGISTRY, "license": raw}
+            self.lines.append(self.warning(name, raw))
+        # This simultaneously reached version is valid SPDX and must not be
+        # mistaken for the older rustc-hash warning, which lacks a version.
+        valid_id: str = f"{self.REGISTRY}#rustc-hash@2.1.3"
+        self.packages[valid_id] = {"id": valid_id, "name": "rustc-hash", "version": "2.1.3",
+                                   "source": self.REGISTRY, "license": "Apache-2.0 OR MIT"}
+        self.reached: set[str] = set(self.packages)
+
+    def warning(self, name: str, raw: str) -> str:
+        return ("[2026-11-28T23:28:31Z WARN  cargo_cyclonedx::generator] Package "
+                f"{name} has an invalid license expression ({raw}), using as named license: "
+                "Invalid SPDX expression: invalid character(s)")
+
+    def report(self) -> dict[str, Any]:
+        components: list[dict[str, Any]] = []
+        for package in self.packages.values():
+            raw: str = package["license"]
+            licenses: list[dict[str, Any]] = ([{"license": {"name": raw}}] if "/" in raw
+                                            else [{"expression": raw}])
+            components.append({"bom-ref": package["id"], "name": package["name"],
+                               "version": package["version"], "licenses": licenses})
+        return {"metadata": {"component": {"bom-ref": "local-root", "licenses": []}},
+                "components": components}
+
+    def test_exact_eight_warnings_and_named_reports_are_admitted(self) -> None:
+        warnings: dict[str, dict[str, str]] = SBOM.admit_legacy_license_warnings(
+            "\n".join(self.lines), self.packages, self.reached)
+        self.assertEqual(len(warnings), 8)
+        self.assertEqual({entry["name"] for entry in warnings.values()},
+                         {row[0] for row in self.SPECIMENS})
+        for name, version, raw, conventional in self.SPECIMENS:
+            package_id: str = f"{self.REGISTRY}#{name}@{version}"
+            self.assertEqual(warnings[package_id]["raw_cargo_license"], raw)
+            self.assertEqual(warnings[package_id]["conventional_or_reading"], conventional)
+            self.assertIn("not an SPDX expression", warnings[package_id]["cyclonedx_representation"])
+        seen: set[str] = SBOM.validate_report_legacy_licenses(self.report(), self.reached, warnings)
+        SBOM.require_warned_licenses_reported(warnings, seen)
+        self.assertNotIn(f"{self.REGISTRY}#rustc-hash@2.1.3", seen)
+
+    def test_all_raw_warnings_remain_while_three_named_components_are_pruned(self) -> None:
+        warnings: dict[str, dict[str, str]] = SBOM.admit_legacy_license_warnings(
+            "\n".join(self.lines), self.packages, self.reached)
+        raw_seen: set[str] = SBOM.validate_report_legacy_licenses(
+            self.report(), self.reached, warnings)
+        SBOM.require_warned_licenses_reported(warnings, raw_seen)
+        removed: set[str] = {f"{self.REGISTRY}#{name}@{version}" for name, version, _, _
+                             in self.SPECIMENS if name in {"cexpr", "filetime", "minimal-lexical"}}
+        selected_ids: set[str] = self.reached - removed
+        selected: dict[str, Any] = self.report()
+        selected["components"] = [component for component in selected["components"]
+                                  if component["bom-ref"] in selected_ids]
+        selected_seen: set[str] = SBOM.validate_report_legacy_licenses(
+            selected, selected_ids, warnings)
+        self.assertEqual(selected_seen, set(warnings) - removed)
+        self.assertEqual(len(selected_seen), 5)
+        self.assertEqual(len(raw_seen), 8)
+
+    def test_wrong_metadata_identity_version_source_and_raw_license_refuse(self) -> None:
+        first_id: str = f"{self.REGISTRY}#cexpr@0.6.0"
+        for field, value in (("id", "foreign"), ("version", "9.9.9"),
+                             ("source", "registry+https://foreign.invalid"),
+                             ("license", "Apache-2.0 OR MIT")):
+            with self.subTest(field=field):
+                packages: dict[str, dict[str, str]] = copy.deepcopy(self.packages)
+                packages[first_id][field] = value
+                with self.assertRaises(SBOM.ENV.Incomplete):
+                    SBOM.admit_legacy_license_warnings("\n".join(self.lines), packages, self.reached)
+        foreign_id: str = f"{self.REGISTRY}#cexpr@9.9.9"
+        packages = copy.deepcopy(self.packages)
+        packages[foreign_id] = {**packages.pop(first_id), "id": foreign_id, "version": "9.9.9"}
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "ambiguous or unreviewed"):
+            SBOM.admit_legacy_license_warnings("\n".join(self.lines), packages,
+                                               (self.reached - {first_id}) | {foreign_id})
+        companion_id: str = f"{self.REGISTRY}#rustc-hash@2.1.3"
+        packages = copy.deepcopy(self.packages)
+        packages[companion_id]["license"] = "MIT"
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "companion license"):
+            SBOM.admit_legacy_license_warnings("\n".join(self.lines), packages, self.reached)
+
+    def test_extra_missing_duplicate_and_ambiguous_warnings_refuse(self) -> None:
+        complete: str = "\n".join(self.lines)
+        for output in (complete + "\nwarning: unexpected", complete + "\n" + self.warning("foreign", "MIT/Apache-2.0"),
+                       complete + "\n" + self.lines[0], "\n".join(self.lines[1:])):
+            with self.subTest(output_tail=output[-90:]), self.assertRaises(SBOM.ENV.Incomplete):
+                SBOM.admit_legacy_license_warnings(output, self.packages, self.reached)
+        duplicate_id: str = f"{self.REGISTRY}#rustc-hash@9.9.9"
+        packages: dict[str, dict[str, str]] = copy.deepcopy(self.packages)
+        packages[duplicate_id] = {"id": duplicate_id, "name": "rustc-hash", "version": "9.9.9",
+                                  "source": self.REGISTRY, "license": "Apache-2.0/MIT"}
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "ambiguous or unreviewed"):
+            SBOM.admit_legacy_license_warnings(complete, packages, self.reached | {duplicate_id})
+
+    def test_wrong_or_unlisted_named_report_and_missing_component_refuse(self) -> None:
+        warnings: dict[str, dict[str, str]] = SBOM.admit_legacy_license_warnings(
+            "\n".join(self.lines), self.packages, self.reached)
+        first_id: str = f"{self.REGISTRY}#cexpr@0.6.0"
+        for license_value in ([{"expression": "Apache-2.0 OR MIT"}],
+                              [{"license": {"name": "MIT/Apache-2.0"}}]):
+            with self.subTest(license_value=license_value):
+                bom: dict[str, Any] = self.report()
+                matching: dict[str, Any] = next(c for c in bom["components"] if c["bom-ref"] == first_id)
+                matching["licenses"] = license_value
+                with self.assertRaisesRegex(SBOM.ENV.Incomplete, "named legacy license differs"):
+                    SBOM.validate_report_legacy_licenses(bom, self.reached, warnings)
+        bom = self.report()
+        newer: dict[str, Any] = next(c for c in bom["components"]
+                                     if c["bom-ref"] == f"{self.REGISTRY}#rustc-hash@2.1.3")
+        newer["licenses"] = [{"license": {"name": "Apache-2.0/MIT"}}]
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "companion SPDX license"):
+            SBOM.validate_report_legacy_licenses(bom, self.reached, warnings)
+        bom = self.report()
+        newer = next(c for c in bom["components"]
+                     if c["bom-ref"] == f"{self.REGISTRY}#rustc-hash@2.1.3")
+        newer["licenses"] = [{"expression": "MIT"}]
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "companion SPDX license"):
+            SBOM.validate_report_legacy_licenses(bom, self.reached, warnings)
+        bom = self.report()
+        bom["metadata"]["component"]["components"] = [
+            {"bom-ref": "nested-parent", "components": [
+                {"bom-ref": "nested-grandchild", "licenses": [{"license": {"name": "MIT/Apache-2.0"}}]},
+            ]},
+        ]
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "unreviewed slash-form"):
+            SBOM.validate_report_legacy_licenses(bom, self.reached, warnings)
+        bom = self.report()
+        bom["components"] = [c for c in bom["components"] if c["bom-ref"] != first_id]
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "omitted a reached"):
+            SBOM.validate_report_legacy_licenses(bom, self.reached, warnings)
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "no matching emitted report"):
+            SBOM.require_warned_licenses_reported(warnings, set())
+
+    def test_no_reached_legacy_license_needs_no_warning(self) -> None:
+        root_id: str = "path+file:///work/fixture#local-root@1.0.0"
+        package: dict[str, str] = {"id": root_id, "name": "local-root", "version": "1.0.0",
+                                   "source": "", "license": "GPL-2.0-only"}
+        warnings: dict[str, dict[str, str]] = SBOM.admit_legacy_license_warnings(
+            "", {root_id: package}, {root_id})
+        self.assertEqual(warnings, {})
+        self.assertEqual(SBOM.validate_report_legacy_licenses(
+            {"metadata": {"component": {"bom-ref": root_id}}, "components": []},
+            {root_id}, warnings), set())
+
+
+class PrivateVendorAdmissionControls(unittest.TestCase):
+    """Exercise the real vendor-file reader with an independent small policy."""
+
+    def setUp(self) -> None:
+        temporary: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory(
+            prefix="nevrotick-sbom-vendor-control-", dir="/tmp")
+        self.addCleanup(temporary.cleanup)
+        self.area: Path = Path(temporary.name)
+        self.root: Path = self.area / "checkout"
+        self.vendor: Path = self.area / "vendor"
+        package: Path = self.vendor / "fixture-1.0.0"
+        package.mkdir(parents=True)
+        source: bytes = b'[package]\nname = "fixture"\nversion = "1.0.0"\n'
+        (package / "Cargo.toml").write_bytes(source)
+        file_map: dict[str, str] = {"Cargo.toml": hashlib.sha256(source).hexdigest()}
+        archive_hash: str = "2" * 64
+        (package / ".cargo-checksum.json").write_text(
+            json.dumps({"package": archive_hash, "files": file_map}), encoding="utf-8")
+        self.lock: bytes = (b'version = 4\n\n[[package]]\nname = "fixture"\nversion = "1.0.0"\n'
+                            b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+                            + f'checksum = "{archive_hash}"\n'.encode())
+        self.policy_source: bytes = b'{"controlled":"fixture"}'
+        policy_path: Path = self.root / "policy/ui-m0-dependencies.json"
+        policy_path.parent.mkdir(parents=True)
+        policy_path.write_bytes(self.policy_source)
+        (self.root / "Cargo.lock").write_bytes(self.lock)
+        self.inputs: dict[str, bytes] = {"Cargo.lock": self.lock,
+                                         "policy/ui-m0-dependencies.json": self.policy_source}
+        self.policy: dict[str, Any] = {
+            "lockfile_sha256": hashlib.sha256(self.lock).hexdigest(),
+            "packages": [{"name": "fixture", "version": "1.0.0", "checksum": archive_hash,
+                          "files_sha256": hashlib.sha256(json.dumps(
+                              file_map, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}],
+        }
+        self.cooldown: dict[str, Any] = {
+            "configuration": {"cwd": str(self.root.resolve()), "config_sha256": "0" * 64},
+            "decision_sha256": "1" * 64,
+        }
+
+    def admit(self, vendor: Path | None = None) -> tuple[dict[str, str], dict[str, object]]:
+        with patch.object(SBOM.VENDOR, "read_dependency_policy", return_value=self.policy), \
+             patch.object(SBOM.VENDOR, "validated_dependency_records", return_value=self.policy["packages"]), \
+             patch.object(SBOM.VENDOR, "require_root_cooldown_admission",
+                          return_value=self.cooldown):
+            return SBOM.admit_private_vendor(self.root, vendor or self.vendor, self.inputs)
+
+    def test_healthy_missing_linked_foreign_and_malformed_vendor(self) -> None:
+        identities: dict[str, str]
+        receipt: dict[str, object]
+        identities, receipt = self.admit()
+        self.assertIn("fixture-1.0.0/Cargo.toml", identities)
+        self.assertEqual(receipt["files"], len(identities))
+        self.assertEqual(receipt["role"], "explicit-private-vendor")
+        self.assertEqual(receipt["lockfile_sha256"], hashlib.sha256(self.lock).hexdigest())
+        self.assertEqual(receipt["cargo_config_sha256"], "0" * 64)
+        self.assertEqual(receipt["cooldown_decision_sha256"], "1" * 64)
+        serialized: str = json.dumps(receipt, sort_keys=True)
+        self.assertNotIn(str(self.root), serialized)
+        self.assertNotIn(str(self.vendor), serialized)
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "canonical external"):
+            self.admit(self.area / "missing")
+        linked: Path = self.area / "linked"
+        linked.symlink_to(self.vendor, target_is_directory=True)
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "canonical external"):
+            self.admit(linked)
+        foreign: Path = self.vendor / "foreign-1.0.0"
+        foreign.mkdir()
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "unexpected packages"):
+            self.admit()
+        foreign.rmdir()
+        metadata: Path = self.vendor / "fixture-1.0.0/.cargo-checksum.json"
+        metadata.write_bytes(b'{"package":"' + b"2" * 64 + b'","files":{},"files":{}}')
+        with self.assertRaisesRegex(SBOM.ENV.Incomplete, "Duplicate vendor checksum"):
+            self.admit()
+
+    def test_lock_and_vendor_byte_drift_refuse(self) -> None:
+        changed: dict[str, bytes] = {**self.inputs, "Cargo.lock": self.lock + b"\n"}
+        with patch.object(SBOM.VENDOR, "read_dependency_policy", return_value=self.policy), \
+             patch.object(SBOM.VENDOR, "validated_dependency_records", return_value=self.policy["packages"]):
+            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "lockfile differs"):
+                SBOM.admit_private_vendor(self.root, self.vendor, changed)
+        identities: dict[str, str]
+        identities, _ = self.admit()
+        (self.vendor / "fixture-1.0.0/Cargo.toml").write_bytes(b"changed")
+        with patch.object(SBOM.VENDOR, "read_dependency_policy", return_value=self.policy), \
+             patch.object(SBOM.VENDOR, "validated_dependency_records", return_value=self.policy["packages"]), \
+             patch.object(SBOM.VENDOR, "require_root_cooldown_admission",
+                          return_value=self.cooldown):
+            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "Vendor source bytes differ"):
+                SBOM.recheck_private_vendor(self.vendor, identities, self.inputs, self.root)
+
+
 class ActualCargoSbomControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -335,6 +755,126 @@ extra = ["dep:control-optional"]
         self.assertNotIn("Store", scope)
         return boms[0]
 
+    def test_policy_and_tool_manifest_exact_bytes_are_bound_before_admission(self) -> None:
+        native_run: Callable[..., dict[str, Any]] = SBOM.ENV.run
+        for name in ("policy/sbom.toml", "policy/tool-manifest.json"):
+            with self.subTest(name=name):
+                source: Path = self.root / name
+                original: bytes = source.read_bytes()
+                # A semantically harmless change must still invalidate the
+                # exact bytes used for admission and named in the receipt.
+                changed: bytes = original + (b"\n# concurrent edit\n" if name.endswith(".toml") else b"\n")
+                output: Path = self.area / ("changed-" + source.name)
+                commands: list[list[str]] = []
+                inspections: list[Path] = []
+
+                def change_on_inspection(root: Path) -> dict[str, Any]:
+                    inspections.append(root)
+                    source.write_bytes(changed)
+                    return self.admitted_environment
+
+                def observe(command: list[str], **kwargs: object) -> dict[str, Any]:
+                    commands.append(command)
+                    return native_run(command, **kwargs)
+
+                try:
+                    with patch.object(SBOM.ENV, "inspect", side_effect=change_on_inspection), \
+                         patch.object(SBOM.ENV, "run", side_effect=observe):
+                        with self.assertRaisesRegex(SBOM.ENV.Incomplete,
+                                                    "policy or tool manifest changed after source capture"):
+                            SBOM.generate(self.root, output, [], False)
+                finally:
+                    source.write_bytes(original)
+                self.assertEqual(inspections, [self.root])
+                self.assertFalse(output.exists())
+                self.assertFalse(any("/tools/cargo-cyclonedx" in command or "metadata" in command
+                                     for command in commands))
+
+    def test_explicit_missing_vendor_refuses_before_cargo_or_output(self) -> None:
+        output: Path = self.area / "missing-vendor-output"
+        missing: Path = self.area / "missing-vendor"
+        native_run: Callable[..., dict[str, Any]] = SBOM.ENV.run
+        commands: list[list[str]] = []
+
+        def observe(command: list[str], **kwargs: object) -> dict[str, Any]:
+            commands.append(command)
+            return native_run(command, **kwargs)
+
+        with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment), \
+             patch.object(SBOM.ENV, "run", side_effect=observe):
+            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "canonical external"):
+                SBOM.generate(self.root, output, [], False, missing)
+        self.assertFalse(output.exists())
+        self.assertFalse(any("/tools/cargo-cyclonedx" in command or "metadata" in command
+                             for command in commands))
+
+    def test_default_cache_route_keeps_any_producer_warning_fatal(self) -> None:
+        output: Path = self.area / "default-warning-output"
+        native_run: Callable[..., dict[str, Any]] = SBOM.ENV.run
+
+        def add_warning(command: list[str], **kwargs: object) -> dict[str, Any]:
+            result: dict[str, Any] = native_run(command, **kwargs)
+            if command.count("/tools/cargo-cyclonedx") == 2 and result["exit_code"] == 0:
+                result["output"] += "\nwarning: unreviewed producer condition\n"
+            return result
+
+        with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment), \
+             patch.object(SBOM.ENV, "run", side_effect=add_warning):
+            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "reported a warning"):
+                SBOM.generate(self.root, output, [], False)
+        self.assertFalse(output.exists())
+
+    def test_private_vendor_route_binds_config_read_only_and_retains_receipt(self) -> None:
+        vendor: Path = self.area / "path-only-vendor"
+        vendor.mkdir()
+        output: Path = self.area / "private-vendor-output"
+        native_run: Callable[..., dict[str, Any]] = SBOM.ENV.run
+        commands: list[list[str]] = []
+        vendor_receipt: dict[str, object] = {"files": 0, "files_sha256": "f" * 64}
+
+        def observe(command: list[str], **kwargs: object) -> dict[str, Any]:
+            commands.append(command)
+            return native_run(command, **kwargs)
+
+        # The fixture has only path dependencies. The separate controls above
+        # exercise real vendor-byte admission; this checks sandbox wiring.
+        with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment), \
+             patch.object(SBOM.ENV, "run", side_effect=observe), \
+             patch.object(SBOM, "admit_private_vendor", return_value=({}, vendor_receipt)), \
+             patch.object(SBOM, "recheck_private_vendor") as recheck:
+            SBOM.generate(self.root, output, [], False, vendor)
+        bwrap_commands: list[list[str]] = [command for command in commands if "/vendor" in command]
+        self.assertTrue(bwrap_commands)
+        for command in bwrap_commands:
+            self.assertIn("/work/cargo-home/config.toml", command)
+            self.assertEqual(command[command.index("/vendor") - 2], "--ro-bind")
+            self.assertEqual(command[command.index("/vendor") - 1], str(vendor))
+            self.assertEqual(command[command.index("/work/cargo-home/config.toml") - 2], "--ro-bind")
+        self.assertEqual(recheck.call_count, 1)
+        receipt: dict[str, Any] = json.loads((output / "sbom-inputs.json").read_text())
+        self.assertEqual(receipt["vendor"], vendor_receipt)
+
+    def test_changed_private_vendor_config_withholds_output(self) -> None:
+        vendor: Path = self.area / "path-only-vendor"
+        vendor.mkdir()
+        output: Path = self.area / "changed-private-config-output"
+        native_run: Callable[..., dict[str, Any]] = SBOM.ENV.run
+
+        def alter_after_generator(command: list[str], **kwargs: object) -> dict[str, Any]:
+            result: dict[str, Any] = native_run(command, **kwargs)
+            if command.count("/tools/cargo-cyclonedx") == 2:
+                config: Path = Path(command[command.index("/work/cargo-home/config.toml") - 1])
+                config.write_bytes(b"changed after generator")
+            return result
+
+        with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment), \
+             patch.object(SBOM.ENV, "run", side_effect=alter_after_generator), \
+             patch.object(SBOM, "admit_private_vendor", return_value=({}, {"files": 0})), \
+             patch.object(SBOM, "recheck_private_vendor"):
+            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "private Cargo source configuration"):
+                SBOM.generate(self.root, output, [], False, vendor)
+        self.assertFalse(output.exists())
+
     def add_second_workspace_member(self):
         member = self.root / "member-two"
         (member / "src").mkdir(parents=True)
@@ -406,12 +946,22 @@ extra = ["dep:control-optional"]
 
     def test_actual_windows_graph_and_optional_feature_rows(self):
         before = SBOM.source_snapshot(self.root)
-        expected = {"control-normal": "required", "control-build": "excluded", "control-windows-only": "required"}
+        expected: set[str] = {"control-normal", "control-build", "control-windows-only"}
         for name, features in (("optional-off", []), ("optional-on", ["extra"])):
             with self.subTest(features=features):
                 bom = self.generate(name, features)
-                wanted = expected | ({"control-optional": "required"} if features else {})
-                self.assertEqual({component["name"]: component["scope"] for component in bom["components"]}, wanted)
+                wanted: set[str] = expected | ({"control-optional"} if features else set())
+                self.assertEqual({component["name"] for component in bom["components"]}, wanted)
+                self.assertTrue(all("scope" not in component for component in bom["components"]),
+                                "The tree cannot justify a dependency scope claim")
+                originals: list[Path] = list((self.area / name / "diagnostics/producer").rglob("*.raw"))
+                self.assertEqual(len(originals), 1)
+                original: dict[str, Any] = json.loads(originals[0].read_bytes())
+                self.assertEqual({component["name"]: component["scope"]
+                                  for component in original["components"]},
+                                 {"control-normal": "required", "control-build": "excluded",
+                                  "control-windows-only": "required"}
+                                 | ({"control-optional": "required"} if features else {}))
                 self.assertIn({"name": "cdx:rustc:sbom:target:triple", "value": "x86_64-pc-windows-msvc"},
                               bom["metadata"]["properties"])
                 self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
@@ -484,7 +1034,9 @@ extra = ["dep:control-optional"]
         healthy: Path = generate("healthy-graph", None)
         retained: dict[str, bytes] = {report.relative_to(healthy).as_posix(): report.read_bytes()
                                       for report in healthy.rglob("*.cdx.json")}
-        self.assertEqual(retained, emissions[-1], "Healthy publication retains pinned producer bytes")
+        self.assertEqual(set(retained), set(emissions[-1]))
+        self.assertEqual(read_raw_producer_reports(healthy), emissions[-1],
+                         "Healthy publication retains original producer bytes as diagnostics")
         self.assertEqual(SBOM.source_snapshot(self.root), before)
         self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
@@ -560,7 +1112,8 @@ extra = ["dep:control-optional"]
                 self.assertFalse(refused.exists(), "No partial target inventory may be published")
         healthy: Path = generate("healthy-targets", None)
         retained: list[bytes] = [report.read_bytes() for report in healthy.rglob("*.cdx.json")]
-        self.assertEqual(retained, emissions[-1:])
+        self.assertEqual(len(retained), 1)
+        self.assertEqual(list(read_raw_producer_reports(healthy).values()), emissions[-1:])
         self.assertEqual(SBOM.source_snapshot(self.root), before)
         self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
@@ -611,7 +1164,8 @@ extra = ["dep:control-optional"]
         self.assertEqual(len(emissions), 2, "Both controls must reach successful generator emission")
         retained: dict[str, bytes] = {report.relative_to(healthy).as_posix(): report.read_bytes()
                                       for report in healthy.rglob("*.cdx.json")}
-        self.assertEqual(retained, emissions[-1])
+        self.assertEqual(set(retained), set(emissions[-1]))
+        self.assertEqual(read_raw_producer_reports(healthy), emissions[-1])
         self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
     def test_write_failures_leave_no_output_and_a_healthy_retry_preserves_emission(self) -> None:
@@ -686,10 +1240,14 @@ extra = ["dep:control-optional"]
         self.assertEqual(len(emissions), 3, "Each case must reach the pinned generator")
         retained: dict[str, bytes] = {report.relative_to(healthy).as_posix(): report.read_bytes()
                                       for report in healthy.rglob("*.cdx.json")}
-        self.assertEqual(retained, emissions[-1])
+        self.assertEqual(set(retained), set(emissions[-1]))
+        self.assertEqual(read_raw_producer_reports(healthy), emissions[-1])
         receipt: dict = json.loads((healthy / "sbom-inputs.json").read_text())
         self.assertEqual(receipt["sbom_sha256"],
                          {name: hashlib.sha256(data).hexdigest() for name, data in retained.items()})
+        self.assertEqual(receipt["producer_raw_sha256"],
+                         {"diagnostics/producer/" + name + ".raw": hashlib.sha256(data).hexdigest()
+                          for name, data in emissions[-1].items()})
         self.assertEqual(SBOM.source_snapshot(self.root), before)
         self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
@@ -755,7 +1313,7 @@ extra = ["dep:control-optional"]
         self.assertEqual(set(self.area.iterdir()), children_before)
         self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
-    def test_target_conditional_feature_leakage_is_rejected_without_output(self):
+    def test_target_conditional_feature_projection_and_unrepresentable_edge(self) -> None:
         self.package("branch-windows")
         self.package("branch-unix")
         self.package("switch", '''[dependencies]
@@ -776,11 +1334,53 @@ unix = ["dep:control-branch-unix"]
         )
         (self.root / "Cargo.toml").write_text(manifest, encoding="utf-8")
         self.lock()
-        output = self.area / "rejected-leak"
+        output: Path = self.area / "selected-windows-branch"
         with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment):
-            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "Cargo tree"):
-                SBOM.generate(self.root, output, [], False)
-        self.assertFalse(output.exists(), "Known false target inventory must never be published as successful output")
+            SBOM.generate(self.root, output, [], False)
+        selected_files: list[Path] = list(output.rglob("*.cdx.json"))
+        self.assertEqual(len(selected_files), 1)
+        selected: dict[str, Any] = json.loads(selected_files[0].read_bytes())
+        raw_files: list[bytes] = list(read_raw_producer_reports(output).values())
+        self.assertEqual(len(raw_files), 1)
+        raw: dict[str, Any] = json.loads(raw_files[0])
+        selected_names: set[str] = {component["name"] for component in selected["components"]}
+        raw_names: set[str] = {component["name"] for component in raw["components"]}
+        self.assertIn("control-branch-windows", selected_names)
+        self.assertNotIn("control-branch-unix", selected_names)
+        self.assertIn("control-branch-unix", raw_names)
+        self.assertTrue(all("scope" not in component for component in selected["components"]))
+        switch_id: str = next(component["bom-ref"] for component in selected["components"]
+                              if component["name"] == "control-switch")
+        windows_id: str = next(component["bom-ref"] for component in selected["components"]
+                               if component["name"] == "control-branch-windows")
+        switch_row: dict[str, Any] = next(row for row in selected["dependencies"]
+                                          if row["ref"] == switch_id)
+        self.assertEqual(switch_row["dependsOn"], [windows_id])
+
+        native_run: Callable[..., dict[str, Any]] = SBOM.ENV.run
+        injected: list[str] = []
+
+        def add_foreign_tree_edge(command: list[str], **kwargs: object) -> dict[str, Any]:
+            result: dict[str, Any] = native_run(command, **kwargs)
+            if ("--" in command and result["exit_code"] == 0
+                    and "tree" in command[command.index("--") + 1:]):
+                lines: list[str] = result["output"].splitlines()
+                parent_index: int = next(index for index, line in enumerate(lines)
+                                         if line.startswith("1control-normal v"))
+                branch: str = next(line for line in lines
+                                   if line.startswith("2control-branch-windows v"))
+                lines.insert(parent_index + 1, branch)
+                result = {**result, "output": "\n".join(lines)}
+                injected.append("tree-edge")
+            return result
+
+        refused: Path = self.area / "unrepresentable-selected-edge"
+        with patch.object(SBOM.ENV, "inspect", return_value=self.admitted_environment), \
+             patch.object(SBOM.ENV, "run", side_effect=add_foreign_tree_edge):
+            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "selected Cargo edge"):
+                SBOM.generate(self.root, refused, [], False)
+        self.assertEqual(injected, ["tree-edge"])
+        self.assertFalse(refused.exists())
         self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
 

@@ -40,7 +40,10 @@ class PolicyAdmissionTests(unittest.TestCase):
                      "crates/nevrotick-ui/Cargo.toml",
                      "crates/nevrotick-ui/src/main.rs",
                      "crates/nevrotick-engine/Cargo.toml",
-                     "crates/nevrotick-engine/src/bin/nevrotick-observe.rs"):
+                     "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
+                     *STRICT.WINDOWS_CNG_ROLE_SOURCES,
+                     *STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
+                     *STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES):
             destination = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)

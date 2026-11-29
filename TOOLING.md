@@ -1003,9 +1003,12 @@ Windows x64 target, all transitive dependencies, retained build dependencies and
 strict license-expression parsing. [The generator wrapper](scripts/generate-sbom.py)
 uses the actual build's feature selection. It runs frozen Cargo metadata and the
 generator in an offline, credential-free, resource-bounded sandbox, with an
-immutable lockfile and a private source snapshot. Its Cargo cache mounts are
-read-only and exclude credentials. Reports and input/output hash receipts go to
-a **new external directory**, leaving user manifests, lockfiles and source intact.
+immutable lockfile and a private source snapshot. Its Cargo cache or explicitly
+admitted vendor mounts are read-only and exclude credentials. The vendor route
+admits only reviewed legacy Cargo slash-form license declarations as named
+licenses; it does not convert them to validated SPDX expressions. Reports and
+input/output hash receipts go to a **new external directory**, leaving user
+manifests, lockfiles and source intact.
 
 For an admitted build/feature row and the generator's required offline cache:
 
@@ -1014,26 +1017,34 @@ python3 -B scripts/generate-sbom.py --output-dir /tmp/nevrotick-rust-sbom
 ```
 
 Pass `--no-default-features` and repeat `--features <actual-feature>` when those
-match the build being inventoried. No universal all-features selection is used.
-The wrapper checks nonempty component identity and dependency-reference closure;
-these structural checks are not full CycloneDX JSON-schema validation. It also
-compares each crate's component identities with an independently selected frozen
-`cargo tree` for the same target and feature row. The actual controls retain
-normal/build dependencies, exclude dev/other-target dependencies and exercise
-optional features. Build dependencies are inventoried with the generator's
-`excluded` scope, distinct from distributed runtime components.
+match the build being inventoried. An owned, reviewed offline vendor tree can be
+selected with `--vendor-dir <absolute-canonical-path>`. No universal all-features
+selection is used. The wrapper admits each original producer report against
+frozen Cargo metadata, then derives the selected package and direct-dependency
+relation from a bounded `cargo tree` under the same target and features. Selected
+reports must contain exactly those package identities and direct edges, all of
+which must exist in the original report. Original producer bytes and warnings
+remain separately identified as diagnostic provenance. Dependency-component
+`scope` is omitted from selected reports because the tree does not identify
+build versus runtime edges; the original scope remains in the raw report.
+These graph and reference checks are not full CycloneDX JSON-schema validation
+or proof of the exact linked binary graph.
 
 Every actual workspace member must emit exactly one inventory with its expected
 Cargo identity. Missing, duplicate or foreign roots fail. Reports are bounded to
-16 MiB each, 64 MiB in aggregate and 128 files; the source snapshot is limited to
-256 MiB. Oversized/linked reports are rejected before retaining their contents.
+16 MiB each, 64 MiB separately for the raw and selected report sets, and 128
+workspace-member reports. Each captured Cargo tree is bounded to 1 MiB. The
+source snapshot is limited to 256 MiB. Oversized or linked reports refuse before
+publication.
 
 Upstream [issue 871](https://github.com/CycloneDX/cyclonedx-rust-cargo/issues/871)
 is reproduced by a target-conditional feature fixture: Cargo metadata and the
-generator can over-include another target's dependency. The wrapper rejects that
-mismatch and emits no report. It never prunes the generated inventory to conceal
-the problem. Real RED/healthy/GREEN controls cover this guard. Other project
-feature rows still require qualification against their actual graph.
+generator can over-include another target's dependency. The wrapper retains the
+unaltered producer report, projects only the independently selected tree graph,
+and refuses an ambiguous or unrepresentable relation without publishing output.
+The selected inventory is narrower than the producer report; neither one alone
+qualifies the actual compiled units or final package. Other project feature rows
+still require qualification against their actual graph.
 
 **Every published version must attach its prepared SBOM assets alongside the
 complete package's release evidence and final checksums.** Before the protected publisher runs, the
@@ -1292,11 +1303,13 @@ parsing and all seven controls remain unexecuted, as recorded in the
 [source-only custody checkpoint](tasks/s0.1-crypto-feasibility.md#partial-process-launch-custody--source-only-repair-10-november-2026).
 The new [physical-store helper](tools/windows-sandbox/nts-ke-store.cs),
 its [read-only preparation controls](tools/windows-sandbox/test-nts-ke-store-contract.ps1)
-and the separate `nevrotick-nts-ke-peer` target are uncompiled source under the
-[healthy fixture checkpoint](tasks/s0.1-crypto-feasibility.md#source-preparation-and-resource-stop--10-november-2026).
-Insufficient host memory stopped preparation before guest dispatch; resume only
-after David continues with adequate headroom and the exact source/tool/graph
-preflight. No temporary root/CRL has been installed.
+and the separate `nevrotick-nts-ke-peer` target were source-only at the
+[10 November healthy fixture checkpoint](tasks/s0.1-crypto-feasibility.md#source-preparation-and-resource-stop--10-november-2026).
+Insufficient host memory stopped that preparation before guest dispatch.
+The [later Engine task](tasks/engine-transport-pilot.md) records selected peer
+links and certificate-free guest checks on their own source pins; those
+historical observations do not qualify the current product or installed role.
+Temporary root/CRL installation retains its separate admission and cleanup.
 The authored [healthy controller](tools/windows-sandbox/nts-ke-healthy-peer.ps1)
 owns four fixed cases and explicit unresolved-child recovery; source review is
 complete, but PowerShell parsing and execution are not. The pure

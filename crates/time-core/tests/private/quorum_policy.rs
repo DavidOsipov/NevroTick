@@ -76,6 +76,11 @@ fn invalid_settings_and_populations_have_distinct_causes() {
         policy.threshold_for_count(Some(17)),
         Err(QuorumError::PopulationOutOfRange)
     );
+    let unknown: String = QuorumError::PopulationUnknown.to_string();
+    let out_of_range: String = QuorumError::PopulationOutOfRange.to_string();
+    assert!(!unknown.is_empty() && !out_of_range.is_empty());
+    assert_ne!(unknown, out_of_range);
+    assert!(unknown.len() <= 64 && out_of_range.len() <= 64);
     assert_eq!(policy.value(), 3);
 }
 

@@ -8490,6 +8490,8 @@ def _conditioned_test_inventories(policy, role):
         raise Incomplete(f"{role.label} inventories omit selected ordinary/private controls.")
     if role.selector == PHASE_STEP_SUBJECT and coverage != {name for name in baseline if " (line " not in name}:
         raise Incomplete("Phase-step coverage must name the complete ordinary Core roster.")
+    if role.selector == CORE_QUORUM_SUBJECT and coverage != {name for name in baseline if " (line " not in name}:
+        raise Incomplete("Core quorum coverage must name the complete ordinary Core roster.")
     docs = [name for name in baseline if " (line " in name]
     groups = role.required_doctests
     for filename, owner, negative, count in groups:
@@ -8507,6 +8509,8 @@ def _conditioned_test_inventories(policy, role):
 def _read_conditioned_policy(root, role, *, allow_pending_rosters=False):
     """Admit this exact two-owner child; never import historical scope or scores."""
     policy = inventory_document(root / role.scope.policy)
+    if role.selector == CORE_QUORUM_SUBJECT:
+        COMMON.require_core_quorum_role(role.scope, policy)
     if role.selector == BASELINE_FEEDBACK_SUBJECT:
         COMMON.require_baseline_feedback_role(role.scope, policy)
     if role.selector == PHASE_STEP_SUBJECT:
@@ -8515,10 +8519,13 @@ def _read_conditioned_policy(root, role, *, allow_pending_rosters=False):
         raise Incomplete("Only phase-step's nonqualifying inventory can discover pending rosters.")
     extra = {"source_file_count", "candidate_sha256", "inputs_sha256", "mutation_inventories",
              "mutation_equivalences", "test_inventories", "scope"}
+    if role.selector == CORE_QUORUM_SUBJECT and policy.get("campaigns_admitted") is True:
+        extra.add("campaign_admission")
     if (type(policy) is not dict or set(policy) != set(role.fixed) | extra
             or any(type(policy.get(key)) is not type(value) or policy[key] != value
                    for key, value in role.fixed.items()
-                   if not (role.selector == PHASE_STEP_SUBJECT and key in {"campaigns_admitted", "mutation_jobs"}))
+                   if not ((role.selector == PHASE_STEP_SUBJECT and key in {"campaigns_admitted", "mutation_jobs"})
+                           or (role.selector == CORE_QUORUM_SUBJECT and key == "campaigns_admitted")))
             or type(policy.get("source_file_count")) is not int
             or not 0 < policy["source_file_count"] <= 4096
             or type(policy.get("scope")) is not str or not 0 < len(policy["scope"]) <= 2048):
@@ -8616,7 +8623,9 @@ def configure_phase_plan_mutation(session, policy, report, role):
                  or (role.selector == BASELINE_FEEDBACK_SUBJECT and role.scope == BASELINE_FEEDBACK_SCOPE)
                  or (role.selector == PHASE_STEP_SUBJECT and role.scope == PHASE_STEP_SCOPE)
                  or (role.selector == CORE_H02_SUBJECT and type(role.scope) is COMMON.Scope
-                     and role.scope == CORE_H02_SCOPE))
+                     and role.scope == CORE_H02_SCOPE)
+                 or (role.selector == CORE_QUORUM_SUBJECT and type(role.scope) is COMMON.Scope
+                     and role.scope == CORE_QUORUM_SCOPE))
             or type(policy.get("mutation_debug_info")) is not int
             or policy["mutation_debug_info"] != 0):
         raise Incomplete("Only phase-plan mutation admits integer-zero debug information.")
@@ -11020,6 +11029,36 @@ def main_phase_step(args):
 
 
 # H02 is a new source-bound role, never a rebind of an old Core campaign.
+CORE_QUORUM_SUBJECT = "quorum_policy"
+CORE_QUORUM_FILE = "crates/time-core/src/quorum_policy.rs"
+CORE_QUORUM_SCOPE = COMMON.Scope("time-core", COMMON.CORE_QUORUM_SUBJECTS,
+                                 COMMON.CORE_QUORUM_POLICY)
+CORE_QUORUM_BOUND_INPUTS = tuple(dict.fromkeys((
+    *PHASE_PLAN_BOUND_INPUTS, CORE_QUORUM_FILE,
+    "crates/time-core/src/lib.rs", "crates/time-core/tests/private/quorum_policy.rs",
+    "scripts/tests/test_core_quorum_analysis.py", "scripts/tests/test_portable_analysis.py",
+    "scripts/portable-analysis.py", "scripts/verify-core-analysis.py",
+    "policy/verification-manifest.toml", "policy/analysis-tools.json",
+    "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml",
+)))
+CORE_QUORUM_REQUIRED_TESTS = frozenset({
+    "quorum_policy::tests::configured_quorum_uses_strict_working_and_majority_table",
+    "quorum_policy::tests::invalid_settings_and_populations_have_distinct_causes",
+    "quorum_policy::tests::source_loss_preserves_saved_quorum_and_recovery_uses_same_value",
+})
+CORE_QUORUM_REQUIRED_DOCTESTS = (
+    (CORE_QUORUM_FILE, "quorum_policy::ConfiguredQuorum", False, 1),
+    (CORE_QUORUM_FILE, "quorum_policy::ConfiguredQuorum", True, 1),
+)
+
+
+def _core_quorum_role() -> ConditionedAnalysisRole:
+    """Select only the new static quorum owner and complete Core test graph."""
+    return ConditionedAnalysisRole(CORE_QUORUM_SUBJECT, "Core quorum", CORE_QUORUM_SCOPE,
+        COMMON.core_quorum_role_facts(), CORE_QUORUM_BOUND_INPUTS,
+        CORE_QUORUM_REQUIRED_TESTS, CORE_QUORUM_REQUIRED_DOCTESTS, ())
+
+
 CORE_H02_SUBJECT = "principal_combination"
 CORE_H02_SCOPE = COMMON.Scope("time-core", COMMON.CORE_H02_SUBJECTS, COMMON.CORE_H02_POLICY)
 CORE_H02_BOUND_INPUTS = tuple(dict.fromkeys((
@@ -11378,8 +11417,525 @@ def main_core_h02(args) -> int:
 
 
 
+def _core_quorum_vendor(value: dict[str, object]) -> Path:
+    """Recover the sealed Cargo vendor path from its generated config."""
+    work: Path = Path(value["work"])
+    config: Path = work / "cargo-home/config.toml"
+    if config.resolve(strict=True) != config:
+        raise Incomplete("Core quorum archived Cargo config is redirected.")
+    raw: str = COMMON.read_analysis_text(config, maximum=4096)
+    parsed: dict[str, object] = tomllib.loads(raw)
+    if (type(parsed) is not dict or set(parsed) != {"source"}
+            or type(parsed["source"]) is not dict
+            or set(parsed["source"]) != {"crates-io", "reviewed"}
+            or parsed["source"]["crates-io"] != {"replace-with": "reviewed"}
+            or type(parsed["source"]["reviewed"]) is not dict
+            or set(parsed["source"]["reviewed"]) != {"directory"}
+            or type(parsed["source"]["reviewed"]["directory"]) is not str):
+        raise Incomplete("Core quorum archived Cargo vendor mapping differs from its generator.")
+    vendor: Path = Path(parsed["source"]["reviewed"]["directory"])
+    expected: str = ('[source.crates-io]\nreplace-with="reviewed"\n[source.reviewed]\n'
+                     + 'directory=' + json.dumps(str(vendor)) + '\n')
+    if not vendor.is_absolute() or vendor.resolve(strict=True) != vendor or raw != expected:
+        raise Incomplete("Core quorum archived vendor path is not exact and canonical.")
+    return vendor
+
+
+def _core_quorum_readonly(value: dict[str, object]) -> list[tuple[str, str]]:
+    """Recover exactly the read-only roots the stable runner admitted."""
+    admission: dict[str, object] = value["analysis_admission"]
+    roots: list[str] = admission.get("readonly_roots", [])
+    if (type(roots) is not list or not roots or len(roots) > 32
+            or any(type(path) is not str or not Path(path).is_absolute() for path in roots)):
+        raise Incomplete("Core quorum archived stable payload roots are malformed.")
+    public: list[str] = [path for path in COMMON.RUNTIME.PUBLIC if Path(path).exists()]
+    work: Path = Path(value["work"])
+    names: list[str] = [*public, *roots, str(_core_quorum_vendor(value)),
+                        str(work.parent / "tools")]
+    if len(set(names)) != len(names):
+        raise Incomplete("Core quorum archived read-only roots are duplicated.")
+    return [(name, name) for name in names]
+
+
+def _core_quorum_exact_argv(row: dict[str, object], expected: list[str], work: Path,
+                            stable: Path, readonly: list[tuple[str, str]],
+                            sealed: tuple[str, ...], cpu_cap: int) -> bool:
+    """Recheck the sandbox/resource skeleton and exact child argv."""
+    argv: object = row.get("command")
+    if (type(argv) is not list or not argv or len(argv) > 256
+            or any(type(part) is not str for part in argv)):
+        return False
+    helpers: dict[str, str] = COMMON.RUNTIME._helpers(ROOT)
+    prefix: list[str] = [helpers["bwrap"], "--unshare-all", "--die-with-parent",
+        "--new-session", "--cap-drop", "ALL", "--clearenv", "--bind",
+        str(work), "/work", "--bind", str(work / "tmp"), "/tmp"]
+    if argv[:len(prefix)] != prefix:
+        return False
+    try:
+        boundary: int = argv.index("--", len(prefix))
+    except ValueError:
+        return False
+    cursor: int = len(prefix)
+    mounts: list[tuple[str, str]] = []
+    while cursor + 2 < boundary and argv[cursor] == "--ro-bind":
+        mounts.append((argv[cursor + 1], argv[cursor + 2]))
+        cursor += 3
+    expected_sealed: list[tuple[str, str]] = [
+        (str(work / name), "/work/" + name) for name in sealed]
+    if (len(mounts) < len(expected_sealed)
+            or mounts != [*readonly, *expected_sealed]):
+        return False
+    if argv[cursor:cursor + 6] != ["--proc", "/proc", "--dev", "/dev", "--chdir", "/work/source"]:
+        return False
+    cursor += 6
+    environment: dict[str, str] = {}
+    while cursor + 2 < boundary and argv[cursor] == "--setenv":
+        key: str = argv[cursor + 1]
+        if key in environment:
+            return False
+        environment[key] = argv[cursor + 2]
+        cursor += 3
+    tools: Path = work.parent / "tools"
+    inner_jobs: int = 1 if row.get("lane", "").startswith("mutation-enumeration:") else 6
+    required: dict[str, str] = {
+        "PATH": f"{stable / 'bin'}:{tools}:/usr/bin:/bin", "LANG": "C.UTF-8",
+        "HOME": "/work/home", "TMPDIR": "/work/tmp", "TMP": "/work/tmp",
+        "TEMP": "/work/tmp", "CARGO_HOME": "/work/cargo-home",
+        "CARGO_TARGET_DIR": "/work/target", "CARGO_NET_OFFLINE": "true",
+        "CARGO_INCREMENTAL": "0", "CARGO_BUILD_JOBS": str(inner_jobs),
+        "CARGO_TERM_COLOR": "never", "RUSTUP_AUTO_INSTALL": "0",
+        "RUSTC": str(stable / "bin/rustc"), "RUSTDOC": str(stable / "bin/rustdoc"),
+        "RUST_TEST_THREADS": str(inner_jobs)}
+    if cursor != boundary or environment != required:
+        return False
+    child: list[str] = argv[boundary + 1:]
+    if (len(child) != len(expected) + 7
+            or child[:2] != [helpers["prlimit"],
+                             f"--as={COMMON.RUNTIME.DEFAULT_ADDRESS_SPACE}"]
+            or not child[2].startswith("--cpu=")
+            or not child[2][6:].isdigit() or not 0 < int(child[2][6:]) <= cpu_cap
+            or child[3:7] != ["--nproc=128", "--nofile=256", "--fsize=268435456", "--"]
+            or child[7:] != expected):
+        return False
+    return True
+
+
+def _core_quorum_tool_custody(root: Path, value: dict[str, object], lane: str) -> None:
+    """Bind copied extensions to their current product-pinned binary hashes."""
+    expected_tools: set[str] = ({"cargo-llvm-cov"} if lane == "coverage" else
+                                {"cargo-mutants"} if lane == "enumeration" else set())
+    tool_map: dict[str, str] = value.get("tools_sha256", {})
+    if (type(tool_map) is not dict or set(tool_map) != expected_tools
+            or PRODUCT.inventory(Path(value["work"]).parent / "tools") != tool_map
+            or any(tool_map[name] != PRODUCT.sha256(COMMON.tool_path(root, name))
+                   for name in expected_tools)):
+        raise Incomplete("Core quorum copied analysis tool bytes changed.")
+
+
+def _core_quorum_campaign_record(root: Path, policy: dict[str, object], lane: str,
+                                 product: dict[str, str]) -> dict[str, object]:
+    """Read one physical preparation record and its retained exact source copy."""
+    ref: dict[str, str] = policy["campaign_admission"][lane]
+    raw: bytes = COMMON.read_analysis_bytes(Path(ref["path"]), maximum=64 * 1024 * 1024)
+    if hashlib.sha256(raw).hexdigest() != ref["sha256"]:
+        raise Incomplete("Core quorum preparation receipt changed.")
+    value: dict[str, object] = COMMON.ANALYSIS.decode(raw.decode("utf-8"))
+    selected: str = "enumerate" if lane == "enumeration" else lane
+    if (type(value) is not dict or value.get("status") != ("enumerated" if lane == "enumeration" else "passed")
+            or value.get("selected_lane") != selected or value.get("selected_lane_passed") is not True
+            or value.get("qualification_passed") is not False
+            or value.get("candidate_sha256") != policy["candidate_sha256"]
+            or value.get("subjects") != CORE_QUORUM_SCOPE.select("all")
+            or value.get("tool_admission_profile") != "stable-core"
+            or type(value.get("work")) is not str or not Path(value["work"]).is_absolute()
+            or type(value.get("source_sha256")) is not dict
+            or type(value.get("lanes")) is not list or not value["lanes"]
+            or type(value.get("analysis_admission")) is not dict
+            or type(value.get("analysis_admission_after")) is not dict
+            or value["analysis_admission"].get("profile") != "stable-core"
+            or value["analysis_admission_after"].get("profile") != "stable-core"
+            or value["analysis_admission_after"].get("unchanged") is not True
+            or any(type(row) is not dict for row in value["lanes"])):
+        raise Incomplete("Core quorum preparation receipt lacks complete current custody.")
+    identity: dict[str, str] = value["source_sha256"]
+    pins: dict[str, str] = policy["inputs_sha256"]
+    if (set(identity) != set(product) | set(pins) | {COMMON.CORE_QUORUM_POLICY}
+            or any(identity.get(name) != digest for name, digest in {**product, **pins}.items())
+            or PRODUCT.inventory(Path(value["work"]) / "source") != identity):
+        raise Incomplete("Core quorum preparation source copy differs from current product.")
+    _core_quorum_tool_custody(root, value, lane)
+    previous: dict[str, object] = inventory_document(
+        Path(value["work"]) / "source" / COMMON.CORE_QUORUM_POLICY)
+    if (previous.get("campaigns_admitted") is not False
+            or previous.get("candidate_sha256") != policy["candidate_sha256"]
+            or previous.get("source_file_count") != len(product)
+            or previous.get("inputs_sha256") != pins
+            or previous.get("test_inventories") != policy["test_inventories"]
+            or previous.get("mutation_inventories") not in ({}, policy["mutation_inventories"])):
+        raise Incomplete("Core quorum preparation policy is not its reviewed closed predecessor.")
+    COMMON.require_core_quorum_role(CORE_QUORUM_SCOPE, previous)
+    if any(row.get("exit_code") != 0 or row.get("failure") is not None
+           for row in value["lanes"] if row.get("lane") != "external-consumer-core_quorum_private_field"):
+        raise Incomplete("Core quorum preparation contains a failed native lane.")
+    return value
+
+
+def admit_core_quorum_campaign(root: Path, policy: dict[str, object]) -> dict[str, object]:
+    """Re-admit separate current metrics and the intended compiler diagnosis."""
+    COMMON.require_core_quorum_role(CORE_QUORUM_SCOPE, policy)
+    role: ConditionedAnalysisRole = _core_quorum_role()
+    _conditioned_test_inventories(policy, role)
+    dependency_policy: dict[str, object]
+    product: dict[str, str]
+    dependency_policy, product = PRODUCT.admit_product(root)
+    if (len(product) != policy["source_file_count"]
+            or COMMON.canonical_sha256(product) != policy["candidate_sha256"]
+            or set(policy["inputs_sha256"]) != set(role.bound_inputs)
+            or any(PRODUCT.sha256(root / name) != digest
+                   for name, digest in policy["inputs_sha256"].items())):
+        raise Incomplete("Core quorum campaign does not bind the current complete candidate.")
+    reports: dict[str, dict[str, object]] = {lane: _core_quorum_campaign_record(root, policy, lane, product)
+                                for lane in ("baseline", "coverage", "enumeration", "contracts")}
+    stable_inventory: dict[str, object] = reports["baseline"]["analysis_admission"]["inventories"]
+    admitted_tools: dict[str, object] = COMMON.ANALYSIS.admit(root, profile="stable-core")
+    current_roots: list[str] = [str(path) for path in admitted_tools["readonly_roots"]]
+    vendors: set[Path] = {_core_quorum_vendor(value) for value in reports.values()}
+    if (len(vendors) != 1
+            or any(value["analysis_admission"].get("readonly_roots") != current_roots
+                   for value in reports.values())):
+        raise Incomplete("Core quorum preparation changed stable payload or vendor roots.")
+    PRODUCT.admit_vendor(next(iter(vendors)), dependency_policy)
+    if (admitted_tools["inventories"] != stable_inventory
+            or any(value["analysis_admission"]["inventories"] != stable_inventory
+                   or value["analysis_admission_after"]["inventories"] != stable_inventory
+                   for value in reports.values())):
+        raise Incomplete("Core quorum preparation used different admitted compiler payloads.")
+    for lane in ("baseline", "coverage"):
+        value: dict[str, object] = reports[lane]
+        rows: list[dict[str, object]] = value["lanes"]
+        if len(rows) != 1 or rows[0].get("lane") != lane:
+            raise Incomplete("Core quorum metric command selection changed.")
+        expected: list[str] = (["cargo", "test", "--package", "time-core", "--frozen", "--jobs", "6",
+                                "--", "--test-threads=1"] if lane == "baseline" else
+                               [str(Path(value["work"]).parent / "tools/cargo-llvm-cov"), "llvm-cov",
+                                "--package", "time-core", "--frozen", "--jobs", "6", "--lib", "--tests", "--json",
+                                "--output-path", "/work/coverage.json", "--failure-mode", "any",
+                                "--ignore-filename-regex", "(^|/)tests/|/rustlib/src/rust/library/",
+                                "--", "--test-threads=1"])
+        if not _core_quorum_exact_argv(rows[0], expected, Path(value["work"]),
+                admitted_tools["stable"], _core_quorum_readonly(value),
+                ("source", "cargo-home/config.toml"), 300):
+            raise Incomplete("Core quorum metric command differs from the fixed complete Core recipe.")
+        actual: dict[str, object] = _conditioned_test_execution(rows[0]["output"], policy, role,
+                                                    doctests=lane == "baseline")
+        if value.get(lane + "_execution") != actual:
+            raise Incomplete("Core quorum metric receipt differs from complete native test identities.")
+    coverage: dict[str, object] = COMMON.read_analysis_json(
+        Path(reports["coverage"]["work"]) / "coverage.json")
+    actual_coverage: dict[str, int] = COMMON.coverage_counts(CORE_QUORUM_SCOPE, coverage,
+                                                    "/work/source/" + CORE_QUORUM_FILE)
+    if reports["coverage"].get("coverage") != {CORE_QUORUM_SUBJECT: actual_coverage}:
+        raise Incomplete("Core quorum line data differs from the recorded 90% gate.")
+    _admit_core_quorum_enumeration(policy, reports["enumeration"], admitted_tools["stable"])
+    _admit_core_quorum_contracts(reports["contracts"], admitted_tools["stable"])
+    return {"candidate_sha256": policy["candidate_sha256"], "source_file_count": len(product),
+            "line_coverage": actual_coverage, "compiler_diagnostic": "E0451",
+            "reviewed_inventory": policy["mutation_inventories"][CORE_QUORUM_SUBJECT]}
+
+
+def _admit_core_quorum_enumeration(policy: dict[str, object],
+                                   value: dict[str, object], stable: Path) -> None:
+    """Reparse the actual complete one-file listing before campaign effects."""
+    rows: list[dict[str, object]] = value["lanes"]
+    if (len(rows) != 1 or rows[0].get("lane") != "mutation-enumeration:quorum_policy"
+            or value.get("campaign_admission") is not False
+            or value.get("listed_inventory_bindings") != policy["mutation_inventories"]):
+        raise Incomplete("Core quorum listing is incomplete or has an unreviewed owner.")
+    tools: Path = Path(value["work"]).parent / "tools"
+    expected: list[str] = [str(tools / "cargo-mutants"), "mutants", "--package", "time-core",
+        "--file", CORE_QUORUM_FILE, "--test-workspace", "false", "--cap-lints", "false",
+        "--jobs", "6", "--jobserver", "true", "--jobserver-tasks", "0",
+        "--cargo-arg=--message-format=json", "--list", "--json"]
+    if not _core_quorum_exact_argv(rows[0], expected, Path(value["work"]), stable,
+            _core_quorum_readonly(value), ("source", "cargo-home/config.toml"), 240):
+        raise Incomplete("Core quorum listing command changed package, owner or resource cap.")
+    items: list[dict[str, object]]
+    items, _ = COMMON.parse_mutation_listing(rows[0]["output"], expected_jobs=6)
+    actual: dict[str, object] = COMMON.mutation_inventory(
+        CORE_QUORUM_SCOPE, items, 512, CORE_QUORUM_FILE)
+    if value.get("listed_inventories") != {CORE_QUORUM_SUBJECT: actual}:
+        raise Incomplete("Core quorum listed descriptors differ from actual native output.")
+    COMMON.admit_reviewed_mutation_inventories(CORE_QUORUM_SCOPE, policy,
+                                               value["listed_inventories"])
+
+
+def _core_quorum_archived_dependencies(work: Path, cargo_output: str,
+                                        evidence: dict[str, object]) -> None:
+    """Tie each copied compiler input to its Cargo-emitted source artifact."""
+    recorded: dict[str, str] = evidence.get("dependency_inventory_sha256", {})
+    physical: dict[str, str] = PRODUCT.inventory(work / "contract-deps")
+    if (type(recorded) is not dict or not recorded or len(recorded) > 512
+            or recorded != physical):
+        raise Incomplete("Core quorum complete external dependency island changed.")
+    emitted: dict[str, str] = {}
+    for line in cargo_output.splitlines():
+        if not line.startswith("{"):
+            continue
+        item: dict[str, object] = COMMON.ANALYSIS.decode(line)
+        if type(item) is not dict or item.get("reason") != "compiler-artifact":
+            continue
+        target: dict[str, object] = item.get("target", {})
+        if type(target) is not dict or target.get("kind") not in (["lib"], ["proc-macro"]):
+            continue
+        filenames: list[str] = item.get("filenames", [])
+        if type(filenames) is not list or len(filenames) > 8:
+            raise Incomplete("Core quorum Cargo artifact file list is unbounded.")
+        for original in filenames:
+            if (type(original) is not str or not original.startswith("/work/target/")
+                    or ".." in Path(original).parts or Path(original).suffix not in {".rlib", ".rmeta", ".so"}
+                    or Path(original).name in emitted):
+                raise Incomplete("Core quorum Cargo artifact path is missing or ambiguous.")
+            emitted[Path(original).name] = original
+    if set(physical) != set(emitted) | {"libtime_core.rlib", "libtime_domain.rlib"}:
+        raise Incomplete("Core quorum archived dependency copy omits a Cargo artifact.")
+    for name, original in emitted.items():
+        source: Path = work / original.removeprefix("/work/")
+        if (source.resolve(strict=True) != source or not source.is_file()
+                or PRODUCT.sha256(source) != physical[name]):
+            raise Incomplete("Core quorum archived transitive dependency differs from Cargo output.")
+
+
+def _admit_core_quorum_contracts(value: dict[str, object], stable: Path) -> None:
+    """Recheck legal output and the actual external E0451 diagnostic."""
+    rows: list[dict[str, object]] = value["lanes"]
+    labels: list[str] = [row.get("lane") for row in rows]
+    if labels != ["contract-library", "external-consumer-core_quorum_legal",
+                  "external-legal-execution", "external-consumer-core_quorum_private_field"]:
+        raise Incomplete("Core quorum compiler commands are missing or reordered.")
+    work: Path = Path(value["work"])
+    readonly: list[tuple[str, str]] = _core_quorum_readonly(value)
+    library_command: list[str] = [str(stable / "bin/cargo"), "build", "--package",
+        "time-core", "--frozen", "--jobs", "6", "--lib", "--message-format=json"]
+    if not _core_quorum_exact_argv(rows[0], library_command, work, stable, readonly,
+            ("source", "cargo-home/config.toml"), 120):
+        raise Incomplete("Core quorum compiler library command differs from the exact source build.")
+    for index, name in ((1, "core_quorum_legal"), (3, "core_quorum_private_field")):
+        expected_command: list[str] = [str(stable / "bin/rustc"), "--edition", "2024",
+            "--crate-name", name, "--error-format=json", "/work/contract-inputs/" + name + ".rs",
+            "--extern", "time_core=/work/contract-deps/libtime_core.rlib",
+            "--extern", "time_domain=/work/contract-deps/libtime_domain.rlib",
+            "-L", "dependency=/work/contract-deps", "--out-dir", "/work/contracts"]
+        if not _core_quorum_exact_argv(rows[index], expected_command, work, stable, readonly,
+                ("source", "cargo-home/config.toml", "contract-deps", "contract-inputs"), 60):
+            raise Incomplete("Core quorum external compiler command differs from its exact specimen.")
+    if not _core_quorum_exact_argv(rows[2], ["/work/contracts/core_quorum_legal"], work, stable,
+            readonly,
+            ("source", "cargo-home/config.toml", "contract-deps", "contract-inputs",
+             "contracts/core_quorum_legal"), 30):
+        raise Incomplete("Core quorum legal execution did not use its compiled consumer.")
+    examples: dict[str, dict[str, object]] = core_quorum_contract_examples()
+    evidence: dict[str, object] = value.get("external_contracts", {})
+    if (type(evidence) is not dict or evidence.get("legal_executions") != 1
+            or evidence.get("negative_compilations") != 1
+            or type(evidence.get("specimens")) is not dict
+            or set(evidence["specimens"]) != set(examples)):
+        raise Incomplete("Core quorum external compiler evidence is incomplete.")
+    expected_sources: dict[str, str] = {
+        name + ".rs": hashlib.sha256(specimen["source"].encode()).hexdigest()
+        for name, specimen in examples.items()}
+    if PRODUCT.inventory(work / "contract-inputs") != expected_sources:
+        raise Incomplete("Core quorum archived external consumer bytes changed.")
+    _core_quorum_archived_dependencies(work, rows[0]["output"], evidence)
+    libraries: dict[str, str] = evidence.get("libraries_sha256", {})
+    if (type(libraries) is not dict
+            or set(libraries) != {"libtime_core.rlib", "libtime_domain.rlib"}):
+        raise Incomplete("Core quorum archived libraries are incomplete.")
+    for package, filename in (("time-core", "libtime_core.rlib"),
+                              ("time-domain", "libtime_domain.rlib")):
+        artifact: str = COMMON.library_artifact(rows[0]["output"], package,
+            "/work/source/crates/" + package + "/Cargo.toml")
+        original: Path = work / artifact.removeprefix("/work/")
+        copied: Path = work / "contract-deps" / filename
+        if (not artifact.startswith("/work/target/")
+                or original.resolve(strict=True) != original
+                or copied.resolve(strict=True) != copied
+                or not original.is_file() or not copied.is_file()
+                or PRODUCT.sha256(original) != libraries[filename]
+                or PRODUCT.sha256(copied) != libraries[filename]):
+            raise Incomplete("Core quorum library copy differs from its Cargo-attributed artifact.")
+    for name, specimen in examples.items():
+        recorded: dict[str, object] = evidence["specimens"][name]
+        expected: str = hashlib.sha256(specimen["source"].encode()).hexdigest()
+        if (type(recorded) is not dict or recorded.get("source_sha256") != expected
+                or any(recorded.get(key) != expected_value for key, expected_value in specimen.items()
+                       if key != "source")):
+            raise Incomplete("Core quorum legal or forbidden consumer source changed.")
+    binary: Path = work / "contracts/core_quorum_legal"
+    legal_record: dict[str, object] = evidence["specimens"]["core_quorum_legal"]
+    if (PRODUCT.inventory(work / "contracts") !=
+            {"core_quorum_legal": legal_record.get("binary_sha256")}
+            or binary.is_symlink() or not binary.is_file()):
+        raise Incomplete("Core quorum legal binary differs from its retained compiler output.")
+    if (rows[2].get("output") != "CORE_QUORUM_CONTRACT_PROFILE\n"
+            or rows[2].get("exit_code") != 0 or rows[2].get("failure") is not None):
+        raise Incomplete("Core quorum legal external consumer did not execute its marker.")
+    negative: dict[str, object] = examples["core_quorum_private_field"]
+    compiler_row: dict[str, object] = rows[3]
+    command: list[str] = compiler_row.get("command", [])
+    if (type(command) is not list or "--error-format=json" not in command
+            or command[command.index("--error-format=json") + 1] !=
+               "/work/contract-inputs/core_quorum_private_field.rs"):
+        raise Incomplete("Core quorum negative did not compile the exact external specimen.")
+    COMMON.compiler_cause(compiler_row, negative,
+                          "/work/contract-inputs/core_quorum_private_field.rs")
+
+
+# Mutation rechecks the same physical current evidence at the actual command.
+COMMON._CORE_QUORUM_CAMPAIGN_ADMISSION = admit_core_quorum_campaign
+
+
+def read_core_quorum_policy(root: Path) -> dict[str, object]:
+    """Bind this owner, complete product and private tests before effects."""
+    role: ConditionedAnalysisRole = _core_quorum_role()
+    policy: dict[str, object] = _read_conditioned_policy(root, role)
+    if policy["campaigns_admitted"]:
+        admit_core_quorum_campaign(root, policy)
+    return policy
+
+
+def core_quorum_contract_examples() -> dict[str, dict[str, object]]:
+    """One legal caller and one private-field bypass specimen."""
+    return {
+        "core_quorum_legal": {"source": (
+            "use time_core::{ConfiguredQuorum, QuorumThreshold};\n"
+            "fn main() {\n"
+            " let configured: ConfiguredQuorum = ConfiguredQuorum::new(3).unwrap();\n"
+            " let threshold: QuorumThreshold = configured.threshold_for_count(Some(4)).unwrap();\n"
+            " assert_eq!((configured.value(), threshold.configured(), threshold.working(), threshold.required()), (3, 3, 4, 3));\n"
+            " println!(\"CORE_QUORUM_CONTRACT_PROFILE\");\n"
+            "}\n"), "code": None},
+        "core_quorum_private_field": {"source": (
+            "use time_core::ConfiguredQuorum;\n"
+            "fn main() {\n"
+            " let _ = ConfiguredQuorum { value: 3 };\n"
+            "}\n"), "code": "E0451", "tokens": ["value", "private"], "line": 3},
+    }
+
+
+def core_quorum_contracts(session: COMMON.Session, policy: dict[str, object],
+                          report: dict[str, object]) -> None:
+    """Observe E0451 with the retained external compiler mechanism."""
+    _external_contract_registry(session, policy, report, core_quorum_contract_examples(),
+        {"core_quorum_legal": "CORE_QUORUM_CONTRACT_PROFILE\n"},
+        "External checked constructor and getter; no persistence, source admission or vote.")
+    report["external_contracts"]["dependency_inventory_sha256"] = PRODUCT.inventory(
+        session.work / "contract-deps")
+
+
+def execute_core_quorum(args: argparse.Namespace, report: dict[str, object]) -> None:
+    """Prepare one current owner; mutation requires separately retained proof."""
+    if (args.subject != CORE_QUORUM_SUBJECT or args.tool_admission_profile != "stable-core"
+            or args.lane not in {"baseline", "enumerate", "coverage", "contracts", "mutation"}
+            or any(getattr(args, name, None) for name in
+                   ("inventory_admission", "cohort_plan", "cohort_id", "cohort_receipt"))):
+        raise Incomplete("Core quorum admits only its explicit stable one-owner lanes.")
+    policy: dict[str, object] = read_core_quorum_policy(ROOT)
+    role: ConditionedAnalysisRole = _core_quorum_role()
+    if args.lane == "mutation":
+        if not policy["campaigns_admitted"]:
+            raise Incomplete("Core quorum campaign remains closed pending current evidence.")
+        COMMON._require_private_output(ROOT, args.output_dir)
+        if shutil.disk_usage(args.output_dir.parent).free < policy["mutation_minimum_free_bytes"]:
+            raise Incomplete("Core quorum mutation requires seven GiB free.")
+    selected: argparse.Namespace = argparse.Namespace(**vars(args))
+    if args.lane in {"baseline", "enumerate"}:
+        selected.lane = "contracts" if args.lane == "baseline" else "mutation"
+    report.update(subjects=role.scope.select("all"), candidate_sha256=policy["candidate_sha256"],
+                  qualification_passed=False, historical_family_bindings_reused=False,
+                  mutation_campaigns_open=policy["campaigns_admitted"])
+    session: COMMON.Session = COMMON.Session(ROOT, selected, report, role.scope,
+                                              policy, role.bound_inputs)
+    try:
+        if (session.product_identity != PRODUCT.admit_product(ROOT)[1]
+                or inventory_document(session.source / role.scope.policy) != policy
+                or any(PRODUCT.sha256(session.source / name) != policy["inputs_sha256"][name]
+                       for name in role.bound_inputs)):
+            raise Incomplete("Captured Core quorum product, policy or protected input changed.")
+        if args.lane == "baseline":
+            raw: str = session.run("baseline", ["cargo", "test", "--package", "time-core", "--frozen",
+                "--jobs", "6", "--", "--test-threads=1"], policy["baseline_wall_seconds"])
+            report["baseline_execution"] = _conditioned_test_execution(raw, policy, role, doctests=True)
+        elif args.lane == "enumerate":
+            _enumerate_conditioned(session, policy, report, role)
+        elif args.lane == "contracts":
+            core_quorum_contracts(session, policy, report)
+        elif args.lane == "coverage":
+            raw: str = session.run("coverage", [str(session.tools / "cargo-llvm-cov"), "llvm-cov",
+                "--package", "time-core", "--frozen", "--jobs", "6", "--lib", "--tests", "--json",
+                "--output-path", "/work/coverage.json", "--failure-mode", "any",
+                "--ignore-filename-regex", "(^|/)tests/|/rustlib/src/rust/library/",
+                "--", "--test-threads=1"], policy["coverage_wall_seconds"])
+            report["coverage_execution"] = _conditioned_test_execution(raw, policy, role, doctests=False)
+            coverage: dict[str, object] = COMMON.read_analysis_json(session.work / "coverage.json")
+            report["coverage"] = {"quorum_policy": COMMON.coverage_counts(role.scope, coverage,
+                "/work/source/" + CORE_QUORUM_FILE)}
+        else:
+            execute_core_quorum_mutation(session, policy, report, role)
+    finally:
+        session.finish()
+    report["selected_lane_passed"] = True
+    # A passing mutation lane still needs independent descriptor/semantic review.
+    report["qualification_passed"] = False
+
+
+def execute_core_quorum_mutation(session: COMMON.Session, policy: dict[str, object],
+                                 report: dict[str, object],
+                                 role: ConditionedAnalysisRole) -> None:
+    """Run reviewed descriptors after current separate preparation proofs."""
+    _conditioned_inventory_bindings(policy, role, required=True)
+    configure_phase_plan_mutation(session, policy, report, role)
+    report["mutation_debug_configuration"]["scope"] = (
+        "Private Core quorum mutation only; shipped profiles unchanged.")
+
+    def run(label: str, command: list[str], timeout: int, **options: object) -> str:
+        raw: str = session.run(label, command, timeout, **options)
+        if label.startswith("mutation-campaign:"):
+            owner: str = label.removeprefix("mutation-campaign:")
+            report.setdefault("baseline_executions", {})[owner] = _conditioned_baseline(
+                session.work, policy, owner, role)
+        return raw
+
+    COMMON.run_analysis_lanes(role.scope, role.scope.select("all"), policy,
+                              session.work, session.tools, run, report, "mutation")
+    report["mutation_execution_complete_requires_independent_semantic_review"] = True
+
+
+def main_core_quorum(args: argparse.Namespace) -> int:
+    """Report preparation separately from pending campaign credit."""
+    report: dict[str, object] = {"status": "incomplete", "selected_lane": args.lane,
+              "qualification_passed": False, "scope": "OD-23 single-owner Core source verification",
+              "native_qualification": "not performed"}
+    try:
+        if args.vendor_dir is None:
+            args.vendor_dir = Path(json.loads(PRODUCT.POINTER.read_text())["vendor_dir"])
+        execute_core_quorum(args, report)
+        report["status"] = "enumerated" if args.lane == "enumerate" else "passed"
+    except REPORT_FAILURES as error:
+        report.update(status="incomplete", qualification_passed=False,
+                      selected_lane_passed=False, error=str(error))
+    if report.get("owned_output") == str(args.output_dir):
+        (args.output_dir / "verification.json").write_text(
+            json.dumps(report, indent=2, allow_nan=False) + "\n")
+    print(report["status"].upper() + ": " + report["scope"], flush=True)
+    if report.get("error"):
+        print(report["error"], file=sys.stderr)
+    return 0 if report["status"] in {"passed", "enumerated"} else 1
+
+
 def execute(args, report):
     """Run only selected current-admitted rows; preserve partial raw observations."""
+    if args.subject == CORE_QUORUM_SUBJECT:
+        return execute_core_quorum(args, report)
     if args.subject == CORE_H02_SUBJECT:
         return execute_core_h02(args, report)
     if args.subject == PHASE_STEP_SUBJECT:
@@ -11530,7 +12086,7 @@ def main(argv=None):
     """Fresh owned outputs, fixed scopes and nonzero incomplete status only."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lane", choices=("inventory", "contracts", "baseline", "coverage", "mutation", "cohort-union", "enumerate", "all"), default="coverage")
-    parser.add_argument("--subject", choices=(*SUBJECTS, WINDOW_VARIANCE_SUBJECT, CONDITIONED_WINDOW_SUBJECT, CONDITIONED_FIT_SUBJECT, PHASE_PLAN_SUBJECT, FREQUENCY_PRIOR_SUBJECT, BASELINE_FEEDBACK_SUBJECT, PHASE_STEP_SUBJECT, CORE_H02_SUBJECT, "all"), default="all")
+    parser.add_argument("--subject", choices=(*SUBJECTS, WINDOW_VARIANCE_SUBJECT, CONDITIONED_WINDOW_SUBJECT, CONDITIONED_FIT_SUBJECT, PHASE_PLAN_SUBJECT, FREQUENCY_PRIOR_SUBJECT, BASELINE_FEEDBACK_SUBJECT, PHASE_STEP_SUBJECT, CORE_H02_SUBJECT, CORE_QUORUM_SUBJECT, "all"), default="all")
     parser.add_argument("--inventory-admission", type=Path)
     parser.add_argument('--cohort-plan', type=Path)
     parser.add_argument('--cohort-id')
@@ -11539,6 +12095,8 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--tool-admission-profile", choices=COMMON.ANALYSIS.ADMISSION_PROFILES, default="full")
     args = parser.parse_args(argv)
+    if args.subject == CORE_QUORUM_SUBJECT:
+        return main_core_quorum(args)
     if args.subject == CORE_H02_SUBJECT:
         return main_core_h02(args)
     if args.subject == PHASE_STEP_SUBJECT:

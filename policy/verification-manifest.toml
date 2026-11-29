@@ -345,3 +345,147 @@ activation_owner = "SCM-laboratory-controller"
 entry_scope = "rust-entry-source-only"
 preentry_owner = "scripts/cross-link-service-fixture.py:run"
 runtime_policy = "pending-complete-role-qualification"
+
+# The standalone CNG/TLS binaries are diagnostic fixtures, outside the product
+# workspace and package. These rows bind Rust entry sources only; module closure,
+# emitted PE/PDB identity, startup policy and native behavior remain unqualified.
+[windows_cng_fixture_roles]
+schema_version = 1
+scope = "standalone-cng-diagnostic-source-binding"
+
+[[windows_cng_fixture_roles.roles]]
+role = "cng-public-api"
+artifact = "nevrotick-crypto-cng-lifecycle.exe"
+package = "nevrotick-crypto-cng-lifecycle"
+cargo_manifest = "tools/crypto-cng-lifecycle/Cargo.toml"
+entry_source = "tools/crypto-cng-lifecycle/src/main.rs"
+cargo_target = "package-default-main"
+required_features = []
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "pending-checked-in-laboratory-launcher"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+[[windows_cng_fixture_roles.roles]]
+role = "cng-init-probe"
+artifact = "nevrotick-cng-init-probe.exe"
+package = "nevrotick-crypto-cng-lifecycle"
+cargo_manifest = "tools/crypto-cng-lifecycle/Cargo.toml"
+entry_source = "tools/crypto-cng-lifecycle/src/bin/init-probe.rs"
+cargo_target = "declared-bin"
+required_features = ["init-probe"]
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "pending-checked-in-laboratory-launcher"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+[[windows_cng_fixture_roles.roles]]
+role = "nts-ke-probe"
+artifact = "nevrotick-nts-ke-probe.exe"
+package = "nevrotick-crypto-cng-lifecycle"
+cargo_manifest = "tools/crypto-cng-lifecycle/Cargo.toml"
+entry_source = "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs"
+cargo_target = "declared-bin"
+required_features = []
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "Windows-Sandbox-KE-laboratory-controller"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+[[windows_cng_fixture_roles.roles]]
+role = "nts-ke-peer"
+artifact = "nevrotick-nts-ke-peer.exe"
+package = "nevrotick-crypto-cng-lifecycle"
+cargo_manifest = "tools/crypto-cng-lifecycle/Cargo.toml"
+entry_source = "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs"
+cargo_target = "declared-bin"
+required_features = []
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "Windows-Sandbox-KE-laboratory-controller"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+# One generated direct-rustc diagnostic pair. This is separate from Cargo
+# binary roles and supplies no native/runtime/product qualification.
+[windows_allocation_observer_role]
+schema_version = 1
+scope = "direct-rustc-allocation-diagnostic-source-binding"
+role = "time-domain-allocation-observer"
+image_pattern = "NevroTick-[0-9a-f]{32}\\.exe"
+symbols_pattern = "NevroTick-[0-9a-f]{32}\\.pdb"
+entry_source = "policy/time-domain-windows-allocation-observer.rs"
+producer = "scripts/verify-time-domain-windows-allocation.py::build"
+receiver = "scripts/verify-time-domain-windows-allocation.py::native"
+library_owner = "time-domain"
+target = "x86_64-pc-windows-msvc"
+profiles = ["debug", "release", "verify-release"]
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "ordinary-user-supervisor"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+# Generated PowerShell and C# source roles are separate from the direct-rustc
+# child above. The OS PowerShell host is observed separately at native entry;
+# these declarations qualify neither emitted DLL bytes nor CLR/JIT mitigations.
+[windows_allocation_managed_roles]
+schema_version = 1
+scope = "generated-allocation-managed-source-binding"
+
+[windows_allocation_managed_roles.host]
+role = "time-domain-allocation-powershell-host"
+artifact = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+producer = "os-installed-WindowsPowerShell"
+receiver = "scripts/verify-time-domain-windows-allocation.py::native"
+source_state = "os-owned-native-hash-only"
+runtime_policy = "pending-host-and-CLR-qualification"
+
+[[windows_allocation_managed_roles.roles]]
+role = "time-domain-allocation-supervisor"
+artifact = "native-supervisor.ps1"
+source_owner = "scripts/verify-time-domain-windows-allocation.py::NATIVE_SUPERVISOR"
+producer = "scripts/verify-time-domain-windows-allocation.py::native"
+receiver = "WindowsPowerShell::-File"
+execution_host = "os-owned-WindowsPowerShell-native-hash-only"
+source_state = "generated-fixture"
+entry_scope = "literal-powershell-source-only"
+runtime_policy = "pending-managed-host-native-qualification"
+
+[[windows_allocation_managed_roles.roles]]
+role = "time-domain-allocation-adapter"
+artifact = "native-supervisor-adapter.dll"
+source_owner = "scripts/verify-time-domain-windows-allocation.py::NATIVE_SUPERVISOR::Add-Type-TypeDefinition"
+producer = "NATIVE_SUPERVISOR::Add-Type-OutputAssembly"
+receiver = "NATIVE_SUPERVISOR::Add-Type-Path"
+execution_host = "os-owned-WindowsPowerShell-native-hash-only"
+source_state = "generated-fixture"
+entry_scope = "literal-csharp-source-only"
+runtime_policy = "pending-emitted-dll-and-clr-qualification"
+
+# Optional ScmFixture event resource. It has no executable role or CFG/CET
+# credit; the default product metadata still leaves the provider unselected.
+[windows_event_resource_role]
+schema_version = 1
+scope = "optional-laboratory-event-resource-source-binding"
+role = "lab-event-resource"
+artifact = "nevrotick-test-events.dll"
+image_class = "resource-only-dll"
+target = "x86_64-pc-windows-msvc"
+producer = "metadata/build_event_resource.py::build_event_resource"
+reader = "metadata/event_resource_pe.py::read_resource_dll"
+payload_consumer = "tools/windows-service-fixture/msix/prepare_payload.py::event_resource_image"
+package_consumer = "tools/windows-service-fixture/msix/check_package.py::--include-event-resource"
+selection = "explicit-laboratory-profile-only"
+source_state = "fixture"
+activation_owner = "W11-W08/W11-W10-resource-consumer"
+entry_scope = "unsigned-no-code-resource-source-only"
+runtime_policy = "pending-signed-installed-resource-qualification"

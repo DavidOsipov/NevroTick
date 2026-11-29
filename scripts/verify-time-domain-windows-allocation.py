@@ -17,6 +17,7 @@ import os
 from pathlib import Path, PureWindowsPath
 import re
 import shutil
+import stat
 import struct
 import sys
 import time
@@ -40,6 +41,7 @@ def load(name, filename):
 PRODUCT = load("allocation_product", "verify.py")
 ANALYSIS = load("allocation_payload_admission", "check-analysis.py")
 PE: ModuleType = load("allocation_pe", "windows_pe.py")
+STRICT: ModuleType = load("allocation_strict_roles", "check-strict.py")
 ENV = PRODUCT.ENV
 Incomplete = ENV.Incomplete
 TARGET = "x86_64-pc-windows-msvc"
@@ -55,7 +57,140 @@ COUNTERS = ("alloc_requests", "zeroed_requests", "realloc_requests", "requested_
 RAW_FIELDS = (*COUNTERS, "live_payload_bytes", "peak_live_payload_bytes", "counter_error")
 PROFILE_DIRECTORY = {"debug": "debug", "release": "release", "verify-release": "verify-release"}
 MAX_JSON = 1024 * 1024
-EVIDENCE_SCHEMA: int = 2
+MAX_JSON_DEPTH: int = 32
+MAX_ADAPTER_BYTES: int = PE.MAX_PE_BYTES
+ADAPTER_FILE: str = "native-supervisor-adapter.dll"
+EVIDENCE_SCHEMA: int = 4
+
+
+class ReceiptSnapshot(NamedTuple):
+    """One bounded build-receipt byte identity used for both hash and decoding."""
+
+    payload: bytes
+    sha256: str
+    identity: tuple[int, ...]
+
+
+def _file_identity(entry: os.stat_result) -> tuple[int, ...]:
+    return (entry.st_dev, entry.st_ino, entry.st_mode, entry.st_size,
+            entry.st_mtime_ns, entry.st_ctime_ns)
+
+
+def _directory_identity(entry: os.stat_result) -> tuple[int, int, int]:
+    return (entry.st_dev, entry.st_ino, entry.st_mode)
+
+
+def bounded_regular_snapshot(path: Path, *, maximum: int, minimum: int, subject: str,
+                             expected_parent_identity: tuple[int, int, int] | None = None) -> ReceiptSnapshot:
+    """Capture a fixed bounded regular file through no-follow path components."""
+    parts: tuple[str, ...] = path.parts
+    if (not path.is_absolute() or len(parts) < 2 or parts[0] != "/"
+            or any(part in {"", ".", ".."} for part in parts[1:])):
+        raise Incomplete(f"{subject} requires a canonical absolute regular-file path.")
+    directory: int = -1
+    descriptor: int = -1
+    try:
+        directory = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        part: str
+        for part in parts[1:-1]:
+            next_directory: int = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC
+                                          | os.O_NOFOLLOW, dir_fd=directory)
+            os.close(directory)
+            directory = next_directory
+        if (expected_parent_identity is not None
+                and _directory_identity(os.fstat(directory)) != expected_parent_identity):
+            raise Incomplete(f"{subject} parent differs from its owned native directory.")
+        descriptor = os.open(parts[-1], os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW
+                             | os.O_NONBLOCK, dir_fd=directory)
+        before: os.stat_result = os.fstat(descriptor)
+        if not stat.S_ISREG(before.st_mode) or not minimum <= before.st_size <= maximum:
+            raise Incomplete(f"{subject} is not a bounded regular file.")
+        chunks: list[bytes] = []
+        length: int = 0
+        while length <= maximum:
+            chunk: bytes = os.read(descriptor, min(65536, maximum + 1 - length))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            length += len(chunk)
+        after: os.stat_result = os.fstat(descriptor)
+        named: os.stat_result = os.stat(parts[-1], dir_fd=directory, follow_symlinks=False)
+        identity: tuple[int, ...] = _file_identity(before)
+        if (length > maximum or length != before.st_size
+                or _file_identity(after) != identity or _file_identity(named) != identity):
+            raise Incomplete(f"{subject} changed during its bounded snapshot.")
+        if expected_parent_identity is not None:
+            named_parent: os.stat_result = os.stat(path.parent, follow_symlinks=False)
+            if (_directory_identity(os.fstat(directory)) != expected_parent_identity
+                    or _directory_identity(named_parent) != expected_parent_identity):
+                raise Incomplete(f"{subject} parent changed during its bounded snapshot.")
+        payload: bytes = b"".join(chunks)
+        return ReceiptSnapshot(payload, hashlib.sha256(payload).hexdigest(), identity)
+    except OSError as error:
+        raise Incomplete(f"{subject} is missing, redirected or unreadable.") from error
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
+        if directory >= 0:
+            os.close(directory)
+
+
+def build_receipt_snapshot(path: Path) -> ReceiptSnapshot:
+    """Read one regular receipt without following any path component."""
+    return bounded_regular_snapshot(path, maximum=MAX_JSON, minimum=0, subject="Build receipt")
+
+
+def emitted_adapter_snapshot(directory: Path, directory_identity: tuple[int, int, int]) -> ReceiptSnapshot:
+    """Read the generated DLL's actual bounded bytes from the original native directory."""
+    return bounded_regular_snapshot(directory / ADAPTER_FILE, maximum=MAX_ADAPTER_BYTES,
+                                    minimum=1, subject="Generated adapter DLL",
+                                    expected_parent_identity=directory_identity)
+
+
+def observer_role_record(profile: str) -> dict[str, object]:
+    """Admit the separate direct-rustc role before build or native effects."""
+    try:
+        role: STRICT.WindowsAllocationObserverRole = STRICT.windows_allocation_observer_role(ROOT)
+    except STRICT.ENV.Incomplete as error:
+        raise Incomplete(str(error)) from error
+    if (profile not in role.profiles or role.entry_source != OBSERVER
+            or role.target != TARGET or role.producer != RUNNER + "::build"
+            or role.receiver != RUNNER + "::native" or role.library_owner != "time-domain"):
+        raise Incomplete("Observer profile or source differs from checked direct-rustc role.")
+    record: dict[str, object] = dict(role._asdict())
+    record["profiles"] = list(role.profiles)
+    return record
+
+
+def managed_role_record() -> dict[str, object]:
+    """Bind literal managed producer sources without claiming emitted DLL custody."""
+    try:
+        source_snapshot: dict[str, bytes] = {
+            name: STRICT._windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES.items()
+        }
+        roles: tuple[STRICT.WindowsAllocationManagedRole, STRICT.WindowsAllocationManagedRole] = (
+            STRICT.windows_allocation_managed_roles(ROOT, source_snapshot=source_snapshot))
+        supervisor_source: bytes
+        adapter_source: bytes
+        supervisor_source, adapter_source = STRICT.allocation_managed_source_bytes(source_snapshot[RUNNER])
+    except STRICT.ENV.Incomplete as error:
+        raise Incomplete(str(error)) from error
+    if supervisor_source != NATIVE_SUPERVISOR.encode("utf-8"):
+        raise Incomplete("Generated supervisor differs from the checked literal producer source.")
+    records: list[dict[str, object]] = [
+        dict(role._asdict(), source_sha256=hashlib.sha256(source).hexdigest())
+        for role, source in zip(roles, (supervisor_source, adapter_source), strict=True)
+    ]
+    return {"schema_version": 1, "scope": "generated-allocation-managed-source-binding",
+            "host": dict(STRICT.WINDOWS_ALLOCATION_HOST_ROLE), "roles": records}
+
+
+def require_observer_artifact_name(name: str, role: dict[str, object], *, symbols: bool = False) -> None:
+    """Accept only a freshly shaped generated image or matching symbols name."""
+    pattern: object = role["symbols_pattern" if symbols else "image_pattern"]
+    if type(pattern) is not str or re.fullmatch(pattern, name) is None:
+        raise Incomplete("Observer artifact name differs from checked direct-rustc role.")
 
 
 def canonical_digest(value):
@@ -63,8 +198,23 @@ def canonical_digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def _require_json_depth(value: object, depth: int = 0) -> None:
+    """Bound parsed containers before later receipt serialization."""
+    child: object
+    if type(value) is dict:
+        if depth >= MAX_JSON_DEPTH:
+            raise Incomplete("Native JSON exceeds its bounded structural depth.")
+        for child in value.values():
+            _require_json_depth(child, depth + 1)
+    elif type(value) is list:
+        if depth >= MAX_JSON_DEPTH:
+            raise Incomplete("Native JSON exceeds its bounded structural depth.")
+        for child in value:
+            _require_json_depth(child, depth + 1)
+
+
 def decode(data):
-    """Reject oversized/nonfinite JSON and duplicate keys before using evidence."""
+    """Reject oversized/nonfinite/overdeep JSON and duplicate keys before use."""
     if len(data) > MAX_JSON:
         raise Incomplete("Native JSON exceeds its fixed byte budget.")
     def pairs(values):
@@ -74,8 +224,13 @@ def decode(data):
                 raise Incomplete("Duplicate evidence key.")
             result[key] = value
         return result
-    return json.loads(data, object_pairs_hook=pairs,
-                      parse_constant=lambda _: (_ for _ in ()).throw(Incomplete("Nonfinite evidence.")))
+    try:
+        value: object = json.loads(data, object_pairs_hook=pairs,
+                                   parse_constant=lambda _: (_ for _ in ()).throw(Incomplete("Nonfinite evidence.")))
+    except RecursionError as error:
+        raise Incomplete("Native JSON exceeds the bounded decoder nesting limit.") from error
+    _require_json_depth(value)
+    return value
 
 
 def profile_flags(profile):
@@ -520,8 +675,14 @@ def build(args, report):
     """Freeze/admit real inputs before executing bounded offline guarded builds."""
     if any(getattr(args, name) is None for name in ("vendor_dir", "toolchain_dir", "xwin_config", "xwin_inventory")):
         raise Incomplete("Build requires explicit vendor, toolchain and complete xwin admission paths.")
+    role: dict[str, object] = observer_role_record(args.profile)
+    managed_roles: dict[str, object] = managed_role_record()
+    entry_source: str = str(role["entry_source"])
+    selected_target: str = str(role["target"])
     policy, product_inputs = PRODUCT.admit_product(ROOT)
     extras = {name: PRODUCT.sha256(ROOT / name) for name in EXTRA_INPUTS}
+    if observer_role_record(args.profile) != role or managed_role_record() != managed_roles:
+        raise Incomplete("Observer role changed before build input admission.")
     vendor, toolchain = args.vendor_dir.resolve(strict=True), args.toolchain_dir.resolve(strict=True)
     vendor_inputs = PRODUCT.admit_vendor(vendor, policy)
     tools = PRODUCT.admit_tools(ROOT, toolchain, None, "windows")
@@ -537,7 +698,8 @@ def build(args, report):
         raise Incomplete("Missing unique stable compiler/std inventory.")
     stable_inventory, _ = ANALYSIS.check_inventory(base, specifications[0], stable)
     output = args.output_dir
-    report.update(profile=args.profile, product_source_sha256=product_inputs, extra_inputs_sha256=extras,
+    report.update(profile=args.profile, observer_role=role, managed_roles=managed_roles,
+                  product_source_sha256=product_inputs, extra_inputs_sha256=extras,
                   candidate_sha256=canonical_digest(product_inputs), tools_sha256=tools,
                   stable_payload_inventory=stable_inventory, toolchain=str(toolchain), lanes=[])
     for original, name in ((base / specifications[0]["path"], "stable-payload-inventory.json"),
@@ -585,7 +747,7 @@ def build(args, report):
     compiler_info = run("compiler-version", ["rustc", "-vV"])
     rust_policy = json.loads((ROOT / "policy/tool-manifest.json").read_text())
     ENV.require_admitted_compiler(rust_policy["rust"]["channel"], compiler_info, rust_policy)
-    run("observer-format", ["rustfmt", "--edition", "2024", "--check", "/work/fixture/" + OBSERVER])
+    run("observer-format", ["rustfmt", "--edition", "2024", "--check", "/work/fixture/" + entry_source])
     cargo_output = run("library-build", library_build_command(args.profile))
     actual = artifact_path(cargo_output, args.profile)
     attributed = emitted_dependency_artifacts(cargo_output, args.profile, source, vendor, policy)
@@ -597,23 +759,27 @@ def build(args, report):
     dependency_boundary(run, sealed)
     profile = profile_flags(args.profile)
     workspace = tomllib.loads((source / "Cargo.toml").read_text())
-    flags = ["--edition=2024", "--crate-name", "time_domain_allocation_observer", "--target", TARGET,
+    flags = ["--edition=2024", "--crate-name", "time_domain_allocation_observer", "--target", selected_target,
              "--extern", "time_domain=/work/observer-deps/libtime_domain.rlib", "-L", "dependency=/work/observer-deps",
              "-C", "linker=/work/linker", *ENV.MSVC_FLAGS, *profile, *lint_flags(workspace)]
     report["direct_profile_flags"] = profile
     report["direct_target_flags"] = ENV.MSVC_FLAGS
     run("observer-clippy", ["clippy-driver", *flags, "--emit=metadata", "-o", "/work/observer.rmeta",
-                            "/work/fixture/" + OBSERVER], readonly_dependencies=sealed)
+                            "/work/fixture/" + entry_source], readonly_dependencies=sealed)
     if PRODUCT.inventory(sealed) != dependency_inputs:
         raise Incomplete("Read-only observer dependencies changed during Clippy.")
     basename = "NevroTick-" + uuid.uuid4().hex + ".exe"
-    run("observer-link", ["rustc", *flags, "-o", "/work/" + basename, "/work/fixture/" + OBSERVER],
+    require_observer_artifact_name(basename, role)
+    require_observer_artifact_name(Path(basename).with_suffix(".pdb").name, role, symbols=True)
+    run("observer-link", ["rustc", *flags, "-o", "/work/" + basename, "/work/fixture/" + entry_source],
         readonly_dependencies=sealed)
     binary: Path = work / basename
     report["artifact"] = retain_observer_pair(binary, output)
     report["dependency_artifacts_sha256"] = dependency_inputs
     report["emitted_library"] = {"path": actual, "sha256": PRODUCT.sha256(actual_host)}
     if (PRODUCT.admit_product(ROOT)[1] != product_inputs
+            or observer_role_record(args.profile) != role
+            or managed_role_record() != managed_roles
             or any(PRODUCT.sha256(ROOT / name) != checksum for name, checksum in extras.items())
             or PRODUCT.admit_vendor(vendor, policy) != vendor_inputs or PRODUCT.inventory(sealed) != dependency_inputs
             or PRODUCT.library_inventory(libraries) != library_inputs or PRODUCT.sha256(args.xwin_config) != config_hash
@@ -1016,12 +1182,21 @@ def native(args, report):
     """Run only the frozen owned Windows observer, with no system configuration effects."""
     if args.build_receipt is None or args.native_dir is None:
         raise Incomplete("Native lane needs an explicit frozen build receipt and fresh Windows directory.")
-    receipt_hash = PRODUCT.sha256(args.build_receipt)
-    built = decode(args.build_receipt.read_bytes())
+    receipt_snapshot: ReceiptSnapshot = build_receipt_snapshot(args.build_receipt)
+    receipt_hash: str = receipt_snapshot.sha256
+    built: object = decode(receipt_snapshot.payload)
+    if (type(built) is not dict or type(built.get("profile")) is not str
+            or type(built.get("lanes")) is not list or len(built["lanes"]) != 7
+            or any(type(lane) is not dict for lane in built["lanes"])):
+        raise Incomplete("Native build receipt has invalid top-level or lane shape.")
+    role: dict[str, object] = observer_role_record(built.get("profile"))
+    managed_roles: dict[str, object] = managed_role_record()
     expected = PRODUCT.admit_product(ROOT)[1]
     if (type(built.get("schema_version")) is not int or built["schema_version"] != EVIDENCE_SCHEMA
             or built.get("status") != "passed" or built.get("lane") != "build"
             or built.get("purpose") != "test_only_time_domain_allocator_requests"
+            or built.get("observer_role") != role
+            or built.get("managed_roles") != managed_roles
             or built.get("product_source_sha256") != expected or built.get("candidate_sha256") != canonical_digest(expected)
             or built.get("extra_inputs_sha256") != {name: PRODUCT.sha256(ROOT / name) for name in EXTRA_INPUTS}
             or built.get("direct_profile_flags") != profile_flags(built.get("profile"))
@@ -1034,12 +1209,17 @@ def native(args, report):
     original: Path
     pair: ObserverPair
     original, pair = admit_retained_observer_pair(built.get("artifact"))
+    require_observer_artifact_name(original.name, role)
+    require_observer_artifact_name(original.with_suffix(".pdb").name, role, symbols=True)
+    if build_receipt_snapshot(args.build_receipt) != receipt_snapshot:
+        raise Incomplete("Native build receipt changed before Windows staging.")
     directory: Path = args.native_dir
     windows_path(directory)
     if directory.exists() or directory.is_symlink() or directory.parent != directory.parent.resolve(strict=True):
         raise Incomplete("Use a fresh canonical local Windows fixture directory.")
     directory.mkdir()
     image: Path = directory / ("NevroTick-" + uuid.uuid4().hex + ".exe")
+    require_observer_artifact_name(image.name, role)
     image.write_bytes(pair.image[0])
     image_hash: str = PRODUCT.sha256(image)
     if image_hash != pair.image[1]:
@@ -1051,8 +1231,15 @@ def native(args, report):
     supervisor = directory / "native-supervisor.ps1"
     supervisor.write_text(NATIVE_SUPERVISOR, encoding="utf-8")
     hashes = {"image": image_hash, "request": PRODUCT.sha256(request), "supervisor": PRODUCT.sha256(supervisor)}
+    if hashes["supervisor"] != managed_roles["roles"][0]["source_sha256"]:
+        raise Incomplete("Staged supervisor differs from its checked literal source.")
+    native_directory: os.stat_result = os.stat(directory, follow_symlinks=False)
+    if not stat.S_ISDIR(native_directory.st_mode):
+        raise Incomplete("Native directory changed before guarded dispatch.")
+    native_directory_identity: tuple[int, int, int] = _directory_identity(native_directory)
     powershell = Path("/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe")
     report.update(build_receipt_sha256=receipt_hash, native_directory=str(directory), claims=claims,
+                  managed_roles=managed_roles,
                   powershell_sha256=PRODUCT.sha256(powershell), native_inputs_sha256=hashes)
     result = ENV.run([str(powershell), "-NoLogo", "-NoProfile", "-NonInteractive", "-File", windows_path(supervisor),
                       "-RequestPath", windows_path(request)], cwd=directory, timeout=90,
@@ -1060,20 +1247,46 @@ def native(args, report):
     report["native_command"] = result
     report["native_execution"] = "attempted; see actual supervision and child exit records"
     supervision = directory / "native-supervision.json"
-    if supervision.is_file():
-        report["native_supervision"] = decode(supervision.read_bytes())
-    # Raw failure and the partial native receipt remain retained before raising.
+    try:
+        supervision_snapshot: ReceiptSnapshot = bounded_regular_snapshot(
+            supervision, maximum=MAX_JSON, minimum=1, subject="Native supervision report",
+            expected_parent_identity=native_directory_identity)
+        report["native_supervision_sha256"] = supervision_snapshot.sha256
+        report["native_supervision_bytes"] = len(supervision_snapshot.payload)
+        report["native_supervision"] = decode(supervision_snapshot.payload)
+    except (Incomplete, ValueError, TypeError) as error:
+        report["native_supervision_snapshot_error"] = str(error)
+        # Preserve the actual command failure if the original report is absent
+        # or malformed; the bounded local file remains available for diagnosis.
+        ENV.require_ok(result)
+        raise
+    # A parseable partial cleanup record stays in the report on command failure.
     ENV.require_ok(result)
-    value = validate_native_result(report["native_supervision"], image_hash, hashes["supervisor"], hashes["request"])
+    raw_supervision: object = report["native_supervision"]
+    if type(raw_supervision) is not dict:
+        raise Incomplete("Native supervision must be a complete object.")
+    value = validate_native_result(raw_supervision, image_hash, hashes["supervisor"], hashes["request"])
     report["observer_output"] = value
+    adapter_snapshot: ReceiptSnapshot = emitted_adapter_snapshot(directory, native_directory_identity)
+    if adapter_snapshot.sha256 != raw_supervision["adapter_sha256"]:
+        raise Incomplete("Generated adapter DLL bytes differ from the native supervision digest.")
+    report["adapter_artifact_sha256"] = adapter_snapshot.sha256
+    report["adapter_artifact_bytes"] = len(adapter_snapshot.payload)
     report["assessment"] = validate_observation(value, claims)
     if (PRODUCT.sha256(image) != image_hash or PRODUCT.sha256(original) != image_hash
             or PRODUCT.sha256(original.with_suffix(".pdb")) != pair.symbols[1]
             or PRODUCT.sha256(request) != hashes["request"] or PRODUCT.sha256(supervisor) != hashes["supervisor"]
-            or PRODUCT.sha256(args.build_receipt) != receipt_hash or PRODUCT.admit_product(ROOT)[1] != expected
+            or build_receipt_snapshot(args.build_receipt) != receipt_snapshot
+            or PRODUCT.admit_product(ROOT)[1] != expected
             or built["extra_inputs_sha256"] != {name: PRODUCT.sha256(ROOT / name) for name in EXTRA_INPUTS}
-            or PRODUCT.sha256(powershell) != report["powershell_sha256"]):
-        raise Incomplete("Observer, claims, helper, candidate, build receipt or native tool changed during execution.")
+            or observer_role_record(built["profile"]) != role
+            or managed_role_record() != managed_roles
+            or PRODUCT.sha256(powershell) != report["powershell_sha256"]
+            or bounded_regular_snapshot(supervision, maximum=MAX_JSON, minimum=1,
+                                        subject="Native supervision report",
+                                        expected_parent_identity=native_directory_identity) != supervision_snapshot
+            or emitted_adapter_snapshot(directory, native_directory_identity) != adapter_snapshot):
+        raise Incomplete("Observer, claims, helper, native supervision, generated adapter, candidate, build receipt or native tool changed during execution.")
     report["native_execution"] = "completed ordinary-token Windows allocator observation; no product clock/network/IPC/service effect"
     report["status"] = "passed"
 
