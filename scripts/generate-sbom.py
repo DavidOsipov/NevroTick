@@ -590,13 +590,11 @@ def parse_active_tree(output: str, member: str,
 def selected_component_scopes(normal: set[str], normal_edges: dict[str, set[str]],
                               selected: set[str], edges: dict[str, set[str]],
                               packages: dict[str, dict[str, Any]], root: str) -> dict[str, str]:
-    """Classify selected packages by runtime reachability in the normal-edge tree.
+    """Classify selected packages from the runtime-only tree.
 
-    Cargo's combined tree proves package/edge selection, while a second tree
-    under the same target/features identifies normal edges. A build edge or
-    proc-macro dependency starts a compile-time subtree; normal children of
-    such a subtree do not become runtime dependencies merely by their edge kind.
-    A package with another ordinary runtime path remains required.
+    Cargo omits build and proc-macro branches before package IDs are merged.
+    This prevents a shared package's host-only edges from joining its runtime
+    occurrence. A package with an ordinary runtime path remains required.
     """
     if (root not in normal or set(normal_edges) != normal or not normal.issubset(selected)
             or set(edges) != selected):
@@ -616,12 +614,14 @@ def selected_component_scopes(normal: set[str], normal_edges: dict[str, set[str]
             raise ENV.Incomplete("Selected Cargo package has invalid target metadata for scope.")
         return any("proc-macro" in target["kind"] for target in targets)
 
+    if any(package_id != root and proc_macro(package_id) for package_id in normal):
+        raise ENV.Incomplete("Runtime Cargo tree contains a proc-macro dependency.")
     required: set[str] = {root}
     pending: list[str] = [] if proc_macro(root) else [root]
     while pending:
         parent: str = pending.pop()
         for child in normal_edges[parent]:
-            if child not in required and not proc_macro(child):
+            if child not in required:
                 required.add(child)
                 pending.append(child)
     return {package_id: "required" if package_id in required else "excluded"
@@ -955,7 +955,7 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool,
             active_edges: dict[str, set[str]]
             active_ids, active_edges = parse_active_tree(tree, member, package_rows)
             normal_tree: str = execute(["cargo", "tree", "--frozen", "--target", POLICY["target"],
-                                        "--edges", "normal", "--prefix", "depth", "--format", "{p}",
+                                        "--edges", "normal,no-proc-macro", "--prefix", "depth", "--format", "{p}",
                                         "--package", product["name"] + "@" + product["version"], *flags])
             normal_ids: set[str]
             normal_edges: dict[str, set[str]]
@@ -994,7 +994,7 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool,
                    "cargo_tree_sha256": {"diagnostics/tree/" + name: hashlib.sha256(data).hexdigest()
                                          for name, data in tree_observations.items()},
                    "projection": ("selected Cargo tree packages and unique direct edges; "
-                                  "dependency scope from runtime reachability in the normal-edge tree"),
+                                  "dependency scope from runtime reachability in the normal tree excluding proc macros"),
                    "legacy_license_exceptions": [{**legacy_warnings[package_id],
                                                   "selected_component": package_id in selected_packages}
                                                  for package_id in sorted(legacy_warnings)]}

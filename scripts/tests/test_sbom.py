@@ -271,11 +271,110 @@ class ActiveTreeProjectionControls(unittest.TestCase):
         macro_ids: set[str]
         macro_edges: dict[str, set[str]]
         macro_ids, macro_edges = SBOM.parse_active_tree(macro_tree, self.root_id, packages)
+        runtime_ids, runtime_edges = SBOM.parse_active_tree(
+            "0root-control v1.0.0 (/work/fixture)", self.root_id, packages)
         scopes = SBOM.selected_component_scopes(
-            macro_ids, macro_edges, macro_ids, macro_edges, packages, self.root_id)
+            runtime_ids, runtime_edges, macro_ids, macro_edges, packages, self.root_id)
         self.assertEqual(scopes[macro_id], "excluded")
         self.assertEqual(scopes[self.b_id], "excluded",
                          "Normal descendants of a compile-time macro stay build-only")
+
+    def test_generator_preserves_shared_package_scope_across_macro_features(self) -> None:
+        """A shared package's host-only child stays excluded in the emitted report."""
+        macro_id: str = "registry+https://github.com/rust-lang/crates.io-index#macro-control@1.0.0"
+        packages: dict[str, dict[str, Any]] = copy.deepcopy(self.packages)
+        packages[self.root_id]["targets"][0]["name"] = "root-control"
+        packages[macro_id] = {**packages[self.a_id], "id": macro_id, "name": "macro-control",
+                              "manifest_path": "/vendor/macro-control/Cargo.toml",
+                              "targets": [{"kind": ["proc-macro"]}]}
+        children: dict[str, list[str]] = {
+            self.root_id: [self.a_id, macro_id], self.a_id: [self.b_id, self.off_id],
+            macro_id: [self.a_id], self.b_id: [], self.off_id: [],
+        }
+        graph: dict[str, Any] = {
+            "packages": list(packages.values()), "workspace_members": [self.root_id],
+            "resolve": {"nodes": [{"id": owner, "deps": [
+                {"pkg": child, "dep_kinds": [{"kind": None}]} for child in dependencies
+            ]} for owner, dependencies in children.items()]},
+        }
+        bom: dict[str, Any] = copy.deepcopy(self.bom)
+        bom["metadata"]["component"]["components"] = [{
+            "bom-ref": self.root_id + " bin-target-0", "name": "root-control",
+            "version": "1.0.0", "type": "application",
+        }]
+        bom["components"].append({"bom-ref": macro_id, "name": "macro-control",
+                                  "version": "1.0.0", "type": "library"})
+        bom["dependencies"] = [{"ref": owner, "dependsOn": dependencies}
+                               for owner, dependencies in children.items()]
+        producer: bytes = json.dumps(bom).encode("utf-8")
+
+        # The two full shared expansions model the target and host feature sets.
+        runtime_tree: str = ("0root-control v1.0.0 (/work/fixture)\n"
+                             "1a-control v1.0.0\n2b-control v1.0.0\n")
+        combined_tree: str = (runtime_tree + "1macro-control v1.0.0 (proc-macro)\n"
+                              "2a-control v1.0.0\n3off-control v1.0.0")
+        report_name: str = "root-control.cdx.json"
+        area: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="sbom-macro-scope-")))
+        root: Path = area / "source"
+        root.mkdir()
+        inputs: dict[str, bytes] = {
+            "Cargo.toml": b'[package]\nname = "root-control"\nversion = "1.0.0"\n[features]\nfixture-extra = []\n',
+            "Cargo.lock": b"version = 4\n",
+            **{name: (ROOT / name).read_bytes() for name in ("policy/sbom.toml", "policy/tool-manifest.json")},
+        }
+        for name, data in inputs.items():
+            path: Path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+
+        contaminated: bool = False
+
+        def run(command: list[str], **_kwargs: object) -> dict[str, object]:
+            """Use inert upstream outputs with the real wrapper and publisher."""
+            if command[:2] == ["git", "ls-files"]:
+                output: str = "\0".join(inputs)
+            elif command[:2] == ["git", "show"]:
+                output = "0" * 40 + " 0"
+            else:
+                args: list[str] = command[command.index("--") + 1:]
+                self.assertEqual(args[-3:], ["--no-default-features", "--features", "fixture-extra"])
+                target_flag: str = "--filter-platform" if args[:2] == ["cargo", "metadata"] else "--target"
+                self.assertEqual(args[args.index(target_flag) + 1], "x86_64-pc-windows-msvc")
+                if args[:2] == ["cargo", "metadata"]:
+                    output = json.dumps(graph)
+                elif args[:2] == ["/tools/cargo-cyclonedx", "cyclonedx"]:
+                    (Path(command[0]) / "fixture" / report_name).write_bytes(producer)
+                    output = ""
+                elif args[:2] == ["cargo", "tree"]:
+                    edges: str = args[args.index("--edges") + 1]
+                    self.assertIn(edges, ("normal,build", "normal", "normal,no-proc-macro"))
+                    output = runtime_tree if edges == "normal,no-proc-macro" and not contaminated else combined_tree
+                else:
+                    self.fail(f"Unexpected synthetic SBOM command: {args}")
+            return {"exit_code": 0, "output": output, "failure": None}
+
+        with (
+            patch.object(SBOM.ENV, "inspect", return_value={"tools": {"rustc": {"path": "/toolchain/bin/rustc"}}}),
+            patch.object(SBOM.ENV, "require_admitted_binary"),
+            patch.object(SBOM.ENV, "sandbox_command", side_effect=lambda _toolchain, work, args: [str(work), "--", *args]),
+            patch.object(SBOM.ENV, "run", side_effect=run),
+        ):
+            healthy: Path = area / "healthy"
+            SBOM.generate(root, healthy, ["fixture-extra"], True)
+            report: dict[str, Any] = json.loads((healthy / report_name).read_bytes())
+            self.assertEqual({component["bom-ref"]: component["scope"] for component in report["components"]},
+                             {self.a_id: "required", self.b_id: "required",
+                              macro_id: "excluded", self.off_id: "excluded"})
+            self.assertEqual(report["dependencies"], bom["dependencies"])
+            self.assertEqual(read_raw_producer_reports(healthy), {report_name: producer})
+            runtime_path: Path = healthy / "diagnostics/tree" / (report_name + ".normal.tree")
+            self.assertEqual(runtime_path.read_text(encoding="utf-8"), runtime_tree.strip())
+
+            contaminated = True
+            refused: Path = area / "refused"
+            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "Runtime Cargo tree contains a proc-macro"):
+                SBOM.generate(root, refused, ["fixture-extra"], True)
+            self.assertFalse(refused.exists())
 
     def test_normal_tree_outside_selected_graph_refuses_scope(self) -> None:
         selected: set[str]
@@ -1079,6 +1178,69 @@ extra = ["dep:control-optional"]
         for path, digest in tree_hashes.items():
             self.assertEqual(hashlib.sha256((output / path).read_bytes()).hexdigest(), digest)
         self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
+
+    def test_actual_shared_package_uses_separate_proc_macro_features(self) -> None:
+        self.package("macro-scope-child")
+        self.package("macro-scope-shared", """
+[dependencies]
+control-macro-scope-child = { path = "../macro-scope-child", version = "=0.1.0", optional = true }
+[features]
+host-child = ["dep:control-macro-scope-child"]
+""")
+        self.package("macro-scope", """
+[lib]
+proc-macro = true
+[dependencies]
+control-macro-scope-shared = { path = "../macro-scope-shared", version = "=0.1.0", features = ["host-child"] }
+""")
+        (self.root / "deps/macro-scope/src/lib.rs").write_text(
+            "extern crate proc_macro;\n#[proc_macro]\n"
+            "pub fn passthrough(input: proc_macro::TokenStream) -> proc_macro::TokenStream { input }\n",
+            encoding="utf-8",
+        )
+        manifest: str = self.manifest.replace(
+            '"deps/branch-unix"]',
+            '"deps/branch-unix", "deps/macro-scope", "deps/macro-scope-shared", "deps/macro-scope-child"]',
+        ).replace(
+            "[dependencies]\n",
+            '[dependencies]\n'
+            'control-macro-scope = { path = "deps/macro-scope", version = "=0.1.0" }\n'
+            'control-macro-scope-shared = { path = "deps/macro-scope-shared", version = "=0.1.0" }\n',
+            1,
+        ) + 'runtime-child = ["control-macro-scope-shared/host-child"]\n'
+        (self.root / "Cargo.toml").write_text(manifest, encoding="utf-8")
+        self.lock()
+        before: dict[str, bytes] = SBOM.source_snapshot(self.root)
+
+        for output_name, features, child_scope in (
+            ("host-child-only", (), "excluded"),
+            ("ordinary-child-too", ("runtime-child",), "required"),
+        ):
+            with self.subTest(features=features):
+                bom: dict[str, Any] = self.generate(output_name, features)
+                scopes: dict[str, str] = {component["name"]: component["scope"]
+                                          for component in bom["components"]}
+                self.assertEqual(scopes["control-macro-scope-child"], child_scope)
+                self.assertEqual(scopes["control-macro-scope-shared"], "required")
+                self.assertEqual(scopes["control-macro-scope"], "excluded")
+
+                output: Path = self.area / output_name
+                receipt: dict[str, Any] = json.loads((output / "sbom-inputs.json").read_bytes())
+                trees: dict[str, str] = receipt["cargo_tree_sha256"]
+                self.assertEqual(len(trees), 2)
+                runtime_path, = [name for name in trees if name.endswith(".normal.tree")]
+                selected_path, = [name for name in trees if name != runtime_path]
+                runtime: bytes = (output / runtime_path).read_bytes()
+                selected: bytes = (output / selected_path).read_bytes()
+                self.assertEqual(hashlib.sha256(runtime).hexdigest(), trees[runtime_path])
+                self.assertEqual(hashlib.sha256(selected).hexdigest(), trees[selected_path])
+                self.assertIn(b"1control-macro-scope v0.1.0 (proc-macro)", selected)
+                self.assertIn(b"3control-macro-scope-child v0.1.0", selected)
+                self.assertIn(b"1control-macro-scope-shared v0.1.0", runtime)
+                self.assertNotIn(b"control-macro-scope v0.1.0", runtime)
+                self.assertEqual(b"2control-macro-scope-child v0.1.0" in runtime, bool(features))
+                self.assertEqual(SBOM.source_snapshot(self.root), before)
+                self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
     def test_actual_report_requires_exact_package_and_dependency_graph(self) -> None:
         self.add_second_workspace_member()

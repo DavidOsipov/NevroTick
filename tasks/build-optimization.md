@@ -1800,6 +1800,34 @@ This is local dependency-graph projection evidence, with a final exact-candidate
 SBOM and generated/native/package/installed-component reconciliation still
 open under P6/P7.
 
+**Shared host/target feature context correction — 29 November 2026.** A later
+review found that the normal-edge Cargo tree still included proc-macro branches.
+When the same package appeared in both target and host contexts with different
+features, merging its package ID could make a host-only child look runtime
+required. The second tree now uses Cargo's `normal,no-proc-macro` edge filter
+before package-ID merging. The combined `normal,build` tree still defines the
+selected package and edge inventory; the runtime-only tree defines scope. A
+proc macro in that runtime-only tree causes refusal rather than publication.
+
+A local resolver-3 fixture used actual Cargo 1.100.0 and the pinned
+`cargo-cyclonedx` 0.5.9 on the Windows target. It placed one shared package on
+both ordinary and proc-macro paths, with an optional child enabled only by the
+host path. The prior generator labeled that child `required`; the corrected
+generator labels it `excluded`, then `required` when an ordinary path enables
+the same child. The baseline assertion failed in 27.060 seconds; the corrected
+fixture passed both cases in 35.430 seconds, and 32 focused pure controls
+passed. The first attempted baseline run failed at sandbox setup before the
+fixture ran and is not behavioral evidence. Captured trees, raw producer output,
+commands, logs and file hashes are under
+`/tmp/nevrotick-sbom-context.rCvEGPTN/cargo-control/`; `receipt.sha256` has
+SHA-256 `1710a670d799ef27d81fc19243bcc78a8c8b4710622771be13682705c4ed7fbd`.
+The corrected generator and test SHA-256 values are
+`1124454aed46f227d3760da70495e96d09c874df9e444018b7124a49d6827b83`
+and `5d8b61e9195a6a2843e84b3bb45d4a26c8390d1fff6de8d77644a9ae074ef189`.
+These are local fixture results. A fresh complete-product SBOM on the exact
+candidate, native/generated/package reconciliation and release qualification
+remain open.
+
 **Current Windows-target inventory — 29 November 2026.** Against source
 commit `31fe308853c25bd3139e79abac4ff8ca30694fda` with the pending
 `TOOLING.md` correction, the configured generator first refused its final
