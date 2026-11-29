@@ -108,7 +108,7 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | OD-01 | Take selected upstream code, stress-test it, and alter it when bugs or justified optimizations are found; independently replace Chrony-derived implementations after Roughtime | **Accepted current reuse and future replacement direction** | Exact source/dependency licence inventory and notices; permitted Rust/native graph; justified behavioral deviations; future replacement qualification, rights review and public licence selection |
 | OD-02 | Support authenticated large-error recovery; qualified Roughtime authorizes a brokered coarse correction before ordinary strict NTS refinement; bounded exceptional re-verification uses the GUI-configured synchronization period | **V1 scope clarified 27 November; recovery/cadence and direct coarse-recovery sequence accepted 29 November 2026, §§4.6–4.7** | Supported true-date/era and coarse-error envelope, source/fault profile, ordinary Windows PKI, qualified anomaly/conflict/clearance rules, step/slew and cumulative limits, holdover/epoch continuity and real Windows enforcement; RGT-C01 before V1. No local PPS/GNSS/refclock input or separate five-minute recovery default |
 | OD-03 | Prefer `pool.ntp.org` as the default source; use the supplied NTS directory to find secure servers | **Accepted provider preference; default-profile interaction unresolved** | Pool vendor-zone allocation; which role the Pool fills alongside NTS; qualified NTS operators and compatible time scales |
-| OD-04 | Bring concrete policy choices to David when agents encounter them and record the outcomes | **Accepted decision process** | Individual exception decisions stay open until a bounded proposal and evidence exist |
+| OD-04 | Bring concrete policy choices to David when agents encounter them and record the outcomes | **Accepted decision process; item 6 bounded-state direction and first proof accepted 29 November 2026, §6.6** | Individual exceptions and the remaining mandatory-state schemas, numerical caps, physical mechanisms and implementation/native qualification stay open |
 | OD-05 | Prepare one complete hardened MSIX for direct distribution; no Microsoft Store publication. Add the TUF-authenticated About updater with one target-bound Update now decision; preserve approved upstream signatures, required signing scope and David's release authority | **Direct distribution accepted 21 November; updater accepted 25 November; lifecycle ordering/Sandbox proof direction accepted 29 November 2026; qualification open** | §7.10 assigns the updater plan and phase joins. Exact client/provider/key custody, trustworthy update time, durable trust, supported provisioning/recovery and final native/signature evidence remain open; no unsigned-release or trust-bypass approval |
 | OD-06 | Leave remaining research questions documented for another AI to investigate | **Deferred research** | The companion brief names questions, owners, evidence and stop conditions; deferral grants no implementation waiver |
 | OD-07 | Require x86-64-v3 as the Windows product minimum and configure it now; retain runtime-selected higher-feature optimizations | **Accepted 30 October; implementation correction explicitly required 6 November 2026** | The target config and exact admission controls select v3. Qualify CPU/OS/VM startup admission, final artifacts, exact-feature dispatch, numerical equivalence and measured benefit; historical generic receipts do not qualify this configuration |
@@ -470,8 +470,15 @@ The default quorum of three in item 2 was subsequently accepted and amended in
 Advanced configuration and strict `q < W` working independent NTS groups.
 Item 3's recovery direction and shared GUI cadence are subsequently accepted in
 [OD-02 §4.6](#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026).
-Remaining item-2/item-3 choices and items 4–9 stay open for joint discussion;
-collection alone does not approve a production server preset. Continue already
+Item 4's brokered coarse-recovery direction is accepted in
+[OD-02 §4.7](#47-brokered-roughtime-coarse-recovery--29-november-2026), item 5's
+W32Time ordering/MSIX feasibility and Sandbox proof in
+[OD-05 §7.11](#711-w32time-handover-and-windows-sandbox-proof--29-november-2026),
+and item 6's bounded mandatory-state direction and first broker-ledger proof in
+[OD-04 §6.6](#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026).
+Remaining item-2–item-6 choices, implementation and qualification, and items 7–9,
+stay open for joint discussion. Collection alone does not approve a production
+server preset. Continue already
 authorized preparation and implementation under the current contracts. Bring a
 concrete decision when the dependent work needs it; this instruction neither
 reopens accepted V1 requirements nor pauses unrelated work or changes the
@@ -878,6 +885,51 @@ in force.
 may resume through the existing Engine task's fresh resource/recipe admission.
 This is a separate execution instruction, not a widening of the KoD policy
 approval. All unrelated holds, cumulative budgets and publication limits remain.
+
+### 6.6 Bounded mandatory state and broker-ledger proof — 29 November 2026
+
+**Status:** accepted direction and first proof; implementation and qualification
+remain open. David accepted the recommendation to reuse the existing storage
+analysis and requested the documentation update. This resolves the direction of
+joint audit item 6 without selecting a new database or a universal storage format.
+
+- Preserve strict versioned UTF-8 JSON for machine policy and broker journals.
+  Supporting mandatory records retain their existing formats, canonical writers
+  and admitted readers. Shared persistence helpers acquire no policy authority
+  or cross-role write rights.
+- Bound necessary current state, protocol-required history, consumed allowances,
+  replay-prevention state and unresolved operations. Retire completed detail only
+  when retained records preserve those meanings and every outstanding obligation.
+  No fixed age, optional-history deletion or newer executable grants clearance.
+- Follow the existing broker sequence: durable reservation before the effect,
+  durable known outcome before successful acknowledgement. Uncertain effects
+  remain charged; a missing reply permits neither repetition nor a refund.
+- Freeze record/count and aggregate peak disk/RAM/recovery-work limits, including
+  staging, replacement and migration. Admit new protected work only with qualified
+  settlement/recovery capacity. External exhaustion can still occur: preserve
+  unresolved records, refuse affected new work and expose bounded recovery or a
+  truthful blocked state.
+- Keep required state through update, repair, Reset and ordinary reinstall.
+  Compatible migration, current ownership and lawful retirement remain explicit;
+  full decommission and later reenrollment are separate transitions.
+
+The [architecture §12.1.4](windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery)
+owns the contract. The [S3.3 broker-ledger proof](../tasks/development-backlog.md#s33-broker-ledger-proof--29-november-2026)
+is the first bounded persistence slice when its existing prerequisites are due:
+one reservation/effect/outcome/acknowledgement lifecycle with a simulated clock
+effect, useful restart/recovery and paired interruption, replay, stale-writer,
+full-storage and permitted-retirement cases. Actual Windows durability, clock
+effects and independent recovery invocation need their own later evidence.
+
+Reuse the [storage comparison](plans/server-catalogue-storage-tables.md#5-reviewed-format-candidates)
+and existing upstream lessons. Q0/Q-J advisory statistics and optional secret
+storage keep their separate choices and scope. Exact production schemas/caps and
+physical publication/checkpoint mechanisms remain with their current owners;
+summaries or compaction are conditional on preserving authority and obligations.
+This decision neither selects a hardware rollback guarantee nor accepts a weaker
+security profile. Item 5's W32Time/MSIX/Sandbox proof, current development §7
+priority, execution holds and post-V1 formal-work deferral retain their scope.
+No storage test, native operation or proof pass is reported by this amendment.
 
 ## 7. OD-05 — signing and release ownership
 

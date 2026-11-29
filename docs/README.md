@@ -9,6 +9,15 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Mandatory state, item 6 — 29 November 2026:**
+[OD-04 §6.6](nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
+accepts bounded mandatory state using the existing formats and owners.
+[Architecture §12.1.4](windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery)
+owns retention, capacity and recovery; the
+[first S3.3 broker-ledger proof](../tasks/development-backlog.md#s33-broker-ledger-proof--29-november-2026)
+uses a simulated effect. Concrete profiles, implementation and native evidence
+remain open; existing storage research and the current execution order apply.
+
 **MSIX lifecycle, item 5 — 29 November 2026:**
 [OD-05 §7.11](nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
 accepts the joint provisioning/recovery feasibility direction and Windows Sandbox

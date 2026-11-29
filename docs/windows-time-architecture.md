@@ -3156,6 +3156,14 @@ native profile cutover remain separate pending work in their existing tasks.
 
 #### 12.1.4 Mandatory-state lifetime and bounded recovery
 
+**Direction accepted — 29 November 2026:** [OD-04 §6.6](nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
+selects bounded mandatory state under the existing owners. Preserve strict JSON
+machine-policy/broker-journal boundaries and the other owners' encoding decisions.
+Retain necessary current authority, protocol-required history, spent allowances,
+replay refusal and pending or uncertain operations. Completed detail may retire
+only when retained records preserve those meanings and recovery obligations;
+a particular snapshot/checkpoint algorithm is not selected.
+
 **Closure requirement, 26 November 2026:** S3.3 and each existing mandatory-state
 writer must freeze the physical lifetime contract before its first production
 write. This refines §§10.2.1/12.1 and [release §6](release-policy.md#6-mandatory-state-compatibility-and-owned-recovery),
@@ -3169,11 +3177,11 @@ For each class, the existing schema/transition record must state:
 
 | Required field | Closure obligation |
 | --- | --- |
-| Representation and custody | Version, units, identity/revision/epoch, canonical writer, protected location/object ownership, lock scope, admitted readers and mandatory validation before use. Retain the selected strict JSON journal boundary; other existing encodings keep their own decisions. |
+| Representation and custody | Version, units, identity/revision/epoch, canonical writer, protected location/object ownership, lock scope, admitted readers and mandatory validation before use. Retain the selected strict versioned UTF-8 JSON machine-policy and broker-journal boundaries; other existing encodings keep their own decisions. |
 | Finite allocation | Maximum record/count/byte and recovery-work bounds, with aggregate peak disk/RAM including staging, replacement, migration, concurrent readers and interrupted generations. A per-record cap alone does not bound the installation. Values remain decisions for the owning profile. |
 | Retained authority | Identify live/unresolved reservations, spent-authority summaries, replay-prevention state, required floors/evidence, source restrictions and pending restoration. Specify what terminal history may retire and why its removal cannot restore authority or erase an obligation. Age, optional-history deletion and a new executable alone are no clearance. |
 | Commit and recovery | Write/flush/publication/acknowledgement order, serialization, old/new reader behavior, interruption reconciliation and current-authority checks. A checkpoint or compaction, if selected, must preserve the same semantic state and replay refusal across its own crash windows. |
-| Saturation | Define admission refusal, bounded diagnostics and the capacity or other qualified means needed to settle existing owned work. Full storage cannot silently delete unresolved effects, reset a floor/budget or convert unknown to success. Recovery itself has finite work and an observable blocked/retry/authorized-remedy state. |
+| Saturation | Admit new protected work only with an evidenced capacity/recovery allowance for its owned settlement; this cannot guarantee against external disk exhaustion. Define admission refusal and bounded diagnostics. Full storage cannot silently delete unresolved effects, reset a floor/budget or convert unknown to success. Preserve the existing obligations and recovery path; recovery itself has finite work and an observable blocked/retry/authorized-remedy state. |
 | Continuity and retirement | Bind supported restart/boot/power/VM transitions to §§7.3/10.3, and repair/Reset/reinstall/version changes to §11.2. Define full decommission and later reenrollment separately. Retire the last required record or recovery code only after durable settlement or a qualified current transfer. |
 
 Qualify useful compatible commit, restart and permitted terminal retirement
@@ -3185,6 +3193,16 @@ If a summary replaces detailed history, independently challenge that summary
 with an old request and unresolved original operation. Preserve a usable current
 operation after qualified recovery. These are ordinary implementation/native
 checks under CHECK-9/10/12/13/15/25/27, not pre-V1 formal-proof work.
+
+The accepted [first S3.3 proof](../tasks/development-backlog.md#s33-broker-ledger-proof--29-november-2026)
+uses one broker reservation/effect/outcome/acknowledgement lifecycle with a
+simulated clock effect. Section 10.2.1's charged-unknown and current-authority
+rules remain; there is no transaction shared with a Windows clock or SCM action.
+A useful operation and compatible restart/recovery must survive the paired
+interruption, replay, stale-writer, capacity and lawful-retirement controls.
+Its result proves only its declared source/host persistence model. Native
+filesystem durability, real clock effects and item 5's independently usable
+W32Time recovery keep their existing qualification owners.
 
 The [S3.3 task](../tasks/development-backlog.md#p3-service-boundary)
 and [Windows closure inventory](../tasks/windows11-integration.md#442-architectural-closure-execution-inventory--26-november-2026)

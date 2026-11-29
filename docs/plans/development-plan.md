@@ -1,5 +1,13 @@
 # NevroTick development and acceptance plan
 
+**Mandatory-state direction — 29 November 2026:**
+[OD-04 §6.6](../nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
+accepts bounded mandatory state under the existing formats and writers. The
+[first S3.3 broker-ledger proof](../../tasks/development-backlog.md#s33-broker-ledger-proof--29-november-2026)
+uses a simulated effect with interruption/replay/capacity/retirement controls.
+Concrete schemas/caps, implementation and Windows qualification remain open.
+This refines P3 when due; §7's current source order and scoped holds remain.
+
 **Lifecycle proof direction — 29 November 2026:**
 [OD-05 §7.11](../nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
 requires verified W32Time stopped and disabled before normal NevroTick service
@@ -1022,7 +1030,9 @@ minimum authenticated management admission up with S3.1 and creation-time
 protection. Admit the actual process generation before functional IPC or
 acquisition. Then integrate the full S3.2 handlers, protected S3.3 mandatory
 state and coherent S3.4 status. Start proposal integration with a simulated
-clock backend.
+clock backend. The [accepted first S3.3 proof](../../tasks/development-backlog.md#s33-broker-ledger-proof--29-november-2026)
+qualifies one durable broker reservation/outcome lifecycle before extending its
+state-family coverage; the simulated effect does not qualify native clock writes.
 
 The [8 November source handoff](../../tasks/windows11-integration.md#4358-service-source-handoff-and-integration-prerequisites--8-november-2026)
 provides portable lifecycle/SCM/privilege code and two inert laboratory hosts for
@@ -5544,7 +5554,7 @@ is selected by this workstream.
 | Current S2.1/S2.2/W11-W01/Core | Continue §7's bounded original-receipt receiving source child. Physical-reference qualification is HELD/BLOCKED under the current W11 disposition; qualified mapping/withdrawal and real consume-once Core history remain open. Preserve the settled supplier contract and do not restart equipment inquiries on resumption. A controlled-profile observation need not wait for a shipped default preset. |
 | Parallel S0.2/S0.3/S0.6, W11-W04/W05/W10 | Prepare supported pre-start isolation/admission and independently invocable recovery through the [Windows closure inventory](../../tasks/windows11-integration.md#442-architectural-closure-execution-inventory--26-november-2026). Distinguish evidence already retained from rights, invocation, current authorization and final-profile gaps. Native execution still needs its scoped admission. |
 | Before dependent P1/P2/P4 behavior, R-02/R-04/R-05 and S0.4/S0.7 | Bind configured `q` (default three), current working NTS-group population `W`, strict `q < W` and majority to actual Core/Engine consumers; join [Advanced settings](../../tasks/slint-gui-handoff.md#advanced-nts-quorum-handoff--29-november-2026) through S0.5/D2 before live policy Apply. Complete remaining source/freshness/fault qualification. Date/era/floor, NTS lifetime and correction/holdover/epoch decisions remain separate; W11 §4.31 owns correction. Preserve observation age, current revisions, expiry and distinct uncertainty claims; source loss changes status, never saved `q`. |
-| Before each mandatory production writer/reuse path, S3.3 and original state owners | Freeze [§12.1.4's physical lifetime](../windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery), actual schemas/commits/readers/retirement and bounded recovery. Join mandatory Engine restrictions and the distinct updater trust/installed/floor classes through their writers. ST-W03 supplies object evidence; optional-cache work remains paused independently. |
+| Before each mandatory production writer/reuse path, S3.3 and original state owners | [OD-04 §6.6](../nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026) accepts bounded per-owner state; prepare the [first broker-ledger proof](../../tasks/development-backlog.md#s33-broker-ledger-proof--29-november-2026) with a simulated effect when S3.3 is due. Freeze [§12.1.4's physical lifetime](../windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery), actual schemas/commits/readers/caps/lawful retirement and bounded recovery. Join mandatory Engine restrictions and distinct updater trust/installed/floor classes through their writers. ST-W03 supplies object evidence; native qualification and optional-cache work retain their separate scope. |
 | Before P5/P6 live Apply, maintenance/time/security with W11-W05/W10 | Complete separate UTC-producer, exact client/publisher/process graph, protected-state and supported Windows invocation/profile exits. Trust/time/storage and surviving deployment/recovery must both pass. Preserve one exact-target user intent and actual current admission. |
 | At dependent integration and P6/P7, platform/performance/UI/release | Populate exact supported OS/CPU/protection/caller/registration/update-owner rows and aggregate work/storage/lease/stop allocations. Later selected signing/custody/renewal/offline/absence procedures and useful corrective delivery need actual candidate/operational evidence. |
 
