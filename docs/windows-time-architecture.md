@@ -3140,10 +3140,17 @@ reader-held copies, outstanding native work and maintenance/reprobe work before
 dependent implementation. Count all families/stages/proxies against the existing
 source and aggregate budgets; 16 active sources alone does not bound this product
 of contexts. If Q is later enabled, its rows, dictionaries, sidecars, staging and
-migration consume the existing **shared** Q allowance, not another allowance per
-cache. The storage plan's 32 MiB Q example remains unadopted. Reuse DATA-20 and
-§17's accounting; clearing or evicting advisory state never replenishes independent
-retry/security budgets. Freeze a useful bounded recovery control beside every
+migration consume the **shared 10 MB = 10,000,000-byte** complete Q-family ceiling
+selected by [OD-04 §6.7.1](nevrotick-owner-decisions.md#671-statistics-size-and-automatic-cleanup--29-november-2026);
+there is no extra allowance per cache or generation. Reserve transaction, cleanup
+and recovery capacity inside that limit and enforce growth admission across every
+Q-owned file class. Retire oldest eligible committed statistics in bounded batches,
+preserving coverage, referenced contexts and replay rules; reuse freed pages rather
+than requiring file shrink after every deletion. Failed cleanup pauses optional Q
+writes with explicit gaps, while ordinary acquisition and mandatory state continue.
+The former 32 MiB disk example is superseded; §17's RAM targets are separate.
+Reuse DATA-20 accounting; clearing or evicting advisory state never replenishes
+independent retry/security budgets. Freeze a useful bounded recovery control beside every
 exhaustion/unknown-continuity refusal.
 
 Clear-history and restart affect only their declared optional classes. Delayed
@@ -3151,8 +3158,8 @@ writers/readers cannot republish retired history as current after a reset or
 policy change. Preserve explicit unavailable coverage and current generation
 checks; do not reset policy, credential references, NTS full-authentication age,
 DNS privacy barriers, mandatory conflict state or broker authority. Runtime
-implementation, exact SQLite schema/settings and Q retention, protected-storage
-qualification and native profile cutover remain separate pending work in their
+implementation, exact SQLite schema/settings, Q retention and enforcement of
+its selected size/cleanup contract, protected-storage qualification and native profile cutover remain separate pending work in their
 existing tasks.
 
 #### 12.1.4 Mandatory-state lifetime and bounded recovery

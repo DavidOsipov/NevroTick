@@ -1,6 +1,6 @@
 # NevroTick — owner decisions and remaining policy choices
 
-**Document:** NV-DEC-001, revision 1.38<br>
+**Document:** NV-DEC-001, revision 1.39<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -970,14 +970,66 @@ correctness, failure, restart, idempotency, migration and bounds controls. Backe
 selection is an owner decision, not a measured performance win.
 
 Exact SQLite version/wrapper/features/native build, schema, journal mode,
-synchronization, loss tolerance, retention/caps and effective Windows protection
-remain open. [Atomic commit](https://www.sqlite.org/atomiccommit.html) depends on
+synchronization, loss tolerance, age/cardinality/work limits and effective Windows
+protection remain open. The aggregate Q byte ceiling and automatic cleanup are
+selected in §6.7.1 below. [Atomic commit](https://www.sqlite.org/atomiccommit.html) depends on
 the qualified storage assumptions; [WAL](https://www.sqlite.org/wal.html) is optional,
 and actual [foreign-key enforcement](https://www.sqlite.org/foreignkeys.html) must
 be configured and checked. No WAL/FULL setting, encryption/authenticity mechanism,
 new scheduler, quality/exclusion rule or dependency graph is adopted. This
 source-only decision changes no execution priority or hold and reports no test,
 benchmark, native or production qualification.
+
+#### 6.7.1 Statistics size and automatic cleanup — 29 November 2026
+
+**Accepted product requirement:** bound the complete advisory Q store to
+**10 MB = 10,000,000 bytes** and automatically retire old eligible statistics.
+This replaces the earlier illustrative 32 MiB Q allowance. The ceiling is shared
+by the main database/indexes, rollback/statement journals or WAL/SHM, temporary
+files, staging, retained generations and simultaneous maintenance/migration
+copies. Detail stored inside Q shares it. Separate C/E state, external H, logs,
+RAM and deliberate exports retain their own budgets and choices; the 10 MB
+ceiling is not an installation-wide limit. Charge each Q-owned file conservatively
+for logical length and allocated space, including allocation rounding. Open or
+delete-pending files remain charged until actual release; directory removal alone
+does not restore quota. Filesystem metadata and OS-owned backups are outside this
+application-file measure.
+
+Reserve a smaller main-file allowance and protected transaction, cleanup and
+recovery capacity within that total before admitting the writer. Enforce the
+whole-family ceiling before any file growth, including during failure/recovery,
+through qualified quota-aware I/O or an independently demonstrated equivalent.
+Directory-size polling is supplementary. Read back the main-file page cap;
+[max_page_count and journal_size_limit](https://www.sqlite.org/pragma.html)
+do not alone cap all active journal and temporary growth. Exact component budgets,
+adapter coverage, SQLite build, journal mode and Windows allocation/refusal
+behavior remain qualification work; no custom VFS or weaker durability setting
+is adopted here.
+
+The [existing cleanup contract](plans/server-catalogue-and-statistics-draft.md#54-retention-physical-bounds-and-interrupted-work)
+uses the serialized engine writer, before growth and at bounded maintenance or
+recovery opportunities. Retire the oldest eligible committed populations and
+unneeded explanatory records in finite transactions; preserve coherent coverage,
+still-referenced contexts and the bounded replay frontier. Age expiry requires
+qualified continuity; unknown-age data stays size/count bounded using attributable
+committed order. No new raw-history or rollup default is implied.
+
+Deletion normally makes database pages reusable; it need not shrink the physical
+file. Stop cleanup when reusable capacity and reserved transaction headroom satisfy
+the next admitted operation, or when its finite work bound is reached. A high
+file length alone must not cause repeated deletion. Physical shrinking is a
+separately qualified bounded operation; [full VACUUM](https://www.sqlite.org/lang_vacuum.html)
+or migration cannot consume unreserved temporary/copy space outside the cap.
+
+When safe cleanup cannot provide capacity, stop new optional Q writes, report
+bounded gaps/storage pressure and continue ordinary acquisition and mandatory
+state handling. Resume only after bounded recovery establishes capacity; no
+automatic quota increase, busy retry loop or blanket history reset. An existing
+oversized/corrupt store is unavailable for new growth until the existing Q-only
+recovery/migration contract restores admissibility; never truncate a database or
+discard a live recovery journal merely to reach the limit. Exact age windows,
+watermarks, row/context/work limits and native implementation evidence remain
+open. The requirement grants no completed enforcement or Windows qualification.
 
 ## 7. OD-05 — signing and release ownership
 

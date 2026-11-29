@@ -7,8 +7,10 @@ Q-J is historical/reference material, not a required second adapter or backend
 competition. Applicable data, failure/restart, idempotency, migration, bounds and
 protection obligations remain. Dated reports/receipts below retain their exact
 candidates and results; they do not qualify this decision or an implementation.
-C/H choices, dependency/settings, quality policy and numerical defaults remain
-open. No storage execution is claimed.
+[OD-04 §6.7.1](../docs/nevrotick-owner-decisions.md#671-statistics-size-and-automatic-cleanup--29-november-2026)
+now selects a shared **10 MB = 10,000,000-byte Q-family ceiling** and automatic
+bounded cleanup under draft §5.4. C/H choices, dependency/settings, quality policy
+and remaining numerical defaults stay open. No storage execution is claimed.
 
 **Server discovery refresh — 28 November 2026:** David requested collecting the
 supplied NTS directory and finding Roughtime servers before discussing the other
@@ -26,7 +28,7 @@ and test scope. No new collector execution is claimed.
 
 ## 1. Scope and current disposition
 
-Prepared: six minimum logical record families, selected SQLite Q qualification and separate conditional catalogue/H comparisons, reproducible input recipes, a literal independent-oracle seed and a bounded first pilot. The later owner direction prefers binary catalogue shipment and requires Roughtime key/profile support in the first schema; §7 records that documentary refinement. §8 adds the concrete offline R collector and semantic diff; C generation and approval remain future work. No final C encoding, runtime dependency, approved provider roster, trust policy, retention default or automatic server-exclusion rule is adopted.
+Prepared: six minimum logical record families, selected SQLite Q qualification and separate conditional catalogue/H comparisons, reproducible input recipes, a literal independent-oracle seed and a bounded first pilot. The later owner direction prefers binary catalogue shipment and requires Roughtime key/profile support in the first schema; §7 records that documentary refinement. §8 adds the concrete offline R collector and semantic diff; C generation and approval remain future work. The 10 MB Q ceiling and automatic cleanup are selected; no final C encoding, runtime dependency, approved provider roster, trust policy, retention time window or automatic server-exclusion rule is adopted.
 
 The original continuation baseline was commit `d6bb2bdcd2145950586407698490b61d9e12ced9`, actual tree `3635c70a72cd32ca0a7f66cc545719c1aae46ece`. Its 28 locally used documentation files were matched to Git blobs; this was not a full source checkout or target-code audit. That checkpoint preserved draft §§1–9; the later binary refinement updates current catalogue passages while preserving the historical raw reports and their candidate scope. The completed continuation review is retained below and does not review the later refinement.
 
@@ -39,7 +41,7 @@ The original continuation baseline was commit `d6bb2bdcd2145950586407698490b61d9
 | Catalogue/schema, current admission and policy | Existing source/configuration owner; DATA-01–09 and OPEN-CAT-01/02/03. No roster or signature decision here. |
 | Publisher collection, semantic review and deterministic build | Existing catalogue/release owner; R, DATA-01/24 and the binary refinement. The offline Python input stage under `tools/` emits unapproved candidates and diffs. A later approved-input builder remains separate; collection supplies no source approval, signing or release-publication authority. |
 | Attempt facts, compatible aggregation and explanation | Engine/core contracts; DATA-10–20, OPEN-DATA-01/04. Freshness, operator dependence and actual correction effects remain explicit. |
-| Advisory Q/H, publication, cleanup and migration | Storage owner; SQLite Q is selected by OD-04 §6.7. OPEN-DATA-02/03/06 and OPEN-ST-01/02 retain concrete schema, H, settings, bounds and qualification. Existing mandatory stores and protected secrets retain independent authority. |
+| Advisory Q/H, publication, cleanup and migration | Storage owner; SQLite Q, its 10 MB complete-family ceiling and automatic cleanup are selected by OD-04 §§6.7–6.7.1. OPEN-DATA-02/03/06 and OPEN-ST-01/02 retain concrete schema, H, settings, component allocations, remaining bounds and enforcement qualification. Existing mandatory stores and protected secrets retain independent authority. |
 | Independent oracle and finite execution | QA/testing owner under [testing CONTRACT](../.agents/skills/testing/CONTRACT.md); §10.3 literal/analytical expectations, paired valid/refusal controls and §10.4 budget. |
 | Conditional conflict/pin/bootstrap policy | Existing [TA-W02/04/06/08 owners](time-assurance-integration.md), DATA-18, OPEN-DATA-05 and OPEN-PIN-01; no future safety record is silently adopted. |
 | Native protected-storage implications | Existing [ST-W01 onward](windows-protected-storage.md). Reuse their frozen contracts where applicable; this task neither duplicates nor completes them. |
@@ -184,6 +186,21 @@ and offline R work stay in §§7–8.
 
 The next development coordinator first reconciles this handoff with its actual checkout and active task. Prepare only the SQLite Q0 no-raw qualification: freeze the concrete schema/presence rules and queries, independent literal/generated oracle, exact fixture hashes, SQLite adapter acknowledgement/recovery contract and configured runner. Include the atomic summary/context/coverage/commit-identity transaction, effective constraints, bounded readers/queues/work and unchanged mandatory-state sentinels. Bind commit plus dirty bytes, relevant dependency/features/tool versions, host/filesystem, effective settings and output limits before execution. Missing admission/tool/harness prerequisites are recorded as missing; no package acquisition or product implementation is implied.
 
+Before writer admission, freeze the smaller main-file allowance, protected
+transaction/cleanup/recovery reserve, watermarks and a quota-aware I/O mechanism
+or independently demonstrated equivalent for draft §5.4's complete **10 MB**
+family. Prepare independent cap-boundary and refusal controls for active journals,
+allocation rounding, temporary/migration files, retained readers, unknown or
+already oversized state and insufficient cleanup reserve. A valid batch fitting
+reusable pages and its reserved capacity must succeed beside over-limit growth
+refusal; reject-all is not a pass. Pair useful bounded oldest-population
+retirement/free-page reuse with interrupted cleanup, unknown
+age, preserved coverage/context and replay-after-prune refusal. Q pressure stops
+optional persistence and reports gaps while acquisition and mandatory-state
+sentinels remain correct. These refine the existing resource/failure preparation;
+they execute no extra lane or enlarge the fixed pilot. Unexercised cap/native
+cases remain explicit remaining qualification, not an inferred pass.
+
 The proposed pilot uses 200 ticks × 16 sources: **3,200 scheduled slots, 3,136 delivered outcomes, 2,816 successes**, plus the separate six-slot ledger. Use two 1,600-slot commits; verify update/read/restart, same-identity recovery, conflicting-content refusal and explicit unavailable raw replay. Retain the **15-minute** total budget, one worker, with one SQLite adapter trial capped at 60 seconds, 512-MiB process and 256-MiB output ceilings, no automatic reruns. The former second-adapter allowance does not authorize extra cases or tuning sweeps. Setup inside the run, controls, recovery and cleanup count toward the total; prerequisite development is reported separately. Stop on mismatch, bounds or missing declared durability semantics.
 
 Exit evidence: immutable fixture/oracle/configuration/adapter identities; actual selected/executed counts and outcomes; retained failures; logical and physical whole-family footprint; candidate/harness/combined memory; CPU/wall/I/O and acknowledgement costs; recovery correctness and limitations. The SQLite candidate must agree with independent expectations, not merely round-trip. No execution pass, measured footprint, compression ratio or performance win exists yet; backend selection is the owner decision, not an experiment result.
@@ -196,7 +213,7 @@ At the original continuation checkpoint, two source/design helpers supplied the 
 
 A read-only availability check in this task's selected Linux x86_64 Python 3.12.14 interpreter reported SQLite 3.53.1 and `zstandard` 0.25.0; `pyarrow`, `cbor2` and `psutil` were absent there. No workload ran and no package was installed. This says nothing about other interpreters, Rust/Windows bindings, an admitted product graph or global tool availability.
 
-For SQLite Q qualification above, remaining work is concrete fixture/schema/adapter artifacts, exact version/wrapper/features/native-build and runner admission, effective journal/synchronization/constraint settings, execution, resource measurements and justified cases. Retention/loss tolerance, privacy/export/migration and complete-family Windows protection remain with their existing owners. The separate offline R input stage and its host-fixture evidence are in §8. Native/package/security qualification remains open. No CHECK, TA-W or ST-W gate is closed. The existing documentation index already routes to the draft; §10 routes here.
+For SQLite Q qualification above, remaining work is concrete fixture/schema/adapter artifacts, exact version/wrapper/features/native-build and runner admission, effective journal/synchronization/constraint settings, execution, resource measurements and justified cases. The selected 10 MB cap/cleanup still needs enforceable complete-family accounting and bounded recovery evidence; retention windows/loss tolerance, privacy/export/migration and Windows protection remain with their existing owners. The separate offline R input stage and its host-fixture evidence are in §8. Native/package/security qualification remains open. No CHECK, TA-W or ST-W gate is closed. The existing documentation index already routes to the draft; §10 routes here.
 
 ## 5. Review and reconciliation record
 
@@ -2038,6 +2055,107 @@ I inspected every changed hunk and relevant surrounding owner decisions, archite
 **READY for the documentation-only owner-decision amendment at the frozen identities above.** This is neither runtime acceptance nor staged-tree, native or release qualification.
 
 The coordinator may preserve this attributed review in the existing task and complete authorized publication after its separate composition/custody checks. Future implementation still requires the concrete schema, admitted dependency and runner, effective settings, independent fixtures, bounded recovery/resource evidence and applicable Windows protection qualification.
+```
+
+</details>
+
+## 11. Ten-megabyte Q ceiling and cleanup review — 29 November 2026
+
+OD-04 §6.7.1 selects the complete Q-family 10 MB ceiling and automatic bounded
+cleanup. The current task carries complete growth/refusal/recovery and useful
+retirement controls inside its existing finite preparation. This records a
+product requirement; no SQLite adapter or native enforcement is implemented here.
+
+**Independent review completed:** `db10_judge`, with fresh context
+(`fork_turns: none`), inspected the actual nine-file candidate and relevant
+canonical/primary sources read-only. Its two comprehension paragraphs, source-
+portable original report and narrow v2 addendum are preserved verbatim below.
+The coordinator accepted the documentation-stage READY verdict. Self-review
+finding **DB-Q01** clarified the fixture-only preamble so it cannot classify the
+selected quota as experimental; the judge independently verified that sole v2
+change and the unchanged literal/generated oracle body. No broader gate closed.
+
+**Source custody:** baseline `587b959091af7693401ad6c681f459c551187260`, tree
+`50f93eb2c8246c7947e28363d406cd68a3290998`. Reviewed v2 manifest SHA-256:
+`9d513f8162e0fcbc50a2832319c7ff807280494e1533daa04bb87b016b8a5fa9`.
+The coordinator verified all nine baseline blob identities and 15 relative-link
+occurrences in added lines, including their local anchors. Existing review blocks,
+mandatory-state contracts and oracle data remain unchanged; current Q sizing
+arithmetic was checked. The only Git whitespace diagnostic is an intentional
+Markdown two-space hardbreak on the edited storage-table status line.
+
+This receipt follows the reviewed candidate. The preceding 271366 task bytes
+retain SHA-256 `54bc3a68cfc02328b32f13131c6768912c320e026517bdaf745e0f5a36dea8f6`;
+the other eight files retain these reviewed identities. Full remote-tree
+composition, expected-head publication and final ref verification are separate
+coordinator checks. No target program, database workload, benchmark, dependency
+installation or Windows qualification ran.
+
+| Reviewed path | SHA-256 before this receipt |
+| --- | --- |
+| `docs/README.md` | `fd82de7c4fab454b33fded849de39e96718b529e52573b32e4ae37a681a95431` |
+| `docs/nevrotick-owner-decisions.md` | `23b762d5714f9b031c6bd4d68700c080ccab84a55300ae3c19b260d61a50175d` |
+| `docs/plans/development-plan.md` | `23890a6921feb81d983538bf4a5221212540a8161dccb4a1f111c51e9a4a4a7a` |
+| `docs/plans/server-catalogue-and-statistics-draft.md` | `0bdd61dbf9cc65a537c4d4e212980b33981407a9cde8c45cfea390fc13429c97` |
+| `docs/plans/server-catalogue-binary-format.md` | `852a914461dfdeebbdf9bb5b282d53cc1e4b96e23014439bc83c0a7df642e24e` |
+| `docs/plans/server-catalogue-storage-tables.md` | `4cc5813718969b156736b65ce4d76bda025f690aee0257d6ab352d688885d5b7` |
+| `docs/windows-time-architecture.md` | `8c85b0e3e3d2d0635131d3ed620ed95e3178f138de999aaeffefd6fa39503214` |
+| `tasks/development-backlog.md` | `10ea610ee01d2e21cea8690fe18919a0ec3084749d56fdf3acb5a0a5d66477ef` |
+| `tasks/server-catalogue-and-statistics.md` | `54bc3a68cfc02328b32f13131c6768912c320e026517bdaf745e0f5a36dea8f6` |
+
+**Raw source-portable review SHA-256:** `b62d28842a43e57102f800dcd6e4e848b52141918b888ddcfbb91cbde9c59924`.
+
+<details>
+<summary>Independent size and cleanup review — verbatim</summary>
+
+```text
+## Original v1 review — source-portable edition
+
+The amendment gives the existing advisory statistics store Q a shared **10 MB = 10,000,000-byte** ceiling and automatic retirement of old eligible statistics. The ceiling includes the main database, journals, temporary files, retained generations and simultaneous maintenance or migration copies. Cleanup must preserve interpretable retained data and replay refusal, reuse freed pages, and stop optional persistence when safe capacity cannot be established.
+
+The documented system keeps live acquisition and estimation independent of optional Q persistence. The engine owns serialized statistics writes; the UI receives bounded projections. Mandatory policy, broker journals, restrictions, trusted bounds, recovery records and secrets retain their separate owners. External detailed history H remains unselected. Concrete SQLite integration, quota enforcement and native qualification remain pending; this amendment preserves the current execution order and holds.
+
+### Identity, scope and completion
+
+**Completed independent read-only documentation review.**
+
+Baseline commit: `587b959091af7693401ad6c681f459c551187260`; tree: `50f93eb2c8246c7947e28363d406cd68a3290998`.
+
+Reviewed manifest SHA-256: `5e3e943016a74fdd78943013baf60b54d300574f8680009c80494604f0043974`.
+
+I independently verified all nine baseline and candidate files against the manifest’s byte counts, SHA-256 values and Git-blob identities, including baseline tree membership. The candidate contained exactly those nine files. Independently regenerated differences matched the supplied patch, and all candidate hashes remained unchanged at closeout.
+
+I inspected every changed hunk and relevant surrounding canonical text, applying the repository’s independent-review and testing guidance. Only trusted text, hash and arithmetic checks ran. No repository program, database workload, installation or native operation executed; no private knowledge, discussion or memory was retrieved.
+
+### Material findings
+
+**No material finding blocks this documentation stage.**
+
+- **The quota contract covers transient growth.** OD-04 §6.7.1 and draft §5.4 require reservation and refusal before growth across every Q-owned file class, including allocation rounding and delete-pending objects. They leave implementation coverage explicitly open. SQLite’s database-page limit and retained-journal limit cannot alone establish this aggregate bound; temporary-file behavior and reader-delayed WAL reset require separate accounting. The candidate accurately preserves those distinctions. Sources: [max_page_count](https://www.sqlite.org/pragma.html#pragma_max_page_count), [journal_size_limit](https://www.sqlite.org/pragma.html#pragma_journal_size_limit), [temporary files](https://www.sqlite.org/tempfiles.html), [WAL growth](https://www.sqlite.org/wal.html#avoiding_excessively_large_wal_files).
+
+- **Cleanup preserves meaning and avoids a physical-shrink assumption.** Draft §5.4 retires coherent populations and coverage atomically, retains referenced context, and prevents a pruned receipt from making an old batch new. Unknown-age records remain bounded through committed ordering. OD-04 §6.7.1 stops cleanup once reusable capacity and transaction headroom suffice. This matches SQLite’s documented free-page reuse and avoids assuming DELETE shrinks the file; VACUUM’s additional-space requirement remains charged. Sources: [auto_vacuum and free-page reuse](https://www.sqlite.org/pragma.html#pragma_auto_vacuum), [VACUUM](https://www.sqlite.org/lang_vacuum.html).
+
+- **Failure behavior and independent acceptance remain explicit.** Unknown, oversized or corrupt state blocks further optional growth pending bounded recovery. Cleanup cannot arbitrarily truncate the database or remove a live recovery journal. Task §3 pairs over-limit refusal with useful successful writes and retirement, plus interruption, reference-preservation and replay-after-prune controls. Unexercised cases remain open.
+
+- **Authority and historical evidence survive.** Architecture §12.1.4, draft §10.3’s independent oracle, draft §9’s reviews and task §5 onward are byte-identical. Current development continuation before retained history is unchanged. H remains conditional; mandatory E state and diagnostic budgets remain separate. Updated capacity arithmetic is correct.
+
+### Stage verdict
+
+**READY for the documentation-only amendment at the reviewed identities.** This verdict supplies no runtime, native, staged-tree or release qualification.
+
+Concrete component allocations, watermarks, retention windows, bounded work, exact SQLite configuration and complete growth/refusal/recovery enforcement remain with the existing implementation and qualification owners. Full-tree composition, link validation and authorized publication remain the coordinator’s separate checks.
+
+## V2 addendum — narrow DB-Q01 recheck
+
+**Completed read-only recheck of DB-Q01.**
+
+Frozen v2 manifest SHA-256: `9d513f8162e0fcbc50a2832319c7ff807280494e1533daa04bb87b016b8a5fa9`.
+
+All nine candidate files match the v2 manifest. The other eight files remain identical to v1. Substituting the original §10.3 opening paragraph into the revised draft reproduces its exact v1 SHA-256, independently establishing that paragraph as the only changed content. The literal/generated oracle body beginning “Catalogue recipes use 16, 256 or 4,096 entries” remains byte-identical. The regenerated current diff matches the supplied patch.
+
+The correction removes the blanket classification that could make §10.5’s selected cap appear experimental. The proposed-settings qualification now expressly covers the synthetic corpus and experimental run settings; the following sentence preserves the **10 MB product requirement**. It changes neither the oracle nor the selected quota.
+
+**DB-Q01: verified corrected. READY for the documentation-only v2 amendment.** The original comprehension paragraphs remain applicable. Its identity and whole-§10.3 byte-preservation statement describe v1; this addendum binds the narrow correction to v2. No broader review, database execution or native qualification was performed.
 ```
 
 </details>

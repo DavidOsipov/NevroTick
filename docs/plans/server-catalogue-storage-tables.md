@@ -1,7 +1,7 @@
 # Server catalogue and statistics — storage and format tables
 
 **Recorded:** 4 November 2026  
-**Status:** product-storage discussion reference; SQLite typed rows are selected for advisory Q by OD-04 §6.7. C/H formats/defaults, exact Q schema/dependency/settings and quotas remain open. The separately implemented R input stage is identified below.  
+**Status:** product-storage discussion reference; SQLite typed rows are selected for advisory Q by OD-04 §6.7. Q now has a selected 10 MB complete-family ceiling and automatic cleanup under §6.7.1; C/H formats/defaults, exact Q schema/dependency/settings and remaining limits stay open. The separately implemented R input stage is identified below.  
 **Source baseline:** `3f074edf6b9d4c8cd9fdf37a6e20832233b4946f`
 
 These tables preserve the storage discussion and its format-review refinements.
@@ -33,7 +33,7 @@ and [NV-LP-001](leap-second-policy.md) govern the public leap dataset and derive
 observation context. The [S1.4 task](../../tasks/s1.4-leap-policy.md) owns future
 implementation. Its release-bound immutable compiled dataset is separate from
 the source-catalogue and Q/H records below; C/H format, concrete Q schema/settings,
-quota and implementation choices remain open. Earlier source/review baselines describe
+remaining allocations/limits and implementation choices remain open. Earlier source/review baselines describe
 their recorded candidates, not qualification of this amendment.
 
 ## 1. Reading the tables
@@ -49,12 +49,19 @@ their recorded candidates, not qualification of this amendment.
 | **Format specification** | Identify the storage mechanism, record encoding, batch/file container and compression separately. For example, `SQLite BLOB + versioned Protobuf batch + Zstd` names three different layers and remains only a candidate. |
 | **Day-30 volume** | Distinguish retained data on day 30, bytes cumulatively written during 30 days, and peak RAM or temporary disk space. They are not interchangeable. |
 
-**Shared illustrative budgets:** Q = **32 MiB for its complete file family**;
-external H = **seven qualified days or 64 MiB**, whichever limit is reached first;
-rotating local diagnostic logs = **10 MiB aggregate per installation**. All three
-numbers are proposals. Q/H rows share their respective allowance; each row does
-not receive another allowance. H inside Q consumes Q's allowance. Event Log,
-exports and independently owned mandatory stores are separate.
+**Selected Q ceiling:** [OD-04 §6.7.1](../nevrotick-owner-decisions.md#671-statistics-size-and-automatic-cleanup--29-november-2026)
+sets **10 MB = 10,000,000 bytes for the complete Q family**, including active
+journals, temporary files and simultaneous migration/retired generations, with
+conservative logical/allocated-byte accounting and automatic bounded cleanup.
+The [draft §5.4](server-catalogue-and-statistics-draft.md#54-retention-physical-bounds-and-interrupted-work)
+owns growth admission, protected maintenance reserve, coherent retirement and
+quota-aware I/O qualification. The former 32 MiB Q example is superseded.
+External H's **seven qualified days or 64 MiB** remains an unadopted illustration;
+local diagnostic logs keep their independent **10 MiB aggregate** budget.
+Q/H rows share their respective allowance; each row receives no extra allowance.
+H inside Q consumes the same 10 MB. Event Log, user-owned exports, C and mandatory
+E remain separate; OS metadata, snapshots and external backups are outside Q's
+managed-file accounting. No implementation or enforced quota is claimed.
 
 ## 2. Table A — catalogue, policy and live state
 
@@ -91,10 +98,10 @@ authority, merge incompatible segments or restore a pending exchange.
 
 | What is retained | Where | Data format | Why here | Day-30 volume / maximum status | Security model |
 | --- | --- | --- | --- | --- | --- |
-| **Quality aggregates and coverage:** counts, stage denominators, compatible numeric summaries and evaluator-versioned vectors. DATA-16; derived from DATA-10–14. | Bounded RAM accumulators and Q. | **Selected:** typed SQLite rows; concrete schema/indexes and runtime admission remain open. Do not turn searchable scalar fields into opaque encoded blobs without a query requirement. | Small mutable summaries can answer defined questions without permanent raw history. | Shares proposed Q **32 MiB**. The illustrative day-30 model gives **3,168 rows ≈ 1.55 MiB payload** at 512 bytes/row; this is not a measured database size or maximum. | Keep metric-specific validity, gaps and denominators; merge only disjoint compatible populations. Unknown is distinct from zero. Quality summaries do not prove server honesty, UTC truth or live authentication. |
+| **Quality aggregates and coverage:** counts, stage denominators, compatible numeric summaries and evaluator-versioned vectors. DATA-16; derived from DATA-10–14. | Bounded RAM accumulators and Q. | **Selected:** typed SQLite rows; concrete schema/indexes and runtime admission remain open. Do not turn searchable scalar fields into opaque encoded blobs without a query requirement. | Small mutable summaries can answer defined questions without permanent raw history. | Shares selected Q **10 MB = 10,000,000 bytes**. The illustrative day-30 model gives **3,168 rows ≈ 1.55 MiB payload** at 512 bytes/row; this is not a measured database size or maximum. | Keep metric-specific validity, gaps and denominators; merge only disjoint compatible populations. Unknown is distinct from zero. Quality summaries do not prove server honesty, UTC truth or live authentication. |
 | **Operational preference, cooldown, selection/reference and acknowledged-effect links.** DATA-14 and DATA-17. | Current state in RAM; sparse descriptive records in Q. | Typed state machine in RAM; versioned records/events in the selected Q encoding. | Explain operational decisions without persisting a duplicate event on every sample. | Shared Q allowance; event rate, cardinality and retention limits **unset**. | Revalidate restart hints against current policy and continuity. Historical preferences cannot clear mandatory restrictions. The broker's actual outcome remains independently authoritative. |
 | **Bootstrap and conflict evidence.** DATA-13 and DATA-18. | Bounded live state; Q summary/index; justified detail in H. Any mandatory cross-restart minimum has a separate E owner. | Q's chosen format for summaries; necessary **exact protocol bytes** with versioned metadata in the chosen evidence container. Schemas remain unselected. | Preserve attributable evidence and uncertainty without treating all archived observations as live proof. | Optional detail shares Q/H allowances. The mandatory cross-restart minimum, cap, missing-state behavior and clearance remain **TA-W02 / OPEN-DATA-05** work. | Expiry, proof loss or Q/H reset cannot mean a conflict was resolved. No blanket durable quarantine store is adopted by this table. Historical signed responses retain their original proof scope. |
-| **Optional detailed observation/attempt history.** Detailed DATA-10–12 and DATA-14. | H: completed external segments **or** bounded compressed batches inside Q. | **Candidates:** Parquet with internal Zstd; framed JSONL/CBOR batches; conditional framed Protobuf batches; Avro Object Container Files as a secondary option. For a SQLite BLOB, separately identify its batch encoding and codec. Select one primary representation. | Detailed replay, support or analytical queries when the product need justifies retaining detail. | Zero optional detail when disabled. Otherwise illustrative **seven qualified days or 64 MiB**, first limit reached, for external H. At 16 sources and a 64-second interval, seven days at 192 bytes/slot gives **27.69 MiB uncompressed payload**. H inside Q shares Q's 32 MiB proposal. | Protect the complete file family from creation; bound input/output, counts, strings, nesting, decoder traversal, codec window/workspace, concurrency and work. A completed or sealed segment is not automatically authenticated or encrypted. No live-estimator restoration from old detail. |
+| **Optional detailed observation/attempt history.** Detailed DATA-10–12 and DATA-14. | H: completed external segments **or** bounded compressed batches inside Q. | **Candidates:** Parquet with internal Zstd; framed JSONL/CBOR batches; conditional framed Protobuf batches; Avro Object Container Files as a secondary option. For a SQLite BLOB, separately identify its batch encoding and codec. Select one primary representation. | Detailed replay, support or analytical queries when the product need justifies retaining detail. | Zero optional detail when disabled. Otherwise illustrative **seven qualified days or 64 MiB**, first limit reached, for external H. At 16 sources and a 64-second interval, seven days at 192 bytes/slot gives **27.69 MiB uncompressed payload**. H inside Q shares Q's selected 10 MB ceiling. | Protect the complete file family from creation; bound input/output, counts, strings, nesting, decoder traversal, codec window/workspace, concurrency and work. A completed or sealed segment is not automatically authenticated or encrypted. No live-estimator restoration from old detail. |
 | **Manifests, dictionaries, checkpoints, idempotency, migrations, explicit gaps and collection/resource health.** DATA-19–20. | Q; H metadata; bounded live counters in RAM. | Typed records in Q's selected encoding; chosen H headers/metadata with explicit versions, identities and content bindings. | Make retained data interpretable and recovery attributable; explain incomplete collection. | Included in Q/H budgets, **not free overhead**. Caps for historical contexts, files and pending work remain to be frozen. | External segment publication and a Q commit are distinct operations. Reconcile exact identities and bytes within bounded recovery. A colocated digest is not independent authentication; resource pressure must not become a false server-quality failure. |
 
 ## 4. Table C — mandatory state, diagnostics and other owners
@@ -190,11 +197,11 @@ representations.
 
 | Budget or measurement | Interpretation |
 | --- | --- |
-| Q 32 MiB + external H 64 MiB + local logs 10 MiB = **106 MiB** | Proposed subtotal for these classes only. Not an installation maximum or a measured result. |
-| Q 32 MiB + local logs 10 MiB = **42 MiB** | Corresponding proposed subtotal when H is absent or shares Q as BLOBs. A Q-contained archive has no additional independent 64 MiB allowance. |
+| Q 10,000,000 bytes + external H 64 MiB + local logs 10 MiB = **87,594,624 bytes** | Arithmetic using the selected Q cap, an unadopted external-H example and the separate log budget. Not an installation maximum or a measured result. |
+| Q 10,000,000 bytes + local logs 10 MiB = **20,485,760 bytes** | Corresponding arithmetic when H is absent or shares Q. A Q-contained archive has no additional independent 64 MiB allowance; this adopts no H default. |
 | Catalogue, E, user data, Event Log, traces/dumps and exports | Separate or unresolved capacity. They cannot be assumed to fit the subtotals above. |
 | 16 active sources and 64 regression samples/source | Count bounds; not a byte cap on the catalogue, retired contexts, pending native work or all RAM. |
-| Architecture's proposed 32 MiB engine-plus-broker private-memory target | Different from Q's proposed 32 MiB disk allowance. It has its own steady-state measurement conditions; report peaks separately. |
+| Architecture's proposed 32 MiB engine-plus-broker private-memory target | Different from Q's selected 10 MB complete-family disk ceiling. It has its own steady-state measurement conditions; report peaks separately. |
 | 512 MiB comparison-process ceiling | Experimental process limit in the comparison proposal, not a production memory target. |
 | A rolling retention allowance | Does not multiply by 30 months/days. Cumulative writes can exceed retained bytes many times. |
 
