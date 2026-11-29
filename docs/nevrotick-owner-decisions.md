@@ -1106,6 +1106,42 @@ copies share the existing **10,000,000-byte** ceiling. Resource profiles, depend
 admission, native evidence, current execution order and scoped holds remain open
 at their existing owners; the accepted plan completes none of those gates.
 
+#### 6.7.4 Statistics follow synchronization cycles — 30 November 2026
+
+**Direct owner correction:** statistics must update for each synchronization
+cycle under the existing GUI-configured synchronization policy. There is no
+independent fixed five-minute statistics timer. The earlier five-minute suggestion
+in the discussion is not a selected persistence requirement.
+
+Collect observations in bounded RAM during the actual round and submit its changed
+summaries, coverage and applicable explanations to the existing serialized SQLite
+writer when the round reaches its bounded terminal outcome. Scheduled, authorized
+manual and recovery rounds use the same handoff. Include unsuccessful rounds;
+individual peer attempts/retries retain their own identities and stage meanings,
+and a skipped send is not a failed server. Under healthy admitted Q, use one
+ordinary bounded transaction per completed round, not one per packet or a full
+database-image dump. Preserve exactly-once accounting across ambiguous commits.
+
+This follows actual round completion, not a second timer copying the configured
+duration. Automatic/Custom scheduling uses the reconciled effective service
+policy under OD-02 §4.6; editing a draft does not change it. No round means no
+invented sample. Statistical bucket widths remain a separate unresolved profile:
+update open aggregates each cycle rather than waiting for a bucket to close.
+
+The [schema contract](plans/statistics-sqlite-schema.md#41-cycle-driven-updates-and-persistence--30-november-2026)
+and [task §14](../tasks/server-catalogue-and-statistics.md#14-cycle-driven-statistics-preparation--30-november-2026)
+own the implementation refinements, bounded queue/failure/shutdown behavior and
+cadence controls. Persistence cannot stall synchronization. Maintenance and
+reconciliation remain separately bounded opportunities, not periodic rewrites.
+The selected 10 MB complete-family ceiling and protection baseline still apply.
+
+This selects neither RAM-only operation as the normal Q mode nor new SQLite
+journal/synchronization settings, loss tolerance or a power-loss guarantee.
+Mandatory E/trust/correction records retain their own required persistence
+ordering. SSD cost needs measured write/flush/maintenance volume under the
+supported sync workload; the database size alone proves neither writes per cycle
+nor endurance. Implementation and native qualification remain open.
+
 ## 7. OD-05 — signing and release ownership
 
 ### 7.1 Accepted choices

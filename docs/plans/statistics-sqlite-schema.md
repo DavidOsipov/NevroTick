@@ -1,7 +1,7 @@
 # Advisory statistics: SQLite schema v1 candidate
 
-**Document:** NV-Q-SCHEMA-001, revision 0.2.
-**Status:** concrete design candidate, 29 November 2026; no implemented database,
+**Document:** NV-Q-SCHEMA-001, revision 0.3.
+**Status:** concrete design candidate, updated 30 November 2026; no implemented database,
 stable storage ABI, admitted dependency or executed qualification is claimed.
 **Owner:** the existing engine statistics writer and
 [catalogue/statistics task](../../tasks/server-catalogue-and-statistics.md).
@@ -12,6 +12,8 @@ records the planning request, not adoption of all candidate details below.
 [OD-04 §6.7.3](../nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
 accepts the layered protection baseline and separate authenticated-storage
 evaluation; dependency selection and native enforcement remain open.
+[OD-04 §6.7.4](../nevrotick-owner-decisions.md#674-statistics-follow-synchronization-cycles--30-november-2026)
+requires updates per actual synchronization cycle, with no separate five-minute timer.
 The [minimum records](server-catalogue-and-statistics-draft.md#101-minimum-logical-records)
 and [architecture §12.1.3](../windows-time-architecture.md#1213-network-state-reuses-existing-storage-owners)
 retain their meanings and owners. This plan makes the next schema freeze concrete.
@@ -353,6 +355,67 @@ Replace the singleton frontier only after bounded recovery. Old buckets keep
 their own identity/clock context. New history/reset requires its authorized
 lifecycle; opening corrupt, unsupported or full Q does not automatically reset it.
 
+### 4.1 Cycle-driven updates and persistence — 30 November 2026
+
+A cycle is the scheduler's actual bounded synchronization round, including an
+authorized manual or recovery round. It is not one packet, one server attempt,
+one retry, a GUI refresh or a statistics bucket. Reuse the scheduler's round and
+producer identities; this requirement adds no raw-per-cycle archive or new table.
+
+Maintain current observations and live projections in bounded RAM. At each
+round's terminal outcome, hand the writer one bounded batch of newly accounted
+facts and changed summaries, coverage and applicable explanations. Under healthy
+admitted Q, commit that ordinary batch in one transaction using §4's existing
+frontier/receipt protocol. Do not wait five minutes, the next cycle or a bucket
+boundary. Update open buckets while preserving their original cohort/context;
+later distinct assessments still obey §4's bounded later-fact protocol.
+
+The serialized handoff assigns each accepted terminal batch a contiguous input-
+sequence interval before writer admission. Preserve the distinct observation/
+attempt identities and original times. Overlapping rounds or later assessments
+must not interleave an unfinished batch's sequence interval; pending staging stays
+bounded. Input sequence orders ingestion, not measurement chronology, and cannot
+be reassigned to make a repeated fact new.
+
+Successful, failed, timed-out and cancelled rounds all contribute their actual
+known outcomes. Keep local exclusion, not-run stages, capture loss and storage
+loss distinct from remote failure. Before/after-send cancellation retains Q-S02's
+meaning. A scheduler opportunity with no actual round creates no synthetic
+measurement; required existing lifecycle/coverage facts keep their own semantics.
+Per-server retries belong to their existing attempt/round accounting. Duplicate
+completion or a lost commit reply never creates a new logical observation.
+
+Drive this handoff from completion events, not another recurring timer. A changed
+GUI setting affects scheduling only through the reconciled effective service
+policy; Automatic uses the scheduler's effective period and Custom its admitted
+value. In-flight work retains the applicable scheduler policy/generation rules.
+Uncertain activation requires reconciliation, not a guessed period or duplicate
+round. Existing backoff, pause and aggregate-work limits remain binding.
+
+The writer stays outside timestamp capture and clock-critical execution. Bound
+pending bytes/count/work and write/busy/recovery deadlines before admission;
+queue overload or an unavailable/full store cannot block synchronization or
+grow memory indefinitely. Report bounded persistence gaps or an unknown suffix,
+never provider-failure credit. A graceful stop may drain existing dirty batches
+within its qualified deadline; do not rely on shutdown as the only save point.
+Unfinished or ambiguous work follows §4 recovery, not blind replay or an invented
+successful flush. Preserve native-operation custody through actual completion.
+
+Write changed records rather than serializing the entire database after each
+cycle. If WAL is later selected, a commit and a checkpoint are distinct operations;
+checkpoint work follows the qualified size/work/recovery profile inside §7's cap.
+No per-cycle full VACUUM, full backup or full-store rewrite is part of this
+cadence. [SQLite WAL](https://www.sqlite.org/wal.html) and
+[VACUUM](https://www.sqlite.org/lang_vacuum.html) explain these mechanisms.
+
+Enqueue, commit acknowledgement and survival of a process crash or power failure
+are distinct observations. Freeze journal/synchronization and restart semantics
+before claiming durability; a transaction per cycle alone does not guarantee a
+one-cycle maximum loss. [SQLite synchronization](https://www.sqlite.org/pragma.html#pragma_synchronous)
+depends on the selected profile and storage assumptions. Mandatory E state keeps
+its independent barriers. The RAM/queue budget is separate from the 10 MB disk
+ceiling; neither is automatically a 10 MB in-memory database copy.
+
 ## 5. Numerical and temporal fidelity
 
 This candidate chooses **INTEGER anchor plus REAL centered mean delta and M2**.
@@ -478,6 +541,7 @@ DATA-A01–03, ST-T/CHECK, the literal oracle or the Q0 envelope.
 | **Q-S06** | Bounded cleanup preserves surviving context/coverage/frontier; churn, children, gap coalescing and pinned readers stay within admitted work/family bounds. |
 | **Q-S07** | Supported transitions preserve meaning; unknown version, interrupted migration, low headroom and downgrade recover/refuse without resetting E. |
 | **Q-S08** | The accepted protection contract and task §13's Q-P01–06 controls cover final-token ownership/access, complete-family creation/replacement, effective SQLite/schema/typed admission, advisory authority and bounded failure; any crypto profile has separately admitted graph/key/temp/rollback limits. Actual-completion accounting and quota growth still need their native gates; portable SQL checks prove no native pass. |
+| **Q-S09** | Each actual scheduled/manual/recovery round updates RAM and hands off its bounded delta at completion, including failed/cancelled rounds; no independent five-minute timer, bucket-end delay, invented sample or full-store dump. Effective-policy changes, interleaved late assessments/round completion, duplicate/ambiguous completion, bounded queue/storage failure and stop/restart retain correct counts, honest gaps and independent E barriers. |
 
 The [published host-only Q0 input/oracle](../../tools/statistics-q0/README.md)
 already supplies the six-slot ledger and two synthetic batches, with its prior

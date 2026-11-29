@@ -6411,6 +6411,13 @@ add complete-family owner/access isolation, strict SQLite/typed admission,
 advisory-only consumption and bounded recovery controls. The bounded SQLCipher
 feasibility result permits profile preparation, not dependency adoption or an
 executable/native pass. Q0's existing oracle/budget and storage holds remain.
+The [30 November cadence correction](../nevrotick-owner-decisions.md#674-statistics-follow-synchronization-cycles--30-november-2026)
+and [task §14](../../tasks/server-catalogue-and-statistics.md#14-cycle-driven-statistics-preparation--30-november-2026)
+add Q-S09: update statistics during each actual synchronization cycle and submit
+one bounded changed-record batch at completion, including unsuccessful/manual/
+recovery rounds, under the existing effective GUI policy. No independent
+five-minute timer, full-store dump or new durability profile is selected. The
+fixed two-commit Q0 fixture remains adapter evidence, not production cadence.
 Section 7's Core priority and scoped holds remain controlling.
 
 ## 9. Verification commands, phase records and stop rules

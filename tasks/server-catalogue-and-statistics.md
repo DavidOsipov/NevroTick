@@ -24,6 +24,15 @@ adds concrete controls to Q-S08 and records the bounded authenticated-storage
 feasibility result. SQLCipher, its graph/key/profile and native evidence remain
 unselected or unqualified; the existing Q0 budget and execution holds remain.
 
+**Cycle cadence — 30 November 2026:**
+[OD-04 §6.7.4](../docs/nevrotick-owner-decisions.md#674-statistics-follow-synchronization-cycles--30-november-2026)
+requires per-cycle statistics under the effective GUI synchronization policy.
+[Section 14](#14-cycle-driven-statistics-preparation--30-november-2026) and
+[schema §4.1](../docs/plans/statistics-sqlite-schema.md#41-cycle-driven-updates-and-persistence--30-november-2026)
+define bounded RAM collection and a changed-record batch at actual round
+completion; Q-S09 covers cadence and failure behavior. No fixed five-minute
+timer, full-store dump, new durability setting or execution result is selected.
+
 **Server discovery refresh — 28 November 2026:** David requested collecting the
 supplied NTS directory and finding Roughtime servers before discussing the other
 audit topics. The [dated inventory and exact upstream snapshots](../docs/server-lists/2026-11-28/README.md)
@@ -212,6 +221,10 @@ optional persistence and reports gaps while acquisition and mandatory-state
 sentinels remain correct. These refine the existing resource/failure preparation;
 they execute no extra lane or enlarge the fixed pilot. Unexercised cap/native
 cases remain explicit remaining qualification, not an inferred pass.
+
+The fixed two-commit fixture below qualifies adapter accounting, not production
+synchronization cadence. Section 14 separately routes Q-S09 to the real scheduler
+handoff; it does not change or enlarge this frozen fixture.
 
 The proposed pilot uses 200 ticks × 16 sources: **3,200 scheduled slots, 3,136 delivered outcomes, 2,816 successes**, plus the separate six-slot ledger. Use two 1,600-slot commits; verify update/read/restart, same-identity recovery, conflicting-content refusal and explicit unavailable raw replay. Retain the **15-minute** total budget, one worker, with one SQLite adapter trial capped at 60 seconds, 512-MiB process and 256-MiB output ceilings, no automatic reruns. The former second-adapter allowance does not authorize extra cases or tuning sweeps. Setup inside the run, controls, recovery and cleanup count toward the total; prerequisite development is reported separately. Stop on mismatch, bounds or missing declared durability semantics.
 
@@ -2222,6 +2235,7 @@ are not admitted by this document.
 | Q-S06 — retention and complete-family ceiling | DATA-20, OD-04 §6.7.1 and draft §5.4: freeze component/reserve/count/work bounds and quota-aware admission; a useful fitting batch and coherent oldest-eligible cleanup succeed beside over-limit refusal, held-reader/native lifetime and retained-context/frontier controls. |
 | Q-S07 — schema transitions | DATA-19, OPEN-DATA-06/OPEN-ST-02: old/new reader matrix, interrupted migration, insufficient headroom, downgrade and unsupported version preserve admissible state and mandatory E sentinels; no automatic reset. |
 | Q-S08 — integration and native qualification | Existing engine/storage and W11/ST-W owners: §13's Q-P01–06 controls refine the accepted protection baseline; admit the exact dependency/feature/native build and effective settings, then qualify protected complete-family I/O, actual completion and restart assumptions. Any crypto profile needs separate admission. Schema/portable evidence cannot close these gates. |
+| Q-S09 — cycle-driven updates | Existing scheduler/engine writer and DATA-10/16/19/20: §14's scheduled/manual/recovery completion, effective-policy, failed/cancelled outcome, duplicate/ambiguous handoff and bounded persistence-loss controls. Statistical windows and mandatory E barriers retain their separate contracts. |
 
 **Next bounded preparation:** at §3’s existing checkpoint, reuse the published
 [host-only Q0 input/oracle](../tools/statistics-q0/README.md) and its recorded
@@ -2765,3 +2779,54 @@ No repository-controlled test/program, SQL, Rust compilation, native experiment,
 Retain this separate reconciliation receipt beside the unchanged initial report in the existing task, complete final composition/custody checks, and proceed with the already-authorized documentation publication of the reconciled candidate. Execution and implementation remain governed by their existing prerequisites and holds.
 
 </details>
+
+## 14. Cycle-driven statistics preparation — 30 November 2026
+
+**Owner correction:** [OD-04 §6.7.4](../docs/nevrotick-owner-decisions.md#674-statistics-follow-synchronization-cycles--30-november-2026)
+requires statistics on every actual sync cycle using the GUI-configured effective
+policy. [Schema §4.1](../docs/plans/statistics-sqlite-schema.md#41-cycle-driven-updates-and-persistence--30-november-2026)
+owns the concrete RAM → bounded handoff → changed-record transaction contract.
+This supersedes the discussion's independent five-minute suggestion, not an
+implemented timer. Base publication: `473055df962618e61d4586f8ff6be48c5be1f7a1`.
+
+**Disposition:** planning corrected; scheduler/SQLite integration and runtime/
+native qualification remain open. Update RAM throughout the bounded round and,
+under healthy admitted Q, submit one ordinary batch for one transaction at its
+terminal outcome. Include unsuccessful/manual/recovery rounds without making
+each packet/retry a new cycle. Update open statistics buckets each cycle; retain
+their cohort meaning and separately qualified window width. Storage pressure
+cannot delay synchronization, manufacture a peer failure or reset mandatory E.
+
+### 14.1 Q-S09 controls at the existing integration checkpoint
+
+| Paired scenario | Required observable result |
+| --- | --- |
+| Scheduled and authorized manual/recovery rounds; success beside timeout, cancellation and no usable quorum | Every actual terminal round submits its bounded newly accounted facts once, preserving stage/not-run/unknown meanings. A no-round idle interval invents no sample or recurring dump. |
+| Two admitted sync periods and Automatic; draft-only edit, rejected/uncertain activation, in-flight work and pause/backoff | Handoff follows actual round completion under reconciled effective policy; no second five-minute timer, duplicate round or bucket-end delay. Preserve scheduler generation/in-flight rules and evidence aging. |
+| Useful committed delta beside interleaved late assessments/round completion, duplicate completion, missing commit reply and restart | Serialized handoff assigns contiguous ingestion intervals while preserving original fact identities/times; no new producer per cycle or false loss fact bridges interleaving. Changed summaries/context/coverage/frontier share the existing transaction; existing identities reconcile once. Unknown volatile suffix stays explicit. Enqueue is not durable acknowledgement. |
+| Healthy reusable capacity beside slow/unavailable/full Q, bounded queue saturation and graceful-stop deadline | Live acquisition remains available; pending RAM and retry/work remain bounded, gaps are honest and mandatory E retains its barriers. No infinite backlog, blind replay, full-store dump or claimed successful flush after an uncertain outcome. |
+
+At scheduler integration, freeze the actual round producer, terminal callback,
+attempt/assessment identities, queue bounds and writer admission before running
+these cases. Use controlled clocks/peers and independently counted outcomes.
+Reuse Q-S02/04/06/08 coverage where the relevant candidate and contract match.
+The historical six-slot ledger and two 1,600-slot Q0 batches remain unchanged;
+they do not prove scheduler cadence, and this amendment starts no new campaign.
+
+For a later write-cost claim, measure logical changes, host bytes written,
+flushes, maintenance/checkpoint work and peak complete-family footprint at the
+shortest supported interval and admitted maximum source set, including failure
+and cleanup cases. Measure the exact SQLite profile; label unsupported device
+write-amplification/endurance attribution unknown. No five-minute constant or
+10 MB image-size assumption establishes SSD cost. Exact durability/loss tolerance,
+journal mode and native power-loss behavior remain OPEN-ST-01/02 work.
+
+### 14.2 Documentation checkpoint
+
+`plan-code-change` maps the explicit owner correction to the existing scheduler,
+Q writer, schema and Q-S09; `qa-pre-commit` reconciles the owner decision,
+architecture, draft/schema, this task, guide and development routing. Verification
+is limited to the documentation candidate, relative links, preserved historical
+receipts/oracle/budgets and independent cadence review. No Rust, SQL, benchmark,
+Windows service, hardware or native durability test is represented by this edit.
+Roadmap order, backend/protection choices and existing scoped holds remain.

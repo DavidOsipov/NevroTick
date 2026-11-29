@@ -33,6 +33,16 @@ The [ASVS scope follow-up](asvs-5.0.0-applicability.md#v500-124) reopens databas
 parameterization for planned SQLite, preserving the previous exclusion and all
 unimplemented/unexecuted statuses.
 
+**Statistics cadence — 30 November 2026:**
+[OD-04 §6.7.4](nevrotick-owner-decisions.md#674-statistics-follow-synchronization-cycles--30-november-2026)
+requires updates on each actual synchronization cycle under the effective GUI
+policy, with bounded RAM aggregation and a changed-record SQLite batch on cycle
+completion. [Schema §4.1](plans/statistics-sqlite-schema.md#41-cycle-driven-updates-and-persistence--30-november-2026)
+and [task §14](../tasks/server-catalogue-and-statistics.md#14-cycle-driven-statistics-preparation--30-november-2026)
+cover failed/manual/recovery rounds, idempotency, backpressure and verification.
+No separate five-minute timer, full-store dump, new durability profile or
+implemented behavior is implied.
+
 **Tough patch, item 7 — 29 November 2026:**
 [OD-05 §7.12](nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026)
 accepts the pinned Tough 0.24.0 caller-supplied verification-time patch.

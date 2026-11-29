@@ -559,6 +559,18 @@ lifetimes without a per-poll archive, new live estimator or alternate state owne
 Its physical DDL and independent fixtures remain preparation work under the
 existing task; the original §10.3 oracle and §10.4 execution envelope are preserved.
 
+**Cycle cadence, 30 November 2026:** [OD-04 §6.7.4](../nevrotick-owner-decisions.md#674-statistics-follow-synchronization-cycles--30-november-2026)
+requires statistics updates for every actual synchronization round. Aggregate in
+bounded RAM and hand the changed records to the serialized writer on the round's
+terminal outcome, including unsuccessful/manual/recovery rounds. Use one ordinary
+bounded transaction per completed round when Q is healthy; no independent
+five-minute timer, per-packet write or full-database dump. Update open buckets
+each cycle without changing their distinct time-window profile. The
+[schema §4.1 contract](statistics-sqlite-schema.md#41-cycle-driven-updates-and-persistence--30-november-2026)
+and task §14 own effective-period, idempotency, bounded backpressure/shutdown and
+write-cost controls. Commit/checkpoint/durability are separate; exact SQLite
+settings and loss tolerance remain open. E retains its independent barriers.
+
 Ordinary SQLite has no built-in general page-compression switch. SQLite's [ZIPVFS](https://sqlite.org/zipvfs/doc/trunk/www/index.wiki) is a separate compressed-database extension, not an adopted feature here. Start by reducing repetition, indexes, cardinality and unnecessary detail; aggregation and bounds may save more than compressing everything. If detailed retention is justified, compare:
 
 | H candidate | Benefit and cost to evaluate |
@@ -797,7 +809,7 @@ These are discussion items; they do not request a new approval before completing
 | OPEN-DATA-06 | Reset/uninstall/reinstall/migration semantics and privacy export/redaction rules for each class. Do not solve optional-history recovery by deleting mandatory state. |
 | OPEN-PIN-01 | Whether to implement per-NTS pins, chosen representation/levels, accepted-chain semantics, key rotation and recovery UX; the selected TLS/Windows verifier must enforce the actual policy. |
 | OPEN-ST-01 | SQLite is selected for Q; the [schema candidate](statistics-sqlite-schema.md) defines proposed tables/fields/keys and queries. OD-04 §6.7.3 now accepts §5.6's protection baseline. Physical DDL/profile freeze, exact version/build/binding/features, journal/synchronization settings, final owner/DACL and demonstrated complete-family enforcement remain open. H format/default remains separate. SQLCipher or another established authenticated-storage mechanism needs its own graph/key/temp/resource admission; task §13 records the bounded feasibility and remaining inputs. Existing protected-storage qualification gates and pause remain. |
-| OPEN-ST-02 | Aggregate durability/loss tolerance, exact external-segment publication and idempotency protocol, bounded migration/cleanup, and recovery from ambiguous outcomes. Decide what can be replayed when raw inputs are deliberately dropped; metadata alone cannot recreate them. |
+| OPEN-ST-02 | OD-04 §6.7.4 selects cycle-completion statistics handoff, not a durability profile. Aggregate durability/loss tolerance, exact external-segment publication and idempotency protocol, bounded migration/cleanup, and recovery from ambiguous outcomes. Decide what can be replayed when raw inputs are deliberately dropped; metadata alone cannot recreate them. |
 
 ## 7. Qualification scope and next implementation prerequisites
 
