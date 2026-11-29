@@ -9,6 +9,17 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**MSIX lifecycle, item 5 — 29 November 2026:**
+[OD-05 §7.11](nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
+accepts the joint provisioning/recovery feasibility direction and Windows Sandbox
+proof. [Architecture §11.1](windows-time-architecture.md#111-transactional-takeover)
+requires verified W32Time Stopped/Disabled before normal NevroTick service startup,
+with isolation and independent recovery ready before handover. The
+[MSIX plan §7.8](plans/windows-msix-store.md#78-owner-selected-sandbox-proof--29-november-2026)
+and [W11 §4.44](../tasks/windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026)
+own the finite candidate and scoped guest cases. The actual production mechanism
+and OPEN-3/12/14 remain open; no native pass or MSI switch follows.
+
 **Windows wrong-date recovery, item 4 — 29 November 2026:**
 [OD-02 §4.7](nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026),
 [NV-TA-001 revision 1.14 §9.6](plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)

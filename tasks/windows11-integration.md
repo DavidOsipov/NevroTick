@@ -1,5 +1,15 @@
 # Windows 11 integration: agent task and evidence record
 
+**Current lifecycle intake — 29 November 2026:**
+[OD-05 §7.11](../docs/nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
+accepts the joint MSIX-first feasibility direction and Windows Sandbox proof.
+[Section 4.44](#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026)
+requires verified W32Time Stopped/Disabled before normal product-service startup,
+with isolation and independent recovery ready before handover. W11-W05/W11-W10
+own candidate preparation and bounded guest evidence; no Sandbox pass or final
+provisioner/invoker is established by this intake. Existing scoped Sandbox
+authorization applies; unrelated holds and host protections remain.
+
 **Current coarse-recovery intake — 29 November 2026:**
 [OD-02 §4.7](../docs/nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026),
 [NV-TA-001 §9.6](../docs/plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
@@ -16883,6 +16893,13 @@ separate receipts are not one installed-product qualification.
    management path alongside S3.1. Observe status and a protected inert
    operation with valid peer, fake/foreign peer, restart and stale-generation
    controls. Functional IPC/networking and full S3.2 handlers follow admission.
+   [OD-05 §7.11](../docs/nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
+   adds the initial takeover boundary: normal product-service startup also
+   requires current readbacks of W32Time Stopped and Disabled, with its original
+   state journaled and independent recovery usable before the handover. The
+   [Sandbox proof](#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026)
+   joins this with supported provisioning and surviving recovery; an inert
+   management/observation start grants no normal synchronization authority.
    Failed identity reversion is fatal as soon as any reached path can
    impersonate, including management admission. Stop request execution
    immediately under §5.4.2. Qualify retained-rate and ownership recovery
@@ -28412,3 +28429,67 @@ Current [development §7](../docs/plans/development-plan.md#7-next-executable-ta
 mandatory V1 isolation/provisioning, RGT-C01, hardware boundaries and scoped
 Windows/fuzz/storage/UI holds retain their scope. This import runs no policy,
 clock, service or package operation and authorizes no development-PC mutation.
+
+### 4.44 W32Time handover and surviving recovery in Sandbox — 29 November 2026
+
+**Disposition: owner-selected direction and proof plan; implementation and native
+evidence open.** [OD-05 §7.11](../docs/nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
+accepts keeping complete direct MSIX, assessing one joint provisioning/recovery
+profile and proving it first in Windows Sandbox. The explicit product rule is
+verified Windows Time (W32Time) stopped and disabled before normal startup of
+NevroTick's synchronization services. [Architecture §11.1](../docs/windows-time-architecture.md#111-transactional-takeover)
+owns the sequence; [MSIX §7.8](../docs/plans/windows-msix-store.md#78-owner-selected-sandbox-proof--29-november-2026)
+joins the existing §7.5/§7.6 mechanisms and evidence limits. This records David's
+29 November instruction, not a successful test or universal MSIX feasibility.
+
+**Owners:** existing W11-W05/W11-W10, S0.2/S0.3/S0.6 → P3/P4/P6, with lifecycle,
+security, mandatory-state and package QA. Reuse CHECK-1/2/5/12/13/15/16/18/23/27.
+The existing lifecycle helper owns W32Time/SCM work; the Broker owns only its
+authorized clock effects. No added Broker configuration or helper-launch right.
+
+**Next bounded profile:** name one supported provisioner and one independent
+invoker for §7.6's retained-main-package/Windows-task candidate. Bind the exact
+package/dependency closure, OS/build/client, principals and operation rights,
+creation-time protection, no-UI invocation/reentry, mandatory-state custody,
+compatible A/B handoff and retirement owner. Keep the recorded elevated-login
+SERVICE_CHANGE_CONFIG denial and zero-dispatch ownership-feasibility receipt at
+their actual scope. No inferred positive access or supported activation follows
+from either. An unavailable necessary owner/path ends this profile with its
+specific blocker; do not cycle through broader identities or weaken protection.
+
+Use the [Sandbox skill](../.agents/skills/environment/manage-windows-sandbox/SKILL.md)
+and the current [owned-Sandbox scope](#419-owner-ready-sandbox-scope--3-november-2026).
+Freeze the candidate, guest effects, independent observations, finite attempt/
+duration/resource budget and recovery/export plan before dispatch. Preserve the
+current scoped native authorization; this documentation update launches no
+guest, executes no payload and changes no host clock/service/trust state.
+
+| Planned case | Useful result and refusal/unknown control |
+| --- | --- |
+| Inert pre-start provisioning | Both product roles remain Disabled/Stopped while the supported owner establishes required configuration/rights/protections. Useful authorized access and ordinary-user refusal remain distinct; readback or a later safe DACL cannot prove continuous creation-time isolation. |
+| Inert pending-obligation removal pair | Reuse §4.25's running-owner and already-stopped/crashed-owner cases with the obligation pending at removal. After the relevant deregistration, the actual independent invoker freshly starts compatible trusted code and settles the dummy obligation. The observer neither launches recovery nor preserves an old product process to supply continuity. |
+| Guest-only W32Time handover | After exact candidate/effect admission, retain the actual original configuration/running state and current generation, establish usable recovery, and keep both normal services stopped. Disable W32Time startup, complete its bounded stop, then read back SERVICE_DISABLED plus SERVICE_STOPPED before normal Engine/Broker startup. Record independent event/monotonic order, not wall-clock log order alone. |
+| Refused or uncertain handover | Denied access, stop timeout/pending state, disabled-but-running state, stale generation and controlling policy prevent normal startup. Reconcile partial effects; no marker or successful setter substitutes for actual state. |
+| Failed product startup and helper death | A fresh independently invoked helper restores the applicable prior W32Time state under current authority, coordinating any Broker-only clock cleanup through its authorized path. The path must work while normal product services are stopped/inhibited. A valid already-stopped/disabled baseline must not become Automatic/Running. |
+| Successor and administrator/GPO controls | Stale A cannot restore W32Time beneath B or overwrite a later policy/administrator change. Updates retain one owner and the original baseline; they do not reenable W32Time between generations, reset budgets or recapture takeover state. |
+| Later interruption and scope rows | After the initial pair is credible, qualify failed B admission, lost acknowledgements, Reset, relevant last/all-user removal/deprovisioning, queued restart and supported guest restart with the obligation preserved. Record unsupported no-login/multi-user rows as gaps for the appropriate disposable environment. |
+| Final retirement | Observe actual owned restoration/disposition, durable settlement and task/reference/rights/code retirement before guest disposal. Retained bytes, queued execution, guest destruction or external harness cleanup do not establish product recovery. |
+
+Windows 11 22H2+ supports state-preserving guest-initiated Sandbox restart;
+record the actual client/guest behavior and use the [Microsoft source](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/).
+Explicitly end only the owned instance after export and verify termination.
+Keep virtualization time-provider effects visible: stopping W32Time does not
+prove exclusion of every guest clock writer or physical-clock accuracy. Sandbox
+results remain candidate/profile-specific and do not replace missing Server,
+boot-before-login, multi-user or final signed-package qualification.
+
+**Exit and reentry:** record completed restoration, a verified retained usable
+recovery path, authorized successor/divergence disposition, or an obligation
+without a usable actor separately. Stop at the first unsupported required
+mechanism or exhausted budget. Reenter only when relevant evidence, candidate or
+method changes. A viable scoped result advances the existing lifecycle work;
+OPEN-3/12/14 close only after joined applicable evidence, not this plan. If the
+MSIX composition fails, use NV-DEC-001 for the concrete alternative; no automatic
+MSI switch, copied helper or persistent unowned component follows. Preparation
+can proceed alongside the current Core/Engine order without repeating completed
+research or reopening unrelated execution holds.

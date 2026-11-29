@@ -484,8 +484,17 @@ context; standard-user/alternate-admin and multi-user registration/provisioning;
 protected-stage-to-OS byte custody; and recovery code/data/authority/invocation
 lifetimes. Link the existing [WinGet authority rules](plans/winget-distribution.md#53-relationship-to-the-adopted-in-app-updater--25-november-2026)
 and [surviving-recovery investigation](plans/windows-msix-store.md#76-independent-removal-with-outstanding-recovery--5-november-2026).
-The profile chooses no invoker through this assessment and does not infer
-external management from an acquisition-origin guess.
+The profile chooses no production invoker through this assessment and does not
+infer external management from an acquisition-origin guess.
+[OD-05 §7.11](nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
+selects the bounded MSIX-first feasibility direction and
+[Windows Sandbox proof](../tasks/windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026).
+The existing lifecycle helper owns W32Time service operations; retaining the
+clock Broker alone does not supply that authority or unattended helper invocation.
+Initial takeover requires verified W32Time stopped and disabled before normal
+product-service startup. Updates transfer current ownership without reenabling
+W32Time between generations. Sandbox receipts must join actual provisioner rights
+and surviving invocation; they do not by themselves qualify all target platforms.
 
 **Exit:** a healthy complete update reaches the intended user/machine scope and
 retains one current controller. External replacement between check, consent,

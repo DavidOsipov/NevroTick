@@ -1,5 +1,13 @@
 # NevroTick task map
 
+**MSIX lifecycle proof — 29 November 2026:**
+[OD-05 §7.11](../docs/nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
+and [W11 §4.44](windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026)
+route item 5 to one joint W11-W05/W11-W10 profile and Windows Sandbox proof.
+Verify W32Time stopped and disabled before normal product-service startup;
+isolation and usable independent recovery precede handover. Feasibility/native
+evidence remains open, with current source priority and scoped execution limits.
+
 **V1 scope and executable routing — 27 November 2026:**
 [OD-02](../docs/nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026)
 includes NTP/NTS and Roughtime bootstrap, with no PPS/GNSS/refclock product inputs.

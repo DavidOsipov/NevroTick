@@ -2611,7 +2611,37 @@ The product must disable W32Time while it controls the clock, rather than run tw
 
 The elevated installer creates a protected transaction journal before mutation. Record the installation/ownership generation, original W32Time start configuration and running state, applicable policy observations, installed service identities, applied product changes and rollback progress. Preserve any service setting that the installer actually changes; do not invent a universal “restore Automatic” state.
 
-Preflight artifact authentication under the declared section 19.5 profile, protected binaries, service account rights, data ACLs, IPC and backend readiness before handing over. A staged observation mode can validate the new engine without clock writes. Stop/disable W32Time only within the handover transaction, then enable broker ownership. If activation fails, stop the new controller and restore the prior state from the journal.
+Preflight artifact authentication under the declared section 19.5 profile, protected binaries, service account rights, data ACLs, IPC and backend readiness before handing over. A staged observation mode can validate the new engine without clock writes; it grants no clock ownership or normal-start admission.
+
+Separately admitted managed-machine observation remains a supported product
+mode, distinct from inert laboratory management/preflight. Its Engine/Broker
+admission must enforce no takeover and no clock effects. In this section,
+normal startup means synchronization-capable product operation; an observation
+process cannot transition into that operation until the fresh W32Time handover
+and normal admission gates below pass. Managed policy refusal keeps it in
+observation instead of disabling a policy-controlled W32Time service.
+
+Under [OD-05 §7.11](nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026),
+the elevated lifecycle helper must preserve the prior state, establish pre-start
+isolation and arm independently usable recovery before W32Time mutation. During
+initial takeover, keep normal product-service startup inhibited, disable W32Time
+startup, stop its running instance, and verify fresh **SERVICE_DISABLED** and
+**SERVICE_STOPPED** readbacks. Only then permit normal startup/admission of the
+Engine and Broker; fresh process protection and current clock authority remain
+additional gates before functional synchronization. Sending STOP, observing
+STOP_PENDING, or disabling a still-running service is insufficient. Denial,
+timeout, policy conflict or an unknown outcome leaves normal startup blocked.
+
+The helper's provisioning/recovery invocation remains available independently
+of the normal services. If startup/admission fails after W32Time changes, quiesce
+any partially started controller and restore the applicable prior configuration
+and running state through current-owner reconciliation. Preserve the obligation
+and usable recovery path if restoration is incomplete. Do not overwrite
+peer/domain settings or later administrator/GPO decisions. Update recovery
+preserves the current generation handoff under §11.2; it does not toggle W32Time
+on between product versions or recapture the already-disabled takeover state as
+the original baseline. W11-W05/W11-W10 qualify this sequence first in the
+[selected Sandbox proof](../tasks/windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026).
 
 Group Policy can overwrite ordinary W32Time configuration. Detect managed policy and avoid repeatedly fighting it. If W32Time or another detected controller becomes active, cancel transient work safely, stop new actuation and display an ownership conflict. A private mutex coordinates this product's instances; it cannot prohibit other administrators or VM host integration from changing the clock. [S26]
 
@@ -2677,9 +2707,11 @@ inert obligation at removal and observe fresh activation, actual effect and
 durable outcome. A clean
 earlier STOP, manual laboratory launch or package-absence observation cannot
 substitute. The [focused recovery refinement](plans/windows-msix-store.md#76-independent-removal-with-outstanding-recovery--5-november-2026)
-keeps retained-package/task composition unselected and separates completed
+keeps the production retained-package/task composition unselected while
+[OD-05 §7.11](nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
+selects its bounded feasibility direction and Sandbox proof. Separate completed
 restoration, a verified retained path and an authorized successor/divergence
-disposition. It introduces no new recovery authority or journal.
+disposition. This introduces no new recovery authority or parallel journal.
 
 Automatic fallback to W32Time on NTS outage is excluded. That would change authentication policy and could create simultaneous control. Use holdover and clear failure reporting. A future explicit “release ownership to Windows” action is an elevated transaction with the same cancellation/restoration guarantees.
 
@@ -5079,8 +5111,10 @@ transaction and must not indefinitely prevent security updates.
 
 Apply [MSIX plan §7.6](plans/windows-msix-store.md#76-independent-removal-with-outstanding-recovery--5-november-2026)
 to independent removal with recovery pending after service stop/death. Native
-main-package retention plus an independent invoker remains an unselected
-composition; retained content is not supported activation, current authority or
+main-package retention plus an independent invoker is the owner-selected
+feasibility target under [OD-05 §7.11](nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026),
+with the exact production composition still unselected; retained content is not
+supported activation, current authority or
 completed restoration. Its feature floor does not lower the full hardening
 profile's OS floor, and any surviving privileged state needs a qualified final
 retirement. No copied helper or external installation owner is adopted.

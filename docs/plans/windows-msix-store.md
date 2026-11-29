@@ -1,6 +1,6 @@
 # Direct MSIX distribution: hardening and delivery plan
 
-**Status, amended 25 November 2026:** complete MSIX for direct distribution; Microsoft Store publication rejected. TUF-authenticated, user-initiated complete-package updater design adopted in §7.7. Signing, client/time/trust integration and surviving Windows deployment/recovery remain unresolved; implementation and native qualification remain open.<br>
+**Status, amended 29 November 2026:** complete MSIX for direct distribution; Microsoft Store publication rejected. TUF-authenticated, user-initiated complete-package updater design adopted in §7.7. Section 7.8 records the owner-selected joint provisioning/recovery feasibility direction, W32Time-before-normal-start requirement and Windows Sandbox proof plan. Signing, client/time/trust integration and the actual supported Windows mechanism remain unresolved; implementation and native qualification remain open.<br>
 **Recorded:** 3 November 2026 (UTC+04:00); sources checked 2 November 2026 UTC.  
 **Repository basis:** `070927855ed99e1a0683d9f291d3462d33343118`.  
 **Hardening amendment:** 3 November 2026, against `661281ad0e6504338d352b943154522b800974fa`; new Microsoft Learn sources checked on that date.<br>
@@ -1343,6 +1343,7 @@ from each fresh process-lifetime admission result.
 | Inhibited, quiescent configuration | Keep the protected maintenance/provisioning barrier current; functional services remain disabled and their actual processes quiescent. Disabled configuration alone does not stop an old process. Preserve queued-restart inhibition and existing ownership/recovery rules. |
 | Fixed changes and readback | The supported owner applies only fixed product-controlled changes, preserves unrelated fields and records each fallible outcome and recoverable partial state. Read back required configuration/security. Partial success cannot produce completion; no fictitious SCM multi-service transaction or stale whole-record replay. |
 | Activation prerequisites | Track configured state, documented service-start/system-start activation, pending restart/reboot and actual effective state separately. Reenter the supported owner after required activation; pending state cannot admit functional work. [S19, S20] |
+| Initial W32Time handover | Before normal product-service startup, apply [architecture §11.1](../windows-time-architecture.md#111-transactional-takeover): preserve the actual original state and current ownership, establish usable recovery, disable W32Time startup, complete its stop and read back Disabled and Stopped. Failed, pending or unknown handover leaves normal startup inhibited. Provisioning/recovery and separately bounded observation-only qualification confer no clock ownership. |
 | Controlled SCM management start | Once static configuration and launch prerequisites hold, the authorized owner changes the intended start setting and starts a fresh process into bounded management/admission behavior. Creation-time protection must already hold. StartService success or SCM Running establishes no functional readiness. [S66, S77] |
 | Fresh process admission | Runtime checks and trusted verification bind actual package/profile/generation, stable process lifetime and token/object/mitigation evidence through existing identity/IPC contracts. A specifically admitted authenticated management path may report this result or Blocked status. An invalid START_PENDING PID, saved PID, package-family match or old success marker cannot admit the process. [S98] |
 | Normal work and later reentry | Only the current admitted generation opens normal workers, external networking and sensitive functional endpoints; broker clock ownership/recovery checks remain additional prerequisites. Update, repair, Reset, re-registration, reboot or interruption must reconcile affected assumptions and freshly admit affected processes. Missing invocation or rights fails that lifecycle row without weaker retry or privilege expansion. |
@@ -1535,7 +1536,10 @@ or access denial cannot establish final machine removal for a LocalService actor
 
 #### Conditional retained-package and independent-invoker composition
 
-**Unselected design inference:** a persistent native Windows dynamic dependency
+**Owner-selected feasibility target; production composition unqualified:**
+[OD-05 §7.11](../nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
+and [§7.8](#78-owner-selected-sandbox-proof--29-november-2026) now select the
+bounded assessment and Sandbox proof of this inference. A persistent native Windows dynamic dependency
 could retain opted-in main-package content while an independently registered
 invoker, such as Task Scheduler, supplies recovery activation. This could preserve
 sealed package bytes instead of copying out a helper. It adds persistent machine
@@ -1762,10 +1766,60 @@ records stage owners, paired checks and outstanding evidence under existing
 CHECK-9/12/13/15/18/20/21/23/24/25/26/27. No provider, keys, numeric TTL/work budget,
 storage mechanism, surviving invoker or release pass is created by this plan.
 
+### 7.8 Owner-selected Sandbox proof — 29 November 2026
+
+[OD-05 §7.11](../nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
+accepts one joint MSIX provisioning/recovery feasibility direction and Windows
+Sandbox as its first native proof environment. Use the existing elevated
+lifecycle helper, retained trusted compatible package code and protected machine
+state, with independently invocable recovery; assess §7.6's native persisted
+main-package dependency plus hardened Windows task. The actual provisioner,
+task principal, supported initial/reentry invocation, package activation and
+finite retirement remain to be established. The tested elevated-login denial
+in §7.5 remains evidence for that actor; approval of a direction is no access pass.
+
+The helper owns W32Time service operations, while the Broker remains the narrow
+clock writer. Before initial normal startup of the product services, preserve
+the prior state and current ownership, establish pre-start isolation and usable
+recovery, disable W32Time startup, stop it, and verify Disabled plus Stopped.
+Failed/unknown handover prevents normal startup. Failed subsequent activation
+must reconcile and restore the applicable prior state; it cannot erase the
+obligation or presume a universal Automatic/Running baseline. Updates preserve
+ownership between generations instead of reenabling W32Time or recapturing the
+already-disabled state as a new baseline.
+
+The [existing W11-W05/W11-W10 task](../../tasks/windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026)
+owns the finite profile and results under CHECK-1/2/5/12/13/15/16/18/23/27:
+
+| Stage | Required evidence |
+| --- | --- |
+| Fix one supported profile | Name exact package, OS/build, actor/principal, requested rights, creation protection, independent invocation, state/code custody, version handoff and retirement. Missing supported ownership ends the profile with its precise blocker. |
+| Inert isolation and removal | Observe actual pre-start protections and the pending-obligation running versus already-stopped/crashed removal pair. Fresh compatible recovery activation and dummy settlement must come from the proposed mechanism, never the observer or a manual laboratory launcher. |
+| Guest W32Time handover | After candidate/job admission, observe the exact stopped/disabled readbacks before normal own-service startup, useful restoration after activation failure, and blocked startup after denied/timed-out/uncertain handover. Keep host state untouched. |
+| Interruption and retirement | Qualify helper death, failed B, current-owner conflict, supported guest restart and final cleanup on the preserved obligation. Retained bytes or a task definition alone are insufficient. |
+
+Bound attempts, elapsed work and cleanup in the existing task before execution;
+stop on an unsupported right/invocation or exhausted budget, and reenter only
+with changed relevant evidence or method. Current scoped Sandbox authorization
+and candidate admission apply; no blanket host execution or unrelated hold lift
+follows. Begin with inert cases; guest W32Time effects need their exact bounded
+candidate, authorized operation and restoration plan.
+
+Microsoft documents state-preserving guest-initiated restart from Windows 11
+22H2 onward [S128]. Record the actual guest/client behavior; a restart or SYSTEM
+launch alone proves no no-login recovery. Observe product restoration and
+retirement before explicit disposal, and export the receipt first. New-guest
+freshness is not product rollback. Record virtualization time behavior; Sandbox
+evidence does not replace missing Server, multi-user, physical-clock or final
+signed-package rows. OPEN-3/12/14 remain open, and any material unresolved
+production topology choice still uses NV-DEC-001. No MSI switch, copied helper,
+broader Broker privilege or native pass is adopted here.
+
 ## 8. Primary source register
 
 Sources are dated retrieval evidence, not frozen platform guarantees. The
 documentation does not establish actual project eligibility or native behavior.
+S128 supports only the stated Sandbox platform behavior, not a NevroTick result.
 S88 is explicitly reporter-supplied evidence; S91 is a historical Microsoft-ranked
 employee reply. Their limited evidentiary scope is stated in section 7.5.
 
@@ -1897,3 +1951,4 @@ employee reply. Their limited evidentiary scope is stated in section 7.5.
 - **S125:** [`/INTEGRITYCHECK` and current Azure Artifact Signing requirement](https://learn.microsoft.com/en-us/cpp/build/reference/integritycheck-require-signature-check?view=msvc-170), rechecked through Microsoft Learn MCP on 28 November 2026. This is a distinct signing/profile prerequisite, not selection of a provider or proof of CIG admission.
 - **S126:** [Creating a resource-only DLL](https://learn.microsoft.com/en-us/cpp/build/creating-a-resource-only-dll?view=msvc-170) and [`/NOENTRY`](https://learn.microsoft.com/en-us/cpp/build/reference/noentry-no-entry-point?view=msvc-170).
 - **S127:** [PE format, image characteristics, resources and certificate table](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format). NevroTick's stricter unsigned resource-only shape is enforced by the linked repository reader; the generic format does not require that profile.
+- **S128:** [Windows Sandbox overview](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/), retrieved 29 November 2026; guest-initiated restart persistence from Windows 11 22H2 and disposable guest state. Use the [Sandbox skill](../../.agents/skills/environment/manage-windows-sandbox/SKILL.md) for actual instance ownership, admission, export and termination.

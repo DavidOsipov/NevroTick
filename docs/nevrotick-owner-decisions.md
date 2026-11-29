@@ -109,7 +109,7 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | OD-02 | Support authenticated large-error recovery; qualified Roughtime authorizes a brokered coarse correction before ordinary strict NTS refinement; bounded exceptional re-verification uses the GUI-configured synchronization period | **V1 scope clarified 27 November; recovery/cadence and direct coarse-recovery sequence accepted 29 November 2026, §§4.6–4.7** | Supported true-date/era and coarse-error envelope, source/fault profile, ordinary Windows PKI, qualified anomaly/conflict/clearance rules, step/slew and cumulative limits, holdover/epoch continuity and real Windows enforcement; RGT-C01 before V1. No local PPS/GNSS/refclock input or separate five-minute recovery default |
 | OD-03 | Prefer `pool.ntp.org` as the default source; use the supplied NTS directory to find secure servers | **Accepted provider preference; default-profile interaction unresolved** | Pool vendor-zone allocation; which role the Pool fills alongside NTS; qualified NTS operators and compatible time scales |
 | OD-04 | Bring concrete policy choices to David when agents encounter them and record the outcomes | **Accepted decision process** | Individual exception decisions stay open until a bounded proposal and evidence exist |
-| OD-05 | Prepare one complete hardened MSIX for direct distribution; no Microsoft Store publication. Add the TUF-authenticated About updater with one target-bound Update now decision; preserve approved upstream signatures, required signing scope and David's release authority | **Direct distribution accepted 21 November; updater design accepted 25 November 2026; signing implementation unresolved** | §7.10 assigns the updater plan and phase joins. Exact client/provider/key custody, trustworthy update time, durable trust, supported provisioning/recovery and final native/signature evidence remain open; no unsigned-release or trust-bypass approval |
+| OD-05 | Prepare one complete hardened MSIX for direct distribution; no Microsoft Store publication. Add the TUF-authenticated About updater with one target-bound Update now decision; preserve approved upstream signatures, required signing scope and David's release authority | **Direct distribution accepted 21 November; updater accepted 25 November; lifecycle ordering/Sandbox proof direction accepted 29 November 2026; qualification open** | §7.10 assigns the updater plan and phase joins. Exact client/provider/key custody, trustworthy update time, durable trust, supported provisioning/recovery and final native/signature evidence remain open; no unsigned-release or trust-bypass approval |
 | OD-06 | Leave remaining research questions documented for another AI to investigate | **Deferred research** | The companion brief names questions, owners, evidence and stop conditions; deferral grants no implementation waiver |
 | OD-07 | Require x86-64-v3 as the Windows product minimum and configure it now; retain runtime-selected higher-feature optimizations | **Accepted 30 October; implementation correction explicitly required 6 November 2026** | The target config and exact admission controls select v3. Qualify CPU/OS/VM startup admission, final artifacts, exact-feature dispatch, numerical equivalence and measured benefit; historical generic receipts do not qualify this configuration |
 | OD-08 | Build the future Windows DNS feature for the whole computer and its applications; include DNSSEC with hardware acceleration and multiple CPU cores; document the adaptive-cache proposal | **Accepted product and optimization direction, 2 November 2026; detailed cache design remains an evaluated proposal** | Windows integration and observed application coverage, DoQ/bootstrap/pin policy, DNSSEC/crypto admission, CPU dispatch and worker bounds, statistics privacy, cache parameters and measured benefit |
@@ -1260,6 +1260,53 @@ Keep current Core priority, scoped native/fuzz/storage holds and post-V1 formal
 deferral. Adoption supersedes current 'TUF/updater unadopted' routing, while dated
 research remains historical. It proves no implementation, executed updater test,
 Windows qualification, provider acceptance or release readiness.
+
+### 7.11 W32Time handover and Windows Sandbox proof — 29 November 2026
+
+**Accepted owner instruction, 29 November 2026, Asia/Tbilisi:** David requires
+Windows Time (service name **W32Time**) to be properly turned off before normal
+startup of NevroTick's synchronization services. He accepts the MSIX-first
+feasibility direction and selects **Windows Sandbox as the next proof
+environment**. This is an accepted requirement and validation plan; successful
+provisioning, surviving recovery and production qualification remain unproved.
+
+The existing elevated lifecycle helper owns the handover. Preserve the actual
+prior W32Time configuration/running state and current policy/ownership in the
+protected journal, establish pre-start service isolation, and arm usable
+independent recovery before changing W32Time. Disable its startup and stop any
+running instance; require fresh readbacks of **SERVICE_DISABLED** and
+**SERVICE_STOPPED** before normal product-service startup and active
+synchronization. A stop request, timeout, pending state or disabled-but-running
+service is not completion. Failure blocks normal startup; recover partial
+changes only under current ownership, without overwriting later administrator
+or Group Policy choices. The helper remains usable for provisioning/recovery;
+observation-only qualification grants no clock ownership. Update handoff keeps
+one current controller and does not reenable W32Time between generations or
+recapture the already-disabled takeover state as the original baseline.
+
+Assess one joined profile under W11-W05/W11-W10: supported pre-start provisioner
+plus retained compatible trusted complete-package code, protected machine state,
+current recovery authority and independent invocation of the existing helper.
+A native persisted main-package dependency and hardened Windows task are the
+candidate to qualify, not an already supported production mechanism. The Broker
+retains its narrow clock role; it receives no general SCM/configuration or
+privileged helper-launch authority. Exact principals, rights, activation,
+version handoff and finite retirement still need evidence and any material
+remaining decision under NV-DEC-001. Complete direct MSIX remains selected;
+MSI is an explicit later alternative if the supported composition fails.
+
+Use the [MSIX proof plan](plans/windows-msix-store.md#78-owner-selected-sandbox-proof--29-november-2026)
+and [Windows task §4.44](../tasks/windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026).
+Start with inert isolation/removal cases, then qualify the bounded guest-only
+W32Time handover/restoration on an admitted candidate. Include failed startup,
+helper death, stopped-service removal, failed successor and interrupted recovery.
+Observe restoration and retirement before disposing of the guest. Export actual
+results; a plan, successful deployment or guest destruction is not a recovery
+pass. Sandbox evidence covers its recorded profile; unsupported no-login,
+multi-user, physical-clock or Server claims remain for an appropriate disposable
+Windows environment. Existing unrelated execution holds and host protections
+remain; this documentation change performs no Windows operation. OPEN-3/12/14
+remain open until their joined evidence exists.
 
 ## 8. OD-06 — future research and decision queue
 

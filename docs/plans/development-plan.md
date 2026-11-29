@@ -1,5 +1,15 @@
 # NevroTick development and acceptance plan
 
+**Lifecycle proof direction — 29 November 2026:**
+[OD-05 §7.11](../nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026)
+requires verified W32Time stopped and disabled before normal NevroTick service
+startup and selects a joint MSIX-first provisioning/recovery feasibility profile.
+[W11 §4.44](../../tasks/windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026)
+owns the Windows Sandbox proof, starting with inert cases and then bounded
+guest-only handover/restoration. Production actor rights, independent invocation
+and native evidence remain open. Preserve §7's current source/receiving priority,
+the existing scoped Sandbox authorization and unrelated execution holds.
+
 **Distribution amendments — 21 and 25 November 2026:** [OD-05 §7.9](../nevrotick-owner-decisions.md#79-direct-msix-distribution-microsoft-store-rejected--21-november-2026) selects one complete MSIX for direct distribution and rejects Microsoft Store publication because David rejects its publisher indemnity requirements. [OD-05 §7.10](../nevrotick-owner-decisions.md#710-tuf-authenticated-direct-msix-updater--25-november-2026) adopts the TUF-authenticated complete-MSIX updater with one Update now decision. Exact client/signing/trust/hosting, time/state and native deployment/recovery qualification remain open. Source/package preparation continues; no Store trial, refusal, certification or Partner Center identity is required. Existing complete-product, native/security and exact-release gates remain; former Store-specific CIG and metadata assumptions require direct-route reconciliation.
 
 **Created:** 29 October 2026; **current-routing reconciliation:** 28 November 2026
@@ -5333,7 +5343,7 @@ At each bounded checkpoint:
 | Catalogue/source/release, [existing catalogue task §8](../../tasks/server-catalogue-and-statistics.md#8-offline-publisher-collector--4-november-2026) | The five-role documentation integration is complete; the later owner-authorized continuation adds a bounded offline Python input stage for R candidates and revalidated semantic diff under `tools/`. Its exact host-fixture/review evidence is separate from product/native qualification. Next prepare explicit operator evidence/approval binding and the relevant C schema, preset/policy and compatibility contracts. OPEN-CAT-02/R-04/OD-03 retains membership and automatic-replacement scope. This adds no prerequisite to Core, format benchmark or public-server probe. Q0/Q-J keeps its separate preparation and open audit findings. |
 | Package/lifecycle, [Windows task §4.17](../../tasks/windows11-integration.md#417-primary-coordinator-adoption-of-the-selected-msix-profile--3-november-2026) | Earlier selected complete-MSIX/source-profile adoption is recorded. Supported provisioning and independent-removal recovery remain unresolved under W11-W05/W11-W10. |
 | Package/lifecycle, [later handoff §4.18](../../tasks/windows11-integration.md#418-local-routing-of-provisioning-research-and-sandbox-guidance--3-november-2026) | The primary coordinator now records reconciliation of the later provisioning/removal and Sandbox findings at the completed S155 checkpoint. W11-W05/W11-W10 retain the next source/design action; no activation/recovery alternative or execution permission is selected. |
-| Package/lifecycle, [current refinements §§4.24–4.25](../../tasks/windows11-integration.md#425-independent-removal-with-outstanding-recovery--5-november-2026) | Pre-start authority/invocation and independent removal remain separate W11-W05/W11-W10 gaps. Prepare the supported recovery-owner question and the same held removal pair with recovery pending at removal and fresh independent activation; retained-package/task composition remains unselected. This source work adds no Core prerequisite or native grant. |
+| Package/lifecycle, [current refinements §§4.24–4.25](../../tasks/windows11-integration.md#425-independent-removal-with-outstanding-recovery--5-november-2026) | [OD-05 §7.11](../nevrotick-owner-decisions.md#711-w32time-handover-and-windows-sandbox-proof--29-november-2026) selects one joint feasibility profile and [Sandbox proof §4.44](../../tasks/windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026). Verify W32Time stopped/disabled before normal product-service startup, with recovery armed first. Actual provisioner rights and fresh independent activation with recovery pending remain open; the exact production composition is unselected. Current Core order and scoped native admission remain. |
 
 Keep these assignments in their existing task chain. The current Core work
 consumes no Windows service/storage/package adapter, so those source-only cards
