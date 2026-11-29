@@ -124,6 +124,10 @@ before a positive result. Blocking native calls, file I/O and process start
 still need the owned Sandbox controller's independent watchdog. Username,
 build and bitness markers do not prove Sandbox identity or an unelevated token;
 the native controller must admit those separately.
+For the three `cached-*`/`unused-shutdown` cache cases, the launcher owns the
+child's redirected stdin, writes the exact `NEVROTICK-CACHE-ARM-V1` line with
+LF, and closes stdin to deliver EOF before accepting a child result. The other
+cases do not receive that arm.
 
 The required separate frozen build selections, from this standalone Cargo
 root, are:

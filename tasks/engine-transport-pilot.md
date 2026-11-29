@@ -33350,6 +33350,39 @@ names across different binaries; its current successor must carry the complete
 fresh basis through physical readback. Full storage/controller integration,
 current-candidate evidence, metrics and native/product qualification remain open.
 
+**Stock19 source and placement continuation — 29 November 2026.** On the
+`9d16d3e` source candidate, the current-basis preparation admitted 840 product
+inputs with digest
+`ff78f262dae91ce02364847abc7148289b8d05a2dbbfaf075f4ad93056964de9`.
+Its separate baseline, graph and contract records stay under
+`/tmp/nevrotick-current-basis-v6-evidence-20261129-6yz8dt2h/run-01/`;
+the independent basis readback is
+`/tmp/nevrotick-current-basis-v6-readback-20261129-BZBkz9/readback.json`.
+The first owned physical placement returned `incomplete` before image
+creation, mount, service or any stock19 lane. Its D: home was refused at
+`image_home_identity`; the retained watchdog terminal and stderr are under
+`/tmp/nevrotick-stock19-watchdog-ledger-1598cfded117dd69/`. Separate Windows
+ACL readback found inherited `Authenticated Users: Modify` on that D: path,
+so the privacy guard must not be weakened to make the attempt pass.
+
+A C: AppData child with explicit protected Windows ACLs passed a bounded
+16-byte open-handle check and a separate 32 MiB FUSE-held-file/ACL check.
+Their retained records are under
+`/tmp/nevrotick-stock19-c-acl-probe-2ca90c56fef762e5/`; the latter readback
+has SHA-256
+`4f4220379c4a9d53b3870010096cf78bb6730088da59e4e0bb02aa1f4565857b`.
+The reviewed C: producer and outer reader are frozen at
+`/tmp/nevrotick-current-stock19-v8-source-20261129-JwQnM3tc/` and
+`/tmp/nevrotick-stock19-outer-reader-v6-20261129-ehd60n/reader.py`.
+Their source-only controls and the small pilots are not the 10 GiB image,
+19-lane physical capture or native qualification. The subsequent strict
+checker repair changed the complete candidate map to
+`9044b8ca815d0e8e9f7ab34899cc5c52f2eb31966d20f222826ad504cbce57d5`.
+The Core reader test and task record also changed their protected input hashes.
+Rebind and independently review the producer, reader and external watchdog
+against that exact map before any C: physical stock19 attempt. The original
+mapping/reference and Engine-to-Core production admission remain held.
+
 The implementation experiment prompted by the prematurely inferred priority
 change was stopped without main-tree integration or target execution. Its
 unfinished three-file original-quality draft is retained as

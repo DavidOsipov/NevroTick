@@ -587,16 +587,58 @@ def parse_active_tree(output: str, member: str,
     return selected, edges
 
 
+def selected_component_scopes(normal: set[str], normal_edges: dict[str, set[str]],
+                              selected: set[str], edges: dict[str, set[str]],
+                              packages: dict[str, dict[str, Any]], root: str) -> dict[str, str]:
+    """Classify selected packages by runtime reachability in the normal-edge tree.
+
+    Cargo's combined tree proves package/edge selection, while a second tree
+    under the same target/features identifies normal edges. A build edge or
+    proc-macro dependency starts a compile-time subtree; normal children of
+    such a subtree do not become runtime dependencies merely by their edge kind.
+    A package with another ordinary runtime path remains required.
+    """
+    if (root not in normal or set(normal_edges) != normal or not normal.issubset(selected)
+            or set(edges) != selected):
+        raise ENV.Incomplete("Normal Cargo tree differs from the selected package graph.")
+    for package_id, children in normal_edges.items():
+        if not children.issubset(normal) or not children.issubset(edges[package_id]):
+            raise ENV.Incomplete("Normal Cargo edge is absent from the selected package graph.")
+
+    def proc_macro(package_id: str) -> bool:
+        package: object = packages.get(package_id)
+        if type(package) is not dict or type(package.get("targets")) is not list:
+            raise ENV.Incomplete("Selected Cargo package lacks target metadata for scope.")
+        targets: list[Any] = package["targets"]
+        if not targets or any(type(target) is not dict or type(target.get("kind")) is not list
+               or not target["kind"] or any(type(kind) is not str for kind in target["kind"])
+               for target in targets):
+            raise ENV.Incomplete("Selected Cargo package has invalid target metadata for scope.")
+        return any("proc-macro" in target["kind"] for target in targets)
+
+    required: set[str] = {root}
+    pending: list[str] = [] if proc_macro(root) else [root]
+    while pending:
+        parent: str = pending.pop()
+        for child in normal_edges[parent]:
+            if child not in required and not proc_macro(child):
+                required.add(child)
+                pending.append(child)
+    return {package_id: "required" if package_id in required else "excluded"
+            for package_id in selected}
+
+
 def project_active_report(bom: dict[str, Any], selected: set[str],
-                          edges: dict[str, set[str]]) -> bytes:
-    """Derive a selected report only by removing producer package nodes/edges.
+                          edges: dict[str, set[str]], scopes: dict[str, str]) -> bytes:
+    """Derive selected nodes/edges and recompute their selected runtime scope.
 
     The original producer report must first pass exact metadata-graph and
     nested-target checks. Unknown reference-bearing sections cannot survive.
     """
     if (set(bom) != {"bomFormat", "specVersion", "version", "metadata", "components", "dependencies"}
             or set(bom["metadata"]) != {"timestamp", "tools", "component", "properties"}
-            or set(edges) != selected or not selected):
+            or set(edges) != selected or not selected or set(scopes) != selected
+            or any(scope not in ("required", "excluded") for scope in scopes.values())):
         raise ENV.Incomplete("SBOM projection has an unreviewed field or selected graph shape.")
     if (bom["metadata"]["tools"] != [{"vendor": "CycloneDX", "name": POLICY["generator"],
                                         "version": PINNED_GENERATOR_VERSION}]
@@ -615,11 +657,11 @@ def project_active_report(bom: dict[str, Any], selected: set[str],
     for component in [product, *bom["components"], *product.get("components", [])]:
         if set(component) - allowed_component_fields:
             raise ENV.Incomplete("SBOM projection has an unreviewed component field.")
-    # The depth tree identifies packages and direct edges, but does not label
-    # normal versus build context. A raw producer `scope` may reflect a wider
-    # resolver graph, so the selected report leaves that optional claim unset.
+    # Recompute scope for the selected target/features. The producer's raw
+    # scope can describe a wider resolver graph; omission means "required" in
+    # CycloneDX 1.5 and would mislabel selected build-only dependencies.
     selected_components: list[dict[str, Any]] = [
-        {key: value for key, value in component.items() if key != "scope"}
+        {**component, "scope": scopes[component["bom-ref"]]}
         for component in bom["components"] if component["bom-ref"] in selected
     ]
     if {component["bom-ref"] for component in [product, *selected_components]} != selected:
@@ -654,7 +696,10 @@ def project_active_report(bom: dict[str, Any], selected: set[str],
     decoded_edges: dict[str, set[str]] = {
         row["ref"]: set(row.get("dependsOn", [])) for row in decoded["dependencies"]
     }
-    if decoded_ids != selected or decoded_edges != edges:
+    decoded_scopes: dict[str, str] = {component["bom-ref"]: component["scope"]
+                                      for component in decoded["components"]}
+    if (decoded_ids != selected or decoded_edges != edges
+            or decoded_scopes != {package_id: scopes[package_id] for package_id in selected - {root}}):
         raise ENV.Incomplete("SBOM projected report differs from its selected Cargo tree.")
     return data
 
@@ -909,7 +954,15 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool,
             active_ids: set[str]
             active_edges: dict[str, set[str]]
             active_ids, active_edges = parse_active_tree(tree, member, package_rows)
-            selected: bytes = project_active_report(bom, active_ids, active_edges)
+            normal_tree: str = execute(["cargo", "tree", "--frozen", "--target", POLICY["target"],
+                                        "--edges", "normal", "--prefix", "depth", "--format", "{p}",
+                                        "--package", product["name"] + "@" + product["version"], *flags])
+            normal_ids: set[str]
+            normal_edges: dict[str, set[str]]
+            normal_ids, normal_edges = parse_active_tree(normal_tree, member, package_rows)
+            scopes: dict[str, str] = selected_component_scopes(
+                normal_ids, normal_edges, active_ids, active_edges, package_rows, member)
+            selected: bytes = project_active_report(bom, active_ids, active_edges, scopes)
             selected_report_bytes += len(selected)
             if selected_report_bytes > MAX_TOTAL_REPORT_BYTES:
                 raise ENV.Incomplete("SBOM selected reports exceed their aggregate byte budget.")
@@ -920,6 +973,7 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool,
             generated[name] = selected
             producer_raw[name + ".raw"] = data
             tree_observations[name + ".tree"] = tree.encode("utf-8")
+            tree_observations[name + ".normal.tree"] = normal_tree.encode("utf-8")
         if seen_members != set(expected_members):
             raise ENV.Incomplete("Generator omitted an intended workspace member inventory.")
         require_warned_licenses_reported(legacy_warnings, seen_legacy_warnings)
@@ -939,7 +993,8 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool,
                                            for name, data in producer_raw.items()},
                    "cargo_tree_sha256": {"diagnostics/tree/" + name: hashlib.sha256(data).hexdigest()
                                          for name, data in tree_observations.items()},
-                   "projection": "selected Cargo tree packages and unique direct edges; dependency scope omitted",
+                   "projection": ("selected Cargo tree packages and unique direct edges; "
+                                  "dependency scope from runtime reachability in the normal-edge tree"),
                    "legacy_license_exceptions": [{**legacy_warnings[package_id],
                                                   "selected_component": package_id in selected_packages}
                                                  for package_id in sorted(legacy_warnings)]}

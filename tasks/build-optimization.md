@@ -523,6 +523,23 @@ and standalone-review-final.log
 PowerShell parse/execution, native timing/cleanup and token/Sandbox-context
 admission remain open for the separately owned Windows handoff.
 
+**Independent-audit correction — 29 November 2026.** The later review of
+`4a1cb788` and `9d16d3e` found two defects in this launcher. The host Windows
+PowerShell 5.1 parser reproduced two missing-parenthesis errors at the split
+`New-Capture` calls; the corrected script parses with zero errors. For exactly
+the three cache cases, the parent now redirects stdin, writes the 23-byte
+`NEVROTICK-CACHE-ARM-V1` line with LF and closes the stream so the child can
+observe EOF before provider work. The other cases retain their original input
+policy. The corrected source SHA-256 is
+`39eb8644bc93ba78b5f1408cf1f8f8e7235ebca6e5d560221126ffaada9ec39f`,
+now bound by standalone strict admission. The focused role controls passed
+11/11, the combined strict-policy controls passed 46/46, and standalone
+`check-strict.py --workspace --fixtures` returned `PASSED`. These are source,
+parser and host-fixture checks. Actual launcher-to-child cache execution and
+failure cleanup in an admitted Windows Sandbox, PE/build provenance, provider
+lifetime and product qualification remain open under B1/B2/B4/B5. This
+corrective finding does not rewrite the earlier two-round checkpoint.
+
 ### B1 direct-rustc allocation observer role — 29 November 2026
 
 The next source child binds the existing test-only allocation observer under a
@@ -620,6 +637,17 @@ and `/tmp/nevrotick-b1-managed-allocation.log`
 (`7b7ee34eaf9729a5fe6eed8c304479049053cf6fa11d6e930de312b0a6949a0d`).
 No Rust compiler, Cargo build, native Windows observer, fuzz, mutation or
 package execution ran in this child.
+
+**Managed-role schema audit correction — 29 November 2026.** A later review
+found that Python dictionary equality admitted TOML Boolean `true` and
+floating-point `1.0` as substitutes for the integer schema version `1`.
+`windows_allocation_managed_roles` now requires the exact `int` type before
+the closed dictionary comparison. The new control reaches both that reader and
+`read_configuration`: integer `1` is accepted; Boolean, float and string
+substitutes refuse. The focused strict-policy cohort passed 46/46 and the
+strict-analysis configuration cohort passed 13/13. This repairs source
+admission only; emitted adapter, native process and package evidence remains
+under the existing B1–B5/CHECK owners.
 
 ### B1/B4 emitted allocation adapter byte custody — 29 November 2026
 
@@ -960,6 +988,41 @@ editing that task after these runs would invalidate this exact candidate and
 all five receipts. This combined successor is still isolated and must follow
 the signed staged predecessor; P6 complete-workspace SBOM and exact-commit
 publication remain separate next actions.
+
+### Audited Core quorum current-file gate — 29 November 2026
+
+The independent audit repair changed the strict checker, the synthetic
+four-receipt reader control and its owning Core task input. The previous
+`ff78f262…` campaign remains historical. The new closed predecessor policy
+bound the 840-file product map `9044b8ca815d0e8e9f7ab34899cc5c52f2eb31966d20f222826ad504cbce57d5`.
+Fresh configured baseline, coverage, enumeration and external-consumer lanes
+then passed with separate physical receipts. The admitted policy binds those
+four receipts and has SHA-256
+`fd3973462ed513a69f4147583e5ab19f5e6ed382381d5930a9e9dfc2ba2c47eb`.
+
+| `*` in `/tmp/core-quorum-*-20261129-auditfix-1/verification.json` | SHA-256 |
+| --- | --- |
+| `baseline` | `a5207fb58d97054a7077846923b36dc92de34ecc55fea4ee30a7fadb62a4cfda` |
+| `coverage` | `09440ab44402101ce90c60035e50367f62f119a4c61b06ca2f7dab686ccae2e0` |
+| `enumerate` | `6ee7c2308a94f9d850bf72906cfadd8f21630778a19a6dbdf483de44dd9d684d` |
+| `contracts` | `0541d38df3dab1eeda9c55c3a960ff9738fba72e8855eea108b5be403480e57b` |
+| `mutation` | `1a60b90c54733f71bdfc84ed5ca310374261d9ae1971039b530828c7f2c94af4` |
+
+The current baseline selected **627 ordinary and 114 doctests** with zero
+failures or ignores. Coverage observed **41/41 executable lines** in the
+one Core quorum file; the separate branch counter was unmeasured. The legal
+external consumer compiled and ran, and the forbidden field construction
+produced E0451. The mutation run listed **18** variants, killed **16/16
+viable**, and classified two compiler failures unviable; there were no
+survivors or timeouts. An independent readback checked all 16 kills against
+successful builds followed by named quorum assertion failures, both
+compiler-unviable causes, exact source copies and matching tool/vendor
+custody. The 95% single-file gate passes; the runner still reports
+`qualification_passed: false`. This does not admit live group/vote/Apply,
+Engine-to-Core samples, native Windows or release behavior. The Core task's
+earlier pending-campaign sentence describes the closed predecessor at that
+point; this later record supplies the current admitted successor without
+changing the task input bound by these receipts.
 
 ## Candidate and custody
 
@@ -1679,6 +1742,30 @@ schema check is distinct from the wrapper's structural admission. This task
 note changes a source-snapshot input after the run, and the eventual signed
 commit changes its candidate identity; a final exact-candidate SBOM receipt
 and complete-product reconciliation remain open.
+
+**CycloneDX scope audit correction — 29 November 2026.** Independent review
+found that removing every selected dependency `scope` changed the meaning of
+build-only components: CycloneDX 1.5 treats an absent scope as `required`.
+The selected projection now retains a second Cargo tree with the same target
+and feature selection but only normal dependency edges. It marks packages
+reachable through an ordinary runtime path `required`, and selected
+build-only or proc-macro subtrees `excluded`; a dual-context package with an
+independent runtime path remains `required`. Both trees and their hashes are
+retained with the output. The original raw producer report remains separate.
+
+The first 47-case SBOM run passed 45 cases and found two stale test
+expectations, not a production projection failure. After correcting those
+expectations, both affected actual-Cargo cases passed (2/2); 15 focused pure
+graph/structure controls, the real mixed-context fixture and the Windows
+feature fixture also passed. The final generator and test SHA-256 values are
+`ed7f6e5f7e9761d53590a80cfdd9e2a91169bb8e34e5833dc2e5851297882321`
+and `c580552b152701636fc38cbeaa291ac0f6bd65675655860075f82cab2e1ace14`.
+The final complete file then passed **47/47** in 261.194 seconds on those
+unchanged bytes. Its raw log is `/tmp/nevrotick-sbom-auditfix-final.log`
+(SHA-256 `333f3c73406b96384048e73ecb53569348f595eb26bab11d07da6c8f47381627`).
+This is local dependency-graph projection evidence, with a final exact-candidate
+SBOM and generated/native/package/installed-component reconciliation still
+open under P6/P7.
 
 ## Cargo intermediate-layout upgrade check — 9 November 2026
 

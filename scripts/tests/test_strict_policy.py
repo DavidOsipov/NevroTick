@@ -85,6 +85,27 @@ class PolicyAdmissionTests(unittest.TestCase):
         parsed = STRICT.read_configuration(self.root)
         self.assertEqual(set(parsed), set(STRICT.CONFIG_FILES))
 
+    def test_allocation_managed_role_schema_version_requires_an_integer(self):
+        manifest: Path = self.root / "policy/verification-manifest.toml"
+        original: str = manifest.read_text(encoding="utf-8")
+        marker: str = "[windows_allocation_managed_roles]\nschema_version = 1\n"
+        self.assertEqual(original.count(marker), 1)
+        admitted: dict[str, object] = tomllib.loads(original)
+        self.assertEqual(len(STRICT.windows_allocation_managed_roles(self.root, admitted)), 2)
+        STRICT.read_configuration(self.root)
+        for encoded in ("true", "1.0", '"1"'):
+            with self.subTest(schema_version=encoded):
+                changed: str = original.replace(marker,
+                    "[windows_allocation_managed_roles]\nschema_version = " + encoded + "\n", 1)
+                manifest.write_text(changed, encoding="utf-8")
+                malformed: dict[str, object] = tomllib.loads(changed)
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "Allocation managed roles differ"):
+                    STRICT.windows_allocation_managed_roles(self.root, malformed)
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "Allocation managed roles differ"):
+                    STRICT.read_configuration(self.root)
+        manifest.write_text(original, encoding="utf-8")
+        STRICT.read_configuration(self.root)
+
     def test_pure_role_configuration_retains_shared_strict_settings(self):
         parsed = STRICT.read_configuration(self.root)
         common = {

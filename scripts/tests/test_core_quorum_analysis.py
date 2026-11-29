@@ -17,6 +17,14 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 
+def native_log(names: list[str]) -> str:
+    """Invented complete libtest records; no target program runs in this fixture."""
+    return ("running " + str(len(names)) + " tests\n"
+            + "".join("test " + name + " ... ok\n" for name in names)
+            + "test result: ok. " + str(len(names))
+            + " passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n")
+
+
 class CoreQuorumAnalysisTests(unittest.TestCase):
     """A synthetic policy cannot borrow historical subjects or grant effects."""
 
@@ -36,6 +44,280 @@ class CoreQuorumAnalysisTests(unittest.TestCase):
             "test_inventories": {"baseline": sorted([*ordinary, *docs]), "coverage": ordinary},
             "scope": "Synthetic single-owner admission; no product qualification.",
         }
+
+    def physical_campaign(self, root: Path) -> tuple[dict[str, object], dict[str, dict[str, object]]]:
+        """Build four on-disk, hashed synthetic receipts with copied source maps."""
+        product_name: str = "synthetic/product.rs"
+        product_file: Path = root / product_name
+        product_file.parent.mkdir(parents=True)
+        product_file.write_bytes(b"pub fn invented() -> bool { true }\n")
+        product: dict[str, str] = {product_name: hashlib.sha256(product_file.read_bytes()).hexdigest()}
+        policy: dict[str, object] = self.policy()
+        pins: dict[str, str] = {}
+        for name in MODULE.CORE_QUORUM_BOUND_INPUTS:
+            path: Path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(("synthetic protected input: " + name + "\n").encode())
+            pins[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        policy["candidate_sha256"] = MODULE.COMMON.canonical_sha256(product)
+        policy["inputs_sha256"] = pins
+        item: dict[str, str] = {"name": "synthetic-quorum-mutant", "package": "time-core",
+                                "file": MODULE.CORE_QUORUM_FILE}
+        listing: str = json.dumps([item])
+        observed: dict[str, dict[str, object]] = MODULE.COMMON.mutation_inventory(
+            MODULE.CORE_QUORUM_SCOPE, [item], 512, MODULE.CORE_QUORUM_FILE)
+        policy["mutation_inventories"] = {MODULE.CORE_QUORUM_SUBJECT: {
+            "count": 1, "sha256": MODULE.COMMON.canonical_sha256(observed)}}
+        previous: dict[str, object] = copy.deepcopy(policy)
+        previous["campaigns_admitted"] = False
+        vendor: Path = root / "vendor"
+        vendor.mkdir()
+        stable: Path = root / "stable"
+        (stable / "bin").mkdir(parents=True)
+        for name in ("cargo", "rustc", "rustdoc", "cargo-llvm-cov", "cargo-mutants"):
+            (stable / "bin" / name).write_bytes(("synthetic tool: " + name).encode())
+        inventory: list[dict[str, object]] = [{"name": "synthetic-stable", "sha256": "a" * 64}]
+        roots: list[str] = [str(stable / "bin")]
+        helpers: dict[str, str] = MODULE.COMMON.RUNTIME._helpers(ROOT)
+        reports: dict[str, dict[str, object]] = {}
+
+        def wrapped(work: Path, value: dict[str, object], label: str,
+                    command: list[str], sealed: tuple[str, ...], cpu: int) -> list[str]:
+            readonly: list[tuple[str, str]] = MODULE._core_quorum_readonly(value)
+            argv: list[str] = [helpers["bwrap"], "--unshare-all", "--die-with-parent",
+                "--new-session", "--cap-drop", "ALL", "--clearenv", "--bind", str(work), "/work",
+                "--bind", str(work / "tmp"), "/tmp"]
+            for source, target in readonly:
+                argv.extend(("--ro-bind", source, target))
+            for name in sealed:
+                argv.extend(("--ro-bind", str(work / name), "/work/" + name))
+            argv.extend(("--proc", "/proc", "--dev", "/dev", "--chdir", "/work/source"))
+            jobs: int = 1 if label.startswith("mutation-enumeration:") else 6
+            env: dict[str, str] = {"PATH": f"{stable / 'bin'}:{work.parent / 'tools'}:/usr/bin:/bin",
+                "LANG": "C.UTF-8", "HOME": "/work/home", "TMPDIR": "/work/tmp", "TMP": "/work/tmp",
+                "TEMP": "/work/tmp", "CARGO_HOME": "/work/cargo-home", "CARGO_TARGET_DIR": "/work/target",
+                "CARGO_NET_OFFLINE": "true", "CARGO_INCREMENTAL": "0", "CARGO_BUILD_JOBS": str(jobs),
+                "CARGO_TERM_COLOR": "never", "RUSTUP_AUTO_INSTALL": "0",
+                "RUSTC": str(stable / "bin/rustc"), "RUSTDOC": str(stable / "bin/rustdoc"),
+                "RUST_TEST_THREADS": str(jobs)}
+            for key, value_text in env.items():
+                argv.extend(("--setenv", key, value_text))
+            return [*argv, "--", helpers["prlimit"],
+                f"--as={MODULE.COMMON.RUNTIME.DEFAULT_ADDRESS_SPACE}", f"--cpu={cpu}",
+                "--nproc=128", "--nofile=256", "--fsize=268435456", "--", *command]
+
+        for lane in ("baseline", "coverage", "enumeration", "contracts"):
+            base: Path = root / "evidence" / lane
+            work: Path = base / "work"
+            (work / "tmp").mkdir(parents=True)
+            (base / "tools").mkdir()
+            (work / "cargo-home").mkdir()
+            config: str = ('[source.crates-io]\nreplace-with="reviewed"\n[source.reviewed]\n'
+                           + 'directory=' + json.dumps(str(vendor)) + '\n')
+            (work / "cargo-home/config.toml").write_text(config)
+            snapshot: Path = work / "source"
+            for name in (*product, *pins):
+                copied: Path = snapshot / name
+                copied.parent.mkdir(parents=True, exist_ok=True)
+                copied.write_bytes((root / name).read_bytes())
+            old_policy: Path = snapshot / MODULE.COMMON.CORE_QUORUM_POLICY
+            old_policy.parent.mkdir(parents=True, exist_ok=True)
+            old_policy.write_text(json.dumps(previous))
+            source_map: dict[str, str] = {**product, **pins,
+                MODULE.COMMON.CORE_QUORUM_POLICY: hashlib.sha256(old_policy.read_bytes()).hexdigest()}
+            tool_name: str | None = {"coverage": "cargo-llvm-cov",
+                                     "enumeration": "cargo-mutants"}.get(lane)
+            tools_sha: dict[str, str] = {}
+            if tool_name is not None:
+                copied_tool: Path = base / "tools" / tool_name
+                copied_tool.write_bytes((stable / "bin" / tool_name).read_bytes())
+                tools_sha[tool_name] = hashlib.sha256(copied_tool.read_bytes()).hexdigest()
+            selected: str = "enumerate" if lane == "enumeration" else lane
+            value: dict[str, object] = {"status": "enumerated" if lane == "enumeration" else "passed",
+                "selected_lane": selected, "selected_lane_passed": True, "qualification_passed": False,
+                "candidate_sha256": policy["candidate_sha256"],
+                "subjects": MODULE.CORE_QUORUM_SCOPE.select("all"),
+                "tool_admission_profile": "stable-core", "work": str(work),
+                "source_sha256": source_map, "lanes": [], "tools_sha256": tools_sha,
+                "analysis_admission": {"profile": "stable-core", "readonly_roots": roots,
+                                       "inventories": inventory},
+                "analysis_admission_after": {"profile": "stable-core", "unchanged": True,
+                                             "inventories": inventory}}
+            base_sealed: tuple[str, ...] = ("source", "cargo-home/config.toml")
+            if lane in {"baseline", "coverage"}:
+                names: list[str] = policy["test_inventories"][lane]
+                command: list[str] = (["cargo", "test", "--package", "time-core", "--frozen",
+                    "--jobs", "6", "--", "--test-threads=1"] if lane == "baseline" else
+                    [str(base / "tools/cargo-llvm-cov"), "llvm-cov", "--package", "time-core",
+                    "--frozen", "--jobs", "6", "--lib", "--tests", "--json", "--output-path",
+                    "/work/coverage.json", "--failure-mode", "any", "--ignore-filename-regex",
+                    "(^|/)tests/|/rustlib/src/rust/library/", "--", "--test-threads=1"])
+                output: str = native_log(names)
+                value["lanes"] = [{"lane": lane, "command": wrapped(work, value, lane,
+                    command, base_sealed, 300), "output": output, "exit_code": 0, "failure": None}]
+                value[lane + "_execution"] = MODULE._conditioned_test_execution(
+                    output, policy, MODULE._core_quorum_role(), doctests=lane == "baseline")
+                if lane == "coverage":
+                    coverage: dict[str, object] = {"data": [{"files": [{"filename":
+                        "/work/source/" + MODULE.CORE_QUORUM_FILE,
+                        "summary": {"lines": {"count": 10, "covered": 10}}}]}]}
+                    (work / "coverage.json").write_text(json.dumps(coverage))
+                    value["coverage"] = {MODULE.CORE_QUORUM_SUBJECT: MODULE.COMMON.coverage_counts(
+                        MODULE.CORE_QUORUM_SCOPE, coverage,
+                        "/work/source/" + MODULE.CORE_QUORUM_FILE)}
+            elif lane == "enumeration":
+                command = [str(base / "tools/cargo-mutants"), "mutants", "--package", "time-core",
+                    "--file", MODULE.CORE_QUORUM_FILE, "--test-workspace", "false", "--cap-lints",
+                    "false", "--jobs", "6", "--jobserver", "true", "--jobserver-tasks", "0",
+                    "--cargo-arg=--message-format=json", "--list", "--json"]
+                label: str = "mutation-enumeration:quorum_policy"
+                value["lanes"] = [{"lane": label, "command": wrapped(work, value, label,
+                    command, base_sealed, 240), "output": listing, "exit_code": 0, "failure": None}]
+                value.update(campaign_admission=False,
+                    listed_inventory_bindings=policy["mutation_inventories"],
+                    listed_inventories={MODULE.CORE_QUORUM_SUBJECT: observed})
+            else:
+                examples: dict[str, dict[str, object]] = MODULE.core_quorum_contract_examples()
+                inputs: Path = work / "contract-inputs"
+                inputs.mkdir()
+                specimens: dict[str, dict[str, object]] = {}
+                for name, specimen in examples.items():
+                    (inputs / (name + ".rs")).write_text(specimen["source"])
+                    specimens[name] = {key: content for key, content in specimen.items() if key != "source"}
+                    specimens[name]["source_sha256"] = hashlib.sha256(specimen["source"].encode()).hexdigest()
+                target: Path = work / "target/debug"
+                deps: Path = work / "contract-deps"
+                target.mkdir(parents=True)
+                deps.mkdir()
+                libraries: dict[str, str] = {}
+                for name in ("libtime_core.rlib", "libtime_domain.rlib"):
+                    payload: bytes = ("synthetic " + name).encode()
+                    (target / name).write_bytes(payload)
+                    (deps / name).write_bytes(payload)
+                    libraries[name] = hashlib.sha256(payload).hexdigest()
+                binary: Path = work / "contracts/core_quorum_legal"
+                binary.parent.mkdir()
+                binary.write_bytes(b"synthetic legal consumer")
+                specimens["core_quorum_legal"]["binary_sha256"] = hashlib.sha256(binary.read_bytes()).hexdigest()
+                specimen_path: str = "/work/contract-inputs/core_quorum_private_field.rs"
+                span: dict[str, object] = {"file_name": specimen_path, "byte_start": 0, "byte_end": 1,
+                    "line_start": 3, "line_end": 3, "column_start": 1, "column_end": 2,
+                    "is_primary": True, "text": [], "label": None, "suggested_replacement": None,
+                    "suggestion_applicability": None, "expansion": None}
+                diagnostic: dict[str, object] = {"$message_type": "diagnostic",
+                    "message": "field value is private", "code": {"code": "E0451", "explanation": None},
+                    "level": "error", "spans": [span], "children": [], "rendered": None}
+                commands: list[list[str]] = [
+                    [str(stable / "bin/cargo"), "build", "--package", "time-core", "--frozen",
+                     "--jobs", "6", "--lib", "--message-format=json"],
+                    [str(stable / "bin/rustc"), "--edition", "2024", "--crate-name",
+                     "core_quorum_legal", "--error-format=json",
+                     "/work/contract-inputs/core_quorum_legal.rs", "--extern",
+                     "time_core=/work/contract-deps/libtime_core.rlib", "--extern",
+                     "time_domain=/work/contract-deps/libtime_domain.rlib", "-L",
+                     "dependency=/work/contract-deps", "--out-dir", "/work/contracts"],
+                    ["/work/contracts/core_quorum_legal"],
+                    [str(stable / "bin/rustc"), "--edition", "2024", "--crate-name",
+                     "core_quorum_private_field", "--error-format=json",
+                     "/work/contract-inputs/core_quorum_private_field.rs", "--extern",
+                     "time_core=/work/contract-deps/libtime_core.rlib", "--extern",
+                     "time_domain=/work/contract-deps/libtime_domain.rlib", "-L",
+                     "dependency=/work/contract-deps", "--out-dir", "/work/contracts"],
+                ]
+                labels: list[str] = ["contract-library", "external-consumer-core_quorum_legal",
+                                     "external-legal-execution", "external-consumer-core_quorum_private_field"]
+                sealed: list[tuple[str, ...]] = [base_sealed,
+                    (*base_sealed, "contract-deps", "contract-inputs"),
+                    (*base_sealed, "contract-deps", "contract-inputs", "contracts/core_quorum_legal"),
+                    (*base_sealed, "contract-deps", "contract-inputs")]
+                outputs: list[str] = ["", "", "CORE_QUORUM_CONTRACT_PROFILE\n", json.dumps(diagnostic)]
+                value["lanes"] = [{"lane": labels[index], "command": wrapped(work, value,
+                    labels[index], commands[index], sealed[index], 120 if index == 0 else 30 if index == 2 else 60),
+                    "output": outputs[index], "exit_code": 1 if index == 3 else 0, "failure": None}
+                    for index in range(4)]
+                value["external_contracts"] = {"legal_executions": 1, "negative_compilations": 1,
+                    "specimens": specimens, "libraries_sha256": libraries,
+                    "dependency_inventory_sha256": MODULE.PRODUCT.inventory(deps)}
+            reports[lane] = value
+        policy["campaigns_admitted"] = True
+        policy["campaign_admission"] = {}
+        for lane, value in reports.items():
+            path: Path = root / "evidence" / lane / "verification.json"
+            path.write_text(json.dumps(value))
+            policy["campaign_admission"][lane] = {"path": str(path),
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+        return policy, reports
+
+    def test_four_physical_receipts_are_admitted_and_semantic_changes_refused(self) -> None:
+        """Reader composition sees all four physical bundles, not a campaign run."""
+        with tempfile.TemporaryDirectory(prefix="core-quorum-reader-") as temporary:
+            root: Path = Path(temporary)
+            policy: dict[str, object]
+            reports: dict[str, dict[str, object]]
+            policy, reports = self.physical_campaign(root)
+            product_name: str = "synthetic/product.rs"
+            product: dict[str, str] = {product_name: MODULE.PRODUCT.sha256(root / product_name)}
+            stable: Path = root / "stable"
+            tool_inventory: list[dict[str, object]] = reports["baseline"]["analysis_admission"]["inventories"]
+
+            def artifact(_output: str, package: str, _manifest: str) -> str:
+                return "/work/target/debug/lib" + package.replace("-", "_") + ".rlib"
+
+            def write_receipt(lane: str, value: dict[str, object], candidate: dict[str, object]) -> None:
+                path: Path = Path(candidate["campaign_admission"][lane]["path"])
+                path.write_text(json.dumps(value))
+                candidate["campaign_admission"][lane]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+
+            with patch.object(MODULE.PRODUCT, "admit_product", return_value=({}, product)), \
+                 patch.object(MODULE.PRODUCT, "admit_vendor"), \
+                 patch.object(MODULE.COMMON.ANALYSIS, "admit", return_value={
+                     "stable": stable, "readonly_roots": [str(stable / "bin")],
+                     "inventories": tool_inventory}), \
+                 patch.object(MODULE.COMMON, "tool_path", side_effect=lambda _root, name: stable / "bin" / name), \
+                 patch.object(MODULE.COMMON, "library_artifact", side_effect=artifact):
+                result: dict[str, object] = MODULE.admit_core_quorum_campaign(root, policy)
+                self.assertEqual(result["line_coverage"]["covered_lines"], 10)
+                self.assertEqual(result["compiler_diagnostic"], "E0451")
+                same_count: dict[str, object] = copy.deepcopy(reports["baseline"])
+                names: list[str] = list(policy["test_inventories"]["baseline"])
+                names[0] = "foreign_same_count_test"
+                same_count["lanes"][0]["output"] = native_log(names)
+                changed: dict[str, object] = copy.deepcopy(policy)
+                write_receipt("baseline", same_count, changed)
+                with self.assertRaisesRegex(MODULE.Incomplete, "passing identities differ"):
+                    MODULE.admit_core_quorum_campaign(root, changed)
+                write_receipt("baseline", reports["baseline"], policy)
+
+                coverage_file: Path = Path(reports["coverage"]["work"]) / "coverage.json"
+                coverage_file.write_text(json.dumps({"data": [{"files": [{"filename":
+                    "/work/source/" + MODULE.CORE_QUORUM_FILE,
+                    "summary": {"lines": {"count": 10, "covered": 8}}}]}]}))
+                with self.assertRaisesRegex(MODULE.Incomplete, "below 90 percent"):
+                    MODULE.admit_core_quorum_campaign(root, policy)
+                coverage_file.write_text(json.dumps({"data": [{"files": [{"filename":
+                    "/work/source/" + MODULE.CORE_QUORUM_FILE,
+                    "summary": {"lines": {"count": 10, "covered": 10}}}]}]}))
+
+                wrong_listing: dict[str, object] = copy.deepcopy(reports["enumeration"])
+                wrong_listing["lanes"][0]["output"] = json.dumps([{ "name": "foreign-mutant",
+                    "package": "time-core", "file": MODULE.CORE_QUORUM_FILE}])
+                changed = copy.deepcopy(policy)
+                write_receipt("enumeration", wrong_listing, changed)
+                with self.assertRaisesRegex(MODULE.Incomplete, "listed descriptors differ"):
+                    MODULE.admit_core_quorum_campaign(root, changed)
+                write_receipt("enumeration", reports["enumeration"], policy)
+
+                old_policy: Path = Path(reports["contracts"]["work"]) / "source" / MODULE.COMMON.CORE_QUORUM_POLICY
+                wrong_previous: dict[str, object] = json.loads(old_policy.read_text())
+                wrong_previous["candidate_sha256"] = "f" * 64
+                old_policy.write_text(json.dumps(wrong_previous))
+                wrong_contracts: dict[str, object] = copy.deepcopy(reports["contracts"])
+                wrong_contracts["source_sha256"][MODULE.COMMON.CORE_QUORUM_POLICY] = hashlib.sha256(
+                    old_policy.read_bytes()).hexdigest()
+                changed = copy.deepcopy(policy)
+                write_receipt("contracts", wrong_contracts, changed)
+                with self.assertRaisesRegex(MODULE.Incomplete, "reviewed closed predecessor"):
+                    MODULE.admit_core_quorum_campaign(root, changed)
 
     def test_isolated_subject_and_exact_rosters(self) -> None:
         role: MODULE.ConditionedAnalysisRole = MODULE._core_quorum_role()

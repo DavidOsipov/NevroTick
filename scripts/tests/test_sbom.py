@@ -185,6 +185,8 @@ class ActiveTreeProjectionControls(unittest.TestCase):
             }
         self.tree: str = ("0root-control v1.0.0 (/work/fixture)\n"
                           "1a-control v1.0.0\n1b-control v1.0.0")
+        self.normal_tree: str = ("0root-control v1.0.0 (/work/fixture)\n"
+                                 "1a-control v1.0.0")
         self.bom: dict[str, Any] = {
             "bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
             "metadata": {"timestamp": "2026-11-29T00:00:00Z",
@@ -206,8 +208,17 @@ class ActiveTreeProjectionControls(unittest.TestCase):
                 {"ref": self.b_id}, {"ref": self.off_id},
             ],
         }
+        normal_ids: set[str]
+        normal_edges: dict[str, set[str]]
+        normal_ids, normal_edges = SBOM.parse_active_tree(
+            self.normal_tree, self.root_id, self.packages)
+        selected: set[str]
+        edges: dict[str, set[str]]
+        selected, edges = SBOM.parse_active_tree(self.tree, self.root_id, self.packages)
+        self.scopes: dict[str, str] = SBOM.selected_component_scopes(
+            normal_ids, normal_edges, selected, edges, self.packages, self.root_id)
 
-    def test_selected_nodes_and_edges_remove_inactive_and_stale_scope(self) -> None:
+    def test_selected_nodes_edges_and_scopes_follow_active_context(self) -> None:
         original: dict[str, Any] = copy.deepcopy(self.bom)
         selected: set[str]
         edges: dict[str, set[str]]
@@ -215,17 +226,69 @@ class ActiveTreeProjectionControls(unittest.TestCase):
         self.assertEqual(selected, {self.root_id, self.a_id, self.b_id})
         self.assertEqual(edges, {self.root_id: {self.a_id, self.b_id},
                                  self.a_id: set(), self.b_id: set()})
-        encoded: bytes = SBOM.project_active_report(self.bom, selected, edges)
+        encoded: bytes = SBOM.project_active_report(self.bom, selected, edges, self.scopes)
         report: dict[str, Any] = SBOM.decode_report(encoded)
         self.assertEqual(self.bom, original)
         self.assertEqual({component["bom-ref"] for component in report["components"]},
                          {self.a_id, self.b_id})
-        self.assertTrue(all("scope" not in component for component in report["components"]))
+        self.assertEqual({component["bom-ref"]: component["scope"]
+                          for component in report["components"]},
+                         {self.a_id: "required", self.b_id: "excluded"})
         self.assertEqual(report["dependencies"], [
             {"ref": self.root_id, "dependsOn": [self.a_id, self.b_id]},
             {"ref": self.a_id, "dependsOn": []}, {"ref": self.b_id, "dependsOn": []},
         ])
         self.assertNotIn(self.off_id, encoded.decode("utf-8"))
+
+    def test_dual_context_and_proc_macro_paths_use_runtime_reachability(self) -> None:
+        dual_tree: str = ("0root-control v1.0.0 (/work/fixture)\n"
+                          "1a-control v1.0.0\n2b-control v1.0.0\n"
+                          "1b-control v1.0.0 (*)")
+        dual_ids: set[str]
+        dual_edges: dict[str, set[str]]
+        dual_ids, dual_edges = SBOM.parse_active_tree(dual_tree, self.root_id, self.packages)
+        normal_tree: str = ("0root-control v1.0.0 (/work/fixture)\n"
+                            "1a-control v1.0.0\n2b-control v1.0.0")
+        normal_ids: set[str]
+        normal_edges: dict[str, set[str]]
+        normal_ids, normal_edges = SBOM.parse_active_tree(
+            normal_tree, self.root_id, self.packages)
+        scopes: dict[str, str] = SBOM.selected_component_scopes(
+            normal_ids, normal_edges, dual_ids, dual_edges, self.packages, self.root_id)
+        self.assertEqual(scopes[self.b_id], "required", "The normal path wins over a build path")
+
+        macro_id: str = "registry+https://github.com/rust-lang/crates.io-index#macro-control@1.0.0"
+        packages: dict[str, dict[str, Any]] = copy.deepcopy(self.packages)
+        packages[macro_id] = {
+            "id": macro_id, "name": "macro-control", "version": "1.0.0",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "manifest_path": "/vendor/macro-control/Cargo.toml",
+            "targets": [{"kind": ["proc-macro"]}],
+        }
+        macro_tree: str = ("0root-control v1.0.0 (/work/fixture)\n"
+                           "1macro-control v1.0.0 (proc-macro)\n"
+                           "2b-control v1.0.0")
+        macro_ids: set[str]
+        macro_edges: dict[str, set[str]]
+        macro_ids, macro_edges = SBOM.parse_active_tree(macro_tree, self.root_id, packages)
+        scopes = SBOM.selected_component_scopes(
+            macro_ids, macro_edges, macro_ids, macro_edges, packages, self.root_id)
+        self.assertEqual(scopes[macro_id], "excluded")
+        self.assertEqual(scopes[self.b_id], "excluded",
+                         "Normal descendants of a compile-time macro stay build-only")
+
+    def test_normal_tree_outside_selected_graph_refuses_scope(self) -> None:
+        selected: set[str]
+        edges: dict[str, set[str]]
+        selected, edges = SBOM.parse_active_tree(self.tree, self.root_id, self.packages)
+        for normal, normal_edges in (
+            ({self.root_id, self.off_id}, {self.root_id: {self.off_id}, self.off_id: set()}),
+            ({self.root_id, self.a_id}, {self.root_id: {self.a_id}, self.a_id: {self.b_id}}),
+        ):
+            with self.subTest(normal=normal, normal_edges=normal_edges), \
+                 self.assertRaisesRegex(SBOM.ENV.Incomplete, "Normal Cargo"):
+                SBOM.selected_component_scopes(
+                    normal, normal_edges, selected, edges, self.packages, self.root_id)
 
     def test_repeated_expansions_union_edges_and_star_keeps_parent(self) -> None:
         tree: str = ("0root-control v1.0.0 (/work/fixture)\n"
@@ -283,11 +346,11 @@ class ActiveTreeProjectionControls(unittest.TestCase):
         missing: dict[str, Any] = copy.deepcopy(self.bom)
         missing["dependencies"][0]["dependsOn"].remove(self.b_id)
         with self.assertRaisesRegex(SBOM.ENV.Incomplete, "selected Cargo edge"):
-            SBOM.project_active_report(missing, selected, edges)
+            SBOM.project_active_report(missing, selected, edges, self.scopes)
         duplicate: dict[str, Any] = copy.deepcopy(self.bom)
         duplicate["dependencies"][0]["dependsOn"].append(self.a_id)
         with self.assertRaisesRegex(SBOM.ENV.Incomplete, "unique selected Cargo edge"):
-            SBOM.project_active_report(duplicate, selected, edges)
+            SBOM.project_active_report(duplicate, selected, edges, self.scopes)
         for path, value in (("top", {"vulnerabilities": []}),
                             ("metadata", {"annotations": []}),
                             ("component", {"evidence": {}}),
@@ -303,7 +366,7 @@ class ActiveTreeProjectionControls(unittest.TestCase):
                 else:
                     report["dependencies"][0].update(value)
                 with self.assertRaisesRegex(SBOM.ENV.Incomplete, "unreviewed"):
-                    SBOM.project_active_report(report, selected, edges)
+                    SBOM.project_active_report(report, selected, edges, self.scopes)
         for field, value in (
             ("tools", [{"vendor": "CycloneDX", "name": "other", "version": "0.5.9"}]),
             ("properties", [{"name": "cdx:rustc:sbom:target:triple",
@@ -317,7 +380,7 @@ class ActiveTreeProjectionControls(unittest.TestCase):
                 report = copy.deepcopy(self.bom)
                 report["metadata"][field] = value
                 with self.assertRaisesRegex(SBOM.ENV.Incomplete, "producer or target property"):
-                    SBOM.project_active_report(report, selected, edges)
+                    SBOM.project_active_report(report, selected, edges, self.scopes)
 
 
 class ReportAdmissionControls(unittest.TestCase):
@@ -952,8 +1015,11 @@ extra = ["dep:control-optional"]
                 bom = self.generate(name, features)
                 wanted: set[str] = expected | ({"control-optional"} if features else set())
                 self.assertEqual({component["name"] for component in bom["components"]}, wanted)
-                self.assertTrue(all("scope" not in component for component in bom["components"]),
-                                "The tree cannot justify a dependency scope claim")
+                self.assertEqual({component["name"]: component["scope"]
+                                  for component in bom["components"]},
+                                 {"control-normal": "required", "control-build": "excluded",
+                                  "control-windows-only": "required"}
+                                 | ({"control-optional": "required"} if features else {}))
                 originals: list[Path] = list((self.area / name / "diagnostics/producer").rglob("*.raw"))
                 self.assertEqual(len(originals), 1)
                 original: dict[str, Any] = json.loads(originals[0].read_bytes())
@@ -966,6 +1032,53 @@ extra = ["dep:control-optional"]
                               bom["metadata"]["properties"])
                 self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
                 self.assertEqual(SBOM.source_snapshot(self.root), before)
+
+    def test_actual_dual_build_transitive_and_target_filtered_scope(self) -> None:
+        name: str
+        for name in ("dual", "switch", "transitive"):
+            self.package(name)
+        build_manifest: Path = self.root / "deps/build/Cargo.toml"
+        build_manifest.write_text(
+            build_manifest.read_text(encoding="utf-8")
+            + '[dependencies]\ncontrol-transitive = { path = "../transitive", version = "=0.1.0" }\n',
+            encoding="utf-8")
+        self.manifest = self.manifest.replace(
+            '"deps/branch-unix"]',
+            '"deps/branch-unix", "deps/dual", "deps/switch", "deps/transitive"]',
+        ).replace(
+            'control-normal = { path = "deps/normal", version = "=0.1.0" }\n',
+            'control-normal = { path = "deps/normal", version = "=0.1.0" }\n'
+            'control-dual = { path = "deps/dual", version = "=0.1.0" }\n',
+        ).replace(
+            '[build-dependencies]\n',
+            '[build-dependencies]\n'
+            'control-dual = { path = "deps/dual", version = "=0.1.0" }\n'
+            'control-switch = { path = "deps/switch", version = "=0.1.0" }\n',
+        ).replace(
+            "[target.'cfg(unix)'.dependencies]\n",
+            "[target.'cfg(unix)'.dependencies]\n"
+            'control-switch = { path = "deps/switch", version = "=0.1.0" }\n',
+        )
+        (self.root / "Cargo.toml").write_text(self.manifest, encoding="utf-8")
+        self.lock()
+        bom: dict[str, Any] = self.generate("mixed-context")
+        scopes: dict[str, str] = {component["name"]: component["scope"]
+                                  for component in bom["components"]}
+        self.assertEqual(scopes, {
+            "control-normal": "required", "control-windows-only": "required",
+            "control-build": "excluded", "control-transitive": "excluded",
+            "control-dual": "required", "control-switch": "excluded",
+        })
+        output: Path = self.area / "mixed-context"
+        receipt: dict[str, Any] = json.loads((output / "sbom-inputs.json").read_text())
+        tree_hashes: dict[str, str] = receipt["cargo_tree_sha256"]
+        self.assertEqual(len(tree_hashes), 2)
+        self.assertEqual(sum(name.endswith(".normal.tree") for name in tree_hashes), 1)
+        path: str
+        digest: str
+        for path, digest in tree_hashes.items():
+            self.assertEqual(hashlib.sha256((output / path).read_bytes()).hexdigest(), digest)
+        self.assertFalse((self.root / "BUILD_SCRIPT_EXECUTED").exists())
 
     def test_actual_report_requires_exact_package_and_dependency_graph(self) -> None:
         self.add_second_workspace_member()
@@ -1158,7 +1271,8 @@ extra = ["dep:control-optional"]
             return output
 
         rejected: Path = generate("duplicate-field", duplicate=True)
-        self.assertEqual(len(rejected_tree_calls), 1, "One healthy report was checked before the refusal")
+        self.assertEqual(len(rejected_tree_calls), 2,
+                         "Both selected and normal trees for one healthy report precede refusal")
         self.assertFalse(rejected.exists())
         healthy: Path = generate("unambiguous", duplicate=False)
         self.assertEqual(len(emissions), 2, "Both controls must reach successful generator emission")
@@ -1347,8 +1461,13 @@ unix = ["dep:control-branch-unix"]
         raw_names: set[str] = {component["name"] for component in raw["components"]}
         self.assertIn("control-branch-windows", selected_names)
         self.assertNotIn("control-branch-unix", selected_names)
-        self.assertIn("control-branch-unix", raw_names)
-        self.assertTrue(all("scope" not in component for component in selected["components"]))
+        self.assertTrue(selected_names.issubset(raw_names),
+                        "The selected report must retain only producer components")
+        self.assertEqual({component["name"]: component["scope"]
+                          for component in selected["components"]},
+                         {"control-normal": "required", "control-build": "excluded",
+                          "control-windows-only": "required", "control-switch": "required",
+                          "control-branch-windows": "required"})
         switch_id: str = next(component["bom-ref"] for component in selected["components"]
                               if component["name"] == "control-switch")
         windows_id: str = next(component["bom-ref"] for component in selected["components"]
@@ -1363,7 +1482,8 @@ unix = ["dep:control-branch-unix"]
         def add_foreign_tree_edge(command: list[str], **kwargs: object) -> dict[str, Any]:
             result: dict[str, Any] = native_run(command, **kwargs)
             if ("--" in command and result["exit_code"] == 0
-                    and "tree" in command[command.index("--") + 1:]):
+                    and "tree" in command[command.index("--") + 1:]
+                    and command[command.index("--edges") + 1] == "normal,build"):
                 lines: list[str] = result["output"].splitlines()
                 parent_index: int = next(index for index, line in enumerate(lines)
                                          if line.startswith("1control-normal v"))

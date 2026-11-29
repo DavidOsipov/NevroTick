@@ -146,7 +146,7 @@ WINDOWS_CNG_ROLE_SOURCES: dict[str, int] = {
     "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs": 512 * 1024,
     "tools/windows-sandbox/cng-lab-launch.ps1": 64 * 1024,
 }
-CNG_LAB_LAUNCH_SHA256: str = "fe13b0ebca8a7068fed2eaec77332e189c25b45a1f5469340972137533676128"
+CNG_LAB_LAUNCH_SHA256: str = "39eb8644bc93ba78b5f1408cf1f8f8e7235ebca6e5d560221126ffaada9ec39f"
 WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
     "scripts/verify-engine-native.py": 256 * 1024,
     "tools/windows-sandbox/gated-console-launcher.rs": 64 * 1024,
@@ -493,7 +493,9 @@ def windows_allocation_managed_roles(root: Path, inventory: dict | None = None, 
                                  "scope": "generated-allocation-managed-source-binding",
                                  "host": WINDOWS_ALLOCATION_HOST_ROLE,
                                  "roles": [dict(role._asdict()) for role in expected]}
-    if type(section) is not dict or section != wanted:
+    if (type(section) is not dict
+            or type(section.get("schema_version")) is not int
+            or section != wanted):
         raise ENV.Incomplete("Allocation managed roles differ from their closed source binding.")
     return expected
 

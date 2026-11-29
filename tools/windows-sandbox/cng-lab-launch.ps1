@@ -18,6 +18,7 @@ $ErrorActionPreference = 'Stop'
 [IO.FileStream]$heldController = $null
 [Collections.Generic.List[object]]$captures = [Collections.Generic.List[object]]::new()
 [bool]$started = $false
+[bool]$cacheCase = $false
 [bool]$reaped = $false
 [bool]$killed = $false
 [string]$failure = 'none'
@@ -89,6 +90,8 @@ try {
         $Case -cnotin $selection[$Role].Cases) { throw 'cng-launch:arguments' }
     $recordRole = $Role
     $recordCase = $Case
+    $cacheCase = $Role -ceq 'cng-init-probe' -and
+        $Case -cin @('cached-property-failure', 'unused-shutdown', 'cached-healthy')
     $recordTarget = $selection[$Role].CargoTarget
     $recordFeatures = if ($selection[$Role].Features.Count -eq 0) { 'none' } else { 'init-probe' }
     if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT -or
@@ -128,15 +131,28 @@ try {
     $info.CreateNoWindow = $true
     $info.RedirectStandardOutput = $true
     $info.RedirectStandardError = $true
+    $info.RedirectStandardInput = $cacheCase
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = $info
     # A throwing Start may have launched the child. Preserve that uncertainty.
     if (-not $process.Start()) { throw 'cng-launch:start-refused' }
     $started = $true
-    $captures.Add((New-Capture $process.StandardOutput.BaseStream
-        ($outputRoot + '\' + $Role + '-' + $Case + '.stdout.raw')))
-    $captures.Add((New-Capture $process.StandardError.BaseStream
-        ($outputRoot + '\' + $Role + '-' + $Case + '.stderr.raw')))
+    [string]$stdoutPath = $outputRoot + '\' + $Role + '-' + $Case + '.stdout.raw'
+    [string]$stderrPath = $outputRoot + '\' + $Role + '-' + $Case + '.stderr.raw'
+    $captures.Add((New-Capture $process.StandardOutput.BaseStream $stdoutPath))
+    $captures.Add((New-Capture $process.StandardError.BaseStream $stderrPath))
+    if ($cacheCase) {
+        # The child refuses before provider work unless it receives these exact
+        # bytes followed by EOF. Write bytes directly to avoid a BOM or CRLF.
+        [byte[]]$arm = [Text.Encoding]::ASCII.GetBytes("NEVROTICK-CACHE-ARM-V1`n")
+        try {
+            Check-Deadline
+            $process.StandardInput.BaseStream.Write($arm, 0, $arm.Length)
+        } finally {
+            $process.StandardInput.Close()
+        }
+        Check-Deadline
+    }
     while ($true) {
         Check-Deadline
         foreach ($capture in $captures) { Pump-Capture $capture }
@@ -159,6 +175,9 @@ try {
     $failure = 'incomplete'
 } finally {
     if ($null -ne $process) {
+        if ($cacheCase -and $started) {
+            try { $process.StandardInput.Dispose() } catch { $failure = 'incomplete' }
+        }
         if (-not $reaped) {
             try {
                 if (-not $process.HasExited) { $process.Kill(); $killed = $true }
