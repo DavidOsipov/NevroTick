@@ -6400,7 +6400,12 @@ The separate no-raw preparation card now qualifies owner-selected SQLite Q0,
 including the 10 MB complete-family ceiling and bounded automatic cleanup.
 Capacity, cleanup/replay and refusal controls stay inside the existing finite
 preparation; Q-J is historical/reference material and applicable recorded findings
-remain open. Section 7's Core priority and scoped holds remain controlling.
+remain open. The [Q schema candidate](statistics-sqlite-schema.md) supplies
+concrete table/column/key, per-metric compatibility, bounded query, commit/cleanup
+and migration planning. [Task §12](../../tasks/server-catalogue-and-statistics.md#12-sqlite-schema-preparation--29-november-2026)
+routes the physical DDL, independent fixture and admission prerequisites. No
+consumer/runtime/native evidence or production age/scoring policy is adopted.
+Section 7's Core priority and scoped holds remain controlling.
 
 ## 9. Verification commands, phase records and stop rules
 

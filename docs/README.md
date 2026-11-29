@@ -18,6 +18,11 @@ selects a shared **10 MB (10,000,000-byte)** complete Q-file-family ceiling and
 automatic bounded retirement of old eligible statistics. C representation, H defaults,
 quality policy, remaining age/count/work limits, exact dependency/settings and
 implementation/native qualification stay open. Mandatory JSON policy/journals and execution order remain.
+The owner-requested [SQLite schema plan](plans/statistics-sqlite-schema.md) now
+specifies the proposed tables, field meanings, keys/indexes, consumer queries,
+commit/frontier, cleanup and migration contract. [Task §12](../tasks/server-catalogue-and-statistics.md#12-sqlite-schema-preparation--29-november-2026)
+routes its DDL/fixture preparation and remaining qualification; the candidate is
+not a shipped schema or a new production policy.
 
 **Tough patch, item 7 — 29 November 2026:**
 [OD-05 §7.12](nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026)

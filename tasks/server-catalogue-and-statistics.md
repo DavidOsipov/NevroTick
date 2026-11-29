@@ -11,6 +11,10 @@ candidates and results; they do not qualify this decision or an implementation.
 now selects a shared **10 MB = 10,000,000-byte Q-family ceiling** and automatic
 bounded cleanup under draft §5.4. C/H choices, dependency/settings, quality policy
 and remaining numerical defaults stay open. No storage execution is claimed.
+The [owner-requested schema candidate](../docs/plans/statistics-sqlite-schema.md)
+now defines table/field/key, consumer/query, commit/cleanup and migration planning;
+[§12](#12-sqlite-schema-preparation--29-november-2026) records its continuation.
+Physical DDL/profile freeze and runtime/native qualification remain open.
 
 **Server discovery refresh — 28 November 2026:** David requested collecting the
 supplied NTS directory and finding Roughtime servers before discussing the other
@@ -184,7 +188,7 @@ This section now prepares qualification of owner-selected Q0 SQLite under OD-04
 and applicable recovery/bounds controls remain. Catalogue/schema continuation
 and offline R work stay in §§7–8.
 
-The next development coordinator first reconciles this handoff with its actual checkout and active task. Prepare only the SQLite Q0 no-raw qualification: freeze the concrete schema/presence rules and queries, independent literal/generated oracle, exact fixture hashes, SQLite adapter acknowledgement/recovery contract and configured runner. Include the atomic summary/context/coverage/commit-identity transaction, effective constraints, bounded readers/queues/work and unchanged mandatory-state sentinels. Bind commit plus dirty bytes, relevant dependency/features/tool versions, host/filesystem, effective settings and output limits before execution. Missing admission/tool/harness prerequisites are recorded as missing; no package acquisition or product implementation is implied.
+The next development coordinator first reconciles this handoff with its actual checkout and active task. Use the [Q schema candidate](../docs/plans/statistics-sqlite-schema.md) and §12’s acceptance map as the table/consumer starting point; preserve DATA-A01–03. Prepare only the SQLite Q0 no-raw qualification: freeze physical DDL, code-owned enums/ranges, profile/presence rules and queries, independent literal/generated oracle, exact fixture hashes, SQLite adapter acknowledgement/recovery contract and configured runner. Include the atomic summary/context/coverage/commit-identity transaction, effective constraints, bounded readers/queues/work and unchanged mandatory-state sentinels. Bind commit plus dirty bytes, relevant dependency/features/tool versions, host/filesystem, effective settings and output limits before execution. Missing admission/tool/harness prerequisites are recorded as missing; no package acquisition or product implementation is implied.
 
 Before writer admission, freeze the smaller main-file allowance, protected
 transaction/cleanup/recovery reserve, watermarks and a quota-aware I/O mechanism
@@ -2178,5 +2182,200 @@ The correction removes the blanket classification that could make §10.5’s sel
 
 **DB-Q01: verified corrected. READY for the documentation-only v2 amendment.** The original comprehension paragraphs remain applicable. Its identity and whole-§10.3 byte-preservation statement describe v1; this addendum binds the narrow correction to v2. No broader review, database execution or native qualification was performed.
 ```
+
+</details>
+
+
+## 12. SQLite schema preparation — 29 November 2026
+
+**Request and scope:** David requested table structure and database-schema
+planning after selecting SQLite and the 10 MB complete-family Q ceiling.
+[NV-Q-SCHEMA-001](../docs/plans/statistics-sqlite-schema.md) is the field-level
+engineering candidate within this existing task. It covers immutable historical
+source/context bindings, cohort coverage, metric summaries, sparse events/gaps,
+replay/frontier and bounded query/retirement/upgrade behavior. It creates no new
+execution queue or current authority. Production C, mandatory E and conditional
+raw H retain their existing owners.
+
+**Disposition:** schema planning prepared; physical DDL, implementation and
+qualification remain open. First consumers are proposed health/diagnostic
+projections. Automatic preference/cooldown needs OPEN-DATA-01; time windows,
+loss tolerance and complete production resource profiles remain explicitly
+unselected. The actual SQLite dependency/build/settings and Windows protection
+are not admitted by this document.
+
+| Requirement | Existing owner and next observable evidence |
+| --- | --- |
+| Q-S01 — structure and typed admission | DATA-09/11/19, OPEN-DATA-04 and OPEN-ST-01: freeze DDL, keys/FKs/unique constraints, enum/presence registry and private domain constructors; retain valid and malformed/type/range controls on actual writes and reads. |
+| Q-S02 — cohorts and coverage | DATA-10/16 and DATA-A01: independently derive stage populations; cross-window completion, before/after-send cancellation, NTP authentication N/A, unknown stage and capture loss must remain distinct. |
+| Q-S03 — moments and metric compatibility | DATA-11/14/16 and DATA-A02: preserve exact integer fields, centered moments and declared approximation bounds; pair phase-across-step refusal with useful same-definition RTT merging and distinct uncertainty meanings. |
+| Q-S04 — atomic ingestion and bounded replay | DATA-19 and OPEN-ST-02: lost acknowledgement, conflicting batch content, receipt pruning, producer rotation, reset and late delivery produce no duplicate credit or revived retired input. |
+| Q-S05 — useful bounded consumers | DATA-16/17/23 and DATA-A03: latest source health, bounded compatible window comparison and recent events/gaps give independent expected projections; within-bucket order, exact raw replay and unqualified historical age stay unavailable. |
+| Q-S06 — retention and complete-family ceiling | DATA-20, OD-04 §6.7.1 and draft §5.4: freeze component/reserve/count/work bounds and quota-aware admission; a useful fitting batch and coherent oldest-eligible cleanup succeed beside over-limit refusal, held-reader/native lifetime and retained-context/frontier controls. |
+| Q-S07 — schema transitions | DATA-19, OPEN-DATA-06/OPEN-ST-02: old/new reader matrix, interrupted migration, insufficient headroom, downgrade and unsupported version preserve admissible state and mandatory E sentinels; no automatic reset. |
+| Q-S08 — integration and native qualification | Existing engine/storage and W11/ST-W owners: admit the exact dependency/feature/native build and effective settings, then qualify protected complete-family I/O, actual completion and restart assumptions. Schema/portable evidence cannot close these gates. |
+
+**Next bounded preparation:** at §3’s existing checkpoint, reuse the published
+[host-only Q0 input/oracle](../tools/statistics-q0/README.md) and its recorded
+fixture receipt, then implement the candidate DDL and typed row/enum/query
+fixtures. Freeze the numerical/time and
+resource profiles needed by that slice, then prepare the one Q0 adapter. The
+original six-slot ledger, >2^53 exact-integer control, two 1,600-slot batches and
+15-minute total/60-second adapter envelope in draft §10.3–10.4 remain unchanged.
+This documentation runs no database workload or product tests; no broadening of
+the pilot, dependency acquisition or native execution follows. Unavailable
+prerequisites remain named gaps. Reuse current Core priority and scoped holds.
+
+**Decision reconciliation:** predecessor `4ff652e3aa569ddeae8b7ac0d4d0c640ecd018e2`,
+tree `1a84922eb410fcf82c94a2e9ae6af3c327e624b4`. Retained SQLite, the 10 MB
+complete-family requirement, single engine writer, independent C/E/H ownership,
+current policy/quorum and all earlier receipts/oracles. Added a concrete schema
+candidate and its query/transition acceptance map. Corrected DATA-20’s stale
+blanket statement that statistics limits were unselected; remaining age, reserve
+and other limits stay open. No runtime source, Cargo graph, protocol, Windows,
+proof, fuzz or native-storage evidence is changed or claimed.
+
+**Concurrent source reconciliation:** before publication, `main` advanced to
+`73c7f88b7cba56e0a94216ee895593accb814b04`, tree
+`aa95754a68bf4f42f5d9458b8f24fd1b9968f9f4`, adding the host-only Q0 fixture
+and its task receipt. The receipt and all four `tools/statistics-q0/` files
+are preserved. Their recorded host checks are attributed prior evidence, not
+rerun here; fixture JSON is not the relational schema or SQLite qualification.
+
+### 12.1 Independent schema review and composition
+
+**Completed review:** `schema_judge`, fresh context without the author's
+conversation or private KB. It inspected the full schema and integration,
+requested **Q-SCHEMA-R01**, verified its narrow correction, and verified both
+concurrent-source reconciliations. Final verdict: **READY for documentation
+publication only**. The original finding and comprehension paragraphs are
+preserved verbatim below; no runtime, DDL or native qualification follows.
+
+**Reviewed pre-receipt candidate:** the task row below binds the complete task
+prefix before this review-record append. Other files remain at these identities.
+
+| Path | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `docs/README.md` | 154958 | `9637ffb776c155e23f47197586191f51c05c6036db8df0285f530d0c5f6ef1d6` |
+| `docs/nevrotick-owner-decisions.md` | 207493 | `323f1f0c7a76ff7d9adf2ea5587a7723cfb36c9d94ee5616c8bcfd5a6a948de3` |
+| `docs/plans/development-plan.md` | 605566 | `3b557da16c6661e2087276b20f1f8b446d53f2a6184808a201c8c2170151a7c1` |
+| `docs/plans/server-catalogue-and-statistics-draft.md` | 175744 | `611e4afffd6f5ffc634cf980bf91d62ddb4203d0eabe76e07b27d5874dcd929a` |
+| `docs/plans/server-catalogue-binary-format.md` | 62454 | `ffcbff35ba423649e6af8ba138ba94881b8794846fdcf08be2280c4aafd528c1` |
+| `docs/plans/server-catalogue-storage-tables.md` | 38511 | `3b6ff865464c33d7302b0671fb5515605e00f53210be46efcd98c3bb6d808f30` |
+| `docs/plans/statistics-sqlite-schema.md` | 32109 | `2d1ae9efa4f7abd78d5a6f5a0bc0757d0223c6b3fbd76b5774888b741e18a56a` |
+| `docs/windows-time-architecture.md` | 761537 | `48492a06dfb148f774894cae661c94462d2c7189d8a1585babfeeafe5000cd69` |
+| `tasks/development-backlog.md` | 131001 | `122cffa37e37962a06203ee886610d08b00625a17a7e48747fe54ee750404ac4` |
+| `tasks/server-catalogue-and-statistics.md` | 287947 | `cf3e57349c35d1eb402b4e946ee7e9534395c838ef7cb785cda4b1af989521bf` |
+
+**Coordinator checks:** all 34 newly added/changed relative links and anchors
+resolve in the pinned candidate; changed-line whitespace was checked, preserving
+intentional Markdown hard breaks. Development §7 is preserved from publication
+base `0f4b22801ee3d790a9c45049663ae9c980594099`, including its concurrent KE
+qualification update. Draft §9 onward including the complete oracle/pilot, prior
+task review receipts, accepted SQLite/10 MB contracts and the concurrent Q0
+fixture receipt are preserved. No `docs/SHA256SUMS.txt` exists in the complete
+tree. The selected-file snapshot is not a full Git checkout; no application/
+staged-tree test or repository generator was run. Only Markdown paths are
+selected for publication; the current Git tree supplies unchanged code.
+
+**Raw review SHA-256:** `f429fdaff39c4a4829dce88ee59b54806567824df13d0adf06f7402542f76bc5`.
+
+<details>
+<summary>Verbatim independent schema review and rechecks</summary>
+
+# Independent SQLite schema-plan review — 29 November 2026
+
+The proposal turns the existing advisory Q inventory into twelve concrete table families: a history generation, current input frontier and bounded receipts; immutable historical source/context definitions; attempt cohorts, coverage and per-metric summaries/reasons; and sparse events/gaps. It adds a proposed query/index, ingestion, cleanup and version-transition contract. SQLite and the complete-family 10,000,000-byte ceiling were already selected. The proposed table profile, centered numeric representation and consumer scope remain engineering candidates; executable DDL, exact profiles, runtime integration and qualification are subsequent work.
+
+The documented system keeps acquisition and estimation in bounded RAM, with one engine-owned serialized Q writer and bounded projections to UI/support consumers. Catalogue C, mandatory E, secrets and optional raw H retain their owners and failure rules. History cannot construct current authentication, restore a pending exchange or clock authority, or clear an unresolved mandatory obligation. Current Q implementation/native evidence is absent. The existing independent oracle, no-raw Q0 pilot, execution order and scoped holds remain controlling.
+
+## Identity, independence and completion
+
+**Completed document review; original verdict: REVISE for documentation publication.** One narrow consumer-ordering correction is required. This is not an implemented-product defect or a demand to execute the pilot. Any subsequent correction/recheck is recorded separately below.
+
+- Baseline: `4ff652e3aa569ddeae8b7ac0d4d0c640ecd018e2` in `DavidOsipov/NevroTick`.
+- Original frozen ten-file manifest: `schema-plan/candidate-manifest.json`, SHA-256 `ec46f5642662ad8c9f3449b97d2d51aaa32e83f75c3715ab7ef453c8d7c6aa02`.
+- Original new schema: `docs/plans/statistics-sqlite-schema.md`, 31,240 bytes, SHA-256 `63df804eae7708fe01b54a863f1a24e4449d932a96b30b0ed71430c546746a27`.
+- All ten original candidate byte counts and SHA-256 values independently matched that manifest.
+- Review began in a fresh task context. Initial acceptance concerns were formed from the pinned requirements before receiving the candidate or current workers' recommendations. No private KB contents, conversation history or memory service was consulted. A later agent-status response incidentally displayed completed worker summaries; these were not used as the review oracle.
+- The local material is a source snapshot, not a Git checkout. Relevant canonical files were independently fetched at the pinned commit and matched to their Git blob hashes before local reuse.
+
+I read the entire new schema, every hunk in the nine integration files, and relevant baseline authority: AGENTS, documentation guide, testing contract, independent plan/evidence review guidance, review/handoff and data-contract/transition guidance, OD-04 §§6.7–6.7.1, architecture §§12.1/12.1.3/12.1.4, draft DATA-08–20 and §§2/4/5/10, storage tables, and task ownership/preparation plus accepted DATA/EXP/SEC dispositions. This is a bounded schema and consumer review, not a full repository audit.
+
+## Original material finding
+
+### Q-SCHEMA-R01 — Medium — recent-event paging lacks the event's own committed order
+
+**Requirement:** DATA-09 distinguishes event, processing and evaluation time; Q-S05 requires honest bounded consumer projections. The candidate itself promises a recent-explanations query without treating unrelated producer IDs as chronology.
+
+**Location/evidence:** original schema §3.11, `diagnostic_event`, defines qualified event time/clock context and nullable `evaluated_commit_seq` as a descriptive frontier. It has no field for the event's own recording commit. Section 6's Recent explanations index orders by `(context_id, evaluated_commit_seq DESC, producer_id, event_seq)` with an unknown-evaluation branch.
+
+**Counterexample:** a newly recorded explanation may describe an older aggregate frontier. Ordering by that frontier can place it before an earlier recorded event based on a newer frontier. Context/collection events may have no evaluated frontier at all. Across producer rotation, their opaque producer IDs and distinct monotonic segments do not supply a chronological total order. The unknown branch does not define another retained ordering key.
+
+**Consequence:** the schema cannot implement its stated recent-event/keyset contract from the listed columns without conflating explanatory basis with recording chronology, or inventing cross-run time order. This is a field/query mismatch in the plan, not observed runtime behavior.
+
+**Smallest correction / owner:** the schema owner adds an immutable non-null `recorded_commit_seq` (or equivalently named field) populated with the event's atomic Q transaction identity. It is descriptive and does not foreign-key-pin receipts. Order/page the committed-history view by that field and a stable within-commit tie-breaker; keep `evaluated_commit_seq` as separate optional explanatory provenance. Retain original event time and explicit unknown age, and label the view as recording order rather than claiming true event-time order across unrelated clocks. Add the late explanation/old basis and producer-rotation/absent-basis controls to Q-S05's preparation, within its existing budget.
+
+**Original disposition:** open on the original frozen candidate. Recheck only the affected table, query/index and acceptance text after correction; unrelated review conclusions remain reusable.
+
+## Supported design and retained prerequisites
+
+- The twelve families preserve the Q/C/E/H split and make the single writer, private admission and historical projections explicit. No per-poll raw archive, source-policy authority or generic SQL/payload interface is introduced.
+- Cohort accounting distinguishes attempt starts from later completion, stage populations from metric populations, and selection-assessment facts from eligible-observation counts. The exact stage/code profiles remain a named DDL/fixture prerequisite, so this review does not close DATA-A01.
+- Metric-specific compatibility can preserve a qualified RTT merge across a phase-invalidating step. Separate exact integer extrema/counts and an integer anchor avoid forcing the existing greater-than-2^53 control through REAL. Rounding, re-anchoring, ranges and approximation tolerances remain explicitly unqualified under Q-S03/DATA-A02.
+- Frontiers, bounded receipts and current-producer admission separate replay refusal from retained reconciliation detail. Atomic batches bind the affected summaries, coverage, contexts, events/gaps and identities. Producer-side distinct-fact assignment is an explicit prerequisite; the plan does not claim an envelope frontier can detect arbitrary re-labelled observations.
+- Retention includes child fanout, referenced contexts, gap-detail loss and replay preservation. The 10 MB requirement covers transient family growth and retained native resources; no main-page or journal setting is promoted to whole-family enforcement. Concrete reservations, caps, quota-aware I/O and native evidence remain Q-S06/Q-S08 work.
+- Version transitions retain unsupported-version refusal, bounded old/new coexistence, domain validation and insufficient-headroom behavior. Q cannot supply a destructive E reset or silently manufacture fresh meaning for old fields. Exact DDL/transition artifacts and useful interrupted-recovery controls remain Q-S07 prerequisites.
+- Initial consumers are bounded health/diagnostic projections. The plan explicitly leaves within-bucket order, new retrospective metrics, raw proofs and current authority unavailable, and leaves preference/cooldown policy with its existing owner.
+
+These conclusions are document observations, not successful SQL controls. Official SQLite documentation independently supports the stated distinction between [STRICT typing and semantic validation](https://www.sqlite.org/stricttables.html), the need to configure/check [foreign-key enforcement per connection](https://www.sqlite.org/foreignkeys.html), and [exact INTEGER versus approximate REAL storage](https://www.sqlite.org/floatingpoint.html). The [ALTER TABLE documentation](https://www.sqlite.org/lang_altertable.html) was also inspected; no particular migration mechanism or version was qualified.
+
+## Preservation checks and limits
+
+Read-only text comparisons independently confirmed unchanged development §7; draft §9 onward, including the complete §10 oracle/pilot; task §5 through all predecessor review receipts; architecture §12.1.4; and accepted OD-04 §§6.7–6.7.1. The nine integration diffs correctly route the candidate and repair DATA-20's stale blanket statement that all statistics limits were unselected. They do not adopt new production policies or claim implementation.
+
+No SQL, SQLite workload, Rust/application test, benchmark, database migration, Windows action, protocol probe, package installation or qualification campaign ran. No product file was edited by this reviewer. The coordinator's relative-link check was reported but not independently rerun here. Native protection, quota enforcement, dependency/build admission and physical DDL validity remain unverified.
+
+**Original permitted next action:** correct Q-SCHEMA-R01 in the existing candidate and perform a narrow document recheck, then complete the coordinator's authorized publication checks. No new user-policy decision or approval gate is required for that routine correction.
+
+## Narrow recheck — Q-SCHEMA-R01 corrected
+
+**Completed; final verdict: READY for documentation publication.** No material finding remains open within this review's declared scope.
+
+Corrected schema: 31,789 bytes, SHA-256 `a8e944e192b4c4b42af7108957551aac1cb06a9667deb1f16311f271c2d8e065`. Updated ten-file manifest SHA-256: `d710408fff470ce9254d00597dfeea728b4172ab8bd570c444f88c35482dec31`. Independently verified all ten candidate byte counts/hashes again; the other nine files retain their original reviewed identities. Reversing only the inspected correction text in memory reproduces the original schema SHA-256, establishing that no additional schema delta was hidden in the recheck.
+
+Section 3.11 now adds non-null immutable `recorded_commit_seq`, bound to the event's actual Q transaction without a receipt FK. It retains optional `evaluated_commit_seq` and original event time as separate provenance. Section 6's query/index uses recording commit plus stable event-identity ties and expressly disclaims chronological meaning for producer IDs. Q-S05 now requires later events with older/unknown evaluation bases to page once in recorded order while preserving original age. These changes remove the original field/query mismatch and preserve boundedness, replay and receipt retirement.
+
+**Q-SCHEMA-R01 disposition: verified documentary correction.** DDL/adapters and the prepared consumer controls still require their normal implementation evidence. This recheck ran no SQL or application/native tests and grants no production, release or gate completion.
+
+**One permitted next action:** retain this attributed review in the existing task, perform the coordinator's final composition/link/custody checks on the resulting task-record append, and complete the already authorized documentation publication. Subsequent Q0 preparation remains subject to the unchanged prerequisites, budget, execution order and holds.
+
+## Concurrent-source reconciliation recheck
+
+**Completed bounded recheck; READY for documentation publication remains the verdict.** No full review or product execution was repeated, and Q-SCHEMA-R01 remains corrected.
+
+The publication baseline advanced to `73c7f88b7cba56e0a94216ee895593accb814b04`, tree `aa95754a68bf4f42f5d9458b8f24fd1b9968f9f4`. The retained original review tree remains `1a84922eb410fcf82c94a2e9ae6af3c327e624b4`. The new source adds a 21-line task receipt and four `tools/statistics-q0/` files; no other file content differs between those tree snapshots. Directory-tree identities necessarily change with their descendants.
+
+I independently fetched the new pinned task, README and three Python source blob identities. The task differs from the previously fetched original authority by exactly the new receipt, and that receipt is preserved verbatim in the candidate. The four upstream tool blob identities match the current/publication-base snapshots and are absent from the ten-file amendment allowlist. This verifies the prepared source preservation; the coordinator still verifies the resulting published tree.
+
+The entire fixture README and new routing text were inspected. They describe host-only synthetic inputs and independent expected results, with prior checks attributed to their existing receipt. The schema's new §9 paragraph and task §12 reuse those inputs while leaving physical relational DDL, typed adapters, actual persisted-artifact recovery, quota enforcement and native qualification pending. They neither rerun the receipt nor promote fixture JSON into the database schema or SQLite qualification.
+
+Updated schema: 32,109 bytes, SHA-256 `2d1ae9efa4f7abd78d5a6f5a0bc0757d0223c6b3fbd76b5774888b741e18a56a`. Updated task SHA-256: `cf3e57349c35d1eb402b4e946ee7e9534395c838ef7cb785cda4b1af989521bf`. Updated ten-file manifest SHA-256: `510fa056377ee76521028e48704f0ab9b3cc12425869a35e304adab47a2049c3`.
+
+All ten byte counts and hashes were checked again. Removing only the inspected schema routing addition reproduces the previous reviewed schema hash `a8e944e192b4c4b42af7108957551aac1cb06a9667deb1f16311f271c2d8e065`. Reversing only the upstream receipt and inspected task routing/reconciliation additions reproduces the previous reviewed task hash `1a1a92570776763d566f7e9b45d65f6713bdea64b7d362eacc50371f2217548e`. The other eight candidate files retain their reviewed identities. Thus no additional semantic delta or change to the R01 correction requires reopening the full review.
+
+No fixture tests, SQL, database, application, benchmark or native operations ran in this recheck. Prior fixture results remain attributed evidence, not independently repeated qualification. The permitted next action remains final task-review composition/custody checks and the authorized documentation publication, based on the reconciled current tree.
+
+## Second concurrent-source reconciliation recheck
+
+**Completed bounded recheck; READY for documentation publication.** The latest publication baseline is `0f4b22801ee3d790a9c45049663ae9c980594099`, tree `068247e9582337381f7688aaf95dd21bb2ba4cf2`. This addendum preserves all previous review text and conclusions at their recorded identities.
+
+The intervening commit changes seven files. Its sole overlap with the ten-file schema amendment is `docs/plans/development-plan.md`; the other six policy/script/engine-task paths remain outside the amendment allowlist. I independently inspected the commit's changed-path list and fetched the development plan at both `73c7f88b7cba56e0a94216ee895593accb814b04` and the new pinned baseline. Their Git blob identities match the supplied before/after snapshots: `244a4913dd451f8116a23a4d1b0e3a521d8edba9` and `623fd7e443b3d4f8cf23d5aa6d16e6f95c0e755d`.
+
+The exact concurrent development-plan delta is one Section 7 row recording the separate KE receiving mutation outcome. That entire new row, and the complete latest Section 7, are preserved byte-for-byte in the combined candidate. The schema amendment still changes only its previously reviewed Section 8 routing passage. Replacing only the incoming row with its predecessor reproduces the previous approved development-plan SHA-256 `7b34b5e26c33467436483bf790fbfa42d1c4574c7ccf2549d18ac51de02ebbec`; the schema-routing delta itself is identical. Thus the two changes are disjoint and neither overwrites the other's scope or evidence.
+
+Combined development plan: 605,566 bytes, SHA-256 `3b557da16c6661e2087276b20f1f8b446d53f2a6184808a201c8c2170151a7c1`. Final pre-review-append manifest SHA-256: `d4d6ab7ba563cc24f826498459ce88504a20606a9577f755f31d1773d585faac`. All ten candidate byte counts, SHA-256 values and Git blob hashes were checked, and each existing-file base blob matches the latest publication-base snapshot. The schema remains exactly 32,109 bytes at `2d1ae9efa4f7abd78d5a6f5a0bc0757d0223c6b3fbd76b5774888b741e18a56a`; Q-SCHEMA-R01's correction is unchanged. The task is the previously reviewed pre-receipt candidate at `cf3e57349c35d1eb402b4e946ee7e9534395c838ef7cb785cda4b1af989521bf`, ready for review-record recomposition.
+
+This recheck preserves the other workstream's reported result without independently qualifying or repeating its campaign. No source repair, fixture test, SQL, application, benchmark or native execution ran. The coordinator's 34 changed-link/zero-error result remains attributed rather than independently rerun here. No schema-policy change or new finding requires a full review. Proceed with final review-record composition, current-tree custody checks and the authorized documentation publication; verify inheritance of the unrelated paths in the resulting published tree.
 
 </details>

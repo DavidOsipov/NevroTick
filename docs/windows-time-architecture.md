@@ -3127,6 +3127,14 @@ neither learned routing nor Q/H or a production secret store.
 | Conditional proxy credentials | Existing engine secret-storage manager, with an explicitly frozen purpose/allowlist and credential revision before support | Reuse §12.1.2's provider, namespace, exact-envelope, outcome and lifecycle contracts where applicable; do not put credentials in NTS/DNS payloads or automatically share their keys/epochs. ST-W01 must freeze the separate purpose, authorized input/readers and binding to the admitted proxy identity/endpoint and authentication/channel profile. The current NTS/DNS optional-state matrix alone does not qualify a persistent proxy credential or credential-free restart. |
 | DNS, UI and mandatory safety state | Existing independent DNS, U and E owners | Future DNS learning/privacy epochs are not time-source Q. UI receives redacted requested/effective projections, never database access. Broker journals, trusted floors, restrictions and clock recovery retain their independent failure and durability rules. |
 
+**Schema planning follow-up, 29 November 2026:** the
+[SQLite Q schema candidate](plans/statistics-sqlite-schema.md) refines these owners
+into bounded tables, keys/units, cohort coverage, per-metric compatibility,
+query projections, commit/frontier, retirement and upgrade contracts. The
+[existing task §12](../tasks/server-catalogue-and-statistics.md#12-sqlite-schema-preparation--29-november-2026)
+owns the physical DDL/fixture and remaining qualification. It is a proposed schema,
+not a new authority, production retention/quality policy or implemented consumer.
+
 The scheduler updates admitted live state without awaiting a database, snapshot,
 compression or diagnostic write. Only a bounded handoff feeds optional Q/H; its
 producer-incarnation/attempt/stage identity makes duplicate processing harmless

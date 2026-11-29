@@ -7,7 +7,10 @@
 These tables preserve the storage discussion and its format-review refinements.
 The [catalogue and statistics draft](server-catalogue-and-statistics-draft.md)
 owns the detailed DATA-01–DATA-24 inventory, proposed allocation, open decisions
-and comparison card. The [existing task](../../tasks/server-catalogue-and-statistics.md)
+and comparison card. The [SQLite schema candidate](statistics-sqlite-schema.md)
+now defines proposed physical table families, columns, keys, indexes, bounded
+consumer queries and evolution/cleanup contracts for Q. Its concrete DDL and
+qualification remain open; this is no format change for C/H/E. The [existing task](../../tasks/server-catalogue-and-statistics.md)
 owns preparation and evidence. This document is a readable companion to that
 chain, not another execution plan.
 
@@ -103,6 +106,18 @@ authority, merge incompatible segments or restore a pending exchange.
 | **Bootstrap and conflict evidence.** DATA-13 and DATA-18. | Bounded live state; Q summary/index; justified detail in H. Any mandatory cross-restart minimum has a separate E owner. | Q's chosen format for summaries; necessary **exact protocol bytes** with versioned metadata in the chosen evidence container. Schemas remain unselected. | Preserve attributable evidence and uncertainty without treating all archived observations as live proof. | Optional detail shares Q/H allowances. The mandatory cross-restart minimum, cap, missing-state behavior and clearance remain **TA-W02 / OPEN-DATA-05** work. | Expiry, proof loss or Q/H reset cannot mean a conflict was resolved. No blanket durable quarantine store is adopted by this table. Historical signed responses retain their original proof scope. |
 | **Optional detailed observation/attempt history.** Detailed DATA-10–12 and DATA-14. | H: completed external segments **or** bounded compressed batches inside Q. | **Candidates:** Parquet with internal Zstd; framed JSONL/CBOR batches; conditional framed Protobuf batches; Avro Object Container Files as a secondary option. For a SQLite BLOB, separately identify its batch encoding and codec. Select one primary representation. | Detailed replay, support or analytical queries when the product need justifies retaining detail. | Zero optional detail when disabled. Otherwise illustrative **seven qualified days or 64 MiB**, first limit reached, for external H. At 16 sources and a 64-second interval, seven days at 192 bytes/slot gives **27.69 MiB uncompressed payload**. H inside Q shares Q's selected 10 MB ceiling. | Protect the complete file family from creation; bound input/output, counts, strings, nesting, decoder traversal, codec window/workspace, concurrency and work. A completed or sealed segment is not automatically authenticated or encrypted. No live-estimator restoration from old detail. |
 | **Manifests, dictionaries, checkpoints, idempotency, migrations, explicit gaps and collection/resource health.** DATA-19–20. | Q; H metadata; bounded live counters in RAM. | Typed records in Q's selected encoding; chosen H headers/metadata with explicit versions, identities and content bindings. | Make retained data interpretable and recovery attributable; explain incomplete collection. | Included in Q/H budgets, **not free overhead**. Caps for historical contexts, files and pending work remain to be frozen. | External segment publication and a Q commit are distinct operations. Reconcile exact identities and bytes within bounded recovery. A colocated digest is not independent authentication; resource pressure must not become a false server-quality failure. |
+
+### 3.1 Q table and consumer refinement — 29 November 2026
+
+Use [NV-Q-SCHEMA-001](statistics-sqlite-schema.md) for the field-level candidate.
+It separates immutable source/context meaning, cohort/coverage records,
+metric summaries with explicit absence reasons, bounded sparse events/gaps and
+commit/replay bookkeeping. Each index serves a named query or bounded retirement
+check; all tables and indexes share Q’s existing allowance. No raw attempt table,
+generic JSON payload, live source-admission table or mandatory-state migration
+is selected. Source health and bounded diagnostics are the initial proposed
+consumers; operational preference/cooldown retains OPEN-DATA-01 and current
+policy. Schema publication is not implementation or qualification.
 
 ## 4. Table C — mandatory state, diagnostics and other owners
 

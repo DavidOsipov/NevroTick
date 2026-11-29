@@ -1,6 +1,6 @@
 # Server catalogue, observations and source-quality history — discussion draft
 
-**Status:** logical inventory and storage-design discussion; SQLite Q is selected by the later decision below. Concrete schemas, implementation and remaining choices are open.  
+**Status:** logical inventory and storage-design discussion; SQLite Q is selected by the later decision below. The linked Q schema candidate supplies concrete table/field planning; physical DDL freeze, implementation and remaining choices are open.  
 **Recorded:** 4 November 2026, Asia/Tbilisi.  
 **Documentation baseline:** main commit 715a56561012d83ca0d667ef5ed1fd4ede555ad4; tree 0e454ff69e1b400dd3a8271f2ef6d4b4f1690eb9. The authoring workspace contains a verified selection of documentation, not a full source checkout or an implementation audit.  
 **Requested workflow:** inventory author → independent inventory reviewer → storage-allocation author → independent critical reviewer → coordinator reconciliation.
@@ -20,6 +20,14 @@ now selects the 10 MB complete Q-family ceiling and automatic cleanup in §5.4.
 Historical §9 reports retain their
 original text and results; their unselected-Q statements describe those earlier
 candidates. This amendment reports no storage execution or qualification.
+
+**Schema planning follow-up — 29 November 2026:** the owner requested table
+structure and database-schema planning. The [SQLite Q schema candidate](statistics-sqlite-schema.md)
+refines this inventory into typed tables, per-metric compatibility, cohort
+coverage, bounded consumer queries, replay/cleanup and upgrade contracts.
+[Task §12](../../tasks/server-catalogue-and-statistics.md#12-sqlite-schema-preparation--29-november-2026)
+owns the remaining physical DDL/fixture and qualification work. Proposed field
+profiles do not close OPEN-DATA/OPEN-ST decisions or qualify runtime behavior.
 
 ## 1. Purpose, authority and decision status
 
@@ -388,7 +396,7 @@ Keep proof custody and user-controlled export in this dedicated bounded evidence
 
 ### DATA-20 — Retention policy, resource accounting and collection health
 
-**Class:** Required boundedness; exact budgets are open. **Producer:** authorized configuration and runtime/storage accounting owners. **Consumers:** scheduler, storage admission and diagnostics. **Sensitivity:** local resource telemetry.
+**Class:** Required boundedness; Q has the selected 10 MB complete-family cap in §5.4, while component allocations and other limits remain open. **Producer:** authorized configuration and runtime/storage accounting owners. **Consumers:** scheduler, storage admission and diagnostics. **Sensitivity:** local resource telemetry.
 
 | Field group | Meaning and presence |
 | --- | --- |
@@ -397,7 +405,7 @@ Keep proof custody and user-controlled export in this dedicated bounded evidence
 | Loss/pressure events | Queue drops, rejected writes, disk-full/permission errors, checkpoints/cleanup deferred, quota exhaustion and affected sequence ranges. Preserve incomplete measurement coverage. |
 | Lifecycle actions | Pruning/reset/migration/export request, authorization where needed, affected optional classes, completion/uncertainty and retained mandatory-state references. |
 
-**Raw/derived and lifetime:** usage counters are derived accounting, not provider quality. Retention cannot depend exclusively on an untrusted system wall clock; use qualified age/order and hard capacity limits. The existing 16 active-source limit does not bound a catalogue or unlimited historical contexts by itself. Optional telemetry backpressure must not starve acquisition, cancellation or mandatory security writes. Existing diagnostic retention remains separate; hypothetical statistics/archive limits are not adopted.
+**Raw/derived and lifetime:** usage counters are derived accounting, not provider quality. Retention cannot depend exclusively on an untrusted system wall clock; use qualified age/order and hard capacity limits. The existing 16 active-source limit does not bound a catalogue or unlimited historical contexts by itself. Optional telemetry backpressure must not starve acquisition, cancellation or mandatory security writes. Existing diagnostic retention remains separate. Q’s 10 MB cap and automatic cleanup are selected in §5.4; other hypothetical allocations, age windows and H limits remain unadopted.
 
 ### DATA-21 — Mandatory clock/security state: references to existing owners
 
@@ -539,6 +547,13 @@ Compatibility includes units, clock/reference frame, source/path context, time s
 
 **SQLite typed relational storage is selected for Q** under [OD-04 §6.7](../nevrotick-owner-decisions.md#67-sqlite-advisory-statistics--29-november-2026). One engine-owned serialized writer atomically commits each accepted batch's affected summaries, contexts/dictionaries, coverage and commit/replay identities. Use fixed parameter-bound SQL, explicit constraints and validated domain values at writes and reads; SQL types alone do not establish domain validity. Qualify effective constraint enforcement. Bound queues/readers/work outside timing-sensitive paths; the UI receives projections. Missing, corrupt, full or unavailable Q preserves ordinary bounded acquisition and separate mandatory state. Prefer sparse buckets only for observed populations. Persisting a row for every poll is unnecessary by default if aggregate counters and selected events answer the product questions. Exact version/wrapper/features/native build, schema, journal mode and durability settings still need admission and qualification; WAL is an option, not a decision. [SQLite use cases](https://www.sqlite.org/whentouse.html)
 
+The [concrete schema candidate](statistics-sqlite-schema.md) supplies the proposed
+table/column/constraint and query contract for this writer. It adds explicit
+cohort accounting, per-metric compatibility and bounded frontier/receipt
+lifetimes without a per-poll archive, new live estimator or alternate state owner.
+Its physical DDL and independent fixtures remain preparation work under the
+existing task; the original §10.3 oracle and §10.4 execution envelope are preserved.
+
 Ordinary SQLite has no built-in general page-compression switch. SQLite's [ZIPVFS](https://sqlite.org/zipvfs/doc/trunk/www/index.wiki) is a separate compressed-database extension, not an adopted feature here. Start by reducing repetition, indexes, cardinality and unnecessary detail; aggregation and bounds may save more than compressing everything. If detailed retention is justified, compare:
 
 | H candidate | Benefit and cost to evaluate |
@@ -625,7 +640,7 @@ These are discussion items; they do not request a new approval before completing
 | OPEN-DATA-05 | For OD-02's scoped conflict gate, freeze historical-evidence, current-inhibition and qualified-resolution semantics; any required cross-restart minimum, bounded custody/retirement, missing-state and uncertain durable-outcome behavior before dependent admission. TA-W02 owns this freeze under [architecture §8.6](../windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026). Optional diagnostics and quality preferences are not clearance; no blanket durable quarantine is selected here. |
 | OPEN-DATA-06 | Reset/uninstall/reinstall/migration semantics and privacy export/redaction rules for each class. Do not solve optional-history recovery by deleting mandatory state. |
 | OPEN-PIN-01 | Whether to implement per-NTS pins, chosen representation/levels, accepted-chain semantics, key rotation and recovery UX; the selected TLS/Windows verifier must enforce the actual policy. |
-| OPEN-ST-01 | SQLite is selected for Q; concrete Q schema, exact version/build/binding/features, journal/synchronization settings, effective owner/DACL and complete file-family protection remain open. H format/default remains separate. Any additional cryptographic key custody needs separate admission under the existing protected-storage direction, qualification gates and pause. |
+| OPEN-ST-01 | SQLite is selected for Q; the [schema candidate](statistics-sqlite-schema.md) defines proposed tables/fields/keys and queries. Physical DDL/profile freeze, exact version/build/binding/features, journal/synchronization settings, effective owner/DACL and complete file-family protection remain open. H format/default remains separate. Any additional cryptographic key custody needs separate admission under the existing protected-storage direction, qualification gates and pause. |
 | OPEN-ST-02 | Aggregate durability/loss tolerance, exact external-segment publication and idempotency protocol, bounded migration/cleanup, and recovery from ambiguous outcomes. Decide what can be replayed when raw inputs are deliberately dropped; metadata alone cannot recreate them. |
 
 ## 7. Qualification scope and next implementation prerequisites

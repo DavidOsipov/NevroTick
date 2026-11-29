@@ -1,6 +1,6 @@
 # NevroTick — owner decisions and remaining policy choices
 
-**Document:** NV-DEC-001, revision 1.39<br>
+**Document:** NV-DEC-001, revision 1.40<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -1030,6 +1030,25 @@ recovery/migration contract restores admissibility; never truncate a database or
 discard a live recovery journal merely to reach the limit. Exact age windows,
 watermarks, row/context/work limits and native implementation evidence remain
 open. The requirement grants no completed enforcement or Windows qualification.
+
+#### 6.7.2 Statistics schema planning — 29 November 2026
+
+**Owner request:** plan the table structure and database schema as part of the
+SQLite statistics work. The [Q schema candidate](plans/statistics-sqlite-schema.md)
+concretizes tables, columns, keys, units/presence, compatibility, bounded consumer
+queries, commit/replay, cleanup and version transitions. It refines the existing
+DATA inventory and [continuation task](../tasks/server-catalogue-and-statistics.md#12-sqlite-schema-preparation--29-november-2026),
+not a new database or execution queue.
+
+The schema is an engineering candidate for the next bounded preparation, not a
+stable on-disk ABI or an accepted production retention/scoring profile. SQLite
+and the complete-family 10 MB ceiling remain accepted. Physical DDL, code-owned
+enums/ranges, numerical error and window profiles, cardinality/work allocations,
+exact dependency/build/settings, loss tolerance and Windows quota/protection
+qualification remain explicit prerequisites at their respective owners. Initial
+health/diagnostic consumers and later constrained preference/cooldown are planned;
+no persisted-history consumer is claimed implemented. Current source admission,
+quorum, mandatory E state and the existing Q0 oracle/pilot budget remain unchanged.
 
 ## 7. OD-05 — signing and release ownership
 
