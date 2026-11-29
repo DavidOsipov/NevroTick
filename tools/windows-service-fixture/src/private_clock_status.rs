@@ -28,7 +28,7 @@ use crate::{
 #[cfg(windows)]
 use crate::broker_clock_change::ReplyRevision;
 #[cfg(windows)]
-use crate::native_pipe_read::{AttributedStatusRead, IdentifiedReadError};
+use crate::native_pipe_read::{AttributedStatusRead, FirstReadOrigin, IdentifiedReadError};
 
 /// Finite lifetime of the selected in-memory fixture connection.
 const SESSION_SPAN: Duration = Duration::from_secs(5);
@@ -596,6 +596,8 @@ pub(super) enum NativeStatusOutcome {
 /// The guarded receiver's one native reply under its original accept cutoff.
 #[cfg(windows)]
 pub(crate) struct NativeStatusReply {
+    /// Mandatory original bytes/token custody from this receiver invocation.
+    read: AttributedStatusRead,
     /// Exact encoded availability for the attributed request.
     frame: Frame,
     /// Original connection cutoff, even if Stop or local expiry arrives next.
@@ -604,23 +606,99 @@ pub(crate) struct NativeStatusReply {
     positive_revision: Option<ClockRevision<'static>>,
 }
 
-#[cfg(windows)]
-impl NativeStatusReply {
-    /// The immutable encoded bytes of this successful receiver result.
-    pub(crate) const fn frame(&self) -> &Frame {
-        &self.frame
+/// Exact bounded reply representation selected by the receiver, independent of its sender.
+/// No clone or public constructor can replace the selected decision or correlation.
+struct ReplyFrameBinding {
+    /// Fixed initialized storage; no payload-sized allocation or digest is involved.
+    bytes: [u8; crate::private_clock_wire::MAX_FRAME_LEN],
+    /// Exact extent guaranteed by the private Frame representation.
+    len: usize,
+}
+
+impl ReplyFrameBinding {
+    /// Retain the exact receiver-produced frame under its existing fixed-storage invariant.
+    fn from_frame(frame: &Frame) -> Self {
+        let bytes: &[u8] = frame.as_bytes();
+        let mut expected: [u8; crate::private_clock_wire::MAX_FRAME_LEN] =
+            [0; crate::private_clock_wire::MAX_FRAME_LEN];
+        expected[..bytes.len()].copy_from_slice(bytes);
+        Self {
+            bytes: expected,
+            len: bytes.len(),
+        }
     }
 
-    /// The absolute cutoff selected once at the original accept.
+    /// Admit only the complete unchanged representation, including decision and request ID.
+    fn matches(&self, proposed: &[u8]) -> bool {
+        proposed == &self.bytes[..self.len]
+    }
+}
+
+/// Single original attribution transferred into the native reply owner.
+/// Neither a marker nor raw reply bytes can construct this custody.
+#[cfg(windows)]
+#[must_use = "retain original request custody through final confirmation or native retirement"]
+pub(crate) struct ReplyCustody {
+    /// Exact encoded reply selected alongside this original request attribution.
+    frame: ReplyFrameBinding,
+    /// Original completed bytes, server/read identity and captured query-only token.
+    read: AttributedStatusRead,
+    /// The connection's original finite deadline.
+    cutoff: Instant,
+    /// Producer's original positive revision; unavailable conveys none.
+    positive_revision: Option<ClockRevision<'static>>,
+}
+
+#[cfg(windows)]
+impl NativeStatusReply {
+    /// Transfer inert bytes separately from the single original attribution.
+    pub(crate) fn into_parts(self) -> (Frame, ReplyCustody) {
+        let frame: ReplyFrameBinding = ReplyFrameBinding::from_frame(&self.frame);
+        (
+            self.frame,
+            ReplyCustody {
+                frame,
+                read: self.read,
+                cutoff: self.cutoff,
+                positive_revision: self.positive_revision,
+            },
+        )
+    }
+}
+
+#[cfg(windows)]
+impl ReplyCustody {
+    /// Require the exact encoded decision and correlation selected by this receiver.
+    pub(crate) fn matches_reply(&self, proposed: &[u8]) -> bool {
+        self.frame.matches(proposed)
+    }
+
+    /// Original connection cutoff, never renewed by handoff.
     pub(crate) const fn cutoff(&self) -> Instant {
         self.cutoff
     }
 
-    /// Retain the producer's original positive revision for submission and confirmation.
+    /// Preserve the exact positive producer revision at every reply boundary.
     pub(crate) fn positive_revision(&self) -> Option<ReplyRevision> {
         self.positive_revision
             .as_ref()
             .map(ClockRevision::for_status_reply)
+    }
+
+    /// Require this native server/read slot and the same original captured token.
+    /// # Errors
+    /// Refuse cross-connection custody or changed/unavailable token observations.
+    pub(crate) fn require_origin(
+        &self,
+        origin: &FirstReadOrigin,
+    ) -> Result<(), IdentifiedReadError> {
+        self.read.require_origin(origin)
+    }
+
+    /// Challenge the original token at a controlled final write boundary.
+    #[cfg(test)]
+    pub(crate) fn withdraw_generation_for_test(&mut self) {
+        self.read.withdraw_reply_generation_for_test();
     }
 }
 
@@ -635,7 +713,7 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         read: Result<AttributedStatusRead, IdentifiedReadError>,
     ) -> Option<NativeStatusReply> {
         let outcome: NativeStatusOutcome = match read {
-            Ok(mut read) => match self.dispatch_native_status(clock, stop, &mut read) {
+            Ok(read) => match self.dispatch_native_status(clock, stop, read) {
                 Ok(reply) => return Some(reply),
                 Err(outcome) => outcome,
             },
@@ -646,8 +724,8 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
     }
 
     /// Preserve the exact decision as history after submitting or fencing its write.
-    pub(super) fn record_native_status_reply(&mut self, reply: NativeStatusReply) {
-        self.native_status.outcome = Some(NativeStatusOutcome::Reply(reply.frame));
+    pub(super) fn record_native_status_reply(&mut self, frame: Frame) {
+        self.native_status.outcome = Some(NativeStatusOutcome::Reply(frame));
     }
 
     /// Apply the original accept cutoff to the common bounded status receiver.
@@ -659,7 +737,7 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         &mut self,
         clock: &mut C,
         stop: &StopNotification,
-        read: &mut AttributedStatusRead,
+        mut read: AttributedStatusRead,
     ) -> Result<NativeStatusReply, NativeStatusOutcome> {
         if self.private_status_issue == PrivateStatusIssue::Issued {
             return Err(NativeStatusOutcome::Receive(SessionFault::Closed));
@@ -688,6 +766,7 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         read.finish_dispatch()
             .map_err(NativeStatusOutcome::Identity)?;
         Ok(NativeStatusReply {
+            read,
             frame: reply.frame,
             cutoff,
             positive_revision: reply.positive_revision,

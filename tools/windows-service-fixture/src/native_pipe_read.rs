@@ -7,6 +7,7 @@ use std::{
     os::windows::io::{AsHandle, AsRawHandle, BorrowedHandle, FromRawHandle, OwnedHandle},
     pin::Pin,
     ptr::{null, null_mut},
+    sync::Arc,
     task::Poll,
 };
 
@@ -108,6 +109,7 @@ impl CompletedFirstRead<'_> {
     ) -> Result<AttributedStatusRead, IdentifiedReadError> {
         let token: CapturedRequestToken = self.origin.require_client(&self.bytes, expected)?;
         Ok(AttributedStatusRead {
+            origin: self.origin.first_read_origin(),
             bytes: self.bytes,
             token,
             #[cfg(test)]
@@ -134,6 +136,7 @@ impl CompletedFirstRead<'_> {
                 received: self.bytes.as_bytes().len(),
             })?;
         Ok(AttributedStatusRead {
+            origin: self.origin.first_read_origin(),
             bytes: self.bytes,
             token,
             #[cfg(test)]
@@ -142,8 +145,15 @@ impl CompletedFirstRead<'_> {
     }
 }
 
+/// Private identity of one retained server/read slot, independent of handle values.
+/// Cloning this comparison marker supplies no token or reply authority.
+#[derive(Clone)]
+pub(super) struct FirstReadOrigin(Arc<()>);
+
 /// The completed prefix and query-only token from the original read.
 pub(super) struct AttributedStatusRead {
+    /// Original prepared server/read slot that produced these exact bytes.
+    origin: FirstReadOrigin,
     /// Only the native operation's exact completed bytes may reach dispatch.
     bytes: NativeReadBytes,
     /// The same identification token retained through dispatch admission.
@@ -164,6 +174,25 @@ pub(super) enum RequestGenerationFault {
 }
 
 impl AttributedStatusRead {
+    /// Check the exact original slot and captured token at native admission or confirmation.
+    /// # Errors
+    /// Refuse another prepared server/read slot or changed/unavailable original token.
+    pub(super) fn require_origin(
+        &self,
+        origin: &FirstReadOrigin,
+    ) -> Result<(), IdentifiedReadError> {
+        if !Arc::ptr_eq(&self.origin.0, &origin.0) {
+            return Err(IdentifiedReadError::Unattributed);
+        }
+        self.require_current()
+    }
+
+    /// Withdraw the original captured generation at a directed reply boundary.
+    #[cfg(test)]
+    pub(super) fn withdraw_reply_generation_for_test(&mut self) {
+        self.token.change_expected_generation_for_test();
+    }
+
     /// Borrow the completed prefix while its captured token is still current.
     ///
     /// # Errors
@@ -496,6 +525,8 @@ struct ReadRecord {
 
 /// One laboratory read slot owning the pipe, completion event and storage.
 pub(super) struct NativePipeRead {
+    /// Fresh identity retained by this prepared server/read slot.
+    origin: FirstReadOrigin,
     /// Outstanding pointers must be fenced before field destruction releases handles.
     record: ReadRecord,
     /// The privately selected overlapped endpoint.
@@ -512,6 +543,11 @@ impl AsHandle for NativePipeRead {
 }
 
 impl NativePipeRead {
+    /// Lend a comparison marker for this original prepared slot without granting authority.
+    pub(super) fn first_read_origin(&self) -> FirstReadOrigin {
+        self.origin.clone()
+    }
+
     /// Match the retained writer to this reader before starting or publishing a reply.
     /// # Errors
     /// Refuses a foreign pair or unavailable or foreign native peer identity.
@@ -599,6 +635,7 @@ impl NativePipeRead {
             record,
             reader,
             event,
+            origin: _,
         } = self;
         drop(record);
         match reader {
@@ -630,6 +667,7 @@ impl NativePipeRead {
         // SAFETY: CreateEventW returned one unaliased, caller-owned handle.
         let event: OwnedHandle = unsafe { OwnedHandle::from_raw_handle(handle) };
         Ok(Self {
+            origin: FirstReadOrigin(Arc::new(())),
             reader,
             event,
             record: ReadRecord {

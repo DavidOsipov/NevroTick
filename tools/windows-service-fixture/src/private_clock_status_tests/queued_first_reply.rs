@@ -25,6 +25,7 @@ use crate::{
     host::PrivateStatusIssue,
     native_broker_endpoint::{
         FIRST_REPLY_PREFILL, FirstReplyControl, FirstReplyIo, NativeBrokerEndpoint,
+        ReplyCustodyFault,
     },
     native_pipe_identity::RetainedFixtureClient,
     native_pipe_pair::{
@@ -78,6 +79,16 @@ fn native_first_reply_retires_after_revision_withdrawal_while_pending() -> Resul
     observe_pending_reply::<46>(FirstReplyCase::SuspendedWhileQueued)
 }
 
+/// Withdraw original token custody while the physical reply still owns its native slot.
+/// # Errors
+/// Refuse missing cancellation/drain, premature confirmation or a second submission.
+#[test]
+#[ignore = "requires the admitted offline Windows first-exchange fixture supervisor"]
+fn native_first_reply_drains_after_request_token_changes_while_pending()
+-> Result<(), Box<dyn Error>> {
+    observe_pending_reply::<57>(FirstReplyCase::TokenWhileQueued)
+}
+
 /// Leave the original client read idle through native submission and the first observation.
 ///
 /// # Errors
@@ -96,7 +107,12 @@ fn observe_pending_reply<const CASE: usize>(
         after_prefill_peer: None,
     };
     let acquire = move || -> Result<NativeBrokerEndpoint, NativeError> {
-        prepare_first_exchange_fixture(pipe_case, peer, Some(probe))
+        let mut endpoint: NativeBrokerEndpoint =
+            prepare_first_exchange_fixture(pipe_case, peer, Some(probe))?;
+        if matches!(scenario, FirstReplyCase::TokenWhileQueued) {
+            endpoint.fault_reply_custody_for_test(ReplyCustodyFault::WhilePending);
+        }
+        Ok(endpoint)
     };
     with_broker_worker_reads::<CASE, 1, _, _>(
         BrokerEndpointWorker::new(acquire),
@@ -115,7 +131,16 @@ fn observe_pending_reply<const CASE: usize>(
                 native_fixture_result(client_writer.write(request))?;
                 poll_on_completion(owner, clock, stop, &control, &mut waiter)?;
                 if !matches!(owner.poll(clock, stop), InvocationPoll::Pending(_))
-                    || *events.borrow() != [Step::Queued, Step::Pending]
+                    || !if matches!(scenario, FirstReplyCase::TokenWhileQueued) {
+                        *events.borrow()
+                            == [
+                                Step::Queued,
+                                Step::Pending,
+                                Step::Cancel(NativeCancel::Requested),
+                            ]
+                    } else {
+                        *events.borrow() == [Step::Queued, Step::Pending]
+                    }
                     || owner.native_status.reply_written
                     || owner.outstanding_work() != 1
                     || clock.now >= cutoff
@@ -129,6 +154,8 @@ fn observe_pending_reply<const CASE: usize>(
                 }
                 if matches!(scenario, FirstReplyCase::SuspendedWhileQueued) {
                     withdraw_queued_reply(owner, clock, stop, cutoff, &events)?;
+                } else if matches!(scenario, FirstReplyCase::TokenWhileQueued) {
+                    drain_changed_token_reply(owner, clock, stop, &control, &mut waiter, &events)?;
                 }
                 read_prefill(&mut reader)?;
                 if matches!(scenario, FirstReplyCase::Available) {
@@ -163,6 +190,36 @@ fn observe_pending_reply<const CASE: usize>(
             result
         },
     )?
+}
+
+/// Drain the original cancelled write while preserving its Running owner and permit.
+/// # Errors
+/// Refuse incomplete cancellation, a second submission or premature confirmation.
+fn drain_changed_token_reply<P: Worker>(
+    owner: &mut ServiceInvocation<Reporter, P>,
+    clock: &mut ScriptClock<'_>,
+    stop: &StopNotification,
+    control: &BrokerControlWake,
+    waiter: &mut BrokerWait,
+    events: &RefCell<Vec<Step>>,
+) -> Result<(), Box<dyn Error>> {
+    wait_for_first_reply_write(
+        owner,
+        clock,
+        stop,
+        control,
+        waiter,
+        Instant::now() + Duration::from_secs(2),
+    )?;
+    check_completion(&events.borrow(), Step::Cancelled)?;
+    if owner.native_status.reply_written
+        || owner.outstanding_work() != 1
+        || owner.state() != Some(ServiceState::Running)
+        || owner.take_receipt().is_some()
+    {
+        return Err("token withdrawal lost the original native write custody".into());
+    }
+    Ok(())
 }
 
 /// Advance the original owner clock only after the exact marker count settles.

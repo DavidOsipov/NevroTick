@@ -59,7 +59,7 @@ use crate::{
 };
 
 /// Stable slots include the native pipe histories and the split power-cycle case.
-const BROKER_CASES: usize = 53;
+const BROKER_CASES: usize = 61;
 /// Each scenario owns one fresh registered mailbox and one independent counter.
 static MAILBOXES: [BrokerClockChanges; BROKER_CASES] =
     [const { BrokerClockChanges::new() }; BROKER_CASES];
@@ -2500,6 +2500,89 @@ fn native_first_reply_withholds_confirmation_at_completion() -> Result<(), Box<d
     observe_native_first_reply::<44>(FirstReplyCase::SuspendedAtCompletion)
 }
 
+/// Refuse original-token withdrawal after successful dispatch and before `WriteFile`.
+/// # Errors
+/// Preserve setup, any unexpected reply bytes, or terminal cleanup failure.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires the admitted offline Windows first-exchange fixture supervisor"]
+fn native_first_reply_refuses_changed_request_token_at_submission() -> Result<(), Box<dyn Error>> {
+    observe_native_first_reply::<55>(FirstReplyCase::TokenBeforeSubmission)
+}
+
+/// Retain the original token after full write collection until final confirmation.
+/// # Errors
+/// Preserve setup, exact byte mismatch, false confirmation or cleanup failure.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires the admitted offline Windows first-exchange fixture supervisor"]
+fn native_first_reply_withholds_confirmation_after_request_token_changes()
+-> Result<(), Box<dyn Error>> {
+    observe_native_first_reply::<56>(FirstReplyCase::TokenAfterFullWrite)
+}
+
+/// Refuse a genuine same-actor request from connection A at actual endpoint B.
+/// # Errors
+/// Preserve real-read capture, unexpected submission or retirement failure.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires the admitted offline Windows first-exchange fixture supervisor"]
+fn native_first_reply_refuses_another_connections_original_read() -> Result<(), Box<dyn Error>> {
+    observe_native_first_reply::<58>(FirstReplyCase::ForeignOriginalRead)
+}
+
+/// Complete and attribute a real identification-level request on independent connection A.
+/// # Errors
+/// Preserve setup, native capture and bounded completion failures.
+#[cfg(windows)]
+fn capture_foreign_original_read(
+    case: u32,
+) -> Result<
+    (
+        NativePipeRead,
+        crate::native_pipe_pair::LabRequestWriter,
+        crate::native_pipe_read::AttributedStatusRead,
+    ),
+    Box<dyn Error>,
+> {
+    use crate::native_pipe_pair::LabRequestWriter;
+    use crate::native_pipe_read::AttributedStatusRead;
+    let pipe: LabIdentificationPipe = native_fixture_result(open_lab_identification_pipe(
+        case,
+        LabClientContext::Identification,
+    ))?;
+    let (reader, mut writer): (LabPipeReader, LabRequestWriter) = pipe.into_transport();
+    let mut owner: NativePipeRead = native_fixture_result(NativePipeRead::new(reader))?;
+    let expected: PipeIdentity = native_fixture_result(own_process_identity())?;
+    let request: &[u8] = b"\x01\x00\x01\x00\x02\x00\x00\x00\x2a\x00\x00\x00\x00\x00\x00\x00{}";
+    let _submitted: NativeReadStart = native_fixture_result(owner.begin(MAX_FRAME_LEN))?;
+    native_fixture_result(writer.write(request))?;
+    let deadline: Instant = Instant::now() + Duration::from_secs(2);
+    loop {
+        let mut attributed: Option<Result<AttributedStatusRead, IdentifiedReadError>> = None;
+        match native_fixture_result(owner.collect_first_read(|completed| {
+            attributed = Some(completed.attribute(&expected));
+        }))? {
+            std::task::Poll::Ready(()) => {
+                let read: AttributedStatusRead = native_fixture_result(
+                    attributed.ok_or("foreign native read did not capture its original token")?,
+                )?;
+                if native_fixture_result(read.current_bytes())? != request {
+                    return Err("foreign request bytes changed".into());
+                }
+                return Ok((owner, writer, read));
+            }
+            std::task::Poll::Pending if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            std::task::Poll::Pending => {
+                retire_pending_peer_read(&mut owner);
+                return Err("foreign native read did not complete within its cutoff".into());
+            }
+        }
+    }
+}
+
 /// Select the availability or final refusal expected on the original peer.
 #[cfg(windows)]
 #[derive(Clone, Copy)]
@@ -2512,12 +2595,45 @@ enum FirstReplyCase {
     SuspendedAtCompletion,
     /// Deliver Suspend while the actual first write is still pending.
     SuspendedWhileQueued,
+    /// Change captured request generation after dispatch, before native submission.
+    TokenBeforeSubmission,
+    /// Change captured generation after full native write, before confirmation.
+    TokenAfterFullWrite,
+    /// Change captured generation while original write remains physically pending.
+    TokenWhileQueued,
+    /// Deliver genuine valid-shaped custody from another retained native connection.
+    ForeignOriginalRead,
+    /// Supply a valid available frame alongside genuine unavailable custody.
+    AvailableFrameWithUnavailableCustody,
+    /// Supply a valid unavailable frame with another nonzero correlation ID.
+    WrongIdWithUnavailableCustody,
     /// Prepare a positive reply and refuse it at the final submission guard.
     Refused(FirstReplyRefusal),
 }
 
 #[cfg(windows)]
 impl FirstReplyCase {
+    /// Require the original unavailable decision before challenging proposed reply bytes.
+    const fn requires_unavailable_status(self) -> bool {
+        matches!(
+            self,
+            Self::Suspended
+                | Self::AvailableFrameWithUnavailableCustody
+                | Self::WrongIdWithUnavailableCustody
+        )
+    }
+
+    /// These genuine custody controls must submit no native reply bytes.
+    const fn refuses_native_submission(self) -> bool {
+        matches!(
+            self,
+            Self::TokenBeforeSubmission
+                | Self::ForeignOriginalRead
+                | Self::AvailableFrameWithUnavailableCustody
+                | Self::WrongIdWithUnavailableCustody
+        )
+    }
+
     /// Expected complete wire frame for the request with ID 42.
     const fn expected_reply(self) -> &'static [u8] {
         const AVAILABLE: &[u8] =
@@ -2530,8 +2646,14 @@ impl FirstReplyCase {
             Self::Available
             | Self::SuspendedAtCompletion
             | Self::SuspendedWhileQueued
+            | Self::TokenBeforeSubmission
+            | Self::TokenAfterFullWrite
+            | Self::TokenWhileQueued
+            | Self::ForeignOriginalRead
             | Self::Refused(_) => AVAILABLE,
-            Self::Suspended => UNAVAILABLE,
+            Self::Suspended
+            | Self::AvailableFrameWithUnavailableCustody
+            | Self::WrongIdWithUnavailableCustody => UNAVAILABLE,
         }
     }
 }
@@ -2546,6 +2668,45 @@ enum FirstReplyRefusal {
     Revision,
 }
 
+/// Prepare the same native first exchange with one directed custody control.
+/// # Errors
+/// Preserve original endpoint preparation failure without submitting native work.
+#[cfg(windows)]
+fn prepare_first_reply_endpoint<const CASE: usize>(
+    pipe_case: u32,
+    peer: crate::native_pipe_identity::RetainedFixtureClient,
+    foreign_read: Option<crate::native_pipe_read::AttributedStatusRead>,
+    scenario: FirstReplyCase,
+) -> Result<crate::native_broker_endpoint::NativeBrokerEndpoint, NativeError> {
+    use crate::native_broker_endpoint::{
+        FirstReplyControl, NativeBrokerEndpoint, ReplyCustodyFault,
+    };
+    let control: Option<FirstReplyControl> = match scenario {
+        FirstReplyCase::SuspendedAtCompletion => Some(FirstReplyControl::AtFullWrite(
+            suspend_at_write_completion::<CASE>,
+        )),
+        _ => None,
+    };
+    let mut endpoint: NativeBrokerEndpoint =
+        crate::native_pipe_pair::prepare_first_exchange_fixture(pipe_case, peer, control)?;
+    let fault: Option<ReplyCustodyFault> = match scenario {
+        FirstReplyCase::TokenBeforeSubmission => Some(ReplyCustodyFault::BeforeSubmission),
+        FirstReplyCase::TokenAfterFullWrite => Some(ReplyCustodyFault::AfterFullWrite),
+        FirstReplyCase::AvailableFrameWithUnavailableCustody => {
+            Some(ReplyCustodyFault::AvailableFrame)
+        }
+        FirstReplyCase::WrongIdWithUnavailableCustody => Some(ReplyCustodyFault::WrongReplyId),
+        _ => None,
+    };
+    if let Some(fault) = fault {
+        endpoint.fault_reply_custody_for_test(fault);
+    }
+    if let Some(read) = foreign_read {
+        endpoint.replace_status_read_for_test(read);
+    }
+    Ok(endpoint)
+}
+
 /// Observe the original client read before Stop and again after pipe retirement.
 /// # Errors
 /// Returns a refusal at setup, reply observation or cleanup.
@@ -2558,28 +2719,33 @@ fn observe_native_first_reply<const CASE: usize>(
 
     use crate::{
         broker_endpoint::BrokerEndpointWorker,
-        native_broker_endpoint::{FirstReplyControl, NativeBrokerEndpoint},
         native_pipe_identity::RetainedFixtureClient,
-        native_pipe_pair::{
-            LabRequestWriter, open_first_exchange_client, prepare_first_exchange_fixture,
-        },
+        native_pipe_pair::{LabRequestWriter, open_first_exchange_client},
     };
 
     const WAIT: Duration = Duration::from_secs(2);
     const REQUEST: &[u8] = b"\x01\x00\x01\x00\x02\x00\x00\x00\x2a\x00\x00\x00\x00\x00\x00\x00{}";
     let reply: &[u8] = scenario.expected_reply();
+    let (_foreign_owner, _foreign_writer, foreign_read): (
+        Option<NativePipeRead>,
+        Option<LabRequestWriter>,
+        Option<crate::native_pipe_read::AttributedStatusRead>,
+    ) = if matches!(scenario, FirstReplyCase::ForeignOriginalRead) {
+        let (owner, writer, read): (
+            NativePipeRead,
+            LabRequestWriter,
+            crate::native_pipe_read::AttributedStatusRead,
+        ) = capture_foreign_original_read(u32::try_from(CASE)? + 100)?;
+        (Some(owner), Some(writer), Some(read))
+    } else {
+        (None, None, None)
+    };
+    // These original native owners remain alive throughout endpoint B's refusal and retirement.
     let pid: NonZeroU32 = NonZeroU32::new(std::process::id()).ok_or("fixture PID was zero")?;
     let peer: RetainedFixtureClient = RetainedFixtureClient::new(PeerProcess::open(pid)?)?;
     let pipe_case: u32 = u32::try_from(CASE)?;
-    let reply_control: Option<FirstReplyControl> = match scenario {
-        FirstReplyCase::SuspendedAtCompletion => Some(FirstReplyControl::AtFullWrite(
-            suspend_at_write_completion::<CASE>,
-        )),
-        _ => None,
-    };
-    let acquire = move || -> Result<NativeBrokerEndpoint, NativeError> {
-        prepare_first_exchange_fixture(pipe_case, peer, reply_control)
-    };
+    let acquire =
+        move || prepare_first_reply_endpoint::<CASE>(pipe_case, peer, foreign_read, scenario);
     with_broker_worker_reads::<CASE, 1, _, _>(
         BrokerEndpointWorker::new(acquire),
         |owner, clock, stop| {
@@ -2602,7 +2768,7 @@ fn observe_native_first_reply<const CASE: usize>(
                 if native_fixture_result(reader.begin(MAX_FRAME_LEN))? != NativeReadStart::Queued {
                     return Err("the broker replied before its client sent the request".into());
                 }
-                if matches!(scenario, FirstReplyCase::Suspended) {
+                if scenario.requires_unavailable_status() {
                     deliver_first_reply_suspend(clock, stop, cutoff)?;
                 }
                 native_fixture_result(client_write.write(REQUEST))?;
@@ -2612,7 +2778,14 @@ fn observe_native_first_reply<const CASE: usize>(
                     return Err("the original broker request read did not wake".into());
                 }
 
-                if let FirstReplyCase::Refused(refusal) = scenario {
+                if scenario.refuses_native_submission() {
+                    if !matches!(owner.poll(clock, stop), InvocationPoll::Pending(_))
+                        || owner.native_status.reply_written
+                        || owner.worker.completion_wake().is_some()
+                    {
+                        return Err("unadmitted reply reached native submission".into());
+                    }
+                } else if let FirstReplyCase::Refused(refusal) = scenario {
                     observe_prepared_reply_refusal(owner, clock, stop, cutoff, refusal)?;
                 } else {
                     wait_for_first_reply_write(
@@ -3589,4 +3762,52 @@ mod distinct_peer {
         observed?;
         child.finish()
     }
+}
+
+/// Bind independent complete reply literals to the actual portable fixed-byte helper.
+/// # Errors
+/// Refuse invalid nonzero fixture correlation construction.
+/// # Panics
+/// Fail the test if the byte binding accepts a changed decision, ID, or extent.
+#[test]
+fn reply_frame_binding_preserves_decision_correlation_and_exact_extent() -> Result<(), FrameError> {
+    use super::ReplyFrameBinding;
+    use crate::private_clock_wire::RequestId;
+    const AVAILABLE: &[u8] =
+        b"\x01\x00\x02\x00\x12\x00\x00\x00\x2a\x00\x00\x00\x00\x00\x00\x00{\"available\":true}";
+    const UNAVAILABLE: &[u8] =
+        b"\x01\x00\x02\x00\x13\x00\x00\x00\x2a\x00\x00\x00\x00\x00\x00\x00{\"available\":false}";
+    const WRONG_ID: &[u8] =
+        b"\x01\x00\x02\x00\x13\x00\x00\x00\x2b\x00\x00\x00\x00\x00\x00\x00{\"available\":false}";
+    let id: RequestId = RequestId::new(42)?;
+    let unavailable: Frame = encode_reply(id, false);
+    let binding: ReplyFrameBinding = ReplyFrameBinding::from_frame(&unavailable);
+    assert!(binding.matches(UNAVAILABLE));
+    assert!(!binding.matches(AVAILABLE));
+    assert!(!binding.matches(WRONG_ID));
+    assert!(!binding.matches(&UNAVAILABLE[..UNAVAILABLE.len() - 1]));
+    assert!(ReplyFrameBinding::from_frame(&encode_reply(id, true)).matches(AVAILABLE));
+    Ok(())
+}
+
+/// Reject an available frame paired with genuine unavailable custody at final native submission.
+/// # Errors
+/// Preserve unexpected bytes, confirmation or native retirement failure.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires the admitted offline Windows first-exchange fixture supervisor"]
+fn native_first_reply_refuses_available_frame_with_unavailable_custody()
+-> Result<(), Box<dyn Error>> {
+    observe_native_first_reply::<59>(FirstReplyCase::AvailableFrameWithUnavailableCustody)
+}
+
+/// Reject a valid-shaped different request ID at final native submission.
+/// # Errors
+/// Preserve unexpected bytes, confirmation or native retirement failure.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires the admitted offline Windows first-exchange fixture supervisor"]
+fn native_first_reply_refuses_wrong_request_id_with_genuine_custody() -> Result<(), Box<dyn Error>>
+{
+    observe_native_first_reply::<60>(FirstReplyCase::WrongIdWithUnavailableCustody)
 }

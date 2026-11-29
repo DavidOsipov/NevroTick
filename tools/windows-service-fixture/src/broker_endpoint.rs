@@ -5,6 +5,8 @@ use std::{mem, task::Poll, time::Instant};
 
 #[cfg(test)]
 use crate::broker_clock_change::ReplyRevision;
+#[cfg(all(windows, test))]
+use crate::host::ReplyCustody;
 #[cfg(windows)]
 use crate::native_broker_wait::PendingCompletionWake;
 
@@ -211,6 +213,22 @@ pub(super) trait Reservation: Sized {
         _positive_revision: Option<ReplyRevision>,
     ) -> Result<FirstReplyStart, NativeError> {
         Ok(FirstReplyStart::Unarmed)
+    }
+
+    /// Submit native reply bytes only with the single original attributed read.
+    /// # Errors
+    /// Refuse an endpoint without native custody admission; no I/O is submitted.
+    #[cfg(all(windows, test))]
+    fn begin_native_first_reply<C: Clock>(
+        &mut self,
+        _bytes: &[u8],
+        _connection: &mut RunningConnection<'_, C>,
+        _custody: ReplyCustody,
+    ) -> Result<FirstReplyStart, NativeError> {
+        Err(NativeError::new(
+            NativeOperation::BrokerEndpointReplySubmit,
+            UNARMED_READ,
+        ))
     }
 
     /// Observe the exact write. An error leaves physical completion unconfirmed.
@@ -598,6 +616,44 @@ where
             cutoff,
             positive_revision,
         };
+        Self::finish_reply_start(endpoint, state, connection, &start, reply)
+    }
+
+    /// Transfer mandatory native custody before the endpoint's final write guard.
+    /// # Errors
+    /// Refuse invalid worker state or native submission, preserving queued ownership.
+    #[cfg(all(windows, test))]
+    fn begin_native_reply<C: Clock>(
+        &mut self,
+        connection: &mut RunningConnection<'_, C>,
+        bytes: &[u8],
+        custody: ReplyCustody,
+    ) -> Result<ConnectionWait, WorkerFailure> {
+        let State::Running(endpoint, state @ Running::ReadSettled) = &mut self.state else {
+            return Ok(ConnectionWait::Service);
+        };
+        *state = Running::Parked;
+        let reply: ReplyContext = ReplyContext {
+            cutoff: custody.cutoff(),
+            positive_revision: custody.positive_revision(),
+        };
+        let start: Result<FirstReplyStart, NativeError> =
+            endpoint.begin_native_first_reply(bytes, connection, custody);
+        Self::finish_reply_start(endpoint, state, connection, &start, reply)
+    }
+
+    /// Preserve the common physical completion state after scripted or native admission.
+    /// # Errors
+    /// A failed submission retains its native cause and fences this connection.
+    #[cfg(test)]
+    fn finish_reply_start<C: Clock>(
+        endpoint: &mut E,
+        state: &mut Running,
+        connection: &mut RunningConnection<'_, C>,
+        start: &Result<FirstReplyStart, NativeError>,
+        reply: ReplyContext,
+    ) -> Result<ConnectionWait, WorkerFailure> {
+        let cutoff: Instant = reply.cutoff;
         match start {
             Ok(FirstReplyStart::Refused) => Ok(ConnectionWait::Service),
             Ok(FirstReplyStart::Unarmed) => {
@@ -618,7 +674,7 @@ where
             Err(error) => {
                 let _edge: ConnectionEdge = connection.reply_edge(cutoff);
                 *state = Running::Retired;
-                Err(WorkerFailure::Operation(WorkerError::EndpointReply(error)))
+                Err(WorkerFailure::Operation(WorkerError::EndpointReply(*error)))
             }
         }
     }
@@ -828,14 +884,10 @@ where
     fn submit_status_reply<C: Clock>(
         &mut self,
         connection: &mut RunningConnection<'_, C>,
-        reply: &crate::host::NativeStatusReply,
+        frame: &crate::private_clock_wire::Frame,
+        custody: ReplyCustody,
     ) -> Result<ConnectionWait, WorkerFailure> {
-        self.begin_reply(
-            connection,
-            reply.frame().as_bytes(),
-            reply.cutoff(),
-            reply.positive_revision(),
-        )
+        self.begin_native_reply(connection, frame.as_bytes(), custody)
     }
 
     /// Fence preparation and activation, cancel an outstanding operation once,

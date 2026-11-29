@@ -28324,6 +28324,154 @@ execution or dependent protected effect.
 
 #### First protected P3 status receiver — bounded handoff, 29 November 2026
 
+**Original-read custody source child — 29 November 2026:** source preparation
+is ready independently of installed identity, positive Core mapping, provisioning
+and signing. IPC/platform/security own the existing laboratory first exchange;
+the original completed read, query-only captured token and private original-server
+marker must travel together into the one native reply owner. At actual submission,
+compare that marker to the retained server/read owner and reobserve the original
+token beside the existing peer/cutoff/revision guards. Retain custody through
+native completion and the subsequent final confirmation check, or actual
+cancellation/drain/retirement. A raw-byte-only call must not reach native reply
+submission; cloning a connection marker grants no authority. Preserve synchronous
+same-thread identification/reversion and the fatal failed-reversion rule.
+
+The finite child budget is 75 minutes including 16 minutes of assessment/review,
+45 minutes for source, controls and focused checks, and 14 minutes for coordinator
+review/integration. Source and independently expected controls cover healthy
+available/unavailable replies, changed token after dispatch before submission,
+wrong original connection, queued-write withdrawal and post-write/pre-confirmation
+withdrawal. Refusal before submission sends zero bytes; withdrawal after submission
+retains actual work and cannot confirm success or issue another reply. GNU fixture
+checks and Windows libtest compiler/Clippy checks retain the existing 180-second
+per-command bounds
+after formatting and candidate freeze. Windows/native execution remains held;
+compiled native controls earn no runtime pass. Existing 90% security-primitive
+coverage and 95% critical-file mutation gates remain open for changed owners.
+Stop at budget exhaustion or a necessary installed-identity/OS-status/product-grant
+lifetime choice; reenter only with changed prerequisite evidence. This child adds
+no production protected admission and does not displace current receiving priority
+or the full-services deferral. Required owners are implement-rust/contracts,
+implement-windows-service, security-local-ipc, contract/security-boundary and
+state/concurrency/lifecycle QA; ST-W06 supplies native completion custody.
+
+**Post-review reply-binding correction — source only, 29 November 2026:**
+the v5 split did not bind its inert frame back to genuine custody. A well-typed
+private caller could pair an available frame with genuine unavailable custody on
+the same endpoint; all original identity guards could pass with no positive
+revision. The actual host paired them correctly; this review identifies a private
+helper/output-contract gap, not an observed external attack or host misroute.
+The correction retains the exact receiver-selected bytes and length in a private
+fixed 80-byte `ReplyFrameBinding` inside mandatory custody. It adds no allocation,
+digest, dependency, Clone capability or public unchecked constructor. Actual
+pre-write admission now compares proposed bytes against that binding beside the
+original origin/token/peer/cutoff/revision guards. Native controls substitute a
+valid-shaped available frame or wrong request ID only after genuine unavailable
+custody passes preflight; they leave original request, token and decision unchanged.
+Portable controls challenge the actual byte-binding helper with independent
+complete available/unavailable/wrong-ID literals and a truncated neighbor.
+
+The repaired source was frozen as `logs/source-freeze-v6.sha256` in the same
+private work root. At that source-only checkpoint, formatting and whitespace
+checks passed but no compiler or behavioral check had run on the correction:
+the coordinator owned the sole stock19 build job, and the original finite child
+budget was binding. Earlier v5 receipts below establish only their original
+candidate and original-read lifetime scope; they do not qualify the
+reply-binding correction.
+
+**Coordinator v6 continuation — 29 November 2026:** the complete v6 patch was
+applied to clean `587b959091af7693401ad6c681f459c551187260` without an
+overlapping source change. Independent source/test review found no new behavior
+defect and identified source-visible type omissions in the foreign-read test;
+the coordinator typed both the retained-owner/read tuple and its inner capture.
+The first configured
+format run refused that edit's layout, and the first Windows-target Clippy run
+refused a missing test `# Panics` note. Both were corrected without relaxing
+the tests or lints. The non-overlapping remote `fbb2a218c1d14288d5a58257e89a3a25f2e28859`
+documentation update was fast-forwarded before final source admission. Fresh
+graph admission after the corrections binds candidate
+`00f243c501d33c2caa78cf6afe93ef9d570a0e61bb3a6952ac298400d5cd8e6e`.
+
+| Final current-candidate source receipt | Actual result | SHA-256 |
+| --- | --- | --- |
+| `p3v6-fbb-graph-05.json` | Six GNU/MSVC graph commands passed. | `1deeac8ea3792e3fa714ae4f5c679303f73f095f2e8f6befb240c20a076a9060` |
+| `p3v6-fbb-msvc-03.json` | Windows all-target Clippy passed; native controls compiled, not executed. | `57653418b189912a9ec0094b2994d518919e1e7a6571689097a6f2f72e75cfb3` |
+| `p3v6-fbb-gnu-03.json` | 205 library and one integration test passed; zero failed, ignored or filtered. The two binary targets had zero tests. | `35f348a544f7ad8ef791f5eee2dde003a484c5987391cb5bd2a9b6c5f6390ba7` |
+| `p3v6-fbb-fmt-04.json` | Configured fixture format check passed. | `b8346dbfc11ee9da7f8a048a4f8d260573e20fbae07aa5ec4d0f4eeefc510661` |
+
+All four receipts are under
+`artifacts/windows-services/recovery-20261107-v1/`; their recorded candidate,
+source bookends and index identity agree, and every lane records
+`native_execution: false`. The corrected source passes `git diff --check`.
+The owner remains a controlled laboratory step toward P3. Installed peer and
+component admission, native Windows execution, OS-status/product-grant lifetime,
+and changed-owner 90%/95% evidence stay open. The receiving and Core mapping
+gates are unaffected.
+
+**Source result — original-read custody child:** the detached source candidate
+starts at `111f4c0e4abf628f997a67e2b50782e0ee3b795e`; the final configured
+964-input candidate is
+`a5ffc2f0fb0f82ad87043fa8ae8b58f0c050916ae238381f5e6a324334ceb042`.
+`NativeStatusReply` consumes into an inert frame and mandatory non-Clone
+`ReplyCustody`; the host moves custody through the worker into `FirstExchange`.
+Its private `Arc` marker comes from the actual original `NativePipeRead` before
+that reader enters the retained write slot. The native endpoint has no raw-byte
+reply override: only its custody-taking method can reach native write submission.
+The write field precedes attribution fields so invalid pending destruction reaches
+the existing fail-fast owner before releasing the token. Synchronous identification,
+same-thread reversion, fatal failed reversion, peer and cutoff/revision guards stay.
+
+The private work root is
+`/home/david_osipov/.local/share/nevrotick/p3-original-read.NOg7AKkW`.
+Raw JSON receipts are retained under its
+`checkout/artifacts/windows-services/recovery-20261107-v1/`; extracted command
+outputs and the final seven-file `source-freeze-v5.sha256` are under `logs/`.
+The latter manifest has SHA-256
+`688f65e618e2687eaadea0812c5dfbe14a8fd5f5321ebf5f1045c841b7f716db`.
+All final lanes used the existing isolated qualification runner, Rust 1.100.0,
+unchanged frozen/offline graphs and the admitted provider-projection vendor;
+180-second command limits, one build/test thread and resource/custody bookends
+remain intact. Planning/implementation applied the named Rust/contract/service/IPC
+owners to CHECK-2/3/25/27 and ST-W06; contract/security/lifecycle QA traced the
+actual source, controls and final native effect guard. Independent source review
+also checked the consuming handoff, original marker, field order and confirmation.
+
+| Final receipt | Actual result | SHA-256 |
+| --- | --- | --- |
+| `p3-original-read-nog7-graph-v5.json` | Six GNU/MSVC graph commands passed; 28.906 s total. | `7372dd175b2a996b1fea86de6ccd2ae466748d0964fbc1eb9fc45538bf5ed2cc` |
+| `p3-original-read-nog7-msvc-v5.json` | Windows all-target compiler/Clippy passed, including libtest source; 40.340 s total, 20.23 s compiler. | `b2ff9234c8bf10e550f6896cafe1d09c7c3e654336ceec1afd19e251028ac4da` |
+| `p3-original-read-nog7-gnu-v5.json` | 204 library and one integration test passed; zero failed/ignored/filtered. Two binary targets contained zero tests. 46.966 s total, 25.16 s compilation. | `bb5dfe66162ce4ec07ba20808d22e4dad7e5c02a226b0e6714a872e4655494ba` |
+
+First Windows attempt `msvc-v3` retained three compiler failures in the new test
+seams/imports; `msvc-v4` retained six Clippy refusals. Focused causal repairs and
+fresh exact-source graph admission preceded the passing v5 candidate; no lint was
+suppressed. Native controls retain independent literal request/reply facts for
+healthy available/unavailable status, post-dispatch/pre-submit token withdrawal,
+queued-write withdrawal/cancellation/drain and post-full-write/pre-confirmation
+withdrawal. These token controls deliberately alter the stored expected generation
+while retaining the genuine original query-only token; they establish no actual
+OS-account or product-grant revocation behavior. The actual cross-connection control
+completes and attributes a real
+request on A, retains A's native owners, then delivers A's genuine original read
+through B's receiver after B independently completes and attributes its own read.
+B refuses before native submission. This case challenges endpoint preflight;
+the final duplicate origin comparison inside the native submission guard has
+additional source review, not a separately isolated behavioral sensitivity result.
+The measured interval from first task import to the final check was 1,017.293 s
+(16.95 minutes); preceding assessment/review and coordinator integration retain
+their separately assigned budgets. All these native cases remain **unexecuted**
+under the current hold. GNU scripted
+controls fabricate no native attribution and supply no Windows result.
+
+No Windows/native command, SCM/clock effect, installed identity/provisioning,
+source signing or publication occurred. No dependency, shared configuration,
+role-policy pin or new runner changed. Original staged receiving work stays outside
+this detached candidate. Source work was ready for coordinator integration; native
+execution, final installed protected admission, actual OS/product revocation
+semantics and changed-owner 90%/95% qualification remain open. Keep current receiving
+priority, full-services deferral and every scoped hold. Reentry for those dependent
+claims requires their existing concrete candidate/environment/owner prerequisites.
+
 **Selected slice:** one Engine-to-Broker private availability read through the
 Broker's receiving owner. The [laboratory wire](../tools/windows-service-fixture/src/private_clock_wire.rs)
 uses an empty request object, a nonzero connection-scoped request ID and a
@@ -28351,7 +28499,7 @@ first-reply methods are test-gated.
 | Receiving boundary | P3 product contract and current owner |
 | --- | --- |
 | Actor and component | The private route admits only the current intended Engine service actor **and** its independently approved installed Engine component from the approved release and protected payload. W11-W05/W11-W10 with P6 must identify the actual installation/package/publisher/release issuer and the connected-process proof. A matching SID, package family, image path, signature class or client-supplied identity alone does not pass. Unknown or changing observations refuse. |
-| Original connection and token | S0.3/P3 must retain the original server instance, connected process handle and query-only captured token from the bounded first completed read through dispatch and reply settlement. Capture follows identification-only client QoS and same-thread reversion; no next read may replace the attribution context. Recheck that token and process continuity before dispatch and at the final effect. The laboratory receiver rechecks the captured token around dispatch, then releases it before the native write guard; that fixture does not yet prove the product's final-effect token check. Failed reversion follows the existing fatal-process rule. |
+| Original connection and token | S0.3/P3 must retain the original server instance, connected process handle and query-only captured token from the bounded first completed read through dispatch and reply settlement. Capture follows identification-only client QoS and same-thread reversion; no next read may replace the attribution context. Recheck that token and process continuity before dispatch and at the final effect. The laboratory source now transfers the original attributed bytes/token into non-Clone reply custody, compares its private original-read marker against the retained endpoint, and reobserves that token at native submission and final confirmation. Custody survives terminal write collection until the following confirmation check and actual endpoint retirement. The native controls are compiled but unexecuted; installed-product identity and OS-status/product-grant lifetime remain open. Failed reversion follows the existing fatal-process rule. |
 | Permitted request | Admit only the versioned, bounded, argument-free private availability read with a fresh request ID on this connection. It returns redacted availability, with no raw time coordinate or retained freshness authority. A policy edit, correction, clock write, service control, diagnostic export or public UI refresh is outside this verb; the public status/refresh and elevated recovery routes keep their separate authorities. |
 | Current decision and effect | Under the Broker's serialized receiving owner, check the current service phase, original finite connection deadline, request replay state, applicable actor/route policy revision and service/status generation. P0/security still owns the OS-status lifetime, product-grant invalidation and unavailable-status rule in the preceding OPEN-4 row; the fixture's token modification generation does not settle them. The only effect in this slice is submission of one correlated reply on the original connection. Recheck the admitted peer, policy/generation, cutoff and any positive status revision under the final write guard; retain native write custody until its actual completion or retirement. No clock effect follows this read. |
 

@@ -52,12 +52,12 @@ use crate::{
 use crate::{
     broker_clock_change::ReplyRevision,
     broker_endpoint::{FirstReadCompletion, FirstReadStart, FirstReplyCompletion, FirstReplyStart},
-    host::{Clock, ConnectionEdge, PrefillRefusal, RunningConnection},
+    host::{Clock, ConnectionEdge, PrefillRefusal, ReplyCustody, RunningConnection},
     native_pipe_identity::{PipeIdentity, RetainedFixtureClient},
     native_pipe_pair::{LabPipeError, LabUnconnectedDuplexPipe},
     native_pipe_read::{
-        AttributedStatusRead, CompletedFirstRead, IdentifiedReadError, NativeCancel,
-        NativePipeRead, NativeReadError, NativeReadStart, RequestGenerationFault,
+        AttributedStatusRead, CompletedFirstRead, FirstReadOrigin, IdentifiedReadError,
+        NativeCancel, NativePipeRead, NativeReadError, NativeReadStart, RequestGenerationFault,
     },
     native_pipe_write::{NativePipeWrite, NativeWriteError, NativeWritePoll, NativeWriteStart},
     private_clock_wire::MAX_FRAME_LEN,
@@ -212,10 +212,34 @@ pub(super) enum FirstReplyControl {
     },
 }
 
+/// Directed challenge of genuine original attribution at one reply boundary.
+#[cfg(test)]
+pub(super) enum ReplyCustodyFault {
+    /// Change the expected captured generation after preflight, before `WriteFile`.
+    BeforeSubmission,
+    /// Withdraw while the original native write is physically pending.
+    WhilePending,
+    /// Withdraw after the full byte count, before the worker confirms it.
+    AfterFullWrite,
+    /// Pair genuine unavailable custody with a valid-shaped available reply.
+    AvailableFrame,
+    /// Pair genuine unavailable custody with another valid request ID.
+    WrongReplyId,
+}
+
 /// The write and read records are bound to the same original server owner.
 #[cfg(test)]
 struct FirstExchange {
+    /// Abort invalid pending destruction before any original attribution can release.
     write: NativePipeWrite<NativePipeRead>,
+    /// Comparison identity retained from the exact read before it entered the writer.
+    origin: FirstReadOrigin,
+    /// Original bytes and token retained past terminal I/O through final confirmation.
+    custody: Option<ReplyCustody>,
+    /// Selected directed attribution fault, absent from ordinary fixture exchanges.
+    custody_fault: Option<ReplyCustodyFault>,
+    /// Genuine completed read from another retained connection, for the cross-owner control.
+    foreign_status_read: Option<AttributedStatusRead>,
     reply: FirstReplyState,
     /// Retain the original client identity through the read and the one write.
     peer: RetainedFixtureClient,
@@ -225,6 +249,24 @@ struct FirstExchange {
 
 #[cfg(test)]
 impl FirstExchange {
+    /// Substitute only proposed inert bytes; original request and receiver custody stay unchanged.
+    /// # Errors
+    /// Preserve invalid test correlation construction without native submission.
+    fn proposed_reply_for_test(
+        &self,
+        operation: NativeOperation,
+    ) -> Result<Option<crate::private_clock_wire::Frame>, NativeError> {
+        let (id, available): (u64, bool) = match self.custody_fault {
+            Some(ReplyCustodyFault::AvailableFrame) => (42, true),
+            Some(ReplyCustodyFault::WrongReplyId) => (43, false),
+            _ => return Ok(None),
+        };
+        let id: crate::private_clock_wire::RequestId =
+            crate::private_clock_wire::RequestId::new(id)
+                .map_err(|_| NativeError::new(operation, ERROR_INVALID_PARAMETER))?;
+        Ok(Some(crate::private_clock_wire::encode_reply(id, available)))
+    }
+
     /// Publish the result of an actual I/O call after updating its native ownership.
     fn observe(&self, io: FirstReplyIo<'_>) {
         if let Some(FirstReplyControl::Backpressure { observe_reply, .. }) = &self.control {
@@ -466,12 +508,17 @@ impl NativeBrokerEndpoint {
         let (accept, event): (AcceptRecord, OwnedHandle) = prepare_accept()?;
         let read: NativePipeRead = NativePipeRead::for_first_read(server)
             .map_err(|error| read_error(NativeOperation::BrokerEndpointReadEvent, error))?;
+        let origin: FirstReadOrigin = read.first_read_origin();
         let write: NativePipeWrite<NativePipeRead> = NativePipeWrite::for_first_reply(read)
             .map_err(|error| write_error(NativeOperation::BrokerEndpointReplyEvent, error))?;
         Ok(Self {
             accept,
             event,
             pipe: EndpointPipe::FirstExchange(Box::new(FirstExchange {
+                origin,
+                custody: None,
+                custody_fault: None,
+                foreign_status_read: None,
                 write,
                 reply: FirstReplyState::WaitingForAttribution,
                 peer,
@@ -481,6 +528,22 @@ impl NativeBrokerEndpoint {
             status_client: None,
             request_generation_fault: None,
         })
+    }
+
+    /// Deliver another connection's genuine attributed read through this receiver once.
+    #[cfg(test)]
+    pub(super) fn replace_status_read_for_test(&mut self, read: AttributedStatusRead) {
+        if let EndpointPipe::FirstExchange(exchange) = &mut self.pipe {
+            exchange.foreign_status_read = Some(read);
+        }
+    }
+
+    /// Challenge the already prepared original first exchange at a reply boundary.
+    #[cfg(test)]
+    pub(super) fn fault_reply_custody_for_test(&mut self, fault: ReplyCustodyFault) {
+        if let EndpointPipe::FirstExchange(exchange) = &mut self.pipe {
+            exchange.custody_fault = Some(fault);
+        }
     }
 
     /// Hand off exactly the connected fixture handle after retiring its accept.
@@ -768,6 +831,10 @@ impl Reservation for NativeBrokerEndpoint {
         connection: &mut RunningConnection<'_, C>,
     ) -> Result<Poll<FirstReadCompletion>, NativeError> {
         let generation_fault: Option<RequestGenerationFault> = self.request_generation_fault;
+        let mut foreign_read: Option<AttributedStatusRead> = match &mut self.pipe {
+            EndpointPipe::FirstExchange(exchange) => exchange.foreign_status_read.take(),
+            EndpointPipe::Reservation(_) | EndpointPipe::FirstRead(_) => None,
+        };
         let mut staged_match: bool = false;
         let result: Result<Poll<FirstReadCompletion>, NativeError> =
             self.observe_first_read(|expected, peer, completed| {
@@ -782,14 +849,23 @@ impl Reservation for NativeBrokerEndpoint {
                         (None, Some(expected)) => completed.attribute(expected),
                         (None, None) => return,
                     };
+                if attributed.is_ok()
+                    && let Some(read) = foreign_read.take()
+                {
+                    attributed = Ok(read);
+                }
                 if let (Some(fault), Ok(read)) = (generation_fault, &mut attributed) {
                     read.fault_generation_for_test(fault);
                 }
                 let matched: bool = attributed.is_ok();
                 staged_match = connection.record_status_read(attributed) && matched;
             });
-        if staged_match && let EndpointPipe::FirstExchange(exchange) = &mut self.pipe {
-            exchange.reply = FirstReplyState::Ready;
+        if let EndpointPipe::FirstExchange(exchange) = &mut self.pipe {
+            // A pending collection has not consumed the foreign genuine read yet.
+            exchange.foreign_status_read = foreign_read;
+            if staged_match {
+                exchange.reply = FirstReplyState::Ready;
+            }
         }
         result
     }
@@ -819,18 +895,23 @@ impl Reservation for NativeBrokerEndpoint {
             return false;
         };
         exchange.peer.observe(exchange.write.pipe())
+            && exchange
+                .custody
+                .as_ref()
+                .is_some_and(|custody: &ReplyCustody| {
+                    custody.require_origin(&exchange.origin).is_ok()
+                })
     }
 
     /// Spend the reply right and revalidate the peer, cutoff and positive revision at submission.
     /// # Errors
     /// Refuse a repeated submission or preserve the native submission failure.
     #[cfg(test)]
-    fn begin_first_reply<C: Clock>(
+    fn begin_native_first_reply<C: Clock>(
         &mut self,
         bytes: &[u8],
         connection: &mut RunningConnection<'_, C>,
-        cutoff: Instant,
-        positive_revision: Option<ReplyRevision>,
+        custody: ReplyCustody,
     ) -> Result<FirstReplyStart, NativeError> {
         let EndpointPipe::FirstExchange(exchange) = &mut self.pipe else {
             return Ok(FirstReplyStart::Unarmed);
@@ -839,13 +920,50 @@ impl Reservation for NativeBrokerEndpoint {
         if !matches!(exchange.reply, FirstReplyState::Ready) {
             return Err(NativeError::new(operation, ERROR_INVALID_PARAMETER));
         }
+        let cutoff: Instant = custody.cutoff();
+        let positive_revision: Option<ReplyRevision> = custody.positive_revision();
+        exchange.custody = Some(custody);
+        // Preserve the original preflight observations after transferring custody.
+        let preflight: ConnectionEdge = connection.reply_edge_with_peer(cutoff, || {
+            exchange.peer.observe(exchange.write.pipe())
+                && exchange
+                    .custody
+                    .as_ref()
+                    .is_some_and(|custody: &ReplyCustody| {
+                        custody.require_origin(&exchange.origin).is_ok()
+                    })
+        });
         exchange.reply = FirstReplyState::Retired;
+        if !matches!(preflight, ConnectionEdge::Open(_)) {
+            return Ok(FirstReplyStart::Refused);
+        }
+        if matches!(
+            exchange.custody_fault,
+            Some(ReplyCustodyFault::BeforeSubmission)
+        ) {
+            if let Some(custody) = &mut exchange.custody {
+                custody.withdraw_generation_for_test();
+            }
+            exchange.custody_fault = None;
+        }
+        let replacement: Option<crate::private_clock_wire::Frame> =
+            exchange.proposed_reply_for_test(operation)?;
+        let bytes: &[u8] = replacement
+            .as_ref()
+            .map_or(bytes, crate::private_clock_wire::Frame::as_bytes);
         let submission: Result<NativeWriteStart, ReplySubmitError> =
             exchange
                 .write
                 .begin_guarded(bytes, |pipe: BorrowedHandle<'_>| {
                     match connection.reply_edge_with_revision(cutoff, positive_revision, || {
                         exchange.peer.observe(pipe)
+                            && exchange
+                                .custody
+                                .as_ref()
+                                .is_some_and(|custody: &ReplyCustody| {
+                                    custody.require_origin(&exchange.origin).is_ok()
+                                        && custody.matches_reply(bytes)
+                                })
                     }) {
                         ConnectionEdge::Open(_) => Ok(()),
                         ConnectionEdge::Closed | ConnectionEdge::Expired => {
@@ -883,7 +1001,18 @@ impl Reservation for NativeBrokerEndpoint {
             exchange.observe(FirstReplyIo::Observed(observed));
         }
         let completion: FirstReplyCompletion = match observation {
-            Ok(NativeWritePoll::Pending) => return Ok(Poll::Pending),
+            Ok(NativeWritePoll::Pending) => {
+                if matches!(
+                    exchange.custody_fault,
+                    Some(ReplyCustodyFault::WhilePending)
+                ) {
+                    if let Some(custody) = &mut exchange.custody {
+                        custody.withdraw_generation_for_test();
+                    }
+                    exchange.custody_fault = None;
+                }
+                return Ok(Poll::Pending);
+            }
             Ok(NativeWritePoll::Written(written)) if written == expected => {
                 FirstReplyCompletion::Written
             }
@@ -896,6 +1025,17 @@ impl Reservation for NativeBrokerEndpoint {
             Err(error) => return Err(write_error(operation, error)),
         };
         exchange.reply = FirstReplyState::Retired;
+        if matches!(completion, FirstReplyCompletion::Written)
+            && matches!(
+                exchange.custody_fault,
+                Some(ReplyCustodyFault::AfterFullWrite)
+            )
+        {
+            if let Some(custody) = &mut exchange.custody {
+                custody.withdraw_generation_for_test();
+            }
+            exchange.custody_fault = None;
+        }
         if matches!(completion, FirstReplyCompletion::Written)
             && let Some(FirstReplyControl::AtFullWrite(observe)) = &exchange.control
         {

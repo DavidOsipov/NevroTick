@@ -69,7 +69,7 @@ use broker_observation::{BrokerObservation, BrokerProbe};
 #[path = "private_clock_status.rs"]
 mod private_clock_status;
 #[cfg(all(windows, test))]
-pub(super) use private_clock_status::NativeStatusReply;
+pub(super) use private_clock_status::ReplyCustody;
 
 /// Wake the existing owner thread with one coalesced, retained unpark token.
 /// A worker retains at most one clone and publishes state before notification.
@@ -180,7 +180,8 @@ pub(super) trait Worker {
     fn submit_status_reply<C: Clock>(
         &mut self,
         _connection: &mut RunningConnection<'_, C>,
-        _reply: &NativeStatusReply,
+        _frame: &crate::private_clock_wire::Frame,
+        _custody: ReplyCustody,
     ) -> Result<ConnectionWait, WorkerFailure> {
         Ok(ConnectionWait::Service)
     }
@@ -1213,13 +1214,15 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
             && let Some(read) = status_read
             && let Some(reply) = self.receive_native_status(clock, notification, read)
         {
+            let (frame, custody): (crate::private_clock_wire::Frame, ReplyCustody) =
+                reply.into_parts();
             let reply_wait: ConnectionWait = self.drive_running_connection(
                 clock,
                 notification,
                 deadline,
-                |worker, _wake, connection| worker.submit_status_reply(connection, &reply),
+                |worker, _wake, connection| worker.submit_status_reply(connection, &frame, custody),
             );
-            self.record_native_status_reply(reply);
+            self.record_native_status_reply(frame);
             return reply_wait;
         }
         wait
