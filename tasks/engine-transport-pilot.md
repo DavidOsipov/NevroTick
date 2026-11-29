@@ -34102,11 +34102,90 @@ reassess that defensive branch if its producer changes. The current-snapshot
 90% line and 95% generated-viable mutation gates pass for this selected file
 and unchanged product candidate. Ungenerated guard behavior retains its
 separate actual-handler controls, without mutation credit.
-The other 14 KE owners, native Windows retirement and original mapping, positive
-Core admission and production eligibility remain open. The Core quorum
+
+At this receiving checkpoint, the other 14 KE owners, native Windows retirement
+and original mapping, positive Core admission and production eligibility remain
+open. The Core quorum
 policy was not rebound to these shared-helper edits; its earlier campaign
 receipts retain their historical source identity and supply no current Core
 campaign credit.
+
+###### Current process-admission per-file result — 29 November 2026
+
+The next bounded `ke_process` cohort used the same 840-file `0ca3e11e` product
+candidate, 853-file helper/source map and exact KE role as the receiving runs.
+The current-helper coverage lane passed 41/42 executable lines (97.619%),
+above the unchanged 90% gate. Its receipt is
+`~/.local/share/nevrotick/ke-process-coverage-0ca-20261129/run-01/verification.json`,
+SHA-256 `221c0b25f3603a82ebf667200ae437016ba3d5794a969cc547f840446eebd2a0`.
+The three current process descriptors match the reviewed policy digest
+`ee2260e37180be4c4e22d7511f2377502ab24c318c531a1a57b26dd8a6d8c929`.
+The prior three-descriptor cohort belongs to an older candidate and was used
+only as a source/inventory comparison.
+
+The configured mutation baseline completed the exact 695 ordinary and 91
+doctest roster within its 90-second build and 120-second test limits. Of three
+generated mutants, one compiled and was caught by actual KE-PROV-01/03
+forbidden-factory-count assertions; two whole-function replacements were
+compiler-unviable (E0277). There were no survivors, timeouts or exclusions.
+The generated viable score is 1/1 killed, 100%, above the unchanged 95% gate.
+The mutation receipt is
+`~/.local/share/nevrotick/ke-process-mutation-0ca-20261129/run-01/verification.json`,
+SHA-256 `e5a3c7250efb0d8e045b4efa77d34e5adddc15e5efd3cfc6a2bc2187c63702c1`.
+Independent per-descriptor/log, baseline, source/tool and generation-gap
+classification is retained at
+`~/.local/share/nevrotick/ke-process-mutation-0ca-20261129/independent-review-run-01.md`,
+SHA-256 `31e13ffa491454084f0f7f6ff6a6eda567080befef866632863b24d94ae8bf6f`.
+A separate second reviewer rehashed all 853 captured source inputs and found
+no mismatch. The runner's independent-classification field itself remains
+pending; these reviews are later evidence.
+
+The new current-snapshot 90% line and 95% generated-viable mutation gates pass
+for this selected file. Generated faults do not cover the constructor's false
+latch, atomic compare/exchange arguments and ordering, claim lifetime, or
+provider construction/destruction. Some actual-handler tests supply separate
+controls without mutation credit. Windows CNG shutdown and resource
+retirement remain native qualification. The subsequent `1e82dc0` fast-forward
+changed only documentation outside the captured source map; all 853 source
+hashes still matched after it. The other 13 KE file gates, original mapping,
+positive Core admission and whole-product qualification remain open.
+
+###### Current handoff per-file result — 29 November 2026
+
+The next selected `ke_handoff` cohort used the same 840-file `0ca3e11e`
+product candidate and 853-file helper/source map as the receiving and process
+results. Its 18 generated descriptors match policy digest
+`3b28a94c46b33aedb1895c0df7bea6b49a6eabbbd329488460d09486c378270c`.
+The current-helper coverage lane passed 88/92 executable lines (95.652%),
+above the unchanged 90% gate. Its receipt is
+`~/.local/share/nevrotick/ke-handoff-coverage-0ca-20261129/run-01/verification.json`,
+SHA-256 `8812e2942fe3d9de4f4dec8a0d5b0a7e10e4cbf0de79c085878f77dfb78f2955`.
+The older nine-descriptor handoff result belongs to a different candidate
+and contributes no current score.
+
+The configured mutation baseline completed the exact 695 ordinary and 91
+doctest names within its 90-second build and 120-second test limits. All 18
+outcomes were classified: eleven viable mutants compiled and failed actual
+Engine tests, seven generated replacements were compiler-unviable
+(E0277), and no mutant survived, timed out or was excluded. The generated
+viable score is 11/11 caught (100%), above the unchanged 95% gate. The receipt is
+`~/.local/share/nevrotick/ke-handoff-mutation-0ca-20261129/run-01/verification.json`,
+SHA-256 `99aee24be0840c429c25c57a81a5ec43cfb6355474fdd6f3b25f673998057d92`.
+The independent all-descriptor/log classification and generation-gap review is
+`~/.local/share/nevrotick/ke-handoff-mutation-0ca-20261129/independent-review-run-01.md`,
+SHA-256 `fc85a4236dcdf5c3313d2e01614ea235d324b40e5f55b20b46e03142f598368d`.
+An independent second check reconciled all 18 descriptors, baseline names,
+853 captured source hashes, tool identities, actual failed tests and resource
+limits. The runner's independent-classification field remains pending;
+separate review supplies that evidence.
+
+The selected file's current-snapshot 90% line and 95% generated-viable
+mutation gates pass. No generated fault directly covers every commit,
+remaining-work, entropy/sealing, zeroization or managed-owner transfer guard.
+Some actual-handler controls provide separate evidence without mutation
+credit; uncovered guards and native provider/socket lifetime remain open.
+The other 12 KE file gates, original mapping, positive Core admission and
+whole-product qualification remain open.
 
 ###### Calculate each original joined ordinary receipt
 
