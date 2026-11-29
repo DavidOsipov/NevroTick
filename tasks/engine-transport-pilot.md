@@ -32944,6 +32944,8 @@ checks and consumed work. This evidence-storage preparation does not resume
 the paused optional protected-storage product experiment. Physical-reference
 qualification remains blocked on its existing evidence prerequisites; do not
 repeat an equipment survey or infer a production mapping pass from this work.
+Use the [WSL placement closeout](#stock19-wsl-placement-closeout--29-november-2026)
+for the latest storage disposition and basis availability.
 
 **Resumed source readback — 28 November 2026.** On `5411d8c`, two read-only
 specialists independently traced the actual Engine producer and Core consumer.
@@ -33408,12 +33410,56 @@ controls, but independent review found three admission blockers before any
 physical run: its runner pinned an older controller hash, its outer reader
 admitted an older lane reader bound to the prior candidate, and its external
 watchdog was bound to the older D: source/storage layout. The C: path has only
-the earlier bounded ACL/FUSE pilots. Repair and independently review the
-cross-file pins and C: watchdog against the frozen candidate, then check
-privacy, capacity, mount and retirement at actual admission. No stock19
-physical lane or qualification is claimed here. The original reference,
-mapping, quality, catalogue, native and positive Core admission gates remain
-held at their current owners.
+the earlier bounded ACL/FUSE pilots. The proposed C: continuation would have
+required revised cross-file pins, independent review and actual privacy,
+capacity, mount and retirement checks. This preparation recorded zero
+stock19 lanes. The original reference, mapping, quality, catalogue, native
+and positive Core admission gates remain held at their current owners.
+
+###### Stock19 WSL placement closeout — 29 November 2026
+
+**Incomplete.** Both stock19 attempts on WSL ext4 used the 840-input product
+map `9044b8ca815d0e8e9f7ab34899cc5c52f2eb31966d20f222826ad504cbce57d5`.
+The launcher used a private sparse ext4 image, FUSE and a separate watchdog
+to prepare a transient user service. Both attempts stopped before any of
+the 19 lanes ran.
+
+| Attempt and historical watchdog ledger under `/tmp` | Observed result |
+| --- | --- |
+| `99109806db38caa48f0ce05a567110368c8fca7f`, `nevrotick-stock19-watchdog-ledger-3cf769bfa1f038e4` | Incomplete in 19.117 seconds. Image and scratch preparation completed. The watchdog passed only `PATH` and `HOME` to placement. Its first `systemctl --user` query failed with `Failed to connect to bus: No medium found` before service launch. A small child-process control reproduced the failure and reached the user bus with the corrected environment. |
+| `1a983ad4aa469ddfd62b4e9c7ebbfbd9f6b822a5`, `nevrotick-stock19-watchdog-ledger-3d4f74d0f29c1f1a` | Incomplete in 15.109 seconds. The service launched and exited 1 at `WRITABLE_RESOURCE_ATTACHMENT` before the resource observer. A small FUSE and Bubblewrap control reproduced the bind layout. Mountinfo showed a writable resource bind while `Path.is_mount()` returned false in that control. The failed service had no live PID. Its failure state was recorded and cleared. |
+
+Both attempts retired their mounts and scratch directories. The images and
+logs were retained at run exit. At closeout the recorded image, runner, log
+and raw basis paths under `/tmp` and `/dev/shm` were absent. A read-only check
+found no matching user service or mount. The reported basis and attempt
+results above retain their historical identities. A summary or digest cannot
+replace missing raw files for readmission. Charge both starts, totalling
+34.226 seconds, and the earlier recorded work against their applicable
+budgets. The closeout adds no execution window.
+
+**Next placement candidate.** The private image-wrapper experiment is closed
+as incomplete. The Engine verification owner should use the existing configured
+[per-command sandbox](../scripts/verify.py) inside one bounded user service.
+Retain evidence in a persistent owner-only directory on native WSL ext4
+outside temporary paths. Keep compiler scratch separately owned. WSL ext4 had
+about 17.3 GiB available at closeout. Recheck actual capacity and retain the
+current entry and live floors, resource limits, separate graph custody, report
+envelope and retirement checks.
+The earlier image and read-only remount requirement needs an explicit
+equivalence check for the new placement. After the producer exits, use an
+independent reader with the exact report directory bound read-only. Verify
+actual write refusal and the complete report roster and hashes. Take service
+completion from its exit and terminal log and use the unit check for retirement.
+
+On resumption, recover and verify the exact raw graph and roster basis from
+durable storage, or record the missing basis and re-admit only what is needed.
+Before a full run, one bounded pilot through the actual service, sandbox and
+readback paths must demonstrate the writable producer, the read-only reader,
+refused writes and resource retirement. Stop on a failed pilot and retain the
+failure in the same evidence chain. A passing pilot supplies placement evidence.
+The full current stock19 capture, production mapping, positive Core admission,
+native qualification and per-file metrics remain open.
 
 The implementation experiment prompted by the prematurely inferred priority
 change was stopped without main-tree integration or target execution. Its
