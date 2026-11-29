@@ -23,8 +23,8 @@ use windows::{
     Data::Xml::Dom::XmlDocument,
     Foundation::TypedEventHandler,
     UI::Notifications::{
-        NotificationSetting, ToastActivatedEventArgs, ToastFailedEventArgs, ToastNotification,
-        ToastNotificationManager, ToastNotifier,
+        NotificationMirroring, NotificationSetting, ToastActivatedEventArgs, ToastFailedEventArgs,
+        ToastNotification, ToastNotificationManager, ToastNotifier,
     },
     Win32::System::{
         Com::CoCreateGuid,
@@ -66,7 +66,7 @@ pub enum NativeFailure {
     DesktopIdentityUnqualified,
     /// The current native factory or setting could not be observed.
     FacilityUnavailable,
-    /// A document, object or event handler could not be fully prepared before Show.
+    /// A document, toast, local mirroring policy or event handler could not be prepared before Show.
     Preparation,
     /// Earlier native event/visibility cleanup remains uncertain.
     CleanupPending,
@@ -88,6 +88,7 @@ pub enum RequestOutcome {
 }
 
 /// Explicit shutdown result; Drop alone is not native lifecycle evidence.
+#[must_use = "check whether notification shutdown completed"]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CloseOutcome {
     /// Matching hide/event-removal calls succeeded for every retained object.
@@ -285,7 +286,8 @@ impl WindowsToastPort {
     /// No production problem can be fabricated from a `FixtureNotice`. Callers
     /// must check actual Settings/Notifications, terminal/modal/exit state before
     /// calling; this method independently rechecks accepted preferences/current
-    /// observer and a fresh Windows setting. Hold no `RefCell`/state lock across it.
+    /// observer and a fresh Windows setting. Refuses preparation if disabling
+    /// mirroring fails. Hold no `RefCell`/state lock across it.
     #[must_use]
     pub fn request_test(
         &mut self,
@@ -329,6 +331,12 @@ impl WindowsToastPort {
         let Ok(toast) = ToastNotification::CreateToastNotification(&document) else {
             return RequestOutcome::NotSubmitted(NativeFailure::Preparation);
         };
+        if toast
+            .SetNotificationMirroring(NotificationMirroring::Disabled)
+            .is_err()
+        {
+            return RequestOutcome::NotSubmitted(NativeFailure::Preparation);
+        }
         let failure = Arc::new(AtomicBool::new(false));
         let mut active = ActiveToast {
             toast,
@@ -406,7 +414,6 @@ impl WindowsToastPort {
     }
 
     /// Stop new requests first, then attempt matching cleanup once without loops.
-    #[must_use]
     pub fn close(&mut self) -> CloseOutcome {
         self.session.stopped = true;
         self.stopping.store(true, Ordering::Release);

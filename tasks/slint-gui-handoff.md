@@ -1847,12 +1847,56 @@ UI-M0/D1–D3 triggers and the basic-release rich-toast deferral remain.
 | Reached owner / checkpoint | Bounded follow-up and exit |
 | --- | --- |
 | Next applicable tray-source checkpoint; S0.5, CHECK-21/27 | Apply the [TaskbarCreated recovery budget](../docs/nevrotick-gui-native-input-residuals.md#tray-recovery-admission--25-november-2026) before native registration work. Pair legitimate later Explorer recovery with repeated hints and stop/cleanup pressure; downstream wake coalescing alone is insufficient. |
-| Next selected native-notification boundary edit | Establish the [explicit mirroring policy](windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage) before sample submission, preserving no-Show preparation failure and ordinary GUI usability. Carry existing H10's type-level CloseOutcome must-use follow-up through wrappers in the same natural boundary edit; no new history/cold-start adapter is implied. |
+| [Selected sample notification edit](#keep-the-windows-sample-toast-local) | Establish the [explicit mirroring policy](windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage) before sample submission, preserving no-Show preparation failure and ordinary GUI usability. Carry existing H10's type-level CloseOutcome must-use follow-up through wrappers in the same natural boundary edit; no new history/cold-start adapter is implied. |
 | Production incident/delivery join; W11-W09, P5/package owners | Freeze bounded observer coordination and selected activation entry; qualify exact owned history retirement separately from Hide/callback detachment. Late old-instance cleanup must preserve successor/unrelated notices. Existing rich-toast sequencing remains. |
 | Windows logger and future diagnostic Copy; W11-W08/S5.3/ST-W07 | Retain [actual native status and conditional cross-session evidence](windows11-integration.md#native-delivery-refinements--25-november-2026). At the future Copy adapter, establish [history/cloud exclusions](../docs/windows-time-architecture.md#1234-privacy-sinks-and-resource-limits) before redacted text publication and report partial failures honestly. Current diagnostic actions remain unavailable. |
 
 The existing dependency sequence continues below; this amendment starts no held
 native, service, package or production-UI execution.
+
+#### Keep the Windows sample toast local
+
+W11-W09, H10 and CHECK-25/27. The engineering sample receiver sets
+`NotificationMirroring::Disabled` on the newly created toast before installing
+handlers or calling `Show`. Setter failure returns the existing preparation
+outcome without submitting the toast or consuming its Show attempt. The setter
+uses the existing `windows` 0.62.2 `UI_Notifications` binding. `CloseOutcome`
+now carries the must-use warning through the existing stop and retry wrappers,
+whose caller still distinguishes partial cleanup from completion.
+
+The isolated text check passed with 539 active and used IDs. An initial broader
+source control run ended with exit 137 under its finite limit. The six selected
+toast source controls passed in 6.646 seconds. Pinned Rust 1.100.0 formatting
+passed. Its metadata-only probe compiled explicit inspection of the source enum
+through an unannotated forwarding function and refused a bare ignored result
+under `unused_must_use`.
+
+The source-only Windows check on the isolated `60f980e` toast candidate
+validated the default MSVC dependency graph and passed `cargo check` and
+`cargo clippy -- -D warnings` for `nevrotick-ui --lib` on
+`x86_64-pc-windows-msvc`. It used the configured sandbox and offline vendor
+input. All 14 command logs matched the receipt, the closing input checks
+passed, and the owned scratch directory retired. The 128.977-second run and
+its evidence are retained under
+`~/.local/share/nevrotick/p5-toast-msvc-source-20261129.YldWCbLA/`.
+The `receipt.json` SHA-256 is
+`2fd3629797ec8b2ff970da19d50615944eb5c98d8f9f2226727145d5acf3a38b`.
+The 840-input map digest is
+`40c2bb539707254f8798026042f32ffcb1e3036d77f78b9e980f79097322bd6f`.
+
+H10's focused MSVC-target compiler control inserted bare calls at the actual
+`retry_stop` and `begin_stop` sites. Rust 1.100.0 rejected both with
+`unused_must_use` for `CloseOutcome` and reported no other compiler error.
+The unchanged caller passed in the source check above. Both raw logs and
+the closing input checks matched the isolated receipt. The 104.371-second
+control and its source delta are retained under
+`~/.local/share/nevrotick/p5-h10-actual-stop-20261129.jxl9pk54/`.
+The `receipt.json` SHA-256 is
+`fec178f2dd88eee8a1151398f62288b3bb4fe79c65aa69d18e47b8d0bef3cc30`.
+
+Linking, a matched setter success/refusal observation at the actual
+submission boundary, and native cleanup and delivery evidence remain open
+under the existing gates.
 
 #### Bound tray recovery at the Windows worker
 
@@ -2670,9 +2714,9 @@ review traced both callers and confirmed the capacity, validation and
 publication order. The [build record](build-optimization.md#bind-preview-exceptions-to-their-reviewed-seams)
 retains the selected syntax controls and exact exception checks.
 
-H10 stays with the next native notification boundary edit. The
-`CloseOutcome` type still needs the type-level warning carried through the
-actual Windows wrappers at that trigger.
+This checkpoint deferred H10 to the next native notification boundary edit.
+See the [sample notification edit](#keep-the-windows-sample-toast-local) for
+the type-level warning and remaining checks through the actual Windows wrappers.
 
 ### Private Apartment trait controls — H11, 23 November 2026
 

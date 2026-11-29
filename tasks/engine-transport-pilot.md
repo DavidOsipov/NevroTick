@@ -32973,6 +32973,7 @@ the paused optional protected-storage product experiment. Physical-reference
 qualification remains blocked on its existing evidence prerequisites; do not
 repeat an equipment survey or infer a production mapping pass from this work.
 Use the [WSL placement closeout](#stock19-wsl-placement-closeout--29-november-2026)
+and the [direct WSL split basis readback](#direct-wsl-placement-and-split-basis-readback--29-november-2026)
 for the latest storage disposition and basis availability.
 
 **Resumed source readback — 28 November 2026.** On `5411d8c`, two read-only
@@ -33488,6 +33489,82 @@ refused writes and resource retirement. Stop on a failed pilot and retain the
 failure in the same evidence chain. A passing pilot supplies placement evidence.
 The full current stock19 capture, production mapping, positive Core admission,
 native qualification and per-file metrics remain open.
+
+###### Direct WSL placement and split basis readback — 29 November 2026
+
+The simpler WSL placement passed its inert control against clean
+`60f980e007b1f411c94e3edb1dfa11a68719379b`. The first pilot stopped before its
+canary because an extra service file-size limit of 1 MiB prevented the
+configured sandbox from applying its 256 MiB limit. Removing the conflicting
+outer limit allowed the same sandbox to reach `PRODUCT_BOUNDARY_OK`. The user
+service wrote the owner-only ext4 receipt and exited zero. The separate reader
+checked its exact hash and got `EROFS` on a write-open. Both pilot units and
+scratch paths retired. This establishes placement behavior for the tested
+pilot. The full stock19 service and its resource closure remain open.
+
+The exact 11,483-byte stock19 recipe was recovered and retained with its
+provenance. Both producer plans checked its existing SHA-256
+`f1d82848dd2607068c62207b918cf3cbaed084af9849d559b8a9ab7239aaa1b0`.
+Configured input admission verified all 840 product inputs and 29,754 vendor
+files. The source digest is still
+`9044b8ca815d0e8e9f7ab34899cc5c52f2eb31966d20f222826ad504cbce57d5`.
+
+| Durable record under `~/.local/share/nevrotick` | Observed result |
+| --- | --- |
+| `stock19-recovered-recipe-y08_oqqi/stock19-fixed-recipe.json` | Exact 19-lane recipe and three cache retirement points. |
+| `stock19-wsl-placement-pilot.1aB2zXMO/service.log` and `stock19-wsl-placement-pilot.J0EctMTV/readback.json` | Original setup refusal retained. Corrected placement readback SHA-256 `7e6e4a4110d858e6b10224e4872a717f744bba3a4ddad90a93386a8a11891b7d`. |
+| `stock19-wsl-placement-pilot.J0EctMTV/basis-input-admission.json` | Configured static tool, vendor and product admission SHA-256 `2e4564a7bde07dbed995e1ee66583a7853458e5df9b51420b88e6b5466db3461`. |
+| `stock19-basis-wsl.zGtUlEDr/capture/verification.json` | **Incomplete**, SHA-256 `554f42b31c8681fc2b9ee005f8cd35daed610e6c591adac44c4c68219f62e314`. The 45 graph and control rows, four projections and all three default listing/test rows exited zero. The producer stopped when the old Rustdoc roster refused two current line coordinates. No EP1 test or closing bookend was recorded. Service ran 68.404 seconds and exited 1. |
+| `stock19-basis-ep1.ucCVN2sz/capture/verification.json` | **Passed for EP1 only**, SHA-256 `89d28d6edb3600040f45b4790ea8137a9714ae9e2624b95f0818408b81847912`. The sandbox canary and all three EP1 listing/test rows exited zero. The producer closed the source, tools, vendor and resource checks. Service ran 100.263 seconds and exited zero. |
+| `stock19-basis-ep1.ucCVN2sz/split-readback-02.json` | Independent readback SHA-256 `de699b1e0a09337d398597817d4473222f4e7698080408badd27c2c83cd44c93`. The first reader lacked a home path for loading the configured module. The retry used an empty private temp home and read both unchanged report directories with actual write refusal. |
+
+The separate reader recomputed all graph projections and checked exact
+discovery and execution coordinates. Default ran 318 ordinary cases and 90
+doctests. EP1 ran 693 ordinary cases and 91 doctests. Both had ten ordinary
+binaries, one empty. The only changes to the historical expected Rustdoc
+identities are the unchanged `Config::new` and `ControlSchedule::new` fences
+in `lib.rs` at lines 292→296 and 2019→2023. Independent comparison matched
+the historical policy blob to Git and verified both fences byte for byte.
+The readback kept exact identities and compile annotations. Both compiler
+scratch trees and units retired. Charge the two physical services' 168.667
+seconds and the separately retained pilot and readback work to this
+continuation. Neither capture ran the complete stock19 recipe.
+
+**Remaining admission.** Keep the first terminal incomplete. Review reuse of
+its independently verified raw graph/default rows with the separate EP1
+receipt against the existing basis gate. The first terminal lacks the final
+in-run source/tool/vendor and cgroup checks. A later matching check cannot
+retroactively supply them. Preserve both hashes and their distinct scope
+through that review. If the gate requires one complete writer, verify the
+remaining budget and capture it once with the exact corrected Rustdoc roster.
+Reconcile the current document and index bookends before any further run.
+The fast-forward to `fd2b3a9` kept all 840 product hashes but changed the
+protected development-plan, Engine and Windows task files. The new coarse
+recovery decision keeps the §7 receiving priority and grants no effect from
+these receipts.
+
+**Source preparation after the split readback.** The clean detached
+`fd2b3a9` checkout under
+`~/.local/share/nevrotick/stock19-basis-complete.kxl8N9z2/` re-admitted the
+840-input map. Its inert plan checked 44 graph and six test commands and
+the exact 90 and 91 Rustdoc identities. The independent reader now checks
+the retained plan's tree, index and nine protected paths. Eight controls
+refused altered bookends, source, vendor, Cargo routing and tool inputs.
+The fixed 19-lane controller passed 11 inert controls for command order,
+rosters, the sandbox resource arguments and owned target retirement.
+The proposed 340-second basis cap is preparation only. The historical
+11 seconds and recorded spent time stand. The physical capture needs a
+reviewed window and an integrated controller on the exact current source.
+The verified Windows sample toast changes the shared product map to
+`40c2bb539707254f8798026042f32ffcb1e3036d77f78b9e980f79097322bd6f`.
+Rebind to the integrated tree before collecting or admitting newer evidence.
+
+The private combined controller now places the 44 graph commands, 19 stock
+lanes and two discovery commands in one capture. Its six basis references reuse
+the actual discovery, ordinary and doctest outputs. Four inert controls checked
+the fixed order, three cache retirements and refused inputs. This source
+preparation retains the earlier product map and has no physical execution
+window. Independent combined readback and current input admission remain open.
 
 The implementation experiment prompted by the prematurely inferred priority
 change was stopped without main-tree integration or target execution. Its
