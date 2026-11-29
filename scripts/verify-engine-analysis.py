@@ -5792,6 +5792,24 @@ ENGINE_JOINED_RECEIVING_CASE_DIGESTS = {
     "ep1": "d5ad64ac8f530ff83b7849a441a0b55db0fa20193c66d74d390c09aa0b74d966",
 }
 ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE = "d5729afdb817caeb07928ac960d6649427e756ec6135b19f9543cc2c45ff39e7"
+ENGINE_STOCK19_CANDIDATE: str = "e55e1c9de3dcd0f0c5805ced2a7873fa8bab33cf6b1c7ad6b2e08035c6fa4771"
+ENGINE_STOCK19_TERMINAL: str = "7aee31ab9a3ae57bf8a1bbef448e521adf34ef1bcb9c1197a094cb029c645657"
+ENGINE_STOCK19_PLAN: str = "49522eca46bc44b914d101b948af9d336082f4d7deb35875ac399485e022eeb3"
+ENGINE_STOCK19_CLOSURE: str = "97c69babd48b6d575f035d138fbf915f0131985b3c34828ad1853458c560dc63"
+ENGINE_STOCK19_READBACK: str = "6b68028c7a867f11afcbd83c37810dabc08dcabe71461f78bb28686ec91f25ae"
+ENGINE_STOCK19_LAUNCH: str = "8b47175b39978f9f1370345a9b2a156169ff4559ec300b93e26af649f7b442b8"
+ENGINE_STOCK19_CONTEXT: str = "d020d166acb1b723c8c65cb5d4c72e8669c55ea72d101d5af37c53027f28239e"
+ENGINE_STOCK19_ROOT: Path = Path("/home/david_osipov/.local/share/nevrotick/stock19-rebind-ba44f1e.5PgiK740")
+ENGINE_STOCK19_ROSTER: dict[str, tuple[int, str]] = {
+    "default-ordinary": (318, "6783e4ebc08b35738253d0337799c4e610e254c4124f0513943eb6464b0544f7"),
+    "ep1-ordinary": (693, "4a50672d21969b82803be269c13f354207b83088db79e15ec772e99dbee09bd6"),
+    "default-doctests": (90, "cdf5e662db9a31848360b6f298eecd1013b1bc78dfe1f688a8b1c20f964fabc6"),
+    "ep1-doctests": (91, "d75de3e731571f93588b0399a5537e014b40e3f44e7eb3237e10a1d5516b6f08"),
+}
+ENGINE_STOCK19_CASE_DIGESTS: dict[str, str] = {
+    "default": "93705d1beb0f3d849f6b481197f3df531ea5139d1011f7de0ff0a1b60d9a315d",
+    "ep1": "b777ccfc61a27f8b18c857cb53b072744be0940cf47e4a844a79e5d50bc0aa05",
+}
 ENGINE_JOINED_RECEIVING_BOUNDARY_MANIFEST = "b4ee2b0f5681f9e8f55a9a241f3df961155be941f6585ad945a35b60b73c66a1"
 ENGINE_JOINED_RECEIVING_BOUNDARY_TERMINAL = "a3a9c8ef61bd5a642abad9010d36bc5deb439b63fa6222392cd3b7c500a5eb16"
 ENGINE_JOINED_RECEIVING_BOUNDARY_CONTROL = "c7b2ad32b5b8e63da5ac8e9f51064f635739c19dfe56c567821ed87db208c008"
@@ -6148,6 +6166,8 @@ def execute_engine_ke_fixtures(args, report: dict) -> None:
 
 def engine_review_input_count(candidate: object) -> int | None:
     """Select each combined review candidate without changing the older binding."""
+    if candidate == ENGINE_STOCK19_CANDIDATE:
+        return 840
     if candidate in ENGINE_JOINED_RECEIVING_FAMILY:
         return 768
     if candidate in (ENGINE_SCALE_CONFLICT_CANDIDATE, ENGINE_PLACEMENT_CANDIDATE, ENGINE_PROTECTED_DEBIT_CANDIDATE, ENGINE_FINAL_FRAME_CANDIDATE, ENGINE_STALE_DEBIT_CANDIDATE):
@@ -6159,6 +6179,8 @@ def engine_review_input_count(candidate: object) -> int | None:
 
 def engine_review_terminal_pin(candidate: object) -> str:
     """Choose the immutable combined terminal for the admitted review generation."""
+    if candidate == ENGINE_STOCK19_CANDIDATE:
+        return ENGINE_STOCK19_TERMINAL
     if candidate == ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE:
         return ENGINE_JOINED_RECEIVING_BOUNDARY_TERMINAL
     if candidate == ENGINE_JOINED_RECEIVING_CANDIDATE:
@@ -6195,6 +6217,8 @@ def engine_ke_bound_inputs(candidate: object) -> tuple[str, ...]:
 
 def engine_ke_case_counts(candidate: object) -> tuple[int, int]:
     """Keep historical rosters distinct from the exact review candidate."""
+    if candidate == ENGINE_STOCK19_CANDIDATE:
+        return 693, 367
     if candidate == ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE:
         return 686, 360
     if candidate == ENGINE_JOINED_RECEIVING_CANDIDATE:
@@ -6240,6 +6264,8 @@ def validate_engine_ke_inventory(names: object, *, candidate: object = None) -> 
             or not ENGINE_KE_MANAGED_REPORT_TESTS.issubset(names)
             or not ENGINE_KE_TRANSPORT_CURRENTNESS_TESTS.issubset(names)
             or not ENGINE_KE_LOOPBACK_AND_TRANSPORT_CUTOFF_TESTS.issubset(names)
+            or (candidate == ENGINE_STOCK19_CANDIDATE
+                and COMMON.canonical_sha256(names) != ENGINE_STOCK19_ROSTER["ep1-ordinary"][1])
             or (candidate == ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE
                 and COMMON.canonical_sha256(names) != ENGINE_JOINED_RECEIVING_BOUNDARY_ROSTER["ep1-ordinary"][1])
             or (candidate == ENGINE_JOINED_RECEIVING_CANDIDATE
@@ -6275,7 +6301,9 @@ def validate_engine_ke_doctest_inventory(names: object, *, candidate: object = N
                       or engine_review_input_count(candidate) is not None)
     count = 91 if exact_doctests else ENGINE_KE_DOCTEST_COUNT
     digest = ENGINE_KE_SOURCE_SCALE_DOCTEST_DIGEST
-    if candidate in ENGINE_JOINED_RECEIVING_FAMILY:
+    if candidate == ENGINE_STOCK19_CANDIDATE:
+        digest = ENGINE_STOCK19_ROSTER["ep1-doctests"][1]
+    elif candidate in ENGINE_JOINED_RECEIVING_FAMILY:
         digest = ENGINE_JOINED_RECEIVING_ROSTER["ep1-doctests"][1]
     elif candidate == ENGINE_PLACEMENT_CANDIDATE:
         digest = ENGINE_PLACEMENT_ROSTER["ep1-doctests"][1]
@@ -6381,10 +6409,182 @@ def engine_ke_development_ordinary_cases(text: str) -> list[dict[str, str]]:
     return cases
 
 
+def admit_current_stock19(binding: dict, identity: dict[str, str]) -> dict[str, str]:
+    """Admit the retained physical stock19 and its distinct independent readback."""
+    evidence: dict[str, str] = binding.get("ordinary_evidence", binding.get("development_evidence"))
+    terminal_path: Path = ENGINE_STOCK19_ROOT / "combined-capture/verification.json"
+    if (binding.get("candidate_sha256") != ENGINE_STOCK19_CANDIDATE
+            or evidence != {"path": str(terminal_path), "sha256": ENGINE_STOCK19_TERMINAL}
+            or ("root_graph_evidence" in binding and binding["root_graph_evidence"] != {
+                "path": str(ENGINE_STOCK19_ROOT / "combined-plan.json"), "sha256": ENGINE_STOCK19_PLAN,
+            })
+            or len(identity) != 840 or COMMON.canonical_sha256(identity) != ENGINE_STOCK19_CANDIDATE):
+        raise Incomplete("Current stock19 binding or complete product identity differs.")
+    root: Path = ENGINE_STOCK19_ROOT
+    terminal: dict = read_json(terminal_path, maximum=8 * 1024**2,
+                               expected_sha256=ENGINE_STOCK19_TERMINAL, owned_evidence=True)
+    plan: dict = read_json(root / "combined-plan.json", maximum=256 * 1024,
+                          expected_sha256=ENGINE_STOCK19_PLAN, owned_evidence=True)
+    closure: dict = read_json(root / "service/closure.json", maximum=64 * 1024,
+                             expected_sha256=ENGINE_STOCK19_CLOSURE, owned_evidence=True)
+    launch: dict = read_json(root / "launch-result.json", maximum=64 * 1024,
+                            expected_sha256=ENGINE_STOCK19_LAUNCH, owned_evidence=True)
+    readback: dict = read_json(root / "independent-readback.stdout", maximum=64 * 1024,
+                              expected_sha256=ENGINE_STOCK19_READBACK, owned_evidence=True)
+    context: dict = terminal.get("entry")
+    if (terminal.get("status") != "passed" or terminal.get("scope") != "engine-current-stock19"
+            or terminal.get("product_sha256") != ENGINE_STOCK19_CANDIDATE
+            or terminal.get("frozen_sha256") != ENGINE_STOCK19_CANDIDATE
+            or terminal.get("source") != identity or terminal.get("closing") != context
+            or plan.get("entry") != context or plan.get("product_sha256") != ENGINE_STOCK19_CANDIDATE
+            or type(context) is not dict or set(context) != {"head", "tree", "index_sha256", "protected"}
+            or context["head"] != "d1981b3d6efe2454fc78a11f679a064204812b3f"
+            or COMMON.canonical_sha256(context) != ENGINE_STOCK19_CONTEXT
+            or type(context["protected"]) is not dict or len(context["protected"]) != 9
+            or ("source_context_sha256" in binding
+                and binding["source_context_sha256"] != ENGINE_STOCK19_CONTEXT)
+            or terminal.get("recipe_sha256") != plan.get("recipe_sha256")
+            or terminal.get("lanes_sha256") != plan.get("lanes_sha256")
+            or terminal.get("helper_sha256") != plan.get("helper_sha256")
+            or terminal.get("resource_observer_joined") is not True
+            or terminal.get("compiler_retired") is not True
+            or terminal.get("events") != {
+                "memory.events": {key: "0" for key in
+                                  ("low", "high", "max", "oom", "oom_kill", "oom_group_kill")},
+                "pids.events": {"max": "0"},
+            }
+            or terminal.get("memory_limit") != 6 * 1024**3 or terminal.get("pids_limit") != 256
+            or closure.get("scope") != "engine-current-stock19-service-observation"
+            or closure.get("terminal_sha256") != ENGINE_STOCK19_TERMINAL
+            or closure.get("invocation_id") != terminal.get("invocation_id")
+            or closure.get("plan_sha256") != ENGINE_STOCK19_PLAN
+            or closure.get("reviewed_wall_seconds") != 900 or closure.get("service_hard_seconds") != 930
+            or launch.get("status") != "passed_physical_and_independent_readback"
+            or launch.get("terminal_sha256") != ENGINE_STOCK19_TERMINAL
+            or launch.get("closure_sha256") != ENGINE_STOCK19_CLOSURE
+            or launch.get("product_sha256") != ENGINE_STOCK19_CANDIDATE
+            or launch.get("plan_sha256") != ENGINE_STOCK19_PLAN
+            or launch.get("readback") != readback
+            or readback.get("scope") != "engine-current-stock19-readback"
+            or readback.get("status") != "passed" or readback.get("write_refused") != "EROFS"
+            or readback.get("terminal_sha256") != ENGINE_STOCK19_TERMINAL
+            or readback.get("closure_sha256") != ENGINE_STOCK19_CLOSURE
+            or any(readback.get(key) != count for key, count in
+                   (("stock_commands", 19), ("graph_commands", 44), ("graph_projections", 4),
+                    ("discoveries", 2), ("basis_references", 6), ("retirements", 3)))):
+        raise Incomplete("Current stock19 terminal, service closure or independent readback differs.")
+    admitted: dict[str, str] = {str(terminal_path): ENGINE_STOCK19_TERMINAL,
+                                str(root / "combined-plan.json"): ENGINE_STOCK19_PLAN,
+                                str(root / "service/closure.json"): ENGINE_STOCK19_CLOSURE,
+                                str(root / "launch-result.json"): ENGINE_STOCK19_LAUNCH,
+                                str(root / "independent-readback.stdout"): ENGINE_STOCK19_READBACK}
+    files: dict = closure.get("files")
+    if type(files) is not dict or set(files) != {"scratch-after.json", "service.log", "unit-after.log", "writer.exit"}:
+        raise Incomplete("Current stock19 service retirement member set differs.")
+    for name, row in files.items():
+        name: str
+        row: dict
+        member: Path = root / "service" / name
+        if (type(row) is not dict or row.get("file") != name
+                or type(row.get("bytes")) is not int or not member.is_file()
+                or member.stat().st_size != row["bytes"]
+                or PRODUCT.sha256(member) != row.get("sha256")):
+            raise Incomplete("Current stock19 service retirement member changed.")
+        admitted[str(member)] = row["sha256"]
+    for name, digest in context["protected"].items():
+        name: str
+        digest: str
+        member: Path = Path(name)
+        if (member.is_absolute() or ".." in member.parts or not member.parts
+                or PRODUCT.sha256(root / "checkout" / member) != digest):
+            raise Incomplete("Original stock19 protected checkout differs from its d198 bookend.")
+    rows: tuple[tuple[str, str, int], ...] = (
+        ("graph", "graph", 44), ("projections", "graph", 4),
+        ("lanes", "reports", 19), ("discoveries", "reports", 2),
+        ("basis", "reports", 6),
+    )
+    for key, directory, count in rows:
+        key: str
+        directory: str
+        count: int
+        selected: list[dict] = terminal.get(key)
+        if type(selected) is not list or len(selected) != count:
+            raise Incomplete("Current stock19 physical member count differs.")
+        names: set[str] = set()
+        for row in selected:
+            row: dict
+            if type(row) is not dict or type(row.get("file")) is not str:
+                raise Incomplete("Current stock19 physical member shape differs.")
+            name: str = row["file"]
+            if not re.fullmatch(r"[a-z0-9_-]+\.json", name) or name in names:
+                raise Incomplete("Current stock19 physical member escapes or repeats.")
+            names.add(name)
+            member = root / "combined-capture" / directory / name
+            raw: dict = read_json(member, maximum=COMMON.ANALYSIS_JSON_MAX_BYTES,
+                                  expected_sha256=row["sha256"], owned_evidence=True)
+            if (type(row.get("bytes")) is not int or not member.is_file()
+                    or member.stat().st_size != row["bytes"]
+                    or ("exit_code" in row and (type(row["exit_code"]) is not int or row["exit_code"] != 0
+                        or raw.get("exit_code") != 0 or raw.get("failure") is not None))):
+                raise Incomplete("Current stock19 physical member failed or changed.")
+            admitted[str(member)] = row["sha256"]
+    resource: dict = terminal.get("resources")
+    resource_path: Path = root / "combined-capture/resources.json"
+    if (type(resource) is not dict or resource.get("file") != "resources.json"
+            or type(resource.get("bytes")) is not int or not resource_path.is_file()
+            or resource_path.stat().st_size != resource["bytes"]
+            or PRODUCT.sha256(resource_path) != resource.get("sha256")):
+        raise Incomplete("Current stock19 bounded resource observations changed.")
+    admitted[str(resource_path)] = resource["sha256"]
+    if (len(terminal["rosters"]) != 2 or len(terminal["doctests"]) != 2
+            or len(plan.get("stock", [])) != 19
+            or [row.get("label") for row in terminal["lanes"]] !=
+               [row.get("label") for row in plan["stock"]]):
+        raise Incomplete("Current stock19 actual lane or roster shape differs.")
+    for profile in ("default", "ep1"):
+        profile: str
+        roster: dict[str, list[str]] = terminal["rosters"][profile]
+        names: list[str] = sorted(name for cases in roster.values() for name in cases)
+        pairs: list[tuple[str, str]] = sorted((binary, name) for binary, cases in roster.items() for name in cases)
+        docs: list[str] = terminal["doctests"][profile]
+        if (len(names) != ENGINE_STOCK19_ROSTER[profile + "-ordinary"][0]
+                or COMMON.canonical_sha256(names) != ENGINE_STOCK19_ROSTER[profile + "-ordinary"][1]
+                or COMMON.canonical_sha256(pairs) != ENGINE_STOCK19_CASE_DIGESTS[profile]
+                or len(docs) != ENGINE_STOCK19_ROSTER[profile + "-doctests"][0]
+                or COMMON.canonical_sha256(docs) != ENGINE_STOCK19_ROSTER[profile + "-doctests"][1]):
+            raise Incomplete("Current stock19 independently pinned exact rosters differ.")
+        for label in ("ordinary", "optimized"):
+            lane: str = profile + "-" + label
+            row: dict = next(row for row in terminal["lanes"] if row["label"] == lane)
+            raw = read_json(root / "combined-capture/reports" / row["file"],
+                            maximum=COMMON.ANALYSIS_JSON_MAX_BYTES,
+                            expected_sha256=row["sha256"], owned_evidence=True)
+            observed: list[dict[str, str]] = engine_ke_development_ordinary_cases(raw["output"])
+            observed_pairs: list[tuple[str, str]] = sorted((case["binary"], case["name"]) for case in observed)
+            if (observed_pairs != pairs or row.get("binaries") != roster
+                    or row.get("tests_executed") != len(names)):
+                raise Incomplete("Current stock19 ordinary execution differs by binary and case.")
+        row = next(row for row in terminal["lanes"] if row["label"] == profile + "-doctests")
+        raw = read_json(root / "combined-capture/reports" / row["file"],
+                        maximum=COMMON.ANALYSIS_JSON_MAX_BYTES,
+                        expected_sha256=row["sha256"], owned_evidence=True)
+        observed_docs: list[str] = sorted(validate_engine_ke_doctests(raw["output"])["test_names"])
+        if observed_docs != docs or row.get("tests_executed") != len(docs):
+            raise Incomplete("Current stock19 Rustdoc execution differs.")
+    selected_profile: str = "ep1" if "ordinary_evidence" in binding else "default"
+    if (binding["test_inventory"] != sorted(name for cases in terminal["rosters"][selected_profile].values()
+                                             for name in cases)
+            or binding["doctest_inventory"] != terminal["doctests"][selected_profile]):
+        raise Incomplete("Current metric role substitutes the physical stock19 roster.")
+    return admitted
+
+
 def admit_engine_ke_evidence(binding: dict) -> dict:
     """Readmit the current development receipt and its required physical EP1 logs."""
     evidence = binding["ordinary_evidence"]
     candidate = binding["candidate_sha256"]
+    if candidate == ENGINE_STOCK19_CANDIDATE:
+        return admit_current_stock19(binding, PRODUCT.admit_product(ROOT)[1])
     source_scale = candidate == ENGINE_KE_SOURCE_SCALE_CANDIDATE
     review = engine_review_input_count(candidate) is not None
     terminal_pin = engine_review_terminal_pin(candidate)
@@ -7037,12 +7237,16 @@ def execute_engine_ke_profile(args, report: dict) -> None:
                   scope="Selected registered GNU KE owners; remaining file and Windows-arm evidence stays open",
                   source_context_sha256=binding["source_context_sha256"],
                   source_context_scope=(
+                      "Original d198 Git, tree, index and nine protected-byte bookends; current metric helper pins are separate."
+                      if binding["candidate_sha256"] == ENGINE_STOCK19_CANDIDATE else
                       "Exact complete frozen checkout used by the combined producer."
                       if binding["candidate_sha256"] in ENGINE_JOINED_RECEIVING_FAMILY else
                       "Historical Tool preparation reference; current Root identity is candidate_sha256/source_sha256"),
                   candidate_sha256=binding["candidate_sha256"],
                   ordinary_reference=binding["ordinary_evidence"],
                   ordinary_reference_scope=(
+                      "Exact d198 stock19 physical terminal, plan, closure and independent readback; metrics remain separate."
+                      if binding["candidate_sha256"] == ENGINE_STOCK19_CANDIDATE else
                       "Exact current combined terminal and graph; physical EP1 ordinary, optimized and Rustdoc rosters."
                       if binding["candidate_sha256"] in ENGINE_JOINED_RECEIVING_FAMILY else
                       "Exact combined terminal and predecessor graph; physical EP1 ordinary, optimized and Rustdoc rosters."
@@ -7374,6 +7578,8 @@ SOURCE_POLICY_BOUND_INPUTS = tuple(dict.fromkeys((
 
 def source_policy_combined_roster(candidate: object) -> tuple[dict, int] | None:
     """Select the roster and private-case count for the exact combined product."""
+    if candidate == ENGINE_STOCK19_CANDIDATE:
+        return ENGINE_STOCK19_ROSTER, 77
     if candidate == ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE:
         return ENGINE_JOINED_RECEIVING_BOUNDARY_ROSTER, 77
     if candidate == ENGINE_JOINED_RECEIVING_CANDIDATE:
@@ -7432,7 +7638,8 @@ def source_policy_test_inventory(binding: dict) -> tuple[list[str], list[str]]:
         (19, 14) if binding.get("candidate_sha256") in (
             SOURCE_POLICY_SOURCE_SCALE_CANDIDATE, ENGINE_REVIEW_CANDIDATE,
             ENGINE_SCALE_CONFLICT_CANDIDATE, ENGINE_PLACEMENT_CANDIDATE, ENGINE_PROTECTED_DEBIT_CANDIDATE,
-            ENGINE_FINAL_FRAME_CANDIDATE, ENGINE_STALE_DEBIT_CANDIDATE, *ENGINE_JOINED_RECEIVING_FAMILY)
+            ENGINE_FINAL_FRAME_CANDIDATE, ENGINE_STALE_DEBIT_CANDIDATE,
+            *ENGINE_JOINED_RECEIVING_FAMILY, ENGINE_STOCK19_CANDIDATE)
         else (18, 13))
     if (len(selected) != (combined[1] if combined else 68)
             or "source_policy::tests::public_policy_diagnostics_are_literal_bounded_and_redacted" not in ordinary
@@ -9530,6 +9737,8 @@ def admit_source_policy_development(binding: dict, identity: dict) -> dict:
     Cargo and compiler configuration byte must still match the development
     source; new runtime inputs require new development evidence.
     """
+    if binding["candidate_sha256"] == ENGINE_STOCK19_CANDIDATE:
+        return admit_current_stock19(binding, identity)
     evidence = binding["development_evidence"]
     path = Path(evidence["path"])
     actual_candidate = COMMON.canonical_sha256(identity)
@@ -9619,6 +9828,8 @@ def execute_source_policy_profile(args, report: dict) -> None:
                   scope="Selected managed laboratory KoD owners; no NTS, native or product qualification",
                   dependency_profile="default", development_reference=binding["development_evidence"],
                   development_reference_scope=(
+                      "Exact d198 stock19 physical terminal, plan, closure and independent readback; metric helper pins are separate."
+                      if binding["candidate_sha256"] == ENGINE_STOCK19_CANDIDATE else
                       "Exact current 19-lane development; helpers and metric results retain separate admission."
                       if binding["candidate_sha256"] in (
                           *ENGINE_JOINED_RECEIVING_FAMILY, SOURCE_POLICY_SOURCE_SCALE_CANDIDATE,

@@ -3147,7 +3147,7 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
     def test_current_engine_ke_requires_joined_receiving_inputs_and_roster(self):
         policy = json.loads((ROOT / MODULE.ENGINE_KE_POLICY).read_bytes())
         binding = MODULE.validate_engine_ke_policy(policy)
-        candidate = MODULE.ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE
+        candidate: str = MODULE.ENGINE_STOCK19_CANDIDATE
         self.assertEqual(binding["candidate_sha256"], candidate)
         current_only = (
             "crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs",
@@ -3179,21 +3179,34 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
             "nts_ke_experiment::receiving::fixture::controlled_validity_covers_both_outer_capture_edges",
         )
         names = binding["test_inventory"]
-        self.assertEqual(len(names), 686)
-        self.assertEqual(sum(name.startswith("nts_ke_experiment::") for name in names), 360)
-        predecessor: list[str] = sorted(set(names) - set(boundary_cases))
+        self.assertEqual(len(names), 693)
+        self.assertEqual(sum(name.startswith("nts_ke_experiment::") for name in names), 367)
+        current_additions: tuple[str, ...] = (
+            "nts_ke_experiment::datagram::tests::managed_retired_deny_commits_zero_width_receive_capture",
+            worker + "managed_joined_receive_stop_preserves_original_nak_and_work",
+            worker + "managed_loopback_first_and_terminal_receipts_keep_same_association_bracket",
+            "nts_ke_experiment::managed_preview_tests::managed_ke_preview_reports_only_original_typed_handshake_refusals",
+            "nts_ke_experiment::managed_preview_tests::managed_protected_probe_reports_original_handshake_refusal_with_cleanup",
+            "nts_ke_experiment::managed_preview_tests::managed_protected_receipts_keep_original_authentication_brackets",
+            "nts_ke_experiment::profile::tests::full_authentication_bracket_checks_original_window",
+        )
+        historical: list[str] = sorted(set(names) - set(current_additions))
+        self.assertEqual(len(historical), 686)
+        self.assertEqual(MODULE.validate_engine_ke_inventory(
+            historical, candidate=MODULE.ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE), historical)
+        predecessor: list[str] = sorted(set(historical) - set(boundary_cases))
         self.assertEqual(len(predecessor), 684)
         self.assertEqual(MODULE.validate_engine_ke_inventory(
             predecessor, candidate=MODULE.ENGINE_JOINED_RECEIVING_CANDIDATE), predecessor)
         with self.assertRaisesRegex(MODULE.Incomplete, "684 actual Engine tests"):
             MODULE.validate_engine_ke_inventory(names, candidate=MODULE.ENGINE_JOINED_RECEIVING_CANDIDATE)
-        with self.assertRaisesRegex(MODULE.Incomplete, "686 actual Engine tests"):
+        with self.assertRaisesRegex(MODULE.Incomplete, "693 actual Engine tests"):
             MODULE.validate_engine_ke_inventory(predecessor, candidate=candidate)
         for case in required:
             self.assertIn(case, names)
             substitute = case.rpartition("::")[0] + "::foreign_control"
             substituted = sorted(substitute if name == case else name for name in names)
-            with self.subTest(required=case), self.assertRaisesRegex(MODULE.Incomplete, "686 actual Engine tests"):
+            with self.subTest(required=case), self.assertRaisesRegex(MODULE.Incomplete, "693 actual Engine tests"):
                 MODULE.validate_engine_ke_inventory(substituted, candidate=candidate)
 
         docs = binding["doctest_inventory"]
@@ -6935,7 +6948,7 @@ class EngineSourcePolicyAnalysisRoleTests(unittest.TestCase):
     def test_current_source_policy_rejects_old_doc_identity_and_stopped_terminal(self):
         policy = json.loads((ROOT / MODULE.SOURCE_POLICY_POLICY).read_bytes())
         binding = MODULE.validate_source_policy_policy(policy)
-        candidate = MODULE.ENGINE_JOINED_RECEIVING_BOUNDARY_CANDIDATE
+        candidate: str = MODULE.ENGINE_STOCK19_CANDIDATE
         self.assertEqual(binding["candidate_sha256"], candidate)
         self.assertEqual(len(binding["test_inventory"]), 318)
         moved = "crates/nevrotick-engine/src/measurement.rs - measurement::NominalPhaseNs (line 762)"
@@ -7481,6 +7494,60 @@ class EngineSourcePolicyAnalysisRoleTests(unittest.TestCase):
                     MODULE.main(["--profile", profile, "--subject", subject, "--lane", "coverage",
                         "--output-dir", str(self.base / "unused")])
                 execute.assert_not_called()
+
+
+class CurrentStock19MetricBindingTests(unittest.TestCase):
+    """Source-only guards for the exact physical stock19 metric handoff."""
+    identity: dict[str, str]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.ke_policy: dict = json.loads((ROOT / "policy/engine-ke-association-analysis.json").read_text())
+        cls.source_policy: dict = json.loads((ROOT / "policy/engine-source-policy-analysis.json").read_text())
+        _dependency: object
+        _dependency, cls.identity = MODULE.PRODUCT.admit_product(ROOT)
+
+    def test_exact_current_rosters_and_closed_campaigns(self) -> None:
+        ke_binding: dict = MODULE.validate_engine_ke_policy(self.ke_policy)
+        source_binding: dict = MODULE.validate_source_policy_policy(self.source_policy)
+        self.assertEqual(ke_binding["candidate_sha256"], MODULE.ENGINE_STOCK19_CANDIDATE)
+        self.assertEqual(source_binding["candidate_sha256"], MODULE.ENGINE_STOCK19_CANDIDATE)
+        self.assertEqual(MODULE.COMMON.canonical_sha256(self.identity), MODULE.ENGINE_STOCK19_CANDIDATE)
+        self.assertFalse(self.ke_policy["campaigns_admitted"])
+        self.assertFalse(self.source_policy["campaigns_admitted"])
+        self.assertEqual(self.ke_policy["mutation_inventories"], {})
+        self.assertEqual(self.source_policy["mutation_inventories"], {})
+        policy: dict
+        for policy in (self.ke_policy, self.source_policy):
+            self.assertEqual(policy["coverage_minimum_line_percent"], 90)
+            self.assertEqual(policy["mutation_minimum_viable_killed_percent"], 95)
+
+    def test_same_count_case_substitution_refuses_both_roles(self) -> None:
+        ke: dict = copy.deepcopy(self.ke_policy)
+        source: dict = copy.deepcopy(self.source_policy)
+        ke_cases: list[str] = ke["binding"]["test_inventory"]
+        source_cases: list[str] = source["binding"]["test_inventory"]
+        ke_cases[0] = "aa_foreign_ke_case"
+        source_cases[0] = "aa_foreign_default_case"
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.validate_engine_ke_policy(ke)
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.validate_source_policy_policy(source)
+
+    def test_old_terminal_graph_and_stale_source_refuse_before_read(self) -> None:
+        binding: dict = copy.deepcopy(self.ke_policy["binding"])
+        old: dict = copy.deepcopy(binding)
+        old["ordinary_evidence"]["sha256"] = MODULE.ENGINE_JOINED_RECEIVING_BOUNDARY_TERMINAL
+        with self.assertRaisesRegex(MODULE.Incomplete, "stock19 binding"):
+            MODULE.admit_current_stock19(old, self.identity)
+        wrong_graph: dict = copy.deepcopy(binding)
+        wrong_graph["root_graph_evidence"]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(MODULE.Incomplete, "stock19 binding"):
+            MODULE.admit_current_stock19(wrong_graph, self.identity)
+        stale: dict[str, str] = dict(self.identity)
+        stale["Cargo.lock"] = "0" * 64
+        with self.assertRaisesRegex(MODULE.Incomplete, "complete product identity"):
+            MODULE.admit_current_stock19(binding, stale)
 
 
 if __name__ == "__main__":

@@ -33625,6 +33625,40 @@ production Engine-to-Core sample admission remain open. This task record
 changes protected documentation after the capture; retain its original
 bookends and re-admit any changed inputs before dependent qualification.
 
+**Current metric-reader handoff — 29 November 2026.** The existing KE and
+source-policy readers now admit the exact `e55e1c9d…` product through a separate
+stock19 schema branch. The original `d1981b3` terminal, plan, service closure,
+independent readback, graph and raw test files retain their physical hashes.
+The original Git/index/protected context is checked against the retained frozen
+checkout; current policy/helper bytes are admitted separately. No private reader
+code is imported, and historical receipt branches keep their original contracts.
+The policies bind 840 product inputs, 318/693 ordinary cases and 90/91 doctests.
+Both retain 90% per-file coverage, 95% viable mutation, closed campaigns and
+empty current mutation inventories.
+
+`qa-contract-tests`, `qa-regression-selection` and `security-build-deployment`
+cover the receiving evidence boundary. The three new controls check the exact
+healthy role inventories, same-count substitutions, old terminal/wrong plan and
+stale product refusal. They passed again on the integrated source (3/3).
+Both actual evidence readers also admitted 78 bound physical members each.
+The first 114-test existing-reader run found two stale current-candidate
+assertions; the corrected run passed 114/114 in 21.645 seconds while retaining
+the historical roster controls. Logs remain under
+`~/.local/share/nevrotick/engine-metrics-rebind.d80if0/`:
+
+| Record | SHA-256 |
+| --- | --- |
+| `metric-reader-cohorts-first.log` | `4c140c5ac61e921ee5741a7ce71203d30bb05c58e1a5d23076c387ade88e2471` |
+| `metric-reader-cohorts-final.log` | `d3643a2c425f59b9074ae90567ad873c2612f75e3651ee479f23376b49b30cbd` |
+| `stock19-physical-readback.log` | `510fd2ea675d6a03af68accb0ac315097ca4cf30261cbe64032849943ce61514` |
+
+This source/reader preparation supplies no new coverage or mutation result.
+The next selected check is `ke_association` coverage for `ke_receiving` through
+the configured stable-core tool profile, original 300-second lane limit and
+7 GiB entry/4 GiB live reserves. Current inventories and separately admitted
+mutation cohorts remain necessary for the 95% per-file gate. All native,
+mapping and positive Core-admission prerequisites remain open.
+
 The implementation experiment prompted by the prematurely inferred priority
 change was stopped without main-tree integration or target execution. Its
 unfinished three-file original-quality draft is retained as
