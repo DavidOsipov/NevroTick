@@ -1,6 +1,6 @@
 # Advisory statistics: SQLite schema v1 candidate
 
-**Document:** NV-Q-SCHEMA-001, revision 0.3.
+**Document:** NV-Q-SCHEMA-001, revision 0.4.
 **Status:** concrete design candidate, updated 30 November 2026; no implemented database,
 stable storage ABI, admitted dependency or executed qualification is claimed.
 **Owner:** the existing engine statistics writer and
@@ -377,6 +377,19 @@ must not interleave an unfinished batch's sequence interval; pending staging sta
 bounded. Input sequence orders ingestion, not measurement chronology, and cannot
 be reassigned to make a repeated fact new.
 
+An admitted late assessment that is not already included in a pending round's
+completion batch triggers its own bounded event-driven handoff. Serialize it
+after the original cohort's publication, retaining the same logical fact and
+cohort identities and the existing receipt/frontier rules. Do not wait for another
+round, a bucket boundary or shutdown: the user may have paused synchronization
+after the originating round. This supplemental batch is not a new synchronization
+cycle and does not repeat its attempt counters. Before handoff and mutation,
+recheck the producer/history/context, original cohort and bounded later-fact
+window; sealed, retired or otherwise inadmissible cohorts cannot be reopened.
+Missing capacity or an unavailable store uses the existing bounded gap/unavailable
+accounting. No unbounded deferred assessment list or second recurring timer is
+introduced. Q-S09 must cover this no-next-round case explicitly.
+
 Successful, failed, timed-out and cancelled rounds all contribute their actual
 known outcomes. Keep local exclusion, not-run stages, capture loss and storage
 loss distinct from remote failure. Before/after-send cancellation retains Q-S02's
@@ -400,6 +413,27 @@ never provider-failure credit. A graceful stop may drain existing dirty batches
 within its qualified deadline; do not rely on shutdown as the only save point.
 Unfinished or ambiguous work follows §4 recovery, not blind replay or an invented
 successful flush. Preserve native-operation custody through actual completion.
+
+SQLite open/recovery, prepare/step, reads, commit/checkpoint and close run through
+one serialized blocking owner outside the engine's current-thread async scheduler.
+Freeze connection lifetime, the admitted threading mode and bounded service of
+writes, reads and maintenance with the runtime/resource profile; the Q0 trial's
+one-worker limit is not a production thread decision. Charge outstanding work and
+all queued bytes to the existing aggregate budgets. A deadline or interruption
+request cannot release a permit, close a still-used connection or start a
+replacement writer before actual completion. Apply [architecture §17.1](../windows-time-architecture.md#171-bounded-async-and-native-work)
+to stalled work and coordinated engine recovery. Handled Q failures preserve
+acquisition; process-fatal native failures retain the existing engine/broker
+recovery contract, rather than an unsupported in-process fault-isolation claim.
+
+SQLite [interruption](https://www.sqlite.org/c3ref/interrupt.html) is cooperative,
+may race with successful completion and requires a live connection throughout the
+interrupt call. [Progress callbacks](https://www.sqlite.org/c3ref/progress_handler.html)
+and [busy timeouts](https://www.sqlite.org/c3ref/busy_timeout.html) address statement
+progress and lock waiting respectively; they do not prove a hard wall-clock bound
+on arbitrary filesystem/provider I/O. Preserve uncertain commit reconciliation
+and actual-completion custody; exact controls need the admitted build and native
+evidence, not a new storage process or runtime selected by this plan.
 
 Write changed records rather than serializing the entire database after each
 cycle. If WAL is later selected, a commit and a checkpoint are distinct operations;
@@ -458,11 +492,23 @@ wall-clock freshness shortcut nor a current trusted time floor.
 
 | Query | Required result and bound | Candidate index |
 | --- | --- | --- |
-| Latest source/path health | Finite requested sources/contexts/windows; latest by commit order, with original evidence age separate. | Context `(source_id, scope, context_id)`; bucket `(coverage_context_id, last_commit_seq DESC, bucket_id)`. |
+| Latest source/path health | Finite requested sources/contexts/windows; newest original attempt cohort within an explicitly comparable producer/clock/context/window-width domain, including a newer cohort with only failed attempts or no valid metric. Original observation/completion age and latest persistence revision remain separate. | Context `(source_id, scope, context_id)` and the existing unique cohort key, traversed by descending `window_index` within the fixed comparison domain; qualify the exact recipe/index at DDL freeze. |
 | Compatible-window comparison | Explicit bounded interval/output count; same-segment elapsed bounds or qualified calendar mapping; compatible disjoint rows only. | Bucket unique cohort key plus metric PK; bounded selected context set. |
 | Recent explanations | Finite events, generation-bound keyset cursor, summary-only scope; recording order is distinct from original event time and evaluated basis. | Event `(context_id, recorded_commit_seq DESC, producer_id, event_seq)`; stable ties use the event identity, never a claim that producer IDs encode chronology. |
 | Coverage view | Available intervals/gaps/unknown suffix and coalescing precision. | Gap `(producer_id, context_id, first_seq, gap_id)`; stream-wide NULL scope is explicit. |
 | Cleanup | Bounded parent IDs and children, oldest eligible committed populations first. | Bucket `(state, created_commit_seq, bucket_id)`. |
+
+`last_commit_seq` identifies a bucket's latest mutation, not the newest measured
+population. A late assessment may update an older cohort after a newer cohort
+was stored; it must not displace that newer cohort in the health projection.
+Do not select only the largest `last_usable_ns`: that would hide a newer failed
+cohort behind an older success. Keep the latest known usable measurement as a
+separately labelled value with its own age. The caller selects an admitted
+comparison domain; incomparable restart/clock segments remain separately
+labelled history unless a qualified mapping establishes the needed ordering.
+Commit order alone cannot turn historical data into current health or prove
+cross-segment chronology. Recent-explanation pagination still uses immutable
+recording order under §3.11; this correction does not reorder that event stream.
 
 Integer rowid keys suit entities; narrow composite tables may use `WITHOUT ROWID`
 after a concrete size/query check. Every index must serve a named query and count
@@ -537,11 +583,11 @@ DATA-A01–03, ST-T/CHECK, the literal oracle or the Q0 envelope.
 | **Q-S02** | Cross-boundary attempt has one cohort/correct denominators; before/after-send cancellation, unknown stages and auth N/A differ. |
 | **Q-S03** | RTT preserves permitted compatibility across phase-invalidating steps; incompatible phase/reference/leap merges fail; moment and zero/one-value controls retain meaning. |
 | **Q-S04** | Duplicate/ambiguous batches apply once; changed content fails; receipt pruning/restart/rotation never re-admits old input. |
-| **Q-S05** | Named consumers have bounded work/output and honest coverage; later events based on older/unknown evaluation frontiers page once in recorded order with original age intact; identical moments/different order cannot fabricate a detailed trend or diagnosis. |
+| **Q-S05** | Named consumers have bounded work/output and honest coverage; a late assessment of an older cohort cannot displace a newer health cohort, including an all-failure cohort, and incomparable segments remain labelled. Later events based on older/unknown evaluation frontiers page once in recorded order with original age intact; identical moments/different order cannot fabricate a detailed trend or diagnosis. |
 | **Q-S06** | Bounded cleanup preserves surviving context/coverage/frontier; churn, children, gap coalescing and pinned readers stay within admitted work/family bounds. |
 | **Q-S07** | Supported transitions preserve meaning; unknown version, interrupted migration, low headroom and downgrade recover/refuse without resetting E. |
 | **Q-S08** | The accepted protection contract and task §13's Q-P01–06 controls cover final-token ownership/access, complete-family creation/replacement, effective SQLite/schema/typed admission, advisory authority and bounded failure; any crypto profile has separately admitted graph/key/temp/rollback limits. Actual-completion accounting and quota growth still need their native gates; portable SQL checks prove no native pass. |
-| **Q-S09** | Each actual scheduled/manual/recovery round updates RAM and hands off its bounded delta at completion, including failed/cancelled rounds; no independent five-minute timer, bucket-end delay, invented sample or full-store dump. Effective-policy changes, interleaved late assessments/round completion, duplicate/ambiguous completion, bounded queue/storage failure and stop/restart retain correct counts, honest gaps and independent E barriers. |
+| **Q-S09** | Each actual scheduled/manual/recovery round updates RAM and hands off its bounded delta at completion, including failed/cancelled rounds; no independent five-minute timer, bucket-end delay, invented sample or full-store dump. An admitted distinct late assessment has an event-driven handoff even with no next round; duplicates, expired facts and sealed cohorts cannot gain new credit. Effective-policy changes, interleaving, duplicate/ambiguous completion, bounded queue/storage failure, occupied/interrupted blocking work and stop/restart retain correct counts, honest gaps, actual-operation custody and independent E barriers. |
 
 The [published host-only Q0 input/oracle](../../tools/statistics-q0/README.md)
 already supplies the six-slot ledger and two synthetic batches, with its prior

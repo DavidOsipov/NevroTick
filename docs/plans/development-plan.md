@@ -6418,6 +6418,11 @@ one bounded changed-record batch at completion, including unsuccessful/manual/
 recovery rounds, under the existing effective GUI policy. No independent
 five-minute timer, full-store dump or new durability profile is selected. The
 fixed two-commit Q0 fixture remains adapter evidence, not production cadence.
+The [independent review closeout](../../tasks/server-catalogue-and-statistics.md#15-independent-statistics-review-closeout--30-november-2026)
+adds the Q-S05/Q-S09 controls for original-cohort health ordering, event-driven
+late-assessment publication without another round, and serialized blocking
+execution with actual-completion custody. These refine the same DDL/producer/
+query freeze; they introduce no new worker campaign, database or runtime profile.
 Section 7's Core priority and scoped holds remain controlling.
 
 ## 9. Verification commands, phase records and stop rules

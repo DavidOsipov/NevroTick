@@ -43,6 +43,14 @@ cover failed/manual/recovery rounds, idempotency, backpressure and verification.
 No separate five-minute timer, full-store dump, new durability profile or
 implemented behavior is implied.
 
+The [independent statistics review closeout](../tasks/server-catalogue-and-statistics.md#15-independent-statistics-review-closeout--30-november-2026)
+refines schema revision 0.4: late assessments have a bounded handoff even without
+a later sync round; latest health uses original cohort order rather than mutation
+order; SQLite execution is tied to the existing blocking/native-work owner.
+Q-S05/Q-S09 carry the paired controls. This completes the documentary follow-up;
+DDL/profile freeze, dependency admission and runtime/native qualification remain
+open at the existing task and do not change the Core execution order.
+
 **Tough patch, item 7 — 29 November 2026:**
 [OD-05 §7.12](nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026)
 accepts the pinned Tough 0.24.0 caller-supplied verification-time patch.

@@ -84,6 +84,15 @@ Remaining item-2–item-8 choices, consumers and qualification, and item 9,
 remain open for joint review. The rows route work to existing owners and preserve
 the audit numbering, not a new execution order.
 
+**Item-8 continuation, 30 November 2026:** [OD-04 §6.7.4](../docs/nevrotick-owner-decisions.md#674-statistics-follow-synchronization-cycles--30-november-2026)
+settles per-cycle statistics and changed-record persistence under the effective
+GUI policy; there is no separate five-minute timer. The [independent review
+closeout](server-catalogue-and-statistics.md#15-independent-statistics-review-closeout--30-november-2026)
+refines latest-health cohort ordering, bounded late-assessment publication without
+a subsequent round, and the existing blocking/native-work execution boundary.
+Schema revision 0.4 and Q-S05/Q-S09 own those controls; DDL/profile preparation,
+consumer implementation and runtime/native qualification remain open.
+
 **Item-3 research follow-up, 29 November 2026:**
 [NV-TA-001 §6.2](../docs/plans/time-assurance-integration.md#62-khronos-and-ananke-lessons-before-full-implementation--29-november-2026)
 and [TA §4.4](time-assurance-integration.md#44-early-khronosananke-lessons--29-november-2026)

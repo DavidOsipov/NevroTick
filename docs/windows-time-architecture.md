@@ -3158,6 +3158,21 @@ and [task §14](../tasks/server-catalogue-and-statistics.md#14-cycle-driven-stat
 own the cadence/failure controls. Aggregation windows, maintenance/checkpoints and
 mandatory-state durability retain their distinct contracts.
 
+**Statistics review refinement, 30 November 2026:** the same schema/task owners
+must route a distinct admitted late assessment through a bounded event-driven
+handoff when it is not already in a pending round-completion batch, even if no
+next round occurs. Preserve original fact/cohort identities and the bounded
+later-fact window; this is no synthetic round or permission to reopen sealed
+history. Health queries select the newest comparable original attempt cohort,
+including unsuccessful cohorts, rather than the last-mutated database row.
+Original evidence age, history segment and persistence revision remain distinct;
+unknown cross-segment chronology stays explicit. [Schema §§4.1/6](plans/statistics-sqlite-schema.md#41-cycle-driven-updates-and-persistence--30-november-2026)
+and [task §15](../tasks/server-catalogue-and-statistics.md#15-independent-statistics-review-closeout--30-november-2026)
+own the paired controls. SQLite calls use one serialized blocking owner outside
+the async scheduler, with bounded read/write/maintenance service and §17.1's
+actual-completion/resource rules. Interruption is not proof of completed I/O;
+handled Q failure and process-fatal engine recovery retain their different scopes.
+
 The scheduler updates admitted live state without awaiting a database, snapshot,
 compression or diagnostic write. Only a bounded handoff feeds optional Q/H; its
 producer-incarnation/attempt/stage identity makes duplicate processing harmless

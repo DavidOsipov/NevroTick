@@ -33,6 +33,15 @@ define bounded RAM collection and a changed-record batch at actual round
 completion; Q-S09 covers cadence and failure behavior. No fixed five-minute
 timer, full-store dump, new durability setting or execution result is selected.
 
+**Independent review closeout — 30 November 2026:**
+[Section 15](#15-independent-statistics-review-closeout--30-november-2026)
+records the resumed architecture/storage/security counsel and schema revision 0.4
+refinements: original-cohort health ordering, bounded late-assessment publication
+without another synchronization round, and the existing serialized blocking-owner
+contract. Q-S05/Q-S09 carry the controls. Physical DDL/profile freeze and runtime/
+native qualification remain the next separate work; accepted decisions and holds
+are unchanged.
+
 **Server discovery refresh — 28 November 2026:** David requested collecting the
 supplied NTS directory and finding Roughtime servers before discussing the other
 audit topics. The [dated inventory and exact upstream snapshots](../docs/server-lists/2026-11-28/README.md)
@@ -2813,6 +2822,11 @@ Reuse Q-S02/04/06/08 coverage where the relevant candidate and contract match.
 The historical six-slot ledger and two 1,600-slot Q0 batches remain unchanged;
 they do not prove scheduler cadence, and this amendment starts no new campaign.
 
+The current [§15 refinements](#15-independent-statistics-review-closeout--30-november-2026)
+also apply at this existing integration checkpoint: include the no-next-round
+late-assessment case and distinguish original cohort order from database mutation
+order. Preserve the fixed historical fixture and its interpretation below.
+
 For a later write-cost claim, measure logical changes, host bytes written,
 flushes, maintenance/checkpoint work and peak complete-family footprint at the
 shortest supported interval and admitted maximum source set, including failure
@@ -2931,5 +2945,326 @@ Byte comparisons confirmed unchanged development-plan §7, architecture §8.6, d
 No runtime/native tests, database work, external research or complete link census occurred. Concrete integration/resource profiles remain prerequisites.
 
 **Permitted next action:** retain this reconciliation against the committed identity in the existing task; use the committed contract for subsequent authorized preparation without publishing the duplicate candidate.
+
+</details>
+
+## 15. Independent statistics review closeout — 30 November 2026
+
+**Scope and baseline:** resume the unfinished statistics architecture/storage/
+security follow-up from "Finalize Ananke Planning 2". The available continuation
+summary and current repository establish the accepted direction; the complete
+earlier chat and any unpublished adviser results were not retrieved. Do not
+attribute this new review to those unavailable results. Frozen baseline:
+`22b57e7a2a98c21198aaa7e0409513fa215faec9`, tree
+`d44dff00822384d9960bf97871c6f890545d438f`.
+
+The cadence decision was already published in `b4fb0bd45309cad2e0b02c6e91781512813ffb58`
+and its independent reconciliation in `7212c69069a5b39038c1c6304c1398fda81e0e75`.
+This continuation preserves both. Two new advisers used fresh contexts
+(`fork_turns: none`), the same immutable project baseline and read-only scope.
+The architecture adviser found two documentary semantic gaps; the security
+adviser found no blocking defect and recommended one execution-owner refinement.
+Their completed archival reports follow in §15.3. A separate fresh reviewer
+checks the integrated candidate; its actual verdict and identity belong in §15.4.
+
+### 15.1 Finding disposition and acceptance
+
+| Stable finding | Documentary correction and existing owner | Paired expectation at the owning checkpoint |
+| --- | --- | --- |
+| **Q-PLAN-R01 — latest health ordered by latest mutation** | Schema §6 now selects the newest original attempt cohort within the admitted comparable producer/clock/context/window-width domain. Mutation revision, usable-measurement age and history-segment chronology remain distinct. Q-S05; engine projection/query owner. | Store older A, then newer B, then a valid late assessment of A. Health remains B while A's historical assessment changes. Repeat with B containing only failures/no valid numeric metric; an older success must not hide it. Incomparable historical segments remain labelled rather than acquiring current freshness from commit order. Event pagination retains its separate immutable recording order. |
+| **Q-PLAN-R02 — late assessment has no standalone persistence trigger** | Schema §4.1 explicitly hands off each distinct admitted late assessment not already in a pending completion batch, through the same bounded writer after its original cohort's publication. Q-S09; scheduler/assessment producer and Q writer. | Original terminal batch committed → valid late assessment → pause/no subsequent round: healthy Q receives the supplemental delta without another round, timer or repeated attempt counters. Pair with duplicate, expired-window, sealed/retired-cohort, full queue and unavailable-store cases; preserve frontier/reconciliation and honest gaps. |
+| **Q-C03 — execution-owner traceability** | Schema §4.1 binds SQLite connection/work lifetime to the existing serialized blocking owner outside the current-thread scheduler and architecture §17.1. Q-S09 intersects Q-P03/05 and CHECK-27; engine/storage/runtime owners. | Useful acquisition remains responsive beside occupied/refused Q capacity under the admitted aggregate profile. Deadline/interrupt races cannot release resources early, close an in-use connection or create a replacement writer. Actual stalled/native/process-fatal recovery retains its own scoped evidence; portable checks cannot qualify it. |
+
+These are candidate-contract corrections, not observed runtime bug fixes. Their
+source reasoning is independently inspectable; no production query or SQLite
+writer exists to exercise yet. SQLite's official interruption/progress/busy
+documentation was checked for Q-C03; the security adviser used Microsoft Learn
+MCP for the existing Windows owner/DACL and file-lifecycle claims.
+
+### 15.2 Preserved decisions and next bounded preparation
+
+Retain SQLite Q, one serialized writer, bounded RAM and ordinary per-round delta
+transactions; the complete 10,000,000-byte family/reserve requirement; protected
+service ownership, strict typed/schema admission and advisory-only authority.
+Keep SQLCipher as a bounded feasibility candidate, not a selected crypto graph.
+The refinements add no database, daemon, periodic timer, raw-history default,
+production thread count, durability profile or anti-rollback subsystem.
+
+The next source preparation remains §§3/12: produce one reviewed physical DDL/
+typed profile and query/producer mapping, with literal enums/presence/metric
+rules, finite cardinality/RAM/queue/work budgets and complete-family allocation/
+reserve enforcement. Include §15.1's independent expectations in the existing
+Q-S05/Q-S09 acceptance mapping. Freeze exact SQLite/native/binding settings,
+durability/loss/restart semantics and configured runner before dependent execution.
+No separate experiment is required merely to validate these prose corrections.
+
+The six-slot oracle, two synthetic 1,600-slot Q0 batches, one-worker pilot,
+15-minute total and 60-second adapter limit remain unchanged. They do not prove
+production scheduling, native cancellation, Windows access isolation or SSD
+endurance. Current development §7, roadmap ordering and all scoped holds remain.
+No dependency, benchmark, database, product/native or clock operation was run
+for this documentary continuation. Unexecuted implementation/qualification gates
+remain open under their existing owners.
+
+| Stage | Applied skills and concrete action | Evidence/status and next owner |
+| --- | --- | --- |
+| Reconciliation and planning | `plan-code-change`, `plan-architecture`: compare published cadence/schema/protection decisions with baseline producer → persistence → consumer semantics. | Prepared the three scoped corrections above; existing source preparation remains the next work. |
+| Security review | Adviser applied repository `security-windows-privileges` and `security-crypto-secrets`; coordinator applied `plan-threat-model` to the changed handoff/execution/consumer boundaries. | Existing authority/isolation/crypto requirements retained; actual Windows and runtime enforcement remain unqualified. |
+| Independent review | `plan-independent-review`: two fresh advisers, followed by a separate fresh integrated-candidate judge. | Retain completed results, context limits and frozen identities below; verdicts are documentary only. |
+| Publication preparation | `qa-pre-commit`: reconcile schema, architecture, draft, documentation guide, development routing, backlog and this task; verify the complete intended candidate. | Link/anchor, whitespace, preservation and remote-tree checks recorded at closeout; runtime/SQL/Rust/native checks are outside this documentary claim. |
+
+### 15.3 Completed adviser reports
+
+The reports below retain their original baseline identity and their own limits;
+they are not reviews of the later amended candidate. The architecture adviser
+reported identifying R01/R02 independently before the coordinator's targeted
+falsification questions. A subsequent coordinator message supplied intended fix
+constraints before that report was finalized. The security adviser received a
+focused execution-owner question after its initial inspection. Neither received the earlier chat or
+private continuity records. The concise security archival report preserves the
+completed conclusions and uses source URLs suitable for this task.
+
+<details>
+<summary>Architecture and storage adviser — verbatim</summary>
+
+The planned statistics path is a bounded RAM accumulator feeding one serialized, engine-owned SQLite writer. Every actual synchronization round produces an ordinary changed-record transaction at its terminal outcome. Q retains descriptive aggregates, coverage, historical context and sparse explanations within a complete-family ceiling of 10,000,000 bytes; it does not supply live authentication, quorum or clock authority.
+
+The current repository contains the semantic schema candidate, acceptance mapping and host-only Q0 input/oracle preparation. Physical DDL, typed adapters, production consumers, SQLite dependency/settings admission, quota enforcement and native qualification remain open. The GUI statistics page is still a fixture. Completing this planning work must preserve those distinctions and the existing execution holds.
+
+## Review result
+
+**REVISE two semantic details before calling the statistics handoff finalized.** The accepted backend, resource and cadence decisions are already carried through the current documents. I found no need for another statistics store, recurring timer, raw-history feature, daemon, backend comparison or broad execution campaign.
+
+**Reviewed identity:** clean `22b57e7a2a98c21198aaa7e0409513fa215faec9`, verified again at closeout. Read-only work; no files changed or tests run.
+
+The initial review used fresh context. I independently identified the two issues below before the coordinator subsequently asked me to falsify those same questions. That follow-up did not supply a proposed resolution.
+
+## Q-PLAN-R01 — Medium: mutable commit order does not identify the latest health cohort
+
+**Locations**
+
+- `docs/plans/statistics-sqlite-schema.md:193–237`, §§3.6–3.7.
+- `docs/plans/statistics-sqlite-schema.md:317–342`, §4.
+- `docs/plans/statistics-sqlite-schema.md:461`, §6.
+- Receiving acceptance: Q-S05 and `tasks/server-catalogue-and-statistics.md`, §12.
+
+**Evidence and consequence**
+
+The schema explicitly calls `last_commit_seq` a latest-update identity, permits later selection assessments to update their original cohort, and then defines **Latest source/path health** as latest by that mutable commit sequence.
+
+A permitted sequence is:
+
+| Commit | Operation |
+| --- | --- |
+| 10 | Record cohort A, with older attempts. |
+| 11 | Record later cohort B for the same source, context and clock segment. |
+| 12 | Add a valid late selection assessment to A. |
+
+The proposed index/order now puts A ahead of B. Preserving A’s original age avoids falsely making its measurement fresh, but it does not stop the “latest health” result from replacing newer evidence with an older population.
+
+**Falsification checked:** DATA-16 requires coverage and last usable evidence age; the source schema preserves observation/completion times; recent explanations deliberately use recording order. None of those contracts changes the health-query ordering. This is not the already-fixed event-pagination finding Q-SCHEMA-R01: event ingestion order is appropriate for “recently recorded explanations,” while source health needs its own population-selection meaning.
+
+**Smallest correction**
+
+Define this projection as the newest qualified **cohort/attempt population within the requested current context and clock segment**, and use its cohort ordering. Keep `last_commit_seq` as a mutation/persistence watermark. For incomparable historical segments, return labelled historical results or unknown chronology; do not manufacture an ordering from wall time.
+
+Do **not** fix this by selecting only the maximum `last_usable_ns`: that would hide a later all-failure or no-valid-values cohort behind an earlier successful one.
+
+Add one tiny Q-S05 expectation with A → B → late update A, plus the neighboring case where B contains failures and no numeric values. Expected health remains B; A’s later assessment appears in its own historical population/explanation.
+
+**Uncertainty:** the textual ordering conflict is direct. Its eventual runtime consequence is conditional because the query is not implemented. If the intended feature is actually “most recently modified historical summary,” rename and define it that way, and separately identify how the initial health consumer obtains its newest population.
+
+## Q-PLAN-R02 — Medium: admitted late assessments lack an explicit handoff trigger when there is no next round
+
+**Locations**
+
+- `docs/plans/statistics-sqlite-schema.md:320–329`, §4.
+- `docs/plans/statistics-sqlite-schema.md:365–377`, §4.1.
+- `tasks/server-catalogue-and-statistics.md:2804–2813`, §14.1.
+- Related scheduler contract: `docs/windows-time-architecture.md`, §8.6, especially the scheduling/pause passages around lines 2217–2253.
+
+**Evidence and consequence**
+
+The plan permits distinct assessments during a bounded later-fact window and keeps their original population. It provides a concrete durable handoff trigger for a round’s terminal outcome. For later assessments, it refers back to §4, which defines identity, admission, sealing and reconciliation but does not state **when a valid later fact is submitted**.
+
+Task §14.1 tests interleaving with round completion. It does not cover:
+
+1. Round A has already completed and its ordinary batch is committed.
+2. A distinct, still-admissible assessment of A arrives.
+3. Acquisition is paused or no subsequent round occurs.
+4. Q remains healthy.
+
+The text permits implementations that wait indefinitely for another round, keep the cohort open, or lose the admitted assessment on restart without an intentional persistence decision.
+
+**Falsification checked:** architecture §8.6 controls effective scheduling, pause, no catch-up and no overlapping rounds, but it does not require every later assessment to be owned by a subsequently completing round. DATA-10/14 and the schema keep assessment identities distinct from observation and attempt identities. I found no existing explicit alternate trigger in the inspected current documentation.
+
+**Smallest correction**
+
+Complete the existing later-fact rule:
+
+- A valid assessment arriving after the ordinary terminal handoff enters the **same serialized writer through a bounded event-driven supplemental delta**, retaining its original identity, cohort and evidence time.
+- It uses the existing contiguous sequence/frontier/receipt protocol and queue/work limits.
+- It does not create another synchronization round or timer, duplicate the original outcome, or reopen a sealed cohort.
+- Cohort sealing waits only for the stated finite late-fact/reconciliation conditions; out-of-window or unadmitted callbacks retain the existing refusal behavior.
+
+An alternative would be to define the round’s terminal boundary so that all admissible assessment production necessarily precedes it. The current explicit later-fact model makes the supplemental-delta clarification the smaller change.
+
+Add the single “terminal batch committed → valid later assessment → pause/no further round” control to Q-S09. Also retain its duplicate, expired-window and unavailable-store neighbors. This is a semantic fixture requirement, not authorization for another runtime campaign.
+
+**Uncertainty:** this is a missing dispatch guarantee, not an observed data-loss defect. A future producer mapping could make the scenario impossible; that mapping must be explicit before claiming the gap closed.
+
+## Already complete; preserve these decisions
+
+The following are adequately specified for the documentary stage and should not be reopened:
+
+- SQLite is selected for Q; Q-J is historical.
+- The complete family, including sidecars, temporaries, migration copies and reserve, shares 10,000,000 bytes.
+- Q failures cannot stall acquisition or alter independent mandatory E state.
+- Each actual scheduled/manual/recovery round contributes its real outcomes, including unsuccessful rounds, through one ordinary bounded transaction.
+- Effective service policy controls cadence; GUI drafts, packet attempts and bucket widths do not.
+- No separate five-minute timer, per-cycle image dump, full backup or full VACUUM is selected.
+- Input sequence is ingestion order, distinct from measurement chronology; the producer must deduplicate logical facts before ingestion.
+- Explicit unknowns, metric-specific populations, integer fidelity, centered moments, compatibility, original evidence age and non-nested stage counts are preserved.
+- Recent-event pagination already has its own immutable recorded order.
+- SSD cost is correctly left to measurements of actual writes, flushes and maintenance under an exact profile. Database size alone is not treated as an endurance result.
+
+## Existing open prerequisites, not newly discovered defects
+
+Task §§3/12/14 and schema §§5/7/9 already name the remaining finite preparation:
+
+1. One DDL/typed profile with literal enums, presence rules, stage populations, metric compatibility and numerical tolerances.
+2. Concrete batch, queue, RAM, reader, child-fanout, context and maintenance limits; component/reserve allocations and watermarks.
+3. Exact journal/synchronization/restart semantics and quota-aware growth mechanism, with useful fitting-operation controls alongside refusal cases.
+4. Concrete query recipes and independent expected projections.
+5. Actual scheduler-to-writer producer and terminal callback mapping.
+6. Exact dependency/native build admission and the retained Windows/storage qualification gates.
+
+Those omissions prevent writer admission but are already honest and assigned. Merely repeating them in another planning document would not advance the work.
+
+**Permitted next action:** correct R01 and R02 in the existing schema/task contract, retain the fixed Q0 oracle and envelope, and complete the bounded semantic/DDL preparation card. No execution hold needs to be lifted for these documentary corrections.
+
+</details>
+
+<details>
+<summary>Security adviser — archival report verbatim</summary>
+
+The current Q proposal uses optional, engine-owned SQLite statistics for source/path health, coverage and bounded diagnostic explanations. It retains one serialized writer, bounded RAM aggregation and a changed-record batch after each actual synchronization round under the effective GUI policy. The complete Q file family shares a 10,000,000-byte ceiling. Persisted history remains advisory; historical labels, valid schema, authentication and successful restoration cannot establish current source authority or clock permissions.
+
+These are planning contracts. The inspected Engine manifest and lockfile contain no admitted SQLite/SQLCipher runtime graph. Physical DDL, production resource profiles, connection/worker ownership, quota enforcement, Windows provisioning and native qualification remain open. SQLCipher has only a bounded feasibility disposition; its provider, key custody and production configuration are unselected. Mandatory E state, protected NTS/DNS storage and engine/broker recovery retain separate owners. Existing execution priorities and storage/native/fuzz holds remain controlling.
+
+## Review result and identity
+
+- **Completion:** completed.
+- **Stage:** read-only statistics architecture, storage and security planning review.
+- **Verdict:** **READY within the reviewed scope**, with one nonblocking clarification, Q-C03.
+- **Blocking findings:** none.
+- **Reviewed repository:** `/workspace/scratch/09c99d5efdb1/NevroTick`.
+- **Observed HEAD:** `22b57e7a2a98c21198aaa7e0409513fa215faec9`.
+- **Final working-tree observation:** clean.
+- **Method:** repository inspection and official SQLite, SQLCipher and Microsoft Learn documentation.
+- **Limits:** no edits, application/database execution, Windows/storage operation, exploit reproduction, benchmark or qualification campaign. This verdict admits no dependency, lifts no hold and establishes no native protection.
+
+## Q-C03 — Clarify the Q execution owner and interruption boundary
+
+**Classification:** nonblocking handoff refinement.
+
+Schema §4.1 already places the writer outside timestamp capture and clock-critical execution, requires bounded pending bytes/count/work and write/busy/recovery deadlines, and preserves custody through actual completion. Draft §5.6.2 bounds statement work, allocation, results, readers and queue. Architecture §17.1 supplies blocking-work admission, continued resource charging, shutdown and coordinated engine recovery.
+
+The remaining refinement is to connect these obligations explicitly to the production SQLite connection and execution owner. The task’s “one worker” is an experimental Q0 limit; it does not freeze a production thread arrangement. There is no demonstrated contradiction and no basis for requiring a separate process or daemon.
+
+**Smallest change:** state that SQLite open/recovery, preparation/execution, queries, commit/checkpoint and close use a serialized blocking owner outside the current-thread async scheduler. Before dependent implementation, freeze connection lifetime, admitted threading mode, queue/byte limits and bounded service of writes, queries and maintenance. Keep the exact worker mechanism within the existing runtime/dependency admission.
+
+Deadline expiry or interruption must not release the connection, resource charge or native custody prematurely. SQLite documents interruption as occurring at the earliest opportunity; nearly completed work may finish, and the connection must remain alive during the interrupt call. Progress callbacks are cooperative preparation/execution controls. Busy timeout bounds accumulated lock-related sleeps, rather than total operation duration. These mechanisms do not establish a hard deadline for arbitrary native filesystem work. Sources: [interrupt](https://www.sqlite.org/c3ref/interrupt.html), [progress handler](https://www.sqlite.org/c3ref/progress_handler.html), [busy timeout](https://www.sqlite.org/c3ref/busy_timeout.html).
+
+Handled Q admission, resource and storage failures preserve acquisition. Process-fatal native faults remain subject to existing engine/broker recovery; the proposal does not claim independent process-fault containment. A focused existing-checkpoint control should observe useful acquisition beside occupied/refused Q capacity, without a detached replacement writer, early permit release or premature close.
+
+## Already-covered conclusions
+
+**Authority separation:** schema §§1/2.1/5, draft §5.6.4 and Q-P04 already prevent valid-looking or authenticated old Q from renewing authentication, manufacturing votes/freshness, clearing restrictions, refunding correction budgets or authorizing clock effects.
+
+**Windows isolation:** draft §5.6.1 and Q-P01 address shared-account ownership, service SIDs, parent/child rights and actual effective-access controls. Microsoft confirms that default object ownership derives from the creating token and carries DACL implications: [Owner of a New Object](https://learn.microsoft.com/windows/win32/secauthz/owner-of-a-new-object). Newly created and replaced files require separate scrutiny; rename/move alone does not establish inherited target-directory security: [File security and access rights](https://learn.microsoft.com/windows/win32/fileio/file-security-and-access-rights).
+
+**Complete-family accounting:** all sidecars, temporary/staging/recovery copies, allocation rounding and outstanding file lifetimes already share the ceiling. Reserved cleanup/recovery headroom, bounded retirement and unavailable-store outcomes are explicit. The enforcement mechanism remains an implementation gate. SQLite’s [temporary-file documentation](https://www.sqlite.org/tempfiles.html) supports inventorying the exact admitted build’s outputs.
+
+**Encryption limits:** SQLCipher remains optional evaluation. The documents already distinguish page authentication, working keys, transient-file coverage, capability verification and rollback limitations. Its [design documentation](https://www.zetetic.net/sqlcipher/design/) supports these distinctions. No additional crypto or anti-rollback subsystem is justified by this review.
+
+**Final disposition:** retain the accepted architecture and existing gates. Add Q-C03 as a narrow execution-owner clarification if revising the handoff; do not recast unqualified implementation mechanisms as missing architectural decisions.
+
+</details>
+
+### 15.4 Integrated-candidate review and publication checks
+
+**Completed fresh review:** `statistics_judge`, `fork_turns: none`, returned
+**READY for statistics documentation publication** on complete candidate tree
+`11a3a541812bea8e392589af86920dd7f6fb4f5d`, against baseline
+`22b57e7a2a98c21198aaa7e0409513fa215faec9`. It independently inspected the
+canonical contracts and full seven-file diff. Q-PLAN-R01/R02 are resolved in
+that documentary candidate; Q-C03 is incorporated. Its raw receipt SHA-256 is
+`1928766cea970a76f76d66ebee1df6d7229f008f895e9bd67b1650e18b1f896d`.
+The verdict does not apply to an implemented database or a runtime campaign.
+
+**Coordinator checks on the reviewed tree:** seven intended Markdown paths;
+clean staged whitespace check; ten net-added relative-link occurrences resolved
+with no missing file or heading (nine source/target pairs, four resolved targets).
+All eighteen pre-existing task detail blocks and both draft detail blocks are
+retained verbatim. Development §7, draft §§9–10 and the complete Q0 fixture tree
+are unchanged. Owner decisions, roadmap, code, manifests, lockfile and existing
+execution/qualification receipts retain their baseline bytes. The root
+`docs/SHA256SUMS.txt` is absent; no checksum-manifest verification is claimed.
+
+**Final composition:** the follow-up to the reviewed tree replaces only §15.4's
+pending receipt marker with this completed record and the report below; the six
+other changed files and all substantive contracts stay byte-identical to the
+reviewed tree. Publication uses the existing GitHub MCP authorization with an
+expected-head check and a fast-forward update, preserving concurrent work. The
+complete final tree and remote changed-blob identities are checked separately;
+no self-referential final-tree hash is embedded in this receipt.
+
+**Stage exit:** documentary continuation complete. The next bounded engineering
+action is §15.2's existing DDL/typed-profile and producer/query preparation.
+No runtime, database, native cancellation, Windows security, SSD endurance or
+release gate is closed by this review or publication.
+
+<details>
+<summary>Integrated-candidate judge — verbatim</summary>
+
+The candidate refines the planned advisory statistics flow in three places: late assessments receive an event-driven persistence handoff even when synchronization stays paused; health projections follow original comparable cohorts rather than database mutation order; and SQLite execution has an explicit serialized blocking owner with custody through actual completion. It extends the existing Q-S05/Q-S09 acceptance expectations and routes the refinements through the architecture, schema and existing task.
+
+NevroTick's documented design keeps live acquisition in bounded RAM and advisory SQLite Q behind one engine-owned writer and bounded projections. The accepted complete-family ceiling is 10,000,000 bytes; protection, typed admission, replay exclusion and separate mandatory E authority remain requirements. Physical DDL, resource/durability profiles, the SQLite dependency graph, runtime integration and Windows qualification remain unfinished. This candidate changes planning documentation, not an implemented database or its execution evidence.
+
+## READY — statistics documentation publication
+
+**Completion:** completed independent review of the named documentary stage.
+
+**Candidate:** complete Git tree `11a3a541812bea8e392589af86920dd7f6fb4f5d`, compared with base commit `22b57e7a2a98c21198aaa7e0409513fa215faec9` in `/workspace/scratch/09c99d5efdb1/NevroTick`. All substantive review reads used these frozen Git objects. The verdict applies to this tree, before addition of the final review receipt.
+
+**Independence:** fresh review context; no private KB or earlier chat retrieval. Archived adviser verdicts supplied no acceptance evidence. I inspected the candidate's causal reasoning and canonical requirements directly, applying `plan-independent-review`, the complete review-and-handoff procedure and testing contract.
+
+## Material findings and acceptance
+
+**No material documentary defect found within the inspected scope.**
+
+- **Q-PLAN-R01 is resolved in this candidate.** Schema §6 separates cohort chronology from `last_commit_seq` mutation order. An older cohort A updated after newer B cannot displace B; the explicit all-failure B control also prevents an older successful measurement from masquerading as newest health. The comparison domain matches §3.6's cohort key. Original age, incomparable restart/clock segments and the separate event-pagination order retain their meanings.
+- **Q-PLAN-R02 is resolved in this candidate.** Schema §4.1 requires supplemental publication for an admitted late assessment without relying on another round, bucket boundary or shutdown. Original identity, publication ordering, bounded admission window, sealed-cohort refusal and existing frontier reconciliation prevent this trigger from creating another attempt or synthetic cycle. Q-S09 and task §15.1 specify both the useful no-next-round case and duplicate, expired, sealed and capacity-failure controls.
+- **Q-C03 is adequately incorporated.** Schema §4.1 connects open/recovery, preparation, execution, reads, commit/checkpoint and close to architecture §17.1's resource ownership. Deadline or interruption requests cannot release custody early or authorize replacement writers. The distinction between handled Q failure and process-fatal engine recovery avoids claiming unsupported in-process fault containment. SQLite's official [interrupt](https://www.sqlite.org/c3ref/interrupt.html), [progress-handler](https://www.sqlite.org/c3ref/progress_handler.html) and [busy-timeout](https://www.sqlite.org/c3ref/busy_timeout.html) documentation supports the stated limits; exact execution controls remain qualification work.
+
+The refinements preserve OD-04 §§6.7–6.7.4: SQLite Q, the complete-family cap and reserve, layered protection, ordinary per-actual-round delta persistence, failed/manual/recovery outcomes, and no separate five-minute timer. Supplemental assessment batches do not redefine the ordinary cycle transaction. No new storage process, crypto dependency, durability setting, raw-history default or execution campaign is selected. Planned paired controls are adequate documentary acceptance definitions; they are not executed tests.
+
+## Inspected scope and documentary checks
+
+Inspected all seven changed Markdown diffs; the complete schema; task §§3/12–15's applicable contracts; documentation authority; OD-04 §§6.7–6.7.4; architecture §§8.6/12.1.3/17.1; and the Engine manifest/lockfile context. No SQLite/SQLCipher dependency entry was present in that inspected graph.
+
+Checks against the frozen objects confirmed:
+
+- Exactly the seven assigned Markdown paths changed; `git diff --check` passed.
+- Ten net-added relative-link occurrences, representing four distinct targets, resolved to files and headings.
+- Development §7, draft §9 onward and owner decisions were unchanged; the task diff removed no prior lines.
+- No `docs/SHA256SUMS.txt` exists in the candidate, so no manifest-integrity result is claimed.
+
+## Limits and next action
+
+No SQL, Rust, fixture, benchmark, Windows or native-storage execution occurred. This review proves neither implemented protections nor performance, durability, native cancellation or release readiness. Remaining implementation prerequisites and scoped holds stay with their existing owners.
+
+**Next action:** record this completed review and the documentary checks in task §15.4, then verify the receipt-only composition against the reviewed tree before authorized documentation publication.
 
 </details>

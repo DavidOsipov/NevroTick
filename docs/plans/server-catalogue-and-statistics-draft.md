@@ -571,6 +571,15 @@ and task §14 own effective-period, idempotency, bounded backpressure/shutdown a
 write-cost controls. Commit/checkpoint/durability are separate; exact SQLite
 settings and loss tolerance remain open. E retains its independent barriers.
 
+The [30 November independent review closeout](../../tasks/server-catalogue-and-statistics.md#15-independent-statistics-review-closeout--30-november-2026)
+refines that same contract: admitted late assessments receive an event-driven
+handoff even when no further synchronization round occurs; latest health follows
+the original comparable cohort, including unsuccessful cohorts, rather than the
+last database mutation. Schema §§4.1/6 retain exact identity, bounded later-fact
+admission and unknown cross-segment ordering. SQLite work uses the existing
+serialized blocking-owner/native-completion rules outside timing execution; no
+new process, recurring timer, runtime or durability profile is selected.
+
 Ordinary SQLite has no built-in general page-compression switch. SQLite's [ZIPVFS](https://sqlite.org/zipvfs/doc/trunk/www/index.wiki) is a separate compressed-database extension, not an adopted feature here. Start by reducing repetition, indexes, cardinality and unnecessary detail; aggregation and bounds may save more than compressing everything. If detailed retention is justified, compare:
 
 | H candidate | Benefit and cost to evaluate |
