@@ -540,6 +540,39 @@ failure cleanup in an admitted Windows Sandbox, PE/build provenance, provider
 lifetime and product qualification remain open under B1/B2/B4/B5. This
 corrective finding does not rewrite the earlier two-round checkpoint.
 
+**Conditional stdin-preamble prevention — 29 November 2026.** Source review
+of `8ad0f73206f723c9424d32deb63531cdf3ed9b24` found that raw arm bytes alone
+do not control the Framework-created stdin writer. Framework `Process.Start`
+constructs it from `Console.InputEncoding` and enables `AutoFlush`; that writer
+can emit the encoding's preamble before the later raw arm. This is a conditional
+source risk, not a newly observed CNG failure. The separate S0.6 no-preamble
+receipts qualify their own launchers, not this CNG activation owner.
+For the three cache cases only, the parent now saves `Console.InputEncoding`,
+selects `UTF8Encoding(false)` around `Start`, and restores the saved setting in
+`finally`, including a failed or throwing `Start`. It records a successful
+launch before restoration so failure cleanup still owns that child. The exact
+23-byte ASCII arm, LF and EOF contract and other case input policies remain.
+The reviewed launcher SHA-256 is
+`6bd32f8874abeba767b7b5cb00b229b1bdf7dff351dabc264ba76cd80c0db602`,
+with its existing strict source pin updated.
+
+`manage-windows-sandbox`, `security-build-deployment`, `qa-contract-tests` and
+`qa-static-checks` cover B1/CHECK-20/26's source boundary and preserved failure
+ownership. The private candidate's first local role cohort passed 53/53 in
+13.840 seconds and strict-policy controls passed 46/46 in 12.141 seconds;
+direct CNG source admission also passed. Logs under
+`/tmp/nevrotick-cng-preamble.oJE3y5/` are `roles-first.log` (SHA-256
+`536bd8b770e58219c50acfced1ea03a323ba78cfc19fedebed211174b1570a48`),
+`strict-policy-first.log` (SHA-256
+`59f8ebb1a200ad231d21bdf774c993cd4949a6b7816f7a59d5b4240de103f656`),
+and `cng-admission-first.json`. No local PowerShell parser is available;
+source review is not a PowerShell parse result. No Windows execution occurred.
+The next separately admitted native observation must capture the original
+stdin bytes and EOF with BOM-bearing and controlled no-preamble encoding,
+observe encoding restoration on successful and failed start, and retain actual
+child exit/reaping and stream retirement. Cache/provider behavior and B1/B2/B4/B5
+qualification remain open.
+
 ### B1 direct-rustc allocation observer role — 29 November 2026
 
 The next source child binds the existing test-only allocation observer under a

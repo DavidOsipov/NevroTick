@@ -134,9 +134,18 @@ try {
     $info.RedirectStandardInput = $cacheCase
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = $info
-    # A throwing Start may have launched the child. Preserve that uncertainty.
-    if (-not $process.Start()) { throw 'cng-launch:start-refused' }
-    $started = $true
+    [Text.Encoding]$originalInputEncoding = $null
+    if ($cacheCase) { $originalInputEncoding = [Console]::InputEncoding }
+    try {
+        # Framework creates the stdin writer during Start using this encoding.
+        # Its AutoFlush can emit a preamble before the later raw arm write.
+        if ($cacheCase) { [Console]::InputEncoding = [Text.UTF8Encoding]::new($false) }
+        # A throwing Start may have launched the child. Preserve that uncertainty.
+        if (-not $process.Start()) { throw 'cng-launch:start-refused' }
+        $started = $true
+    } finally {
+        if ($cacheCase) { [Console]::InputEncoding = $originalInputEncoding }
+    }
     [string]$stdoutPath = $outputRoot + '\' + $Role + '-' + $Case + '.stdout.raw'
     [string]$stderrPath = $outputRoot + '\' + $Role + '-' + $Case + '.stderr.raw'
     $captures.Add((New-Capture $process.StandardOutput.BaseStream $stdoutPath))

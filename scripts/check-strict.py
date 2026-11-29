@@ -146,7 +146,7 @@ WINDOWS_CNG_ROLE_SOURCES: dict[str, int] = {
     "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs": 512 * 1024,
     "tools/windows-sandbox/cng-lab-launch.ps1": 64 * 1024,
 }
-CNG_LAB_LAUNCH_SHA256: str = "39eb8644bc93ba78b5f1408cf1f8f8e7235ebca6e5d560221126ffaada9ec39f"
+CNG_LAB_LAUNCH_SHA256: str = "6bd32f8874abeba767b7b5cb00b229b1bdf7dff351dabc264ba76cd80c0db602"
 WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
     "scripts/verify-engine-native.py": 256 * 1024,
     "tools/windows-sandbox/gated-console-launcher.rs": 64 * 1024,
