@@ -1,6 +1,6 @@
 # NevroTick — owner decisions and remaining policy choices
 
-**Document:** NV-DEC-001, revision 1.37<br>
+**Document:** NV-DEC-001, revision 1.38<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -115,7 +115,7 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | OD-01 | Take selected upstream code, stress-test it, and alter it when bugs or justified optimizations are found; independently replace Chrony-derived implementations after Roughtime | **Accepted current reuse and future replacement direction** | Exact source/dependency licence inventory and notices; permitted Rust/native graph; justified behavioral deviations; future replacement qualification, rights review and public licence selection |
 | OD-02 | Support authenticated large-error recovery; qualified Roughtime authorizes a brokered coarse correction before ordinary strict NTS refinement; bounded exceptional re-verification uses the GUI-configured synchronization period | **V1 scope clarified 27 November; recovery/cadence and direct coarse-recovery sequence accepted 29 November 2026, §§4.6–4.7** | Supported true-date/era and coarse-error envelope, source/fault profile, ordinary Windows PKI, qualified anomaly/conflict/clearance rules, step/slew and cumulative limits, holdover/epoch continuity and real Windows enforcement; RGT-C01 before V1. No local PPS/GNSS/refclock input or separate five-minute recovery default |
 | OD-03 | Prefer `pool.ntp.org` as the default source; use the supplied NTS directory to find secure servers | **Accepted provider preference; default-profile interaction unresolved** | Pool vendor-zone allocation; which role the Pool fills alongside NTS; qualified NTS operators and compatible time scales |
-| OD-04 | Bring concrete policy choices to David when agents encounter them and record the outcomes | **Accepted decision process; item 6 bounded-state direction and first proof accepted 29 November 2026, §6.6** | Individual exceptions and the remaining mandatory-state schemas, numerical caps, physical mechanisms and implementation/native qualification stay open |
+| OD-04 | Bring concrete policy choices to David when agents encounter them and record the outcomes | **Accepted decision process; item 6 bounded state/first proof and item 8 SQLite advisory statistics accepted 29 November 2026, §§6.6–6.7** | Individual exceptions, concrete mandatory/Q schemas, SQLite dependency/settings, numerical caps, physical mechanisms and implementation/native qualification stay open |
 | OD-05 | Prepare one complete hardened MSIX for direct distribution; no Microsoft Store publication. Add the TUF-authenticated About updater with one target-bound Update now decision; preserve approved upstream signatures, required signing scope and David's release authority | **Direct distribution accepted 21 November; updater accepted 25 November; lifecycle ordering/Sandbox proof and Tough patch directions accepted 29 November 2026; qualification open** | §7.10 assigns the updater plan and phase joins; §7.12 selects the bounded Tough source patch. Client/crypto/runtime admission, key custody, trustworthy update time, durable trust, supported provisioning/recovery and final native/signature evidence remain open; no unsigned-release or trust-bypass approval |
 | OD-06 | Leave remaining research questions documented for another AI to investigate | **Deferred research** | The companion brief names questions, owners, evidence and stop conditions; deferral grants no implementation waiver |
 | OD-07 | Require x86-64-v3 as the Windows product minimum and configure it now; retain runtime-selected higher-feature optimizations | **Accepted 30 October; implementation correction explicitly required 6 November 2026** | The target config and exact admission controls select v3. Qualify CPU/OS/VM startup admission, final artifacts, exact-feature dispatch, numerical equivalence and measured benefit; historical generic receipts do not qualify this configuration |
@@ -483,7 +483,9 @@ W32Time ordering/MSIX feasibility and Sandbox proof in
 [OD-05 §7.11](#711-w32time-handover-and-windows-sandbox-proof--29-november-2026),
 and item 6's bounded mandatory-state direction and first broker-ledger proof in
 [OD-04 §6.6](#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026).
-Remaining item-2–item-6 choices, implementation and qualification, and items 7–9,
+Item 7's Tough patch direction is accepted in [OD-05 §7.12](#712-tough-verification-time-patch--29-november-2026),
+and item 8's SQLite statistics direction in [OD-04 §6.7](#67-sqlite-advisory-statistics--29-november-2026).
+Remaining item-2–item-8 choices, implementation and qualification, and item 9,
 stay open for joint discussion. Collection alone does not approve a production
 server preset. Continue already
 authorized preparation and implementation under the current contracts. Bring a
@@ -929,14 +931,53 @@ full-storage and permitted-retirement cases. Actual Windows durability, clock
 effects and independent recovery invocation need their own later evidence.
 
 Reuse the [storage comparison](plans/server-catalogue-storage-tables.md#5-reviewed-format-candidates)
-and existing upstream lessons. Q0/Q-J advisory statistics and optional secret
-storage keep their separate choices and scope. Exact production schemas/caps and
+and existing upstream lessons. Advisory Q statistics keep their separate scope
+and later [SQLite decision in §6.7](#67-sqlite-advisory-statistics--29-november-2026);
+optional secret storage keeps its separate choices and scope. Exact production schemas/caps and
 physical publication/checkpoint mechanisms remain with their current owners;
 summaries or compaction are conditional on preserving authority and obligations.
 This decision neither selects a hardware rollback guarantee nor accepts a weaker
 security profile. Item 5's W32Time/MSIX/Sandbox proof, current development §7
 priority, execution holds and post-V1 formal-work deferral retain their scope.
 No storage test, native operation or proof pass is reported by this amendment.
+
+### 6.7 SQLite advisory statistics — 29 November 2026
+
+**Status:** accepted backend direction; implementation and qualification remain
+open. David selected SQLite for statistics in the item-8 discussion. Use typed,
+queryable relational rows for the existing **Q advisory quality store**: summaries,
+historical context, coverage and sparse explanatory events. C catalogue encoding,
+H detail/defaults, mandatory E state and JSON policy/journals stay with their
+separate owners; this decision does not migrate them into Q.
+
+Reuse the [draft §§5/10](plans/server-catalogue-and-statistics-draft.md#53-small-mutable-summaries-optional-detailed-history)
+contracts: one engine-owned serialized writer; atomic batch updates to summaries,
+context/dictionary bindings, coverage and commit/replay identities; fixed SQL with
+bound parameters, explicit schema constraints and validated domain values. SQL
+column types alone do not establish valid units/ranges or compatible populations.
+Bound queues, readers, transactions and maintenance/recovery work outside timing
+paths; the UI receives bounded projections. Missing, corrupt, full or unavailable
+Q preserves ordinary bounded acquisition and the separate mandatory-state rules.
+Count the complete database family, temporary files, reader-held copies and
+migration/maintenance headroom within the same shared Q budget. Unknown ages,
+gaps, compatible disjoint aggregation, privacy and export rules still apply.
+
+The [existing task §3](../tasks/server-catalogue-and-statistics.md#3-next-bounded-preparation)
+now qualifies **Q0 SQLite**, with the retained independent oracle and finite
+no-raw workload. Q-J is historical/reference material, not a required competing
+implementation. Preserve dated reviews and their exact results, and all applicable
+correctness, failure, restart, idempotency, migration and bounds controls. Backend
+selection is an owner decision, not a measured performance win.
+
+Exact SQLite version/wrapper/features/native build, schema, journal mode,
+synchronization, loss tolerance, retention/caps and effective Windows protection
+remain open. [Atomic commit](https://www.sqlite.org/atomiccommit.html) depends on
+the qualified storage assumptions; [WAL](https://www.sqlite.org/wal.html) is optional,
+and actual [foreign-key enforcement](https://www.sqlite.org/foreignkeys.html) must
+be configured and checked. No WAL/FULL setting, encryption/authenticity mechanism,
+new scheduler, quality/exclusion rule or dependency graph is adopted. This
+source-only decision changes no execution priority or hold and reports no test,
+benchmark, native or production qualification.
 
 ## 7. OD-05 — signing and release ownership
 
