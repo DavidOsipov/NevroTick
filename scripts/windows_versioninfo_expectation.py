@@ -6,14 +6,21 @@ import json
 from pathlib import Path
 import sys
 
-def expected(root: Path, role: str) -> dict:
-    """Project one fixed component's facts directly from source for readback."""
+def expected(root: Path, role: str, *,
+             generation_inputs: list[dict[str, str]] | None = None) -> dict:
+    """Project readback facts from one checked source snapshot."""
     from metadata.pipeline.contract import load_metadata
 
     binaries = {"ui": "nevrotick-ui", "observe": "nevrotick-observe"}
     if role not in binaries:
         raise ValueError("Unsupported version resource role.")
     model = load_metadata(root)
+    if generation_inputs is not None:
+        observed_inputs: list[dict[str, str]] = [
+            {"path": row.path, "sha256": row.sha256} for row in model.inputs
+        ]
+        if observed_inputs != generation_inputs:
+            raise ValueError("Metadata inputs differ from the checked generation.")
     component = next(item for item in model.components if item.id == role)
     if component.file_version is None or component.version is None or component.binary_name != binaries[role]:
         raise ValueError("Missing selected component version facts.")

@@ -2520,6 +2520,31 @@ def check_msix_ui_activation(document: dict, linked_ui: dict, generation_sha256:
     return expected_activation
 
 
+def check_msix_ui_versioninfo(source: Path, generation_inputs: object, observed: dict[str, object]) -> None:
+    """Compare decoded UI resource facts with the generation's authoritative inputs."""
+    if type(generation_inputs) is not list:
+        raise ENV.Incomplete("Windows MSIX handoff lacks its checked UI version source inventory.")
+    spec: importlib.machinery.ModuleSpec | None = importlib.util.spec_from_file_location(
+        "product_versioninfo_expectation", ROOT / "scripts/windows_versioninfo_expectation.py")
+    if spec is None or spec.loader is None:
+        raise ENV.Incomplete("Windows version resource source projection is unavailable.")
+    projection: ModuleType = importlib.util.module_from_spec(spec)
+    # The expectation imports the checked-in metadata package even in isolated CLI mode.
+    source_import_root: str = str(ROOT)
+    sys.path.insert(0, source_import_root)
+    try:
+        spec.loader.exec_module(projection)
+        expected: dict = projection.expected(source, "ui", generation_inputs=generation_inputs)
+    except (ImportError, OSError, SyntaxError) as error:
+        raise ENV.Incomplete("Windows version resource source projection is unavailable.") from error
+    except ValueError as error:
+        raise ENV.Incomplete("Windows MSIX handoff UI version source differs from its checked generation.") from error
+    finally:
+        sys.path.remove(source_import_root)
+    if observed != expected:
+        raise ENV.Incomplete("Windows MSIX handoff UI version resource differs from the checked source facts.")
+
+
 def _artwork_identity(info: os.stat_result) -> tuple[int, ...]:
     """Bind a regular input or its containing directory for one bounded read."""
     return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink, info.st_size,
@@ -2975,6 +3000,7 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
     verified_digests = {"verification.json": receipt_sha256}
     pe = windows_pe_reader(source)
     observed_ui: dict[str, object] = {}
+    observed_versioninfo: dict[str, object] = {}
     observed_imports: dict[str, dict[str, list[str]]] = {}
     for role, image, symbol, subsystem, claimed in (
         ("ui", ui, ui_symbols, "gui", images),
@@ -3024,16 +3050,18 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
                 version, manifest = reader.decode_ui_resource_payloads(*pe.ui_resource_payloads(image_record[0]))
             except ValueError as error:
                 raise ENV.Incomplete(f"Windows MSIX handoff UI resource readback refused: {error}") from error
+            observed_versioninfo = {"fixed": list(version["fixed"]), "strings": version["strings"],
+                                    "translation": list(version["translation"])}
             claimed_ui: dict[str, Any] = claimed_versioninfo
             claimed_manifest: object = claimed_ui["execution_manifest"]
             claimed_fixed: object = claimed_ui.get("fixed")
             claimed_translation: object = claimed_ui.get("translation")
             if (type(claimed_manifest) is not dict or claimed_manifest != manifest
                     or claimed_manifest["ui_access"] is not manifest["ui_access"]
-                    or version["strings"] != claimed_ui["strings"]
-                    or type(claimed_fixed) is not list or claimed_fixed != list(version["fixed"])
+                    or observed_versioninfo["strings"] != claimed_ui["strings"]
+                    or type(claimed_fixed) is not list or claimed_fixed != observed_versioninfo["fixed"]
                     or any(type(word) is not int for word in claimed_fixed)
-                    or type(claimed_translation) is not list or claimed_translation != list(version["translation"])
+                    or type(claimed_translation) is not list or claimed_translation != observed_versioninfo["translation"]
                     or any(type(word) is not int for word in claimed_translation)):
                 raise ENV.Incomplete("Windows MSIX handoff UI resources differ from the pinned receipt.")
             observed_ui = {"generation_sha256": claimed_ui["generation_sha256"],
@@ -3053,7 +3081,9 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
         if claimed_authoring["files"][name]["sha256"] != digest:
             raise ENV.Incomplete("Windows MSIX handoff private authoring generation differs.")
     source_receipt = authoring["receipt.json"]
-    check_msix_inspection(inspection, decode_msix_authoring(source_receipt), generation, source=source)
+    source_inventory: dict = decode_msix_authoring(source_receipt)
+    check_msix_inspection(inspection, source_inventory, generation, source=source)
+    check_msix_ui_versioninfo(source, source_inventory.get("inputs"), observed_versioninfo)
     document = decode_msix_authoring(authoring[MSIX_AUTHORING_INPUT])
     activation = check_msix_ui_activation(document, observed_ui, generation, require_base_artwork=True)
     if (activation != claimed_activation or document["identity"] is not None

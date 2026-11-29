@@ -2911,14 +2911,28 @@ class ExecutionAccountingTests(unittest.TestCase):
 
     def complete_msix_handoff_fixture(self, *, guarded: bool = False):
         """Publish the maintained export with checked metadata and controlled PE and PNG bytes."""
-        from test_windows_versioninfo import _DESCRIPTION, _FIXED, _MANIFEST, version_resource
+        from test_windows_versioninfo import _MANIFEST, record, version_resource
 
+        # The synthetic resource reflects the reviewed prototype metadata and Cargo version.
+        ui_strings: dict[str, str] = {
+            "CompanyName": "David Osipov",
+            "FileDescription": "Fixture-only NevroTick UI-M0 prototype",
+            "FileVersion": "0.0.0",
+            "InternalName": "nevrotick-ui",
+            "OriginalFilename": "nevrotick-ui.exe",
+            "ProductName": "NevroTick",
+            "ProductVersion": "0.0.0",
+            "Comments": "Fixture-only NevroTick UI-M0 prototype",
+        }
+        ui_fixed: tuple[int, ...] = (0xFEEF04BD, 0x10000, 0, 0, 0, 0, 0x3F, 2, 0x40004, 1, 0, 0, 0)
+        fields: tuple[bytes, ...] = tuple(
+            record(name, (value + "\0").encode("utf-16-le"), 1) for name, value in ui_strings.items())
         modules: dict[str, dict[str, tuple[str, ...]]] = {
             "ui": {"direct": ("KERNEL32.dll",), "delay": () if guarded else ("USER32.dll",)},
             "observe": {"direct": ("WS2_32.dll",), "delay": ()},
         }
         _, output, _ = self.windows_release_fixture(
-            ui_resources=(version_resource(), _MANIFEST), static_imports=modules)
+            ui_resources=(version_resource(fixed=ui_fixed, fields=fields), _MANIFEST), static_imports=modules)
         output.rmdir()
         generated = self.work / "generated"
         command = [sys.executable, "-I", "-B", str(ROOT / "metadata/pipeline/__main__.py")]
@@ -2959,8 +2973,8 @@ class ExecutionAccountingTests(unittest.TestCase):
                 "static_imports": {kind: [name.lower() for name in names]
                                    for kind, names in modules[role].items()},
             }
-        records["ui_versioninfo"]["fixed"] = list(_FIXED)
-        records["ui_versioninfo"]["strings"]["FileDescription"] = _DESCRIPTION
+        records["ui_versioninfo"]["fixed"] = list(ui_fixed)
+        records["ui_versioninfo"]["strings"] = ui_strings
         records["ui_versioninfo"]["translation"] = [1033, 1200]
         records["ui_versioninfo"]["execution_manifest"] = {
             "level": "asInvoker", "ui_access": False, "sha256": digest(_MANIFEST),
@@ -3227,6 +3241,65 @@ class ExecutionAccountingTests(unittest.TestCase):
         self.assertEqual(image.read_bytes(), original_image)
         receipt.write_bytes(original)
         self.assertEqual(self.run_msix_handoff(output, digest(original))[0], 0)
+
+    def test_msix_handoff_checks_matching_ui_metadata_against_checked_source(self) -> None:
+        output: Path = self.complete_msix_handoff_fixture()
+        receipt: Path = output / "verification.json"
+        image: Path = output / "nevrotick-ui.exe"
+        original_receipt: bytes = receipt.read_bytes()
+        original_image: bytes = image.read_bytes()
+        healthy_pin: str = digest(original_receipt)
+        self.assertEqual(self.run_msix_handoff(output, healthy_pin)[0], 0)
+
+        report: dict[str, Any] = json.loads(original_receipt)
+        original_publisher: bytes = "David Osipov".encode("utf-16-le")
+        changed_publisher: bytes = "Other Author".encode("utf-16-le")
+        self.assertEqual(original_image.count(original_publisher), 1)
+        self.assertEqual(len(original_publisher), len(changed_publisher))
+        changed_image: bytes = original_image.replace(original_publisher, changed_publisher)
+        image.write_bytes(changed_image)
+        changed_pin: str = digest(changed_image)
+        report["artifact"]["sha256"] = changed_pin
+        report["ui_versioninfo"]["image_sha256"] = changed_pin
+        report["ui_versioninfo"]["pe_declarations"]["image_sha256"] = changed_pin
+        report["ui_versioninfo"]["strings"]["CompanyName"] = "Other Author"
+        receipt.write_text(json.dumps(report), encoding="utf-8")
+
+        result, stdout, stderr = self.run_msix_handoff(output, digest(receipt.read_bytes()))
+        self.assertEqual((result, stdout), (1, ""), stderr)
+        self.assertIn("UI version resource differs from the checked source facts", stderr)
+
+        image.write_bytes(original_image)
+        receipt.write_bytes(original_receipt)
+        self.assertEqual(self.run_msix_handoff(output, healthy_pin)[0], 0)
+
+    def test_msix_handoff_checks_the_exact_metadata_source_context(self) -> None:
+        output: Path = self.complete_msix_handoff_fixture()
+        pin: str = digest((output / "verification.json").read_bytes())
+        source: Path = self.work / "source"
+        for relative in (
+            "Cargo.toml", "crates/nevrotick-ui/Cargo.toml", "crates/nevrotick-engine/Cargo.toml",
+            "metadata/product.toml", "scripts/windows_pe.py", "scripts/windows_versioninfo.py",
+        ):
+            destination: Path = source / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / relative, destination)
+        self.assertEqual(VERIFY.inspect_msix_handoff(source, output, pin)["status"], "handoff-verified")
+
+        engine_manifest: Path = source / "crates/nevrotick-engine/Cargo.toml"
+        original: bytes = engine_manifest.read_bytes()
+        engine_manifest.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "UI version source differs from its checked generation"):
+            VERIFY.inspect_msix_handoff(source, output, pin)
+        engine_manifest.unlink()
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "UI version source differs from its checked generation"):
+            VERIFY.inspect_msix_handoff(source, output, pin)
+        engine_manifest.write_bytes(original)
+        with (patch.object(VERIFY, "ROOT", self.work),
+              self.assertRaisesRegex(VERIFY.ENV.Incomplete, "version resource source projection is unavailable")):
+            VERIFY.inspect_msix_handoff(source, output, pin)
+
+        self.assertEqual(VERIFY.inspect_msix_handoff(source, output, pin)["status"], "handoff-verified")
 
     def test_msix_handoff_refuses_wrong_pin_swapped_bytes_private_leaks_and_role_substitution(self):
         output = self.complete_msix_handoff_fixture()

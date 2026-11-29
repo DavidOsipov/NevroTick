@@ -27983,6 +27983,27 @@ original healthy handoff before alteration and after restoration. This is
 portable receipt-processing evidence. The unsigned archive, installed
 activation and signing gates retain their separate candidate requirements.
 
+###### Compare MSIX handoff UI resources with checked metadata source
+
+W11-W10/P6, MD-P4 and CHECK-18/20/26/27. The handoff reader compares UI
+VERSIONINFO decoded from the held image with source-derived component facts.
+It requires the four metadata/Cargo input hashes to match the original
+generation receipt. An image and receipt that agree on a substituted publisher
+therefore refuse at the reached handoff. The ordinary build projection keeps
+its existing two-argument interface.
+
+The isolated source candidate passed 291 selected portable Python controls
+and an ArtworkLab consumer smoke with healthy, changed and restored fixtures.
+Independent source review found no blocking issue. After integration, the two
+focused metadata/source-context controls passed in WSL. The candidate hashes
+and test transcript are retained under
+`/tmp/nevrotick-p6-metadata.gWE11IiD/evidence/`; the transcript copies tool
+output rather than a separately captured raw log. A standalone isolated
+verifier CLI attempt with the synthetic fixture stopped at its artwork-pin
+check before the metadata comparison. The in-process CLI dispatch and isolated
+ArtworkLab consumer passed. Linked package, signing, installed identity and
+native Windows observations remain with the existing P6–P7 owners.
+
 #### Separate the recovery census from confirmed job retirement
 
 S0.6/W11-W05 and CHECK-25/26/27. The original `DeploymentJob` takes two
