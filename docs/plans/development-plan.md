@@ -6545,14 +6545,19 @@ The [schema 1.5 Q-S04 prefix fixture](../../tasks/server-catalogue-and-statistic
 now records one explicit skipped-sequence prefix with a genuine terminal batch.
 Its receipt and frontier include lost and real inputs, while the cohort and
 provider population count only real facts. The host-only 81-case capsule and
-independent readback passed. Loss-only commits, wider coverage and late-assessment
-consumers, file-backed recovery, native protection and production integration
-remain with their existing owners.
+independent readback passed. Wider coverage and late-assessment consumers,
+file-backed recovery, native protection and production integration remain with
+their existing owners.
 The [pruned-prefix follow-up](../../tasks/server-catalogue-and-statistics.md#pruned-prefix-receipt-follow-up--30-november-2026)
 directly checks the prefix-bearing first commit after its receipt is pruned.
 The changed 15-input host-only capsule passed 82 cases; its original result
 remains attributed to the earlier source bytes. The same production and
 durability gates remain open.
+The [schema 1.6 loss-only follow-up](../../tasks/server-catalogue-and-statistics.md#q-s04-loss-only-interval-preparation--30-november-2026)
+adds a distinct in-memory skipped-interval commit without a provider cohort.
+Its frozen 15-input WSL capsule passed 89 cases, including pruned-receipt,
+producer-handoff, rollback and uncertain-commit controls. The fixed Q0 adapter,
+file-backed recovery, production and native gates remain open.
 Section 7's Core priority and scoped holds remain controlling.
 
 ## 9. Verification commands, phase records and stop rules

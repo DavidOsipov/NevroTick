@@ -1,10 +1,10 @@
--- Q-S04/Q-S05 schema 1.5 / representation 2 / evaluator 1: SYNTHETIC INGESTION.
+-- Q-S04/Q-S05 schema 1.6 / representation 2 / evaluator 1: SYNTHETIC INGESTION.
 -- New literal DDL for an owned in-memory fixture. No production storage ABI.
 CREATE TABLE q_meta (
     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
     history_id BLOB NOT NULL UNIQUE CHECK (length(history_id) = 16),
     schema_major INTEGER NOT NULL CHECK (schema_major = 1),
-    schema_minor INTEGER NOT NULL CHECK (schema_minor = 5),
+    schema_minor INTEGER NOT NULL CHECK (schema_minor = 6),
     last_commit_seq INTEGER NOT NULL CHECK (last_commit_seq >= 0)
 ) STRICT;
 
@@ -162,12 +162,14 @@ CREATE TABLE coverage_gap (
     first_commit_seq INTEGER NOT NULL CHECK (first_commit_seq = gap_id),
     last_commit_seq INTEGER NOT NULL CHECK (last_commit_seq = first_commit_seq),
     precision TEXT NOT NULL CHECK (precision IN ('exact', 'coalesced')),
+    is_loss_only INTEGER NOT NULL CHECK (is_loss_only IN (0, 1)),
     CHECK ((count_state = 'unknown' AND count IS NULL)
         OR (count_state IN ('exact', 'lower-bound') AND count IS NOT NULL AND count > 0)),
     CHECK ((first_seq IS NULL AND last_seq IS NULL)
         OR (first_seq IS NOT NULL AND last_seq IS NOT NULL
             AND count_state = 'exact' AND precision = 'exact'
             AND count BETWEEN 1 AND 32 AND last_seq - first_seq = count - 1)),
+    CHECK (is_loss_only = 0 OR first_seq IS NOT NULL),
     FOREIGN KEY (history_id, context_id) REFERENCES aggregate_context(history_id, context_id) ON DELETE RESTRICT
 ) STRICT;
 

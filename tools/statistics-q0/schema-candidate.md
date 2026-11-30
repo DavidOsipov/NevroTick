@@ -248,9 +248,11 @@ open.
 ## Q-S04 atomic ingestion and retained replay
 
 The original `schema_ingestion.sql` used host-only schema 1.2. Schema 1.3
-added diagnostic events, schema 1.4 added elapsed coverage gaps, and schema
-1.5 adds an optional exact skipped-sequence prefix to one ordinary terminal
-batch. All versions use metric representation 2 and evaluator 1.
+added diagnostic events, schema 1.4 added elapsed coverage gaps, schema 1.5
+added an optional exact skipped-sequence prefix to one ordinary terminal
+batch, and schema 1.6 adds an exact loss-only commit. All versions use metric
+representation 2 and evaluator 1. Each run creates a fresh in-memory database;
+older fixture envelopes are rejected, with no file-backed migration claim.
 `receipt_fixture.py` owns a same-thread in-memory database
 for one synthetic history and producer. It accepts preassigned terminal
 envelopes of up to 32 original facts in one attempt-start cohort. It checks
@@ -274,9 +276,9 @@ sequence 1 under its own producer ID. The existing DDL represents the sole
 open row throughout. Persisted restart and durability, late-fact updates,
 production admission and Windows storage are separate gates.
 
-### Q-S04 exact skipped-sequence prefix
+### Q-S04 exact skipped-sequence prefix and loss-only commit
 
-Schema 1.5 permits one explicit contiguous loss interval immediately before
+Schema 1.5 introduced one explicit contiguous loss interval immediately before
 the real facts in an otherwise ordinary terminal batch. Both sequence
 endpoints must be present together. The loss count is exact, positive and equal
 to its sequence length; the combined loss-plus-fact span is at most 32. An
@@ -289,9 +291,23 @@ transaction writes the gap, family, receipt and frontier. Readback reconstructs
 every committed interval from its optional gap and real cohort, including
 commits whose receipts were pruned and the prior producer after handoff. An
 absent or changed gap cannot silently turn lost input into provider attempts.
-Exact replay compares the original complete meaning. This fixture supports one
-real cohort per commit; a loss-only commit, stream-wide or unknown-time gap,
-late assessment, restart and production storage require separate owners.
+Exact replay compares the original complete meaning. Schema 1.6 also admits a
+separate loss-only envelope with one exact sequence interval of 1–32 positions,
+checked current producer/history and the fixed coverage context. It has no
+provider facts, cohort or metric population. One transaction records its gap,
+receipt, frontier and global commit sequence. The `coverage_gap.is_loss_only`
+0/1 field survives receipt pruning and requires exactly one representation per
+commit: an ordinary cohort (possibly with a prefix gap) or a marked loss-only
+gap without a cohort. Stored-state admission rejects a missing ordinary cohort
+or missing/changed loss-only gap even after its receipt is pruned. The retained
+receipt and original-content digest distinguish replay from changed meaning;
+an uncertain COMMIT blocks owner reuse. The fixture keeps its three-commit,
+two-receipt and two-gap limits. A loss-only tip cannot authorize the existing
+real-terminal producer handoff; a later real tip may do so.
+
+Stream-wide or unknown-time loss, late assessment, file-backed restart and
+production storage require separate owners. This in-memory revision neither
+changes the fixed Q0 two-commit adapter trial nor qualifies durability.
 
 ## Q-S05 latest health in one current domain
 

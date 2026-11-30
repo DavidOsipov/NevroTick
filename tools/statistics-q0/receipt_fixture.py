@@ -1,4 +1,4 @@
-"""Finite, same-thread Q-S04 ingestion and Q-S05 reads through schema 1.5.
+"""Finite, same-thread Q-S04 ingestion and Q-S05 reads through schema 1.6.
 
 The synthetic terminal envelopes are preassigned by the fixture producer.
 Sequences order handoff and never replace attempt-start or observation time.
@@ -27,7 +27,7 @@ import sql_fixture as family
 import typed_fixture as boundary
 
 
-_SCHEMA: Final[tuple[int, int]] = (1, 5)
+_SCHEMA: Final[tuple[int, int]] = (1, 6)
 _MAX_COMMITS: Final[int] = 3
 _RECEIPT_LIMIT: Final[int] = 2
 _EVENTS_PER_COMMIT: Final[int] = 2
@@ -39,7 +39,7 @@ _ASSESSMENT_SUMMARY: Final[int] = 1
 _MONOTONIC: Final[int] = 1
 _SUMMARY_ONLY: Final[int] = 1
 _INSERT_EVENT: Final[str] = "INSERT INTO diagnostic_event VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
-_INSERT_GAP: Final[str] = "INSERT INTO coverage_gap VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+_INSERT_GAP: Final[str] = "INSERT INTO coverage_gap VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
 _EVENT_ORDER: Final[str] = " ORDER BY recorded_commit_seq DESC, producer_id, event_seq LIMIT ?"
 _EVENT_ANCHOR: Final[str] = """ AND (recorded_commit_seq < ? OR
     (recorded_commit_seq = ? AND (producer_id > ? OR (producer_id = ? AND event_seq > ?))))"""
@@ -128,6 +128,17 @@ class _Envelope:
 
 
 @dataclass(frozen=True)
+class _LossEnvelope:
+    """One exact skipped interval without a terminal provider cohort."""
+
+    history: bytes
+    producer: bytes
+    schema: tuple[int, int]
+    coverage_context: int
+    gap: _CoverageGap
+
+
+@dataclass(frozen=True)
 class _Acceptance:
     history: bytes
     producer: bytes
@@ -154,6 +165,19 @@ class _Batch:
     absences: tuple[tuple[int, int], ...]
     events: tuple[_AssessmentEvent, ...]
     gap: _CoverageGap | None
+
+
+@dataclass(frozen=True)
+class _LossBatch:
+    """Checked exact loss with no provider attempts or metric family."""
+
+    history: bytes
+    producer: bytes
+    first: int
+    last: int
+    batch_id: bytes
+    digest: bytes
+    gap: _CoverageGap
 
 
 @dataclass(frozen=True)
@@ -199,6 +223,7 @@ class _RecordedGap:
     producer: bytes
     recorded_commit_seq: int
     fact: _CoverageGap
+    is_loss_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -478,11 +503,15 @@ class _Fixture:
         for row in rows:
             position: int = boundary._integer(row[0], 1)
             original_producer: bytes = self._initial_producer if position <= predecessor_tip else producer
+            loss_marker: int = boundary._integer(row[14])
             if (position > commit or row[1:4] != (self._history, original_producer, self._coverage.identifier)
-                    or row[10:13] != (_CoverageGap.reason, position, position)):
+                    or row[10:13] != (_CoverageGap.reason, position, position)
+                    or loss_marker not in (0, 1)):
                 raise ValueError("ingestion-stored-gap")
             fact: _CoverageGap = _coverage_gap(row[6:8], row[9], row[8], row[13], row[4], row[5])
-            result.append(_RecordedGap(original_producer, position, fact))
+            if loss_marker == 1 and fact.first_seq is None:
+                raise ValueError("ingestion-stored-gap")
+            result.append(_RecordedGap(original_producer, position, fact, loss_marker == 1))
         return tuple(result)
 
     def _check_cohort_intervals(
@@ -490,19 +519,35 @@ class _Fixture:
         gaps: tuple[_RecordedGap, ...],
     ) -> tuple[tuple[CohortWindow, ...], int]:
         rows: tuple[Row, ...] = self._rows(_COHORT_ROWS)
-        if len(rows) != commit:
+        cohorts: dict[int, Row] = {}
+        for row in rows:
+            position: int = boundary._integer(row[5], 1)
+            if position > commit or position in cohorts:
+                raise ValueError("ingestion-cohort-interval")
+            cohorts[position] = row
+        if len(rows) + sum(gap.is_loss_only for gap in gaps) != commit:
             raise ValueError("ingestion-cohort-count")
         expected_first: int = 1
         fact_count: int = 0
         windows: list[CohortWindow] = []
-        gaps_by_commit: dict[int, _CoverageGap] = {gap.recorded_commit_seq: gap.fact for gap in gaps}
-        for position, row in enumerate(rows, start=1):
+        gaps_by_commit: dict[int, _RecordedGap] = {gap.recorded_commit_seq: gap for gap in gaps}
+        for position in range(1, commit + 1):
             if position == predecessor_tip + 1:
                 expected_first = 1
+            recorded: _RecordedGap | None = gaps_by_commit.get(position)
+            gap: _CoverageGap | None = None if recorded is None else recorded.fact
+            row: Row | None = cohorts.get(position)
+            if recorded is not None and recorded.is_loss_only:
+                if (row is not None or gap is None or gap.first_seq != expected_first
+                        or gap.last_seq is None):
+                    raise ValueError("ingestion-cohort-interval")
+                expected_first = gap.last_seq + 1
+                continue
+            if row is None:
+                raise ValueError("ingestion-cohort-interval")
             cohort_producer: bytes = self._initial_producer if position <= predecessor_tip else producer
             fact_first: int = boundary._integer(row[3], 1)
             last: int = boundary._integer(row[4], fact_first)
-            gap: _CoverageGap | None = gaps_by_commit.get(position)
             if (gap is not None and gap.first_seq is not None
                     and (gap.first_seq != expected_first or gap.last_seq != fact_first - 1)):
                 raise ValueError("ingestion-cohort-interval")
@@ -515,8 +560,14 @@ class _Fixture:
             start: int = boundary._integer(row[6])
             windows.append((start, boundary._integer(row[7], start + 1)))
         for receipt in receipts:
-            cohort: Row = rows[receipt.commit_seq - 1]
-            gap: _CoverageGap | None = gaps_by_commit.get(receipt.commit_seq)
+            recorded: _RecordedGap | None = gaps_by_commit.get(receipt.commit_seq)
+            gap: _CoverageGap | None = None if recorded is None else recorded.fact
+            if recorded is not None and recorded.is_loss_only:
+                if (receipt.producer != recorded.producer or gap is None
+                        or (receipt.first, receipt.last) != (gap.first_seq, gap.last_seq)):
+                    raise ValueError("ingestion-cohort-receipt")
+                continue
+            cohort: Row = cohorts[receipt.commit_seq]
             expected_receipt_first: int = (
                 gap.first_seq if gap is not None and gap.first_seq is not None
                 else boundary._integer(cohort[3], 1)
@@ -535,6 +586,36 @@ class _Fixture:
                 or state.events != self._events or state.gaps != self._gaps):
             self._unusable = True
             raise CommitUncertain("ingestion-live-custody-uncertain")
+
+    def _prepare_loss(self, raw: _LossEnvelope) -> _LossBatch:
+        """Check one exact loss-only span without constructing provider facts."""
+        if type(raw) is not _LossEnvelope:
+            raise ValueError("ingestion-envelope-type")
+        if (type(raw.schema) is not tuple or len(raw.schema) != 2
+                or any(type(part) is not int for part in raw.schema) or raw.schema != _SCHEMA):
+            raise ValueError("ingestion-unsupported-schema")
+        if boundary._integer(raw.coverage_context, 1) != self._coverage.identifier:
+            raise ValueError("ingestion-envelope-context")
+        generation: bytes = boundary._blob(raw.history, 16)
+        producer: bytes = boundary._blob(raw.producer, 16)
+        if type(raw.gap) is not _CoverageGap:
+            raise ValueError("ingestion-coverage-gap-shape")
+        gap: _CoverageGap = _coverage_gap(
+            raw.gap.window, raw.gap.count_state, raw.gap.count, raw.gap.precision,
+            raw.gap.first_seq, raw.gap.last_seq,
+        )
+        if gap.first_seq is None or gap.last_seq is None:
+            raise ValueError("ingestion-loss-sequence-required")
+        first: int = gap.first_seq
+        last: int = gap.last_seq
+        batch_id: bytes = _batch_id(first, last)
+        gap_content: Row = (first, last) + gap.window + (
+            gap.count_state, gap.count, gap.reason, gap.precision)
+        digest: bytes = hashlib.sha256(_encoding((
+            "NevroTick Q-S04 fixture", _SCHEMA, 2, 1, generation, producer, first, last, batch_id,
+            self._source, self._contexts, gap_content, 1,
+        ))).digest()
+        return _LossBatch(generation, producer, first, last, batch_id, digest, gap)
 
     def _prepare(self, raw: _Envelope) -> _Batch:
         """Derive operation meaning without consulting the persisted frontier."""
@@ -602,7 +683,7 @@ class _Fixture:
         # derived operation fields independent of that sequence bind this digest.
         digest: bytes = hashlib.sha256(_encoding((
             "NevroTick Q-S04 fixture", _SCHEMA, 2, 1, generation, producer, first, last, batch_id,
-            self._source, self._contexts, raw.facts, bucket_row, metric, absences, event_content, gap_content,
+            self._source, self._contexts, raw.facts, bucket_row, metric, absences, event_content, gap_content, 0,
         ))).digest()
         return _Batch(generation, producer, first, last, batch_id, digest,
                       frozenset(fact.identity for fact in originals), frozenset(attempts),
@@ -664,10 +745,11 @@ class _Fixture:
                 != _encoding((batch.bucket + (commit,), batch.metric, batch.absences))):
             raise ValueError("ingestion-family-readback")
 
-    def _check_committed_gap(self, batch: _Batch, commit: int, state: _State) -> None:
+    def _check_committed_gap(self, batch: _Batch | _LossBatch, commit: int, state: _State) -> None:
         """Reconcile exactly the gap accepted with the original batch, if present."""
         stored: _RecordedGap | None = next((gap for gap in state.gaps if gap.recorded_commit_seq == commit), None)
-        expected: _RecordedGap | None = None if batch.gap is None else _RecordedGap(batch.producer, commit, batch.gap)
+        expected: _RecordedGap | None = None if batch.gap is None else _RecordedGap(
+            batch.producer, commit, batch.gap, type(batch) is _LossBatch)
         if stored != expected:
             raise ValueError("ingestion-gap-readback")
 
@@ -701,10 +783,10 @@ class _Fixture:
             self._check_family(batch, tip.commit_seq, updated.commit)
         self._cutover_commit = state.commit
 
-    def submit(self, raw: _Envelope) -> _Acceptance:
+    def submit(self, raw: _Envelope | _LossEnvelope) -> _Acceptance:
         """Apply a fresh adjacent interval or reconcile its exact retained receipt."""
         self._entry()
-        batch: _Batch = self._prepare(raw)
+        batch: _Batch | _LossBatch = self._prepare_loss(raw) if type(raw) is _LossEnvelope else self._prepare(raw)
         with self._transaction():
             state: _State = self._state(self._cutover_commit)
             self._check_live_custody(state)
@@ -714,7 +796,8 @@ class _Fixture:
                 if (receipt.producer, receipt.batch_id) == (batch.producer, batch.batch_id):
                     if receipt.digest != batch.digest:
                         raise ValueError("ingestion-conflicting-batch")
-                    self._check_family(batch, receipt.commit_seq, state.commit)
+                    if type(batch) is _Batch:
+                        self._check_family(batch, receipt.commit_seq, state.commit)
                     self._check_committed_gap(batch, receipt.commit_seq, state)
                     return receipt
             if batch.first <= state.through:
@@ -724,18 +807,22 @@ class _Fixture:
             previous_facts: frozenset[bytes]
             previous_attempts: frozenset[bytes]
             previous_facts, previous_attempts = self._originals
-            if batch.facts & previous_facts or batch.attempts & previous_attempts:
+            if type(batch) is _Batch and (batch.facts & previous_facts or batch.attempts & previous_attempts):
                 raise ValueError("ingestion-previous-original")
             if state.commit >= _MAX_COMMITS:
                 raise ValueError("ingestion-cohort-capacity")
-            _require_disjoint(state.windows + (batch.window,))
+            new_windows: tuple[CohortWindow, ...] = () if type(batch) is _LossBatch else (batch.window,)
+            _require_disjoint(state.windows + new_windows)
             gap_windows: tuple[CohortWindow, ...] = tuple(
                 gap.fact.window for gap in state.gaps if gap.producer == state.producer)
             if batch.gap is not None:
                 if len(state.gaps) >= _COVERAGE_GAP_LIMIT:
                     raise ValueError("ingestion-coverage-gap-capacity")
                 gap_windows += (batch.gap.window,)
-            _require_disjoint_coverage(state.windows[self._cutover_commit or 0:] + (batch.window,), gap_windows)
+            prior_cohorts: int = (self._cutover_commit or 0) - sum(
+                gap.is_loss_only and gap.recorded_commit_seq <= (self._cutover_commit or 0)
+                for gap in state.gaps)
+            _require_disjoint_coverage(state.windows[prior_cohorts:] + new_windows, gap_windows)
 
             next_commit: int = state.commit + 1
             prior_event_ids: set[tuple[bytes, int]] = {(event.producer, event.event_seq) for event in state.events}
@@ -743,7 +830,7 @@ class _Fixture:
                 _RecordedEvent(batch.producer, event.event_seq, self._transport.identifier,
                                event.reason, event.event_ns, self._transport.segment,
                                next_commit, event.evaluated_commit_seq)
-                for event in batch.events
+                for event in (() if type(batch) is _LossBatch else batch.events)
             )
             if any((event.producer, event.event_seq) in prior_event_ids for event in new_events):
                 raise ValueError("ingestion-event-identity")
@@ -753,14 +840,16 @@ class _Fixture:
             expected_events: tuple[_RecordedEvent, ...] = new_events + state.events
             expected_gaps: tuple[_RecordedGap, ...] = state.gaps
             originals: tuple[frozenset[bytes], frozenset[bytes]] = (
+                previous_facts, previous_attempts) if type(batch) is _LossBatch else (
                 previous_facts | batch.facts, previous_attempts | batch.attempts)
 
-            self._execute(*boundary._bucket_request(
-                batch.bucket + (next_commit, boundary._GENERAL_PROFILE.schema),
-                self._coverage, boundary._GENERAL_PROFILE))
-            self._execute(boundary._INSERT_METRIC, batch.metric)
-            for absence in batch.absences:
-                self._execute(family._INSERT_ABSENCE, batch.metric[:4] + absence)
+            if type(batch) is _Batch:
+                self._execute(*boundary._bucket_request(
+                    batch.bucket + (next_commit, boundary._GENERAL_PROFILE.schema),
+                    self._coverage, boundary._GENERAL_PROFILE))
+                self._execute(boundary._INSERT_METRIC, batch.metric)
+                for absence in batch.absences:
+                    self._execute(family._INSERT_ABSENCE, batch.metric[:4] + absence)
             for event in new_events:
                 self._execute(_INSERT_EVENT, (
                     self._history, event.producer, event.event_seq, event.context,
@@ -774,8 +863,10 @@ class _Fixture:
                     fact.first_seq, fact.last_seq,
                 ) + fact.window + (
                     fact.count, fact.count_state, fact.reason, next_commit, next_commit, fact.precision,
+                    int(type(batch) is _LossBatch),
                 ))
-                expected_gaps += (_RecordedGap(batch.producer, next_commit, fact),)
+                expected_gaps += (_RecordedGap(batch.producer, next_commit, fact,
+                                               type(batch) is _LossBatch),)
             self._execute("INSERT INTO batch_receipt VALUES (?,?,?,?,?,?)",
                           (batch.producer, batch.batch_id, batch.first, batch.last, batch.digest, next_commit))
             self._execute("UPDATE producer_frontier SET committed_through_seq=?,last_batch_id=?,"
@@ -793,7 +884,9 @@ class _Fixture:
                     self._history, state.producer, batch.first, batch.last, batch.batch_id,
                     batch.digest, next_commit)):
                 raise ValueError("ingestion-acceptance-readback")
-            self._check_family(batch, next_commit, updated.commit)
+            if type(batch) is _Batch:
+                self._check_family(batch, next_commit, updated.commit)
+            self._check_committed_gap(batch, next_commit, updated)
         self._originals = originals
         self._events = expected_events
         self._gaps = expected_gaps

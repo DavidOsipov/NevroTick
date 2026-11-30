@@ -4016,3 +4016,54 @@ and `exit` to
 An earlier test-discovery setup failure and an ephemeral passing run are retained
 as setup history in `note.md`; this capsule is the exact-source result. Its
 in-memory scope and the open loss-only and production obligations above persist.
+
+### Q-S04 loss-only interval preparation — 30 November 2026
+
+**Finite source slice.** Extend only the same-thread, in-memory
+Q-S04 fixture with one explicitly recorded, exact skipped-sequence interval
+and no real terminal cohort in that commit. The current producer and history
+must be checked; both sequence endpoints and the positive exact count must
+agree, start immediately after its frontier, and span at most 32 positions.
+The gap's original elapsed bounds and coverage context remain descriptive.
+Its transaction advances the receipt, frontier and global commit sequence and
+stores the gap, but inserts no quality bucket, metric, absence or provider
+attempt. A durable fixture discriminator must distinguish this commit from a
+prefix attached to a real cohort even after its receipt is pruned.
+
+Require a real-cohort neighbor, exact retained replay, changed-content and
+missing/altered stored-gap refusal, the 32/33 boundary, and readback after
+receipt pruning or the configured producer handoff. Inject a late pre-commit
+fault and an uncertain COMMIT result through the existing owner; require
+rollback with healthy retry for the first and unavailable ownership for the
+second. Preserve at most three commits, two retained receipts and two gaps,
+with no extra worker, database or configured Q0 trial. Use focused RED/GREEN
+then one frozen, isolated WSL fixture run with retained raw output and source
+hashes. This stage can qualify only the host fixture; file-backed restart,
+durability, stream-wide/unknown-time loss, Q-S06/Q-S09, production consumers,
+Windows protection and native/release evidence remain open.
+
+**Host-fixture result.** Schema 1.6 adds a separate exact loss-only envelope and
+a stored `coverage_gap.is_loss_only` discriminator. The checked writer commits
+one gap, receipt, frontier and commit number without a provider cohort or metric
+population. State admission reconstructs both ordinary and loss-only commits
+after receipt pruning and the configured real-tip producer handoff. The first
+focused control initially reached the actual owner and failed at its old
+`ingestion-envelope-type` refusal; it passed after the change. An independent
+standard-library digest calculator reproduced all three schema-1.5 no-gap
+literal digests before deriving their schema-1.6 replacements.
+
+The frozen 15-input WSL capsule at
+`~/.local/share/nevrotick/q-s04-loss-only-20261130.EkjZ2HId/` ran one focused
+pruned-loss control and all **89/89** statistics fixture tests. Both exited zero
+with no failures, errors or skips; source was mounted read-only inside private
+network/mount namespaces and scratch remained empty. The input manifest SHA-256
+is `7f186afcef168c3e76a8733f89a7e94e6a0a1a81837b931177661a91c0b76089`;
+runner SHA-256 is
+`1393cb029662c726c666ff01242d51b893f9489a0c2d60f96971a8b1adb2829e`.
+The focused and full raw stderr hashes are
+`69ecd13853f4b59b824357de940c5dfd7338f87c1b50e2dadd64b6aaf348118c`
+and `d71af7f98207782f032857d77e3892c26ee6a7bb35e2fad03824eef7f85d078d`;
+`command.json` records exact argv, tool hashes and unchanged live inputs.
+This is fixture evidence only. The earlier 82-case result retains its prior
+schema-1.5 source scope, and all production, durability and native gates above
+remain open.
