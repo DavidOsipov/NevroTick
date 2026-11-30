@@ -20,6 +20,7 @@ UI_IMAGE: str = "nevrotick-ui.exe"
 ARTWORK_PREFIX: str = "msix-inputs/"
 PROPERTIES: str = "msix-authoring/authoring/msix-properties.xml"
 GROUPS: dict[str, int] = {"PackageLogo.png": 3, "Square150x150Logo.png": 3, "Square44x44Logo.png": 45}
+OMITTED_ARTWORK: str = "Assets/Square44x44Logo.targetsize-16_altform-unplated.png"
 # Reviewed build of inert.c retained in the unsigned MakeAppx fixture evidence.
 INERT_SHA256: str = "466e48e377946eed00c03469c8a0e24d51e1774a391b221b26136cefc26abe98"
 # The disabled-service authoring owns the exact extension block.
@@ -189,6 +190,21 @@ def guarded_ui_snapshot(
 
 def inspect_pri_dump(dump: bytes, artwork: dict[str, bytes]) -> dict[str, dict[str, str]]:
     """Return each observed MakePRI candidate only after checking the exact artwork profile."""
+    return _inspect_pri_dump(dump, artwork, GROUPS)
+
+
+def inspect_pri_omission(dump: bytes, artwork: dict[str, bytes]) -> dict[str, dict[str, str]]:
+    """Check only the fixed laboratory neighbor with one original candidate absent."""
+    expected: dict[str, bytes] = artwork.copy()
+    stage.require(OMITTED_ARTWORK in expected, "The complete artwork roster lacks the omission control.")
+    del expected[OMITTED_ARTWORK]
+    groups: dict[str, int] = {**GROUPS, "Square44x44Logo.png": 44}
+    return _inspect_pri_dump(dump, expected, groups)
+
+
+def _inspect_pri_dump(dump: bytes, artwork: dict[str, bytes],
+                      groups: dict[str, int]) -> dict[str, dict[str, str]]:
+    """Check the complete observed map against one code-owned profile and its exact paths."""
     root: ET.Element = parse_xml(dump, "ArtworkLab PRI dump")
     maps: list[ET.Element] = root.findall("ResourceMap")
     stage.require(root.tag == "PriInfo" and len(maps) == 1 and maps == list(root.iter("ResourceMap")),
@@ -202,8 +218,8 @@ def inspect_pri_dump(dump: bytes, artwork: dict[str, bytes]) -> dict[str, dict[s
     assets: list[ET.Element] = files[0].findall("ResourceMapSubtree[@name='Assets']")
     stage.require(len(assets) == 1, "ArtworkLab PRI Assets subtree differs.")
     resources: list[ET.Element] = assets[0].findall("NamedResource")
-    stage.require(resources == list(root.iter("NamedResource")) and len(resources) == len(GROUPS)
-                  and {resource.get("name") for resource in resources} == GROUPS.keys(),
+    stage.require(resources == list(root.iter("NamedResource")) and len(resources) == len(groups)
+                  and {resource.get("name") for resource in resources} == groups.keys(),
                   "ArtworkLab PRI named resource inventory differs.")
     qualifiers: dict[str, dict[str, str]] = {}
     resource: ET.Element
@@ -212,7 +228,7 @@ def inspect_pri_dump(dump: bytes, artwork: dict[str, bytes]) -> dict[str, dict[s
         stage.require(resource.get("uri") == f"ms-resource://{IDENTITY}/Files/Assets/{name}",
                       "ArtworkLab PRI named resource URI differs.")
         candidates: list[ET.Element] = resource.findall("Candidate")
-        stage.require(len(candidates) == GROUPS[name], "ArtworkLab PRI candidate inventory differs.")
+        stage.require(len(candidates) == groups[name], "ArtworkLab PRI candidate inventory differs.")
         candidate: ET.Element
         for candidate in candidates:
             values: list[ET.Element] = candidate.findall("Value")

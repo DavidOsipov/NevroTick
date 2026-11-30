@@ -28822,3 +28822,58 @@ The original controller and guest template need restored custody or an
 admitted equivalent. Use the original bounded new and Detailed dump vectors
 after positive guest identification. Native execution and the new
 binary/dump pairing remain open.
+
+**Source-prepared replacement PRI laboratory route.** W11-W10/P6, MD-P4 and
+CHECK-18/20/26/27. The original host driver and guest template are incomplete
+in retained custody. A fixed guest payload now consumes the matched historical
+configuration and exact 53-member inventory. It admits the byte-pinned
+MakePRI copy, records the private signature and version observations, runs
+the complete and one-asset omission command pairs, and exports the raw
+results before its terminal receipt. The portable reader checks that receipt
+against separately retained pins, the exact paired bytes and the complete
+and omitted maps. The accepted complete projection keeps the existing
+payload-staging receipt format.
+
+The detached `197ea66` successor under
+`p6-pri-controller-20261130.OKcRUrOx/` passed **260** portable tests in
+26.905 seconds with read-only inputs and isolated networking. Its 310-input
+`portable-integration.Tx1gb7Q6/inputs.sha256` hashes to
+`9a402e9e2894cccbd4e8ad5b3aea4833d43ed93b309a63c855a94138e4f49520`.
+The test `stderr` hashes to
+`77ce99ce73a07b838cba4ef90821f7813902d2b17406964cba234b39c57cd3e5`.
+The preceding focused stager import failed in an isolated environment
+without a passwd entry. The corrected focused run passed five cases.
+The receiver's passing and refused cases cover the retained stage shape,
+crossed pairs, the wrong 50-asset omission, foreign run and incomplete
+child retirement.
+
+After integration on `74464db`, the nine-file pre-evidence index tree was
+`d5bd2d9e3fd85a2f2c82edb1867a11f10e50abec`. Only the two Engine
+analysis scripts differed from the prior 310-input test snapshot. A fresh
+read-only, network-isolated WSL run on those current bytes passed **260/260**
+tests in 30.172 seconds, with zero failures, errors or skips and empty
+scratch. Under `p6-pri-current-main-20261130.3UhLWZw1/`, the updated
+`inputs.sha256` is SHA-256
+`65cb69a08e0ecbec85e3f99930612e84cd8ddf4f9ff88462a92dbaf0235ef548`,
+`stdout` is `c3b4a5111d3beffe328a3af1866c37894fb2c3a2b5f6b6fba169106619202c88`
+and `stderr` is `67bd0d2100ebb292680ee75191088965abd0b4a95942484b9041384ef77f5ff5`.
+The separate `independent-readback-rd_olgrz/readback.json` is SHA-256
+`b0d911207ce70c382e4fd1db2eca286e8669e10f9398649deca74e4945a1b732`.
+It matched all 310 staged source bytes and 260 unique passing test records.
+This is current portable test evidence, not a Windows MakePRI result.
+
+The stager used the original held 51 PNGs, recovered recipe and pinned
+928,240-byte SDK image to produce **55 exact files** in
+`physical-staging.6TWGPI2A/output/staged/`. Readback matched all 53
+receipt members and the separate manifest and script leaves. The staging
+`stdout` digest is
+`b2002aa1cbd3db3ddc81fdc757dccc18b33649ce8793de75fd34fd7fa25a856f`.
+The guest source pin is
+`15ae5785935dc98e75a929c5227d44d2d1958b40776753cbab0bbfa389d99c34`.
+
+PowerShell 5.1 parsing and the four MakePRI executions remain open.
+Re-entry needs one verified owner-approved offline guest, an admitted
+controller with aggregate job custody and a bounded output mapping, then
+the healthy and omission receipts and independent raw pairing. The guest
+source's direct-child and stream bounds supplement the controller.
+Package sealing and installed qualification retain their separate gates.

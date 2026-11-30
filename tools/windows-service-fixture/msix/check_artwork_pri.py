@@ -28,12 +28,17 @@ def readback(
         pri: bytes
         dump: bytes
         pri, dump = read_pri_pair(anchor, descriptor, pri_pin=pri_pin, dump_pin=dump_pin)
-        stage.require(pri.startswith(PRI_SIGNATURE), "ArtworkLab PRI signature differs.")
-        observed: dict[str, dict[str, str]] = inspect_pri_dump(dump, artwork)
-        rows: dict[str, dict[str, object]] = {
-            path: {"bytes": len(data), "sha256": stage.digest(data), "qualifiers": observed[path]}
-            for path, data in artwork.items()
-        }
+    return describe_readback(artwork, pri, dump)
+
+
+def describe_readback(artwork: dict[str, bytes], pri: bytes, dump: bytes) -> dict[str, object]:
+    """Project the complete staging receipt from already bounded and pinned raw bytes."""
+    stage.require(pri.startswith(PRI_SIGNATURE), "ArtworkLab PRI signature differs.")
+    observed: dict[str, dict[str, str]] = inspect_pri_dump(dump, artwork)
+    rows: dict[str, dict[str, object]] = {
+        path: {"bytes": len(data), "sha256": stage.digest(data), "qualifiers": observed[path]}
+        for path, data in artwork.items()
+    }
     return {
         "status": "passed",
         "map": IDENTITY,

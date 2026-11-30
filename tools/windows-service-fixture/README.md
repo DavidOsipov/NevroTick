@@ -53,6 +53,41 @@ approved final inner files, including any signatures added before packing.
 
 ### Read the combined unsigned ArtworkLab archive
 
+For a fresh offline PRI run, stage the fixed input tree using the verified
+recipe directory and the admitted SDK directory. Supply the independent pin
+for the [guest payload](../windows-sandbox/artwork-pri-lab.ps1).
+
+```sh
+python3 -I -B tools/windows-service-fixture/msix/prepare_artwork_pri.py \
+  --handoff "$handoff" --handoff-receipt-sha256 "$handoff_pin" \
+  --recipe "$held_recipe" --sdk-source "$admitted_sdk" \
+  --guest-script tools/windows-sandbox/artwork-pri-lab.ps1 \
+  --guest-script-sha256 "$guest_script_pin" --output "$fresh_read_only_inputs"
+```
+
+The [Sandbox owner](../../.agents/skills/environment/manage-windows-sandbox/references/operations.md#an-owned-session-lifecycle)
+must admit the guest and the controller before dispatch. Map the staged
+input read-only and an empty, bounded result directory writable as distinct
+direct children of guest `C:\`. The guest-only Windows PowerShell 5.1
+entry accepts the mapped paths as `-InputRoot` and `-OutputRoot`, the
+recorded lowercase GUID as `-RunId`, and the independent script digest
+as `-ScriptSha256`. The controller observes the actual guest exit,
+whole-run retirement and output custody. Retain a report digest from
+the owned native result before invoking the portable lab reader.
+
+```sh
+python3 -I -B tools/windows-service-fixture/msix/check_artwork_pri_lab.py \
+  --handoff "$handoff" --handoff-receipt-sha256 "$handoff_pin" \
+  --guest-output "$owned_guest_output" --run-id "$run_id" \
+  --guest-report-sha256 "$guest_report_pin" --guest-script-sha256 "$guest_script_pin"
+```
+
+This reader checks the complete map and the precise one-asset omission,
+the paired raw files, and the recorded successful child and cleanup
+observations. It emits the same complete staging receipt as the single-pair
+reader below. After exit zero, retain its output separately before staging
+the pinned complete pair and receipt.
+
 After native indexing, place the independently retained `complete.pri`
 and Detailed `complete.xml` together. Run the
 [PRI reader](msix/check_artwork_pri.py) against that pair, the original
