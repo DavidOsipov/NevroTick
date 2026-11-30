@@ -1449,6 +1449,17 @@ phases. It preserves the held reference/mapping qualification and ready source
 work below without turning every
 later production-policy choice into a prerequisite for controlled-profile work.
 
+**30 November progress checkpoint.** The
+[controlled S2.2 send guard](../../tasks/s0.1-crypto-feasibility.md#ordinary-s22-and-later-reuse-age-handoff--30-november-2026)
+has selected local Engine checks and a signed source commit; its hosted
+release-profile Engine test compilation stopped on an unresolved compiler
+abort. The [isolated Tough patch checkpoint](../../tools/tough-clock-patch/README.md#application-and-qualification)
+passed the selected Rust controls and retains open lint and broader upstream
+checks. The [PRI controller finding](../../tasks/windows11-integration.md#retain-pri-mapped-directory-identity-finding--30-november-2026)
+requires path-identity repair before native dispatch. These records preserve
+their own source and environment boundaries; the Core/Engine order below
+continues under its existing admission conditions.
+
 ### Qualification coordination and evidence reuse — 30 November 2026
 
 Apply the existing [execution-efficiency contract](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)

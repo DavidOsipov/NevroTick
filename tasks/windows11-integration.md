@@ -29026,3 +29026,31 @@ readback. The prior 272- and 280-test receipts remain historical for their
 original source identities. No Windows operation ran; aggregate Windows
 descendant custody, a native output quota, actual PRI pairing and complete
 direct-MSIX qualification remain open at the preceding native re-entry gate.
+
+###### Retain PRI mapped-directory identity finding — 30 November 2026
+
+W11-W10/P6, MD-P4 and CHECK-18/20/25/26/27. Independent review of `2212481`
+identified SEC-PATH-01. The current controller checks the WSL identity of each
+input/output directory, then emits a Windows `HostFolder` path derived from its
+names. It admits environment-variable syntax that Windows Sandbox can expand
+and checks only the root `/mnt/c` or `/mnt/d` mount record, without checking a
+more-specific mount covering the requested directory. The directory checked
+in WSL may therefore differ from the directory mapped by Windows. The first
+guest preflight would write through the output mapping before later host
+readback. This is a source-supported path-identity defect. No native mapping,
+write or privilege change was observed in the review. The
+[Windows Sandbox mapped-folder contract](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file)
+documents variable expansion on supported Windows versions.
+
+Before native dispatch, reject ambiguous mapped names and verify the effective
+covering mount for both directories. Add portable ordinary-path and refusal
+controls for expansion syntax and nested mounts. Native re-entry must observe
+the actual mapped objects before writable guest work and retain the existing
+aggregate descendant and output-bound gates. The focused fake-controller
+suite's 23/23 and portable MSIX suite's 283/283 results above belong to their
+recorded source candidate; they do not exercise these new cases. The same
+review identified missing fake transcripts for uncertain start/stop and final
+inventory outcomes, and a missing post-dispatch fingerprint-mismatch control.
+Those are regression-evidence gaps. Broad `dict[str, Any]` call/result records
+also retain the review's typing-guidance deviation. No new native result is
+claimed here.

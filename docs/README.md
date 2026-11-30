@@ -54,10 +54,12 @@ open at the existing task and do not change the Core execution order.
 **Tough patch, item 7 — 29 November 2026:**
 [OD-05 §7.12](nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026)
 accepts the pinned Tough 0.24.0 caller-supplied verification-time patch.
-The [source-only bundle](../tools/tough-clock-patch/README.md) carries provenance,
-regression source and exact validation limits; [assessment §12.5](windows-time-update-assessment.md#125-tough-source-patch--29-november-2026)
-routes the remaining work. Rust execution, runtime/crypto graph admission,
-independent maintenance UTC and integrated Windows qualification remain open.
+The [pinned patch bundle](../tools/tough-clock-patch/README.md) carries provenance,
+regression source and the selected 30 November isolated Rust results;
+[assessment §12.5](windows-time-update-assessment.md#125-tough-source-patch--29-november-2026)
+routes the remaining work. Strict lint, broader upstream regressions,
+runtime/crypto graph admission, independent maintenance UTC and integrated
+Windows qualification remain open.
 
 **Mandatory state, item 6 — 29 November 2026:**
 [OD-04 §6.6](nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)

@@ -1,7 +1,8 @@
 # Tough verification-time patch
 
-**Status — 29 November 2026:** source candidate and regression source prepared;
-Rust compilation and behavioral qualification remain open. This bundle implements
+**Status — 30 November 2026:** the pinned patch applied in an isolated upstream
+checkout, and its selected Rust controls passed. Strict Clippy and the broader
+upstream suite remain incomplete. This bundle implements
 the bounded direction accepted in [OD-05 §7.12](../../docs/nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026).
 It is outside the product Cargo graph and does not enable an updater.
 
@@ -72,7 +73,7 @@ final-length verification and protected custody of the bytes installed.
 The patch adds nine filesystem-based integration tests and one unit test. No test
 changes the host clock or contacts a public service.
 
-| Control | Expected observation; not an executed result |
+| Control | Expected observation |
 | --- | --- |
 | Explicit time, absent clock file | Load and fully drained target succeed; normal metadata persists; no clock file appears. |
 | Explicit time, future saved clock | Clone, target read, save and cache succeed; the existing clock-file bytes are unchanged. |
@@ -100,8 +101,8 @@ git apply /path/to/nevrotick/tools/tough-clock-patch/tough-0.24.0-clock.patch
 git diff --check
 ```
 
-The following are **pending commands**, to run only after admitting the pinned
-toolchain, exact offline dependency inputs and bounded execution environment:
+The selected check recipe uses the pinned toolchain, exact offline dependency
+inputs and a bounded execution environment:
 
 ```sh
 cargo fmt -p tough -- --check
@@ -110,24 +111,47 @@ cargo test --frozen -p tough --test verification_time
 cargo clippy --frozen -p tough --lib --test verification_time -- -D warnings
 ```
 
+The 30 November isolated checkout matched upstream commit
+`98d8eb8b2ce63515d9b4981c938ef6453c5b5771`, tree
+`2eb4bd2fc529460a9f0e021dae88861a3632e1a9`, and upstream lockfile SHA-256
+`4614aae895dc084dc1abb34a13f3322f60456108a3abf529f52af246f6b5bfdb`.
+Patch SHA-256 was
+`bcdfd2712ac1869e3b943f04728182cff7b8ee6587d9c0c9e6addd855b9bfee3`.
+With Rust 1.100.0 and frozen offline dependencies, patch application,
+`git diff --check`, and `cargo fmt -p tough -- --check` passed. The selected
+library boundary test passed **1/1** and the `verification_time` integration
+suite passed **9/9**, with no ignored, failed or skipped cases. Their raw logs
+under `/mnt/d/NevroTick-tough-98d8-20261130/` have SHA-256 values
+`644f14ba13f77aa3a7c5a8705aa042245763eeaa215aed1a2192eb06eef85713`
+for `unit.raw` and
+`9988a25cc897e4ef0680695695df9c5d4a20ac34c7345cb29638d24a5286e088`
+for `integration.raw`.
+
+Strict Clippy stopped on four diagnostics in statements unchanged from the
+pinned upstream source, including the two unchanged statements shifted in
+`lib.rs` by the patch. The Clippy log `clippy.raw` hashes to
+`1ccbd7e3a73cabacc41d3de7d1cec8b176c876a002bd69a9accb847ce9d8bfcb`.
+The broader `cargo test --frozen -j 2 -p tough` run stopped during compilation
+without a test result. Its retained `upstream-all.raw` hashes to
+`52d8524fb41262f6cbb368473958b95a54ff71c3227e896f40c759586f35f39f`.
+Strict lint and broader upstream regression gates remain incomplete.
+
 Then run the relevant existing upstream signature, version rollback, delegation,
 root rotation, persistence and target/cache regressions in the admitted feature
 configuration. Preserve actual failures and valid neighboring controls. Compiler
 success alone does not qualify the security behavior or Windows integration.
 
-**Checks actually performed on this source candidate:** exact retrieved Git-blob
+**29 November source-only checks:** exact retrieved Git-blob
 identity checks; patch application check; application to an isolated source copy
 with byte-for-byte candidate comparison; reverse-application check and source
 restoration; whitespace checks; source inspection of the time-selection and
 expiry paths. These are data/static checks, not Rust execution.
 
-**Execution limits:** this workspace has no available `cargo` or `rustc` in the
-checked conventional locations. A bounded sandbox probe using only trusted
-`/usr/bin/true` failed during network-namespace setup with `Operation not permitted`.
-No Tough code, build script, test or repository-provided script was executed.
-Formatting, compiler, Clippy, behavioral, coverage/mutation and native Windows
-results therefore remain unrun. No toolchain/dependency installation or weaker
-execution environment was used to obtain a result.
+**29 November execution limit:** the earlier source-only checkout had no
+available Cargo toolchain in the checked locations, and its namespace probe
+failed. The 30 November isolated checkpoint above supersedes its unrun status
+for the selected Rust controls. Product graph, updater integration, coverage,
+mutation and native Windows results remain open.
 
 ## Integration and maintenance
 

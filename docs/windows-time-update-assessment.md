@@ -574,7 +574,7 @@ their own evidence scopes in W11; all these exits are open here.
 
 [OD-05 §7.12](nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026)
 accepts patching Tough for independently supplied verification time. The
-[source-only bundle](../tools/tough-clock-patch/README.md) pins version 0.24.0 to
+[pinned patch bundle](../tools/tough-clock-patch/README.md) pins version 0.24.0 to
 upstream commit `98d8eb8b2ce63515d9b4981c938ef6453c5b5771` and preserves upstream
 licences, exact source identities, patch bytes and regression source. It adds no
 workspace member, Cargo dependency or privileged service.
@@ -595,17 +595,20 @@ workflow point separate from the finite effect-admission lease, and discard the
 workflow when its evidence or continuity is invalidated. A supplied point
 changes neither the OS clock nor Windows PKI time.
 
-**Evidence status:** the bundle contains the candidate patch and regression
-source. It records the exact patch-application/static checks separately from
-compiler and behavioral results. Rust compilation, formatting/lint and test
-execution remain unperformed in this workspace; no Windows or production pass
-is claimed. The next bounded step is to admit an offline Rust build/test
-environment and execute the listed valid/refused controls on the pinned
-candidate. Preserve source identity across any repair and repeat affected checks.
-Then qualify the existing client/publisher, time, state and Windows closure
-owners above. Mandatory Tokio/AWS-LC/Rustls dependencies and protected persistence
-are unresolved integration work; no specific Roughtime maintenance profile or
-public provider is admitted by this patch.
+**Evidence status, 30 November 2026:** the patch applied to the pinned Tough
+0.24.0 checkout in an isolated, frozen offline Rust 1.100.0 environment.
+Formatting passed. The selected strict-expiry library case passed 1/1 and the
+new verification-time integration suite passed 9/9. The
+[patch checkpoint](../tools/tough-clock-patch/README.md#application-and-qualification)
+retains exact source and raw-log hashes. Strict Clippy stopped on four
+diagnostics in unchanged upstream statements. A broader upstream test run
+stopped during compilation without test results. The existing signature,
+version, delegation, root rotation, persistence and cache regressions remain
+the next bounded isolated checks. Preserve source identity across any repair
+and repeat affected checks. Then qualify the existing client/publisher, time,
+state and Windows closure owners above. Mandatory Tokio/AWS-LC/Rustls dependencies
+and protected persistence are unresolved integration work; no specific
+Roughtime maintenance profile or public provider is admitted by this patch.
 
 ## Sources and reproducibility
 

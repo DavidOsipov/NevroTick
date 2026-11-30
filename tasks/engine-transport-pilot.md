@@ -35448,8 +35448,12 @@ configured limits, but are not continuous peak measurements. Under
 | Retained record | SHA-256 |
 | --- | --- |
 | `result/verification.json` | `e3ca1960ff89f8f5730983824150c18d19907cb162b2e01b6392938131500c5b` |
-| `result/work/mutation/ke_handoff/mutants.out/outcomes.json` | `7893d399c9a1d47266087a7f35c1e5875d23e5095f507c070ed1742dd` |
+| `result/work/mutation/ke_handoff/mutants.out/outcomes.json` | `7893d399c9a1d47266087a7c2ad5a7f35c1e5875d23e5095f507c070ed1742dd` |
 | `independent-readback.PhTeGaPv/readback.md` | `e7c0ed28d6d00fd0b90d2aa8ac6c721a06089f73ec189a0d2b3902cd0a38b5cb` |
+
+The 30 November documentation recheck restored the complete outcome-file
+digest above from the original retained 36,404-byte file. It agrees with the
+independent readback's digest; the earlier printed value was truncated.
 
 Generated variants do not isolate each `control.remaining` checkpoint, final
 diagnostic or managed commit, entropy/sealer failure or secret-buffer wiping.

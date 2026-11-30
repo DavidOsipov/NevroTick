@@ -3992,11 +3992,13 @@ loss, Q-S06 coalescing/retention, Q-S09 late assessment, file-backed restart and
 durability, production scheduler/Engine/Core consumers, protected Windows
 storage, native and release qualification remain open.
 
-**Pruned-prefix receipt follow-up — 30 November 2026.** A discriminating
-control now places the exact skipped prefix in the first commit, adds two
-ordinary successors until that receipt is pruned, and reads the retained
-family and four exact coverage spans. Changing or deleting the first commit's
-stored gap then makes both readers refuse with `ingestion-cohort-interval`,
+#### Pruned-prefix receipt follow-up — 30 November 2026
+
+A discriminating control now places the exact skipped prefix in the first
+commit, adds two ordinary successors until that receipt is pruned, and reads
+the retained family and four exact coverage spans. Changing or deleting the
+first commit's stored gap then makes both readers refuse with
+`ingestion-cohort-interval`,
 without a new write. This closes the test's prior ambiguity about whether the
 prefix-bearing receipt itself survived pruning; it changes no fixture owner.
 
