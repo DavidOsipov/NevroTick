@@ -4117,3 +4117,35 @@ current statistics command
 passed **92/92** tests with no failures, errors or skips. The original control
 failed in six reader/gap subcases before the shared check was added. These
 results qualify the fixture regression repair within its stated scope.
+
+**Owner-prepared Sandbox continuation.** Following David's instruction to use
+the Sandbox for further execution, the current 15-file fixture ran in the
+existing build-26100 guest through WSB 0.8.114.0 / `ExistingLogin`. A portable
+Python 3.13.17 archive matched the
+[official Windows release manifest](https://www.python.org/ftp/python/3.13.17/windows-3.13.17.json)
+SHA-256 `0ba1ee4bfcbdc3a559d27e2e9ce76d04a7839947a23f46375872c755c0d463b8`.
+No runtime was installed on the host. The guest used SQLite 3.50.4 and passed
+**92/92** tests, with no skips, failures or errors. Independent readback matched
+all 92 case identities to the staged source and the input hashes remained
+unchanged. The bounded controller observed child exit 0 and reaping; a separate
+guest command confirmed scratch absence. Its temporary input/output shares
+were emptied after retaining their exact bytes, and the prepared guest stayed
+running.
+
+The first guest attempt retained all 92 successful test results but remained
+incomplete because PowerShell returned a null exit-code property. The separate
+retry retained the actual process handle before waiting and observed exit 0;
+the original incomplete record is preserved. Execution used process-only
+RemoteSigned after recording the default Restricted policy, with a 60-second
+test wait and finite child-retirement wait. Output sizes were checked after
+exit; this is no live filesystem-quota claim.
+
+The complete capsule is
+`~/.local/share/nevrotick/audit-statistics-sandbox-20261201.70y0mx4m/`.
+Final raw test stderr SHA-256 is
+`a58b00c548cf47b69382945c477b08e581e413a1504bcc292b03a315d94a310d`;
+the final process result is
+`7312371c4a46219f1fc6c016c4500854ce632f4e26cea7f0082a1c2ccaf59513`.
+This is Windows execution of the in-memory Python fixture. It does not qualify
+production persistence, supported Windows product profiles, native PRI,
+Engine/Core admission or release.

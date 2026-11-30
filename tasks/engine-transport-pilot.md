@@ -39233,3 +39233,44 @@ runner, with its receipt retained in WSL. No optimizer, CPU floor, protection,
 build concurrency, compiler or test threshold was changed on the evidence of
 SIGABRT alone. A clean exact-candidate hosted KE row remains required before
 claiming hosted acceptance.
+
+The D: retry retained complete diagnostics in
+`~/.local/share/nevrotick/ke-ci-diagnosis-d-20261201.WTXLeIB0/ke-portable.json`.
+It stopped earlier, during ordinary UI test linking, when LLVM's linker threw
+`std::system_error` with `Resource temporarily unavailable` and aborted. This
+confirms diagnostic retention and a local compiler-resource failure; it does
+not establish the cause of the separate hosted KE release abort. The owned
+D: build tree was retired. David then directed all further local execution
+into the prepared Sandbox; no further D: build was launched.
+
+The signed repair checkpoint `70cdc8c` contains the stored-state and UI-oracle
+repairs plus diagnostic retention. Its hosted run `46512470175` was cancelled
+when the documentation-only successor `6b230b8` advanced main under the
+existing concurrency rule. No KE result was produced by that cancelled run.
+The successor run `46513956022` retains the same repaired implementation and
+must supply its own result. The prepared Sandbox statistics fixture receipt
+belongs to the statistics task and cannot replace this GNU-hosted KE gate.
+
+**Allocation diagnostic at the successor.** Run `46513956022`, job
+`142184574390`, completed with failure on `6b230b8` after its ordinary portable
+and explicit KE dependency gates passed. The repaired logger exposed the
+release-test archive failure: `failed to build archive from rlib` at the
+pinned compiler's `libtest` archive, followed by `Cannot allocate memory
+(os error 12)`. This is allocation refusal before optimized test execution.
+The per-process 4 GiB virtual-address limit is a plausible constraint; the
+available hosted telemetry does not distinguish it from host commit pressure.
+It does not establish the cause of the earlier SIGABRT failures.
+The complete decoded log has SHA-256
+`c91570bc21189727ffda38fa1e6e9b81cebf293d64725996726b397a445305b2`
+at `ci-abort-triage-20261201.AkuDhnYg/6b230b8-142184574390-failure.log`.
+
+The bounded repair admits 8 GiB of virtual address space solely for the exact
+portable EP1 release archive command. It retains six build jobs, 128 tasks,
+240 CPU seconds and the original shared 300-second build/list/replay wall
+budget. Other portable commands retain 4 GiB. Exact-context refusal controls,
+the bootstrap/reuse neighbor and a Linux kernel resource readback bind the
+new ceiling. The next configured hosted run must execute those controls and
+the actual archive/test row; source changes alone do not close CI-GAP-01.
+No local D: or WSL build is selected for this retry. This changes a compiler
+verification allowance, not product CPU, optimization, hardening, runtime
+authority or the 90%/95% acceptance thresholds.

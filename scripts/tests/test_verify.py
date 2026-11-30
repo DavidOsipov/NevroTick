@@ -229,31 +229,42 @@ class CompileResourceControls(unittest.TestCase):
                     VERIFY.sandbox(Path("/toolchain"), Path("/work"), Path("/source"), Path("/vendor"),
                         command, None, lane="windows", label="windows-link")
 
-    def test_kernel_receives_exact_limits_without_running_cargo_or_package_code(self):
-        before = resource.getrlimit(resource.RLIMIT_CPU)
-        before_as = resource.getrlimit(resource.RLIMIT_AS)
-        probe = ["/usr/bin/python3", "-I", "-c",
+    def test_kernel_receives_exact_limits_without_running_cargo_or_package_code(self) -> None:
+        before: tuple[int, int] = resource.getrlimit(resource.RLIMIT_CPU)
+        before_as: tuple[int, int] = resource.getrlimit(resource.RLIMIT_AS)
+        probe: list[str] = ["/usr/bin/python3", "-I", "-c",
             "import json,resource; print(json.dumps({name:resource.getrlimit(getattr(resource,name)) "
             "for name in ('RLIMIT_CPU','RLIMIT_AS','RLIMIT_NPROC','RLIMIT_NOFILE','RLIMIT_FSIZE')}))"]
+        folder: str
         with tempfile.TemporaryDirectory(prefix="nevrotick-compile-limits-") as folder:
-            root = Path(folder)
+            root: Path = Path(folder)
+            name: str
             for name in ("toolchain", "source", "vendor", "work/fixture", "work/cargo-home"):
                 (root / name).mkdir(parents=True)
+            cpu: int
+            label: str | None
+            package: str | None
+            address_space: int
             for cpu, label, package, address_space in (
                     (90, None, None, 4294967296),
                     (300, "windows-link", "nevrotick-ui", 8589934592),
-                    (300, "windows-engine-link", "nevrotick-engine", 4294967296)):
-                command = probe if label is None else self.release_command(package)
-                context = {} if label is None else {"lane": "windows", "label": label}
-                invocation = VERIFY.sandbox(root / "toolchain", root / "work", root / "source", root / "vendor",
+                    (300, "windows-engine-link", "nevrotick-engine", 4294967296),
+                    (240, self.EP1_BUILD_ROW, "nevrotick-engine", 8589934592)):
+                command: list[str] = probe if label is None else self.release_command(package)
+                context: dict[str, str] = {} if label is None else {"lane": "windows", "label": label}
+                if label == self.EP1_BUILD_ROW:
+                    command = list(self.EP1_BUILD)
+                    context = {"lane": "portable", "label": label, "profile": self.EP1_PROFILE}
+                invocation: list[str] = VERIFY.sandbox(root / "toolchain", root / "work", root / "source", root / "vendor",
                     command, None, **context)
                 self.assertEqual(invocation[-len(command):], command)
                 # Mechanism-only control: after exact product command admission,
                 # replace its program with stdlib Python while retaining every
                 # namespace/prlimit argument. This is no product-build evidence.
                 invocation[-len(command):] = probe
-                result = VERIFY.ENV.run(invocation, cwd=ROOT, timeout=5, max_output=8192)
-                observed = json.loads(VERIFY.ENV.require_ok(result))
+                result: dict[str, list[str] | int | str | None] = VERIFY.ENV.run(
+                    invocation, cwd=ROOT, timeout=5, max_output=8192)
+                observed: dict[str, list[int]] = json.loads(VERIFY.ENV.require_ok(result))
                 self.assertEqual(observed, {"RLIMIT_CPU": [cpu, cpu], "RLIMIT_AS": [address_space, address_space],
                     "RLIMIT_NPROC": [128, 128], "RLIMIT_NOFILE": [256, 256],
                     "RLIMIT_FSIZE": [268435456, 268435456]})
@@ -286,22 +297,55 @@ class CompileResourceControls(unittest.TestCase):
                      "6", "--lib", "--tests", "--user-config-file", "none", "--no-tests=fail",
                      "--features", "nevrotick-engine/ke-association-prototype"]
 
-    def test_only_the_exact_portable_ep1_archive_command_gets_240_cpu_seconds(self):
-        context = {"lane": "portable", "label": self.EP1_BUILD_ROW, "profile": self.EP1_PROFILE}
-        expected = ["/usr/bin/prlimit", "--as=4294967296", "--cpu=240", "--nproc=128",
+    def test_only_the_exact_portable_ep1_archive_gets_240_cpu_seconds_and_eight_gib_as(self) -> None:
+        context: dict[str, str] = {"lane": "portable", "label": self.EP1_BUILD_ROW, "profile": self.EP1_PROFILE}
+        expected: list[str] = ["/usr/bin/prlimit", "--as=8589934592", "--cpu=240", "--nproc=128",
                     "--nofile=256", "--fsize=268435456", "--", *self.EP1_BUILD]
-        invocation = self.assembled(self.EP1_BUILD, **context)
+        invocation: list[str] = self.assembled(self.EP1_BUILD, **context)
         self.assertEqual(invocation[invocation.index("--") + 1:], expected)
-        bootstrap = self.assembled(self.EP1_REUSE, **{**context, "label": self.EP1_TEST_ROW})
+        self.assertEqual(VERIFY.command_resources("portable", self.EP1_BUILD_ROW, self.EP1_BUILD,
+                                                  profile=self.EP1_PROFILE), {
+            "name": "product-gnu-engine-ep1-release-build", "cpu_seconds": 240,
+            "wall_seconds": 300, "address_space_bytes": 8589934592,
+        })
+        bootstrap: list[str] = self.assembled(self.EP1_REUSE, **{**context, "label": self.EP1_TEST_ROW})
         self.assertIn("--cpu=90", bootstrap)
-        changes = ((self.EP1_BUILD, {"lane": "windows"}), (self.EP1_BUILD, {"profile": "default"}),
+        self.assertIn("--as=4294967296", bootstrap)
+        self.assertNotIn("--as=8589934592", bootstrap)
+        self.assertIn("--nproc=128", bootstrap)
+        settings: dict[str, str] = {
+            bootstrap[index + 1]: bootstrap[index + 2]
+            for index, argument in enumerate(bootstrap) if argument == "--setenv"
+        }
+        self.assertEqual(settings["RUST_TEST_THREADS"], "12")
+        changes: tuple[tuple[list[str], dict[str, str]], ...] = (
+                   (self.EP1_BUILD, {"lane": "windows"}), (self.EP1_BUILD, {"profile": "default"}),
                    (self.EP1_BUILD, {"label": self.EP1_TEST_ROW}), (self.EP1_NEXT_TEST, {}),
                    (["run" if arg == "archive" else arg for arg in self.EP1_BUILD], {}),
                    (["12" if arg == "6" else arg for arg in self.EP1_BUILD], {}),
                    ([*self.EP1_BUILD[:-1], "/work/foreign.nextest.tar.zst"], {}))
+        command: list[str]
+        change: dict[str, str]
         for command, change in changes:
             with self.subTest(command=command, change=change), self.assertRaises(VERIFY.ENV.Incomplete):
                 self.assembled(command, **{**context, **change})
+
+    def test_ep1_archive_requires_the_complete_original_bootstrap_wrapper(self) -> None:
+        frame: list[str] = ["bwrap", "--", "/usr/bin/prlimit", "--as=4294967296", "--cpu=90",
+                            "--nproc=128", "--nofile=256", "--fsize=268435456", "--", *self.EP1_BUILD]
+        variants: list[list[str]] = [
+            ["--as=8589934592" if argument == "--as=4294967296" else argument for argument in frame],
+            [argument for argument in frame if argument != "--as=4294967296"],
+            [argument for argument in frame if argument != "--nproc=128"],
+        ]
+        wrapper: list[str]
+        for wrapper in variants:
+            with (self.subTest(wrapper=wrapper),
+                  patch.object(VERIFY.ENV, "sandbox_command", return_value=wrapper),
+                  self.assertRaises(VERIFY.ENV.Incomplete)):
+                VERIFY.sandbox(Path("/toolchain"), Path("/work"), Path("/source"), Path("/vendor"),
+                               self.EP1_BUILD, None, lane="portable", label=self.EP1_BUILD_ROW,
+                               profile=self.EP1_PROFILE)
 
     def exercise_ep1(self, report, launches, *, compile_elapsed=175, compile_exit=0,
                      changed_runtime=False, produce_archive=True, stale_path=None,

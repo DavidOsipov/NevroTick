@@ -2162,7 +2162,8 @@ def command_resources(lane: str, label: str, command: list[str], *, profile: str
     """Select one finite build budget from the exact configured command owner.
 
     The two Windows release artifact rows and the portable EP1 archive build
-    have fixed compilation ceilings. Windows UI alone allows 8 GiB AS and 600 seconds wall time.
+    have fixed compilation ceilings. Windows UI and the exact portable EP1
+    archive build allow 8 GiB AS; Windows UI alone allows 600 seconds wall time.
     There is no caller-provided number, environment override or CLI budget.
     """
     if (type(lane) is not str or lane not in {"portable", "windows", "dependencies"}
@@ -2176,7 +2177,8 @@ def command_resources(lane: str, label: str, command: list[str], *, profile: str
     if label == ENGINE_EP1_RELEASE_BUILD_ROW or tuple(command) == ENGINE_EP1_RELEASE_BUILD:
         if not portable_ep1 or label != ENGINE_EP1_RELEASE_BUILD_ROW or tuple(command) != ENGINE_EP1_RELEASE_BUILD:
             raise ENV.Incomplete("Engine EP1 release build requires its exact lane, profile, row and command.")
-        return {"name": "product-gnu-engine-ep1-release-build", "cpu_seconds": 240, "wall_seconds": 300}
+        return {"name": "product-gnu-engine-ep1-release-build", "cpu_seconds": 240, "wall_seconds": 300,
+                "address_space_bytes": 8589934592}
 
     release_labels = {"windows-link", "windows-engine-link"}
     if label in release_labels or "--release" in command:
@@ -2214,7 +2216,7 @@ def sandbox(toolchain: Path, work: Path, source: Path, vendor: Path,
     invocation = ENV.sandbox_command(toolchain, work, command)
     if resources is not None and resources["cpu_seconds"] != 90:
         # The bootstrap owner remains unchanged. Admit its complete current
-        # wrapper before adapting CPU and, for the exact UI release row, AS.
+        # wrapper before adapting CPU and the exact owner's admitted AS.
         try:
             separator = invocation.index("--")
         except ValueError as error:
@@ -2224,8 +2226,8 @@ def sandbox(toolchain: Path, work: Path, source: Path, vendor: Path,
         if invocation[separator + 1:] != expected:
             raise ENV.Incomplete("Release compilation has a changed bootstrap resource wrapper.")
         invocation[separator + 3] = f"--cpu={resources['cpu_seconds']}"
-        if resources["name"] == "product-windows-ui-release":
-            invocation[separator + 2] = "--as=8589934592"
+        if "address_space_bytes" in resources:
+            invocation[separator + 2] = f"--as={resources['address_space_bytes']}"
     index = invocation.index("--")
     extra = ["--ro-bind", str(source), "/work/fixture", "--ro-bind", str(vendor), "/vendor",
              "--dir", "/tools", "--setenv", "PATH", "/tools:/toolchain/bin:/usr/bin:/bin"]
