@@ -39133,3 +39133,25 @@ fresh focused Rust results. The receipts below bind this original snapshot.
 | `gnu-auth-2.json` | `4754d53833f556f73540989415bc4a08a5a01d9197056b3e97c806548d382c45` |
 | `gnu-auth-3.json` | `b4020e58198836b65e7b8caaeab366ff9aea25ba3be337b37a434024e2af6520` |
 | `bookends.json` | `9887dd618249420a957ca586270219c20e522747895bd6cdf4f7b42c8a896bd6` |
+
+##### Current-head stock19 preflight — 30 November 2026
+
+At clean signed `bc0ae4a`, the retained 840-key product map rehashes to
+`7d008cd7a653665e377efce9fe6b32db3c53e7fa79850f5510a8b87b4ed1966e`.
+Seventeen keys changed from the physical `88e8590` packet: sixteen UI files
+and `scripts/tests/test_ui_text_codegen.py`; no key is missing. The 60 KE and
+47 source-policy protected input hashes still match, but both policies and the
+packet bind the old `f7fc1049...` map. A candidate-digest-only edit cannot
+admit the packet because the reader also checks its original graph, source
+context, terminal and exact roster. Old line results retain historical scope;
+no current-head metric or mutation pass is claimed.
+
+The clean stock19 controller is hard-pinned to `88e8590`. A new reviewed
+controller/plan and independent reader need a frozen current map and actual
+tool/vendor/roster evidence. This preflight found about 10.82 GB free on root
+ext4, below the existing 16 GiB entry floor; `/dev/shm` and available RAM met
+their 5/6 GiB floors. Exact generated UI build cleanup recovered 4.73 GB,
+while protected worktrees, evidence and live tools leave no simple safe route
+to the remaining disk requirement. Re-entry needs qualified ext4 capacity or
+another admitted placement before the finite physical capture and later 7 GiB
+metric entry. No capture, native Windows, fuzz, formal or mutation run occurred.

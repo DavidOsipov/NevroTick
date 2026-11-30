@@ -3419,5 +3419,13 @@ ignored cases. The `--lib` subset passed 122/122; `cargo fmt --package
 nevrotick-ui -- --check` and `git diff --check` passed. The full package output
 is `/tmp/nevrotick-ui-r6-repair-l0jY6b/package.raw`, SHA-256
 `686e00b0392d0830c92bddd5eddabc2914b91198d8b1213ca9e01623b32be2f3`.
-These are focused development results; configured portable admission and a
-new hosted product run remain open on the integrated committed candidate.
+These are focused development results. The [new hosted Rust product run](https://github.com/DavidOsipov/NevroTick/actions/runs/46477747842)
+completed successfully on signed `bc0ae4adcf22456e6a9241e3c6846271c175511a`:
+the actual portable product row and explicit KE ownership row both passed,
+along with their dependency, compiler, source and tool admission steps. The
+[repository security run](https://github.com/DavidOsipov/NevroTick/actions/runs/46477747923)
+completed successfully with four optional repository CodeQL jobs skipped;
+all five jobs in the [separate CodeQL run](https://github.com/DavidOsipov/NevroTick/actions/runs/46477747739)
+completed successfully. The failed local 12-job sandbox attempt remains
+incomplete; these hosted results do not qualify native Windows, final package
+or later source candidates.
