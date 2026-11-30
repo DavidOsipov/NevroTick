@@ -1460,6 +1460,14 @@ requires path-identity repair before native dispatch. These records preserve
 their own source and environment boundaries; the Core/Engine order below
 continues under its existing admission conditions.
 
+**1 December continuation clarification.** The
+[portable PRI path repair](../../tasks/windows11-integration.md#pri-mapped-path-source-repair-and-portable-controls--30-november-2026)
+is complete in `d2f620d`. Native mapped-object identity, aggregate Windows
+descendant custody, native output bounds and package qualification remain
+open at the owning Windows task. The hosted explicit KE release-profile
+compilation failed at that commit and requires bounded diagnosis before
+hosted acceptance can be claimed.
+
 ### Qualification coordination and evidence reuse — 30 November 2026
 
 Apply the existing [execution-efficiency contract](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)

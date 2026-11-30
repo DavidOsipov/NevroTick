@@ -453,6 +453,22 @@ class ProcessTests(unittest.TestCase):
         with self.assertRaises(ENV.Incomplete):
             ENV.require_ok(result)
 
+    def test_failed_command_retains_early_diagnostic_and_complete_bounded_output(self) -> None:
+        expected: str = "EARLY_COMPILER_DIAGNOSTIC\n" + "x" * 4096 + "\nFINAL_COMMAND_LINE\n"
+        code: str = (
+            "import os; os.write(2, b'EARLY_COMPILER_DIAGNOSTIC\\n'); "
+            "os.write(1, b'x'*4096 + b'\\nFINAL_COMMAND_LINE\\n'); raise SystemExit(7)"
+        )
+        result: dict[str, list[str] | int | str | None] = ENV.run(
+            [sys.executable, "-c", code], cwd=Path.cwd(), timeout=2, max_output=8192,
+        )
+        self.assertEqual(result["exit_code"], 7)
+        self.assertIsNone(result["failure"])
+        self.assertEqual(result["output"], expected)
+        with self.assertRaises(ENV.Incomplete) as failure:
+            ENV.require_ok(result)
+        self.assertEqual(str(failure.exception), f"Command failed: {sys.executable}: 7\n" + expected)
+
     def test_wall_timeout_is_not_success(self):
         result = ENV.run([sys.executable, "-c", "import time; time.sleep(10)"],
                          cwd=Path.cwd(), timeout=0.1)

@@ -156,7 +156,7 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
 def require_ok(result: dict) -> str:
     if result["failure"] or result["exit_code"] != 0:
         raise Incomplete(f"Command failed: {result['command'][0]}: "
-                         f"{result['failure'] or result['exit_code']}\n{result['output'][-3000:]}")
+                         f"{result['failure'] or result['exit_code']}\n{result['output']}")
     return result["output"].strip()
 
 

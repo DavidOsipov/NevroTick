@@ -530,6 +530,7 @@ class _Fixture:
         expected_first: int = 1
         fact_count: int = 0
         windows: list[CohortWindow] = []
+        lineage_windows: dict[bytes, list[CohortWindow]] = {}
         gaps_by_commit: dict[int, _RecordedGap] = {gap.recorded_commit_seq: gap for gap in gaps}
         for position in range(1, commit + 1):
             if position == predecessor_tip + 1:
@@ -558,7 +559,9 @@ class _Fixture:
             fact_count += last - fact_first + 1
             expected_first = last + 1
             start: int = boundary._integer(row[6])
-            windows.append((start, boundary._integer(row[7], start + 1)))
+            window: CohortWindow = (start, boundary._integer(row[7], start + 1))
+            windows.append(window)
+            lineage_windows.setdefault(cohort_producer, []).append(window)
         for receipt in receipts:
             recorded: _RecordedGap | None = gaps_by_commit.get(receipt.commit_seq)
             gap: _CoverageGap | None = None if recorded is None else recorded.fact
@@ -577,6 +580,15 @@ class _Fixture:
                 raise ValueError("ingestion-cohort-receipt")
         checked: tuple[CohortWindow, ...] = tuple(windows)
         _require_disjoint(checked)
+        # Loss describes only its original producer's coverage. Recheck the
+        # same per-lineage invariant as fresh submission before any reader can
+        # publish a projection from this stored snapshot.
+        incarnation: bytes
+        for incarnation in {self._initial_producer, producer}:
+            _require_disjoint_coverage(
+                tuple(lineage_windows.get(incarnation, [])),
+                tuple(gap.fact.window for gap in gaps if gap.producer == incarnation),
+            )
         return checked, fact_count
 
     def _check_live_custody(self, state: _State) -> None:

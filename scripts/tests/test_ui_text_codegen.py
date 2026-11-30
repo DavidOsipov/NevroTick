@@ -26,6 +26,16 @@ SPEC.loader.exec_module(GEN)
 FIXTURES = SCRIPTS / 'tests/fixtures'
 
 
+def recovery_steps(source: str) -> list[str]:
+    """Observe active RecoveryCopy step bindings in source order."""
+    from check_ui_text_coverage import inert_source
+
+    return re.findall(
+        r'SecondaryText\s*\{\s*text:\s*RecoveryCopy\.([a-z-]+-step)\s*;',
+        inert_source(source),
+    )
+
+
 class CodeGeneration(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -163,13 +173,34 @@ class CodeGeneration(unittest.TestCase):
             SCRIPTS.parent / 'crates/nevrotick-ui/ui/recovery.slint',
             GEN.MAX_OUTPUT_FILE_BYTES,
         ).decode('utf-8')
-        steps: list[str] = re.findall(
-            r'SecondaryText\s*\{\s*text:\s*RecoveryCopy\.([a-z-]+-step)\s*;',
-            source,
-        )
+        steps: list[str] = recovery_steps(source)
         self.assertEqual(steps, [
             'retained-step', 'date-step', 'authority-step', 'nts-step', 'agreement-step',
         ])
+
+    def test_recovery_order_observer_ignores_commented_expected_sequence(self) -> None:
+        active: str = (
+            'SecondaryText { text: RecoveryCopy.retained-step; }\n'
+            'SecondaryText { text: RecoveryCopy.date-step; }\n'
+            'SecondaryText { text: RecoveryCopy.authority-step; }\n'
+            'SecondaryText { text: RecoveryCopy.nts-step; }\n'
+            'SecondaryText { text: RecoveryCopy.agreement-step; }\n'
+        )
+        expected: list[str] = [
+            'retained-step', 'date-step', 'authority-step', 'nts-step', 'agreement-step',
+        ]
+        self.assertEqual(recovery_steps(active), expected)
+        commented: str
+        for commented in ('/*\n' + active + '*/\n',
+                          ''.join('// ' + line + '\n' for line in active.splitlines())):
+            with self.subTest(commented=commented):
+                self.assertEqual(recovery_steps(commented), [])
+                wrong_order: str = (
+                    commented
+                    + 'SecondaryText { text: RecoveryCopy.nts-step; }\n'
+                    + 'SecondaryText { text: RecoveryCopy.authority-step; }\n'
+                )
+                self.assertEqual(recovery_steps(wrong_order), ['nts-step', 'authority-step'])
 
     def test_effective_feedback_bindings_follow_generated_slots(self) -> None:
         from check_ui_text_coverage import inert_source

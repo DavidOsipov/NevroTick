@@ -731,6 +731,91 @@ def _gap_rows(owner: ingestion._Fixture) -> Rows:
 
 
 class CoverageViewControls(unittest.TestCase):
+    def test_stored_cohort_overlap_with_loss_refuses_every_reader(self) -> None:
+        descriptive: ingestion._Envelope = replace(
+            _C1, gap=ingestion._CoverageGap((200, 300), "lower-bound", 2, "coalesced"))
+        loss_only: bool
+        for loss_only in (False, True):
+            with self.subTest(loss_only=loss_only), _owner() as owner:
+                owner.submit(_C1 if loss_only else descriptive)
+                if loss_only:
+                    owner.submit(_LOSS_C2)
+                health: ingestion._HealthView | None = owner.read_latest_health(
+                    _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100)
+                self.assertIsNotNone(health)
+                self.assertEqual(health.window, (100, 200))
+                compatible: tuple[ingestion._HealthView, ...] = owner.read_compatible_windows(
+                    _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 300, limit=1)
+                self.assertEqual(tuple(view.window for view in compatible), ((100, 200),))
+                coverage: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                    _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 300, limit=2)
+                self.assertEqual(tuple((span.window, span.kind) for span in coverage), (
+                    ((100, 200), "available"), ((200, 300), "recorded-gap"),
+                ))
+
+                # Preserve width, last observation, counts and receipt meaning;
+                # only the cross-table cohort/loss admission rule can reject it.
+                owner._connection.execute(
+                    "UPDATE quality_bucket SET cohort_start_ns=150,cohort_end_ns=250 WHERE bucket_id=1").close()
+                altered: tuple[EffectRows, Rows] = (_observe(owner), _gap_rows(owner))
+                changes: int = owner._connection.total_changes
+                reads: tuple[tuple[str, Callable[[], object]], ...] = (
+                    ("health", lambda: owner.read_latest_health(
+                        _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100)),
+                    ("comparison", lambda: owner.read_compatible_windows(
+                        _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 300, limit=1)),
+                    ("coverage", lambda: owner.read_coverage(
+                        _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 300, limit=2)),
+                )
+                name: str
+                read: Callable[[], object]
+                for name, read in reads:
+                    with self.subTest(reader=name):
+                        with self.assertRaisesRegex(ValueError, "^ingestion-coverage-gap-overlap$"):
+                            read()
+                        self.assertEqual((_observe(owner), _gap_rows(owner)), altered)
+                        self.assertEqual(owner._connection.total_changes, changes)
+                        self.assertFalse(owner._connection.in_transaction)
+                owner._connection.execute(
+                    "UPDATE quality_bucket SET cohort_start_ns=100,cohort_end_ns=200 WHERE bucket_id=1").close()
+                self.assertEqual(owner.read_latest_health(
+                    _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100), health)
+                self.assertEqual(owner.read_compatible_windows(
+                    _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 300, limit=1), compatible)
+                self.assertEqual(owner.read_coverage(
+                    _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 300, limit=2), coverage)
+
+    def test_cohort_and_other_producers_loss_can_overlap_after_rotation(self) -> None:
+        predecessor_gap: bool
+        for predecessor_gap in (True, False):
+            with self.subTest(predecessor_gap=predecessor_gap), _owner(successor=_SUCCESSOR) as owner:
+                gap: ingestion._CoverageGap = ingestion._CoverageGap(
+                    (200, 300) if predecessor_gap else (100, 200), "unknown", None, "exact")
+                predecessor: ingestion._Envelope = replace(_C1, gap=gap if predecessor_gap else None)
+                successor: ingestion._Envelope = replace(
+                    _S1, cohort_start_ns=200, cohort_end_ns=300,
+                    facts=((1,) + _fact(17, 210, 219, 77, None)[1:],),
+                    gap=None if predecessor_gap else gap)
+                owner.submit(predecessor)
+                owner.rotate(predecessor, _SUCCESSOR)
+                owner.submit(successor)
+                before: tuple[EffectRows, Rows] = (_observe(owner), _gap_rows(owner))
+                health: ingestion._HealthView | None = owner.read_latest_health(
+                    _HISTORY, _SUCCESSOR, 2, _CLOCK_SEGMENT, 100)
+                self.assertIsNotNone(health)
+                self.assertEqual((health.producer, health.window, health.family.summary.anchor_ns),
+                                 (_SUCCESSOR, (200, 300), 77))
+                self.assertEqual(owner.read_compatible_windows(
+                    _HISTORY, _SUCCESSOR, 2, _CLOCK_SEGMENT, 100, 200, 300, limit=1), (health,))
+                spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                    _HISTORY, _SUCCESSOR, 1, _CLOCK_SEGMENT, 100, 300, limit=2)
+                self.assertEqual(tuple((span.window, span.kind) for span in spans), (
+                    ((100, 200), "unknown" if predecessor_gap else "recorded-gap"),
+                    ((200, 300), "available"),
+                ))
+                self.assertEqual(owner.read_family(_HISTORY, 2, 1).summary.anchor_ns, _EXACT)
+                self.assertEqual((_observe(owner), _gap_rows(owner)), before)
+
     def test_loss_only_commit_has_no_provider_cohort(self) -> None:
         with _owner() as owner:
             owner.submit(_C1)

@@ -4091,3 +4091,29 @@ The earlier 89-case capsule remains bound to its original source and is not
 relabelled as a result for this amended test file. File-backed durability,
 production consumers, Windows protection and release qualification remain
 open.
+
+### Q-S04 stored cohort/loss consistency repair — 1 December 2026
+
+The independent seven-commit audit identified LG-V2-01 in the existing
+in-memory fixture. Stored-state admission checked ordinary cohorts against
+each other but did not compare their windows with retained gaps. A cohort
+changed from `[100, 200)` to `[150, 250)` could overlap its producer's
+`[200, 300)` gap and still reach health or comparison readback. Coverage
+readback rejected the same state later, producing inconsistent reader rules.
+
+The shared stored-state admission now applies the existing disjoint-coverage
+check to cohorts and gaps grouped by producer. This preserves legitimate
+predecessor/successor coverage overlap after rotation. New controls reproduce
+the original missing refusal through health, comparison and coverage readers
+for descriptive and loss-only gaps, then verify refusal before publication,
+unchanged stored state, healthy touching boundaries and allowed overlap with
+the other producer. The defect predates the audited range and remains confined
+to this same-thread, in-memory fixture. Production persistence, restart,
+durability, native protection and clock authority keep their existing gates.
+
+The focused new loss controls passed **10/10** after the repair. The complete
+current statistics command
+`python3 -I -B -m unittest discover -s tools/statistics-q0 -p 'test_*.py' -q`
+passed **92/92** tests with no failures, errors or skips. The original control
+failed in six reader/gap subcases before the shared check was added. These
+results qualify the fixture regression repair within its stated scope.

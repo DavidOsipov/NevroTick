@@ -3429,3 +3429,21 @@ all five jobs in the [separate CodeQL run](https://github.com/DavidOsipov/NevroT
 completed successfully. The failed local 12-job sandbox attempt remains
 incomplete; these hosted results do not qualify native Windows, final package
 or later source candidates.
+
+### Recovery active-order observer repair — 1 December 2026
+
+QA-GAP-ORDER from the independent `d2f620d` audit identified a narrow weakness
+in the Recovery source-order assertion. Its regular expression also matched
+inactive comments. The shared test observer now applies the existing
+`check_ui_text_coverage.inert_source` preprocessing before collecting active
+`SecondaryText` step bindings. Literal controls require the healthy five-step
+order, ignore line and block comments containing that order, and retain a
+wrong active order even beside a commented expected sequence. The new control
+first failed against the raw-source observer and passed after preprocessing.
+This improves source-test sensitivity; native layout, accessibility and the
+live broker/NTS receiving chain retain their own qualification obligations.
+
+The current `test_ui_text_codegen.py` module passed **19/19** cases. The
+separate `python3 -B scripts/check-ui-text.py --root .` gate passed with
+**539 active / 539 used** IDs, schema 2, contract 6 and zero errors. These
+portable results leave the semantic approval and native UI gates open.

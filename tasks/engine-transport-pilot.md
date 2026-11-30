@@ -39159,3 +39159,39 @@ while protected worktrees, evidence and live tools leave no simple safe route
 to the remaining disk requirement. Re-entry needs qualified ext4 capacity or
 another admitted placement before the finite physical capture and later 7 GiB
 metric entry. No capture, native Windows, fuzz, formal or mutation run occurred.
+
+##### CI-GAP-01 diagnostic retention and bounded diagnosis — 1 December 2026
+
+The independent seven-commit audit confirmed failed optimized KE test
+compilation at `d2f620d` in hosted job `142137474944` and at `cf95a33` in
+job `142102283137`. Both terminate with SIGABRT and Cargo 101 before the
+optimized tests execute. The original job logs are retained under
+`~/.local/share/nevrotick/ci-abort-triage-20261201.AkuDhnYg/`; their hashes
+match the audit's `e1a2cc28ff4af60fd70e48836446a5567e13a314d82e31073eb47f9a99d254d1`
+and `6aa73f0f47a98c8e1809e097b506175f30e0a32496ec7a0eb249a8a65a1e1e2c`.
+
+The full hosted logs omit the earlier compiler diagnostics because
+`check-environment.py::require_ok` printed only the last 3,000 characters of
+the already bounded command capture. The workflow retained no receipt
+artifact. This is a confirmed diagnostic-loss cause, not the established
+cause of SIGABRT. The helper now retains the complete captured failure
+output while preserving the existing output, process, time and refusal
+limits. A real child with an early diagnostic, a long trailing command and
+exit 7 reproduced the lost prefix before repair; all **40/40** environment
+controls pass after repair, including output-limit and cleanup controls.
+
+An exact configured `verify.py --lane portable --profile engine-ke-association`
+attempt first refused the legacy C: vendor roster before compilation. The
+current existing 595-package vendor is
+`~/.local/share/nevrotick/roughtime-provider-projections.UkzSjBh4/vendor`.
+Using it with pinned Rust 1.100.0 and Nextest admitted the real graph and
+passed compiler, Clippy, host build, rustdoc and **702 ordinary Engine tests**.
+The run was deliberately stopped during later doctests when its ext4 build
+output left less than 1 GiB free; its result remains incomplete in
+`~/.local/share/nevrotick/ke-ci-diagnosis-20261201.iRohAJvo/ke-portable.json`.
+The runner retired its owned temporary tree and restored the available space.
+The retry uses a fresh owned D: scratch directory through the same configured
+runner, with its receipt retained in WSL. No optimizer, CPU floor, protection,
+build concurrency, compiler or test threshold was changed on the evidence of
+SIGABRT alone. A clean exact-candidate hosted KE row remains required before
+claiming hosted acceptance.
