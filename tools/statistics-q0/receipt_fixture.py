@@ -549,6 +549,55 @@ class _Fixture:
             revision: int = boundary._integer(row[10], 1)
             return _HealthView(incarnation, segment, window, revision, stored[2])
 
+    def read_compatible_windows(
+        self, history: object, producer: object, context: object, clock_segment: object,
+        window_width_ns: object, start_ns: object, end_ns: object, *, limit: object,
+    ) -> tuple[_HealthView, ...]:
+        """Read complete cohorts oldest-first within one current elapsed domain.
+
+        A partially intersecting or differently sized cohort refuses the request.
+        Missing cohorts leave gaps. Exceeding the row limit refuses the whole read.
+        """
+        generation: bytes = boundary._blob(history, 16)
+        incarnation: bytes = boundary._blob(producer, 16)
+        transport: int = boundary._integer(context, 1)
+        segment: bytes = boundary._blob(clock_segment, 16)
+        width: int = boundary._integer(window_width_ns, 1)
+        start: int = boundary._integer(start_ns)
+        end: int = boundary._integer(end_ns, start + 1)
+        maximum: int = boundary._integer(limit, 1)
+        if maximum > _MAX_COMMITS:
+            raise ValueError("ingestion-comparison-limit")
+        with self._transaction():
+            state: _State = self._state(self._cutover_commit)
+            self._check_live_custody(state.fact_count)
+            if (generation, incarnation, transport, segment) != (
+                    self._history, state.producer, self._transport.identifier, self._transport.segment):
+                raise ValueError("ingestion-comparison-domain")
+            # _state has checked the bounded lineage and disjointness of every cohort.
+            selected: tuple[Row, ...] = self._rows(
+                "SELECT bucket_id FROM quality_bucket "
+                "WHERE history_id=? AND producer_id=? AND coverage_context_id=? "
+                "AND cohort_start_ns < ? AND cohort_end_ns > ? "
+                "ORDER BY cohort_start_ns LIMIT ?",
+                (generation, incarnation, self._coverage.identifier, end, start, maximum + 1),
+            )
+            if len(selected) > maximum:
+                raise ValueError("ingestion-comparison-limit")
+            results: list[_HealthView] = []
+            for (bucket,) in selected:
+                stored: tuple[Row, Row, family._FamilyView] | None = self._read_family(
+                    boundary._integer(bucket, 1), state.commit)
+                if stored is None:
+                    raise ValueError("ingestion-comparison-family")
+                row: Row = stored[0]
+                window: CohortWindow = (boundary._integer(row[6]), boundary._integer(row[7]))
+                if window[0] < start or window[1] > end or window[1] - window[0] != width:
+                    raise ValueError("ingestion-comparison-window")
+                revision: int = boundary._integer(row[10], 1)
+                results.append(_HealthView(incarnation, segment, window, revision, stored[2]))
+            return tuple(results)
+
     def close(self) -> None:
         if threading.current_thread() is not self._owner:
             raise ValueError("ingestion-owner-thread")

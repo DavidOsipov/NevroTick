@@ -103,21 +103,41 @@ impl<'a> ProviderScope<'a> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Barrier;
+    use std::thread::{self, Scope, ScopedJoinHandle};
+
     use super::{Failure, ProcessAdmission, ProviderScope};
 
-    /// A live claim and its retirement both preserve permanent refusal.
+    /// Two competing claims yield one live scope and one permanent refusal.
     /// # Errors
-    /// Propagate unexpected refusal of the first component claim.
+    /// Propagate failure to spawn or join the contender.
     /// # Panics
-    /// Fail if a concurrent claim or post-scope reinitialization is allowed.
+    /// Fail unless one contender wins and the latch refuses while live and after retirement.
     #[test]
     fn claim_is_permanent_before_and_after_provider_scope() -> Result<(), Failure> {
-        let admission = ProcessAdmission::new();
-        {
-            let claim = admission.claim()?;
-            let _provider = ProviderScope::component(claim);
-            assert!(matches!(admission.claim(), Err(Failure::ProcessUsed)));
-        }
+        let admission: ProcessAdmission = ProcessAdmission::new();
+        let start: Barrier = Barrier::new(2);
+        let provider: ProviderScope<'_> = thread::scope(|scope: &Scope<'_, '_>| {
+            let contender: ScopedJoinHandle<'_, Result<ProviderScope<'_>, Failure>> =
+                thread::Builder::new()
+                    .spawn_scoped(scope, || {
+                        start.wait();
+                        admission.claim().map(ProviderScope::component)
+                    })
+                    .map_err(|_| Failure::Control)?;
+            start.wait();
+            let local: Result<ProviderScope<'_>, Failure> =
+                admission.claim().map(ProviderScope::component);
+            let joined: Result<ProviderScope<'_>, Failure> =
+                contender.join().map_err(|_| Failure::Control)?;
+            assert!(matches!(
+                (&local, &joined),
+                (Ok(_), Err(Failure::ProcessUsed)) | (Err(Failure::ProcessUsed), Ok(_))
+            ));
+            local.or(joined)
+        })?;
+        assert!(matches!(admission.claim(), Err(Failure::ProcessUsed)));
+        drop(provider);
         assert!(matches!(admission.claim(), Err(Failure::ProcessUsed)));
         Ok(())
     }

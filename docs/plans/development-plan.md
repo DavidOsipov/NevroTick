@@ -1485,9 +1485,10 @@ completed the selected GNU request file with 49/50 executable lines and
 3/3 generated viable variants caught. Three variants were compiler-unviable.
 The [DDDD process admission requalification](../../tasks/engine-transport-pilot.md#dddd-process-admission-requalification--30-november-2026)
 completed with 41/42 lines and 1/1 generated viable variant caught. Both
-receipts retain their original product map. Re-admit the product and
-roster after the [Diagnostics route repair](../../tasks/slint-gui-handoff.md#restore-the-diagnostics-overview-on-contextual-entry--30-november-2026)
-before the next configured KE metric. The exhausted recovery run stays
+receipts retain their original product map. The [Diagnostics route repair](../../tasks/slint-gui-handoff.md#restore-the-diagnostics-overview-on-contextual-entry--30-november-2026)
+and the [process contention control](../../tasks/engine-transport-pilot.md#exercise-competing-process-claims--30-november-2026)
+change the bound bytes. Re-admit the product and roster before the next
+configured KE metric. The exhausted recovery run stays
 incomplete. The physical reference re-entry and positive Core gate above apply.
 
 The [TA-W07 revocation refusal source slice](../../tasks/time-assurance-integration.md#344-ta-w07-distinguish-unavailable-certificate-revocation-status)
@@ -1518,6 +1519,9 @@ also joins the original UI and service build pins. The reader now [requires
 the original complete UI source map](../../tasks/windows11-integration.md#require-the-complete-guarded-artworklab-ui-source-map)
 before comparing shared inputs. The retained unsigned fixture passed. The
 actual product package, signing and installed lifecycle retain their P6–P7 exits.
+The [fresh guarded UI and service inputs](../../tasks/windows11-integration.md#artworklab-dependency-target-preparation--30-november-2026)
+join the current lab roles and manifest projection at their original source
+identity. Native PRI generation requires a confirmed owned offline guest.
 
 The [owner's USB GNSS observation](../../tasks/windows11-integration.md#observe-the-owners-usb-gnss-time-source)
 identified a concrete reference candidate. The user-provided NEO-M9N

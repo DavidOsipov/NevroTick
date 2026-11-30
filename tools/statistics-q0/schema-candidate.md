@@ -282,3 +282,9 @@ projection. Point reads can still return original retired-producer history.
 The [Q-S05 checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s05-latest-health-within-one-cohort-domain--30-november-2026)
 records the selected query evidence and the pending late-assessment and
 consumer work.
+
+The [bounded comparison query](../../tasks/server-catalogue-and-statistics.md#q-s05-bounded-compatible-windows--30-november-2026)
+reads complete cohorts within one exact current domain and a finite half-open
+elapsed interval. It preserves gaps and original observations, returns rows
+oldest first, and refuses the complete read when a selected row is invalid,
+partial, a different width, or beyond the caller's row limit.

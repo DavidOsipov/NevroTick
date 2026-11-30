@@ -28726,3 +28726,56 @@ handoff and guarded link receipts/map, service link receipts or the native
 PRI readback and dump. The staging route needs those original inputs from
 authorized retained custody, or a newly admitted same-source UI/service
 build with the PRI outcome. No native tool or package ran during SDK recovery.
+
+**MakePRI input recovery.** The same verified BuildTools archive yielded the
+x64 `makepri.exe` and `mrmsupport.dll` under `artwork-pri-sdk-20261130.LJs49TrI/`.
+The bounded extraction record `inputs.json` hashes to
+`0c552f6861f5da3c0ca5227215da705c65147ecfb1bb740692e27b9202ebe818`.
+Static PE and import readback in the isolated WSL namespace hashes to
+`4a15005fc987150f6cb2586db87e4538eb95c50e1921d80bbf3c7329adb4bd62`.
+Use the existing [offline indexing and refusal cases](#index-the-51-msix-artwork-variants-in-the-offline-lab--23-november-2026)
+for a new native PRI and detailed dump when the guarded inputs and guest are
+admitted. These recovered bytes supply tool inputs and static format evidence.
+
+The host Sandbox alias reported `0.8.114.0`, then `list --raw` timed out
+at its 20-second host-control bound without returning an inventory. The
+only stdout was the version. The inventory observation is retained in
+`artwork-pri-sandbox-inventory-20261130.nVbjxr8M/` with stdout SHA-256
+`3b18ac89fd2e6c4183cc691ae66e6efeb1258b708a7892bc58cff3e0cdc3723b`.
+No guest was launched or changed. Resume the native indexing step after
+observing a currently owned offline guest through the approved controller.
+
+**Fresh guarded UI and service inputs.** The default MSVC run on `b545b0d`
+passed all 38 lanes in 463 seconds. It admitted the 51 independently pinned
+PNG files (704,763 bytes) from the held unsigned ArtworkLab archive. An
+initial helper cap incorrectly refused a 179,490-byte PNG before writing any
+assets. The successful read used the exact pinned length and digest for each
+member. The maintained inspector and independent readback matched every
+export leaf and the two linked PE/PDB identities. The UI has the baseline
+entry and its original linker map. The private Properties fragment and artwork
+remain assembly inputs with no final product identity.
+
+Under `p6-guarded-ui-20261130.VsHMxkpY/`, the external `cross-build.json` and
+`handoff/verification.json` both hash to
+`1f171799a559cf58b705ace3b2069f511d65b7b76d3a3607455fc8aed4278e1a`.
+`handoff-readback.json` hashes to
+`e47514d2ae7697950843194d360b50242b1babb4d55ec7b7b26cc4fcb30c7c3c`.
+Use the single held UI export for both authoring and guarded UI selection.
+The 854-row UI source record projects 840 shared pins. All match the
+964-input P3 service checkpoint. That original physical checkpoint was
+readmitted without repeating the graph or test jobs. The guarded two-role
+link passed all four commands in 73.16 seconds. Its
+`cross-p6-guarded-roles-20261130.json`, under the same P3 receipt directory
+as the [libtest handoff](#first-protected-p3-status-receiver--bounded-handoff-29-november-2026),
+hashes to `d022f9f75843ae2008f1072906b8d9d45f14c2f914c089001ff6ca947a36a6bc`.
+Its sibling export retains the Engine and Broker PE/PDB and linker maps.
+
+The maintained readers admitted these physical exports together and read
+back the guarded recovery manifest projection. The projection hashes to
+`2ea37033fbe946e232ff10855f3d56a63595c314cb879fa9dad7c2879f38ff2d`.
+The `joined-prerequisites.json` receipt in the UI root hashes to
+`2a9cefe8a58ce8004db45299a4d3823f676816bef404e0298fa5b0369681afd4`.
+This passes input checks before native PRI admission. Use these exports
+together at their recorded `b545b0d` source identity. A later product
+candidate needs its own complete binding. Emitted package bytes, signing,
+installation and independent recovery remain open.

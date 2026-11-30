@@ -35352,6 +35352,43 @@ retiring its completed compiler targets and four published worktrees left
 preserved. Stock19 was not dispatched. Recheck the full resource and source
 prerequisites when enough ext4 space is available.
 
+The follow-up local archive retired 35 completed source or generated target
+roots, preserving their 35,992 files, modes and hardlink topology. Independent
+restoration and readback matched the 2,864 unique objects before removal. Net
+storage recovery after the archive and ledger was 2,027,794,432 bytes. Original
+LLVM profiles, coverage reports, all 205 checked protected inputs and receipts,
+and active A6/stock19 custody remain in place. Historical replay of the retired
+paths needs exact restoration. The retirement and restore receipts under
+`stock19-verified-archive-20261130.Jpe45QkC/` hash to
+`e547f3c2fa4ae0dd68ea8fce34c698c43282d29a0c45c6984b77f785f841fc13`
+and `77f456dfa7169684e77e6510e9aef1751612c55b3303ad830de1f094568b4ba4`.
+The post-removal observation, while the guarded Windows-target links were
+active, was 16,983,769,088 available bytes. No stock19 run is credited.
+
+###### Exercise competing process claims — 30 November 2026
+
+S2.2, KE-PROV-01/02 and CHECK-25/27. The existing portable process-admission
+test now releases two eligible claimants at one barrier on the same latch.
+It accepts either winner, requires one genuine component scope and one
+`ProcessUsed` refusal, and checks further refusal with the winner held and
+after retirement. Independent review found the losing and winning paths
+retain their original custody. The enclosing runner bounds a stalled worker.
+
+The focused GNU EP1 check passed format, compiler, Clippy, discovery and all
+699 ordinary cases plus 91 doctests in 63.447 seconds. The original case name
+remains in the exact unchanged test roster. The 840-input source bookends,
+vendor, helper and tool checks passed. Under
+`p2-scope-contention-20261130.Pt9D4pC0/run-01/`, `verification.json` hashes to
+`a3cbbadaeb959c6b17971657bda1c88abacdc0cd17a6b45f0a95805464107de1`, and
+`work/target/nextest/default/junit.xml` to
+`59b4506f7de98197708cfb98848931b7efc357de05e6525cfff1f53b4efbc4f4`.
+
+The test supplies a sampled contention observation. Atomic memory-order
+proof, consumed-claim compiler evidence, native CNG and current per-file
+metrics retain their separate gates. The changed test bytes also require
+stock19 and metric re-admission. Prior DDDD results retain their original
+source identity.
+
 **Publication guard follow-up — 30 November 2026:** the remote security check
 first failed at the SQLite-protection documentation successor `473055d`.
 Pinned Gitleaks 8.30.1 diagnosis retained one `generic-api-key` finding in

@@ -3755,3 +3755,31 @@ late-assessment sequence, including mutation of an already recorded older
 cohort, needs its Q-S09 producer and persisted lineage. Separately labelled
 latest usable measurement and age, other Q-S05 consumers, protected storage,
 durability and live UI integration remain open.
+
+### Q-S05 bounded compatible windows — 30 November 2026
+
+DATA-16/17/23 and DATA-A03. The same fixture now admits a half-open elapsed
+interval and an explicit row limit from one to three. It returns complete,
+disjoint cohorts in original elapsed order for one exact current producer,
+clock segment, context and width. A gap remains a gap. Partial intersections,
+mixed widths, excess rows or any invalid selected family refuse the whole read.
+The query preserves original observation times, commit identifiers and absence
+counts without writing rows or granting current-age or clock authority.
+
+On isolated WSL Python 3.12.3 / SQLite 3.45.1, all **57** fixture tests passed,
+including the five new controls. One order control switched the query to commit
+order and failed the expected literal window assertion. The useful cases also
+read an empty interval and a gap. Refusal cases check domain, limit and width
+errors, a partial intersection and a corrupted second family. Independent
+review matched all fifteen source inputs and both retained outcomes.
+
+Under `q-s05-compatible-20261130.VSigLx47/`, the passing manifest
+`candidate.PgYXF4Rn/inputs.sha256` hashes to
+`3a22655f66b719e0c241fe53f1a01fd572afa0eb27972a0218ff00def6416c73`,
+and its `stderr` to `28f19d45f71e19be02598c4a8bdd7b8da36e7a77bb84240c1c8da341b093c93c`.
+The one-assertion order control's `select-commit-order.y6KNhgEy/stderr` hashes
+to `ebade3d59a4178ffbf8aa5309d639d819390592b173805c3418c4a9b3e932742`.
+
+The fixture has at most three immutable cohorts. Late assessment revisions,
+calendar mapping, recent event and coverage-gap views, production limits and
+indexes, protected durability and live consumers retain separate gates.

@@ -420,6 +420,137 @@ class ReceiptFixtureControls(unittest.TestCase):
                              ((200, 300), 2, 3))
             self.assertEqual(_observe(owner), before)
 
+    def test_compatible_windows_use_elapsed_order_and_preserve_original_families(self) -> None:
+        with _owner() as owner:
+            latest: ingestion._Envelope = replace(
+                _C2, facts=(_fact(1, 210, 219, None, 6),))
+            earlier: ingestion._Envelope = replace(
+                _C1, facts=(_fact(2, 110, 335, _EXACT, None),))
+            after_gap: ingestion._Envelope = replace(
+                _C3, cohort_start_ns=400, cohort_end_ns=500,
+                facts=(_fact(3, 410, 419, 10, None),))
+            owner.submit(latest)
+            owner.submit(earlier)
+            owner.submit(after_gap)
+            before: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            views: tuple[ingestion._HealthView, ...] = owner.read_compatible_windows(
+                _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 500, limit=3)
+            self.assertEqual(tuple((view.producer, view.clock_segment, view.window,
+                                    view.last_commit_seq, view.family.key) for view in views), (
+                (_PRODUCER, _CLOCK_SEGMENT, (100, 200), 2, (_HISTORY, 1, 1, 2)),
+                (_PRODUCER, _CLOCK_SEGMENT, (200, 300), 1, (_HISTORY, 2, 1, 2)),
+                (_PRODUCER, _CLOCK_SEGMENT, (400, 500), 3, (_HISTORY, 3, 1, 2)),
+            ))
+            older_summary: boundary._Advisory = views[0].family.summary
+            self.assertEqual((older_summary.anchor_ns, older_summary.original_observation_ns,
+                              older_summary.age, older_summary.eligibility, older_summary.clock_authority),
+                             (_EXACT, 335, "unknown", "unavailable", "unavailable"))
+            empty_summary: boundary._Advisory = views[1].family.summary
+            self.assertEqual((empty_summary.status, empty_summary.original_observation_ns,
+                              empty_summary.valid, empty_summary.anchor_ns, views[1].family.absences),
+                             ("no-valid-values", 219, 0, None, ((6, 1),)))
+            # The endpoints touch both neighbors but intersect neither.
+            self.assertEqual(owner.read_compatible_windows(
+                _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 300, 400, limit=1), ())
+            self.assertEqual(owner.read_compatible_windows(
+                _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 300, limit=2), views[:2])
+            self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner._connection.total_changes, changes)
+            self.assertFalse(owner._connection.in_transaction)
+
+    def test_compatible_windows_refuse_partial_mixed_and_over_limit_selection(self) -> None:
+        with _owner() as owner:
+            owner.submit(_C1)
+            owner.submit(_C2)
+            owner.submit(replace(_C3, cohort_end_ns=350))
+            before: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            for start, end, limit, reason in (
+                (101, 200, 1, "ingestion-comparison-window"),
+                (100, 199, 1, "ingestion-comparison-window"),
+                (200, 350, 2, "ingestion-comparison-window"),
+                (100, 300, 1, "ingestion-comparison-limit"),
+            ):
+                with self.subTest(start=start, end=end, limit=limit):
+                    with self.assertRaisesRegex(ValueError, f"^{reason}$"):
+                        owner.read_compatible_windows(
+                            _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, start, end, limit=limit)
+                    self.assertFalse(owner._connection.in_transaction)
+            narrow: tuple[ingestion._HealthView, ...] = owner.read_compatible_windows(
+                _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 50, 300, 350, limit=1)
+            self.assertEqual(tuple((view.window, view.last_commit_seq) for view in narrow), (((300, 350), 3),))
+            self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner._connection.total_changes, changes)
+
+    def test_compatible_windows_require_exact_current_domain_and_finite_request(self) -> None:
+        with _owner() as owner:
+            owner.submit(_C1)
+            before: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            cases: tuple[tuple[tuple[object, ...], object, str], ...] = (
+                ((b"x" * 16, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 200), 1, "ingestion-comparison-domain"),
+                ((_HISTORY, _SUCCESSOR, 2, _CLOCK_SEGMENT, 100, 100, 200), 1, "ingestion-comparison-domain"),
+                ((_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 100, 200), 1, "ingestion-comparison-domain"),
+                ((_HISTORY, _PRODUCER, 2, b"x" * 16, 100, 100, 200), 1, "ingestion-comparison-domain"),
+                ((_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 0, 100, 200), 1, "integer-type-or-range"),
+                ((_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, -1, 200), 1, "integer-type-or-range"),
+                ((_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, True, 200), 1, "integer-type-or-range"),
+                ((_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 100), 1, "integer-type-or-range"),
+                ((_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 99), 1, "integer-type-or-range"),
+                ((_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 1 << 63), 1, "integer-type-or-range"),
+                ((_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 200), 0, "integer-type-or-range"),
+                ((_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 200), True, "integer-type-or-range"),
+                ((_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 200), 4, "ingestion-comparison-limit"),
+            )
+            for args, limit, reason in cases:
+                with self.subTest(args=args, limit=limit):
+                    with self.assertRaisesRegex(ValueError, f"^{reason}$"):
+                        owner.read_compatible_windows(*args, limit=limit)
+                    self.assertFalse(owner._connection.in_transaction)
+            self.assertEqual(len(owner.read_compatible_windows(
+                _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 0, (1 << 63) - 1, limit=3)), 1)
+            self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner._connection.total_changes, changes)
+
+    def test_compatible_windows_exclude_retired_history_after_rotation(self) -> None:
+        with _owner(successor=_SUCCESSOR) as owner:
+            owner.submit(_C1)
+            owner.rotate(_C1, _SUCCESSOR)
+            self.assertEqual(owner.read_compatible_windows(
+                _HISTORY, _SUCCESSOR, 2, _CLOCK_SEGMENT, 100, 100, 400, limit=1), ())
+            owner.submit(_S1)
+            before: EffectRows = _observe(owner)
+            with self.assertRaisesRegex(ValueError, "^ingestion-comparison-domain$"):
+                owner.read_compatible_windows(_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 400, limit=2)
+            views: tuple[ingestion._HealthView, ...] = owner.read_compatible_windows(
+                _HISTORY, _SUCCESSOR, 2, _CLOCK_SEGMENT, 100, 100, 400, limit=1)
+            self.assertEqual(tuple((view.producer, view.window, view.last_commit_seq) for view in views),
+                             ((_SUCCESSOR, (300, 400), 2),))
+            history: family._FamilyView | None = owner.read_family(_HISTORY, 2, 1)
+            assert history is not None
+            self.assertEqual(history.summary.anchor_ns, _EXACT)
+            self.assertEqual(_observe(owner), before)
+
+    def test_compatible_windows_refuse_corrupt_later_family_without_partial_result(self) -> None:
+        with _owner() as owner:
+            owner.submit(_C1)
+            owner.submit(_C2)
+            original: EffectRows = _observe(owner)
+            owner._connection.execute("UPDATE metric_absence_count SET count=2 WHERE bucket_id=2").close()
+            corrupted: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            with self.assertRaisesRegex(ValueError, "^metric-population$"):
+                owner.read_compatible_windows(_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 300, limit=2)
+            self.assertEqual(_observe(owner), corrupted)
+            self.assertEqual(owner._connection.total_changes, changes)
+            self.assertFalse(owner._connection.in_transaction)
+            owner._connection.execute("UPDATE metric_absence_count SET count=1 WHERE bucket_id=2").close()
+            healthy: tuple[ingestion._HealthView, ...] = owner.read_compatible_windows(
+                _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 100, 300, limit=2)
+            self.assertEqual(tuple(view.last_commit_seq for view in healthy), (1, 2))
+            self.assertEqual(_observe(owner), original)
+
     def test_generation_schema_context_seed_and_empty_reader_guards(self) -> None:
         with _owner() as owner:
             original: EffectRows = _observe(owner)
