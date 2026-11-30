@@ -1489,9 +1489,12 @@ receipts retain their original product map. The [Diagnostics route repair](../..
 and the [process contention control](../../tasks/engine-transport-pilot.md#exercise-competing-process-claims--30-november-2026)
 change the bound bytes. The [clean successor stock19 capture](../../tasks/engine-transport-pilot.md#capture-clean-stock19-for-the-process-contention-successor--30-november-2026)
 passed on `88e8590`, including independent product and roster readback.
-Bind the exact packet through both configured readers before the next KE
-metric. The exhausted recovery run stays incomplete. The physical reference
-re-entry and positive Core gate above apply.
+The [current readers and KE line checkpoint](../../tasks/engine-transport-pilot.md#readmit-the-clean-stock19-packet-in-both-engine-profiles--30-november-2026)
+admitted the exact physical packet and passed all 15 selected GNU KE file
+gates and the five default source-policy line gates. Prepare and review the
+current descriptor inventory before a bounded per-file admission. The
+exhausted recovery run stays incomplete. The physical reference re-entry
+and positive Core gate above apply.
 
 The [TA-W07 revocation refusal source slice](../../tasks/time-assurance-integration.md#344-ta-w07-distinguish-unavailable-certificate-revocation-status)
 preserves a distinct Engine cause when Windows SSL policy cannot verify
@@ -1524,7 +1527,8 @@ actual product package, signing and installed lifecycle retain their P6–P7 exi
 The [fresh guarded UI and service inputs](../../tasks/windows11-integration.md#artworklab-dependency-target-preparation--30-november-2026)
 join the current lab roles and manifest projection at their original source
 identity. The same task records portable checks for the pinned PRI pair
-receiver. Native PRI generation requires a confirmed owned offline guest
+receiver and recovery of the original indexing configuration and 53-input
+manifest. Native PRI generation requires a confirmed owned offline guest
 and a Detailed dump bound to the emitted PRI.
 
 The [owner's USB GNSS observation](../../tasks/windows11-integration.md#observe-the-owners-usb-gnss-time-source)

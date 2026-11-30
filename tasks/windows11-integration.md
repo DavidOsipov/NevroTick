@@ -28805,3 +28805,20 @@ admitted artwork and the existing refusal controls. Its raw record must
 link the exact PRI and Detailed dump. Use the receiver and stager only
 after that pairing succeeds. Package sealing, installed behavior and
 recovery remain open.
+
+**Recovered folder indexer input.** Source-only recovery matched the original
+934-byte `priconfig.xml` to its independently retained digest
+`a02a4b1cd718edd1a7480f0f1388f7770f137db02b829fa1792369d261350935`.
+The exact current 51 PNGs, the configuration and admitted SDK executable
+reproduce all 53 rows of the original input manifest. The reconstructed
+`input-set.json` matches the original digest
+`b3d708377292410937de5d3dd206413885707b4992f7f2de1bd5ffec3d4069e1`.
+The original 50-asset control omits only
+`project/Assets/Square44x44Logo.targetsize-16_altform-unplated.png`.
+The recovery packet remains under
+`artwork-pri-recipe-recovered-20261130.f4pgdopb/`, with `provenance.json`
+digest `62a4d954adf59065d8fc2c7ec60e8ae8c8367377846c2c688dd246eea13d3b51`.
+The original controller and guest template need restored custody or an
+admitted equivalent. Use the original bounded new and Detailed dump vectors
+after positive guest identification. Native execution and the new
+binary/dump pairing remain open.

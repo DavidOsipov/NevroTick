@@ -5889,6 +5889,18 @@ ENGINE_STOCK19_DDDD_ADDED_CASES: frozenset[str] = ENGINE_STOCK19_566_ADDED_CASES
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::"
     "successor_writer_requires_due_invocation_before_matching_attachment",
 ))
+ENGINE_STOCK19_88_CANDIDATE: str = "f7fc1049f2525f3b749d08dfd0a75ef5a5f5a5c40f7dfe7066da56a4d0b315a7"
+ENGINE_STOCK19_88_ROOT: Path = Path("/home/david_osipov/.local/share/nevrotick/stock19-successor-88e8590.bRNgmlSP")
+ENGINE_STOCK19_88_HEAD: str = "88e85909e04b5a47735f7171f4c51dfb1884f120"
+ENGINE_STOCK19_88_CONTEXT: str = "0a742360b06e0eb9b5c11363ad144378fb5685599065f8f56ea976629190eb1b"
+ENGINE_STOCK19_88_TERMINAL: str = "252dad6491f64cdc3effb6b0add5e5cdd3c0b9a30d52679b8e57d4c92734c64b"
+ENGINE_STOCK19_88_PLAN: str = "f7df770a3a1a7ff3bcafba65a33c682a1820f437d052befb6b1efb6ea4a15d86"
+ENGINE_STOCK19_88_CLOSURE: str = "72d21315f51bcb695087d336dc0abe2adb7f9aa03205c6ea3ada33c292880791"
+ENGINE_STOCK19_88_LAUNCH: str = "d5cdc38b74921f1a9bef325d9ee5bde690c4812ed4ec5d6a342a29984de23906"
+ENGINE_STOCK19_88_READBACK: str = "f7458e2bd70bf95cc1d9e72d1ac62d520b7ea0068d023b2653840d9f77c82b1b"
+# The contention case changed its body and kept its name. Both captures match these exact rosters.
+ENGINE_STOCK19_88_ROSTER: dict[str, tuple[int, str]] = ENGINE_STOCK19_DDDD_ROSTER
+ENGINE_STOCK19_88_CASE_DIGESTS: dict[str, str] = ENGINE_STOCK19_DDDD_CASE_DIGESTS
 
 ENGINE_JOINED_RECEIVING_BOUNDARY_MANIFEST = "b4ee2b0f5681f9e8f55a9a241f3df961155be941f6585ad945a35b60b73c66a1"
 ENGINE_JOINED_RECEIVING_BOUNDARY_TERMINAL = "a3a9c8ef61bd5a642abad9010d36bc5deb439b63fa6222392cd3b7c500a5eb16"
@@ -6247,7 +6259,8 @@ def execute_engine_ke_fixtures(args, report: dict) -> None:
 def engine_review_input_count(candidate: object) -> int | None:
     """Select each combined review candidate without changing the older binding."""
     if candidate in (ENGINE_STOCK19_CANDIDATE, ENGINE_STAGED_CANDIDATE,
-                     ENGINE_STOCK19_566_CANDIDATE, ENGINE_STOCK19_DDDD_CANDIDATE):
+                     ENGINE_STOCK19_566_CANDIDATE, ENGINE_STOCK19_DDDD_CANDIDATE,
+                     ENGINE_STOCK19_88_CANDIDATE):
         return 840
     if candidate in ENGINE_JOINED_RECEIVING_FAMILY:
         return 768
@@ -6260,6 +6273,8 @@ def engine_review_input_count(candidate: object) -> int | None:
 
 def engine_review_terminal_pin(candidate: object) -> str:
     """Choose the immutable combined terminal for the admitted review generation."""
+    if candidate == ENGINE_STOCK19_88_CANDIDATE:
+        return ENGINE_STOCK19_88_TERMINAL
     if candidate == ENGINE_STOCK19_DDDD_CANDIDATE:
         return ENGINE_STOCK19_DDDD_TERMINAL
     if candidate == ENGINE_STOCK19_566_CANDIDATE:
@@ -6304,7 +6319,7 @@ def engine_ke_bound_inputs(candidate: object) -> tuple[str, ...]:
 
 def engine_ke_case_counts(candidate: object) -> tuple[int, int]:
     """Keep historical rosters distinct from the exact review candidate."""
-    if candidate == ENGINE_STOCK19_DDDD_CANDIDATE:
+    if candidate in (ENGINE_STOCK19_DDDD_CANDIDATE, ENGINE_STOCK19_88_CANDIDATE):
         return 699, 373
     if candidate == ENGINE_STOCK19_566_CANDIDATE:
         return 698, 372
@@ -6357,7 +6372,7 @@ def validate_engine_ke_inventory(names: object, *, candidate: object = None) -> 
             or not ENGINE_KE_MANAGED_REPORT_TESTS.issubset(names)
             or not ENGINE_KE_TRANSPORT_CURRENTNESS_TESTS.issubset(names)
             or not ENGINE_KE_LOOPBACK_AND_TRANSPORT_CUTOFF_TESTS.issubset(names)
-            or (candidate == ENGINE_STOCK19_DDDD_CANDIDATE
+            or (candidate in (ENGINE_STOCK19_DDDD_CANDIDATE, ENGINE_STOCK19_88_CANDIDATE)
                 and (not ENGINE_STOCK19_DDDD_ADDED_CASES.issubset(names)
                      or COMMON.canonical_sha256(names) != ENGINE_STOCK19_DDDD_ROSTER["ep1-ordinary"][1]))
             or (candidate == ENGINE_STOCK19_566_CANDIDATE
@@ -6403,7 +6418,7 @@ def validate_engine_ke_doctest_inventory(names: object, *, candidate: object = N
                       or engine_review_input_count(candidate) is not None)
     count = 91 if exact_doctests else ENGINE_KE_DOCTEST_COUNT
     digest = ENGINE_KE_SOURCE_SCALE_DOCTEST_DIGEST
-    if candidate == ENGINE_STOCK19_DDDD_CANDIDATE:
+    if candidate in (ENGINE_STOCK19_DDDD_CANDIDATE, ENGINE_STOCK19_88_CANDIDATE):
         digest = ENGINE_STOCK19_DDDD_ROSTER["ep1-doctests"][1]
     elif candidate == ENGINE_STOCK19_566_CANDIDATE:
         digest = ENGINE_STOCK19_566_ROSTER["ep1-doctests"][1]
@@ -6648,9 +6663,10 @@ def admit_current_stock19(binding: dict, identity: dict[str, str], *, staged: bo
     Its original protected context remains frozen, even after public policy rebinds.
     A generation selector cannot route a clean receipt through staged admission.
     """
-    current: bool = binding.get("candidate_sha256") == ENGINE_STOCK19_566_CANDIDATE
+    candidate_id: object = binding.get("candidate_sha256")
+    clean_successor: bool = candidate_id in (ENGINE_STOCK19_566_CANDIDATE, ENGINE_STOCK19_88_CANDIDATE)
     if (type(staged) is not bool or type(current_staged) is not bool or
-            (staged and current_staged) or (current and (staged or current_staged))):
+            (staged and current_staged) or (clean_successor and (staged or current_staged))):
         raise Incomplete("Current stock19 generation selector is invalid.")
     staged_capture: bool = staged or current_staged
     manifest_pin: str = ENGINE_STOCK19_DDDD_MANIFEST if current_staged else ENGINE_STAGED_MANIFEST
@@ -6675,7 +6691,19 @@ def admit_current_stock19(binding: dict, identity: dict[str, str], *, staged: bo
         roster_pins: dict[str, tuple[int, str]] = ENGINE_STOCK19_DDDD_ROSTER
         case_digests: dict[str, str] = ENGINE_STOCK19_DDDD_CASE_DIGESTS
         expected_head: str = ENGINE_STOCK19_DDDD_HEAD
-    elif current:
+    elif candidate_id == ENGINE_STOCK19_88_CANDIDATE:
+        candidate = ENGINE_STOCK19_88_CANDIDATE
+        stock_root = ENGINE_STOCK19_88_ROOT
+        terminal_pin = ENGINE_STOCK19_88_TERMINAL
+        plan_pin = ENGINE_STOCK19_88_PLAN
+        closure_pin = ENGINE_STOCK19_88_CLOSURE
+        launch_pin = ENGINE_STOCK19_88_LAUNCH
+        readback_pin = ENGINE_STOCK19_88_READBACK
+        context_pin = ENGINE_STOCK19_88_CONTEXT
+        roster_pins = ENGINE_STOCK19_88_ROSTER
+        case_digests = ENGINE_STOCK19_88_CASE_DIGESTS
+        expected_head = ENGINE_STOCK19_88_HEAD
+    elif candidate_id == ENGINE_STOCK19_566_CANDIDATE:
         candidate = ENGINE_STOCK19_566_CANDIDATE
         stock_root = ENGINE_STOCK19_566_ROOT
         terminal_pin = ENGINE_STOCK19_566_TERMINAL
@@ -6914,7 +6942,7 @@ def admit_engine_ke_evidence(binding: dict) -> dict:
     candidate = binding["candidate_sha256"]
     if candidate == ENGINE_STOCK19_DDDD_CANDIDATE:
         return admit_current_stock19(binding, PRODUCT.admit_product(ROOT)[1], current_staged=True)
-    if candidate == ENGINE_STOCK19_566_CANDIDATE:
+    if candidate in (ENGINE_STOCK19_566_CANDIDATE, ENGINE_STOCK19_88_CANDIDATE):
         return admit_current_stock19(binding, PRODUCT.admit_product(ROOT)[1])
     if candidate == ENGINE_STAGED_CANDIDATE:
         return admit_current_stock19(binding, PRODUCT.admit_product(ROOT)[1], staged=True)
@@ -7572,6 +7600,8 @@ def execute_engine_ke_profile(args, report: dict) -> None:
                   scope="Selected registered GNU KE owners; remaining file and Windows-arm evidence stays open",
                   source_context_sha256=binding["source_context_sha256"],
                   source_context_scope=(
+                      "Original 88e8590 clean Git, tree, index and nine protected-byte bookends; current metric helper pins are separate."
+                      if binding["candidate_sha256"] == ENGINE_STOCK19_88_CANDIDATE else
                       "Original 566 staged AED6 Git, tree, index, complete checkout and nine protected-byte bookends; current metric helper pins are separate."
                       if binding["candidate_sha256"] == ENGINE_STOCK19_DDDD_CANDIDATE else
                       "Original 566 clean Git, tree, index and nine protected-byte bookends; current metric helper pins are separate."
@@ -7586,6 +7616,8 @@ def execute_engine_ke_profile(args, report: dict) -> None:
                   candidate_sha256=binding["candidate_sha256"],
                   ordinary_reference=binding["ordinary_evidence"],
                   ordinary_reference_scope=(
+                      "Exact 88e8590 clean stock19 physical terminal, plan, closure and independent readback; metrics remain separate."
+                      if binding["candidate_sha256"] == ENGINE_STOCK19_88_CANDIDATE else
                       "Exact DDDD staged stock19 terminal, plan, closure, manifest and independent readback; metrics remain separate."
                       if binding["candidate_sha256"] == ENGINE_STOCK19_DDDD_CANDIDATE else
                       "Exact 566 clean stock19 physical terminal, plan, closure and independent readback; metrics remain separate."
@@ -7925,6 +7957,8 @@ SOURCE_POLICY_BOUND_INPUTS = tuple(dict.fromkeys((
 
 def source_policy_combined_roster(candidate: object) -> tuple[dict, int] | None:
     """Select the roster and private-case count for the exact combined product."""
+    if candidate == ENGINE_STOCK19_88_CANDIDATE:
+        return ENGINE_STOCK19_88_ROSTER, 77
     if candidate == ENGINE_STOCK19_DDDD_CANDIDATE:
         return ENGINE_STOCK19_DDDD_ROSTER, 77
     if candidate == ENGINE_STOCK19_566_CANDIDATE:
@@ -7993,7 +8027,7 @@ def source_policy_test_inventory(binding: dict) -> tuple[list[str], list[str]]:
             ENGINE_SCALE_CONFLICT_CANDIDATE, ENGINE_PLACEMENT_CANDIDATE, ENGINE_PROTECTED_DEBIT_CANDIDATE,
             ENGINE_FINAL_FRAME_CANDIDATE, ENGINE_STALE_DEBIT_CANDIDATE,
             *ENGINE_JOINED_RECEIVING_FAMILY, ENGINE_STOCK19_CANDIDATE, ENGINE_STAGED_CANDIDATE,
-            ENGINE_STOCK19_566_CANDIDATE, ENGINE_STOCK19_DDDD_CANDIDATE)
+            ENGINE_STOCK19_566_CANDIDATE, ENGINE_STOCK19_DDDD_CANDIDATE, ENGINE_STOCK19_88_CANDIDATE)
         else (18, 13))
     if (len(selected) != (combined[1] if combined else 68)
             or "source_policy::tests::public_policy_diagnostics_are_literal_bounded_and_redacted" not in ordinary
@@ -10093,7 +10127,7 @@ def admit_source_policy_development(binding: dict, identity: dict) -> dict:
     """
     if binding["candidate_sha256"] == ENGINE_STOCK19_DDDD_CANDIDATE:
         return admit_current_stock19(binding, identity, current_staged=True)
-    if binding["candidate_sha256"] == ENGINE_STOCK19_566_CANDIDATE:
+    if binding["candidate_sha256"] in (ENGINE_STOCK19_566_CANDIDATE, ENGINE_STOCK19_88_CANDIDATE):
         return admit_current_stock19(binding, identity)
     if binding["candidate_sha256"] == ENGINE_STAGED_CANDIDATE:
         return admit_current_stock19(binding, identity, staged=True)
@@ -10188,6 +10222,8 @@ def execute_source_policy_profile(args, report: dict) -> None:
                   scope="Selected managed laboratory KoD owners; no NTS, native or product qualification",
                   dependency_profile="default", development_reference=binding["development_evidence"],
                   development_reference_scope=(
+                      "Exact 88e8590 clean stock19 physical terminal, plan, closure and independent readback; metric helper pins are separate."
+                      if binding["candidate_sha256"] == ENGINE_STOCK19_88_CANDIDATE else
                       "Exact DDDD staged stock19 terminal, plan, closure, manifest and independent readback; metric helper pins are separate."
                       if binding["candidate_sha256"] == ENGINE_STOCK19_DDDD_CANDIDATE else
                       "Exact 566 clean stock19 physical terminal, plan, closure and independent readback; metric helper pins are separate."

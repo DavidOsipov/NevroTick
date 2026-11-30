@@ -2,7 +2,7 @@
   "admission_status": "admitted-engine-ke-source-analysis",
   "baseline_wall_seconds": 300,
   "binding": {
-    "candidate_sha256": "ddddb08d57884b87f0531fb21258fcc0641f038b78a3456e745c9dc915f9f724",
+    "candidate_sha256": "f7fc1049f2525f3b749d08dfd0a75ef5a5f5a5c40f7dfe7066da56a4d0b315a7",
     "doctest_inventory": [
       "crates/nevrotick-engine/src/address_round.rs - series::address_round::AddressPolicyRefusal (line 436) - compile fail",
       "crates/nevrotick-engine/src/address_round.rs - series::address_round::AddressRoundConfig (line 132) - compile fail",
@@ -118,7 +118,7 @@
       "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs": "8ce709ff1e065efc2f97e7a06a5742c720bb300bea0963ddb36f53ee213b122f",
       "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview_tests.rs": "7be030b0e6e7c57174c36668c7abaa9e76b6a87d08c1b51016832f37f8df1ba3",
       "crates/nevrotick-engine/src/nts_ke_experiment/mod.rs": "93e8ea3964bed12bc40e517187b76e888d02e0c993867478761d766917790d70",
-      "crates/nevrotick-engine/src/nts_ke_experiment/process.rs": "c29e5407153b23afa914c4376a2248dc932666b841a9daa87de4122c40eda032",
+      "crates/nevrotick-engine/src/nts_ke_experiment/process.rs": "b1a89a2d0b3b25281dedb644b7b8066a06a01b43cb5c204f8a120e8506e37780",
       "crates/nevrotick-engine/src/nts_ke_experiment/profile.rs": "b087a5a4dd85f1f1fc4f0225dd69acfff9f249271c6321cf14ad4bb9a29941a3",
       "crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs": "db9cde047c7f19db376284870f0687895e11b68f40b2015c8b148cd74f960683",
       "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture.rs": "43c2ec758fccf1a117eb3bcc6c4820cdb73e5702f9ceda44852f6e4a5fe9d7e7",
@@ -152,21 +152,21 @@
       "scripts/portable-analysis.py": "f7ea5fa4b960d3cdf25f02d03ecf6f2bbfb372eed4319108ad78708c94be01df",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
       "scripts/tests/test_portable_analysis.py": "b9729e3aacb4a1b00a5a6f0a0e92141e873a0b070dc9c12d50187c0ae22ac28a",
-      "scripts/tests/test_verify_engine_analysis.py": "4e695b6f0599e88cfd8060b56ec17d5f93cdb88786f98e3a67d786f2e879c6ad",
-      "scripts/verify-engine-analysis.py": "9433a7b58fcc72e92923760e9e7f05075734b3e52a8add2ca97adb91dec5aa59",
+      "scripts/tests/test_verify_engine_analysis.py": "999c9c5af5d3a40e7623ac740ecb8b2bf55723f8bf29ff97763ddd2c200d6ebe",
+      "scripts/verify-engine-analysis.py": "19adc28dcfb4dd8ae253e0498efb868c45165678d039ec6a65ca9df49a8b312e",
       "tools/crypto-cng-lifecycle/Cargo.lock": "9969ca7781fb872cfcf824435ebf349a084186267ca4ae8de96896ae066a97a3",
       "tools/crypto-cng-lifecycle/Cargo.toml": "e2eb4dfa6a2417dbf06d626a3dd9ec69a52e3e92154b0cc200b35d46d51a8f15",
       "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs": "893da89369ddbbb67583f2722bf25e22c8a2c438c4e07a62780719bbdf5a65a1"
     },
     "ordinary_evidence": {
-      "path": "/home/david_osipov/.local/share/nevrotick/stock19-staged-dddd-unitfix-20261130.1mxavew_/combined-capture/verification.json",
-      "sha256": "002f36150a1295970f0041b087212c9ae064605eb1b76c67bb2f5e56e50a069e"
+      "path": "/home/david_osipov/.local/share/nevrotick/stock19-successor-88e8590.bRNgmlSP/combined-capture/verification.json",
+      "sha256": "252dad6491f64cdc3effb6b0add5e5cdd3c0b9a30d52679b8e57d4c92734c64b"
     },
     "root_graph_evidence": {
-      "path": "/home/david_osipov/.local/share/nevrotick/stock19-staged-dddd-unitfix-20261130.1mxavew_/combined-plan.json",
-      "sha256": "69571a7b3ee99a3c48132e4856c1fac3805c0e3f79c97ea0898c32a0227584a1"
+      "path": "/home/david_osipov/.local/share/nevrotick/stock19-successor-88e8590.bRNgmlSP/combined-plan.json",
+      "sha256": "f7df770a3a1a7ff3bcafba65a33c682a1820f437d052befb6b1efb6ea4a15d86"
     },
-    "source_context_sha256": "9cc911409fbe4ec67867ec72610fd31c613ee0494fbff3aa0e75f9e817032189",
+    "source_context_sha256": "0a742360b06e0eb9b5c11363ad144378fb5685599065f8f56ea976629190eb1b",
     "source_file_count": 840,
     "test_inventory": [
       "absent_measurement_refuses_quality_with_actual_valid_neighbor",

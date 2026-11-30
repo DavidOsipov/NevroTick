@@ -35432,10 +35432,77 @@ Those retirements recovered 112,066,560 and 232,009,728 available ext4
 bytes at their respective removal bookends. Protected source, LLVM profiles
 and raw receipts remain available.
 
-Next, bind this exact clean packet through both configured KE and source-policy
-readers while retaining the historical clean and staged routes. Campaign
-admission remains closed. Current coverage and per-file mutation, native KE
-and positive Core admission retain their separate gates.
+This capture supplies the original physical input for the selected reader
+and metric checkpoints below.
+
+###### Readmit the clean stock19 packet in both Engine profiles — 30 November 2026
+
+The KE and source-policy readers now admit the exact clean `88e8590`
+capture through the configured roles. They require its original product map,
+physical terminal, graph plan, service closure, launch result and independent
+readback. The clean route rehashes the nine original protected files. A
+staged selector refuses before receipt access. The DDDD, 566 and earlier
+routes retain their own bindings. The two current policies keep their 60
+and 47 protected source/helper inputs respectively, the exact case rosters
+and the existing 90% line and 95% per-file mutation gates.
+
+Independent inspection matched all 840 inputs against the physical checkout
+and current product map, both ordinary and optimized rosters by binary and
+name, and all nine original protected files. Both actual configured readers
+admitted the same 79 unique physical files with canonical membership digest
+`80cd84a750d5881cea97d499b9f0d66749a6a5683560da57d8824e7745cd2968`.
+The focused portable controls passed **17/17** and the full portable file
+passed **228/228**, with private physical inputs hidden. All three isolated
+runs kept matching input bookends and passed without errors or skips.
+
+| Record under `~/.local/share/nevrotick/engine-public-readmission-88e8590.lDHhwJPj/` | SHA-256 |
+| --- | --- |
+| `focused-01.json` | `f54dbe687d4b29d04f729d07800a11b85526e58ce30bb116df5b0305d48fa4f4` |
+| `physical-01.json` | `929db0a565af49624672d8a3e9b7b4fd100a33de86d3ab8b1be98c5683614d67` |
+| `full-01.json` | `168fdaa536064947465ac45e8b5d0a65ac73e2201f1737a209d8d7c5c0a78d39` |
+
+**Current GNU KE line checkpoint.** The configured
+`ke_association`/`coverage`/`all` run completed in 117.877 seconds under
+the retained 900-second outer and 300-second command limits. The supervisor
+recorded exit zero and matching bookends. All 10 binary rosters matched
+the original physical receipt, with **699** ordinary and **373** KE
+tests and no ignored or filtered cases. All **15/15** selected files
+meet the unchanged 90% executable-line requirement. The minimum is
+recovery at **824/904 = 91.150442%**. The separate alias-path row enters
+none of the selected file denominators.
+
+Under `coverage-88e8590.qmGow4Iv/` in the same evidence directory,
+`result/verification.json` hashes to
+`9970e1dec31359b8d6a13fa18ec27a75a82d54bef95f5076f7c3e4a564923a12`.
+The native `result/work/coverage.json` hashes to
+`45ce1fbda0e978a04251066903fdd735387091f34945abe29e356c5099c2dc6d`.
+Independent readback checked the 15 native file rows and 853 copied source
+and helper bytes against current policies and original product pins. The
+minimum sampled available space was 16,904,327,168 bytes. The report retains
+`selected_lane_passed=true` and `qualification_passed=false`.
+
+**Current default source-policy line checkpoint.** The configured
+`source_policy`/`coverage`/`all` run exited zero in 61 seconds and
+executed **318** default-profile cases. All **five** selected files meet
+the unchanged 90% line requirement. The lowest is `address_round.rs`
+at **683/724 = 94.337017%**. The staged Git tree and all measured source
+and helper inputs stayed fixed through closing checks. The terminal
+retains `selected_lane_passed=true` and `qualification_passed=false`.
+
+Under `engine-source-policy-88e8590.MNIWdQgv/`,
+`result/verification.json` hashes to
+`9e156148886a8590def93040708f92aa8f9b5c991cf2d96365254215a33fe2cd`.
+The native `result/work/coverage.json` hashes to
+`1bfe85ce3abe7384f4f12ba1359446785744371b142bc00298eedba4f24b5fe9`.
+The outer command's log-display step failed after recording successful
+exit and closing identity. A corrected read recovered the same raw
+results without a second coverage run.
+
+The next KE metric work needs a current reviewed descriptor inventory and
+a bounded per-file admission. Mutation campaigns remain closed. The
+exhausted recovery campaign keeps its original incomplete result. The
+five remaining KE critical-file metric owners, native Windows and positive
+mapped Core admission retain separate exits.
 
 **Publication guard follow-up — 30 November 2026:** the remote security check
 first failed at the SQLite-protection documentation successor `473055d`.
