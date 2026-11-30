@@ -3338,3 +3338,55 @@ The sandbox admitted both frozen products, the same vendor/tools and the same
 effective nextest profile. Actual formatting and targeted Clippy passed on
 the GREEN snapshot. Its 840 product input hashes match integrated source.
 Native Windows, visual and full S5.3 qualification retain separate exits.
+
+### Correct the fixture recovery sequence for brokered coarse time — 30 November 2026
+
+P5/S0.5, OD-02 §4.7, OD-13/15 and CHECK-27. This source candidate corrects
+seven active English meanings in the Status and Recovery fixture surfaces.
+Signed Roughtime evidence alone grants no clock effect. If the retained or
+strict NTS path fails on an incorrect date, a separately admitted and
+authorized bounded broker correction can restore approximate time only after
+its effect is confirmed. Ordinary strict NTS and fresh agreement remain
+necessary for precise synchronization. The Recovery page now displays this
+conditional order as steps 1–5. Its protected actions remain disabled and its
+sample labels remain explicit; the copy asserts no observed coarse effect.
+
+| Stage and applied skill | Requirement, action and evidence/status |
+| --- | --- |
+| P5 source: `implement-native-ui`, `implement-slint` localization reference | Updated the code-owned Status and Slint fallbacks, `en.json` and the source contract together. The seven revised active meanings each increment `meaning_revision` to 2 and have a new `meaning_context`; stable IDs, ordinals, groups and inactive historical meanings are unchanged. Text contract/catalog revision is 6, and source fingerprint is `dd5e5f6cb308eb480e834b4b2a494868c7f3a05bb343c08f0e495bd29af91c46`. Only corresponding generated fingerprint/version output and the current test-only canonical CBOR fixture changed. The production approval ledger stays empty; exact critical-content human approval is open. |
+| P5 source QA: `qa-i18n-localization` and testing contract | Independent codegen controls preserve the v2 structural registry for unchanged rows, check all seven revised meanings and the actual five RecoveryPage bindings. A Status consumer test covers pending recovery during an NTS outage, refused/unknown result neighbors, stale evidence and healthy strict NTS. The Rust test is authored but unexecuted at this checkpoint. |
+| Configured source checks | `python3 -X dev -Werror -B scripts/check-ui-text.py --root .` passed with 539 active and used IDs, schema 2, contract 6 and zero errors. The configured Python `unittest discover` rows for `test_ui_text_coverage.py`, `test_ui_text_codegen.py` and `test_ui_text_native.py` passed 85, 18 and 41 tests respectively. `cargo fmt --all -- --check` and `git diff --check` passed. Raw logs and SHA-256 source inventory for the 14 changed UI/test inputs are under `/tmp/nevrotick-p5-coarse-copy-EUe4JRgg/` (`inputs.sha256`). The source contract input itself hashes to `61d30e0dbe905ae4e8ece3120148b193ff3b36f54b6eaf1af3b53c2a811c32d6`. |
+
+The changed inputs invalidate the former source identity and require the
+configured UI text coverage/control/codegen/native-text rows and affected
+portable Rust rows on the integrated candidate. No Cargo compiler/test or
+combined verifier run was made for this source checkpoint. No native Windows,
+live-service, clock-effect, packaged, accessibility or release claim follows.
+The production broker/status observation model, exact human approval, and
+UI-M0 D1–D3 re-entry triggers retain their existing owners and holds.
+
+#### Portable follow-up for the brokered-copy source — 30 November 2026
+
+The changed `status_ui` integration binary compiled and ran **8/8** tests with
+`cargo test --locked -p nevrotick-ui --test status_ui`; its pending, refused,
+stale and healthy-NTS controls passed. Focused host Clippy for
+`nevrotick-ui --all-targets --frozen -- -D warnings` also passed. These are
+development checks, not a complete portable gate. Raw logs are under
+`/tmp/nevrotick-ui-coarse-20261130-dunUQqYa/` and
+`/tmp/nevrotick-ui-clippy-20261130-Rm41EXtm/`.
+
+The first configured `scripts/verify.py` launch refused before product work
+because the shared pointer named the removed
+`dependency-refresh-20261106-v1/proposed-vendor`. The second launch selected
+the existing admitted `roughtime-provider-projections.UkzSjBh4/vendor`
+explicitly without changing shared configuration. Its 840 bound source
+inputs matched the worktree after execution. UI text, dependency, format and
+compiler subrows passed. Clippy then failed when parallel Rust compiler and
+linker children could not create work threads (`EAGAIN`) under the configured
+12-job, 128-process sandbox profile. No later portable test or doctest row
+ran. The complete portable result is **incomplete**. Its retained receipt is
+`/tmp/nevrotick-portable-vendor-20261130-jP8b6cvI/verification.json`, SHA-256
+`84753988753d74e277a5c292a7cdda62c86f6331d876af24a9d04ada5b6de3a2`.
+Re-entry needs a reviewed resource-condition or runner repair and an exact-
+candidate run. The original first failure remains in
+`/tmp/nevrotick-portable-20261130-nQb9Zvsh/`.

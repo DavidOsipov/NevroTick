@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "text_contract_version": 5,
+  "text_contract_version": 6,
   "domain": "nevrotick.ui",
-  "catalog_revision": 5,
-  "source_fingerprint": "973058fb8f1d923f20b06e66e0ba6406230af8575ea5b109cb94339de7e4547d",
+  "catalog_revision": 6,
+  "source_fingerprint": "dd5e5f6cb308eb480e834b4b2a494868c7f3a05bb343c08f0e495bd29af91c46",
   "locale": "en",
   "plural_profile": "english-u64-cardinal-v1",
   "messages": {
@@ -647,7 +647,7 @@
     "ui.source.port-help": {"args": {}, "text": "Decimal port from 1 to 65535. Defaults: NTS-KE 4460; NTP 123. A manually edited port stays unchanged when switching protocol."},
     "ui.source.statistics-description": {"args": {}, "text": "The local source preview contains identities and protocol-specific ports, without offsets, uncertainties or measurement history."},
     "ui.recovery.title": {"args": {}, "text": "Date recovery"},
-    "ui.recovery.description": {"args": {}, "text": "Recovering a certificate-date basis and changing the Windows clock are separate operations."},
+    "ui.recovery.description": {"args": {}, "text": "Signed recovery evidence, a separately authorized broker correction and precise NTS synchronization are distinct steps."},
     "ui.recovery.back": {"args": {}, "text": "Back"},
     "ui.recovery.settings-description": {"args": {}, "text": "Signed-date recovery details and optional, off-default plain-NTP helper previews open in Power user. Back returns to this Settings view and mode."},
     "ui.recovery.context-description": {"args": {}, "text": "Date-recovery helpers are separate from ordinary synchronization sources and supply no normal-selection votes."},
@@ -659,7 +659,7 @@
     "ui.recovery.leave-stay": {"args": {}, "text": "Stay here"},
     "ui.recovery.roughtime-title": {"args": {}, "text": "Roughtime when needed"},
     "ui.recovery.roughtime-description": {"args": {}, "text": "Roughtime supplies a signed approximate date when an incorrect computer date prevents secure NTS checks. Usable retained or strict NTS paths take priority; healthy tracking needs no periodic Roughtime checks."},
-    "ui.recovery.no-effect": {"args": {}, "text": "A signed date alone cannot change your clock. Full NTS verification, fresh source agreement and separate clock authority are still required."},
+    "ui.recovery.no-effect": {"args": {}, "text": "Signed Roughtime evidence alone cannot change your clock. In this recovery path, only a separately authorized, confirmed broker correction can restore approximate time. Precise synchronization still requires strict NTS."},
     "ui.recovery.unavailable": {"args": {}, "text": "No live recovery evidence is connected in this preview."},
     "ui.recovery.signatures": {"args": {}, "text": "Signature verification"},
     "ui.recovery.date": {"args": {}, "text": "Accepted approximate date"},
@@ -670,9 +670,9 @@
     "ui.recovery.hide-path": {"args": {}, "text": "Hide recovery path"},
     "ui.recovery.retained-step": {"args": {}, "text": "1. Try usable retained or strict NTS paths first."},
     "ui.recovery.date-step": {"args": {}, "text": "2. When needed, verify Roughtime signatures and admit the approximate-date evidence separately."},
-    "ui.recovery.nts-step": {"args": {}, "text": "3. Verify NTS in isolation, retaining name, trust and revocation checks."},
-    "ui.recovery.agreement-step": {"args": {}, "text": "4. Obtain fresh agreement. Date-recovery sources supply no ordinary synchronization votes."},
-    "ui.recovery.authority-step": {"args": {}, "text": "5. Revalidate clock authority. No preliminary clock change is made."},
+    "ui.recovery.nts-step": {"args": {}, "text": "4. Continue ordinary strict NTS verification with name, trust and revocation checks."},
+    "ui.recovery.agreement-step": {"args": {}, "text": "5. Require fresh NTS agreement before precise synchronization. Roughtime supplies no ordinary vote."},
+    "ui.recovery.authority-step": {"args": {}, "text": "3. If admitted, separately authorize a bounded broker correction and confirm its effect before showing approximate time restored."},
     "ui.recovery.helpers-title": {"args": {}, "text": "Explicit plain-NTP helpers"},
     "ui.recovery.helpers-description": {"args": {}, "text": "Off by default. These optional, unauthenticated helpers supply only a certificate-date hint. They are separate from signed Roughtime, never an automatic fallback, and do not authenticate time or vote in normal time selection."},
     "ui.recovery.one-helper-warning": {"args": {}, "text": "One helper provides a weaker, unauthenticated date hint."},
@@ -1174,7 +1174,7 @@
     },
     "ui.status.headline.date-recovery": {
       "args": {},
-      "text": "Recovering a provisional date"
+      "text": "Checking approximate-time recovery"
     },
     "ui.status.detail.unavailable": {
       "args": {},
@@ -1218,7 +1218,7 @@
     },
     "ui.status.detail.date-recovery": {
       "args": {},
-      "text": "Provisional date recovery does not change Windows time or establish authenticated tracking. Full verification and fresh agreement are still required."
+      "text": "Signed Roughtime evidence alone does not change Windows time. Only a separately authorized, confirmed broker correction can restore approximate time. Precise synchronization still requires strict NTS and fresh agreement."
     },
     "ui.status.evidence.authenticated": {
       "args": {},

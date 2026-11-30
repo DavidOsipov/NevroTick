@@ -339,6 +339,66 @@ fn historical_snapshot_suppresses_all_current_positive_claims() -> Result<(), St
     Ok(())
 }
 
+/// A pending coarse-recovery explanation cannot convert evidence or an unknown
+/// broker result into a confirmed correction or precise NTS synchronization.
+///
+/// # Errors
+/// Propagates rejection of independently selected legal presentation inputs.
+///
+/// # Panics
+/// Fails if pending/refused/unknown inputs display a precise positive state or
+/// the code-owned explanation omits the separate broker and NTS boundaries.
+#[test]
+fn coarse_recovery_status_keeps_evidence_effect_and_precision_separate()
+-> Result<(), StatusInputError> {
+    let recovery: StatusReport = StatusReport::new(
+        StatusKind::DateRecovery,
+        Profile::Nts,
+        Authentication::NotEstablished,
+        Agreement::Waiting,
+        Freshness::Withheld,
+    )?;
+    let current: StatusView = StatusView::from_observation(Observation::Current(recovery));
+    assert_eq!(current.consequence(), StatusText::DateRecoveryDetail);
+    let explanation: &str = current.consequence().english();
+    assert!(explanation.contains("Signed Roughtime evidence alone"));
+    assert!(explanation.contains("confirmed broker correction"));
+    assert!(explanation.contains("strict NTS"));
+    assert_ne!(current.headline(), StatusText::Tracking);
+    assert_ne!(current.freshness(), StatusText::CurrentEstimate);
+
+    for kind in [StatusKind::UncertainResult, StatusKind::Blocked] {
+        let kind: StatusKind = kind;
+        let report: StatusReport = StatusReport::new(
+            kind,
+            Profile::Nts,
+            Authentication::NotEstablished,
+            Agreement::Waiting,
+            Freshness::Withheld,
+        )?;
+        let view: StatusView = StatusView::from_observation(Observation::Current(report));
+        assert_ne!(view.headline(), StatusText::Tracking);
+        assert_ne!(view.freshness(), StatusText::CurrentEstimate);
+        assert_ne!(view.consequence(), StatusText::DateRecoveryDetail);
+    }
+    let stale: StatusView = StatusView::from_observation(Observation::Stale(recovery));
+    assert_eq!(stale.headline(), StatusText::NoConnection);
+    assert_eq!(stale.consequence(), StatusText::HistoricalEvidence);
+
+    let strict_nts: StatusReport = StatusReport::new(
+        StatusKind::Tracking,
+        Profile::Nts,
+        Authentication::CurrentNts,
+        Agreement::CurrentSatisfied,
+        Freshness::Current,
+    )?;
+    assert_eq!(
+        StatusView::from_observation(Observation::Current(strict_nts)).headline(),
+        StatusText::Tracking
+    );
+    Ok(())
+}
+
 /// Profile is independent of availability, retained estimate and Windows ownership.
 ///
 /// # Errors

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Own one fresh, offline Windows Sandbox run of the fixed ArtworkLab PRI guest.
+"""Prepare custody for one fresh, offline ArtworkLab PRI Sandbox run.
 
-Run in WSL with the registered wsb.exe alias. This records host dispatch and
-retirement; check_artwork_pri_lab.py separately qualifies the native PRI bytes.
+The real wsb.exe path currently refuses before launch until a Windows
+descendant owner is admitted. Injected CLI fixtures exercise the prepared
+dispatch; check_artwork_pri_lab.py separately qualifies native PRI bytes.
 """
 
 import argparse
@@ -12,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import selectors
+import signal
 import stat
 import subprocess
 import sys
@@ -40,28 +42,33 @@ class Refusal(ValueError):
     """A fixed ownership, input, or observation contract was not met."""
 
 
+def read_opened(fd: int, limit: int) -> bytes:
+    """Read a held regular file with a size and identity bookend."""
+    before: os.stat_result = os.fstat(fd)
+    if not stat.S_ISREG(before.st_mode) or before.st_size > limit:
+        raise Refusal("file-kind-or-size")
+    chunks: list[bytes] = []
+    length: int = 0
+    while length < before.st_size:
+        chunk: bytes = os.read(fd, min(65_536, before.st_size - length))
+        if not chunk:
+            raise Refusal("file-changed")
+        chunks.append(chunk)
+        length += len(chunk)
+    data: bytes = b"".join(chunks)
+    after: os.stat_result = os.fstat(fd)
+    if len(data) != before.st_size or (before.st_dev, before.st_ino, before.st_mtime_ns, before.st_size) != (
+        after.st_dev, after.st_ino, after.st_mtime_ns, after.st_size
+    ):
+        raise Refusal("file-changed")
+    return data
+
+
 def read_file(path: Path, limit: int) -> bytes:
     """Read one bounded regular file without following its final link."""
-    fd: int = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    fd: int = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC)
     try:
-        before: os.stat_result = os.fstat(fd)
-        if not stat.S_ISREG(before.st_mode) or before.st_size > limit:
-            raise Refusal("file-kind-or-size")
-        chunks: list[bytes] = []
-        length: int = 0
-        while length < before.st_size:
-            chunk: bytes = os.read(fd, min(65_536, before.st_size - length))
-            if not chunk:
-                raise Refusal("file-changed")
-            chunks.append(chunk)
-            length += len(chunk)
-        data: bytes = b"".join(chunks)
-        after: os.stat_result = os.fstat(fd)
-        if len(data) != before.st_size or (before.st_dev, before.st_ino, before.st_mtime_ns) != (
-            after.st_dev, after.st_ino, after.st_mtime_ns
-        ):
-            raise Refusal("file-changed")
-        return data
+        return read_opened(fd, limit)
     finally:
         os.close(fd)
 
@@ -80,6 +87,44 @@ def roster(path: Path, expected: set[str]) -> None:
         any(entry.is_symlink() for entry in children)
     ):
         raise Refusal("directory-roster")
+
+
+def output_identity(path: Path, descriptor: int) -> None:
+    """Keep the mapped output path attached to the originally opened directory."""
+    held: os.stat_result = os.fstat(descriptor)
+    current: os.stat_result = path.lstat()
+    if not stat.S_ISDIR(held.st_mode) or not stat.S_ISDIR(current.st_mode) or (
+        held.st_dev, held.st_ino
+    ) != (current.st_dev, current.st_ino):
+        raise Refusal("output-mapping-changed")
+
+
+def output_roster(path: Path, descriptor: int, expected: set[str]) -> None:
+    """Check exact regular leaves relative to the held mapped directory."""
+    output_identity(path, descriptor)
+    names: list[str] = os.listdir(descriptor)
+    if len(names) != len(expected) or set(names) != expected:
+        raise Refusal("output-roster")
+    name: str
+    for name in names:
+        if not stat.S_ISREG(os.stat(name, dir_fd=descriptor, follow_symlinks=False).st_mode):
+            raise Refusal("output-member-kind")
+    output_identity(path, descriptor)
+
+
+def read_output_member(descriptor: int, name: str, limit: int) -> bytes:
+    """Read a fixed output leaf without resolving a replacement parent path."""
+    fd: int = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC,
+                      dir_fd=descriptor)
+    try:
+        return read_opened(fd, limit)
+    finally:
+        os.close(fd)
+
+
+def close_output(descriptor: int) -> None:
+    """Retire the held output directory after the final identity bookend."""
+    os.close(descriptor)
 
 
 def input_fingerprint(root: Path, *, manifest_pin: str = INPUT_SET_SHA256,
@@ -247,14 +292,22 @@ def ids(raw: bytes) -> set[str]:
 
 
 def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
-    """Drain both CLI streams with a hard in-memory cap and finite host wait."""
+    """Bound local child cleanup; Windows CLI job custody is not yet admitted."""
+    if cli.name.casefold() == "wsb.exe":
+        # Killing the WSL interop process cannot establish retirement of its
+        # Windows descendants. A Windows job owner needs native qualification.
+        raise Refusal("windows-descendant-custody-unavailable")
     process: subprocess.Popen[bytes] = subprocess.Popen(
         [str(cli), *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        start_new_session=True,
     )
     deadline: float = monotonic() + timeout
     captured: dict[str, bytearray] = {"stdout": bytearray(), "stderr": bytearray()}
-    selector: selectors.BaseSelector = selectors.DefaultSelector()
+    selector: selectors.BaseSelector | None = None
+    complete: bool = False
+    primary: BaseException | None = None
     try:
+        selector = selectors.DefaultSelector()
         if process.stdout is None or process.stderr is None:
             raise Refusal("control-stream-unavailable")
         selector.register(process.stdout, selectors.EVENT_READ, "stdout")
@@ -278,31 +331,61 @@ def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes
         if remaining <= 0:
             raise subprocess.TimeoutExpired([str(cli), *args], timeout)
         code: int = process.wait(timeout=remaining)
+        complete = True
         return code, bytes(captured["stdout"]), bytes(captured["stderr"])
+    except BaseException as error:
+        primary = error
+        raise
     finally:
-        selector.close()
-        try:
-            if process.poll() is None:
-                process.kill()
+        cleanup: list[Exception] = []
+        if not complete:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except OSError as error:
+                cleanup.append(error)
+            try:
                 process.wait(timeout=2)
-        finally:
-            if process.stdout is not None:
+            except (OSError, subprocess.TimeoutExpired) as error:
+                cleanup.append(error)
+        if selector is not None:
+            try:
+                selector.close()
+            except Exception as error:
+                cleanup.append(error)
+        if process.stdout is not None:
+            try:
                 process.stdout.close()
-            if process.stderr is not None:
+            except Exception as error:
+                cleanup.append(error)
+        if process.stderr is not None:
+            try:
                 process.stderr.close()
+            except Exception as error:
+                cleanup.append(error)
+        if cleanup:
+            if primary is not None:
+                primary.add_note("control-cleanup-unconfirmed")
+            else:
+                raise Refusal("control-cleanup-unconfirmed") from cleanup[0]
 
 
-def output_pin(output: Path, run_id: str) -> str:
+def output_pin(output: Path, descriptor: int, run_id: str) -> str:
     """Bound the exact guest export before handing it to the semantic reader."""
     names: set[str] = {"guest.json", *ARTIFACT_LIMITS}
-    roster(output, names)
+    output_roster(output, descriptor, names)
     total: int = 0
-    for name in names:
-        data: bytes = read_file(output / name, 16_384 if name == "guest.json" else ARTIFACT_LIMITS[name])
+    files: dict[str, bytes] = {}
+    name: str
+    for name in sorted(names):
+        data: bytes = read_output_member(descriptor, name, 16_384 if name == "guest.json" else ARTIFACT_LIMITS[name])
         total += len(data)
         if total > OUTPUT_LIMIT:
             raise Refusal("output-limit")
-    report: bytes = read_file(output / "guest.json", 16_384)
+        files[name] = data
+    output_roster(output, descriptor, names)
+    report: bytes = files["guest.json"]
     document: Any = json.loads(report)
     if type(document) is not dict or document.get("run_id") != run_id or document.get("status") != "passed":
         raise Refusal("guest-terminal")
@@ -334,6 +417,7 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         "final_inventory_empty": False, "calls": calls,
     }
     started: bool = False
+    output_fd: int | None = None
 
     def call(args: tuple[str, ...], seconds: float, *, cleanup: bool = False) -> bytes:
         remaining: float = (cleanup_end if cleanup else main_end) - clock()
@@ -355,6 +439,8 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         return stdout
 
     try:
+        output_fd = os.open(output, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        output_roster(output, output_fd, set())
         version: bytes = call(("--version",), 10)
         if b"0.8.114.0" not in version:
             raise Refusal("cli-version")
@@ -383,13 +469,13 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
                                         "--command", preflight_command, "--raw"), 30)
         if guest_exit(preflight_result) != 0:
             raise Refusal("guest-preflight-exit")
-        roster(output, {PREFLIGHT_FILE})
-        preflight_bytes: bytes = read_file(output / PREFLIGHT_FILE, 8192)
+        output_roster(output, output_fd, {PREFLIGHT_FILE})
+        preflight_bytes: bytes = read_output_member(output_fd, PREFLIGHT_FILE, 8192)
         if b"Effective=" not in preflight_bytes or not preflight_bytes.endswith(b";ParseErrors=0"):
             raise Refusal("guest-preflight-record")
         (receipt / PREFLIGHT_FILE).write_bytes(preflight_bytes)
-        (output / PREFLIGHT_FILE).unlink()
-        roster(output, set())
+        os.unlink(PREFLIGHT_FILE, dir_fd=output_fd)
+        output_roster(output, output_fd, set())
         command: str = (
             r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe "
             r"-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "
@@ -401,12 +487,15 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
                                  "--command", command, "--raw"), 100)
         if guest_exit(completed) != 0:
             raise Refusal("guest-exit")
-        report["guest_report_sha256"] = output_pin(output, run_id)
+        report["guest_report_sha256"] = output_pin(output, output_fd, run_id)
         if input_fingerprint(input_root) != input_pin:
             raise Refusal("input-bookend")
     except (Refusal, OSError, ValueError, TypeError, RecursionError,
             subprocess.TimeoutExpired) as error:
         report["failure"] = str(error)
+        notes: object = getattr(error, "__notes__", ())
+        if type(notes) is list and "control-cleanup-unconfirmed" in notes:
+            report["control_cleanup_failure"] = "control-cleanup-unconfirmed"
     finally:
         if started:
             # A blocked filesystem bookend can exceed the planned control
@@ -425,7 +514,18 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
             except (Refusal, OSError, ValueError, RecursionError,
                     subprocess.TimeoutExpired) as error:
                 report["inventory_failure"] = str(error)
-        if report["failure"] is None and report["stop_confirmed"] and report["final_inventory_empty"]:
+        if output_fd is not None:
+            try:
+                output_identity(output, output_fd)
+            except (Refusal, OSError) as error:
+                report["output_mapping_failure"] = str(error)
+            try:
+                close_output(output_fd)
+            except OSError as error:
+                report["output_close_failure"] = str(error)
+        if report["failure"] is None and report["stop_confirmed"] and report["final_inventory_empty"] and (
+            "output_mapping_failure" not in report and "output_close_failure" not in report
+        ):
             report["status"] = "native-dispatch-observed"
     return report
 

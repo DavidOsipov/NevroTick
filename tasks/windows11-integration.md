@@ -28940,3 +28940,89 @@ receipt and is deliberately untouched by this controller. First observe the
 controller's actual PS5.1/preflight/CLI behavior in that owned guest; then
 run the existing reader on its exact raw complete and omission outputs.
 Package sealing and installed qualification retain their separate gates.
+
+###### Hold the PRI controller before unproved Windows descendants — 30 November 2026
+
+W11-W10/P6, MD-P4 and CHECK-18/20/26/27. The successor controller now refuses
+the real `wsb.exe` alias with `windows-descendant-custody-unavailable` before
+spawning any CLI process. Its local POSIX process group receives a kill signal
+on an abnormal call; that request and one known fixture member's observed stop
+do not prove a complete descendant census or Windows job retirement. The host
+output directory stays open through dispatch and is checked against its mapped
+path before readback and after cleanup. Exact regular leaves are read relative
+to that held directory; nonblocking opens refuse a regular-to-FIFO substitution
+without waiting for a writer. Mapping replacement, an oversized or linked leaf,
+and output close uncertainty keep the report incomplete. A prior guest failure
+remains the first failure when cleanup also finds a changed mapping. The 10 MiB
+readback cap is after guest writing, not a Windows output quota; host filesystem
+calls still lack a hard wall-clock watchdog.
+
+The edited controller hashes to
+`f7775b0ab3d1a1bb37e8450ee045b9c96fae4d5694190d125c5e0d9a091e1500`;
+its focused test file hashes to
+`be4c0b658db9541bf806e38ce6b6c5d32427a06aba3975caa046d4da7928c407`.
+The fixture README now labels the native command shape as held. The direct
+configured portable MSIX suite passed **280/280** in 37.288 seconds; the
+focused controller suite passed **20/20**. A new 313-input, read-only-source,
+network-isolated WSL capsule passed 280 selected and executed tests with zero
+failures, errors or skips in 30.902 seconds, and checked empty scratch.
+`p6-pri-custody-20261130.ax9yg47f/inputs.sha256` hashes to
+`3e94d11cf24fe16dd065aa0e01f8c97a2e29141121fe789b303005163eb67796`;
+its `run.json` hashes to
+`47948b9854f0c08ed69993c461776dab10fc1caf7d9b7ed82acdfaa2fd68df64`.
+The raw stdout/stderr hash to
+`7000095b8055e8e84c5ff0582d9cbc5e71d2595630c56bffc5abc8a3c189d63f`
+and `3c133ea7ce35f1f1f47c02d5cc81b0d015760c54dc0edf9c5b47ef5976a4edda`.
+All 313 snapshot files matched the current repository bytes at post-run readback.
+The preceding 272-test receipt retains only its original candidate. The 53
+recipe members, guest script, PRI reader, UI/service handoffs and source pins
+were unchanged by this slice.
+
+Native re-entry requires an admitted aggregate Windows descendant owner and
+actual bounded output mapping, current Windows capacity and installed CLI
+registration, and owner admission for one fresh offline guest. Only then can
+the prepared PowerShell 5.1 preflight and four MakePRI commands run, followed
+by the independent complete-51/omitted-50 PRI and Detailed dump readback.
+The unidentified prepared guest is untouched. No Windows CLI, guest, MakePRI,
+package, signing, provisioning, W32Time or installed-product effect ran here.
+
+###### Close PRI held-file size and local selector-cleanup gaps — 30 November 2026
+
+W11-W10/P6, MD-P4 and CHECK-18/20/25/26/27. Independent source review found
+that `read_opened` compared the final device, inode and mtime but omitted the
+final file size. A same-mtime append after the initial-sized read could therefore
+return only the accepted prefix. The final size is now part of the held-file
+bookend; a stable regular file still reads, while a controlled append with
+restored mtime refuses. The same review found selector construction outside
+`native()`'s cleanup region and selector close before local child retirement.
+Both are now inside a cleanup path that attempts the local group signal,
+direct-child wait, selector close and pipe closes even when one step fails.
+The primary failure remains the reported cause; when its cleanup is uncertain,
+the host report also records fixed `control_cleanup_failure`. Focused controls
+observe the known local child retire after selector initialization and close
+failures and exercise first-cause plus cleanup reporting. These are local
+process observations, not aggregate Windows job evidence. The cleanup note
+from a nested stop/list failure is not separately projected, but the stop or
+inventory failure and incomplete status remain explicit.
+
+The final controller hashes to
+`1840dbbd854d6c3ba9c96da196210ca62fef016eb01e88f252e402822c9c5b37`;
+the focused test file hashes to
+`1218445144fada06db80d236c12b676f4e696ebfff15e4426eec720197ac8ba9`.
+The README and unchanged PRI input/script pins retain their previous identities.
+The focused controller suite passed **23/23**. The configured portable MSIX
+suite passed **283/283** in 37.655 seconds. A fresh 313-input, read-only-source,
+network-isolated WSL capsule passed 283 selected/executed tests with zero
+failures, errors or skips, and empty scratch, in 32.101 seconds.
+`p6-pri-custody-final-20261130.5l0vafe4/inputs.sha256` hashes to
+`75b78133fdd1bc74de7378ba32796df173f54e423ef15a9aeac81f165cb99e1d`;
+its `run.json` hashes to
+`a4369adf574acbd3ec9cea94a61b887814e5f8aa5fb9c839a4a92a0dcc23f4b4`.
+Raw stdout/stderr hash to
+`39556a59a4bf96ee11c6d9939090d211ad5108a14fde4464c6434a5b254deaa6`
+and `1d437bf88f2a8b2f40ff579006ca5673f64f273b8950d565bf4072dae599cb1c`.
+All 313 snapshot files still matched current repository bytes at post-run
+readback. The prior 272- and 280-test receipts remain historical for their
+original source identities. No Windows operation ran; aggregate Windows
+descendant custody, a native output quota, actual PRI pairing and complete
+direct-MSIX qualification remain open at the preceding native re-entry gate.

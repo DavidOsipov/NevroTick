@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "domain": "nevrotick.ui",
-  "contract_revision": "ui-l10n-about-check-outcomes-v5-unapproved",
+  "contract_revision": "ui-l10n-brokered-coarse-recovery-v6-unapproved",
   "plural_profile": "english-u64-cardinal-v1",
   "locale": "en",
   "unicode_profile": "unicode-15.1-english-printable-ascii-middle-dot-en-em-dash-v1",
   "catalog_schema_version": 2,
   "gui_build_version": 2,
-  "text_contract_version": 5,
+  "text_contract_version": 6,
   "status": "UNAPPROVED native consumer candidate; exact source sinks and caller chains require common-integration validation. Production semantic ledger remains EMPTY.",
   "bounds": {
     "JSON_BYTES": 131072,
@@ -4944,12 +4944,12 @@
       "ordinal": 215,
       "kind": "Text",
       "group": "Recovery",
-      "meaning_revision": 1,
-      "meaning_context": "Bounded UI-only text; checked Rust facts, action identities and availability remain independently code-owned.",
+      "meaning_revision": 2,
+      "meaning_context": "Signed evidence, a separately authorized broker correction and precise NTS synchronization are distinct; the fixture claims no observed effect.",
       "active": true,
       "symbol": "RECOVERY_DESCRIPTION",
       "reference": {
-        "text": "Recovering a certificate-date basis and changing the Windows clock are separate operations."
+        "text": "Signed recovery evidence, a separately authorized broker correction and precise NTS synchronization are distinct steps."
       },
       "sources": [
         "/workspace/NevroTick-slint/crates/nevrotick-ui/ui/recovery-copy.slint:4",
@@ -5220,12 +5220,12 @@
       "ordinal": 227,
       "kind": "Text",
       "group": "Recovery",
-      "meaning_revision": 1,
-      "meaning_context": "Bounded UI-only text; checked Rust facts, action identities and availability remain independently code-owned.",
+      "meaning_revision": 2,
+      "meaning_context": "Signed Roughtime evidence alone grants no clock effect; only a separately authorized confirmed broker correction may restore approximate time, with strict NTS still needed for precision.",
       "active": true,
       "symbol": "RECOVERY_NO_EFFECT",
       "reference": {
-        "text": "A signed date alone cannot change your clock. Full NTS verification, fresh source agreement and separate clock authority are still required."
+        "text": "Signed Roughtime evidence alone cannot change your clock. In this recovery path, only a separately authorized, confirmed broker correction can restore approximate time. Precise synchronization still requires strict NTS."
       },
       "sources": [
         "/workspace/NevroTick-slint/crates/nevrotick-ui/ui/recovery-copy.slint:16",
@@ -5473,12 +5473,12 @@
       "ordinal": 238,
       "kind": "Text",
       "group": "Recovery",
-      "meaning_revision": 1,
-      "meaning_context": "Bounded UI-only text; checked Rust facts, action identities and availability remain independently code-owned.",
+      "meaning_revision": 2,
+      "meaning_context": "Ordinary strict NTS follows an admitted broker coarse effect or proceeds directly when usable; no trust or revocation bypass follows from Roughtime.",
       "active": true,
       "symbol": "RECOVERY_NTS_STEP",
       "reference": {
-        "text": "3. Verify NTS in isolation, retaining name, trust and revocation checks."
+        "text": "4. Continue ordinary strict NTS verification with name, trust and revocation checks."
       },
       "sources": [
         "/workspace/NevroTick-slint/crates/nevrotick-ui/ui/recovery-copy.slint:27",
@@ -5496,12 +5496,12 @@
       "ordinal": 239,
       "kind": "Text",
       "group": "Recovery",
-      "meaning_revision": 1,
-      "meaning_context": "Bounded UI-only text; checked Rust facts, action identities and availability remain independently code-owned.",
+      "meaning_revision": 2,
+      "meaning_context": "Precise synchronization requires fresh ordinary NTS agreement; Roughtime contributes no ordinary NTS vote.",
       "active": true,
       "symbol": "RECOVERY_AGREEMENT_STEP",
       "reference": {
-        "text": "4. Obtain fresh agreement. Date-recovery sources supply no ordinary synchronization votes."
+        "text": "5. Require fresh NTS agreement before precise synchronization. Roughtime supplies no ordinary vote."
       },
       "sources": [
         "/workspace/NevroTick-slint/crates/nevrotick-ui/ui/recovery-copy.slint:28",
@@ -5519,12 +5519,12 @@
       "ordinal": 240,
       "kind": "Text",
       "group": "Recovery",
-      "meaning_revision": 1,
-      "meaning_context": "Bounded UI-only text; checked Rust facts, action identities and availability remain independently code-owned.",
+      "meaning_revision": 2,
+      "meaning_context": "A qualified coarse correction is separately broker-authorized and bounded; only confirmation of the actual effect permits an approximate-time-restored claim.",
       "active": true,
       "symbol": "RECOVERY_AUTHORITY_STEP",
       "reference": {
-        "text": "5. Revalidate clock authority. No preliminary clock change is made."
+        "text": "3. If admitted, separately authorize a bounded broker correction and confirm its effect before showing approximate time restored."
       },
       "sources": [
         "/workspace/NevroTick-slint/crates/nevrotick-ui/ui/recovery-copy.slint:29",
@@ -11818,12 +11818,12 @@
       "ordinal": 542,
       "kind": "Text",
       "group": "PreviewFacts",
-      "meaning_revision": 1,
-      "meaning_context": "Bounded UI-only text; checked Rust facts, action identities and availability remain independently code-owned.",
+      "meaning_revision": 2,
+      "meaning_context": "A recovery assessment is in progress; the headline alone claims neither a broker effect nor precise synchronization.",
       "active": true,
       "symbol": "STATUS_HEADLINE_DATE_RECOVERY",
       "reference": {
-        "text": "Recovering a provisional date"
+        "text": "Checking approximate-time recovery"
       },
       "sources": [
         "/tmp/nevrotick-status-tray-staging/status/COPY-INVENTORY.json:ui.status.headline.date-recovery"
@@ -12005,12 +12005,12 @@
       "ordinal": 553,
       "kind": "Text",
       "group": "PreviewFacts",
-      "meaning_revision": 1,
-      "meaning_context": "Bounded UI-only text; checked Rust facts, action identities and availability remain independently code-owned.",
+      "meaning_revision": 2,
+      "meaning_context": "Signed evidence grants no clock effect; a separately authorized confirmed broker correction can restore approximate time; strict NTS and fresh agreement are required for precision.",
       "active": true,
       "symbol": "STATUS_DETAIL_DATE_RECOVERY",
       "reference": {
-        "text": "Provisional date recovery does not change Windows time or establish authenticated tracking. Full verification and fresh agreement are still required."
+        "text": "Signed Roughtime evidence alone does not change Windows time. Only a separately authorized, confirmed broker correction can restore approximate time. Precise synchronization still requires strict NTS and fresh agreement."
       },
       "sources": [
         "/tmp/nevrotick-status-tray-staging/status/COPY-INVENTORY.json:ui.status.detail.date-recovery"

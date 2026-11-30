@@ -90,7 +90,7 @@ class CodeGeneration(unittest.TestCase):
         self.assertNotIn(b'UiFixtureCopy', files['localization-copy.slint'])
         self.assertNotIn('no-notification-submission', slots['fields']['shell'])
 
-    def test_about_v5_extends_exact_v2_registry_and_keeps_existing_budgets(self) -> None:
+    def test_coarse_recovery_v6_extends_exact_v2_registry_and_keeps_existing_budgets(self) -> None:
         root: Path = SCRIPTS.parent
         raw: bytes = GEN._read_regular(root / GEN.CONTRACT_PATH, GEN.MAX_CONTRACT_BYTES)
         current: dict[str, object] = GEN.protected_json.read(raw)
@@ -98,9 +98,41 @@ class CodeGeneration(unittest.TestCase):
             FIXTURES / 'ui-text-codegen-contract-v2.json', GEN.MAX_CONTRACT_BYTES))
         english: dict[str, object] = GEN.protected_json.read(GEN._read_regular(
             root / 'crates/nevrotick-ui/locales/en.json', 131072))
-        self.assertEqual((current['catalog_schema_version'], current['text_contract_version']), (2, 5))
+        self.assertEqual((current['catalog_schema_version'], current['text_contract_version']), (2, 6))
+        self.assertEqual((english['text_contract_version'], english['catalog_revision']), (6, 6))
         self.assertEqual(current['bounds'], {**historical['bounds'], 'MAX_MAP': 539})
-        self.assertEqual(current['messages'][:596], historical['messages'])
+        expected_revised: dict[str, tuple[str, ...]] = {
+            'ui.recovery.description': ('broker correction', 'precise NTS'),
+            'ui.recovery.no-effect': ('Signed Roughtime evidence alone', 'confirmed broker correction', 'strict NTS'),
+            'ui.recovery.nts-step': ('4.', 'strict NTS'),
+            'ui.recovery.agreement-step': ('5.', 'fresh NTS agreement', 'Roughtime'),
+            'ui.recovery.authority-step': ('3.', 'broker correction', 'confirm its effect'),
+            'ui.status.headline.date-recovery': ('Checking', 'approximate-time'),
+            'ui.status.detail.date-recovery': ('Signed Roughtime evidence alone', 'confirmed broker correction', 'strict NTS'),
+        }
+        original: list[dict[str, object]] = historical['messages']
+        current_original: list[dict[str, object]] = current['messages'][:596]
+        self.assertEqual(len(current_original), len(original))
+        revised: set[str] = set()
+        row: dict[str, object]
+        old: dict[str, object]
+        identity: str
+        required: str
+        for row, old in zip(current_original, original, strict=True):
+            self.assertEqual(row['key'], old['key'])
+            key: str = row['key']
+            if row == old:
+                continue
+            revised.add(key)
+            self.assertIn(key, expected_revised)
+            for identity in ('ordinal', 'kind', 'group', 'active', 'symbol', 'sources', 'slint'):
+                self.assertEqual(row[identity], old[identity])
+            self.assertEqual(row['meaning_revision'], old['meaning_revision'] + 1)
+            self.assertNotEqual(row['meaning_context'], old['meaning_context'])
+            for required in expected_revised[key]:
+                self.assertIn(required, row['reference']['text'])
+            self.assertEqual(english['messages'][key], {'args': {}, **row['reference']})
+        self.assertEqual(revised, set(expected_revised))
         expected: tuple[str, ...] = ('check', 'checking', 'offer', 'from', 'target', 'channel', 'size',
                     'confirm', 'decline', 'download', 'verify', 'install', 'complete', 'cancel', 'cancel-check', 'cancelled',
                     'scenario', 'scenario-available', 'scenario-no-update', 'scenario-offline',
@@ -125,6 +157,19 @@ class CodeGeneration(unittest.TestCase):
                          [[index] for index in range(110, 140)])
         fingerprint: str = hashlib.sha256(files['contract-fingerprint-input.bin']).hexdigest()
         self.assertEqual(english['source_fingerprint'], fingerprint)
+
+    def test_recovery_page_orders_conditional_broker_step_before_strict_nts(self) -> None:
+        source: str = GEN._read_regular(
+            SCRIPTS.parent / 'crates/nevrotick-ui/ui/recovery.slint',
+            GEN.MAX_OUTPUT_FILE_BYTES,
+        ).decode('utf-8')
+        steps: list[str] = re.findall(
+            r'SecondaryText\s*\{\s*text:\s*RecoveryCopy\.([a-z-]+-step)\s*;',
+            source,
+        )
+        self.assertEqual(steps, [
+            'retained-step', 'date-step', 'authority-step', 'nts-step', 'agreement-step',
+        ])
 
     def test_effective_feedback_bindings_follow_generated_slots(self) -> None:
         from check_ui_text_coverage import inert_source

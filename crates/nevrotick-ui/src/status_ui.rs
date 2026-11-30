@@ -47,7 +47,7 @@ pub enum StatusKind {
     Reacquiring,
     /// Measurements around a UTC transition are temporarily protected.
     LeapGuard,
-    /// Provisional date recovery is in progress; it grants no global clock write.
+    /// Coarse recovery is in progress; the condition grants no clock write.
     DateRecovery,
 }
 
@@ -630,7 +630,7 @@ pub enum StatusText {
     Reacquiring,
     /// Rechecking around a UTC transition
     LeapGuard,
-    /// Recovering a provisional date
+    /// Checking approximate-time recovery; this headline claims no applied effect.
     DateRecovery,
     /// Current synchronization is unconfirmed. A missing status connection does not establish that services stopped. Inspect diagnostics for the available facts.
     UnavailableDetail,
@@ -654,7 +654,7 @@ pub enum StatusText {
     UncertainDetail,
     /// The reported request limit remains in force. Reopening this window does not reset it; no retry duration is invented here.
     LimitedDetail,
-    /// Provisional date recovery does not change Windows time or establish authenticated tracking. Full verification and fresh agreement are still required.
+    /// Signed Roughtime evidence alone changes no clock. A separately authorized, confirmed broker correction may restore approximate time; strict NTS and fresh agreement remain necessary for precision.
     DateRecoveryDetail,
     /// Current NTS authentication established
     Authenticated,
@@ -779,7 +779,7 @@ impl StatusText {
             Self::RateLimited => "Time checks are currently limited",
             Self::Reacquiring => "Rechecking after a change",
             Self::LeapGuard => "Rechecking around a UTC transition",
-            Self::DateRecovery => "Recovering a provisional date",
+            Self::DateRecovery => "Checking approximate-time recovery",
             Self::UnavailableDetail => {
                 "Current synchronization is unconfirmed. A missing status connection does not establish that services stopped. Inspect diagnostics for the available facts."
             }
@@ -814,7 +814,7 @@ impl StatusText {
                 "The reported request limit remains in force. Reopening this window does not reset it; no retry duration is invented here."
             }
             Self::DateRecoveryDetail => {
-                "Provisional date recovery does not change Windows time or establish authenticated tracking. Full verification and fresh agreement are still required."
+                "Signed Roughtime evidence alone does not change Windows time. Only a separately authorized, confirmed broker correction can restore approximate time. Precise synchronization still requires strict NTS and fresh agreement."
             }
             Self::Authenticated => "Current NTS authentication established",
             Self::HistoricalEvidence => "Historical evidence only - current state unconfirmed",

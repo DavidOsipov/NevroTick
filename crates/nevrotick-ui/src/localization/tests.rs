@@ -49,8 +49,8 @@ fn source_and_escape_order_are_canonical() -> Result<(), Error> {
         .map_err(|_| Error::Utf8)?
         .replace('—', "\\u2014");
     let reordered = escaped.replace(
-        "\"schema_version\": 2,\n  \"text_contract_version\": 5,",
-        "\"text_contract_version\": 5,\n  \"schema_version\": 2,",
+        "\"schema_version\": 2,\n  \"text_contract_version\": 6,",
+        "\"text_contract_version\": 6,\n  \"schema_version\": 2,",
     );
     assert_ne!(
         reordered, escaped,
@@ -504,24 +504,24 @@ fn schema_text_versions_and_exact_fingerprint_fail_closed() -> Result<(), Error>
         ("\"schema_version\": 2", "\"schema_version\": 1"),
         ("\"schema_version\": 2", "\"schema_version\": 3"),
         (
-            "\"text_contract_version\": 5",
-            "\"text_contract_version\": 4",
-        ),
-        (
-            "\"text_contract_version\": 5",
             "\"text_contract_version\": 6",
+            "\"text_contract_version\": 5",
         ),
         (
-            "\"text_contract_version\": 5",
-            "\"text_contract_version\": 5.0",
+            "\"text_contract_version\": 6",
+            "\"text_contract_version\": 7",
         ),
         (
-            "\"text_contract_version\": 5",
-            "\"text_contract_version\": 5e0",
+            "\"text_contract_version\": 6",
+            "\"text_contract_version\": 6.0",
         ),
         (
-            "\"text_contract_version\": 5",
-            "\"text_contract_version\": \"5\"",
+            "\"text_contract_version\": 6",
+            "\"text_contract_version\": 6e0",
+        ),
+        (
+            "\"text_contract_version\": 6",
+            "\"text_contract_version\": \"6\"",
         ),
         (
             "\"domain\": \"nevrotick.ui\"",

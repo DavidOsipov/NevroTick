@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Exercise the offline host controller without starting Windows or Sandbox."""
 
+from collections.abc import Callable
 from hashlib import sha256
 from importlib.machinery import ModuleSpec
 import importlib.util
@@ -8,12 +9,15 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
+import selectors
+import signal
 import subprocess
 import sys
 import tempfile
-from time import monotonic
+from time import monotonic, sleep
+from typing import BinaryIO
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from contextlib import redirect_stdout
 from xml.etree import ElementTree as ET
 
@@ -235,6 +239,159 @@ class ControllerTests(unittest.TestCase):
         self.assertTrue(report["stop_confirmed"])
         self.assertEqual([args[0] for args in fake.calls][-2:], ["stop", "list"])
 
+    def test_replaced_output_mapping_refuses_after_guest_export(self) -> None:
+        moved: Path = self.root / "moved-output"
+
+        class ReplacingCli(FakeCli):
+            def __call__(self, cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                result: tuple[int, bytes, bytes] = super().__call__(cli, args, timeout)
+                if args[0] == "exec" and "-File" in args[6]:
+                    self.output.rename(moved)
+                    self.output.symlink_to(moved, target_is_directory=True)
+                return result
+
+        fake: ReplacingCli = ReplacingCli(self.output)
+        report: dict[str, object] = self.run_fake(fake)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "output-mapping-changed")
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+
+    def test_late_output_replacement_preserves_first_failure(self) -> None:
+        moved: Path = self.root / "moved-after-stop"
+
+        class LateReplacingCli(FakeCli):
+            def __call__(self, cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                result: tuple[int, bytes, bytes] = super().__call__(cli, args, timeout)
+                if args[0] == "stop":
+                    self.output.rename(moved)
+                    self.output.symlink_to(moved, target_is_directory=True)
+                return result
+
+        guest_exit: int
+        for guest_exit in (0, 42):
+            with self.subTest(guest_exit=guest_exit):
+                fake: LateReplacingCli = LateReplacingCli(self.output, guest_exit=guest_exit)
+                report: dict[str, object] = self.run_fake(fake)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertEqual(report["failure"], None if guest_exit == 0 else "guest-exit")
+                self.assertEqual(report["output_mapping_failure"], "output-mapping-changed")
+                self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+                self.output.unlink()
+                moved.rename(self.output)
+                path: Path
+                for path in self.output.iterdir():
+                    path.unlink()
+
+    def test_output_directory_close_failure_cannot_pass(self) -> None:
+        actual_close: Callable[[int], None] = host.close_output
+
+        def close_then_fail(descriptor: int) -> None:
+            actual_close(descriptor)
+            raise OSError("synthetic-output-close-failure")
+
+        fake: FakeCli = FakeCli(self.output)
+        with patch.object(host, "close_output", side_effect=close_then_fail):
+            report: dict[str, object] = self.run_fake(fake)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertIsNone(report["failure"])
+        self.assertEqual(report["output_close_failure"], "synthetic-output-close-failure")
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+
+    def test_native_primary_and_cleanup_failure_both_reach_host_report(self) -> None:
+        def failed_control(_cli: Path, _args: tuple[str, ...], _timeout: float) -> tuple[int, bytes, bytes]:
+            error: ValueError = host.Refusal("control-output-limit")
+            error.add_note("control-cleanup-unconfirmed")
+            raise error
+
+        with patch.object(host, "input_fingerprint", return_value="a" * 64):
+            report: dict[str, object] = host.run(
+                Path("/unused/wsb.exe"), self.root / "input", self.output, self.receipt,
+                RUN_ID, b"fixed configuration", "a" * 64, invoke=failed_control,
+            )
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "control-output-limit")
+        self.assertEqual(report["control_cleanup_failure"], "control-cleanup-unconfirmed")
+        self.assertFalse(report["stop_confirmed"])
+
+    def test_symlinked_or_oversized_guest_leaf_refuses_before_readback(self) -> None:
+        changed: str
+        for changed in ("symlink", "oversize"):
+            with self.subTest(changed=changed):
+                class ChangedLeafCli(FakeCli):
+                    def __call__(self, cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                        result: tuple[int, bytes, bytes] = super().__call__(cli, args, timeout)
+                        if args[0] == "exec" and "-File" in args[6]:
+                            leaf: Path = self.output / "complete.pri"
+                            leaf.unlink()
+                            if changed == "symlink":
+                                leaf.symlink_to("omitted.pri")
+                            else:
+                                leaf.write_bytes(b"x" * (host.ARTIFACT_LIMITS["complete.pri"] + 1))
+                        return result
+
+                fake: ChangedLeafCli = ChangedLeafCli(self.output)
+                report: dict[str, object] = self.run_fake(fake)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertEqual(report["failure"],
+                                 "output-member-kind" if changed == "symlink" else "file-kind-or-size")
+                self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+                path: Path
+                for path in self.output.iterdir():
+                    path.unlink()
+
+    def test_regular_to_fifo_output_substitution_refuses_without_blocking(self) -> None:
+        original: Callable[[int, str, int], bytes] = host.read_output_member
+        leaf: Path = self.output / "complete.pri"
+
+        def substitute(descriptor: int, name: str, limit: int) -> bytes:
+            if name == "complete.pri":
+                leaf.unlink()
+                os.mkfifo(leaf)
+            return original(descriptor, name, limit)
+
+        fake: FakeCli = FakeCli(self.output)
+        started: float = monotonic()
+        with patch.object(host, "read_output_member", side_effect=substitute):
+            report: dict[str, object] = self.run_fake(fake)
+        self.assertLess(monotonic() - started, 1.0)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "file-kind-or-size")
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+
+    def test_regular_input_read_fifo_and_same_mtime_append_refusal(self) -> None:
+        regular: Path = self.root / "regular"
+        regular.write_bytes(b"pinned")
+        self.assertEqual(host.read_file(regular, 16), b"pinned")
+        changed: Path = self.root / "changed"
+        changed.write_bytes(b"original")
+        fixed_mtime_ns: int = 1_000_000_000_123_456_789
+        os.utime(changed, ns=(fixed_mtime_ns, fixed_mtime_ns))
+        original_read: Callable[[int, int], bytes] = os.read
+        appended: list[bool] = [False]
+
+        def append_after_initial_read(descriptor: int, count: int) -> bytes:
+            data: bytes = original_read(descriptor, count)
+            if not appended[0]:
+                appended[0] = True
+                stream: BinaryIO
+                with changed.open("ab") as stream:
+                    stream.write(b"later")
+                os.utime(changed, ns=(fixed_mtime_ns, fixed_mtime_ns))
+            return data
+
+        with patch.object(host.os, "read", side_effect=append_after_initial_read):
+            with self.assertRaisesRegex(host.Refusal, "file-changed"):
+                host.read_file(changed, 16)
+        self.assertTrue(appended[0])
+        self.assertEqual(changed.read_bytes(), b"originallater")
+        self.assertEqual(changed.stat().st_mtime_ns, fixed_mtime_ns)
+        fifo: Path = self.root / "input-fifo"
+        os.mkfifo(fifo)
+        started: float = monotonic()
+        with self.assertRaisesRegex(host.Refusal, "file-kind-or-size"):
+            host.read_file(fifo, 16)
+        self.assertLess(monotonic() - started, 1.0)
+
     def test_bookend_overrun_still_attempts_bounded_owned_stop(self) -> None:
         timeline: list[float] = [0.0]
 
@@ -298,6 +455,109 @@ class ControllerTests(unittest.TestCase):
         self.assertLess(monotonic() - started, 3.0)
         with self.assertRaises(ProcessLookupError):
             os.kill(int(pid_file.read_text()), 0)
+
+    def test_selector_initialization_failure_reaps_live_local_child(self) -> None:
+        pid_file: Path = self.root / "selector-init.pid"
+        code: str = (
+            "import os, pathlib, sys, time; "
+            "pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); time.sleep(10)"
+        )
+
+        def fail_after_child_starts() -> None:
+            deadline: float = monotonic() + 1.0
+            while not pid_file.exists() and monotonic() < deadline:
+                sleep(0.01)
+            if not pid_file.exists():
+                raise AssertionError("the local child never reached its marker")
+            os.kill(int(pid_file.read_text()), 0)
+            raise OSError("synthetic-selector-init")
+
+        try:
+            with patch.object(host.selectors, "DefaultSelector", side_effect=fail_after_child_starts):
+                with self.assertRaisesRegex(OSError, "synthetic-selector-init"):
+                    host.native(Path(sys.executable), ("-c", code, str(pid_file)), 3.0)
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int(pid_file.read_text()), 0)
+        finally:
+            if pid_file.exists():
+                try:
+                    os.kill(int(pid_file.read_text()), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+    def test_selector_close_failure_preserves_primary_and_reaps_local_child(self) -> None:
+        pid_file: Path = self.root / "selector-close.pid"
+        code: str = (
+            "import os, pathlib, sys, time; "
+            "pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); "
+            "sys.stdout.buffer.write(b'x' * 70000); sys.stdout.flush(); time.sleep(10)"
+        )
+        selected: selectors.BaseSelector = selectors.DefaultSelector()
+        actual_close: Callable[[], None] = selected.close
+
+        def close_then_fail() -> None:
+            actual_close()
+            raise OSError("synthetic-selector-close")
+
+        caught: BaseException | None = None
+        try:
+            with patch.object(selected, "close", side_effect=close_then_fail), patch.object(
+                host.selectors, "DefaultSelector", return_value=selected,
+            ):
+                try:
+                    host.native(Path(sys.executable), ("-c", code, str(pid_file)), 3.0)
+                except host.Refusal as error:
+                    caught = error
+                else:
+                    self.fail("the failed selector close allowed a successful native result")
+            self.assertEqual(str(caught), "control-output-limit")
+            self.assertIn("control-cleanup-unconfirmed", getattr(caught, "__notes__", ()))
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int(pid_file.read_text()), 0)
+        finally:
+            if pid_file.exists():
+                try:
+                    os.kill(int(pid_file.read_text()), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+    def test_native_refuses_wsb_alias_before_spawning(self) -> None:
+        opened: MagicMock
+        with patch.object(host.subprocess, "Popen") as opened:
+            with self.assertRaisesRegex(host.Refusal, "windows-descendant-custody-unavailable"):
+                host.native(Path("/mnt/c/Users/person/AppData/Local/Microsoft/WindowsApps/wsb.exe"),
+                            ("--version",), 1.0)
+            opened.assert_not_called()
+
+    @unittest.skipUnless(Path("/proc/self/stat").exists(), "requires Linux process observation")
+    def test_timeout_signals_known_local_descendant_group(self) -> None:
+        pid_file: Path = self.root / "descendant.pid"
+        parent: str = (
+            "import pathlib, subprocess, sys; "
+            "child=subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(10)']); "
+            "pathlib.Path(sys.argv[1]).write_text(str(child.pid))"
+        )
+        try:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                host.native(Path(sys.executable), ("-c", parent, str(pid_file)), 0.5)
+            pid: int = int(pid_file.read_text())
+            deadline: float = monotonic() + 2.0
+            while monotonic() < deadline:
+                try:
+                    state: str = Path(f"/proc/{pid}/stat").read_text().split()[2]
+                except FileNotFoundError:
+                    break
+                if state == "Z":
+                    break
+                sleep(0.01)
+            else:
+                self.fail("the known local descendant remained running after group signal")
+        finally:
+            if pid_file.exists():
+                try:
+                    os.kill(int(pid_file.read_text()), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
 
 
 if __name__ == "__main__":

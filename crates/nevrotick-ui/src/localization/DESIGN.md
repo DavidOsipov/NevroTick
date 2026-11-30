@@ -1,6 +1,6 @@
 # Checked catalog and presentation contract
 
-This describes the text-contract-5 candidate, including distinct About check outcomes.
+This describes the text-contract-6 candidate, including brokered coarse-recovery wording.
 The complete inventory in `contract-source.json` has 539 active IDs, 626 stable
 ordinals and 87 retired or reserved meanings.
 Existing ordinals are never reused. `text-contract-v1-baseline.json` remains the
@@ -10,8 +10,8 @@ the production semantic review ledger remains empty.
 ## Independent versions and approval
 
 Catalogs have exactly eight root fields: `schema_version` (2),
-`text_contract_version` (5), `domain` (`nevrotick.ui`), `catalog_revision`
-(positive u32; current English candidate 5), `source_fingerprint`, `locale`
+`text_contract_version` (6), `domain` (`nevrotick.ui`), `catalog_revision`
+(positive u32; current English candidate 6), `source_fingerprint`, `locale`
 (`en`), `plural_profile` (`english-u64-cardinal-v1`), and `messages`.
 Every object is closed. Required IDs must be complete; unknown, retired, reserved,
 missing, empty and blank required values reject. Optional absent feedback is a

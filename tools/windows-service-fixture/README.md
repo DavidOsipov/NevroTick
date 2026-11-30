@@ -53,7 +53,7 @@ approved final inner files, including any signatures added before packing.
 
 ### Read the combined unsigned ArtworkLab archive
 
-For a fresh offline PRI run, stage the fixed input tree using the verified
+For a future admitted fresh offline PRI run, stage the fixed input tree using the verified
 recipe directory and the admitted SDK directory. Supply the independent pin
 for the [guest payload](../windows-sandbox/artwork-pri-lab.ps1).
 
@@ -71,13 +71,14 @@ input read-only and an empty, bounded result directory writable as distinct
 direct children of guest `C:\`. The guest-only Windows PowerShell 5.1
 entry accepts the mapped paths as `-InputRoot` and `-OutputRoot`, the
 recorded lowercase GUID as `-RunId`, and the independent script digest
-as `-ScriptSha256`. The controller records the CLI-reported guest exit,
-owned-instance stop and output custody. Retain a report digest from
+as `-ScriptSha256`. An admitted native controller must record the CLI-reported
+guest exit, owned-instance stop and output custody. Retain a report digest from
 the owned native result before invoking the portable lab reader.
 
 The source-prepared [WSL host controller](../windows-sandbox/artwork_pri_controller.py)
 uses the fixed [offline Sandbox template](../windows-sandbox/artwork-pri-offline.wsb).
-It starts a **fresh** UUID-owned instance only after an empty native inventory;
+Its prepared sequence would start a **fresh** UUID-owned instance only after an
+empty native inventory;
 an existing prepared guest must retain its own owner and is never adopted or
 stopped by this route. Stage the exact 55 files into a new directory on a
 mounted Windows `C:` or `D:` drive using the stager above. Prepare a separate,
@@ -87,8 +88,16 @@ The controller refuses a same-named CLI outside the mounted
 `C:\Users\<account>\AppData\Local\Microsoft\WindowsApps\wsb.exe` alias
 location or through a link. This source path check does not prove native
 registration or defend against a caller controlling the same account.
-Independently recheck host memory, installed CLI registration/version, and the
-current Sandbox execution hold before this native command:
+The current controller refuses `wsb.exe` before spawning it with
+`windows-descendant-custody-unavailable`. Its WSL process-group cleanup can
+signal a known local child group but cannot establish retirement of Windows
+CLI descendants. The held output-directory readback checks identity and
+bounded regular files after execution; it does not impose a Windows write
+quota. The following command shape is retained for a later admitted native
+controller, not as an executable qualification step now. First establish an
+aggregate Windows job owner and bounded output mapping, then independently
+recheck host memory, installed CLI registration/version, and the current
+Sandbox execution hold:
 
 ```sh
 python3 -I -B tools/windows-sandbox/artwork_pri_controller.py \
@@ -97,7 +106,7 @@ python3 -I -B tools/windows-sandbox/artwork_pri_controller.py \
   --run-id "$new_lowercase_guid"
 ```
 
-The controller requests offline networking and a 3072 MB guest, binds and
+The prepared sequence requests offline networking and a 3072 MB guest, binds and
 bookends every staged input, requests a guest PowerShell policy/parser
 preflight before running the payload, and retains bounded raw host streams
 for completed CLI calls. On timeout or output overflow, only the typed cause

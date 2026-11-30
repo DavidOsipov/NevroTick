@@ -54,7 +54,7 @@ pub struct Spec {
     pub group: Option<Group>,
 }
 /// Compatibility fingerprint; grants no semantic approval.
-pub const FINGERPRINT: &str = "973058fb8f1d923f20b06e66e0ba6406230af8575ea5b109cb94339de7e4547d";
+pub const FINGERPRINT: &str = "dd5e5f6cb308eb480e834b4b2a494868c7f3a05bb343c08f0e495bd29af91c46";
 /// Fixed product catalog domain, never a path.
 pub const DOMAIN: &str = "nevrotick.ui";
 /// Fixed English cardinal rule and checked integer domain.
@@ -64,7 +64,7 @@ pub const CATALOG_SCHEMA_VERSION: u32 = 2;
 /// Code-owned engineering GUI build version, distinct from file schema.
 pub const GUI_BUILD_VERSION: u32 = 2;
 /// Code-owned text meaning/type contract version, distinct from build/schema.
-pub const TEXT_CONTRACT_VERSION: u32 = 5;
+pub const TEXT_CONTRACT_VERSION: u32 = 6;
 /// Number of active messages, not registry ordinals.
 pub const COUNT: usize = 539;
 impl MessageId {
