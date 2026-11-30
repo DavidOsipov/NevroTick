@@ -3845,3 +3845,37 @@ This fixture permits two events per commit and six in total. Next, the
 coverage-gap view and Q-S09 separately admitted late-assessment publication
 need their own producer and query checks. Restart, production persistence,
 durability and native protection remain open.
+
+### Q-S05 preparatory elapsed coverage view — 30 November 2026
+
+DATA-16/17/23, DATA-A03 and the [coverage query contract](../docs/plans/statistics-sqlite-schema.md#6-query-contracts-and-minimal-indexes).
+The host fixture reads retained cohorts under one exact history, current
+producer, coverage context and clock segment. It reports available telemetry,
+including an all-failure cohort, and preserves each original bucket, input
+sequence range, observation time and recording revision. Unrecorded intervals
+have unknown coverage. For the initial producer the fixture can also display
+two explicit synthetic storage-loss facts with their original count state and
+precision. Those facts leave the provider's failure population unchanged.
+The view returns at most eleven spans from three retained cohorts and two
+seeded gaps. Partial intersections, conflicting facts, corrupt selected
+families and insufficient result limits refuse the entire read.
+
+All **73** cases passed on isolated WSL Python 3.12.3 and SQLite 3.45.1,
+including five coverage controls with independently specified literal
+expectations. They check coverage with and without a recorded gap, original
+observation identities, malformed and excessive input, producer rotation and
+family corruption. Raw SQL comparisons check refusal and unchanged populations.
+The earlier 62-test checkpoint's source map refused before discovery because
+it predates the six subsequently added SQL-family controls.
+
+The 15-source manifest in
+`q-s05-coverage-20261130.dDPz3ENR/candidate.rllbNzfF/inputs.sha256`
+hashes to `3030764fbf65d829c03b4d70daa8b885b156b6a943609f7ca92f082f30dae768`.
+Its `stderr` hashes to
+`4bd21b06563791f0f3aef06abc59e2a2813a2d13032ae413d0bb6aab694d69dc`.
+
+Q-S05 remains open. This preparatory view supplies its loss facts in memory.
+The durable `coverage_gap` writer and readback, stream-wide sequence-only and
+unknown time bounds, and coalescing and retention remain separate work. Q-S09
+still owns late assessments. Production persistence, restart and durability,
+native protection and live consumers remain open.

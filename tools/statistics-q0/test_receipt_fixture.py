@@ -87,8 +87,10 @@ _S2: ingestion._Envelope = ingestion._Envelope(
 _EMPTY_SUCCESSOR: Rows = ((1, _SUCCESSOR, 1, 0, None, None, 0),)
 
 
-def _owner(*, successor: object = None) -> ingestion._Fixture:
-    return ingestion._Fixture(_HISTORY, _PRODUCER, _SOURCE, _COVERAGE, _TRANSPORT, successor=successor)
+def _owner(*, successor: object = None, coverage_gaps: object = ()) -> ingestion._Fixture:
+    return ingestion._Fixture(
+        _HISTORY, _PRODUCER, _SOURCE, _COVERAGE, _TRANSPORT, successor=successor, coverage_gaps=coverage_gaps,
+    )
 
 
 def _observe(owner: ingestion._Fixture) -> EffectRows:
@@ -706,6 +708,130 @@ def _event_rows(owner: ingestion._Fixture) -> Rows:
         return tuple(cursor.fetchall())
     finally:
         cursor.close()
+
+
+class CoverageViewControls(unittest.TestCase):
+    def test_retained_telemetry_explicit_loss_and_unknown_are_distinct(self) -> None:
+        gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "lower-bound", 2, "coalesced")
+        failed: ingestion._Envelope = replace(_C3, facts=(_fact(5, 310, 431, None, 6),))
+        with _owner(coverage_gaps=(gap,)) as owner:
+            owner.submit(_C1)
+            owner.submit(failed)
+            before: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 50, 500, limit=5)
+            self.assertEqual(tuple((span.window, span.kind) for span in spans), (
+                ((50, 100), "unknown"),
+                ((100, 200), "available"),
+                ((200, 300), "recorded-gap"),
+                ((300, 400), "available"),
+                ((400, 500), "unknown"),
+            ))
+            self.assertEqual(spans[1].cohort, ingestion._CoverageCohort(1, 1, 4, 205, 1))
+            self.assertEqual(spans[2].gap, gap)
+            self.assertIsNotNone(spans[2].gap)
+            self.assertEqual(spans[2].gap.reason, "storage-loss")
+            self.assertEqual(spans[3].cohort, ingestion._CoverageCohort(3, 5, 5, 431, 2))
+            self.assertIsNone(spans[4].gap)
+            self.assertIsNone(spans[4].cohort)
+            self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner._connection.total_changes, changes)
+
+        with _owner() as owner:
+            owner.submit(_C1)
+            owner.submit(failed)
+            spans = owner.read_coverage(_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 400, limit=3)
+            self.assertEqual((spans[1].window, spans[1].kind, spans[1].gap), ((200, 300), "unknown", None))
+
+    def test_refuses_partial_facts_foreign_domains_and_excess_output(self) -> None:
+        gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "exact", 2, "exact")
+        with _owner(coverage_gaps=(gap,)) as owner:
+            owner.submit(_C1)
+            before: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            cases: tuple[tuple[tuple[object, ...], object, str], ...] = (
+                ((b"x" * 16, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 400), 3, "ingestion-coverage-domain"),
+                ((_HISTORY, _SUCCESSOR, 1, _CLOCK_SEGMENT, 100, 400), 3, "ingestion-coverage-domain"),
+                ((_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100, 400), 3, "ingestion-coverage-domain"),
+                ((_HISTORY, _PRODUCER, 1, b"x" * 16, 100, 400), 3, "ingestion-coverage-domain"),
+                ((_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 150, 400), 3, "ingestion-coverage-window"),
+                ((_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 250), 3, "ingestion-coverage-window"),
+                ((_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 400), 2, "ingestion-coverage-limit"),
+                ((_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 400), 12, "ingestion-coverage-limit"),
+                ((_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 100), 3, "integer-type-or-range"),
+                ((_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 1 << 63), 3, "integer-type-or-range"),
+            )
+            for args, limit, reason in cases:
+                with self.subTest(args=args, limit=limit):
+                    with self.assertRaisesRegex(ValueError, f"^{reason}$"):
+                        owner.read_coverage(*args, limit=limit)
+                    self.assertFalse(owner._connection.in_transaction)
+            spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 400, limit=3)
+            self.assertEqual(tuple(span.kind for span in spans), ("available", "recorded-gap", "unknown"))
+            self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner._connection.total_changes, changes)
+
+    def test_validates_gap_count_precision_and_bounds_before_opening_storage(self) -> None:
+        gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "unknown", None, "exact")
+        overlap: ingestion._CoverageGap = replace(gap, window=(299, 400))
+        cases: tuple[tuple[object, str], ...] = (
+            ((replace(gap, count=1),), "ingestion-coverage-gap-shape"),
+            ((replace(gap, count_state="exact"),), "ingestion-coverage-gap-shape"),
+            ((replace(gap, count=True, count_state="exact"),), "integer-type-or-range"),
+            ((replace(gap, precision="approximate"),), "ingestion-coverage-gap-shape"),
+            ((replace(gap, window=(300, 200)),), "integer-type-or-range"),
+            ((replace(gap, window=(200, 1 << 63)),), "integer-type-or-range"),
+            ((gap, overlap), "ingestion-coverage-gap-overlap"),
+            ((gap, gap, gap), "ingestion-coverage-gap-capacity"),
+        )
+        for supplied, reason in cases:
+            with self.subTest(supplied=supplied):
+                with patch.object(ingestion.sqlite3, "connect") as connect:
+                    with self.assertRaisesRegex(ValueError, f"^{reason}$"):
+                        _owner(coverage_gaps=supplied)
+                    connect.assert_not_called()
+        with _owner(coverage_gaps=(gap, replace(gap, window=(300, 400)))) as owner:
+            spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 200, 400, limit=2)
+            self.assertEqual(tuple((span.kind, span.gap.count) for span in spans),
+                             (("recorded-gap", None), ("recorded-gap", None)))
+
+    def test_refuses_overlap_and_never_relabels_a_successors_gap(self) -> None:
+        gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "exact", 2, "exact")
+        with _owner(successor=_SUCCESSOR, coverage_gaps=(gap,)) as owner:
+            owner.submit(_C1)
+            before: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            with self.assertRaisesRegex(ValueError, "^ingestion-coverage-gap-overlap$"):
+                owner.submit(_C2)
+            self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner._connection.total_changes, changes)
+            owner.rotate(_C1, _SUCCESSOR)
+            owner.submit(_S1)
+            with self.assertRaisesRegex(ValueError, "^ingestion-coverage-domain$"):
+                owner.read_coverage(_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 200, 400, limit=2)
+            spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                _HISTORY, _SUCCESSOR, 1, _CLOCK_SEGMENT, 200, 400, limit=2)
+            self.assertEqual(tuple((span.window, span.kind) for span in spans),
+                             (((200, 300), "unknown"), ((300, 400), "available")))
+
+    def test_refuses_incomplete_family_without_an_available_projection(self) -> None:
+        with _owner() as owner:
+            owner.submit(_C1)
+            spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 200, limit=1)
+            self.assertEqual(spans[0].kind, "available")
+            with owner._transaction():
+                owner._execute("DELETE FROM metric_absence_count")
+                owner._execute("DELETE FROM metric_summary")
+            before: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            with self.assertRaisesRegex(ValueError, "^ingestion-family-count$"):
+                owner.read_coverage(_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 200, limit=1)
+            self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner._connection.total_changes, changes)
 
 
 class RecentEventControls(unittest.TestCase):

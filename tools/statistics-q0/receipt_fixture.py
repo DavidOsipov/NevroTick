@@ -1,4 +1,4 @@
-"""Finite, same-thread Q-S04 ingestion and Q-S05 event pages through schema 1.3.
+"""Finite, same-thread Q-S04 ingestion and Q-S05 reads through schema 1.3.
 
 The synthetic terminal envelopes are preassigned by the fixture producer.
 Sequences order handoff and never replace attempt-start or observation time.
@@ -20,7 +20,7 @@ import sqlite3
 import struct
 import threading
 from types import TracebackType
-from typing import ClassVar, Final, Iterator
+from typing import ClassVar, Final, Iterator, Literal
 
 import general_fixture as population
 import sql_fixture as family
@@ -33,6 +33,8 @@ _RECEIPT_LIMIT: Final[int] = 2
 _EVENTS_PER_COMMIT: Final[int] = 2
 _EVENT_CAPACITY: Final[int] = _MAX_COMMITS * _EVENTS_PER_COMMIT
 _EVENT_PAGE_LIMIT: Final[int] = 3
+_COVERAGE_GAP_LIMIT: Final[int] = 2
+_COVERAGE_SPAN_LIMIT: Final[int] = 2 * (_MAX_COMMITS + _COVERAGE_GAP_LIMIT) + 1
 _ASSESSMENT_SUMMARY: Final[int] = 1
 _MONOTONIC: Final[int] = 1
 _SUMMARY_ONLY: Final[int] = 1
@@ -173,6 +175,38 @@ class _HealthView:
     family: family._FamilyView
 
 
+@dataclass(frozen=True)
+class _CoverageGap:
+    """Synthetic elapsed storage-loss evidence with an independently supplied count state."""
+
+    window: CohortWindow
+    count_state: Literal["exact", "lower-bound", "unknown"]
+    count: int | None
+    precision: Literal["exact", "coalesced"]
+    reason: ClassVar[str] = "storage-loss"
+
+
+@dataclass(frozen=True)
+class _CoverageCohort:
+    """Original bucket, accepted sequence span, observation time and recording revision."""
+
+    bucket: int
+    first_input_seq: int
+    last_input_seq: int
+    observed_ns: int
+    commit_seq: int
+
+
+@dataclass(frozen=True)
+class _CoverageSpan:
+    """Retained telemetry, explicit loss, or unknown coverage within one elapsed domain."""
+
+    window: CohortWindow
+    kind: Literal["available", "recorded-gap", "unknown"]
+    gap: _CoverageGap | None = None
+    cohort: _CoverageCohort | None = None
+
+
 class CommitUncertain(RuntimeError):
     """The fixture owner is unavailable after an uncertain COMMIT."""
 
@@ -206,11 +240,34 @@ def _require_disjoint(windows: tuple[CohortWindow, ...]) -> None:
             raise ValueError("ingestion-overlapping-cohort")
 
 
+def _prepare_coverage_gaps(raw: object) -> tuple[_CoverageGap, ...]:
+    """Check the initial producer's fixed fixture evidence before opening SQLite."""
+    if type(raw) is not tuple or len(raw) > _COVERAGE_GAP_LIMIT:
+        raise ValueError("ingestion-coverage-gap-capacity")
+    gaps: list[_CoverageGap] = []
+    gap: object
+    for gap in raw:
+        if (type(gap) is not _CoverageGap or type(gap.window) is not tuple or len(gap.window) != 2
+                or type(gap.count_state) is not str or gap.count_state not in ("exact", "lower-bound", "unknown")
+                or type(gap.precision) is not str or gap.precision not in ("exact", "coalesced")
+                or (gap.count is None) != (gap.count_state == "unknown")):
+            raise ValueError("ingestion-coverage-gap-shape")
+        start: int = boundary._integer(gap.window[0])
+        end: int = boundary._integer(gap.window[1], start + 1)
+        count: int | None = None if gap.count is None else boundary._integer(gap.count, 1)
+        gaps.append(_CoverageGap((start, end), gap.count_state, count, gap.precision))
+    gaps.sort(key=lambda gap: gap.window)
+    if any(right.window[0] < left.window[1] for left, right in pairwise(gaps)):
+        raise ValueError("ingestion-coverage-gap-overlap")
+    return tuple(gaps)
+
+
 class _Fixture:
     """Own a SQLite connection and its bounded live producer authority."""
 
     def __init__(self, history: object, producer: object, source: Row,
-                 coverage: Row, transport: Row, *, successor: object = None) -> None:
+                 coverage: Row, transport: Row, *, successor: object = None,
+                 coverage_gaps: object = ()) -> None:
         self._history: bytes = boundary._blob(history, 16)
         self._initial_producer: bytes = boundary._blob(producer, 16)
         self._successor: bytes | None = None if successor is None else boundary._blob(successor, 16)
@@ -220,6 +277,7 @@ class _Fixture:
         self._coverage: boundary._Context = boundary._context(coverage)
         self._transport: boundary._Context = boundary._context(transport)
         boundary._compatible(self._coverage, self._transport)
+        self._coverage_gaps: tuple[_CoverageGap, ...] = _prepare_coverage_gaps(coverage_gaps)
         source_seed: tuple[str, Row] = boundary._source_request(source, self._history)
         coverage_seed: tuple[str, Row] = boundary._context_request(coverage, source, ())
         transport_seed: tuple[str, Row] = boundary._context_request(
@@ -591,6 +649,10 @@ class _Fixture:
             if state.commit >= _MAX_COMMITS:
                 raise ValueError("ingestion-cohort-capacity")
             _require_disjoint(state.windows + (batch.window,))
+            if batch.producer == self._initial_producer and any(
+                    batch.window[0] < gap.window[1] and gap.window[0] < batch.window[1]
+                    for gap in self._coverage_gaps):
+                raise ValueError("ingestion-coverage-gap-overlap")
 
             next_commit: int = state.commit + 1
             prior_event_ids: set[tuple[bytes, int]] = {(event.producer, event.event_seq) for event in state.events}
@@ -783,6 +845,75 @@ class _Fixture:
                 revision: int = boundary._integer(row[10], 1)
                 results.append(_HealthView(incarnation, segment, window, revision, stored[2]))
             return tuple(results)
+
+    def read_coverage(
+        self, history: object, producer: object, context: object, clock_segment: object,
+        start_ns: object, end_ns: object, *, limit: object,
+    ) -> tuple[_CoverageSpan, ...]:
+        """Partition a half-open elapsed request using complete facts in one current domain.
+
+        Available means retained telemetry, including all-failure cohorts. Only
+        prebound fixture evidence supplies gap counts. Partial facts, conflicting
+        coverage, and excessive output refuse the whole read without a write.
+        """
+        generation: bytes = boundary._blob(history, 16)
+        incarnation: bytes = boundary._blob(producer, 16)
+        scope: int = boundary._integer(context, 1)
+        segment: bytes = boundary._blob(clock_segment, 16)
+        start: int = boundary._integer(start_ns)
+        end: int = boundary._integer(end_ns, start + 1)
+        maximum: int = boundary._integer(limit, 1)
+        if maximum > _COVERAGE_SPAN_LIMIT:
+            raise ValueError("ingestion-coverage-limit")
+        with self._transaction():
+            state: _State = self._state(self._cutover_commit)
+            self._check_live_custody(state)
+            if (generation, incarnation, scope, segment) != (
+                    self._history, state.producer, self._coverage.identifier, self._coverage.segment):
+                raise ValueError("ingestion-coverage-domain")
+            selected: tuple[Row, ...] = self._rows(
+                "SELECT bucket_id FROM quality_bucket "
+                "WHERE history_id=? AND producer_id=? AND coverage_context_id=? "
+                "AND cohort_start_ns < ? AND cohort_end_ns > ? LIMIT ?",
+                (generation, incarnation, scope, end, start, _MAX_COMMITS + 1),
+            )
+            if len(selected) > _MAX_COMMITS:
+                raise ValueError("ingestion-coverage-limit")
+            known: list[_CoverageSpan] = []
+            for (bucket,) in selected:
+                stored: tuple[Row, Row, family._FamilyView] | None = self._read_family(
+                    boundary._integer(bucket, 1), state.commit)
+                if stored is None:
+                    raise ValueError("ingestion-coverage-family")
+                row: Row = stored[0]
+                window: CohortWindow = boundary._integer(row[6]), boundary._integer(row[7])
+                cohort: _CoverageCohort = _CoverageCohort(
+                    boundary._integer(row[1], 1), boundary._integer(row[4], 1),
+                    boundary._integer(row[5], 1), boundary._integer(row[8]), boundary._integer(row[10], 1),
+                )
+                known.append(_CoverageSpan(window, "available", cohort=cohort))
+            if incarnation == self._initial_producer:
+                known.extend(_CoverageSpan(gap.window, "recorded-gap", gap)
+                             for gap in self._coverage_gaps if gap.window[0] < end and start < gap.window[1])
+
+            position: int = start
+            spans: list[_CoverageSpan] = []
+            span: _CoverageSpan
+            for span in sorted(known, key=lambda item: item.window):
+                left: int
+                right: int
+                left, right = span.window
+                if left < position or right > end:
+                    raise ValueError("ingestion-coverage-window")
+                if position < left:
+                    spans.append(_CoverageSpan((position, left), "unknown"))
+                spans.append(span)
+                position = right
+            if position < end:
+                spans.append(_CoverageSpan((position, end), "unknown"))
+            if len(spans) > maximum:
+                raise ValueError("ingestion-coverage-limit")
+            return tuple(spans)
 
     def close(self) -> None:
         if threading.current_thread() is not self._owner:
