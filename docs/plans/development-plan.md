@@ -1499,6 +1499,13 @@ admit one bounded file cohort before claiming further mutation credit. The
 exhausted recovery run stays incomplete. The physical reference re-entry
 and positive Core gate above apply.
 
+The [signed-tip process-admission cohort](../../tasks/engine-transport-pilot.md#signed-tip-process-admission-mutation-cohort--30-november-2026)
+then passed its selected GNU file gate on the `40b4fbc` source: one of one
+viable generated mutants was caught and two were compiler-unviable. Its
+private campaign policy is not the published closed policy. The other KE
+files, generated-invisible guards, native Windows and positive Core
+admission retain their separate requirements.
+
 The [TA-W07 revocation refusal source slice](../../tasks/time-assurance-integration.md#344-ta-w07-distinguish-unavailable-certificate-revocation-status)
 preserves a distinct Engine cause when Windows SSL policy cannot verify
 revocation. The [receiving report projection](../../tasks/time-assurance-integration.md#351-ta-w07-carry-the-original-handshake-refusal-to-the-receiving-report)

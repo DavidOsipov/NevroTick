@@ -35279,6 +35279,45 @@ This listing renews inventory custody for the current source without
 granting a mutation score. The reviewed per-file cohort, generated-invisible
 guard reconciliation, Windows arms and positive Core admission remain open.
 
+###### Signed-tip process-admission mutation cohort — 30 November 2026
+
+S2.1/S2.2, KE-PROV-01/02/03 and CHECK-25/26/27. The reviewed
+`ke_process` GNU cohort used an isolated checkout of signed `40b4fbc` and
+selected only the three descriptors bound by the current 15-file listing.
+The actual command selected only `ke_process`. Its private policy enabled
+campaign execution and copied all 15 reviewed inventory bindings; the
+published policy remains closed. The configured
+runner re-admitted the physical stock19 reference, source and helper bytes,
+vendor, tool, resource limits and the `stable-core` profile before execution.
+
+The GNU cargo-mutants baseline passed **699 ordinary tests** (373 KE) and **91
+doctests**. The one viable mutation reversed the fixed-origin decision; the
+real KE-PROV-01/03 factory-count controls caught it. Two whole-body variants
+failed compilation with E0277 and received no behavioral kill credit. The
+selected result is **1/1 viable caught**, zero survivors, timeouts or
+exclusions, so this file's generated GNU 95% gate passes for the exact
+captured inputs. The separate matching-source LLVM line receipt reports
+**56/59 executable lines**; it was not run under the private campaign policy.
+
+Independent readback checked the 790 raw test names, all three descriptor
+objects and diffs, their causal logs, the 15 inventory bindings and all
+853 captured source/helper bytes. Of those, 852 match signed `40b4fbc` Git
+blobs. The sole difference is the disclosed private campaign policy. Four
+boundary resource samples stayed within the configured limits; they are not
+continuous peak measurements. Under
+`~/.local/share/nevrotick/ke-process-current-20261130.r35r2qt8/`:
+
+| Retained record | SHA-256 |
+| --- | --- |
+| `result.FW4hYKVV/run-01/verification.json` | `5e10ff62a7c87e29f28806f2ec5d015c04da4ee16269bf5671a746d13c4ee75f` |
+| `result.FW4hYKVV/run-01/work/mutation/ke_process/mutants.out/outcomes.json` | `c3895291eac97a3e026fb563d6a14bbf8a55f355089d436660dc0ae7f4944ee7` |
+| `independent-readback.8FHcG0KR/readback.md` | `4e08141c902844a7e739d72d0fd25a7516555a7aa892e7ca6d0886c5be2ef09d` |
+
+The terminal keeps whole-profile and Windows qualification false. The
+generated inventory does not isolate the atomic CAS operands or ordering,
+claim lifetime, provider construction or shutdown. Other KE files, native
+CNG/resource retirement and positive Core admission keep their own gates.
+
 ###### DDDD request mutation requalification — 30 November 2026
 
 S2.1/S2.2 and CHECK-7/8/25/26. The current GNU listing, its 1,339 descriptors
