@@ -1510,6 +1510,11 @@ then passed its selected GNU file gate on the unchanged request inputs:
 three of three viable generated mutants were caught and three were
 compiler-unviable. Its private campaign policy remains unpublished; the
 remaining per-file and native obligations still apply.
+The [signed-tip receiving cohort](../../tasks/engine-transport-pilot.md#signed-tip-receiving-mutation-cohort--30-november-2026)
+then passed its selected GNU file gate: eight of eight viable generated
+mutants were caught and seven were compiler-unviable. Its ungenerated
+guards, other per-file gates, native Windows and positive Core admission
+remain open.
 
 The [TA-W07 revocation refusal source slice](../../tasks/time-assurance-integration.md#344-ta-w07-distinguish-unavailable-certificate-revocation-status)
 preserves a distinct Engine cause when Windows SSL policy cannot verify

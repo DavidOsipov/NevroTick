@@ -35357,6 +35357,51 @@ generated inventory does not isolate key construction, entropy splitting,
 error mapping, plaintext wiping, late sealer failure or provider lifetime.
 Other KE owners and positive Core admission retain separate gates.
 
+###### Signed-tip receiving mutation cohort — 30 November 2026
+
+S2.1/S2.2 and CHECK-7/8/25/26/27. A single bounded GNU
+`ke_association` campaign used a detached checkout of signed `f97aa45`.
+The command selected only `ke_receiving`; the private policy enabled
+campaign execution and bound all 15 exact current inventories. The
+published policy remains closed. Private preflight matched 852 unchanged
+source/helper pins and the canonical policy's original pin, the retained
+stock19 terminal and plan, tool pointer and cargo-mutants hashes, vendor
+path, and the configured 7 GiB entry floor. The configured runner then
+re-admitted the captured inputs, vendor and tools before execution.
+
+The baseline passed **699 ordinary tests** (373 KE) and **91 doctests**.
+All eight viable generated operator variants compiled and were caught by
+actual joined-receiving assertions for the commit boundary, mapping,
+sticky revision and current-policy contention. Seven whole-body variants
+were compiler-unviable: six lacked a `Default` return and one tripped a
+denied unused import. They received no behavioral kill credit. The
+selected generated GNU score is **8/8 viable caught**, with zero
+survivors, timeouts or exclusions, passing this file's 95% gate for the
+captured inputs. Matching-source LLVM coverage is **93/94 executable
+lines**; this campaign did not supply branch counters or Windows evidence.
+
+Independent raw readback matched all 790 baseline names, 15 descriptor
+objects, diffs and causal logs, the preceding 15-file inventory, and all
+853 captured source/helper bytes. Of those, 852 match both signed `f97aa45`
+and later `8839a3c` Git blobs; only the disclosed private policy differs.
+Four recorded resource samples stayed within the configured limits, with
+at least 15,397,761,024 bytes free and at most 44,945,408 allocated
+output bytes. They are not continuous peak measurements. Under
+`~/.local/share/nevrotick/ke-receiving-current-20261130.S30mgVD4/`:
+
+| Retained record | SHA-256 |
+| --- | --- |
+| `result/verification.json` | `a270bb0ae9857fd9d1dfa28fe85e3248bf5d62dae88c18b23e91bbdb0b407e96` |
+| `result/work/mutation/ke_receiving/mutants.out/outcomes.json` | `f8785733bdfb6fb05cfe9b864f37e9c6d311f935ef58dee45ae4373bb704dd22` |
+| `independent-readback.20261130/readback.md` | `d47fcc090d5201ad58e480df004e9c14e6b46fde5c35c29ba5489e7ddb5dce8a` |
+
+The generated inventory does not isolate Stop/policy lock order,
+receipt-policy witness and `None` refusal, `check_receipt`, captured
+authority or fixture mapping. The `None` route has no admitted joined
+producer in the current source; recheck if that producer changes. The
+terminal keeps whole-profile and Windows qualification false. Native
+transport and positive Core admission retain their own gates.
+
 ###### DDDD request mutation requalification — 30 November 2026
 
 S2.1/S2.2 and CHECK-7/8/25/26. The current GNU listing, its 1,339 descriptors
