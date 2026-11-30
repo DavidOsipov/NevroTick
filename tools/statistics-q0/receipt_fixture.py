@@ -1,4 +1,4 @@
-"""Finite, same-thread Q-S04 ingestion and Q-S05 reads through schema 1.3.
+"""Finite, same-thread Q-S04 ingestion and Q-S05 reads through schema 1.4.
 
 The synthetic terminal envelopes are preassigned by the fixture producer.
 Sequences order handoff and never replace attempt-start or observation time.
@@ -27,7 +27,7 @@ import sql_fixture as family
 import typed_fixture as boundary
 
 
-_SCHEMA: Final[tuple[int, int]] = (1, 3)
+_SCHEMA: Final[tuple[int, int]] = (1, 4)
 _MAX_COMMITS: Final[int] = 3
 _RECEIPT_LIMIT: Final[int] = 2
 _EVENTS_PER_COMMIT: Final[int] = 2
@@ -39,6 +39,7 @@ _ASSESSMENT_SUMMARY: Final[int] = 1
 _MONOTONIC: Final[int] = 1
 _SUMMARY_ONLY: Final[int] = 1
 _INSERT_EVENT: Final[str] = "INSERT INTO diagnostic_event VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
+_INSERT_GAP: Final[str] = "INSERT INTO coverage_gap VALUES (?,?,?,?,NULL,NULL,?,?,?,?,?,?,?,?)"
 _EVENT_ORDER: Final[str] = " ORDER BY recorded_commit_seq DESC, producer_id, event_seq LIMIT ?"
 _EVENT_ANCHOR: Final[str] = """ AND (recorded_commit_seq < ? OR
     (recorded_commit_seq = ? AND (producer_id > ? OR (producer_id = ? AND event_seq > ?))))"""
@@ -123,6 +124,7 @@ class _Envelope:
     # Each row is (sequence, fact ID, attempt ID, start, observation, RTT, absence).
     facts: tuple[Row, ...]
     events: tuple[_AssessmentEvent, ...] = ()
+    gap: _CoverageGap | None = None
 
 
 @dataclass(frozen=True)
@@ -151,6 +153,7 @@ class _Batch:
     metric: Row
     absences: tuple[tuple[int, int], ...]
     events: tuple[_AssessmentEvent, ...]
+    gap: _CoverageGap | None
 
 
 @dataclass(frozen=True)
@@ -162,6 +165,7 @@ class _State:
     windows: tuple[CohortWindow, ...]
     fact_count: int
     events: tuple[_RecordedEvent, ...]
+    gaps: tuple[_RecordedGap, ...]
 
 
 @dataclass(frozen=True)
@@ -187,6 +191,15 @@ class _CoverageGap:
 
 
 @dataclass(frozen=True)
+class _RecordedGap:
+    """An original elapsed loss fact at its accepting transaction."""
+
+    producer: bytes
+    recorded_commit_seq: int
+    fact: _CoverageGap
+
+
+@dataclass(frozen=True)
 class _CoverageCohort:
     """Original bucket, accepted sequence span, observation time and recording revision."""
 
@@ -203,7 +216,7 @@ class _CoverageSpan:
 
     window: CohortWindow
     kind: Literal["available", "recorded-gap", "unknown"]
-    gap: _CoverageGap | None = None
+    gap: _RecordedGap | None = None
     cohort: _CoverageCohort | None = None
 
 
@@ -240,34 +253,32 @@ def _require_disjoint(windows: tuple[CohortWindow, ...]) -> None:
             raise ValueError("ingestion-overlapping-cohort")
 
 
-def _prepare_coverage_gaps(raw: object) -> tuple[_CoverageGap, ...]:
-    """Check the initial producer's fixed fixture evidence before opening SQLite."""
-    if type(raw) is not tuple or len(raw) > _COVERAGE_GAP_LIMIT:
-        raise ValueError("ingestion-coverage-gap-capacity")
-    gaps: list[_CoverageGap] = []
-    gap: object
-    for gap in raw:
-        if (type(gap) is not _CoverageGap or type(gap.window) is not tuple or len(gap.window) != 2
-                or type(gap.count_state) is not str or gap.count_state not in ("exact", "lower-bound", "unknown")
-                or type(gap.precision) is not str or gap.precision not in ("exact", "coalesced")
-                or (gap.count is None) != (gap.count_state == "unknown")):
-            raise ValueError("ingestion-coverage-gap-shape")
-        start: int = boundary._integer(gap.window[0])
-        end: int = boundary._integer(gap.window[1], start + 1)
-        count: int | None = None if gap.count is None else boundary._integer(gap.count, 1)
-        gaps.append(_CoverageGap((start, end), gap.count_state, count, gap.precision))
-    gaps.sort(key=lambda gap: gap.window)
-    if any(right.window[0] < left.window[1] for left, right in pairwise(gaps)):
+def _coverage_gap(
+    window: object, count_state: object, count: object, precision: object,
+) -> _CoverageGap:
+    """Check the same elapsed/count contract at envelope and SQLite admission."""
+    if (type(window) is not tuple or len(window) != 2
+            or type(count_state) is not str or count_state not in ("exact", "lower-bound", "unknown")
+            or type(precision) is not str or precision not in ("exact", "coalesced")
+            or (count is None) != (count_state == "unknown")):
+        raise ValueError("ingestion-coverage-gap-shape")
+    start: int = boundary._integer(window[0])
+    end: int = boundary._integer(window[1], start + 1)
+    count_value: int | None = None if count is None else boundary._integer(count, 1)
+    return _CoverageGap((start, end), count_state, count_value, precision)
+
+
+def _require_disjoint_coverage(windows: tuple[CohortWindow, ...], gaps: tuple[CohortWindow, ...]) -> None:
+    """Reject overlap within one lineage's retained telemetry and loss facts."""
+    if gaps and any(right[0] < left[1] for left, right in pairwise(sorted(windows + gaps))):
         raise ValueError("ingestion-coverage-gap-overlap")
-    return tuple(gaps)
 
 
 class _Fixture:
     """Own a SQLite connection and its bounded live producer authority."""
 
     def __init__(self, history: object, producer: object, source: Row,
-                 coverage: Row, transport: Row, *, successor: object = None,
-                 coverage_gaps: object = ()) -> None:
+                 coverage: Row, transport: Row, *, successor: object = None) -> None:
         self._history: bytes = boundary._blob(history, 16)
         self._initial_producer: bytes = boundary._blob(producer, 16)
         self._successor: bytes | None = None if successor is None else boundary._blob(successor, 16)
@@ -277,7 +288,6 @@ class _Fixture:
         self._coverage: boundary._Context = boundary._context(coverage)
         self._transport: boundary._Context = boundary._context(transport)
         boundary._compatible(self._coverage, self._transport)
-        self._coverage_gaps: tuple[_CoverageGap, ...] = _prepare_coverage_gaps(coverage_gaps)
         source_seed: tuple[str, Row] = boundary._source_request(source, self._history)
         coverage_seed: tuple[str, Row] = boundary._context_request(coverage, source, ())
         transport_seed: tuple[str, Row] = boundary._context_request(
@@ -290,6 +300,7 @@ class _Fixture:
         self._closed: bool = False
         self._originals: tuple[frozenset[bytes], frozenset[bytes]] = (frozenset(), frozenset())
         self._events: tuple[_RecordedEvent, ...] = ()
+        self._gaps: tuple[_RecordedGap, ...] = ()
         self._cursor_owner: object = object()
 
         with Path(__file__).with_name("schema_ingestion.sql").open("rb") as stream:
@@ -413,7 +424,8 @@ class _Fixture:
         fact_count: int
         windows, fact_count = self._check_cohort_intervals(producer, predecessor_tip, commit, receipts)
         events: tuple[_RecordedEvent, ...] = self._stored_events(commit, predecessor_tip, producer)
-        return _State(producer, through, commit, tuple(receipts), windows, fact_count, events)
+        gaps: tuple[_RecordedGap, ...] = self._stored_gaps(commit, predecessor_tip, producer)
+        return _State(producer, through, commit, tuple(receipts), windows, fact_count, events, gaps)
 
     def _stored_events(self, commit: int, predecessor_tip: int, producer: bytes) -> tuple[_RecordedEvent, ...]:
         """Check the bounded stored event set against the active transaction lineage."""
@@ -441,6 +453,25 @@ class _Fixture:
                 _AssessmentReason(boundary._integer(row[5], 1)), boundary._integer(row[6]),
                 self._transport.segment, recorded, basis,
             ))
+        return tuple(result)
+
+    def _stored_gaps(self, commit: int, predecessor_tip: int, producer: bytes) -> tuple[_RecordedGap, ...]:
+        """Validate bounded committed loss rows and their original producer lineage."""
+        rows: tuple[Row, ...] = self._rows(
+            "SELECT * FROM coverage_gap ORDER BY gap_id LIMIT ?", (_COVERAGE_GAP_LIMIT + 1,),
+        )
+        if len(rows) > _COVERAGE_GAP_LIMIT:
+            raise ValueError("ingestion-coverage-gap-capacity")
+        result: list[_RecordedGap] = []
+        for row in rows:
+            position: int = boundary._integer(row[0], 1)
+            original_producer: bytes = self._initial_producer if position <= predecessor_tip else producer
+            if (position > commit or row[1:6] != (self._history, original_producer, self._coverage.identifier,
+                                                  None, None)
+                    or row[10:13] != (_CoverageGap.reason, position, position)):
+                raise ValueError("ingestion-stored-gap")
+            fact: _CoverageGap = _coverage_gap(row[6:8], row[9], row[8], row[13])
+            result.append(_RecordedGap(original_producer, position, fact))
         return tuple(result)
 
     def _check_cohort_intervals(
@@ -475,7 +506,8 @@ class _Fixture:
     def _check_live_custody(self, state: _State) -> None:
         # Interruption after SQL COMMIT can prevent live identities from being
         # published. Refuse further use if the two stores no longer agree.
-        if any(len(seen) != state.fact_count for seen in self._originals) or state.events != self._events:
+        if (any(len(seen) != state.fact_count for seen in self._originals)
+                or state.events != self._events or state.gaps != self._gaps):
             self._unusable = True
             raise CommitUncertain("ingestion-live-custody-uncertain")
 
@@ -527,15 +559,22 @@ class _Fixture:
         event_content: tuple[Row, ...] = tuple(
             (event.event_seq, event.event_ns, event.reason.value, event.evaluated_commit_seq) for event in events
         )
+        gap: _CoverageGap | None = None
+        gap_content: Row | None = None
+        if raw.gap is not None:
+            if type(raw.gap) is not _CoverageGap:
+                raise ValueError("ingestion-coverage-gap-shape")
+            gap = _coverage_gap(raw.gap.window, raw.gap.count_state, raw.gap.count, raw.gap.precision)
+            gap_content = gap.window + (gap.count_state, gap.count, gap.reason, gap.precision)
         # Commit sequence is transaction metadata. The original inputs and all
         # derived operation fields independent of that sequence bind this digest.
         digest: bytes = hashlib.sha256(_encoding((
             "NevroTick Q-S04 fixture", _SCHEMA, 2, 1, generation, producer, first, last, batch_id,
-            self._source, self._contexts, raw.facts, bucket_row, metric, absences, event_content,
+            self._source, self._contexts, raw.facts, bucket_row, metric, absences, event_content, gap_content,
         ))).digest()
         return _Batch(generation, producer, first, last, batch_id, digest,
                       frozenset(fact.identity for fact in originals), frozenset(attempts),
-                      (start, end), bucket_row, metric, absences, events)
+                      (start, end), bucket_row, metric, absences, events, gap)
 
     def _prepare_events(self, raw: object) -> tuple[_AssessmentEvent, ...]:
         """Admit the bounded descriptive variant before calculating the replay digest."""
@@ -576,7 +615,7 @@ class _Fixture:
         metric_key: tuple[bytes, int, int, int] = (self._history, bucket, 1, self._transport.identifier)
         absences: tuple[tuple[int, int], ...] = family._absence_values(
             self._rows(family._READ_ABSENCE, metric_key), metric_key)
-        # The 1.3 owner verifies its schema above. Only the unchanged
+        # The ingestion owner verifies its schema above. Only the unchanged
         # representation-2/evaluator-1 semantics go through the 1.1 helper.
         summary: boundary._Advisory = boundary._project(
             metric, self._coverage, self._transport, bucket, absences,
@@ -592,6 +631,13 @@ class _Fixture:
                 or _encoding((stored[0], stored[1], stored[2].absences))
                 != _encoding((batch.bucket + (commit,), batch.metric, batch.absences))):
             raise ValueError("ingestion-family-readback")
+
+    def _check_committed_gap(self, batch: _Batch, commit: int, state: _State) -> None:
+        """Reconcile exactly the gap accepted with the original batch, if present."""
+        stored: _RecordedGap | None = next((gap for gap in state.gaps if gap.recorded_commit_seq == commit), None)
+        expected: _RecordedGap | None = None if batch.gap is None else _RecordedGap(batch.producer, commit, batch.gap)
+        if stored != expected:
+            raise ValueError("ingestion-gap-readback")
 
     def rotate(self, final: _Envelope, successor: object) -> None:
         """Replace the drained producer after proving its exact terminal tip."""
@@ -613,6 +659,7 @@ class _Fixture:
             if (batch.batch_id, batch.digest) != (tip.batch_id, tip.digest):
                 raise ValueError("ingestion-rotation-tip")
             self._check_family(batch, tip.commit_seq, state.commit)
+            self._check_committed_gap(batch, tip.commit_seq, state)
             self._execute("UPDATE producer_frontier SET producer_id=?,committed_through_seq=0,"
                           "last_batch_id=NULL,last_batch_digest=NULL,last_commit_seq=0 WHERE singleton=1",
                           (next_producer,))
@@ -636,6 +683,7 @@ class _Fixture:
                     if receipt.digest != batch.digest:
                         raise ValueError("ingestion-conflicting-batch")
                     self._check_family(batch, receipt.commit_seq, state.commit)
+                    self._check_committed_gap(batch, receipt.commit_seq, state)
                     return receipt
             if batch.first <= state.through:
                 raise ValueError("ingestion-reconciliation-unavailable")
@@ -649,10 +697,13 @@ class _Fixture:
             if state.commit >= _MAX_COMMITS:
                 raise ValueError("ingestion-cohort-capacity")
             _require_disjoint(state.windows + (batch.window,))
-            if batch.producer == self._initial_producer and any(
-                    batch.window[0] < gap.window[1] and gap.window[0] < batch.window[1]
-                    for gap in self._coverage_gaps):
-                raise ValueError("ingestion-coverage-gap-overlap")
+            gap_windows: tuple[CohortWindow, ...] = tuple(
+                gap.fact.window for gap in state.gaps if gap.producer == state.producer)
+            if batch.gap is not None:
+                if len(state.gaps) >= _COVERAGE_GAP_LIMIT:
+                    raise ValueError("ingestion-coverage-gap-capacity")
+                gap_windows += (batch.gap.window,)
+            _require_disjoint_coverage(state.windows[self._cutover_commit or 0:] + (batch.window,), gap_windows)
 
             next_commit: int = state.commit + 1
             prior_event_ids: set[tuple[bytes, int]] = {(event.producer, event.event_seq) for event in state.events}
@@ -668,6 +719,7 @@ class _Fixture:
                    for event in new_events):
                 raise ValueError("ingestion-event-basis")
             expected_events: tuple[_RecordedEvent, ...] = new_events + state.events
+            expected_gaps: tuple[_RecordedGap, ...] = state.gaps
             originals: tuple[frozenset[bytes], frozenset[bytes]] = (
                 previous_facts | batch.facts, previous_attempts | batch.attempts)
 
@@ -683,6 +735,14 @@ class _Fixture:
                     _ASSESSMENT_SUMMARY, event.reason.value, event.event_ns, event.clock_segment,
                     _MONOTONIC, event.recorded_commit_seq, event.evaluated_commit_seq, _SUMMARY_ONLY,
                 ))
+            if batch.gap is not None:
+                fact: _CoverageGap = batch.gap
+                self._execute(_INSERT_GAP, (
+                    next_commit, self._history, batch.producer, self._coverage.identifier,
+                ) + fact.window + (
+                    fact.count, fact.count_state, fact.reason, next_commit, next_commit, fact.precision,
+                ))
+                expected_gaps += (_RecordedGap(batch.producer, next_commit, fact),)
             self._execute("INSERT INTO batch_receipt VALUES (?,?,?,?,?,?)",
                           (batch.producer, batch.batch_id, batch.first, batch.last, batch.digest, next_commit))
             self._execute("UPDATE producer_frontier SET committed_through_seq=?,last_batch_id=?,"
@@ -693,6 +753,8 @@ class _Fixture:
             updated: _State = self._state(self._cutover_commit)
             if updated.events != expected_events:
                 raise ValueError("ingestion-event-readback")
+            if updated.gaps != expected_gaps:
+                raise ValueError("ingestion-gap-readback")
             accepted: _Acceptance = updated.receipts[-1]
             if (updated.through, updated.commit, accepted) != (batch.last, next_commit, _Acceptance(
                     self._history, state.producer, batch.first, batch.last, batch.batch_id,
@@ -701,6 +763,7 @@ class _Fixture:
             self._check_family(batch, next_commit, updated.commit)
         self._originals = originals
         self._events = expected_events
+        self._gaps = expected_gaps
         return accepted
 
     def read_family(self, history: object, context: object, bucket: object) -> family._FamilyView | None:
@@ -853,7 +916,7 @@ class _Fixture:
         """Partition a half-open elapsed request using complete facts in one current domain.
 
         Available means retained telemetry, including all-failure cohorts. Only
-        prebound fixture evidence supplies gap counts. Partial facts, conflicting
+        committed explicit loss supplies gap counts. Partial facts, conflicting
         coverage, and excessive output refuse the whole read without a write.
         """
         generation: bytes = boundary._blob(history, 16)
@@ -892,9 +955,8 @@ class _Fixture:
                     boundary._integer(row[5], 1), boundary._integer(row[8]), boundary._integer(row[10], 1),
                 )
                 known.append(_CoverageSpan(window, "available", cohort=cohort))
-            if incarnation == self._initial_producer:
-                known.extend(_CoverageSpan(gap.window, "recorded-gap", gap)
-                             for gap in self._coverage_gaps if gap.window[0] < end and start < gap.window[1])
+            known.extend(_CoverageSpan(gap.fact.window, "recorded-gap", gap) for gap in state.gaps
+                         if gap.producer == incarnation and gap.fact.window[0] < end and start < gap.fact.window[1])
 
             position: int = start
             spans: list[_CoverageSpan] = []

@@ -1,10 +1,10 @@
--- Q-S04/Q-S05 schema 1.3 / representation 2 / evaluator 1: SYNTHETIC INGESTION.
+-- Q-S04/Q-S05 schema 1.4 / representation 2 / evaluator 1: SYNTHETIC INGESTION.
 -- New literal DDL for an owned in-memory fixture. No production storage ABI.
 CREATE TABLE q_meta (
     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
     history_id BLOB NOT NULL UNIQUE CHECK (length(history_id) = 16),
     schema_major INTEGER NOT NULL CHECK (schema_major = 1),
-    schema_minor INTEGER NOT NULL CHECK (schema_minor = 3),
+    schema_minor INTEGER NOT NULL CHECK (schema_minor = 4),
     last_commit_seq INTEGER NOT NULL CHECK (last_commit_seq >= 0)
 ) STRICT;
 
@@ -144,6 +144,26 @@ CREATE TABLE diagnostic_event (
     evaluated_commit_seq INTEGER CHECK (evaluated_commit_seq > 0 AND evaluated_commit_seq < recorded_commit_seq),
     reconstruction_state INTEGER NOT NULL CHECK (reconstruction_state = 1), -- summary only
     PRIMARY KEY (history_id, producer_id, event_seq),
+    FOREIGN KEY (history_id, context_id) REFERENCES aggregate_context(history_id, context_id) ON DELETE RESTRICT
+) STRICT;
+
+CREATE TABLE coverage_gap (
+    gap_id INTEGER PRIMARY KEY CHECK (gap_id > 0),
+    history_id BLOB NOT NULL,
+    producer_id BLOB NOT NULL CHECK (length(producer_id) = 16),
+    context_id INTEGER NOT NULL CHECK (context_id > 0),
+    first_seq INTEGER CHECK (first_seq IS NULL), -- elapsed-only fixture
+    last_seq INTEGER CHECK (last_seq IS NULL),
+    first_ns INTEGER NOT NULL CHECK (first_ns >= 0),
+    last_ns INTEGER NOT NULL CHECK (last_ns > first_ns), -- exclusive bound
+    count INTEGER,
+    count_state TEXT NOT NULL CHECK (count_state IN ('exact', 'lower-bound', 'unknown')),
+    reason TEXT NOT NULL CHECK (reason = 'storage-loss'),
+    first_commit_seq INTEGER NOT NULL CHECK (first_commit_seq = gap_id),
+    last_commit_seq INTEGER NOT NULL CHECK (last_commit_seq = first_commit_seq),
+    precision TEXT NOT NULL CHECK (precision IN ('exact', 'coalesced')),
+    CHECK ((count_state = 'unknown' AND count IS NULL)
+        OR (count_state IN ('exact', 'lower-bound') AND count IS NOT NULL AND count > 0)),
     FOREIGN KEY (history_id, context_id) REFERENCES aggregate_context(history_id, context_id) ON DELETE RESTRICT
 ) STRICT;
 

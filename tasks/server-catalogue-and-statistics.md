@@ -3879,3 +3879,55 @@ The durable `coverage_gap` writer and readback, stream-wide sequence-only and
 unknown time bounds, and coalescing and retention remain separate work. Q-S09
 still owns late assessments. Production persistence, restart and durability,
 native protection and live consumers remain open.
+
+### Q-S05 atomic elapsed coverage-gap recording — 30 November 2026
+
+DATA-16/17/23, DATA-A03 and the [gap schema](../docs/plans/statistics-sqlite-schema.md#312-coverage_gap-bounded-loss-and-retirement-knowledge).
+Host fixture schema 1.4 replaces the preceding constructor-seeded gap view
+with a `STRICT coverage_gap` row. An otherwise valid terminal envelope carries
+at most one explicit elapsed storage-loss fact. Its receipt digest binds
+the original bounds, count state, count, reason and precision. The owner
+inserts and reads back the row in the same transaction as the terminal
+family, events, receipt and frontier. The two-row capacity applies across
+producer rotation. The recorded revision supplies stable gap identity even
+after receipt pruning.
+
+The original history, producer and coverage context govern readback. Coverage
+projects checked SQL rows and leaves unrecorded intervals unknown. Gap input
+sequence bounds stay unknown. The real terminal facts alone advance the
+frontier and supply provider populations, including the all-failure case.
+The checked read rejects malformed, missing and changed gap rows. The
+fixture starts with a fresh in-memory schema and refuses older ingestion
+envelopes and metadata.
+
+The isolated WSL run on Python 3.12.3 and SQLite 3.45.1 executed all **76**
+fixture cases with zero failures, errors or skips. Eight coverage cases
+check literal SQL rows, unknown coverage before recording, changed-content
+and exact replay, original populations and revision, successor-owned recording
+after rotation, capacity, per-domain overlap, a well-shaped stored-row change
+and rollback after staging both the gap and terminal family. Successful retry
+leaves one row.
+An independent source readback found no blocker and matched the 15 inputs.
+Three updated no-gap receipt digests were calculated independently from
+literal fixture fields, with the same calculator reproducing their schema
+1.3 predecessors.
+
+Under `q-s05-persisted-20261130.aCzKGvym/`, the 15-source passing manifest
+`final.MjpGHso0/inputs.sha256` hashes to
+`c3dba93864dd2988405646da5a16ddaead2b6f82f726752b5ca374665936c3b0`,
+and its `stderr` to
+`0e9c108063b826b027329c5a70af28f5a754dcda874dbeaa6067d282a96c598c`.
+The separate `independent-final-readback.4Vr7wisz/readback.md` hashes to
+`d0d320a9a7fd32b03ea3860b7d33d49355f6339f6075c9a07e96c256b8d412de`;
+it checked all 15 physical inputs, 76 passing test records and the integrated
+five-file diff without running the fixture again.
+The earlier selected case failed at the intended unknown-versus-recorded
+coverage assertion. Its `red.Bvi9fw1J/stderr` hashes to
+`d64206184d21231cddd492d90802aae02b9b0f9eba93e090e5a8bc12ced2a18e`.
+
+The result establishes SQLite transaction and readback behavior for the
+in-memory elapsed-only fixture. Q-S05 still has open stream-wide and unknown
+time bounds and integrated consumers. Loss-only commits and accounting for
+known skipped sequence intervals need the Q-S04 lineage owner. Q-S06
+coalescing and retention, Q-S09 late assessments, file-backed restart and
+durability, and production and native protection retain their own checks.

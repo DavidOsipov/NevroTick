@@ -247,9 +247,10 @@ open.
 
 ## Q-S04 atomic ingestion and retained replay
 
-The original `schema_ingestion.sql` used host-only schema 1.2. The
-diagnostic-event successor below uses schema 1.3 with the same metric
-representation 2 and evaluator 1. `receipt_fixture.py` owns a same-thread in-memory database
+The original `schema_ingestion.sql` used host-only schema 1.2. Schema 1.3
+added diagnostic events, and schema 1.4 adds elapsed coverage gaps. All
+three use metric representation 2 and evaluator 1.
+`receipt_fixture.py` owns a same-thread in-memory database
 for one synthetic history and producer. It accepts preassigned terminal
 envelopes of up to 32 original facts in one attempt-start cohort. It checks
 disjoint half-open windows before SQL changes and when admitting stored state.
@@ -293,7 +294,7 @@ partial, a different width, or beyond the caller's row limit.
 ## Q-S05 recent diagnostic events
 
 The [diagnostic-event checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s05-recent-diagnostic-events--30-november-2026)
-adds schema 1.3. The terminal receipt binds up to two typed events to
+introduced schema 1.3. The terminal receipt binds up to two typed events to
 the same transaction as the cohort and producer frontier. Exact replay
 preserves the first recorded events. The fixture retains up to six events
 across its three commits, including after receipt pruning.
@@ -304,3 +305,20 @@ producer and original event sequence. Each row retains the original monotonic
 observation and an optional earlier evaluation revision. The fixture reports
 unknown age. A separately published late assessment, production durability
 and live consumers retain their own exits.
+
+## Q-S05 recorded elapsed loss
+
+The [recorded-gap checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s05-atomic-elapsed-coverage-gap-recording--30-november-2026)
+adds one optional elapsed storage-loss fact to an ordinary terminal envelope.
+Schema 1.4 admits two retained rows. Each row holds the original producer,
+coverage context, elapsed bounds, count state and precision. Its accepting
+transaction supplies the recording identity. The loss has unknown input
+sequence bounds and leaves the terminal fact frontier and provider counts
+unchanged. The fixture uses a fresh in-memory database and refuses schema
+1.3 envelopes and metadata.
+
+The receipt binds the gap to the original batch. The owner checks the stored
+row in its transaction and reads it under its original domain for coverage
+projection. An unrecorded interval remains unknown. Restart, loss-only
+handoff, stream-wide gaps, retained-detail cleanup and native custody remain
+open.

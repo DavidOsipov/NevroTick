@@ -19,7 +19,7 @@ _HISTORY: bytes = b"h" * 16
 _PRODUCER: bytes = b"p" * 16
 _SUCCESSOR: bytes = b"s" * 16
 _CLOCK_SEGMENT: bytes = b"c" * 16
-_SCHEMA: tuple[int, int] = (1, 3)
+_SCHEMA: tuple[int, int] = (1, 4)
 _EXACT: int = 9_007_199_254_740_993
 _SOURCE: tuple[object, ...] = (_HISTORY, 1, "fixture", "source", "endpoint", b"d" * 32, "label")
 _COVERAGE: tuple[object, ...] = (
@@ -33,9 +33,9 @@ EffectRows = tuple[Rows, ...]
 # Digests were calculated independently from the literal seed and expected
 # operation fields, with length-prefixed tuples, exact integers and REAL bits.
 _DIGESTS: tuple[bytes, ...] = tuple(bytes.fromhex(value) for value in (
-    "98485e122c21d55cfbb425bafc7409099a093259d8ecd949e89d5a95756ad27e",
-    "d8ebbde445147f5c72a0920dccbd3dd6354888a9f599a24b9a51a689b31bd1c4",
-    "56cf6dff6d4d98f825fd87a8fb7040ee74743c658fbaf942fce7c379ecbb8d30",
+    "1b530777b737af615136c414af262379579b07994b5d32f601dd05b22751ab1a",
+    "c319e2868bf0f80d07326ba56329d473e400fddc7ace13e0f369c4d58961ace5",
+    "ce692421c3f4700193bcb64ff22f223a0e3d403bc6ce8bb3055a2052d855f10a",
 ))
 _BATCH_IDS: tuple[bytes, ...] = tuple(bytes.fromhex(value) for value in (
     "00000000000000010000000000000004",
@@ -87,10 +87,8 @@ _S2: ingestion._Envelope = ingestion._Envelope(
 _EMPTY_SUCCESSOR: Rows = ((1, _SUCCESSOR, 1, 0, None, None, 0),)
 
 
-def _owner(*, successor: object = None, coverage_gaps: object = ()) -> ingestion._Fixture:
-    return ingestion._Fixture(
-        _HISTORY, _PRODUCER, _SOURCE, _COVERAGE, _TRANSPORT, successor=successor, coverage_gaps=coverage_gaps,
-    )
+def _owner(*, successor: object = None) -> ingestion._Fixture:
+    return ingestion._Fixture(_HISTORY, _PRODUCER, _SOURCE, _COVERAGE, _TRANSPORT, successor=successor)
 
 
 def _observe(owner: ingestion._Fixture) -> EffectRows:
@@ -130,7 +128,7 @@ class ReceiptFixtureControls(unittest.TestCase):
         metrics: Rows
         absences: Rows
         meta, frontier, receipts, buckets, metrics, absences = _observe(owner)
-        self.assertEqual(meta, ((1, _HISTORY, 1, 3, count),))
+        self.assertEqual(meta, ((1, _HISTORY, 1, 4, count),))
         self.assertEqual(frontier, ((1, _PRODUCER, 1, (4, 8, 9)[count - 1],
                                      _BATCH_IDS[count - 1], _DIGESTS[count - 1], count),))
         self.assertEqual(receipts, (
@@ -195,7 +193,7 @@ class ReceiptFixtureControls(unittest.TestCase):
                               first.summary.evaluator, first.summary.population, first.summary.valid,
                               first.summary.original_observation_ns, first.summary.anchor_ns,
                               first.summary.age, first.summary.clock_authority),
-                             ((1, 3), 2, 1, 4, 3, 205, _EXACT, "unknown", "unavailable"))
+                             ((1, 4), 2, 1, 4, 3, 205, _EXACT, "unknown", "unavailable"))
             self.assertEqual(struct.pack(">dd", first.summary.mean_delta_ns, first.summary.m2_ns2),
                              bytes.fromhex("40000000000000004020000000000000"))
             empty: family._FamilyView | None = owner.read_family(_HISTORY, 2, 3)
@@ -560,6 +558,7 @@ class ReceiptFixtureControls(unittest.TestCase):
                 ("ingestion-current-owner", replace(_C1, history=b"X" * 16)),
                 ("ingestion-current-owner", replace(_C1, producer=b"X" * 16)),
                 ("ingestion-unsupported-schema", replace(_C1, schema=(1, 1))),
+                ("ingestion-unsupported-schema", replace(_C1, schema=(1, 3))),
                 ("ingestion-envelope-context", replace(_C1, transport_context=1)),
             ):
                 with self.subTest(reason=reason):
@@ -577,10 +576,10 @@ class ReceiptFixtureControls(unittest.TestCase):
             self.assertEqual(_observe(owner), original)
             owner._connection.execute("UPDATE source_snapshot SET label='label'").close()
             owner._connection.execute("PRAGMA ignore_check_constraints=ON").close()
-            owner._connection.execute("UPDATE q_meta SET schema_minor=1").close()
+            owner._connection.execute("UPDATE q_meta SET schema_minor=3").close()
             with self.assertRaisesRegex(ValueError, "^ingestion-schema-or-generation$"):
                 owner.read_family(_HISTORY, 2, 99)
-            owner._connection.execute("UPDATE q_meta SET schema_minor=3").close()
+            owner._connection.execute("UPDATE q_meta SET schema_minor=4").close()
             owner._connection.execute("PRAGMA ignore_check_constraints=OFF").close()
             owner._connection.execute("CREATE VIEW incidental AS SELECT * FROM q_meta").close()
             with self.assertRaisesRegex(ValueError, "^ingestion-schema-catalog$"):
@@ -628,7 +627,7 @@ class ReceiptFixtureControls(unittest.TestCase):
                     owner.submit(_C3)
             self.assertEqual(len(observed_staged_state), 1)
             staged: EffectRows = observed_staged_state[0]
-            self.assertEqual(staged[0], ((1, _HISTORY, 1, 3, 3),))
+            self.assertEqual(staged[0], ((1, _HISTORY, 1, 4, 3),))
             self.assertEqual(staged[1], ((1, _PRODUCER, 1, 9, _BATCH_IDS[2], _DIGESTS[2], 3),))
             self.assertEqual(tuple(row[-1] for row in staged[2]), (2, 3))
             self.assertEqual(staged[3][-1], (_HISTORY, 3, _PRODUCER, 1, 9, 9, 300, 400, 319, 1, 3))
@@ -710,14 +709,55 @@ def _event_rows(owner: ingestion._Fixture) -> Rows:
         cursor.close()
 
 
+def _gap_rows(owner: ingestion._Fixture) -> Rows:
+    """Read physical gap writes without invoking the Q-S05 projection."""
+    cursor: sqlite3.Cursor = owner._connection.execute("SELECT * FROM coverage_gap ORDER BY gap_id")
+    try:
+        return tuple(cursor.fetchall())
+    finally:
+        cursor.close()
+
+
 class CoverageViewControls(unittest.TestCase):
+    def test_submitted_gap_appears_only_after_its_own_batch(self) -> None:
+        gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "lower-bound", 2, "coalesced")
+        batch: ingestion._Envelope = replace(_C1, gap=gap)
+        expected: Rows = ((1, _HISTORY, _PRODUCER, 1, None, None, 200, 300,
+                           2, "lower-bound", "storage-loss", 1, 1, "coalesced"),)
+        with _owner() as owner:
+            before: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 200, 300, limit=1)
+            self.assertEqual(tuple(span.kind for span in before), ("unknown",))
+            self.assertEqual(_gap_rows(owner), ())
+            first: ingestion._Acceptance = owner.submit(batch)
+            after: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 200, 300, limit=1)
+            self.assertEqual(after, (ingestion._CoverageSpan(
+                (200, 300), "recorded-gap", ingestion._RecordedGap(_PRODUCER, 1, gap)),))
+            self.assertEqual(_gap_rows(owner), expected)
+            self.assertEqual((first.first, first.last, first.commit_seq), (1, 4, 1))
+            self.assertEqual(first.batch_id, _BATCH_IDS[0])
+            self.assertNotEqual(first.digest, _DIGESTS[0])
+            effects: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            self.assertEqual(owner.submit(batch), first)
+            changed: ingestion._CoverageGap | None
+            for changed in (None, replace(gap, count=3), replace(gap, window=(220, 300)),
+                            replace(gap, count_state="exact"), replace(gap, precision="exact")):
+                with self.subTest(changed=changed):
+                    with self.assertRaisesRegex(ValueError, "^ingestion-conflicting-batch$"):
+                        owner.submit(replace(batch, gap=changed))
+            self.assertEqual((_observe(owner), _gap_rows(owner), owner._connection.total_changes),
+                             (effects, expected, changes))
+
     def test_retained_telemetry_explicit_loss_and_unknown_are_distinct(self) -> None:
         gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "lower-bound", 2, "coalesced")
         failed: ingestion._Envelope = replace(_C3, facts=(_fact(5, 310, 431, None, 6),))
-        with _owner(coverage_gaps=(gap,)) as owner:
+        with _owner() as owner:
             owner.submit(_C1)
-            owner.submit(failed)
+            receipt: ingestion._Acceptance = owner.submit(replace(failed, gap=gap))
             before: EffectRows = _observe(owner)
+            gaps: Rows = _gap_rows(owner)
             changes: int = owner._connection.total_changes
             spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
                 _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 50, 500, limit=5)
@@ -729,14 +769,15 @@ class CoverageViewControls(unittest.TestCase):
                 ((400, 500), "unknown"),
             ))
             self.assertEqual(spans[1].cohort, ingestion._CoverageCohort(1, 1, 4, 205, 1))
-            self.assertEqual(spans[2].gap, gap)
-            self.assertIsNotNone(spans[2].gap)
-            self.assertEqual(spans[2].gap.reason, "storage-loss")
+            self.assertEqual(spans[2].gap, ingestion._RecordedGap(_PRODUCER, 2, gap))
             self.assertEqual(spans[3].cohort, ingestion._CoverageCohort(3, 5, 5, 431, 2))
             self.assertIsNone(spans[4].gap)
             self.assertIsNone(spans[4].cohort)
-            self.assertEqual(_observe(owner), before)
-            self.assertEqual(owner._connection.total_changes, changes)
+            self.assertEqual((receipt.first, receipt.last, receipt.commit_seq), (5, 5, 2))
+            self.assertEqual(before[4][-1][4:6], (1, 0))
+            self.assertEqual(before[5][-1], (_HISTORY, 3, 1, 2, 6, 1))
+            self.assertEqual((_observe(owner), _gap_rows(owner), owner._connection.total_changes),
+                             (before, gaps, changes))
 
         with _owner() as owner:
             owner.submit(_C1)
@@ -746,8 +787,8 @@ class CoverageViewControls(unittest.TestCase):
 
     def test_refuses_partial_facts_foreign_domains_and_excess_output(self) -> None:
         gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "exact", 2, "exact")
-        with _owner(coverage_gaps=(gap,)) as owner:
-            owner.submit(_C1)
+        with _owner() as owner:
+            owner.submit(replace(_C1, gap=gap))
             before: EffectRows = _observe(owner)
             changes: int = owner._connection.total_changes
             cases: tuple[tuple[tuple[object, ...], object, str], ...] = (
@@ -773,49 +814,135 @@ class CoverageViewControls(unittest.TestCase):
             self.assertEqual(_observe(owner), before)
             self.assertEqual(owner._connection.total_changes, changes)
 
-    def test_validates_gap_count_precision_and_bounds_before_opening_storage(self) -> None:
-        gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "unknown", None, "exact")
-        overlap: ingestion._CoverageGap = replace(gap, window=(299, 400))
+    def test_validates_gap_count_precision_and_bounds_before_writing(self) -> None:
+        gap: ingestion._CoverageGap = ingestion._CoverageGap((450, 500), "unknown", None, "exact")
         cases: tuple[tuple[object, str], ...] = (
-            ((replace(gap, count=1),), "ingestion-coverage-gap-shape"),
-            ((replace(gap, count_state="exact"),), "ingestion-coverage-gap-shape"),
-            ((replace(gap, count=True, count_state="exact"),), "integer-type-or-range"),
-            ((replace(gap, precision="approximate"),), "ingestion-coverage-gap-shape"),
-            ((replace(gap, window=(300, 200)),), "integer-type-or-range"),
-            ((replace(gap, window=(200, 1 << 63)),), "integer-type-or-range"),
-            ((gap, overlap), "ingestion-coverage-gap-overlap"),
-            ((gap, gap, gap), "ingestion-coverage-gap-capacity"),
+            ((gap,), "ingestion-coverage-gap-shape"),
+            (replace(gap, count=1), "ingestion-coverage-gap-shape"),
+            (replace(gap, count_state="exact"), "ingestion-coverage-gap-shape"),
+            (replace(gap, count=True, count_state="exact"), "integer-type-or-range"),
+            (replace(gap, precision="approximate"), "ingestion-coverage-gap-shape"),
+            (replace(gap, window=(500, 450)), "integer-type-or-range"),
+            (replace(gap, window=(450, 1 << 63)), "integer-type-or-range"),
         )
-        for supplied, reason in cases:
-            with self.subTest(supplied=supplied):
-                with patch.object(ingestion.sqlite3, "connect") as connect:
+        with _owner() as owner:
+            original: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            supplied: object
+            reason: str
+            for supplied, reason in cases:
+                with self.subTest(supplied=supplied):
                     with self.assertRaisesRegex(ValueError, f"^{reason}$"):
-                        _owner(coverage_gaps=supplied)
-                    connect.assert_not_called()
-        with _owner(coverage_gaps=(gap, replace(gap, window=(300, 400)))) as owner:
+                        owner.submit(replace(_C1, gap=supplied))
+            self.assertEqual((_observe(owner), _gap_rows(owner), owner._connection.total_changes),
+                             (original, (), changes))
+            owner.submit(replace(_C1, gap=gap))
+            owner.submit(replace(_C2, gap=replace(gap, window=(500, 550))))
+            before: EffectRows = _observe(owner)
+            stored: Rows = _gap_rows(owner)
+            with self.assertRaisesRegex(ValueError, "^ingestion-coverage-gap-capacity$"):
+                owner.submit(replace(_C3, gap=replace(gap, window=(550, 600))))
+            self.assertEqual((_observe(owner), _gap_rows(owner)), (before, stored))
+            owner.submit(_C3)
+            self.assertEqual([row[-1] for row in _observe(owner)[2]], [2, 3])
+            self.assertEqual(_gap_rows(owner), stored)
             spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
-                _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 200, 400, limit=2)
-            self.assertEqual(tuple((span.kind, span.gap.count) for span in spans),
+                _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 450, 550, limit=2)
+            self.assertEqual(tuple((span.kind, span.gap.fact.count) for span in spans),
                              (("recorded-gap", None), ("recorded-gap", None)))
 
     def test_refuses_overlap_and_never_relabels_a_successors_gap(self) -> None:
         gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "exact", 2, "exact")
-        with _owner(successor=_SUCCESSOR, coverage_gaps=(gap,)) as owner:
-            owner.submit(_C1)
+        batch: ingestion._Envelope = replace(_C1, gap=gap)
+        with _owner(successor=_SUCCESSOR) as owner:
+            with self.assertRaisesRegex(ValueError, "^ingestion-coverage-gap-overlap$"):
+                owner.submit(replace(batch, gap=replace(gap, window=(150, 200))))
+            self.assertEqual(_gap_rows(owner), ())
+            owner.submit(batch)
             before: EffectRows = _observe(owner)
+            stored: Rows = _gap_rows(owner)
             changes: int = owner._connection.total_changes
             with self.assertRaisesRegex(ValueError, "^ingestion-coverage-gap-overlap$"):
                 owner.submit(_C2)
-            self.assertEqual(_observe(owner), before)
+            overlap: ingestion._Envelope = replace(_C3, facts=(_fact(5, 310, 431, None, 6),),
+                                                   gap=replace(gap, window=(280, 300)))
+            with self.assertRaisesRegex(ValueError, "^ingestion-coverage-gap-overlap$"):
+                owner.submit(overlap)
+            self.assertEqual((_observe(owner), _gap_rows(owner)), (before, stored))
             self.assertEqual(owner._connection.total_changes, changes)
-            owner.rotate(_C1, _SUCCESSOR)
-            owner.submit(_S1)
+            with self.assertRaisesRegex(ValueError, "^ingestion-rotation-tip$"):
+                owner.rotate(_C1, _SUCCESSOR)
+            owner.rotate(batch, _SUCCESSOR)
+            successor_gap: ingestion._CoverageGap = replace(gap, window=(400, 450), count=1)
+            owner.submit(replace(_S1, gap=successor_gap))
             with self.assertRaisesRegex(ValueError, "^ingestion-coverage-domain$"):
                 owner.read_coverage(_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 200, 400, limit=2)
             spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
-                _HISTORY, _SUCCESSOR, 1, _CLOCK_SEGMENT, 200, 400, limit=2)
+                _HISTORY, _SUCCESSOR, 1, _CLOCK_SEGMENT, 200, 450, limit=3)
             self.assertEqual(tuple((span.window, span.kind) for span in spans),
-                             (((200, 300), "unknown"), ((300, 400), "available")))
+                             (((200, 300), "unknown"), ((300, 400), "available"),
+                              ((400, 450), "recorded-gap")))
+            self.assertEqual(spans[-1].gap, ingestion._RecordedGap(_SUCCESSOR, 2, successor_gap))
+            self.assertEqual(_gap_rows(owner), stored + ((
+                2, _HISTORY, _SUCCESSOR, 1, None, None, 400, 450, 1, "exact", "storage-loss", 2, 2, "exact",
+            ),))
+
+    def test_gap_and_terminal_family_roll_back_together_then_retry_once(self) -> None:
+        gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "exact", 1, "exact")
+        batch: ingestion._Envelope = replace(_C1, gap=gap)
+        expected: Rows = ((1, _HISTORY, _PRODUCER, 1, None, None, 200, 300,
+                           1, "exact", "storage-loss", 1, 1, "exact"),)
+        with _owner() as owner:
+            original: EffectRows = _observe(owner)
+            staged: list[tuple[EffectRows, Rows]] = []
+
+            def fail_after_gap_write(batch: ingestion._Batch, commit: int, snapshot_commit: int) -> None:
+                staged.append((_observe(owner), _gap_rows(owner)))
+                raise sqlite3.OperationalError("gap transaction fault")
+
+            with patch.object(owner, "_check_family", side_effect=fail_after_gap_write):
+                with self.assertRaisesRegex(sqlite3.OperationalError, "^gap transaction fault$"):
+                    owner.submit(batch)
+            self.assertEqual(len(staged), 1)
+            admitted: EffectRows
+            gaps: Rows
+            admitted, gaps = staged[0]
+            self.assertEqual(gaps, expected)
+            self.assertEqual(admitted[0], ((1, _HISTORY, 1, 4, 1),))
+            self.assertEqual(admitted[1][0][3], 4)
+            self.assertEqual(admitted[2][0][2:4], (1, 4))
+            self.assertEqual(admitted[3][0][6:9], (100, 200, 205))
+            self.assertEqual(admitted[4][0][4:6], (4, 3))
+            self.assertEqual((_observe(owner), _gap_rows(owner)), (original, ()))
+            self.assertFalse(owner._connection.in_transaction)
+            unknown: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 200, 300, limit=1)
+            self.assertEqual(unknown, (ingestion._CoverageSpan((200, 300), "unknown"),))
+            receipt: ingestion._Acceptance = owner.submit(batch)
+            self.assertEqual(owner.submit(batch), receipt)
+            self.assertEqual((_observe(owner), _gap_rows(owner)), (admitted, gaps))
+
+    def test_altered_or_missing_stored_gap_cannot_publish_replacement_coverage(self) -> None:
+        gap: ingestion._CoverageGap = ingestion._CoverageGap((200, 300), "exact", 2, "exact")
+        batch: ingestion._Envelope = replace(_C1, gap=gap)
+        statement: str
+        for statement in ("UPDATE coverage_gap SET count=3", "DELETE FROM coverage_gap",
+                          "UPDATE coverage_gap SET context_id=2"):
+            with self.subTest(statement=statement), _owner() as owner:
+                owner.submit(batch)
+                prior: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                    _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 200, 300, limit=1)
+                self.assertEqual(prior, (ingestion._CoverageSpan(
+                    (200, 300), "recorded-gap", ingestion._RecordedGap(_PRODUCER, 1, gap)),))
+                owner._connection.execute(statement).close()
+                changed: Rows = _gap_rows(owner)
+                effects: EffectRows = _observe(owner)
+                reason: str = ("ingestion-stored-gap" if statement.endswith("context_id=2")
+                               else "ingestion-live-custody-uncertain")
+                with self.assertRaisesRegex((ValueError, ingestion.CommitUncertain), f"^{reason}$"):
+                    owner.read_coverage(_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 200, 300, limit=1)
+                self.assertEqual((_observe(owner), _gap_rows(owner)), (effects, changed))
+                self.assertFalse(owner._connection.in_transaction)
 
     def test_refuses_incomplete_family_without_an_available_projection(self) -> None:
         with _owner() as owner:
@@ -1012,7 +1139,7 @@ class ProducerRotationControls(unittest.TestCase):
             new_receipt: ingestion.Row = (_SUCCESSOR, _BATCH_IDS[0], 1, 4, first.digest, 2)
             mixed: EffectRows = _observe(owner)
             self.assertEqual(mixed, (
-                ((1, _HISTORY, 1, 3, 2),),
+                ((1, _HISTORY, 1, 4, 2),),
                 ((1, _SUCCESSOR, 1, 4, _BATCH_IDS[0], first.digest, 2),),
                 before[2] + (new_receipt,),
                 before[3] + ((_HISTORY, 11, _SUCCESSOR, 1, 1, 4, 300, 400, 405, 1, 2),),
@@ -1027,7 +1154,7 @@ class ProducerRotationControls(unittest.TestCase):
                              (_SUCCESSOR, 5, 5, next_batch_id, 3))
             pruned: EffectRows = _observe(owner)
             self.assertEqual(pruned, (
-                ((1, _HISTORY, 1, 3, 3),),
+                ((1, _HISTORY, 1, 4, 3),),
                 ((1, _SUCCESSOR, 1, 5, next_batch_id, second.digest, 3),),
                 (new_receipt, (_SUCCESSOR, next_batch_id, 5, 5, second.digest, 3)),
                 mixed[3] + ((_HISTORY, 12, _SUCCESSOR, 1, 5, 5, 400, 500, 419, 1, 3),),
