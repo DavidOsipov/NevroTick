@@ -1505,6 +1505,11 @@ viable generated mutants was caught and two were compiler-unviable. Its
 private campaign policy is not the published closed policy. The other KE
 files, generated-invisible guards, native Windows and positive Core
 admission retain their separate requirements.
+The [signed-tip request cohort](../../tasks/engine-transport-pilot.md#signed-tip-request-mutation-cohort--30-november-2026)
+then passed its selected GNU file gate on the unchanged request inputs:
+three of three viable generated mutants were caught and three were
+compiler-unviable. Its private campaign policy remains unpublished; the
+remaining per-file and native obligations still apply.
 
 The [TA-W07 revocation refusal source slice](../../tasks/time-assurance-integration.md#344-ta-w07-distinguish-unavailable-certificate-revocation-status)
 preserves a distinct Engine cause when Windows SSL policy cannot verify

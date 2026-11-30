@@ -35318,6 +35318,45 @@ generated inventory does not isolate the atomic CAS operands or ordering,
 claim lifetime, provider construction or shutdown. Other KE files, native
 CNG/resource retirement and positive Core admission keep their own gates.
 
+###### Signed-tip request mutation cohort — 30 November 2026
+
+S2.1/S2.2 and CHECK-7/8/25/26/27. One bounded GNU
+`ke_association` campaign used an isolated checkout of signed `21ced7d`.
+The command selected only `ke_request`; the private policy enabled
+campaign execution and bound all 15 exact current inventories. The
+published campaign policy remains closed. The configured `stable-core`
+runner rechecked the physical stock19 reference, 853 source/helper inputs,
+vendor, tool and resource limits before executing the six selected
+descriptors. All 853 captured pins matched signed `21ced7d` and the later
+signed `f97aa45` source map, except the disclosed private policy delta.
+
+The baseline passed **699 ordinary tests** (373 KE) and **91 doctests**.
+Three guard variants changed the seven-placeholder limit from `>` to
+`==`, `>=` or `<`. Direct seven-placeholder and zero-placeholder request
+controls caught all three. Three whole-body `Ok(Default::default())`
+variants failed compilation with E0277 and received no behavioral kill
+credit. The selected generated GNU score is **3/3 viable caught**, with
+zero survivors, timeouts or exclusions, passing this file's 95% gate for
+the exact captured inputs. Matching-source LLVM coverage is **49/50
+executable lines**; no branch counter or Windows result is inferred.
+
+Independent raw readback matched the 790 test names, all six native
+descriptors, diffs and causal logs, the 15 inventory bindings and the
+853 captured inputs. The four recorded resource samples stayed within
+the configured limits; they do not establish continuous peaks. Under
+`~/.local/share/nevrotick/ke-request-current-20261130.NA3wlnmn/`:
+
+| Retained record | SHA-256 |
+| --- | --- |
+| `result/verification.json` | `310bffc92e4142c951655ec66220ff9c88ffbdbda7d3dab91d121fa6a62ef7e3` |
+| `result/work/mutation/ke_request/mutants.out/outcomes.json` | `59b9233def2a00d8e4f220bebb686fcbac7f486bdf9cfb0fb5afcb370cf84169` |
+| `readback.rZwlvf/readback.md` | `ea2b8a28c5c64ba71d72dc72d2dab98c5adbebdaabb6f9737f5559f2be561d7a` |
+
+The terminal keeps whole-profile and Windows qualification false. The
+generated inventory does not isolate key construction, entropy splitting,
+error mapping, plaintext wiping, late sealer failure or provider lifetime.
+Other KE owners and positive Core admission retain separate gates.
+
 ###### DDDD request mutation requalification — 30 November 2026
 
 S2.1/S2.2 and CHECK-7/8/25/26. The current GNU listing, its 1,339 descriptors
