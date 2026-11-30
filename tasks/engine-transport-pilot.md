@@ -35389,6 +35389,54 @@ metrics retain their separate gates. The changed test bytes also require
 stock19 and metric re-admission. Prior DDDD results retain their original
 source identity.
 
+###### Capture clean stock19 for the process-contention successor — 30 November 2026
+
+The clean signed candidate `88e85909e04b5a47735f7171f4c51dfb1884f120`
+froze tree `b39bcf73ab45beee166235fa11393d2bf164b493`. The 840-input
+product map hashes to
+`f7fc1049f2525f3b749d08dfd0a75ef5a5f5a5c40f7dfe7066da56a4d0b315a7`.
+Both checkout bookends matched the commit and tree, and all nine protected
+files matched. An initial preparation-only comparison refused the clean and
+staged scope labels. The corrected plan records the distinction explicitly.
+The first physical dispatch passed.
+
+All **19 stock commands**, **44 graph commands**, four projections,
+two discovery captures, six basis references and three cache retirements
+passed. Exact listing and execution matched **318 default** and **699 KE**
+ordinary tests and **90** and **91** doctests respectively. The service
+completed in 478.757 seconds and the full capture and readback in 493.848
+seconds. The independent reader observed a read-only input mount, matched
+the terminal and service closure, and confirmed actual scratch and service
+retirement. Across 955 samples, the ext4, scratch and available-memory minima
+were 17,134,051,328, 7,918,010,368 and 9,813,692,416 bytes respectively.
+No cgroup memory or process-limit event was observed.
+
+| Record under `~/.local/share/nevrotick/stock19-successor-88e8590.bRNgmlSP/` | SHA-256 |
+| --- | --- |
+| `combined-plan.json` | `f7df770a3a1a7ff3bcafba65a33c682a1820f437d052befb6b1efb6ea4a15d86` |
+| `combined-capture/verification.json` | `252dad6491f64cdc3effb6b0add5e5cdd3c0b9a30d52679b8e57d4c92734c64b` |
+| `launch-result.json` | `d5cdc38b74921f1a9bef325d9ee5bde690c4812ed4ec5d6a342a29984de23906` |
+| `service/closure.json` | `72d21315f51bcb695087d336dc0abe2adb7f9aa03205c6ea3ada33c292880791` |
+| `independent-readback.stdout` | `f7458e2bd70bf95cc1d9e72d1ac62d520b7ea0068d023b2653840d9f77c82b1b` |
+| `manual-closeout.json` | `d42a8915089d91810331baad012cfe8fe0191f5e9483fb57646d5bcc7cab4b04` |
+
+Entry exceeded the existing 16 GiB floor after two bounded retirements.
+One inactive P5 worktree was retired after its two unpublished files were
+restored with byte and mode agreement. Its recoverable packet remains in
+`p5-toast-recover-20261130.b6udhc49/`, with `recovery.json` digest
+`d27fa6160cf4e8c5cb01ab37f7c8ea6f76ea6fdfee514615bd30c3face611e5c`.
+Eight settled source snapshots were independently restored and compared before
+removal. The retained `stock19-verified-source-archive-20261130.nJsGXnHi/retirement.json`
+hashes to `d4a8a44f7f828f79ffc8382e182888846db224532f3615aadb52b474b82bbadd`.
+Those retirements recovered 112,066,560 and 232,009,728 available ext4
+bytes at their respective removal bookends. Protected source, LLVM profiles
+and raw receipts remain available.
+
+Next, bind this exact clean packet through both configured KE and source-policy
+readers while retaining the historical clean and staged routes. Campaign
+admission remains closed. Current coverage and per-file mutation, native KE
+and positive Core admission retain their separate gates.
+
 **Publication guard follow-up — 30 November 2026:** the remote security check
 first failed at the SQLite-protection documentation successor `473055d`.
 Pinned Gitleaks 8.30.1 diagnosis retained one `generic-api-key` finding in

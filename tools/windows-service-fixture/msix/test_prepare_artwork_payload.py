@@ -14,6 +14,7 @@ import unittest
 from unittest.mock import call, patch
 import xml.etree.ElementTree as ET
 
+import check_artwork_pri as pri_reader
 import prepare_artwork_payload as producer
 from test_prepare_payload import write_guarded_role_export
 
@@ -84,7 +85,7 @@ class ArtworkPayloadInputs(unittest.TestCase):
             "assembly_ready": False, "package_identity": None,
             "files": files, "generation_receipt_sha256": "7" * 64,
         }
-        self.pri: bytes = b"complete native PRI fixture"
+        self.pri: bytes = b"mrm_pri2 complete synthetic PRI layout marker"
         root: ET.Element = ET.Element("PriInfo")
         mapping: ET.Element = ET.SubElement(root, "ResourceMap", {
             "name": "NevroTick.S06.ArtworkLab", "primary": "true",
@@ -133,6 +134,108 @@ class ArtworkPayloadInputs(unittest.TestCase):
         raw: bytes = json.dumps(self.pri_report).encode("utf-8")
         (self.pri_dir / "readback.json").write_bytes(raw)
         return sha256(raw).hexdigest()
+
+
+class ArtworkPriReadbackTests(ArtworkPayloadInputs):
+    def invoke_readback(self, *, pri_pin: str | None = None, dump_pin: str | None = None) -> tuple[int, str, str]:
+        stdout: io.StringIO = io.StringIO()
+        stderr: io.StringIO = io.StringIO()
+        args: list[str] = [
+            "check_artwork_pri", "--handoff", str(self.handoff),
+            "--handoff-receipt-sha256", self.handoff_pin, "--pri-dir", str(self.pri_dir),
+            "--pri-sha256", self.pri_report["pri_sha256"] if pri_pin is None else pri_pin,
+            "--dump-sha256", self.pri_report["dump_sha256"] if dump_pin is None else dump_pin,
+        ]
+        with (
+            patch.object(sys, "argv", args),
+            patch.object(producer.verify, "inspect_msix_handoff", return_value=self.handoff_report),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            code: int = pri_reader.main()
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def assert_readback_refused(self, diagnostic: str, **pins: str) -> None:
+        code: int
+        stdout: str
+        stderr: str
+        code, stdout, stderr = self.invoke_readback(**pins)
+        self.assertEqual(code, 1, stderr)
+        self.assertEqual(stdout, "")
+        self.assertIn(diagnostic, stderr)
+
+    def test_readback_receipt_matches_observations_and_is_consumed_by_stager(self) -> None:
+        before: dict[str, bytes] = {path.name: path.read_bytes() for path in self.pri_dir.iterdir()}
+        code: int
+        stdout: str
+        stderr: str
+        code, stdout, stderr = self.invoke_readback()
+        self.assertEqual((code, stderr), (0, ""))
+        self.assertEqual(json.loads(stdout), self.pri_report)
+        self.assertEqual({path.name: path.read_bytes() for path in self.pri_dir.iterdir()}, before)
+        raw: bytes = stdout.encode("utf-8")
+        (self.pri_dir / "readback.json").write_bytes(raw)
+        self.assertEqual(producer.pri_snapshot(self.pri_dir, sha256(raw).hexdigest(), self.artwork), self.pri)
+
+    def test_readback_rejects_crossed_pins_for_the_held_pair(self) -> None:
+        for pins in (
+            {"pri_pin": self.pri_report["dump_sha256"]},
+            {"dump_pin": self.pri_report["pri_sha256"]},
+        ):
+            with self.subTest(pins=pins):
+                self.assert_readback_refused("PRI or detailed dump differs from the pinned readback", **pins)
+
+    def test_readback_rejects_wrong_path_and_qualifier_with_same_count(self) -> None:
+        dump: Path = self.pri_dir / "complete.xml"
+        original: bytes = dump.read_bytes()
+        for source, result, diagnostic in (
+            (b"Assets\\PackageLogo.scale-200.png", b"Assets\\Extra.scale-200.png", "PRI candidate path differs"),
+            (b'value="LIGHTUNPLATED"', b'value="UNPLATED"', "PRI candidate qualifiers differ"),
+        ):
+            with self.subTest(source=source):
+                candidate: bytes = original.replace(source, result, 1)
+                self.assertNotEqual(candidate, original)
+                dump.write_bytes(candidate)
+                self.assert_readback_refused(diagnostic, dump_pin=sha256(candidate).hexdigest())
+
+    def test_readback_rejects_missing_variant_with_valid_dump_pin(self) -> None:
+        dump: Path = self.pri_dir / "complete.xml"
+        root: ET.Element = ET.fromstring(dump.read_bytes())
+        resource: ET.Element = root.findall(".//NamedResource[@name='Square44x44Logo.png']")[0]
+        missing: ET.Element = next(
+            node for node in resource.findall("Candidate")
+            if node.findtext("Value") == "Assets\\Square44x44Logo.targetsize-16_altform-unplated.png"
+        )
+        resource.remove(missing)
+        candidate: bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+        dump.write_bytes(candidate)
+        self.assert_readback_refused("PRI candidate inventory differs", dump_pin=sha256(candidate).hexdigest())
+
+    def test_readback_rejects_wrong_pri_header_under_matching_pin(self) -> None:
+        candidate: bytes = b"wrong PRI signature"
+        (self.pri_dir / "complete.pri").write_bytes(candidate)
+        self.assert_readback_refused("PRI signature differs", pri_pin=sha256(candidate).hexdigest())
+
+    def test_readback_rejects_malformed_or_oversized_detailed_dump(self) -> None:
+        dump: Path = self.pri_dir / "complete.xml"
+        for candidate, diagnostic in (
+            (b"<PriInfo>", "invalid ArtworkLab PRI dump XML"),
+            (b"x" * (64 * 1024 + 1), "PRI or detailed dump differs from the pinned readback"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                dump.write_bytes(candidate)
+                self.assert_readback_refused(diagnostic, dump_pin=sha256(candidate).hexdigest())
+
+    def test_readback_rejects_linked_artwork_and_pri_leaves_with_valid_pins(self) -> None:
+        pri: Path = self.pri_dir / "complete.pri"
+        duplicate: Path = self.pri_dir / "duplicate.pri"
+        duplicate.hardlink_to(pri)
+        self.assert_readback_refused("PRI or detailed dump differs from the pinned readback")
+        duplicate.unlink()
+        art: Path = self.handoff / "msix-inputs" / "Assets" / "PackageLogo.png"
+        duplicate = art.with_name("duplicate.png")
+        duplicate.hardlink_to(art)
+        self.assert_readback_refused("differs from the checked generation")
 
 
 class ArtworkPayloadTests(ArtworkPayloadInputs):

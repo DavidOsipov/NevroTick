@@ -1,17 +1,18 @@
-"""Finite, same-thread Q-S04 ingestion through schema 1.2.
+"""Finite, same-thread Q-S04 ingestion and Q-S05 event pages through schema 1.3.
 
 The synthetic terminal envelopes are preassigned by the fixture producer.
 Sequences order handoff and never replace attempt-start or observation time.
 The owner retains bounded original identities across one preconfigured producer
 handoff in the same SQLite connection and clock context. The fixture models
-terminal cohorts in one process. Restart, reset, late updates, scheduler
-integration, and durability are outside its scope.
+terminal cohorts and optional descriptive events in one process. Restart,
+reset, late updates, scheduler integration, and durability are outside its scope.
 """
 
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from enum import IntEnum
 import hashlib
 from itertools import pairwise
 from pathlib import Path
@@ -19,16 +20,26 @@ import sqlite3
 import struct
 import threading
 from types import TracebackType
-from typing import Final, Iterator
+from typing import ClassVar, Final, Iterator
 
 import general_fixture as population
 import sql_fixture as family
 import typed_fixture as boundary
 
 
-_SCHEMA: Final[tuple[int, int]] = (1, 2)
+_SCHEMA: Final[tuple[int, int]] = (1, 3)
 _MAX_COMMITS: Final[int] = 3
 _RECEIPT_LIMIT: Final[int] = 2
+_EVENTS_PER_COMMIT: Final[int] = 2
+_EVENT_CAPACITY: Final[int] = _MAX_COMMITS * _EVENTS_PER_COMMIT
+_EVENT_PAGE_LIMIT: Final[int] = 3
+_ASSESSMENT_SUMMARY: Final[int] = 1
+_MONOTONIC: Final[int] = 1
+_SUMMARY_ONLY: Final[int] = 1
+_INSERT_EVENT: Final[str] = "INSERT INTO diagnostic_event VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
+_EVENT_ORDER: Final[str] = " ORDER BY recorded_commit_seq DESC, producer_id, event_seq LIMIT ?"
+_EVENT_ANCHOR: Final[str] = """ AND (recorded_commit_seq < ? OR
+    (recorded_commit_seq = ? AND (producer_id > ? OR (producer_id = ? AND event_seq > ?))))"""
 _SCHEMA_ROWS: Final[str] = "SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name LIMIT 32"
 _META_ROWS: Final[str] = "SELECT * FROM q_meta ORDER BY singleton LIMIT 2"
 _FRONTIER_ROWS: Final[str] = "SELECT * FROM producer_frontier ORDER BY singleton LIMIT 2"
@@ -38,6 +49,61 @@ first_input_seq,last_input_seq,last_commit_seq,cohort_start_ns,cohort_end_ns
 FROM quality_bucket ORDER BY last_commit_seq LIMIT 4"""
 Row = tuple[object, ...]
 CohortWindow = tuple[int, int]
+EventKey = tuple[int, bytes, int]
+
+
+class _AssessmentReason(IntEnum):
+    """Reasons admitted by the fixture's single descriptive event variant."""
+
+    INSUFFICIENT_EVIDENCE = 1
+
+
+@dataclass(frozen=True)
+class _AssessmentEvent:
+    """Original monotonic observation and optional prior evaluation frontier."""
+
+    event_seq: int
+    event_ns: int
+    reason: _AssessmentReason
+    evaluated_commit_seq: int | None = None
+
+
+@dataclass(frozen=True)
+class _RecordedEvent:
+    """Checked descriptive observation with independent recording provenance."""
+
+    producer: bytes
+    event_seq: int
+    context: int
+    reason: _AssessmentReason
+    event_ns: int
+    clock_segment: bytes
+    recorded_commit_seq: int
+    evaluated_commit_seq: int | None
+    kind: ClassVar[str] = "assessment-summary"
+    clock_kind: ClassVar[str] = "monotonic"
+    reconstruction_state: ClassVar[str] = "summary-only"
+    age_ns: ClassVar[None] = None
+
+    def key(self) -> EventKey:
+        """Return the SQL seek coordinate, independent of time or evaluation basis."""
+        return self.recorded_commit_seq, self.producer, self.event_seq
+
+
+@dataclass(frozen=True)
+class _EventCursor:
+    """Seek only after a retained event in the issuing owner's query scope."""
+
+    history: bytes
+    context: int
+    key: EventKey
+    _owner: object = field(repr=False)
+
+
+@dataclass(frozen=True)
+class _EventPage:
+    events: tuple[_RecordedEvent, ...]
+    next_cursor: _EventCursor | None
 
 
 @dataclass(frozen=True)
@@ -54,6 +120,7 @@ class _Envelope:
     cohort_end_ns: int
     # Each row is (sequence, fact ID, attempt ID, start, observation, RTT, absence).
     facts: tuple[Row, ...]
+    events: tuple[_AssessmentEvent, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -81,6 +148,7 @@ class _Batch:
     bucket: Row  # Commit sequence is supplied only by the transaction owner.
     metric: Row
     absences: tuple[tuple[int, int], ...]
+    events: tuple[_AssessmentEvent, ...]
 
 
 @dataclass(frozen=True)
@@ -91,6 +159,7 @@ class _State:
     receipts: tuple[_Acceptance, ...]
     windows: tuple[CohortWindow, ...]
     fact_count: int
+    events: tuple[_RecordedEvent, ...]
 
 
 @dataclass(frozen=True)
@@ -162,6 +231,8 @@ class _Fixture:
         self._unusable: bool = False
         self._closed: bool = False
         self._originals: tuple[frozenset[bytes], frozenset[bytes]] = (frozenset(), frozenset())
+        self._events: tuple[_RecordedEvent, ...] = ()
+        self._cursor_owner: object = object()
 
         with Path(__file__).with_name("schema_ingestion.sql").open("rb") as stream:
             ddl: bytes = stream.read(family._MAX_DDL_BYTES + 1)
@@ -283,7 +354,36 @@ class _Fixture:
         windows: tuple[CohortWindow, ...]
         fact_count: int
         windows, fact_count = self._check_cohort_intervals(producer, predecessor_tip, commit, receipts)
-        return _State(producer, through, commit, tuple(receipts), windows, fact_count)
+        events: tuple[_RecordedEvent, ...] = self._stored_events(commit, predecessor_tip, producer)
+        return _State(producer, through, commit, tuple(receipts), windows, fact_count, events)
+
+    def _stored_events(self, commit: int, predecessor_tip: int, producer: bytes) -> tuple[_RecordedEvent, ...]:
+        """Check the bounded stored event set against the active transaction lineage."""
+        rows: tuple[Row, ...] = self._rows(
+            "SELECT * FROM diagnostic_event ORDER BY recorded_commit_seq DESC, producer_id, event_seq LIMIT ?",
+            (_EVENT_CAPACITY + 1,),
+        )
+        if len(rows) > _EVENT_CAPACITY:
+            raise ValueError("ingestion-event-capacity")
+        counts: dict[int, int] = {}
+        result: list[_RecordedEvent] = []
+        for row in rows:
+            recorded: int = boundary._integer(row[9], 1)
+            original_producer: bytes = self._initial_producer if recorded <= predecessor_tip else producer
+            basis: int | None = None if row[10] is None else boundary._integer(row[10], 1)
+            counts[recorded] = counts.get(recorded, 0) + 1
+            if (row[:2] != (self._history, original_producer) or row[3:5] != (
+                    self._transport.identifier, _ASSESSMENT_SUMMARY)
+                    or row[7:9] != (self._transport.segment, _MONOTONIC) or row[11] != _SUMMARY_ONLY
+                    or recorded > commit or counts[recorded] > _EVENTS_PER_COMMIT
+                    or (basis is not None and basis >= recorded)):
+                raise ValueError("ingestion-stored-event")
+            result.append(_RecordedEvent(
+                original_producer, boundary._integer(row[2], 1), self._transport.identifier,
+                _AssessmentReason(boundary._integer(row[5], 1)), boundary._integer(row[6]),
+                self._transport.segment, recorded, basis,
+            ))
+        return tuple(result)
 
     def _check_cohort_intervals(
         self, producer: bytes, predecessor_tip: int, commit: int, receipts: list[_Acceptance],
@@ -314,10 +414,10 @@ class _Fixture:
         _require_disjoint(checked)
         return checked, fact_count
 
-    def _check_live_custody(self, fact_count: int) -> None:
+    def _check_live_custody(self, state: _State) -> None:
         # Interruption after SQL COMMIT can prevent live identities from being
         # published. Refuse further use if the two stores no longer agree.
-        if any(len(seen) != fact_count for seen in self._originals):
+        if any(len(seen) != state.fact_count for seen in self._originals) or state.events != self._events:
             self._unusable = True
             raise CommitUncertain("ingestion-live-custody-uncertain")
 
@@ -365,15 +465,36 @@ class _Fixture:
         observation: int = max(item[3] for item in identities)
         bucket_row: Row = (generation, bucket, producer, self._coverage.identifier, first, last,
                            start, end, observation, 1)
+        events: tuple[_AssessmentEvent, ...] = self._prepare_events(raw.events)
+        event_content: tuple[Row, ...] = tuple(
+            (event.event_seq, event.event_ns, event.reason.value, event.evaluated_commit_seq) for event in events
+        )
         # Commit sequence is transaction metadata. The original inputs and all
         # derived operation fields independent of that sequence bind this digest.
         digest: bytes = hashlib.sha256(_encoding((
             "NevroTick Q-S04 fixture", _SCHEMA, 2, 1, generation, producer, first, last, batch_id,
-            self._source, self._contexts, raw.facts, bucket_row, metric, absences,
+            self._source, self._contexts, raw.facts, bucket_row, metric, absences, event_content,
         ))).digest()
         return _Batch(generation, producer, first, last, batch_id, digest,
                       frozenset(fact.identity for fact in originals), frozenset(attempts),
-                      (start, end), bucket_row, metric, absences)
+                      (start, end), bucket_row, metric, absences, events)
+
+    def _prepare_events(self, raw: object) -> tuple[_AssessmentEvent, ...]:
+        """Admit the bounded descriptive variant before calculating the replay digest."""
+        if type(raw) is not tuple or len(raw) > _EVENTS_PER_COMMIT:
+            raise ValueError("ingestion-event-bound")
+        events: dict[int, _AssessmentEvent] = {}
+        for event in raw:
+            if type(event) is not _AssessmentEvent or type(event.reason) is not _AssessmentReason:
+                raise ValueError("ingestion-event-variant")
+            sequence: int = boundary._integer(event.event_seq, 1)
+            boundary._integer(event.event_ns)
+            if event.evaluated_commit_seq is not None:
+                boundary._integer(event.evaluated_commit_seq, 1)
+            if sequence in events:
+                raise ValueError("ingestion-event-identity")
+            events[sequence] = event
+        return tuple(events[key] for key in sorted(events))
 
     def _read_family(self, bucket: int, commit: int) -> tuple[Row, Row, family._FamilyView] | None:
         """Read one complete family from the already checked transaction snapshot."""
@@ -397,7 +518,7 @@ class _Fixture:
         metric_key: tuple[bytes, int, int, int] = (self._history, bucket, 1, self._transport.identifier)
         absences: tuple[tuple[int, int], ...] = family._absence_values(
             self._rows(family._READ_ABSENCE, metric_key), metric_key)
-        # The 1.2 owner verifies its schema above. Only the unchanged
+        # The 1.3 owner verifies its schema above. Only the unchanged
         # representation-2/evaluator-1 semantics go through the 1.1 helper.
         summary: boundary._Advisory = boundary._project(
             metric, self._coverage, self._transport, bucket, absences,
@@ -423,7 +544,7 @@ class _Fixture:
         batch: _Batch = self._prepare(final)
         with self._transaction():
             state: _State = self._state(self._cutover_commit)
-            self._check_live_custody(state.fact_count)
+            self._check_live_custody(state)
             if (batch.history, batch.producer) != (self._history, state.producer):
                 raise ValueError("ingestion-current-owner")
             if not state.receipts:
@@ -449,7 +570,7 @@ class _Fixture:
         batch: _Batch = self._prepare(raw)
         with self._transaction():
             state: _State = self._state(self._cutover_commit)
-            self._check_live_custody(state.fact_count)
+            self._check_live_custody(state)
             if (batch.history, batch.producer) != (self._history, state.producer):
                 raise ValueError("ingestion-current-owner")
             for receipt in state.receipts:
@@ -472,6 +593,19 @@ class _Fixture:
             _require_disjoint(state.windows + (batch.window,))
 
             next_commit: int = state.commit + 1
+            prior_event_ids: set[tuple[bytes, int]] = {(event.producer, event.event_seq) for event in state.events}
+            new_events: tuple[_RecordedEvent, ...] = tuple(
+                _RecordedEvent(batch.producer, event.event_seq, self._transport.identifier,
+                               event.reason, event.event_ns, self._transport.segment,
+                               next_commit, event.evaluated_commit_seq)
+                for event in batch.events
+            )
+            if any((event.producer, event.event_seq) in prior_event_ids for event in new_events):
+                raise ValueError("ingestion-event-identity")
+            if any(event.evaluated_commit_seq is not None and event.evaluated_commit_seq > state.commit
+                   for event in new_events):
+                raise ValueError("ingestion-event-basis")
+            expected_events: tuple[_RecordedEvent, ...] = new_events + state.events
             originals: tuple[frozenset[bytes], frozenset[bytes]] = (
                 previous_facts | batch.facts, previous_attempts | batch.attempts)
 
@@ -481,6 +615,12 @@ class _Fixture:
             self._execute(boundary._INSERT_METRIC, batch.metric)
             for absence in batch.absences:
                 self._execute(family._INSERT_ABSENCE, batch.metric[:4] + absence)
+            for event in new_events:
+                self._execute(_INSERT_EVENT, (
+                    self._history, event.producer, event.event_seq, event.context,
+                    _ASSESSMENT_SUMMARY, event.reason.value, event.event_ns, event.clock_segment,
+                    _MONOTONIC, event.recorded_commit_seq, event.evaluated_commit_seq, _SUMMARY_ONLY,
+                ))
             self._execute("INSERT INTO batch_receipt VALUES (?,?,?,?,?,?)",
                           (batch.producer, batch.batch_id, batch.first, batch.last, batch.digest, next_commit))
             self._execute("UPDATE producer_frontier SET committed_through_seq=?,last_batch_id=?,"
@@ -489,6 +629,8 @@ class _Fixture:
             self._execute("UPDATE q_meta SET last_commit_seq=? WHERE singleton=1", (next_commit,))
             self._execute("DELETE FROM batch_receipt WHERE commit_seq<=?", (next_commit - _RECEIPT_LIMIT,))
             updated: _State = self._state(self._cutover_commit)
+            if updated.events != expected_events:
+                raise ValueError("ingestion-event-readback")
             accepted: _Acceptance = updated.receipts[-1]
             if (updated.through, updated.commit, accepted) != (batch.last, next_commit, _Acceptance(
                     self._history, state.producer, batch.first, batch.last, batch.batch_id,
@@ -496,18 +638,62 @@ class _Fixture:
                 raise ValueError("ingestion-acceptance-readback")
             self._check_family(batch, next_commit, updated.commit)
         self._originals = originals
+        self._events = expected_events
         return accepted
 
     def read_family(self, history: object, context: object, bucket: object) -> family._FamilyView | None:
         with self._transaction():
             state: _State = self._state(self._cutover_commit)
-            self._check_live_custody(state.fact_count)
+            self._check_live_custody(state)
             if (boundary._blob(history, 16), boundary._integer(context, 1)) != (
                     self._history, self._transport.identifier):
                 raise ValueError("ingestion-query-generation-or-context")
             projection: tuple[Row, Row, family._FamilyView] | None = self._read_family(
                 boundary._integer(bucket, 1), state.commit)
         return None if projection is None else projection[2]
+
+    def read_recent_events(self, history: object, context: object, *, limit: object,
+                           after: object = None) -> _EventPage:
+        """Read summary-only events in recording order, with no age or authority inference."""
+        generation: bytes = boundary._blob(history, 16)
+        identifier: int = boundary._integer(context, 1)
+        count: int = boundary._integer(limit, 1)
+        if count > _EVENT_PAGE_LIMIT:
+            raise ValueError("ingestion-event-page-limit")
+        with self._transaction():
+            state: _State = self._state(self._cutover_commit)
+            self._check_live_custody(state)
+            if (generation, identifier) != (self._history, self._transport.identifier):
+                raise ValueError("ingestion-query-generation-or-context")
+            by_key: dict[EventKey, _RecordedEvent] = {event.key(): event for event in state.events}
+            query: str = ("SELECT recorded_commit_seq, producer_id, event_seq FROM diagnostic_event "
+                          "WHERE history_id=? AND context_id=?")
+            parameters: Row = (generation, identifier)
+            if after is not None:
+                key: EventKey = self._event_anchor(after, generation, identifier, by_key)
+                commit, producer, sequence = key
+                query += _EVENT_ANCHOR
+                parameters += (commit, commit, producer, producer, sequence)
+            rows: tuple[Row, ...] = self._rows(query + _EVENT_ORDER, parameters + (count + 1,))
+            events: tuple[_RecordedEvent, ...] = tuple(by_key[row] for row in rows[:count])
+            cursor: _EventCursor | None = None
+            if len(rows) > count:
+                cursor = _EventCursor(generation, identifier, events[-1].key(), self._cursor_owner)
+            return _EventPage(events, cursor)
+
+    def _event_anchor(self, raw: object, generation: bytes, context: int,
+                      events: dict[EventKey, _RecordedEvent]) -> EventKey:
+        """Reject foreign owners, wrong query scopes and unretained cursor coordinates."""
+        if (type(raw) is not _EventCursor or raw._owner is not self._cursor_owner
+                or boundary._blob(raw.history, 16) != generation or boundary._integer(raw.context, 1) != context
+                or type(raw.key) is not tuple or len(raw.key) != 3):
+            raise ValueError("ingestion-event-cursor")
+        key: EventKey = (
+            boundary._integer(raw.key[0], 1), boundary._blob(raw.key[1], 16), boundary._integer(raw.key[2], 1),
+        )
+        if key not in events:
+            raise ValueError("ingestion-event-cursor")
+        return key
 
     def read_latest_health(
         self, history: object, producer: object, context: object,
@@ -525,7 +711,7 @@ class _Fixture:
         width: int = boundary._integer(window_width_ns, 1)
         with self._transaction():
             state: _State = self._state(self._cutover_commit)
-            self._check_live_custody(state.fact_count)
+            self._check_live_custody(state)
             if (generation, incarnation, transport, segment) != (
                     self._history, state.producer, self._transport.identifier, self._transport.segment):
                 raise ValueError("ingestion-health-domain")
@@ -570,7 +756,7 @@ class _Fixture:
             raise ValueError("ingestion-comparison-limit")
         with self._transaction():
             state: _State = self._state(self._cutover_commit)
-            self._check_live_custody(state.fact_count)
+            self._check_live_custody(state)
             if (generation, incarnation, transport, segment) != (
                     self._history, state.producer, self._transport.identifier, self._transport.segment):
                 raise ValueError("ingestion-comparison-domain")

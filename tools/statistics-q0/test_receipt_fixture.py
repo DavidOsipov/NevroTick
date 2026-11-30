@@ -19,7 +19,7 @@ _HISTORY: bytes = b"h" * 16
 _PRODUCER: bytes = b"p" * 16
 _SUCCESSOR: bytes = b"s" * 16
 _CLOCK_SEGMENT: bytes = b"c" * 16
-_SCHEMA: tuple[int, int] = (1, 2)
+_SCHEMA: tuple[int, int] = (1, 3)
 _EXACT: int = 9_007_199_254_740_993
 _SOURCE: tuple[object, ...] = (_HISTORY, 1, "fixture", "source", "endpoint", b"d" * 32, "label")
 _COVERAGE: tuple[object, ...] = (
@@ -33,9 +33,9 @@ EffectRows = tuple[Rows, ...]
 # Digests were calculated independently from the literal seed and expected
 # operation fields, with length-prefixed tuples, exact integers and REAL bits.
 _DIGESTS: tuple[bytes, ...] = tuple(bytes.fromhex(value) for value in (
-    "bd6820c7973287898344f4939f6ec8926d5deb61fbae7b8bbb80538904782d0d",
-    "0972b476bd17e878110daf31d1e8732efe7006806280c1ed394af6927c17ec5e",
-    "7c0cfbe0197688b024919fa2409c78000efd1d800867db0770e69cbc56e9e960",
+    "98485e122c21d55cfbb425bafc7409099a093259d8ecd949e89d5a95756ad27e",
+    "d8ebbde445147f5c72a0920dccbd3dd6354888a9f599a24b9a51a689b31bd1c4",
+    "56cf6dff6d4d98f825fd87a8fb7040ee74743c658fbaf942fce7c379ecbb8d30",
 ))
 _BATCH_IDS: tuple[bytes, ...] = tuple(bytes.fromhex(value) for value in (
     "00000000000000010000000000000004",
@@ -128,7 +128,7 @@ class ReceiptFixtureControls(unittest.TestCase):
         metrics: Rows
         absences: Rows
         meta, frontier, receipts, buckets, metrics, absences = _observe(owner)
-        self.assertEqual(meta, ((1, _HISTORY, 1, 2, count),))
+        self.assertEqual(meta, ((1, _HISTORY, 1, 3, count),))
         self.assertEqual(frontier, ((1, _PRODUCER, 1, (4, 8, 9)[count - 1],
                                      _BATCH_IDS[count - 1], _DIGESTS[count - 1], count),))
         self.assertEqual(receipts, (
@@ -193,7 +193,7 @@ class ReceiptFixtureControls(unittest.TestCase):
                               first.summary.evaluator, first.summary.population, first.summary.valid,
                               first.summary.original_observation_ns, first.summary.anchor_ns,
                               first.summary.age, first.summary.clock_authority),
-                             ((1, 2), 2, 1, 4, 3, 205, _EXACT, "unknown", "unavailable"))
+                             ((1, 3), 2, 1, 4, 3, 205, _EXACT, "unknown", "unavailable"))
             self.assertEqual(struct.pack(">dd", first.summary.mean_delta_ns, first.summary.m2_ns2),
                              bytes.fromhex("40000000000000004020000000000000"))
             empty: family._FamilyView | None = owner.read_family(_HISTORY, 2, 3)
@@ -578,7 +578,7 @@ class ReceiptFixtureControls(unittest.TestCase):
             owner._connection.execute("UPDATE q_meta SET schema_minor=1").close()
             with self.assertRaisesRegex(ValueError, "^ingestion-schema-or-generation$"):
                 owner.read_family(_HISTORY, 2, 99)
-            owner._connection.execute("UPDATE q_meta SET schema_minor=2").close()
+            owner._connection.execute("UPDATE q_meta SET schema_minor=3").close()
             owner._connection.execute("PRAGMA ignore_check_constraints=OFF").close()
             owner._connection.execute("CREATE VIEW incidental AS SELECT * FROM q_meta").close()
             with self.assertRaisesRegex(ValueError, "^ingestion-schema-catalog$"):
@@ -626,7 +626,7 @@ class ReceiptFixtureControls(unittest.TestCase):
                     owner.submit(_C3)
             self.assertEqual(len(observed_staged_state), 1)
             staged: EffectRows = observed_staged_state[0]
-            self.assertEqual(staged[0], ((1, _HISTORY, 1, 2, 3),))
+            self.assertEqual(staged[0], ((1, _HISTORY, 1, 3, 3),))
             self.assertEqual(staged[1], ((1, _PRODUCER, 1, 9, _BATCH_IDS[2], _DIGESTS[2], 3),))
             self.assertEqual(tuple(row[-1] for row in staged[2]), (2, 3))
             self.assertEqual(staged[3][-1], (_HISTORY, 3, _PRODUCER, 1, 9, 9, 300, 400, 319, 1, 3))
@@ -697,6 +697,171 @@ class ReceiptFixtureControls(unittest.TestCase):
             boundary._profile(_SCHEMA, 2, 1)
 
 
+def _event_rows(owner: ingestion._Fixture) -> Rows:
+    """Observe physical event writes independently of the Q-S05 projection."""
+    cursor: sqlite3.Cursor = owner._connection.execute(
+        "SELECT * FROM diagnostic_event ORDER BY recorded_commit_seq,producer_id,event_seq"
+    )
+    try:
+        return tuple(cursor.fetchall())
+    finally:
+        cursor.close()
+
+
+class RecentEventControls(unittest.TestCase):
+    def test_pages_use_recording_order_across_rotation_without_fabricating_age(self) -> None:
+        reason: ingestion._AssessmentReason = ingestion._AssessmentReason.INSUFFICIENT_EVIDENCE
+        first: ingestion._Envelope = replace(_C1, events=(
+            ingestion._AssessmentEvent(9, 550, reason),
+            ingestion._AssessmentEvent(2, 600, reason),
+        ))
+        second: ingestion._Envelope = replace(_C2, events=(ingestion._AssessmentEvent(12, 500, reason),))
+        third: ingestion._Envelope = replace(_S1, events=(
+            ingestion._AssessmentEvent(2, 300, reason, 1),
+            ingestion._AssessmentEvent(4, 450, reason),
+        ))
+        with _owner(successor=_SUCCESSOR) as owner:
+            empty: ingestion._EventPage = owner.read_recent_events(_HISTORY, 2, limit=1)
+            self.assertEqual((empty.events, empty.next_cursor), ((), None))
+            owner.submit(first)
+            before_rotation: ingestion._EventPage = owner.read_recent_events(_HISTORY, 2, limit=1)
+            self.assertEqual([event.event_seq for event in before_rotation.events], [2])
+            self.assertIsNotNone(before_rotation.next_cursor)
+
+            owner.submit(second)
+            owner.rotate(second, _SUCCESSOR)
+            owner.submit(third)
+            self.assertEqual(
+                [(row[1], row[2], row[6], row[9], row[10]) for row in _event_rows(owner)],
+                [(_PRODUCER, 2, 600, 1, None), (_PRODUCER, 9, 550, 1, None),
+                 (_PRODUCER, 12, 500, 2, None), (_SUCCESSOR, 2, 300, 3, 1),
+                 (_SUCCESSOR, 4, 450, 3, None)],
+            )
+            self.assertEqual([row[-1] for row in _observe(owner)[2]], [2, 3])
+            effects: EffectRows = _observe(owner)
+            stored_events: Rows = _event_rows(owner)
+            change_count: int = owner._connection.total_changes
+
+            old_tail: ingestion._EventPage = owner.read_recent_events(
+                _HISTORY, 2, limit=2, after=before_rotation.next_cursor)
+            self.assertEqual([(event.producer, event.event_seq) for event in old_tail.events], [(_PRODUCER, 9)])
+            self.assertIsNone(old_tail.next_cursor)
+            current: ingestion._EventPage = owner.read_recent_events(_HISTORY, 2, limit=1)
+            seen: list[tuple[object, ...]] = []
+            for _ in range(5):
+                self.assertEqual(len(current.events), 1)
+                event: ingestion._RecordedEvent = current.events[0]
+                self.assertEqual((event.context, event.clock_segment, event.kind, event.clock_kind,
+                                  event.reason, event.reconstruction_state, event.age_ns),
+                                 (2, _CLOCK_SEGMENT, "assessment-summary", "monotonic",
+                                  reason, "summary-only", None))
+                seen.append((event.recorded_commit_seq, event.producer, event.event_seq,
+                             event.event_ns, event.evaluated_commit_seq))
+                if current.next_cursor is None:
+                    break
+                current = owner.read_recent_events(_HISTORY, 2, limit=1, after=current.next_cursor)
+            self.assertEqual(seen, [
+                (3, _SUCCESSOR, 2, 300, 1), (3, _SUCCESSOR, 4, 450, None),
+                (2, _PRODUCER, 12, 500, None), (1, _PRODUCER, 2, 600, None),
+                (1, _PRODUCER, 9, 550, None),
+            ])
+            self.assertIsNone(current.next_cursor)
+            self.assertEqual((_observe(owner), _event_rows(owner), owner._connection.total_changes),
+                             (effects, stored_events, change_count))
+
+    def test_pagination_refuses_foreign_or_unretained_cursor_and_invalid_request(self) -> None:
+        reason: ingestion._AssessmentReason = ingestion._AssessmentReason.INSUFFICIENT_EVIDENCE
+        batch: ingestion._Envelope = replace(_C1, events=(
+            ingestion._AssessmentEvent(1, 90, reason), ingestion._AssessmentEvent(2, 91, reason),
+        ))
+        with _owner() as owner, _owner() as foreign:
+            owner.submit(batch)
+            foreign.submit(batch)
+            page: ingestion._EventPage = owner.read_recent_events(_HISTORY, 2, limit=1)
+            cursor: ingestion._EventCursor | None = page.next_cursor
+            self.assertIsNotNone(cursor)
+            change_count: int = owner._connection.total_changes
+            for after in (cursor.key, replace(cursor, history=b"x" * 16), replace(cursor, context=1),
+                          replace(cursor, key=(1, _PRODUCER, 3))):
+                with self.assertRaisesRegex(ValueError, "^ingestion-event-cursor$"):
+                    owner.read_recent_events(_HISTORY, 2, limit=1, after=after)
+            with self.assertRaisesRegex(ValueError, "^ingestion-event-cursor$"):
+                foreign.read_recent_events(_HISTORY, 2, limit=1, after=cursor)
+            for history, context in ((b"x" * 16, 2), (_HISTORY, 1)):
+                with self.assertRaisesRegex(ValueError, "^ingestion-query-generation-or-context$"):
+                    owner.read_recent_events(history, context, limit=1)
+            for limit in (True, 0, 4):
+                with self.assertRaises(ValueError):
+                    owner.read_recent_events(_HISTORY, 2, limit=limit)
+            tail: ingestion._EventPage = owner.read_recent_events(_HISTORY, 2, limit=1, after=cursor)
+            self.assertEqual([event.event_seq for event in tail.events], [2])
+            self.assertIsNone(tail.next_cursor)
+            self.assertEqual(owner._connection.total_changes, change_count)
+
+    def test_submit_binds_events_and_refuses_duplicate_immutable_ids(self) -> None:
+        reason: ingestion._AssessmentReason = ingestion._AssessmentReason.INSUFFICIENT_EVIDENCE
+        event: ingestion._AssessmentEvent = ingestion._AssessmentEvent(1, 15, reason)
+        neighbor: ingestion._AssessmentEvent = ingestion._AssessmentEvent(2, 85, reason)
+        first: ingestion._Envelope = replace(_C1, events=(event, neighbor))
+        with _owner() as owner:
+            original: EffectRows = _observe(owner)
+            for error, invalid in (
+                ("ingestion-unsupported-schema", replace(first, schema=(1, 2))),
+                ("ingestion-event-bound", replace(first, events=(event, neighbor, event))),
+                ("ingestion-event-variant", replace(first, events=(replace(event, reason=1),))),
+                ("ingestion-event-identity", replace(first, events=(event, event))),
+                ("ingestion-event-basis", replace(first, events=(replace(event, evaluated_commit_seq=1),))),
+            ):
+                with self.assertRaisesRegex(ValueError, f"^{error}$"):
+                    owner.submit(invalid)
+                self.assertEqual((_observe(owner), _event_rows(owner)), (original, ()))
+            initial: ingestion._Acceptance = owner.submit(first)
+            stored: Rows = _event_rows(owner)
+            effects: EffectRows = _observe(owner)
+            self.assertEqual(owner.submit(replace(first, events=(neighbor, event))), initial)
+            for error, invalid in (
+                ("ingestion-conflicting-batch", replace(first, events=(replace(event, event_ns=16), neighbor))),
+                ("ingestion-event-identity", replace(_C2, events=(event,))),
+                ("ingestion-event-basis", replace(_C2, events=(
+                    replace(neighbor, event_seq=3, evaluated_commit_seq=2),))),
+            ):
+                with self.assertRaisesRegex(ValueError, f"^{error}$"):
+                    owner.submit(invalid)
+                self.assertEqual((_observe(owner), _event_rows(owner)), (effects, stored))
+
+    def test_event_write_rolls_back_with_batch_and_retries_exactly_once(self) -> None:
+        reason: ingestion._AssessmentReason = ingestion._AssessmentReason.INSUFFICIENT_EVIDENCE
+        batch: ingestion._Envelope = replace(_C1, events=(ingestion._AssessmentEvent(1, 22, reason),))
+        with _owner() as owner:
+            original: EffectRows = _observe(owner)
+            inside: list[Rows] = []
+
+            def fail_before_commit(batch: ingestion._Batch, commit: int, snapshot_commit: int) -> None:
+                inside.append(_event_rows(owner))
+                raise sqlite3.OperationalError("event transaction fault")
+
+            with patch.object(owner, "_check_family", side_effect=fail_before_commit):
+                with self.assertRaisesRegex(sqlite3.OperationalError, "^event transaction fault$"):
+                    owner.submit(batch)
+            self.assertEqual([[(row[2], row[9]) for row in rows] for rows in inside], [[(1, 1)]])
+            self.assertEqual((_observe(owner), _event_rows(owner)), (original, ()))
+            acceptance: ingestion._Acceptance = owner.submit(batch)
+            self.assertEqual(owner.submit(batch), acceptance)
+            self.assertEqual([(row[2], row[9]) for row in _event_rows(owner)], [(1, 1)])
+
+    def test_well_shaped_event_mutation_refuses_instead_of_rewriting_history(self) -> None:
+        reason: ingestion._AssessmentReason = ingestion._AssessmentReason.INSUFFICIENT_EVIDENCE
+        with _owner() as owner:
+            owner.submit(replace(_C1, events=(ingestion._AssessmentEvent(1, 22, reason),)))
+            prior: ingestion._EventPage = owner.read_recent_events(_HISTORY, 2, limit=1)
+            self.assertEqual(prior.events[0].event_ns, 22)
+            owner._connection.execute("UPDATE diagnostic_event SET event_ns=23").close()
+            changed: Rows = _event_rows(owner)
+            with self.assertRaisesRegex(ingestion.CommitUncertain, "^ingestion-live-custody-uncertain$"):
+                owner.read_recent_events(_HISTORY, 2, limit=1)
+            self.assertEqual((_event_rows(owner), prior.events[0].event_ns), (changed, 22))
+
+
 class ProducerRotationControls(unittest.TestCase):
     def test_handoff_preserves_history_and_namespaces_repeated_batch_id(self) -> None:
         with _owner(successor=_SUCCESSOR) as owner:
@@ -721,7 +886,7 @@ class ProducerRotationControls(unittest.TestCase):
             new_receipt: ingestion.Row = (_SUCCESSOR, _BATCH_IDS[0], 1, 4, first.digest, 2)
             mixed: EffectRows = _observe(owner)
             self.assertEqual(mixed, (
-                ((1, _HISTORY, 1, 2, 2),),
+                ((1, _HISTORY, 1, 3, 2),),
                 ((1, _SUCCESSOR, 1, 4, _BATCH_IDS[0], first.digest, 2),),
                 before[2] + (new_receipt,),
                 before[3] + ((_HISTORY, 11, _SUCCESSOR, 1, 1, 4, 300, 400, 405, 1, 2),),
@@ -736,7 +901,7 @@ class ProducerRotationControls(unittest.TestCase):
                              (_SUCCESSOR, 5, 5, next_batch_id, 3))
             pruned: EffectRows = _observe(owner)
             self.assertEqual(pruned, (
-                ((1, _HISTORY, 1, 2, 3),),
+                ((1, _HISTORY, 1, 3, 3),),
                 ((1, _SUCCESSOR, 1, 5, next_batch_id, second.digest, 3),),
                 (new_receipt, (_SUCCESSOR, next_batch_id, 5, 5, second.digest, 3)),
                 mixed[3] + ((_HISTORY, 12, _SUCCESSOR, 1, 5, 5, 400, 500, 419, 1, 3),),

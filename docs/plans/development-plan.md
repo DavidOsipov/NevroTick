@@ -1487,9 +1487,11 @@ The [DDDD process admission requalification](../../tasks/engine-transport-pilot.
 completed with 41/42 lines and 1/1 generated viable variant caught. Both
 receipts retain their original product map. The [Diagnostics route repair](../../tasks/slint-gui-handoff.md#restore-the-diagnostics-overview-on-contextual-entry--30-november-2026)
 and the [process contention control](../../tasks/engine-transport-pilot.md#exercise-competing-process-claims--30-november-2026)
-change the bound bytes. Re-admit the product and roster before the next
-configured KE metric. The exhausted recovery run stays
-incomplete. The physical reference re-entry and positive Core gate above apply.
+change the bound bytes. The [clean successor stock19 capture](../../tasks/engine-transport-pilot.md#capture-clean-stock19-for-the-process-contention-successor--30-november-2026)
+passed on `88e8590`, including independent product and roster readback.
+Bind the exact packet through both configured readers before the next KE
+metric. The exhausted recovery run stays incomplete. The physical reference
+re-entry and positive Core gate above apply.
 
 The [TA-W07 revocation refusal source slice](../../tasks/time-assurance-integration.md#344-ta-w07-distinguish-unavailable-certificate-revocation-status)
 preserves a distinct Engine cause when Windows SSL policy cannot verify
@@ -1521,7 +1523,9 @@ before comparing shared inputs. The retained unsigned fixture passed. The
 actual product package, signing and installed lifecycle retain their P6–P7 exits.
 The [fresh guarded UI and service inputs](../../tasks/windows11-integration.md#artworklab-dependency-target-preparation--30-november-2026)
 join the current lab roles and manifest projection at their original source
-identity. Native PRI generation requires a confirmed owned offline guest.
+identity. The same task records portable checks for the pinned PRI pair
+receiver. Native PRI generation requires a confirmed owned offline guest
+and a Detailed dump bound to the emitted PRI.
 
 The [owner's USB GNSS observation](../../tasks/windows11-integration.md#observe-the-owners-usb-gnss-time-source)
 identified a concrete reference candidate. The user-provided NEO-M9N
@@ -6445,6 +6449,9 @@ adds the Q-S05/Q-S09 controls for original-cohort health ordering, event-driven
 late-assessment publication without another round, and serialized blocking
 execution with actual-completion custody. These refine the same DDL/producer/
 query freeze; they introduce no new worker campaign, database or runtime profile.
+The [recent-event fixture](../../tasks/server-catalogue-and-statistics.md#q-s05-recent-diagnostic-events--30-november-2026)
+checks recording-order pages over bounded terminal events. Coverage-gap and
+separately scheduled late-assessment consumers retain their own exits.
 Section 7's Core priority and scoped holds remain controlling.
 
 ## 9. Verification commands, phase records and stop rules

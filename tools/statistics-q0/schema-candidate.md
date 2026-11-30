@@ -247,8 +247,9 @@ open.
 
 ## Q-S04 atomic ingestion and retained replay
 
-`schema_ingestion.sql` fixes the host-only schema at 1.2, representation 2
-and evaluator 1. `receipt_fixture.py` owns a same-thread in-memory database
+The original `schema_ingestion.sql` used host-only schema 1.2. The
+diagnostic-event successor below uses schema 1.3 with the same metric
+representation 2 and evaluator 1. `receipt_fixture.py` owns a same-thread in-memory database
 for one synthetic history and producer. It accepts preassigned terminal
 envelopes of up to 32 original facts in one attempt-start cohort. It checks
 disjoint half-open windows before SQL changes and when admitting stored state.
@@ -288,3 +289,18 @@ reads complete cohorts within one exact current domain and a finite half-open
 elapsed interval. It preserves gaps and original observations, returns rows
 oldest first, and refuses the complete read when a selected row is invalid,
 partial, a different width, or beyond the caller's row limit.
+
+## Q-S05 recent diagnostic events
+
+The [diagnostic-event checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s05-recent-diagnostic-events--30-november-2026)
+adds schema 1.3. The terminal receipt binds up to two typed events to
+the same transaction as the cohort and producer frontier. Exact replay
+preserves the first recorded events. The fixture retains up to six events
+across its three commits, including after receipt pruning.
+
+The recent-event cursor binds the owning history and query context. A page
+contains up to three events in descending recording-commit order, then
+producer and original event sequence. Each row retains the original monotonic
+observation and an optional earlier evaluation revision. The fixture reports
+unknown age. A separately published late assessment, production durability
+and live consumers retain their own exits.

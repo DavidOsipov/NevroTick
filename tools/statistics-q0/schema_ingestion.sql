@@ -1,10 +1,10 @@
--- Q-S04 schema 1.2 / representation 2 / evaluator 1: SYNTHETIC INGESTION.
+-- Q-S04/Q-S05 schema 1.3 / representation 2 / evaluator 1: SYNTHETIC INGESTION.
 -- New literal DDL for an owned in-memory fixture. No production storage ABI.
 CREATE TABLE q_meta (
     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
     history_id BLOB NOT NULL UNIQUE CHECK (length(history_id) = 16),
     schema_major INTEGER NOT NULL CHECK (schema_major = 1),
-    schema_minor INTEGER NOT NULL CHECK (schema_minor = 2),
+    schema_minor INTEGER NOT NULL CHECK (schema_minor = 3),
     last_commit_seq INTEGER NOT NULL CHECK (last_commit_seq >= 0)
 ) STRICT;
 
@@ -130,6 +130,25 @@ CREATE TABLE metric_absence_count (
         REFERENCES metric_summary(history_id, bucket_id, metric_id, metric_context_id) ON DELETE RESTRICT
 ) STRICT;
 
+CREATE TABLE diagnostic_event (
+    history_id BLOB NOT NULL,
+    producer_id BLOB NOT NULL CHECK (length(producer_id) = 16),
+    event_seq INTEGER NOT NULL CHECK (event_seq > 0),
+    context_id INTEGER NOT NULL CHECK (context_id > 0),
+    event_kind INTEGER NOT NULL CHECK (event_kind = 1), -- assessment summary
+    reason INTEGER NOT NULL CHECK (reason = 1), -- insufficient evidence
+    event_ns INTEGER NOT NULL CHECK (event_ns >= 0),
+    clock_segment_id BLOB NOT NULL CHECK (length(clock_segment_id) = 16),
+    clock_kind INTEGER NOT NULL CHECK (clock_kind = 1), -- fixture monotonic
+    recorded_commit_seq INTEGER NOT NULL CHECK (recorded_commit_seq > 0),
+    evaluated_commit_seq INTEGER CHECK (evaluated_commit_seq > 0 AND evaluated_commit_seq < recorded_commit_seq),
+    reconstruction_state INTEGER NOT NULL CHECK (reconstruction_state = 1), -- summary only
+    PRIMARY KEY (history_id, producer_id, event_seq),
+    FOREIGN KEY (history_id, context_id) REFERENCES aggregate_context(history_id, context_id) ON DELETE RESTRICT
+) STRICT;
+
+CREATE INDEX event_context_recording ON diagnostic_event(
+    history_id, context_id, recorded_commit_seq DESC, producer_id, event_seq);
 CREATE INDEX context_source ON aggregate_context(history_id, source_id, scope, context_id);
 CREATE INDEX bucket_context ON quality_bucket(history_id, coverage_context_id, last_commit_seq DESC, bucket_id);
 CREATE INDEX metric_context ON metric_summary(history_id, metric_context_id);

@@ -3783,3 +3783,36 @@ to `ebade3d59a4178ffbf8aa5309d639d819390592b173805c3418c4a9b3e932742`.
 The fixture has at most three immutable cohorts. Late assessment revisions,
 calendar mapping, recent event and coverage-gap views, production limits and
 indexes, protected durability and live consumers retain separate gates.
+
+### Q-S05 recent diagnostic events — 30 November 2026
+
+DATA-16/17/23, DATA-A03 and [schema §6](../docs/plans/statistics-sqlite-schema.md#6-query-contracts-and-minimal-indexes).
+Schema 1.3 adds bounded typed assessment events to the existing terminal
+receipt fixture. A batch commits its events with the cohort and original
+receipt. Exact replay retains the original event keys and recording
+revision. The readback checks those keys and values against the live owner
+before returning up to three events from its exact history, transport
+context and clock segment. Pages follow recording order across the one
+producer rotation and receipt pruning. The original monotonic observation
+and optional earlier evaluation basis stay separate from persistence and
+age stays unknown.
+
+All **62** fixture tests passed on isolated WSL Python 3.12.3 / SQLite
+3.45.1 after a final schema comment correction. The 15-source manifest
+`q-s05-events-final-20261130.xOj3s192/candidate.fti8l0GY/inputs.sha256`
+hashes to
+`56d7a156d6f5a2083f2affcbf38fb783700028489186529dd8a778269057d480`.
+Its `stderr` hashes to
+`8c00fab8d0f60d731654f3f383cf9b4717c1f525367e4cd1f6591ff1ee062384`.
+Independent review matched all prior candidate inputs and independently
+recomputed three retained receipt digests. The evaluation-order control
+failed the intended five-event assertion. Its
+`q-s05-events-20261130.iYtsCVHl/select-evaluation-order.zgrtYrVS/stderr`
+hashes to
+`65ec2bc7dc89e6a04c8258ed7d834f13b924af66425dff9a653e85efae8c3632`.
+An earlier run preserved one failure from the old expected schema label.
+
+This fixture permits two events per commit and six in total. Next, the
+coverage-gap view and Q-S09 separately admitted late-assessment publication
+need their own producer and query checks. Restart, production persistence,
+durability and native protection remain open.

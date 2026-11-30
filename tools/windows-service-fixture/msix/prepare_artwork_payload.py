@@ -187,8 +187,8 @@ def guarded_ui_snapshot(
         return data, guarded_build
 
 
-def _check_pri_dump(dump: bytes, artwork: dict[str, bytes], rows: dict[str, dict[str, object]]) -> None:
-    """Match retained MakePri resource paths and qualifiers to checked artwork."""
+def inspect_pri_dump(dump: bytes, artwork: dict[str, bytes]) -> dict[str, dict[str, str]]:
+    """Return each observed MakePRI candidate only after checking the exact artwork profile."""
     root: ET.Element = parse_xml(dump, "ArtworkLab PRI dump")
     maps: list[ET.Element] = root.findall("ResourceMap")
     stage.require(root.tag == "PriInfo" and len(maps) == 1 and maps == list(root.iter("ResourceMap")),
@@ -205,7 +205,7 @@ def _check_pri_dump(dump: bytes, artwork: dict[str, bytes], rows: dict[str, dict
     stage.require(resources == list(root.iter("NamedResource")) and len(resources) == len(GROUPS)
                   and {resource.get("name") for resource in resources} == GROUPS.keys(),
                   "ArtworkLab PRI named resource inventory differs.")
-    paths: set[str] = set()
+    qualifiers: dict[str, dict[str, str]] = {}
     resource: ET.Element
     for resource in resources:
         name: str = resource.attrib["name"]
@@ -222,7 +222,7 @@ def _check_pri_dump(dump: bytes, artwork: dict[str, bytes], rows: dict[str, dict
                           and not values[0].attrib and len(values[0]) == 0,
                           "ArtworkLab PRI candidate shape differs.")
             path: str = (values[0].text or "").replace("\\", "/")
-            stage.require(path in artwork and path not in paths, "ArtworkLab PRI candidate path differs.")
+            stage.require(path in artwork and path not in qualifiers, "ArtworkLab PRI candidate path differs.")
             base: str
             suffix: str
             base, _, suffix = path.removeprefix("Assets/").removesuffix(".png").partition(".")
@@ -245,11 +245,26 @@ def _check_pri_dump(dump: bytes, artwork: dict[str, bytes], rows: dict[str, dict
                               and key in expected and key not in observed,
                               "ArtworkLab PRI candidate qualifiers differ.")
                 observed[key] = qualifier.get("value", "").lower()
-            stage.require(observed == expected and rows[path].get("qualifiers") == expected,
-                          "ArtworkLab PRI candidate qualifiers differ.")
-            paths.add(path)
-    stage.require(paths == artwork.keys() and len(list(root.iter("Candidate"))) == len(paths),
+            stage.require(observed == expected, "ArtworkLab PRI candidate qualifiers differ.")
+            qualifiers[path] = observed
+    stage.require(qualifiers.keys() == artwork.keys()
+                  and len(list(root.iter("Candidate"))) == len(qualifiers),
                   "ArtworkLab PRI candidate inventory differs.")
+    return qualifiers
+
+
+def read_pri_pair(anchor: Path, descriptor: int, *, pri_pin: str, dump_pin: str) -> tuple[bytes, bytes]:
+    """Read bounded PRI and Detailed dump leaves against their independent pins within a held directory."""
+    try:
+        pri: bytes = verify.read_bound_msix_leaf(
+            anchor / "complete.pri", pri_pin, staging_descriptor=descriptor, maximum=64 * 1024,
+        )
+        dump: bytes = verify.read_bound_msix_leaf(
+            anchor / "complete.xml", dump_pin, staging_descriptor=descriptor, maximum=64 * 1024,
+        )
+    except verify.ENV.Incomplete as error:
+        raise ValueError("ArtworkLab PRI or detailed dump differs from the pinned readback.") from error
+    return pri, dump
 
 
 def pri_snapshot(path: Path, pin: str, artwork: dict[str, bytes]) -> bytes:
@@ -270,16 +285,14 @@ def pri_snapshot(path: Path, pin: str, artwork: dict[str, bytes]) -> bytes:
                     and rows[name].get("sha256") == stage.digest(data) for name, data in artwork.items()),
             "Native PRI readback differs from the exact ArtworkLab cohort.",
         )
-        try:
-            dump: bytes = verify.read_bound_msix_leaf(
-                anchor / "complete.xml", report["dump_sha256"], staging_descriptor=descriptor, maximum=64 * 1024,
-            )
-            pri: bytes = verify.read_bound_msix_leaf(
-                anchor / "complete.pri", report["pri_sha256"], staging_descriptor=descriptor, maximum=64 * 1024,
-            )
-        except verify.ENV.Incomplete as error:
-            raise ValueError("ArtworkLab PRI or detailed dump differs from the pinned readback.") from error
-        _check_pri_dump(dump, artwork, cast(dict[str, dict[str, object]], rows))
+        pri: bytes
+        dump: bytes
+        pri, dump = read_pri_pair(anchor, descriptor, pri_pin=report["pri_sha256"], dump_pin=report["dump_sha256"])
+        observed: dict[str, dict[str, str]] = inspect_pri_dump(dump, artwork)
+        receipt_rows: dict[str, dict[str, object]] = cast(dict[str, dict[str, object]], rows)
+        stage.require(all(receipt_rows[path].get("qualifiers") == qualifiers
+                          for path, qualifiers in observed.items()),
+                      "ArtworkLab PRI candidate qualifiers differ.")
         return pri
 
 

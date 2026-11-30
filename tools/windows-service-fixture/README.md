@@ -53,6 +53,22 @@ approved final inner files, including any signatures added before packing.
 
 ### Read the combined unsigned ArtworkLab archive
 
+After native indexing, place the independently retained `complete.pri`
+and Detailed `complete.xml` together. Run the
+[PRI reader](msix/check_artwork_pri.py) against that pair, the original
+artwork handoff and all three pins from their evidence owners.
+
+```sh
+python3 -I -B tools/windows-service-fixture/msix/check_artwork_pri.py \
+  --handoff "$handoff" --handoff-receipt-sha256 "$handoff_pin" \
+  --pri-dir "$pri_dir" --pri-sha256 "$pri_pin" --dump-sha256 "$dump_pin"
+```
+
+The reader writes the accepted receipt to stdout. The caller must retain
+that output after exit zero, publish it as `readback.json` alongside the
+pair and keep its digest for staging. The native record must establish
+that the Detailed dump came from the exact pinned PRI.
+
 To stage the guarded combination with [prepare_artwork_payload.py](msix/prepare_artwork_payload.py),
 keep the complete artwork handoff and native PRI selection. Supply the
 guarded role-link receipt with its independent digest and add

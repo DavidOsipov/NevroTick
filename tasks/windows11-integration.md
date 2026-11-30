@@ -28779,3 +28779,29 @@ This passes input checks before native PRI admission. Use these exports
 together at their recorded `b545b0d` source identity. A later product
 candidate needs its own complete binding. Emitted package bytes, signing,
 installation and independent recovery remain open.
+
+**Portable receiver for a native PRI pair.** W11-W10 now has a read-only
+[receiver](../tools/windows-service-fixture/msix/check_artwork_pri.py) for
+the original handoff and independently pinned `complete.pri` and
+Detailed `complete.xml`. It checks held-file custody, the PRI format
+signature, and the exact 51 artwork paths and qualifiers in three groups.
+The existing payload stager reads the same receipt shape and repeats
+the asset and qualifier checks before staging. The caller owns receipt
+publication and retains the three original pins separately.
+
+All **251** portable selected tests passed in 27.086 seconds. Seven new
+CLI controls use a synthetic pair and a mocked handoff inspector.
+Independent review matched all 305 test inputs to the checked candidate,
+including 302 unchanged files. Under
+`artwork-pri-reader-20261130.j1mn2YQ1/host-run.hljrW325/`,
+`inputs.sha256` hashes to
+`0ef565adaced59d0616a689d4b7df59963b891ca457850dd230e97d4fc77a97f`
+and `stderr` to
+`f8e9f05e479dc746cb5f55e892f33dfdbd5c5fe43e5725f765f1396bf3144c94`.
+The initial run recorded eight setup errors caused by omitted source mounts.
+
+The next native step remains an owned, offline MakePRI run with the
+admitted artwork and the existing refusal controls. Its raw record must
+link the exact PRI and Detailed dump. Use the receiver and stager only
+after that pairing succeeds. Package sealing, installed behavior and
+recovery remain open.
