@@ -28877,3 +28877,66 @@ controller with aggregate job custody and a bounded output mapping, then
 the healthy and omission receipts and independent raw pairing. The guest
 source's direct-child and stream bounds supplement the controller.
 Package sealing and installed qualification retain their separate gates.
+
+**Fresh-owned PRI controller source checkpoint.** W11-W10/P6, MD-P4 and
+CHECK-18/20/26/27. A WSL host controller and fixed offline `.wsb` template
+now prepare one fresh UUID-owned Sandbox instance. The controller refuses a
+nonempty or malformed native inventory before start. It pins and bookends the
+53 recipe members plus the guest script, maps that input read-only, maps a
+separate initially empty output writable, and records the exact XML and
+bounded raw streams for completed CLI calls. A 240-second planned CLI window
+reserves 30 seconds for stop and inventory; if a host filesystem bookend
+overruns that window, the owner still attempts a fresh bounded 30-second stop.
+Host filesystem calls have no hard wall-clock watchdog, and timeout/overflow
+may retain only a typed cause without partial raw stream prefixes. The
+controller checks the WSL DrvFS mount identity, exact offline XML shape,
+fixed WindowsApps alias location, and an existing nonlinked private WSL
+receipt parent outside the shares and `/mnt`. A guest PowerShell 5.1 preflight
+records the execution-policy views and parses the guest script before its
+fixed `-File` invocation. Host dispatch exit, guest `ExitCode`, output roster,
+owned stop and final empty inventory are distinct observations. Unknown or
+timed-out control results remain incomplete; the controller never adopts or
+stops an existing guest. The independent PRI reader still owns binary/dump
+meaning and complete/omitted artwork qualification.
+
+The current source files are `tools/windows-sandbox/artwork_pri_controller.py`
+(SHA-256 `c6a8ce30f851789e87080fdef2a5cb7afc9447eb57c2c80aeec87a9d2d32b6ff`),
+`artwork-pri-offline.wsb`
+(`08ced722ea9a043dd408568af62a0198f30fa84343f83e6decaf6462404f3087`),
+and `tools/windows-service-fixture/msix/test_artwork_pri_controller.py`
+(`c33686ed6326eea2938545037706f059546487eeca1a9f82ff0c354291b0df5b`).
+The guest source retains its preceding pin
+`15ae5785935dc98e75a929c5227d44d2d1958b40776753cbab0bbfa389d99c34`.
+The twelve new inert WSL controls passed, including occupied-guest refusal,
+extra/mutated input refusal, absent guest output, guest failure/timeout
+settlement, lookalike CLI path and fake-mount refusal, duplicate XML tag
+refusal, symlinked or mounted-drive receipt-parent refusal, deeply nested
+post-start JSON retirement with an incomplete `host.json`, and a real local
+child whose excess
+CLI stdout was capped, killed and reaped. The existing four lab-reader and
+five input-stager cases also passed. The exact-source portable MSIX test
+capsule passed **272/272** cases in 27.519 seconds. It reused all 310
+unchanged pinned inputs from the prior portable capsule and added these
+three new controller/template/test files. The resulting 313-input
+`p6-pri-controller-final-20261130.ftntw4mn/inputs.sha256` hashes to
+`f0a88f6e02856ee61dc0e171e700e8b67a3c2bb687eaa60b2fdb8e3fdf31d33d`.
+Its raw stdout and stderr hash to
+`b8aefa0bf6a9efd63bfacabdf967966c8b9544545b2cc2561f038a5d43de9981`
+and `286ad743810bc5a14fb6409979eaf118a383927398e3f8f1cfe194ca323fe0f1`;
+exit code was zero. `run.json` retains the exact isolated command, Python,
+bwrap and prlimit identities and 27.884-second host wall observation. The
+test root was read-only, networking isolated, and scratch empty before and
+after, as checked by the capsule runner. The first focused
+test attempt stopped at a test-import typo; the corrected tests passed. No
+Windows CLI, PowerShell parser, Sandbox guest,
+MakePRI process or package was run for this checkpoint.
+
+Native re-entry still requires current host capacity and installed CLI
+registration preflight, evidence of aggregate Windows descendant custody,
+staging these exact inputs on a mounted Windows drive, an empty
+separate mapped output, and owner admission for a fresh offline guest. The
+prepared instance mentioned earlier has no current identified ownership
+receipt and is deliberately untouched by this controller. First observe the
+controller's actual PS5.1/preflight/CLI behavior in that owned guest; then
+run the existing reader on its exact raw complete and omission outputs.
+Package sealing and installed qualification retain their separate gates.

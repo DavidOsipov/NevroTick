@@ -1,0 +1,22 @@
+<Configuration>
+  <vGPU>Disable</vGPU>
+  <Networking>Disable</Networking>
+  <AudioInput>Disable</AudioInput>
+  <VideoInput>Disable</VideoInput>
+  <ProtectedClient>Enable</ProtectedClient>
+  <PrinterRedirection>Disable</PrinterRedirection>
+  <ClipboardRedirection>Disable</ClipboardRedirection>
+  <MemoryInMB>3072</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>INPUT_HOST_PATH</HostFolder>
+      <SandboxFolder>C:\NvPriIn</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>OUTPUT_HOST_PATH</HostFolder>
+      <SandboxFolder>C:\NvPriOut</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+</Configuration>

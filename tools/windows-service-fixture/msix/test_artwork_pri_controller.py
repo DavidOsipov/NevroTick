@@ -1,0 +1,304 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""Exercise the offline host controller without starting Windows or Sandbox."""
+
+from hashlib import sha256
+from importlib.machinery import ModuleSpec
+import importlib.util
+from io import StringIO
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from time import monotonic
+import unittest
+from unittest.mock import patch
+from contextlib import redirect_stdout
+from xml.etree import ElementTree as ET
+
+
+SOURCE: Path = Path(__file__).resolve().parents[2] / "windows-sandbox" / "artwork_pri_controller.py"
+SPEC: ModuleSpec | None = importlib.util.spec_from_file_location("artwork_pri_controller", SOURCE)
+assert SPEC is not None and SPEC.loader is not None
+host = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(host)
+RUN_ID: str = "a29f7769-2a4c-40cd-9ee9-6679d47b85da"
+
+
+class FakeCli:
+    """A finite host-control transcript with no native process."""
+
+    def __init__(self, output: Path, *, busy: bool = False, guest_exit: int = 0,
+                 timeout_exec: bool = False, export: bool = True) -> None:
+        self.output: Path = output
+        self.busy: bool = busy
+        self.guest_exit: int = guest_exit
+        self.timeout_exec: bool = timeout_exec
+        self.export: bool = export
+        self.calls: list[tuple[str, ...]] = []
+        self.lists: int = 0
+
+    def __call__(self, _cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+        self.calls.append(args)
+        if timeout <= 0 or timeout > host.TOTAL_SECONDS:
+            raise AssertionError("unbounded native call")
+        if args == ("--version",):
+            return 0, b"Windows Sandbox 0.8.114.0\n", b""
+        if args == ("list", "--raw"):
+            self.lists += 1
+            visible: bool = self.busy if self.lists == 1 else self.lists == 2
+            members: list[dict[str, str]] = [{"Id": RUN_ID}] if visible else []
+            return 0, json.dumps({"WindowsSandboxEnvironments": members}).encode(), b""
+        if args[0] == "start":
+            return 0, json.dumps({"Id": RUN_ID}).encode(), b""
+        if args[0] == "connect":
+            return 0, b"", b""
+        if args[0] == "exec":
+            if self.timeout_exec:
+                raise subprocess.TimeoutExpired(args, timeout)
+            if "-Command" in args[6]:
+                (self.output / "preflight.txt").write_bytes(b"MachinePolicy Undefined\nEffective=Restricted;ParseErrors=0")
+                return 0, b'{"ExitCode":0}', b""
+            if self.export and self.guest_exit == 0:
+                for name in host.ARTIFACT_LIMITS:
+                    (self.output / name).write_bytes(b"fixture")
+                (self.output / "guest.json").write_bytes(json.dumps({"run_id": RUN_ID, "status": "passed"}).encode())
+            return 0, json.dumps({"ExitCode": self.guest_exit}).encode(), b""
+        if args[0] == "stop":
+            return 0, b"", b""
+        raise AssertionError("unexpected host control")
+
+
+class ControllerTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root: Path = Path(self.temporary.name)
+        self.output: Path = self.root / "output"
+        self.receipt: Path = self.root / "receipt"
+        self.output.mkdir()
+        self.receipt.mkdir()
+
+    def run_fake(self, fake: FakeCli) -> dict:
+        with patch.object(host, "input_fingerprint", return_value="a" * 64):
+            return host.run(Path("/unused/wsb.exe"), self.root / "input", self.output,
+                            self.receipt, RUN_ID, b"fixed configuration", "a" * 64, invoke=fake)
+
+    def test_template_preserves_offline_profile_and_separate_shares(self) -> None:
+        xml: bytes = host.config_xml(r"C:\a&b\input", r"D:\lab\output")
+        root: ET.Element = ET.fromstring(xml)
+        self.assertEqual(root.findtext("Networking"), "Disable")
+        self.assertEqual(root.findtext("ProtectedClient"), "Enable")
+        self.assertIsNone(root.find("LogonCommand"))
+        folders: ET.Element = root.find("MappedFolders")
+        self.assertEqual([node.findtext("HostFolder") for node in folders],
+                         [r"C:\a&b\input", r"D:\lab\output"])
+        self.assertEqual([node.findtext("ReadOnly") for node in folders], ["true", "false"])
+        changed: Path = self.root / "changed.wsb"
+        changed.write_bytes(host.TEMPLATE.read_bytes().replace(b"<Networking>Disable", b"<Networking>Enable"))
+        with self.assertRaisesRegex(host.Refusal, "template-profile"):
+            host.config_xml(r"C:\input", r"C:\output", template=changed)
+        changed.write_bytes(host.TEMPLATE.read_bytes().replace(
+            b"<Networking>Disable</Networking>",
+            b"<Networking>Disable</Networking><Networking>Enable</Networking>"))
+        with self.assertRaisesRegex(host.Refusal, "template-shape"):
+            host.config_xml(r"C:\input", r"C:\output", template=changed)
+        changed.write_bytes(host.TEMPLATE.read_bytes().replace(
+            b"<ReadOnly>true</ReadOnly>",
+            b"<ReadOnly>true</ReadOnly><ReadOnly>false</ReadOnly>"))
+        with self.assertRaisesRegex(host.Refusal, "template-share"):
+            host.config_xml(r"C:\input", r"C:\output", template=changed)
+
+    def test_mounted_path_and_link_refusal(self) -> None:
+        mount: Path = self.root / "mnt"
+        leaf: Path = mount / "c" / "lab" / "input"
+        leaf.mkdir(parents=True)
+        drvfs: str = f"1 0 0:1 / {mount}/c rw - 9p drvfs rw,aname=drvfs;path=C:\\;uid=1000\n"
+        self.assertEqual(host.windows_path(leaf, mounts=mount, mountinfo=drvfs), r"C:\lab\input")
+        fake_mount: str = f"1 0 0:1 / {mount}/c rw - ext4 disk rw\n"
+        with self.assertRaisesRegex(host.Refusal, "mapped-path-mount"):
+            host.windows_path(leaf, mounts=mount, mountinfo=fake_mount)
+        (mount / "d").mkdir()
+        linked: Path = mount / "d" / "input"
+        linked.symlink_to(leaf, target_is_directory=True)
+        with self.assertRaisesRegex(host.Refusal, "mapped-path-link"):
+            host.windows_path(linked, mounts=mount, mountinfo=drvfs)
+
+    def test_receipt_parent_must_be_existing_nonlinked_and_outside_shares(self) -> None:
+        input_root: Path = self.root / "input"
+        input_root.mkdir()
+        safe: Path = self.root / "safe"
+        safe.mkdir()
+        host.receipt_parent(safe / "run", input_root, self.output)
+        with self.assertRaisesRegex(host.Refusal, "receipt-parent"):
+            host.receipt_parent(self.output / "run", input_root, self.output)
+        linked: Path = self.root / "linked"
+        linked.symlink_to(self.output, target_is_directory=True)
+        with self.assertRaisesRegex(host.Refusal, "receipt-parent"):
+            host.receipt_parent(linked / "run", input_root, self.output)
+        with self.assertRaises(FileNotFoundError):
+            host.receipt_parent(self.root / "absent" / "run", input_root, self.output)
+        mounted: Path = self.root / "mounted"
+        other_drive: Path = mounted / "e"
+        other_drive.mkdir(parents=True)
+        with self.assertRaisesRegex(host.Refusal, "receipt-parent"):
+            host.receipt_parent(other_drive / "run", input_root, self.output,
+                                mounted_root=mounted)
+
+    def test_same_named_cli_outside_registered_alias_location_refuses(self) -> None:
+        users: Path = self.root / "Users"
+        actual: Path = users / "person" / "AppData" / "Local" / "Microsoft" / "WindowsApps" / "wsb.exe"
+        actual.parent.mkdir(parents=True)
+        actual.write_bytes(b"alias")
+        self.assertEqual(host.admitted_alias(actual, users_root=users), actual)
+        wrong: Path = users / "person" / "Downloads" / "WindowsApps" / "wsb.exe"
+        wrong.parent.mkdir(parents=True)
+        wrong.write_bytes(b"lookalike")
+        with self.assertRaisesRegex(host.Refusal, "cli-path"):
+            host.admitted_alias(wrong, users_root=users)
+        linked: Path = users / "other" / "AppData" / "Local" / "Microsoft" / "WindowsApps" / "wsb.exe"
+        linked.parent.mkdir(parents=True)
+        linked.symlink_to(actual)
+        with self.assertRaisesRegex(host.Refusal, "cli-path"):
+            host.admitted_alias(linked, users_root=users)
+
+    def test_exact_staged_input_bookends_and_tampering(self) -> None:
+        staged: Path = self.root / "staged"
+        assets: Path = staged / "project" / "Assets"
+        assets.mkdir(parents=True)
+        tools: Path = staged / "tools"
+        tools.mkdir()
+        names: list[str] = ["Square44x44Logo.targetsize-16_altform-unplated.png"]
+        names.extend(f"Asset-{index:02d}.png" for index in range(50))
+        files: dict[str, bytes] = {"priconfig.xml": b"config", "tools/makepri.exe": b"tool"}
+        for name in names:
+            files["project/Assets/" + name] = name.encode()
+        for name, data in files.items():
+            (staged / name).write_bytes(data)
+        script: bytes = b"guest source"
+        (staged / "artwork-pri-lab.ps1").write_bytes(script)
+        rows: dict[str, dict[str, object]] = {
+            name: {"bytes": len(data), "sha256": sha256(data).hexdigest()} for name, data in files.items()
+        }
+        manifest: bytes = json.dumps({"files": rows}, sort_keys=True).encode()
+        (staged / "input-set.json").write_bytes(manifest)
+        with (patch.object(host, "CONFIG_SHA256", sha256(b"config").hexdigest()),
+              patch.object(host, "MAKEPRI_SHA256", sha256(b"tool").hexdigest())):
+            pin: str = host.input_fingerprint(staged, manifest_pin=sha256(manifest).hexdigest(),
+                                              script_pin=sha256(script).hexdigest())
+            self.assertEqual(len(pin), 64)
+            (assets / names[0]).write_bytes(b"different")
+            with self.assertRaisesRegex(host.Refusal, "input-member-pin"):
+                host.input_fingerprint(staged, manifest_pin=sha256(manifest).hexdigest(),
+                                       script_pin=sha256(script).hexdigest())
+            (assets / names[0]).write_bytes(files["project/Assets/" + names[0]])
+            (assets / "extra.png").write_bytes(b"extra")
+            with self.assertRaisesRegex(host.Refusal, "directory-roster"):
+                host.input_fingerprint(staged, manifest_pin=sha256(manifest).hexdigest(),
+                                       script_pin=sha256(script).hexdigest())
+
+    def test_healthy_dispatch_is_bounded_and_retires_before_status(self) -> None:
+        fake: FakeCli = FakeCli(self.output)
+        report: dict = self.run_fake(fake)
+        self.assertEqual(report["status"], "native-dispatch-observed")
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertEqual([args[0] for args in fake.calls],
+                         ["--version", "list", "start", "list", "connect", "exec", "exec", "stop", "list"])
+        self.assertIn("--run-as", fake.calls[6])
+        self.assertIn("ExistingLogin", fake.calls[6])
+        self.assertEqual(len(report["calls"]), 9)
+        self.assertTrue((self.receipt / "preflight.txt").exists())
+        self.assertEqual(report["guest_report_sha256"], sha256((self.output / "guest.json").read_bytes()).hexdigest())
+
+    def test_busy_inventory_never_starts_or_stops_foreign_guest(self) -> None:
+        fake: FakeCli = FakeCli(self.output, busy=True)
+        report: dict = self.run_fake(fake)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "inventory-occupied")
+        self.assertEqual([args[0] for args in fake.calls], ["--version", "list"])
+
+    def test_guest_failure_and_timeout_still_stop_owned_guest(self) -> None:
+        for fake in (FakeCli(self.output, guest_exit=42), FakeCli(self.output, timeout_exec=True)):
+            with self.subTest(timeout=fake.timeout_exec):
+                report: dict = self.run_fake(fake)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+                self.assertEqual([args[0] for args in fake.calls][-2:], ["stop", "list"])
+                for path in self.output.iterdir():
+                    path.unlink()
+
+    def test_missing_guest_output_cannot_be_reported_as_success(self) -> None:
+        fake: FakeCli = FakeCli(self.output, export=False)
+        report: dict = self.run_fake(fake)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertTrue(report["stop_confirmed"])
+        self.assertEqual([args[0] for args in fake.calls][-2:], ["stop", "list"])
+
+    def test_bookend_overrun_still_attempts_bounded_owned_stop(self) -> None:
+        timeline: list[float] = [0.0]
+
+        class OverrunCli(FakeCli):
+            def __call__(self, cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                result: tuple[int, bytes, bytes] = super().__call__(cli, args, timeout)
+                if args[0] == "exec" and "-File" in args[6]:
+                    timeline[0] = 241.0
+                return result
+
+        fake: OverrunCli = OverrunCli(self.output)
+        with patch.object(host, "input_fingerprint", return_value="a" * 64):
+            report: dict = host.run(Path("/unused/wsb.exe"), self.root / "input", self.output,
+                                    self.receipt, RUN_ID, b"fixed configuration", "a" * 64,
+                                    invoke=fake, clock=lambda: timeline[0])
+        self.assertEqual(report["failure"], "whole-run-deadline")
+        self.assertEqual(report["status"], "incomplete")
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertEqual([args[0] for args in fake.calls][-2:], ["stop", "list"])
+
+    def test_deep_guest_json_stops_owner_and_records_incomplete_host_result(self) -> None:
+        deep: bytes = b"[" * 10000 + b"0" + b"]" * 10000
+
+        class DeepGuestCli(FakeCli):
+            def __call__(self, cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                if args[0] == "exec" and "-File" in args[6]:
+                    self.calls.append(args)
+                    return 0, deep, b""
+                return super().__call__(cli, args, timeout)
+
+        fake: DeepGuestCli = DeepGuestCli(self.output)
+        argv: list[str] = [
+            "artwork_pri_controller.py", "--wsb-cli", "/unused/wsb.exe",
+            "--host-input", str(self.root / "input"), "--host-output", str(self.output),
+            "--receipt-dir", str(self.root / "fresh-receipt"), "--run-id", RUN_ID,
+        ]
+        with (patch.object(sys, "argv", argv),
+              patch.object(host, "admitted_alias", return_value=Path("/unused/wsb.exe")),
+              patch.object(host, "windows_path", side_effect=[r"C:\lab\input", r"D:\lab\output"]),
+              patch.object(host, "input_fingerprint", return_value="a" * 64),
+              patch.object(host, "config_xml", return_value=b"fixed configuration"),
+              patch.object(host, "native", fake),
+              redirect_stdout(StringIO())):
+            self.assertEqual(host.main(), 1)
+        report: dict = json.loads((self.root / "fresh-receipt" / "host.json").read_bytes())
+        self.assertEqual(report["status"], "incomplete")
+        self.assertIn("maximum recursion depth", report["failure"])
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertEqual([args[0] for args in fake.calls][-2:], ["stop", "list"])
+
+    def test_host_cli_output_cap_kills_and_reaps_the_child(self) -> None:
+        pid_file: Path = self.root / "pid"
+        code: str = (
+            "import os, pathlib, sys, time; "
+            "pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); "
+            "sys.stdout.buffer.write(b'x' * 70000); sys.stdout.flush(); time.sleep(5)"
+        )
+        started: float = monotonic()
+        with self.assertRaisesRegex(host.Refusal, "control-output-limit"):
+            host.native(Path(sys.executable), ("-c", code, str(pid_file)), 8.0)
+        self.assertLess(monotonic() - started, 3.0)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int(pid_file.read_text()), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

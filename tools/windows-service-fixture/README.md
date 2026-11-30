@@ -71,9 +71,51 @@ input read-only and an empty, bounded result directory writable as distinct
 direct children of guest `C:\`. The guest-only Windows PowerShell 5.1
 entry accepts the mapped paths as `-InputRoot` and `-OutputRoot`, the
 recorded lowercase GUID as `-RunId`, and the independent script digest
-as `-ScriptSha256`. The controller observes the actual guest exit,
-whole-run retirement and output custody. Retain a report digest from
+as `-ScriptSha256`. The controller records the CLI-reported guest exit,
+owned-instance stop and output custody. Retain a report digest from
 the owned native result before invoking the portable lab reader.
+
+The source-prepared [WSL host controller](../windows-sandbox/artwork_pri_controller.py)
+uses the fixed [offline Sandbox template](../windows-sandbox/artwork-pri-offline.wsb).
+It starts a **fresh** UUID-owned instance only after an empty native inventory;
+an existing prepared guest must retain its own owner and is never adopted or
+stopped by this route. Stage the exact 55 files into a new directory on a
+mounted Windows `C:` or `D:` drive using the stager above. Prepare a separate,
+empty mounted output directory and a new private WSL receipt directory whose
+existing nonlinked parent is outside both shares and `/mnt`.
+The controller refuses a same-named CLI outside the mounted
+`C:\Users\<account>\AppData\Local\Microsoft\WindowsApps\wsb.exe` alias
+location or through a link. This source path check does not prove native
+registration or defend against a caller controlling the same account.
+Independently recheck host memory, installed CLI registration/version, and the
+current Sandbox execution hold before this native command:
+
+```sh
+python3 -I -B tools/windows-sandbox/artwork_pri_controller.py \
+  --wsb-cli "$registered_windowsapps_alias" --host-input "$mounted_staged_inputs" \
+  --host-output "$empty_mounted_output" --receipt-dir "$new_private_receipt" \
+  --run-id "$new_lowercase_guid"
+```
+
+The controller requests offline networking and a 3072 MB guest, binds and
+bookends every staged input, requests a guest PowerShell policy/parser
+preflight before running the payload, and retains bounded raw host streams
+for completed CLI calls. On timeout or output overflow, only the typed cause
+may survive; bounded partial stream prefixes are not yet retained. The
+planned CLI window is 240 seconds, with a bounded owned-stop attempt after
+a host filesystem bookend overruns it. Host filesystem calls lack a hard
+wall-clock watchdog. It treats
+the host CLI exit and guest `ExitCode` separately, stops only the requested
+owned ID, and requires a final empty inventory. Its `native-dispatch-observed`
+status is not PRI qualification. Use the separately pinned `guest.json` and
+the unchanged reader below for the complete/omitted raw PRI and Detailed
+dump checks. A timeout, unknown CLI output, unexpected guest, incomplete
+stop or missing output leaves an incomplete host receipt. Host CLI reaping
+does not prove aggregate Windows descendant custody, and source path shape
+does not prove native alias registration. The source route is preparatory;
+native dispatch admission remains held on those checks. Actual Windows
+PowerShell parsing, mapping effectiveness and MakePRI behavior remain open
+until an admitted native run supplies those observations.
 
 ```sh
 python3 -I -B tools/windows-service-fixture/msix/check_artwork_pri_lab.py \

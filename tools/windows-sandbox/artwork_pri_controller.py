@@ -1,0 +1,473 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""Own one fresh, offline Windows Sandbox run of the fixed ArtworkLab PRI guest.
+
+Run in WSL with the registered wsb.exe alias. This records host dispatch and
+retirement; check_artwork_pri_lab.py separately qualifies the native PRI bytes.
+"""
+
+import argparse
+from collections.abc import Callable
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import selectors
+import stat
+import subprocess
+import sys
+from time import monotonic
+from typing import Any
+from uuid import UUID
+from xml.etree import ElementTree as ET
+
+MSIX: Path = Path(__file__).resolve().parents[1] / "windows-service-fixture" / "msix"
+sys.path.insert(0, str(MSIX))
+from check_artwork_pri_lab import ARTIFACT_LIMITS  # noqa: E402
+from prepare_artwork_pri import CONFIG_SHA256, INPUT_SET_SHA256, MAKEPRI_SHA256  # noqa: E402
+
+SCRIPT_SHA256: str = "15ae5785935dc98e75a929c5227d44d2d1958b40776753cbab0bbfa389d99c34"
+TEMPLATE: Path = Path(__file__).with_name("artwork-pri-offline.wsb")
+GUEST_INPUT: str = r"C:\NvPriIn"
+GUEST_OUTPUT: str = r"C:\NvPriOut"
+TOTAL_SECONDS: float = 240.0
+CLEANUP_SECONDS: float = 30.0
+CLI_LIMIT: int = 65_536
+OUTPUT_LIMIT: int = 10 * 1024 * 1024
+PREFLIGHT_FILE: str = "preflight.txt"
+
+
+class Refusal(ValueError):
+    """A fixed ownership, input, or observation contract was not met."""
+
+
+def read_file(path: Path, limit: int) -> bytes:
+    """Read one bounded regular file without following its final link."""
+    fd: int = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        before: os.stat_result = os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode) or before.st_size > limit:
+            raise Refusal("file-kind-or-size")
+        chunks: list[bytes] = []
+        length: int = 0
+        while length < before.st_size:
+            chunk: bytes = os.read(fd, min(65_536, before.st_size - length))
+            if not chunk:
+                raise Refusal("file-changed")
+            chunks.append(chunk)
+            length += len(chunk)
+        data: bytes = b"".join(chunks)
+        after: os.stat_result = os.fstat(fd)
+        if len(data) != before.st_size or (before.st_dev, before.st_ino, before.st_mtime_ns) != (
+            after.st_dev, after.st_ino, after.st_mtime_ns
+        ):
+            raise Refusal("file-changed")
+        return data
+    finally:
+        os.close(fd)
+
+
+def sha(data: bytes) -> str:
+    """Name exact bytes in the host receipt."""
+    return sha256(data).hexdigest()
+
+
+def roster(path: Path, expected: set[str]) -> None:
+    """Require only plain, directly named children."""
+    if not stat.S_ISDIR(path.lstat().st_mode):
+        raise Refusal("directory-kind")
+    children: list[Path] = list(path.iterdir())
+    if {entry.name for entry in children} != expected or len(children) != len(expected) or (
+        any(entry.is_symlink() for entry in children)
+    ):
+        raise Refusal("directory-roster")
+
+
+def input_fingerprint(root: Path, *, manifest_pin: str = INPUT_SET_SHA256,
+                      script_pin: str = SCRIPT_SHA256) -> str:
+    """Bind all 53 recipe members and the guest script before and after dispatch."""
+    roster(root, {"input-set.json", "priconfig.xml", "artwork-pri-lab.ps1", "project", "tools"})
+    roster(root / "tools", {"makepri.exe"})
+    roster(root / "project", {"Assets"})
+    manifest: bytes = read_file(root / "input-set.json", 16_384)
+    if sha(manifest) != manifest_pin:
+        raise Refusal("input-manifest-pin")
+    document: Any = json.loads(manifest)
+    if type(document) is not dict or set(document) != {"files"} or type(document["files"]) is not dict:
+        raise Refusal("input-manifest-shape")
+    rows: dict[str, Any] = document["files"]
+    assets: set[str] = {key.removeprefix("project/Assets/") for key in rows
+                        if key.startswith("project/Assets/")}
+    if len(rows) != 53 or len(assets) != 51 or set(rows) != {
+        "priconfig.xml", "tools/makepri.exe", *{"project/Assets/" + name for name in assets}
+    } or "Square44x44Logo.targetsize-16_altform-unplated.png" not in assets:
+        raise Refusal("input-manifest-roster")
+    roster(root / "project" / "Assets", assets)
+    lines: list[str] = ["input-set.json\t" + sha(manifest)]
+    name: str
+    for name in sorted(rows):
+        row: Any = rows[name]
+        data: bytes = read_file(root.joinpath(*name.split("/")), 1_048_576 if name == "tools/makepri.exe" else 262_144)
+        if type(row) is not dict or type(row.get("bytes")) is not int or row["bytes"] != len(data) or (
+            type(row.get("sha256")) is not str or row["sha256"] != sha(data)
+        ):
+            raise Refusal("input-member-pin")
+        lines.append(name + "\t" + str(len(data)) + "\t" + sha(data))
+    if rows["priconfig.xml"]["sha256"] != CONFIG_SHA256 or (
+        rows["tools/makepri.exe"]["sha256"] != MAKEPRI_SHA256
+    ):
+        raise Refusal("fixed-input-pin")
+    script: bytes = read_file(root / "artwork-pri-lab.ps1", 65_536)
+    if sha(script) != script_pin:
+        raise Refusal("guest-script-pin")
+    lines.append("artwork-pri-lab.ps1\t" + str(len(script)) + "\t" + sha(script))
+    return sha(("\n".join(lines) + "\n").encode("ascii"))
+
+
+def mount_table() -> str:
+    """Read a bounded kernel mount snapshot for the WSL drive admission."""
+    with Path("/proc/self/mountinfo").open("rb") as stream:
+        data: bytes = stream.read(131_073)
+    if len(data) > 131_072:
+        raise Refusal("mount-table-limit")
+    return data.decode("utf-8")
+
+
+def windows_path(path: Path, *, mounts: Path = Path("/mnt"),
+                 mountinfo: str | None = None) -> str:
+    """Accept only a direct, nonlinked C: or D: WSL DrvFS directory."""
+    absolute: Path = path.absolute()
+    if absolute.resolve(strict=True) != absolute:
+        raise Refusal("mapped-path-link")
+    parts: tuple[str, ...] = absolute.relative_to(mounts).parts
+    if len(parts) < 2 or parts[0] not in ("c", "d"):
+        raise Refusal("mapped-path-drive")
+    table: str = mount_table() if mountinfo is None else mountinfo
+    mounted: list[tuple[str, str]] = []
+    line: str
+    for line in table.splitlines():
+        halves: list[str] = line.split(" - ", 1)
+        if len(halves) != 2:
+            raise Refusal("mount-table-shape")
+        left: list[str] = halves[0].split()
+        right: list[str] = halves[1].split()
+        if len(left) < 5 or len(right) < 3:
+            raise Refusal("mount-table-shape")
+        if left[4] == str(mounts / parts[0]):
+            mounted.append((right[0], right[2]))
+    expected: str = "aname=drvfs;path=" + parts[0].upper() + ":\\"
+    options: list[str] = mounted[0][1].split(",") if len(mounted) == 1 else []
+    if len(mounted) != 1 or mounted[0][0] != "9p" or not any(
+        option == expected or option.startswith(expected + ";") for option in options
+    ):
+        raise Refusal("mapped-path-mount")
+    return parts[0].upper() + ":\\" + "\\".join(parts[1:])
+
+
+def receipt_parent(path: Path, source: Path, output: Path,
+                   *, mounted_root: Path = Path("/mnt")) -> None:
+    """Require an existing nonlinked parent outside either mapped share."""
+    parent: Path = path.absolute().parent
+    if not stat.S_ISDIR(parent.lstat().st_mode) or parent.resolve(strict=True) != parent or (
+        parent == source or parent == output or source in parent.parents or output in parent.parents
+    ):
+        raise Refusal("receipt-parent")
+    if mounted_root == parent or mounted_root in parent.parents:
+        raise Refusal("receipt-parent")
+
+
+def admitted_alias(path: Path, *, users_root: Path = Path("/mnt/c/Users")) -> Path:
+    """Constrain the supplied CLI to the current WindowsApps alias location.
+
+    Path shape alone is not native registration or protection from a caller
+    already controlling this Windows account; that preflight stays separate.
+    """
+    alias: Path = path.absolute()
+    try:
+        parts: tuple[str, ...] = alias.relative_to(users_root).parts
+    except ValueError as error:
+        raise Refusal("cli-path") from error
+    if len(parts) != 6 or parts[1:] != (
+        "AppData", "Local", "Microsoft", "WindowsApps", "wsb.exe"
+    ) or not parts[0] or not alias.is_file() or alias.resolve(strict=True) != alias:
+        raise Refusal("cli-path")
+    return alias
+
+
+def config_xml(input_path: str, output_path: str, *, template: Path = TEMPLATE) -> bytes:
+    """Fill only the fixed two-share offline profile."""
+    root: ET.Element = ET.fromstring(read_file(template, 4096))
+    values: dict[str, str] = {
+        "vGPU": "Disable", "Networking": "Disable", "AudioInput": "Disable",
+        "VideoInput": "Disable", "ProtectedClient": "Enable",
+        "PrinterRedirection": "Disable", "ClipboardRedirection": "Disable", "MemoryInMB": "3072",
+    }
+    if root.tag != "Configuration" or root.attrib or (
+        [child.tag for child in root] != [*values, "MappedFolders"]
+    ):
+        raise Refusal("template-shape")
+    for name, value in values.items():
+        if root.findtext(name) != value:
+            raise Refusal("template-profile")
+    folders: ET.Element | None = root.find("MappedFolders")
+    if folders is None or [child.tag for child in folders] != ["MappedFolder", "MappedFolder"]:
+        raise Refusal("template-shares")
+    for folder, marker, guest, access, actual in zip(
+        folders, ("INPUT_HOST_PATH", "OUTPUT_HOST_PATH"), (GUEST_INPUT, GUEST_OUTPUT),
+        ("true", "false"), (input_path, output_path), strict=True,
+    ):
+        if folder.attrib or [child.tag for child in folder] != [
+            "HostFolder", "SandboxFolder", "ReadOnly"
+        ] or (
+            folder.findtext("HostFolder") != marker or folder.findtext("SandboxFolder") != guest or
+            folder.findtext("ReadOnly") != access
+        ):
+            raise Refusal("template-share")
+        host: ET.Element | None = folder.find("HostFolder")
+        if host is None:
+            raise Refusal("template-share")
+        host.text = actual
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
+def ids(raw: bytes) -> set[str]:
+    """Accept only the observed native inventory wrapper and exact UUID rows."""
+    data: Any = json.loads(raw)
+    rows: Any = data.get("WindowsSandboxEnvironments") if type(data) is dict else data
+    if type(rows) is not list:
+        raise Refusal("inventory-shape")
+    found: set[str] = set()
+    for row in rows:
+        if type(row) is not dict or type(row.get("Id")) is not str:
+            raise Refusal("inventory-row")
+        identity: str = row["Id"].lower()
+        if str(UUID(identity)) != identity or identity in found:
+            raise Refusal("inventory-id")
+        found.add(identity)
+    return found
+
+
+def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+    """Drain both CLI streams with a hard in-memory cap and finite host wait."""
+    process: subprocess.Popen[bytes] = subprocess.Popen(
+        [str(cli), *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    )
+    deadline: float = monotonic() + timeout
+    captured: dict[str, bytearray] = {"stdout": bytearray(), "stderr": bytearray()}
+    selector: selectors.BaseSelector = selectors.DefaultSelector()
+    try:
+        if process.stdout is None or process.stderr is None:
+            raise Refusal("control-stream-unavailable")
+        selector.register(process.stdout, selectors.EVENT_READ, "stdout")
+        selector.register(process.stderr, selectors.EVENT_READ, "stderr")
+        while selector.get_map():
+            remaining: float = deadline - monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired([str(cli), *args], timeout)
+            events: list[tuple[selectors.SelectorKey, int]] = selector.select(remaining)
+            for key, _ in events:
+                name: str = key.data
+                space: int = CLI_LIMIT + 1 - len(captured[name])
+                chunk: bytes = os.read(key.fileobj.fileno(), min(4096, space))
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                else:
+                    captured[name].extend(chunk)
+                    if len(captured[name]) > CLI_LIMIT:
+                        raise Refusal("control-output-limit")
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired([str(cli), *args], timeout)
+        code: int = process.wait(timeout=remaining)
+        return code, bytes(captured["stdout"]), bytes(captured["stderr"])
+    finally:
+        selector.close()
+        try:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=2)
+        finally:
+            if process.stdout is not None:
+                process.stdout.close()
+            if process.stderr is not None:
+                process.stderr.close()
+
+
+def output_pin(output: Path, run_id: str) -> str:
+    """Bound the exact guest export before handing it to the semantic reader."""
+    names: set[str] = {"guest.json", *ARTIFACT_LIMITS}
+    roster(output, names)
+    total: int = 0
+    for name in names:
+        data: bytes = read_file(output / name, 16_384 if name == "guest.json" else ARTIFACT_LIMITS[name])
+        total += len(data)
+        if total > OUTPUT_LIMIT:
+            raise Refusal("output-limit")
+    report: bytes = read_file(output / "guest.json", 16_384)
+    document: Any = json.loads(report)
+    if type(document) is not dict or document.get("run_id") != run_id or document.get("status") != "passed":
+        raise Refusal("guest-terminal")
+    return sha(report)
+
+
+def guest_exit(raw: bytes) -> int:
+    """Keep host dispatch success distinct from the guest process result."""
+    record: Any = json.loads(raw)
+    if type(record) is not dict or type(record.get("ExitCode")) is not int:
+        raise Refusal("guest-exit-shape")
+    return record["ExitCode"]
+
+
+def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
+        xml: bytes, input_pin: str,
+        *, invoke: Callable[[Path, tuple[str, ...], float], tuple[int, bytes, bytes]] = native,
+        clock: Callable[[], float] = monotonic) -> dict[str, Any]:
+    """Own one fresh ID through dispatch, retirement, and inventory bookend."""
+    end: float = clock() + TOTAL_SECONDS
+    main_end: float = end - CLEANUP_SECONDS
+    cleanup_end: float = end
+    calls: list[dict[str, Any]] = []
+    report: dict[str, Any] = {
+        "schema_version": 1, "scope": "artwork-pri-host", "status": "incomplete",
+        "run_id": run_id, "sandbox_id": run_id, "config_sha256": sha(xml),
+        "input_tree_sha256": input_pin, "guest_script_sha256": SCRIPT_SHA256,
+        "guest_report_sha256": None, "failure": None, "stop_confirmed": False,
+        "final_inventory_empty": False, "calls": calls,
+    }
+    started: bool = False
+
+    def call(args: tuple[str, ...], seconds: float, *, cleanup: bool = False) -> bytes:
+        remaining: float = (cleanup_end if cleanup else main_end) - clock()
+        if remaining <= 0:
+            raise Refusal("whole-run-deadline")
+        code: int
+        stdout: bytes
+        stderr: bytes
+        code, stdout, stderr = invoke(cli, args, min(seconds, remaining))
+        if len(stdout) > CLI_LIMIT or len(stderr) > CLI_LIMIT:
+            raise Refusal("control-output-limit")
+        index: int = len(calls)
+        (receipt / f"{index:02d}.stdout.raw").write_bytes(stdout)
+        (receipt / f"{index:02d}.stderr.raw").write_bytes(stderr)
+        calls.append({"args": list(args), "exit_code": code,
+                      "stdout_sha256": sha(stdout), "stderr_sha256": sha(stderr)})
+        if code != 0:
+            raise Refusal("control-exit")
+        return stdout
+
+    try:
+        version: bytes = call(("--version",), 10)
+        if b"0.8.114.0" not in version:
+            raise Refusal("cli-version")
+        if ids(call(("list", "--raw"), 20)):
+            raise Refusal("inventory-occupied")
+        started = True  # A timed-out start may still create this requested ID.
+        opened: Any = json.loads(call(("start", "--id", run_id, "--config", xml.decode("utf-8"), "--raw"), 45))
+        if type(opened) is not dict or type(opened.get("Id")) is not str or opened["Id"].lower() != run_id:
+            raise Refusal("start-id")
+        if ids(call(("list", "--raw"), 20)) != {run_id}:
+            raise Refusal("live-id")
+        call(("connect", "--id", run_id), 45)
+        # Parse the exact guest script and retain both guest policy views before
+        # invoking it. This command is fixed; no caller bytes enter its source.
+        preflight_command: str = (
+            r'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -Command "'
+            r'$t=$null;$e=$null;'
+            r'[System.Management.Automation.Language.Parser]::ParseFile('
+            r"'C:\NvPriIn\artwork-pri-lab.ps1',[ref]$t,[ref]$e)|Out-Null;"
+            r'$p=Get-ExecutionPolicy -List|Out-String;$effective=Get-ExecutionPolicy;'
+            r"[IO.File]::WriteAllText('C:\NvPriOut\preflight.txt',"
+            r"$p+'Effective='+$effective+';ParseErrors='+$e.Count,"
+            r'[Text.UTF8Encoding]::new($false));if($e.Count -ne 0){exit 2}"'
+        )
+        preflight_result: bytes = call(("exec", "--id", run_id, "--run-as", "ExistingLogin",
+                                        "--command", preflight_command, "--raw"), 30)
+        if guest_exit(preflight_result) != 0:
+            raise Refusal("guest-preflight-exit")
+        roster(output, {PREFLIGHT_FILE})
+        preflight_bytes: bytes = read_file(output / PREFLIGHT_FILE, 8192)
+        if b"Effective=" not in preflight_bytes or not preflight_bytes.endswith(b";ParseErrors=0"):
+            raise Refusal("guest-preflight-record")
+        (receipt / PREFLIGHT_FILE).write_bytes(preflight_bytes)
+        (output / PREFLIGHT_FILE).unlink()
+        roster(output, set())
+        command: str = (
+            r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe "
+            r"-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "
+            + GUEST_INPUT + r"\artwork-pri-lab.ps1 -InputRoot " + GUEST_INPUT
+            + " -OutputRoot " + GUEST_OUTPUT + " -RunId " + run_id
+            + " -ScriptSha256 " + SCRIPT_SHA256
+        )
+        completed: bytes = call(("exec", "--id", run_id, "--run-as", "ExistingLogin",
+                                 "--command", command, "--raw"), 100)
+        if guest_exit(completed) != 0:
+            raise Refusal("guest-exit")
+        report["guest_report_sha256"] = output_pin(output, run_id)
+        if input_fingerprint(input_root) != input_pin:
+            raise Refusal("input-bookend")
+    except (Refusal, OSError, ValueError, TypeError, RecursionError,
+            subprocess.TimeoutExpired) as error:
+        report["failure"] = str(error)
+    finally:
+        if started:
+            # A blocked filesystem bookend can exceed the planned control
+            # window. Still attempt a finite stop of this one owned ID.
+            now: float = clock()
+            if now >= main_end and report["failure"] is None:
+                report["failure"] = "whole-run-deadline"
+            cleanup_end = max(end, now + CLEANUP_SECONDS)
+            try:
+                call(("stop", "--id", run_id, "--raw"), 20, cleanup=True)
+                report["stop_confirmed"] = True
+            except (Refusal, OSError, subprocess.TimeoutExpired) as error:
+                report["stop_failure"] = str(error)
+            try:
+                report["final_inventory_empty"] = not ids(call(("list", "--raw"), 10, cleanup=True))
+            except (Refusal, OSError, ValueError, RecursionError,
+                    subprocess.TimeoutExpired) as error:
+                report["inventory_failure"] = str(error)
+        if report["failure"] is None and report["stop_confirmed"] and report["final_inventory_empty"]:
+            report["status"] = "native-dispatch-observed"
+    return report
+
+
+def main() -> int:
+    """Admit current mounted inputs and preserve one bounded host run record."""
+    parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wsb-cli", type=Path, required=True)
+    parser.add_argument("--host-input", type=Path, required=True)
+    parser.add_argument("--host-output", type=Path, required=True)
+    parser.add_argument("--receipt-dir", type=Path, required=True)
+    parser.add_argument("--run-id", required=True)
+    args: argparse.Namespace = parser.parse_args()
+    try:
+        identity: UUID = UUID(args.run_id)
+        if identity.int == 0 or str(identity) != args.run_id:
+            raise Refusal("run-id")
+        cli: Path = admitted_alias(args.wsb_cli)
+        source: Path = args.host_input.absolute()
+        output: Path = args.host_output.absolute()
+        source_path: str = windows_path(source)
+        output_path: str = windows_path(output)
+        if source == output or source in output.parents or output in source.parents:
+            raise Refusal("share-overlap")
+        roster(output, set())
+        input_pin: str = input_fingerprint(source)
+        xml: bytes = config_xml(source_path, output_path)
+        receipt: Path = args.receipt_dir.absolute()
+        if source == receipt or output == receipt or source in receipt.parents or output in receipt.parents:
+            raise Refusal("receipt-in-share")
+        receipt_parent(receipt, source, output)
+        receipt.mkdir(mode=0o700, exist_ok=False)
+        (receipt / "config.wsb").write_bytes(xml)
+        result: dict[str, Any] = run(cli, source, output, receipt, args.run_id, xml, input_pin,
+                                     invoke=native)
+        (receipt / "host.json").write_text(json.dumps(result, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps({"status": result["status"], "receipt_dir": str(receipt)}, sort_keys=True))
+        return 0 if result["status"] == "native-dispatch-observed" else 1
+    except (Refusal, OSError, ValueError, KeyError, TypeError, RecursionError) as error:
+        print("ArtworkLab PRI controller refused: " + str(error), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
