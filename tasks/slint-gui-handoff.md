@@ -3390,3 +3390,34 @@ ran. The complete portable result is **incomplete**. Its retained receipt is
 Re-entry needs a reviewed resource-condition or runner repair and an exact-
 candidate run. The original first failure remains in
 `/tmp/nevrotick-portable-20261130-nQb9Zvsh/`.
+
+#### Hosted catalog regression after the brokered-copy commit — 30 November 2026
+
+The hosted [Rust product run](https://github.com/DavidOsipov/NevroTick/actions/runs/46473861300)
+for signed commit `9384818702fcb20f9ddacbe85d4f03eab99c83f7` reached
+the portable Rust tests after its UI text, dependency, format, compiler,
+Clippy, Engine build and rustdoc rows passed. Three UI tests then failed:
+`exact_roster_fits_both_front_ends_and_one_extra_entry_rejects` retained the
+previous canonical byte count 48,674 instead of the current 48,940;
+`runtime_version_and_missing_text_failures_preserve_prior` treated the
+current text contract version 6 as invalid; and
+`one_generated_copy_commit_preserves_drafts_and_owned_dialogs` expected
+projected catalog revision 5 instead of 6. This is an observed current test
+failure, not a portable pass or a demonstrated production-catalog admission
+defect. The CI job's product verification status is failed; subsequent package
+and doctest rows were not reached.
+
+The repair candidate keeps current revision 6 and its exact-byte approval,
+uses unsupported versions 5 and 7 as negative neighbors, exercises direct
+healthy replacement of the current canonical fixture, and updates the
+readback byte/revision expectations. Two UI-local READMEs with historical
+counts are corrected against the generated contract. The first hosted failure
+remains attributed to `9384818`. On the repair candidate,
+`CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true cargo test --locked --offline -j 2
+-p nevrotick-ui` passed 247 ordinary tests and 17 doctests with no failed or
+ignored cases. The `--lib` subset passed 122/122; `cargo fmt --package
+nevrotick-ui -- --check` and `git diff --check` passed. The full package output
+is `/tmp/nevrotick-ui-r6-repair-l0jY6b/package.raw`, SHA-256
+`686e00b0392d0830c92bddd5eddabc2914b91198d8b1213ca9e01623b32be2f3`.
+These are focused development results; configured portable admission and a
+new hosted product run remain open on the integrated committed candidate.

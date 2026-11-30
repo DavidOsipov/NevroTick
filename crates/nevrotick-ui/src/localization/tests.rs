@@ -596,7 +596,7 @@ fn exact_roster_fits_both_front_ends_and_one_extra_entry_rejects() -> Result<(),
     assert!(matches!(json::read(&oversized_json), Err(Error::Bounds)));
 
     let mut canonical: Vec<u8> = cbor::encode(&source.wire()?)?;
-    assert_eq!(canonical.len(), 48_674);
+    assert_eq!(canonical.len(), 48_940);
     assert_eq!(
         Catalog::checked(cbor::read(&canonical)?)?.messages.len(),
         539
@@ -623,6 +623,8 @@ fn exact_roster_fits_both_front_ends_and_one_extra_entry_rejects() -> Result<(),
 fn runtime_version_and_missing_text_failures_preserve_prior() -> Result<(), Error> {
     let mut store = synthetic_prior()?;
     let prior = cbor::encode(&store.snapshot().catalog.wire()?)?;
+    assert_eq!(store.replace(&prior)?, Update::ApprovedEnglish);
+    assert_eq!(store.snapshot().revision(), 6);
     let previous: [&[u8]; 3] = [
         include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -645,7 +647,8 @@ fn runtime_version_and_missing_text_failures_preserve_prior() -> Result<(), Erro
         ("schema_version", 1),
         ("schema_version", 3),
         ("text_contract_version", 4),
-        ("text_contract_version", 6),
+        ("text_contract_version", 5),
+        ("text_contract_version", 7),
     ] {
         let mut fields = english()?.wire()?.map()?;
         let slot = fields
@@ -719,7 +722,7 @@ fn native_notification_feedback_keeps_closed_sticky_meanings() -> Result<(), Err
             expected
         );
     }
-    assert_eq!(snapshot.revision(), 5);
+    assert_eq!(snapshot.revision(), 6);
     assert!(matches!(
         MessageId::from_key("ui.shell.no-notification-submission"),
         Err(Error::Schema)

@@ -42,9 +42,10 @@ ownership or qualification.
 Typed Rust text feeds immutable Slint copy models, native tray/toast text and
 accessibility consumers. Editable [English JSON](../locales/en.json) passes strict
 UTF-8, schema, repertoire and compatibility checks before CBOR preparation.
-Current schema/text contract/catalog revision are each 2: 509 active identities,
-596 stable ordinals and 426 immutable output rows. GUI build 2 is informational,
-not the compatibility key. See [text development](../../../docs/nevrotick-gui-text-development.md)
+Current catalog schema is 2; the text contract and catalog revision are 6. The
+registry has 539 active identities and 626 stable ordinals, while the copy model
+has 456 immutable output rows. GUI build 2 is informational, not the
+compatibility key. See [text development](../../../docs/nevrotick-gui-text-development.md)
 for generation and [OD-15](../../../docs/plans/ui-localization.md) for authority.
 
 The production semantic approval ledger is empty. Parser, generator, signature
