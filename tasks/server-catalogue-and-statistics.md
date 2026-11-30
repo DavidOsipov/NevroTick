@@ -3646,6 +3646,35 @@ Windows, authenticated population/lineage, Core/Engine effects, 90%/95% metrics
 and release qualification remain with their existing owners. Q-S04 must own
 any later merge, subtraction or persisted-row lineage operation.
 
+#### SQL family failure-path controls — 30 November 2026
+
+QA-C78-G01. Six test-only controls drive the existing private SQLite
+family fixture through its read, write and context-manager paths. A
+connection probe delegates to real SQLite before injecting a lost COMMIT
+acknowledgement. The read withholds its page and the write retains the
+complete committed family. Both preserve the original exception and
+refuse later reads and writes before SQL. The rollback controls likewise
+preserve the original child error and distinguish a rollback error from
+a returning rollback that leaves the transaction open. The close controls
+verify the body exception's identity and cleanup note, the standalone close
+exception, and successful later retirement through the same owner.
+
+All **68** selected tests passed with no failures, errors or skips in a
+read-only, network-isolated WSL Python 3.12.3 / SQLite 3.45.1 environment.
+Under `q-c78-sql-faults-20261130.EKcAVawA/candidate.AREVIExq/`,
+the 15-input `inputs.sha256` hashes to
+`4d1667a5d69427f86aec7ee0f42fac78d651e4855075d1e9f72ada608f8f6965`
+and `stderr` hashes to
+`462f5fa4a07085416ae6833721057b21f1222fda12ecab3f67968a253be1ccfe`.
+All other executed inputs match the preceding 62-test fixture. SQL
+owner and schema bytes are unchanged.
+
+For QA-C78-E01, independent readback also matched the historical V3 raw
+28-test result and all twelve executed fixture inputs to `c78cf0e`.
+Three later prose amendments account for the differences in the broader
+source-preparation manifest. The check retains the original fixture
+scope. Native storage, durability and production integration remain open.
+
 ### Q-S04 atomic terminal ingestion fixture — 30 November 2026
 
 DATA-19 and OPEN-ST-02. This bounded child connects a preassigned synthetic

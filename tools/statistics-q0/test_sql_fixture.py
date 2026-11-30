@@ -9,6 +9,7 @@ from __future__ import annotations
 import sqlite3
 import threading
 import unittest
+from unittest.mock import Mock, call, patch
 from typing import Callable
 
 import sql_fixture as adapter
@@ -33,6 +34,19 @@ def _metric(identifier: int, population: int, valid: int,
     fields: tuple[object, ...] = ((value, value, value, 0.0, 0.0)
                                  if state == 1 else (None, None, None, None, None))
     return (_HISTORY, identifier, 1, 2, population, valid) + fields + (1, state)
+
+
+class _ConnectionProbe:
+    """Forward SQL to the real connection except at the selected fault boundary."""
+
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self._connection: sqlite3.Connection = connection
+        self.execute: Mock = Mock(wraps=connection.execute)
+        self.close: Mock = Mock(wraps=connection.close)
+
+    @property
+    def in_transaction(self) -> bool:
+        return self._connection.in_transaction
 
 
 class SqlFamilyFixtureControls(unittest.TestCase):
@@ -255,6 +269,120 @@ BEGIN SELECT CASE WHEN
         self.assertFalse(self.fixture._connection.in_transaction)
         self.assertTrue(all(statement == "BEGIN" or statement == "COMMIT" or statement.startswith("SELECT")
                             for statement, active in trace))
+
+    def _assert_unusable(self, probe: _ConnectionProbe) -> None:
+        self.assertFalse(self.fixture._active)
+        attempted: int = probe.execute.call_count
+        with self.assertRaisesRegex(ValueError, "^fixture-unusable$"):
+            self.fixture.read_page(_HISTORY, 2, 0, 16)
+        with self.assertRaisesRegex(ValueError, "^fixture-unusable$"):
+            self.fixture.write_family(3, _metric(3, 0, 0, None, 0), ())
+        self.assertEqual(probe.execute.call_count, attempted)
+
+    def _lose_commit_acknowledgement(self, action: Callable[[], None]) -> None:
+        connection: sqlite3.Connection = self.fixture._connection
+        probe: _ConnectionProbe = _ConnectionProbe(connection)
+        primary: sqlite3.OperationalError = sqlite3.OperationalError("fixture-test-commit-ack")
+
+        def execute(statement: str, parameters: tuple[object, ...] = ()) -> sqlite3.Cursor:
+            cursor: sqlite3.Cursor = connection.execute(statement, parameters)
+            if statement == "COMMIT":
+                cursor.close()
+                self.assertFalse(connection.in_transaction)
+                raise primary
+            return cursor
+
+        probe.execute.side_effect = execute
+        with patch.object(self.fixture, "_connection", probe):
+            with self.assertRaises(sqlite3.OperationalError) as raised:
+                action()
+            self.assertIs(raised.exception, primary)
+            self.assertEqual(primary.__notes__, ["fixture-commit-uncertain"])
+            self.assertEqual(probe.execute.call_args_list[-1], call("COMMIT"))
+            self.assertNotIn(call("ROLLBACK"), probe.execute.call_args_list)
+            self.assertFalse(connection.in_transaction)
+            self._assert_unusable(probe)
+
+    def test_read_commit_acknowledgement_loss_withholds_page_and_poisons_owner(self) -> None:
+        self.fixture.write_family(1, _metric(1, 1, 0, None, 0), ((2, 1),))
+        published: list[tuple[adapter._FamilyView, ...]] = []
+
+        def publish() -> None:
+            published.append(self.fixture.read_page(_HISTORY, 2, 0, 16))
+
+        self._lose_commit_acknowledgement(publish)
+        self.assertEqual(published, [])
+
+    def test_write_commit_acknowledgement_loss_preserves_committed_rows_and_poisons_owner(self) -> None:
+        self._lose_commit_acknowledgement(
+            lambda: self.fixture.write_family(1, _metric(1, 2, 0, None, 0), ((2, 1), (3, 1))))
+        connection: sqlite3.Connection = self.fixture._connection
+        self.assertEqual(connection.execute("SELECT bucket_id FROM metric_summary").fetchall(), [(1,)])
+        self.assertEqual(connection.execute(
+            "SELECT reason, count FROM metric_absence_count ORDER BY reason").fetchall(), [(2, 1), (3, 1)])
+
+    def _check_failed_rollback(self, expected_note: str, *, raises: bool) -> None:
+        connection: sqlite3.Connection = self.fixture._connection
+        probe: _ConnectionProbe = _ConnectionProbe(connection)
+        primary: sqlite3.IntegrityError = sqlite3.IntegrityError("fixture-test-child")
+
+        def execute(statement: str, parameters: tuple[object, ...] = ()) -> sqlite3.Cursor:
+            if statement == adapter._INSERT_ABSENCE:
+                self.assertTrue(connection.in_transaction)
+                self.assertEqual(connection.execute(
+                    "SELECT bucket_id FROM metric_summary").fetchall(), [(1,)])
+                raise primary
+            if statement == "ROLLBACK":
+                if raises:
+                    raise sqlite3.OperationalError("fixture-test-rollback")
+                return connection.execute("SELECT 1")
+            return connection.execute(statement, parameters)
+
+        probe.execute.side_effect = execute
+        with patch.object(self.fixture, "_connection", probe):
+            with self.assertRaises(sqlite3.IntegrityError) as raised:
+                self.fixture.write_family(1, _metric(1, 1, 0, None, 0), ((2, 1),))
+            self.assertIs(raised.exception, primary)
+            self.assertEqual(primary.__notes__, [expected_note])
+            self.assertEqual(probe.execute.call_args_list[-1], call("ROLLBACK"))
+            self.assertTrue(connection.in_transaction)
+            self._assert_unusable(probe)
+
+    def test_rollback_error_preserves_primary_and_poisons_owner(self) -> None:
+        self._check_failed_rollback("fixture-rollback-failed", raises=True)
+
+    def test_incomplete_rollback_preserves_primary_and_poisons_owner(self) -> None:
+        self._check_failed_rollback("fixture-rollback-incomplete", raises=False)
+
+    def test_close_error_preserves_context_body_exception_identity(self) -> None:
+        probe: _ConnectionProbe = _ConnectionProbe(self.fixture._connection)
+        primary: RuntimeError = RuntimeError("fixture-test-body")
+        probe.close.side_effect = sqlite3.OperationalError("fixture-test-close")
+        with patch.object(self.fixture, "_connection", probe):
+            with self.assertRaises(RuntimeError) as raised, self.fixture:
+                raise primary
+            self.assertIs(raised.exception, primary)
+            self.assertEqual(primary.__notes__, ["fixture-close-failed"])
+            probe.close.assert_called_once_with()
+            self.assertFalse(self.fixture._closed)
+
+    def test_close_error_without_body_error_propagates_and_allows_cleanup(self) -> None:
+        connection: sqlite3.Connection = self.fixture._connection
+        probe: _ConnectionProbe = _ConnectionProbe(connection)
+        failure: sqlite3.OperationalError = sqlite3.OperationalError("fixture-test-close")
+        probe.close.side_effect = failure
+        with patch.object(self.fixture, "_connection", probe):
+            with self.assertRaises(sqlite3.OperationalError) as raised, self.fixture:
+                pass
+            self.assertIs(raised.exception, failure)
+            self.assertFalse(self.fixture._closed)
+            probe.close.assert_called_once_with()
+            probe.close.side_effect = None
+            self.fixture.close()
+            self.fixture.close()
+            self.assertEqual(probe.close.call_count, 2)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            connection.execute("SELECT 1")
 
     def test_nested_owner_and_close_guards_preserve_healthy_use(self) -> None:
         self.fixture._connection.execute("BEGIN").close()
