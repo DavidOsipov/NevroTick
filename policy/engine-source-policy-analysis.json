@@ -2,10 +2,10 @@
   "admission_status": "admitted-engine-source-policy-analysis",
   "baseline_wall_seconds": 300,
   "binding": {
-    "candidate_sha256": "0ca3e11e6251c4e7de53011f6c6727c7a17ca03f15f80fe84021cc97b2204edd",
+    "candidate_sha256": "ddddb08d57884b87f0531fb21258fcc0641f038b78a3456e745c9dc915f9f724",
     "development_evidence": {
-      "path": "/home/david_osipov/.local/share/nevrotick/stock19-staged-111f4c0.2l1ukuxn/combined-capture/verification.json",
-      "sha256": "6629a885cc76ed861a3f32d30d110d9196435d23bf1bde88875ef2c124e4aa99"
+      "path": "/home/david_osipov/.local/share/nevrotick/stock19-staged-dddd-unitfix-20261130.1mxavew_/combined-capture/verification.json",
+      "sha256": "002f36150a1295970f0041b087212c9ae064605eb1b76c67bb2f5e56e50a069e"
     },
     "doctest_inventory": [
       "crates/nevrotick-engine/src/address_round.rs - series::address_round::AddressPolicyRefusal (line 436) - compile fail",
@@ -143,8 +143,8 @@
       "scripts/slint_dependency_profile.py": "28d1646c4419a5547a93bd6b7637b6e6f74708b135b6318616b3f8ca86f4b024",
       "scripts/slint_linux_sdk.py": "fb093b629e52be3cc771dc7f5d59eec9f7e74e625c000cb553004fb995760a91",
       "scripts/tests/test_portable_analysis.py": "b9729e3aacb4a1b00a5a6f0a0e92141e873a0b070dc9c12d50187c0ae22ac28a",
-      "scripts/tests/test_verify_engine_analysis.py": "eb2d8537fca4c42cb70be239e54194b6cb8f31facbd9bf71f9c889370f75a2d9",
-      "scripts/verify-engine-analysis.py": "605bb90578e4fee16785fa3550863f597db2968ad70fbba8245ec5022e6ba56a",
+      "scripts/tests/test_verify_engine_analysis.py": "4e695b6f0599e88cfd8060b56ec17d5f93cdb88786f98e3a67d786f2e879c6ad",
+      "scripts/verify-engine-analysis.py": "9433a7b58fcc72e92923760e9e7f05075734b3e52a8add2ca97adb91dec5aa59",
       "scripts/verify.py": "81a098e67770777e9aeb79bc4aff665190347ff37adffd160ccfe3a5281169d3",
       "tasks/engine-source-policy-equivalences.md": "7d1912920cea46ec3c876d68987b52ce572a5a6472d5ea1365634e6f96b32a04"
     },

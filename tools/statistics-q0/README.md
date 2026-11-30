@@ -59,3 +59,25 @@ RTT rows and six-table DDL. Its six bounded in-memory host controls passed under
 their own admitted runtime; the [task checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s01-partial-fixture-host-checkpoint--30-november-2026)
 retains exact source/results and the remaining schema, numerical and writer work.
 The original Q0 generator, oracle and test inputs above remain unchanged.
+
+The [owned SQL-family extension](schema-candidate.md#owned-in-memory-sql-family-extension)
+adds an in-memory-only connection owner with atomic parent/absence writes and
+key-bound same-transaction readback. Seven deterministic controls passed in the
+admitted host capsule; the original context-redefinition specimen fails its new
+expectation. This remains partial fixture development, with the production
+schema/writer, general moments, quotas and native protection gates open.
+
+The [Q-S03 general profile](schema-candidate.md#q-s03-bounded-general-rtt-source-profile)
+now has a separate source candidate: immutable original facts, exact centered
+arithmetic, schema 1.1 / representation 2, and useful numerical advisory output
+through the owned SQL-family path. Legacy `schema.sql` and the original Q0 trio
+are unchanged. The new controls are source-prepared only; independent review
+and root-owned runtime admission do not follow from this README. No persisted
+summary merge, production writer, quota or native qualification is provided.
+
+**Host-fixture follow-up — 30 November 2026:** the source-only paragraph above
+describes its preparation checkpoint. The [Q-S03 task record](../../tasks/server-catalogue-and-statistics.md#q-s03-bounded-general-rtt-fixture-profile--30-november-2026)
+now retains the independent source review, an incomplete isolation setup
+attempt and the separate 28/28 bounded Python/SQLite host result with raw
+readback. That scoped result supplies no production storage, persisted merge,
+native Windows or release qualification.

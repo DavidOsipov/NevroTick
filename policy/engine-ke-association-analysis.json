@@ -2,7 +2,7 @@
   "admission_status": "admitted-engine-ke-source-analysis",
   "baseline_wall_seconds": 300,
   "binding": {
-    "candidate_sha256": "0ca3e11e6251c4e7de53011f6c6727c7a17ca03f15f80fe84021cc97b2204edd",
+    "candidate_sha256": "ddddb08d57884b87f0531fb21258fcc0641f038b78a3456e745c9dc915f9f724",
     "doctest_inventory": [
       "crates/nevrotick-engine/src/address_round.rs - series::address_round::AddressPolicyRefusal (line 436) - compile fail",
       "crates/nevrotick-engine/src/address_round.rs - series::address_round::AddressRoundConfig (line 132) - compile fail",
@@ -101,7 +101,7 @@
       "Cargo.lock": "7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6",
       "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
       "crates/nevrotick-engine/Cargo.toml": "ede79e1161d475b61658e55bec6119c0b0c5642b44bf309695ec97b796e97fca",
-      "crates/nevrotick-engine/src/ke_preview_target.rs": "61a9aa0b73fa2045da7673966b25ed4418ea9d050b79e691c0e4806483bc1dd3",
+      "crates/nevrotick-engine/src/ke_preview_target.rs": "550d4558facb10a1bb39dd1415756c584465f6bc98ef8b2ec48f383aa98a8b4b",
       "crates/nevrotick-engine/src/lib.rs": "d6c2b472a920f2df6ccbcdc7441217c55ceef6de2e9b547abced3b9c451aadad",
       "crates/nevrotick-engine/src/nts_ke_experiment/association.rs": "49282551b60c14671837aced96856f77f64ed4b8eb55b9cb876716c339b51653",
       "crates/nevrotick-engine/src/nts_ke_experiment/association/ledger.rs": "5a4d088ea1262ef99004f5898290e8273635a6ea08e4d2ac0c0f107ceddeafdc",
@@ -126,10 +126,10 @@
       "crates/nevrotick-engine/src/nts_ke_experiment/recovery/numerics_tests.rs": "34b97d69bd286fa1b78fe84f29fba4a5e35471f197c47d37dec734b61fe989b4",
       "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs": "551504714a02e282fd72347ef2f87f9763d602793f164d08dd25cabe7c5b5109",
       "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_tests.rs": "fae441b87e2b4545a895af5f76ac4c47fe7909387a6f4479db41eb0fa75610c4",
-      "crates/nevrotick-engine/src/nts_ke_experiment/recovery/tests.rs": "e4b8e252e09aa93f6fda1b4621ff99e1d060491b94b7374b4b335b25e227c709",
-      "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs": "c3569a810191978318156c7ff6f646615e16a44182f28eb527e6b8ec25a3b8c6",
+      "crates/nevrotick-engine/src/nts_ke_experiment/recovery/tests.rs": "8a7477d61e5b3194f07d36d5951a98d65742b45f7e9cbf9f3c6e45fdbd3d95e5",
+      "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs": "1375c9ea0043ef4da5f0434c19c27be6f1c17a58f4130bcb9040d4dd1e20de14",
       "crates/nevrotick-engine/src/nts_ke_experiment/request.rs": "1efaca2025c5dd4ab74f195b63e7ef85fcb7156663c9a282b9700626819e2c5a",
-      "crates/nevrotick-engine/src/nts_ke_experiment/request_tests.rs": "51c98de256d862dd9e974ff3f6471ede5d21c76d8046c93e1c3fc528d43fa857",
+      "crates/nevrotick-engine/src/nts_ke_experiment/request_tests.rs": "c16694598d849f480a7c8dfe748fd8b10665a832107816944aa9334cc1a4826c",
       "crates/nevrotick-engine/src/nts_ke_experiment/response.rs": "e17ac51ed38ec9e06ea4bdb11e72238b72c6121e024c47db18ab334c281d0315",
       "crates/nevrotick-engine/src/nts_ke_experiment/response/fixtures.rs": "6d81c989331bd6b2055d725d72e9b9b4f81e3e588d3c9e9d4897996c49cb4b44",
       "crates/nevrotick-engine/src/nts_ke_experiment/response/tests.rs": "638286e855c99a8332d249f2be57ad16edb0e0d5cc35524bc5119c1ba14b3ad4",
@@ -152,21 +152,21 @@
       "scripts/portable-analysis.py": "f7ea5fa4b960d3cdf25f02d03ecf6f2bbfb372eed4319108ad78708c94be01df",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
       "scripts/tests/test_portable_analysis.py": "b9729e3aacb4a1b00a5a6f0a0e92141e873a0b070dc9c12d50187c0ae22ac28a",
-      "scripts/tests/test_verify_engine_analysis.py": "eb2d8537fca4c42cb70be239e54194b6cb8f31facbd9bf71f9c889370f75a2d9",
-      "scripts/verify-engine-analysis.py": "605bb90578e4fee16785fa3550863f597db2968ad70fbba8245ec5022e6ba56a",
+      "scripts/tests/test_verify_engine_analysis.py": "4e695b6f0599e88cfd8060b56ec17d5f93cdb88786f98e3a67d786f2e879c6ad",
+      "scripts/verify-engine-analysis.py": "9433a7b58fcc72e92923760e9e7f05075734b3e52a8add2ca97adb91dec5aa59",
       "tools/crypto-cng-lifecycle/Cargo.lock": "9969ca7781fb872cfcf824435ebf349a084186267ca4ae8de96896ae066a97a3",
       "tools/crypto-cng-lifecycle/Cargo.toml": "e2eb4dfa6a2417dbf06d626a3dd9ec69a52e3e92154b0cc200b35d46d51a8f15",
       "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs": "893da89369ddbbb67583f2722bf25e22c8a2c438c4e07a62780719bbdf5a65a1"
     },
     "ordinary_evidence": {
-      "path": "/home/david_osipov/.local/share/nevrotick/stock19-staged-111f4c0.2l1ukuxn/combined-capture/verification.json",
-      "sha256": "6629a885cc76ed861a3f32d30d110d9196435d23bf1bde88875ef2c124e4aa99"
+      "path": "/home/david_osipov/.local/share/nevrotick/stock19-staged-dddd-unitfix-20261130.1mxavew_/combined-capture/verification.json",
+      "sha256": "002f36150a1295970f0041b087212c9ae064605eb1b76c67bb2f5e56e50a069e"
     },
     "root_graph_evidence": {
-      "path": "/home/david_osipov/.local/share/nevrotick/stock19-staged-111f4c0.2l1ukuxn/combined-plan.json",
-      "sha256": "bf579a115578841fe25f3294ec59ffd5cf1cd2736982468ed744f9c4847fbe76"
+      "path": "/home/david_osipov/.local/share/nevrotick/stock19-staged-dddd-unitfix-20261130.1mxavew_/combined-plan.json",
+      "sha256": "69571a7b3ee99a3c48132e4856c1fac3805c0e3f79c97ea0898c32a0227584a1"
     },
-    "source_context_sha256": "fe13cc270d40db30c89b0b70e83d16483c555a771c0910ac90ff857676997ab7",
+    "source_context_sha256": "9cc911409fbe4ec67867ec72610fd31c613ee0494fbff3aa0e75f9e817032189",
     "source_file_count": 840,
     "test_inventory": [
       "absent_measurement_refuses_quality_with_actual_valid_neighbor",
@@ -370,6 +370,7 @@
       "nts_ke_experiment::datagram::tests::recovery_tests::establishment_stage_and_native_kind_table_reaches_the_real_step",
       "nts_ke_experiment::datagram::tests::recovery_tests::exhausted_context_replacement_commits_once_at_the_exact_observation_limit",
       "nts_ke_experiment::datagram::tests::recovery_tests::exhausted_refuses_actual_previous_history_before_successor_install",
+      "nts_ke_experiment::datagram::tests::recovery_tests::failed_control_probe_refuses_wrong_setup_and_preserves_original_failure",
       "nts_ke_experiment::datagram::tests::recovery_tests::final_zero_cookie_capture_at_cutoff_cannot_schedule_replacement",
       "nts_ke_experiment::datagram::tests::recovery_tests::four_submissions_preserve_growth_cutoff_and_irreversible_charges",
       "nts_ke_experiment::datagram::tests::recovery_tests::insufficient_observation_pair_closes_without_partial_new_charges",
@@ -397,6 +398,8 @@
       "nts_ke_experiment::datagram::tests::recovery_tests::receive_work_exhaustion_defers_replacement_without_renewing_context",
       "nts_ke_experiment::datagram::tests::recovery_tests::replacement_allowances_and_outer_cutoff_close_without_refund",
       "nts_ke_experiment::datagram::tests::recovery_tests::replacement_protected_history_retains_original_chart_and_actual_observations",
+      "nts_ke_experiment::datagram::tests::recovery_tests::retired_successor_probe_accepts_exhaustion_beside_ordinary_success",
+      "nts_ke_experiment::datagram::tests::recovery_tests::retired_successor_probe_refuses_wrong_exchange_and_preserves_charges",
       "nts_ke_experiment::datagram::tests::recovery_tests::retry_boundary_refuses_full_delay_before_current_cutoff",
       "nts_ke_experiment::datagram::tests::recovery_tests::retry_cutoff_checks_cover_before_draw_and_after_draw",
       "nts_ke_experiment::datagram::tests::recovery_tests::reversed_final_zero_cookie_capture_cannot_schedule_replacement",
@@ -452,6 +455,7 @@
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_receiving_checks_mapping_bounds_and_sticky_revision_exhaustion",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_receiving_requires_new_receipts_after_mapping_reissue",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::successor_writer_refuses_equal_value_foreign_control_before_producer",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::successor_writer_requires_due_invocation_before_matching_attachment",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::synchronous_facade_refuses_entered_context_before_submission_then_same_slot_succeeds",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::whole_job_actual_join_waits_for_thread_local_destruction",
       "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::whole_job_callback_abandonment_keeps_custody_and_failure_facts",
@@ -866,7 +870,7 @@
       "unavailable_measurements_still_consume_once_after_rejected_neighbors"
     ]
   },
-  "campaigns_admitted": true,
+  "campaigns_admitted": false,
   "coverage_minimum_line_percent": 90,
   "coverage_test_threads": 1,
   "coverage_wall_seconds": 300,
@@ -903,68 +907,7 @@
   "minimum_free_bytes": 7516192768,
   "mutation_build_seconds": 90,
   "mutation_equivalences": [],
-  "mutation_inventories": {
-    "ke_association": {
-      "count": 50,
-      "sha256": "0e84c96b9c21ba93c43fada8956282fdadb17b35c6a7d8cbba1182374784c0ba"
-    },
-    "ke_core": {
-      "count": 139,
-      "sha256": "c970e023c453c619dd43a12f8ae6d5ca19455d5068f88d4cfe8e06a165320a29"
-    },
-    "ke_datagram": {
-      "count": 190,
-      "sha256": "d426ea3ccb193831afefbce680e09709df9c619983508a62a746eedfe1aae4ff"
-    },
-    "ke_fault": {
-      "count": 42,
-      "sha256": "98310a0538ceedfebd0067e775bd1eba86e93ab4cfa14a95341514b7ebc77244"
-    },
-    "ke_handoff": {
-      "count": 18,
-      "sha256": "3b28a94c46b33aedb1895c0df7bea6b49a6eabbbd329488460d09486c378270c"
-    },
-    "ke_job": {
-      "count": 70,
-      "sha256": "b16685a8cfbcb2e8282eae2fc776dbb2b019c85154b688a8a63f8366e18017cf"
-    },
-    "ke_ledger": {
-      "count": 294,
-      "sha256": "0f21f2c3ffed807ee4aca7063556cb0294702a2c3b3fffe6b55fd8f44704879a"
-    },
-    "ke_managed_preview": {
-      "count": 220,
-      "sha256": "4943e81ecd55f237f46ab3abfec84b2539fd76ea54ac675f1afc2b912333bce9"
-    },
-    "ke_preview_target": {
-      "count": 18,
-      "sha256": "34194719cdbdfcdddce7595e8d42834d0510154afc160f01b7eb9d13128553c9"
-    },
-    "ke_process": {
-      "count": 3,
-      "sha256": "ee2260e37180be4c4e22d7511f2377502ab24c318c531a1a57b26dd8a6d8c929"
-    },
-    "ke_receiving": {
-      "count": 15,
-      "sha256": "bd1ddf87e12fe650a8d39a1a13b9ffa226cdf42d7ad75eb274ffb9816a21276c"
-    },
-    "ke_recovery": {
-      "count": 143,
-      "sha256": "9c0e2ddab0919a917ce8f57b896d0ee7d84dec8d5a9dcaf0771db2c8a7b6a9af"
-    },
-    "ke_request": {
-      "count": 6,
-      "sha256": "873305ce2e5581f99cb4db5e3a53ce4e9294520512f49a3df6a3486f8c321cb5"
-    },
-    "ke_response": {
-      "count": 78,
-      "sha256": "87ccf4484edd73911e0d4384e56831809151e9f57c652839558857ab2159bd32"
-    },
-    "ke_retirement": {
-      "count": 53,
-      "sha256": "c12cc9f20b371b81e72e2e9942b9ab12526fdf292a5196ea84ae4e4e162156f7"
-    }
-  },
+  "mutation_inventories": {},
   "mutation_jobs": 6,
   "mutation_jobserver_tasks": 0,
   "mutation_message_format": "json",

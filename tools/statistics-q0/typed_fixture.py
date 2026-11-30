@@ -8,7 +8,10 @@ unforgeable capability or a production Rust construction/privacy guarantee.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Final
+
+import general_moments as general
 
 
 _I64_MAX: Final[int] = (1 << 63) - 1
@@ -29,6 +32,40 @@ _COVERAGE_CODES: Final[tuple[tuple[int, str], ...]] = (
 _METRIC_CODES: Final[tuple[tuple[int, str], ...]] = ((1, "rtt-ns"),)
 
 
+@dataclass(frozen=True)
+class _Profile:
+    """Closed fixture schema/representation/evaluator selection, not caller DDL."""
+
+    schema: tuple[int, int]
+    representation: int
+    evaluator: int
+
+
+_LEGACY_PROFILE: Final[_Profile] = _Profile((1, 0), 1, 1)
+_GENERAL_PROFILE: Final[_Profile] = _Profile((1, 1), 2, 1)
+
+
+def _profile(schema: object, representation: object, evaluator: object) -> _Profile:
+    """Refuse unknown, cross-profile and Boolean revision substitutions."""
+    part: object
+    if (type(schema) is not tuple or len(schema) != 2
+            or any(type(part) is not int for part in schema)
+            or type(representation) is not int or type(evaluator) is not int):
+        raise ValueError("unsupported-profile")
+    candidate: _Profile = _Profile(schema, representation, evaluator)
+    if candidate == _LEGACY_PROFILE:
+        return _LEGACY_PROFILE
+    if candidate == _GENERAL_PROFILE:
+        return _GENERAL_PROFILE
+    raise ValueError("unsupported-profile")
+
+
+def _checked_profile(value: _Profile) -> _Profile:
+    if type(value) is not _Profile:
+        raise ValueError("profile-type")
+    return _profile(value.schema, value.representation, value.evaluator)
+
+
 def _integer(value: object, minimum: int = 0) -> int:
     if type(value) is not int or not minimum <= value <= _I64_MAX:
         raise ValueError("integer-type-or-range")
@@ -41,11 +78,12 @@ def _blob(value: object, length: int) -> bytes:
     return value
 
 
-def _version(value: object) -> tuple[int, int]:
+def _version(value: object, profile: _Profile = _LEGACY_PROFILE) -> tuple[int, int]:
+    selected: _Profile = _checked_profile(profile)
     if (type(value) is not tuple or len(value) != 2
-            or type(value[0]) is not int or type(value[1]) is not int or value != (1, 0)):
+            or type(value[0]) is not int or type(value[1]) is not int or value != selected.schema):
         raise ValueError("unsupported-schema")
-    return (1, 0)
+    return selected.schema
 
 
 def _path(value: object) -> tuple[int, int, bytes | None, int | None, int]:
@@ -158,7 +196,8 @@ def _context_request(raw: tuple[object, ...], source: tuple[object, ...],
             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", row[:6] + value.path + row[7:])
 
 
-def _bucket_request(raw: tuple[object, ...], context: _Context) -> tuple[str, tuple[object, ...]]:
+def _bucket_request(raw: tuple[object, ...], context: _Context,
+                    profile: _Profile = _LEGACY_PROFILE) -> tuple[str, tuple[object, ...]]:
     _context_row(context)
     if type(raw) is not tuple or len(raw) != 12 or context.scope != 1:
         raise ValueError("bucket-shape-or-scope")
@@ -176,7 +215,7 @@ def _bucket_request(raw: tuple[object, ...], context: _Context) -> tuple[str, tu
     if (history != context.history or coverage != context.identifier or last < first
             or end <= start or state not in (1, 2, 3)):
         raise ValueError("bucket-key-range-or-version")
-    _version(raw[11])
+    _version(raw[11], profile)
     # Version belongs to the admission envelope, not an extra SQL column.
     row: tuple[object, ...] = (history, bucket, producer, coverage, first, last, start,
                               end, observation, state, commit)
@@ -198,13 +237,16 @@ def _compatible(coverage: _Context, metric: _Context) -> None:
 
 
 def _metric(raw: tuple[object, ...], coverage: _Context, metric: _Context,
-            expected_bucket: int, absences: tuple[tuple[object, object], ...]) -> tuple[object, ...]:
+            expected_bucket: int, absences: tuple[tuple[object, object], ...],
+            profile: _Profile = _LEGACY_PROFILE) -> tuple[object, ...]:
     """Admit one complete summary plus absence children; no partial publication.
 
-    Exact SQL column order matches schema.sql. This profile admits RTT only and
-    available moments for a single value. Larger known counts may be unavailable.
+    Exact SQL column order is shared by the two separately selected fixture
+    schemas. Legacy revision 1 retains zero/one-value semantics; revision 2
+    admits the frozen bounded general profile, without upgrading legacy rows.
     """
     _compatible(coverage, metric)
+    selected: _Profile = _checked_profile(profile)
     if type(raw) is not tuple or len(raw) != 13:
         raise ValueError("metric-shape")
     history: bytes = _blob(raw[0], 16)
@@ -216,7 +258,8 @@ def _metric(raw: tuple[object, ...], coverage: _Context, metric: _Context,
     revision: int = _integer(raw[11], 1)
     state: int = _integer(raw[12])
     if (history != coverage.history or bucket != _integer(expected_bucket, 1)
-            or kind != 1 or context != metric.identifier or revision != 1
+            or kind != 1 or context != metric.identifier or revision != selected.representation
+            or metric.evaluator != selected.evaluator
             or state not in (0, 1, 2) or valid > population):
         raise ValueError("metric-key-code-or-count")
     if type(absences) is not tuple or len(absences) > 7:
@@ -240,9 +283,11 @@ def _metric(raw: tuple[object, ...], coverage: _Context, metric: _Context,
         minimum: int = _integer(raw[6])
         maximum: int = _integer(raw[7])
         anchor: int = _integer(raw[8])
-        if (valid != 1 or minimum != maximum or minimum != anchor
-                or type(raw[9]) is not float or raw[9] != 0.0
-                or type(raw[10]) is not float or raw[10] != 0.0):
+        if selected == _GENERAL_PROFILE:
+            general._admit(valid, minimum, maximum, anchor, raw[9], raw[10])
+        elif (valid != 1 or minimum != maximum or minimum != anchor
+              or type(raw[9]) is not float or raw[9] != 0.0
+              or type(raw[10]) is not float or raw[10] != 0.0):
             raise ValueError("unsupported-moments")
     elif (any(value is not None for value in fields) or (state == 0 and valid != 0)
           or (state == 2 and valid <= 1)):
@@ -258,8 +303,9 @@ VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"""
 
 
 def _metric_request(raw: tuple[object, ...], coverage: _Context, metric: _Context,
-                    bucket: int, absences: tuple[tuple[object, object], ...]) -> tuple[str, tuple[object, ...]]:
-    admitted: tuple[object, ...] = _metric(raw, coverage, metric, bucket, absences)
+                    bucket: int, absences: tuple[tuple[object, object], ...],
+                    profile: _Profile = _LEGACY_PROFILE) -> tuple[str, tuple[object, ...]]:
+    admitted: tuple[object, ...] = _metric(raw, coverage, metric, bucket, absences, profile)
     return _INSERT_METRIC, admitted
 
 
@@ -304,25 +350,44 @@ class _Advisory:
     status: str
     unavailability_reason: str | None
     age: str = "unknown"  # No qualified current mapping is supplied here.
+    min_ns: int | None = None
+    max_ns: int | None = None
+    m2_ns2: float | None = None
+    representation_revision: int = 1
+    mean_codec_abs_error_ns: Fraction | None = None
+    m2_codec_abs_error_ns2: Fraction | None = None
+    truth: str = "unavailable"
+    original_identity_proof: str = "unavailable"
+    authentication: str = "unavailable"
+    eligibility: str = "unavailable"
+    clock_authority: str = "unavailable"
 
 
 def _project(raw: tuple[object, ...], coverage: _Context, metric: _Context,
              bucket: int, absences: tuple[tuple[object, object], ...],
-             coverage_state: object, observation_ns: object, schema_version: object) -> _Advisory:
-    checked: tuple[object, ...] = _metric(raw, coverage, metric, bucket, absences)
+             coverage_state: object, observation_ns: object, schema_version: object,
+             profile: _Profile = _LEGACY_PROFILE) -> _Advisory:
+    selected: _Profile = _checked_profile(profile)
+    checked: tuple[object, ...] = _metric(raw, coverage, metric, bucket, absences, selected)
     state: int = _integer(coverage_state, 1)
     if state not in (1, 2, 3):
         raise ValueError("coverage-code")
     observation: int | None = None if observation_ns is None else _integer(observation_ns)
-    version: tuple[int, int] = _version(schema_version)
+    version: tuple[int, int] = _version(schema_version, selected)
     reason: str | None = "moments-profile-unqualified" if checked[12] == 2 else None
+    bounded_available: bool = selected == _GENERAL_PROFILE and checked[12] == 1
     return _Advisory(coverage.history, version, metric.evaluator, state, observation,
                      checked[4], checked[5], checked[8], checked[9],
-                     ("no-valid-values", "available", "unavailable")[checked[12]], reason)
+                     ("no-valid-values", "available", "unavailable")[checked[12]], reason,
+                     min_ns=checked[6], max_ns=checked[7], m2_ns2=checked[10],
+                     representation_revision=selected.representation,
+                     mean_codec_abs_error_ns=general._MEAN_ERROR_NS if bounded_available else None,
+                     m2_codec_abs_error_ns2=general._M2_ERROR_NS2 if bounded_available else None)
 
 
 def _read_row(raw: tuple[object, ...], expected_history: object, expected_context: object,
-              absences: tuple[tuple[object, object], ...]) -> _Advisory:
+              absences: tuple[tuple[object, object], ...],
+              profile: _Profile = _LEGACY_PROFILE) -> _Advisory:
     """Admit actual query fields, including both stored context bindings.
 
     Absence children must come from the same bounded key-bound read transaction;
@@ -337,7 +402,7 @@ def _read_row(raw: tuple[object, ...], expected_history: object, expected_contex
     if metric.history != _blob(expected_history, 16) or metric.identifier != _integer(expected_context, 1):
         raise ValueError("query-generation-or-context")
     return _project(raw[:13], coverage, metric, _integer(raw[1], 1), absences,
-                    raw[41], raw[42], raw[43:45])
+                    raw[41], raw[42], raw[43:45], profile)
 
 
 def _terminal_interval(history: object, producer: object, committed_through: object,

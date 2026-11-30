@@ -2369,6 +2369,79 @@ adopted hardened connection profile. No storage/native/UI hold, Q0 pilot budget
 or production authority changed. Next Q-S work is its existing numerical/profile
 and complete schema preparation, while Core/Engine qualification retains §7 priority.
 
+### Q-S01 absence-family SQL fixture child — 30 November 2026
+
+The next source child closes the identified partial-profile gap between supplied
+absence tuples and actual SQL children. This is independent of Q-S03: the
+existing zero/one-value and explicitly unavailable multi-value representations
+remain unchanged. No general REAL algorithm, rounding tolerance or product
+default is selected.
+
+| Stage | Skill and requirement | Assigned action/status | Exit and remaining scope |
+| --- | --- | --- | --- |
+| Contract and implementation | `evolve-data-contracts`, implementation contract; Q-S01/Q-P03, DATA-09/11/19 | Prepare a private fixture adapter owning one same-thread `:memory:` connection. Validate source, coverage/transport and a bounded seed set before SQL. Write each admitted parent and its derived-key absence children in one transaction. Read a bounded parent page and its exact-key children in one transaction; validate the entire result before publication. | Source-only assignment, 20-minute preparation allowance. Preserve the original Q0 trio, current DDL and pure typed boundary. No product connection/path/schema interface. |
+| Independent expectations | `qa-contract-tests`, `qa-component-tests`; input, effect, snapshot and failure atomicity | Pair populated/empty/explicitly unavailable readback with wrong generation/key, missing or malformed children, page/child boundaries, late-child rollback, nested transaction, thread/closed-owner refusal and a transaction trace. Preserve the actual reason breakdown with its complete metric key. | The page limit remains 16; a 17-seed synthetic neighbor exercises the next page, and an eighth-child sentinel detects refusal rather than truncation. These are fixture limits, not production defaults. |
+| Execution and integration | `qa-environment-preflight`, independent review, `qa-context-checkpoint`; admitted runtime and exact source | Root owns source review/freeze and any subsequent bounded host controls using the already admitted SQLite/Python runtime, refreshed source pins and alias/backing-inode checks. No worker test, build or native execution is authorized by the source assignment itself. | Proposed development-check allowance is 90 seconds aggregate, at most 30 per command, one runner, original 512 MiB/10 CPU-second/1 MiB-output profile. A setup failure is retained and consumes the same allowance. |
+
+Python privacy remains conventional; this tool grants no production Rust
+construction or authority capability. The adapter accepts no application path,
+caller-supplied connection or arbitrary SQL. The partial fixture still implements
+neither the complete twelve-family schema nor the production writer, frontier,
+receipt/restart, quota, latest-health, late-assessment, blocking-worker or native
+protection contracts. Section 3's frozen Q0 pilot and its spent budget are not
+expanded or rerun by these development controls. Core/Engine qualification
+continues in parallel under development §7; all holds remain in force.
+
+#### Development result and original-context repair
+
+Source review identified **Q-S01-SQL-CTX-01** in the first unqualified adapter:
+changing both stored contexts together under their original numeric IDs could
+retain mutual compatibility and publish a redefined context. V1 source
+`7a9b4dda1d54ad9e8c6406aeb244fdb0cfa201fe437a50ea0cc8d428ceee2cb1`
+is preserved with original tests and exact repair patches. The final adapter
+reconstructs both stored contexts and compares each complete meaning with its
+constructor-admitted seed before projection/publication. The new both-context
+substitution is paired with rollback and restored healthy readback. Independent
+source review accepted the narrowed implementation and seven controls.
+
+| Executed source | SHA-256 |
+| --- | --- |
+| `tools/statistics-q0/sql_fixture.py` | `84e4fe80aaa125babc2e1e9144a4abe90783183214b1822bb8c9a3c3ad7d2cd7` |
+| `tools/statistics-q0/test_sql_fixture.py` | `0ef5bd379104bace35677a9aaaac7c90381d047c41170a99ff02c39641454946` |
+
+The admitted runtime checkpoint passed. Preserved v1 with the new expectation
+executed one test, native exit 1, for the intended `ValueError not raised`
+assertion at the both-context case; no setup/import error. Repaired v2 then
+passed all seven exact methods, no skips, native exit zero. The finding is
+repaired and distinguished by actual SQL behavior, not agreeing helpers.
+
+| Record under `~/.local/share/nevrotick/q-s01-sql-family-20261130.3y17m7v5/` | SHA-256 |
+| --- | --- |
+| `verification.json` | `8e7c4739a4664cd60ab5f69fc1820c8005ceef13084575bbac84856af6e2ad6c` |
+| `source-manifest.json` | `50490f247e551da91f2a5753e6ea797ba2bf777f61d39d44b8ca2dde087c8ff2` |
+| `reviewed-v1-context-negative.log` | `d64c41397dd56b8fa867a9982142a5b0ca1eb6ba916122ef654541fe58208b69` |
+| `seven-sql-family-tests.log` | `1045d93e0e546e0c5e00fde07ba0626598fb2295afc4ef65dcf044211e810999` |
+
+The unchanged signed-supplier-admitted Python 3.12.3/SQLite 3.45.1 capsule was
+reused read-only with fresh source copies. Capability, v1 negative and repaired
+suite took 0.368014, 0.428493 and 0.414781 seconds; the whole controller including
+preparation/closing took 2.428074 seconds of 90. Every command retained the
+30-second wall, 10 CPU-second, 512 MiB, 128-process, 256-descriptor and 1 MiB-output
+bounds. Native aliases/mapped backing inodes passed in the capability namespace;
+all expanded source/payload bookends matched, the controller was reaped, and no
+scratch file remained. Independent inert readback rehashed all 641 closing and
+641 frozen entries without mismatch, with all 12 initial pins unchanged. This
+is not aggregate-memory, continuous-disk or complete-family quota evidence.
+
+Pre-execution controller review also repaired copied-RED-input admission:
+all four negative copies now match fixed v1 or current manifest identities.
+That source review ran no target and is not the behavioral RED. DDL, pure typed
+boundary, original schema controls and Q0 generator/oracle/tests remain
+byte-identical; their previous evidence is reused rather than counted anew.
+The SQL family wiring gap is closed for this owned in-memory subset only.
+General moments, full schema, production/cycle/writer/receipt/quota/native
+qualification and all existing holds remain open.
+
 **Next bounded preparation:** at §3’s existing checkpoint, reuse the published
 [host-only Q0 input/oracle](../tools/statistics-q0/README.md) and its recorded
 fixture receipt, then implement the candidate DDL and typed row/enum/query
@@ -3391,3 +3464,184 @@ No SQL, Rust, fixture, benchmark, Windows or native-storage execution occurred. 
 **Next action:** record this completed review and the documentary checks in task §15.4, then verify the receipt-only composition against the reviewed tree before authorized documentation publication.
 
 </details>
+
+### Q-S03 bounded general RTT fixture profile — 30 November 2026
+
+**Source preparation assignment, not product adoption.** The next independent
+child constructs a useful general RTT summary and carries it through the actual
+typed request, owned in-memory SQL family transaction/read and advisory output.
+The existing Engine qualification order and positive mapping/Core hold remain.
+Original Q0 trio, six-slot ledger, two 1,600-slot batches and pilot budget stay
+byte-for-byte unchanged. No new benchmark, fuzz, native, dependency or formal
+execution follows from this source assignment; root owns runtime admission.
+
+Freeze this fixture-only profile before source edits: at most **184 valid RTT
+values**, nonnegative exact signed-64-bit integer nanoseconds, and at most
+**1,649 ns** between maximum and minimum. These bounds are independently derived from the unchanged original Q0 recipe
+(16 sources, 200 scheduled facts per source, 184 RTT values, per-source RTT
+deltas 34..1683). The earlier conditional feasibility note was not located
+for this handoff and receives no inspected-evidence credit. This profile is not
+production cadence, retention, precision or source-quality policy.
+The anchor is the exact integer minimum. Compute centered moments with exact
+integer/rational intermediates and one final nearest-even binary64 conversion
+per mean-delta and M2 field. Never convert an absolute endpoint to REAL before
+subtracting its anchor. Emit finite values and canonical positive zero.
+
+Retain legacy schema `(1,0)`, representation `1` and its zero/one-value
+semantics, literal `schema.sql`, original tests and unavailable reasons. General
+profile uses a separately selected schema `(1,1)` / representation `2`, evaluator
+`1`, with separately named fixed literal DDL. No migration or implicit upgrade
+exists. Unknown and cross-profile schema/revision combinations refuse. Selection
+is an exact checked private profile value fixed by the SQL owner before opening
+its connection; expose no file path, SQL or caller-supplied DDL hook.
+
+Admit exact count/extrema/anchor, finite centered fields and necessary numeric
+plausibility conditions at writes and transformed reads. The available general
+state handles all supported counts, including repeated equal values, rather
+than a two-point special case. Empty/singleton/unavailable states retain their
+explicit meaning; unsupported domain cannot become fabricated zero or freshness.
+Integer counts and absences reconcile exactly. Snapshot/source/context/profile
+substitutions refuse atomically with original family untouched. Declare numeric
+codec error bounds exactly; do not introduce an arbitrary epsilon. Numeric
+shape admission does not prove observations truthful or authentic.
+
+The producer accepts bounded immutable original synthetic facts and checks
+original observation identity uniqueness and source/context/frame compatibility.
+No persisted-row merge, subtraction or same-count re-anchor entry is admitted
+by this child. Q-S04 and actual population/lineage ownership remain prerequisites
+for those operations; numeric columns or caller labels alone prove no lineage.
+
+**Observable exit:** actual general populations, including the full supported
+Q0 per-source populations, produce useful advisory rows through `write_family`
+and `read_page`. Independent Fraction/literal/bit controls observe exact integer
+anchors beyond 2^53, nearest-even/cancellation cases, canonical REAL roundtrip
+and preserved absences. Test empty/one/general/max and N+1/B+1/type/nonfinite/
+revision/context/repeated-identity neighbors at actual consumers. The final
+advisory must expose the supported numerical facts for observation, while age,
+truth, authentication, eligibility and clock authority remain unavailable.
+
+One source owner may edit only `tools/statistics-q0/` and this section in its
+private worktree; do not modify the original Q0 trio or legacy DDL. Keep all
+actual checks and function/local types explicit. Preparation has a 45-minute
+source-only bound, followed by independent review and separately admitted
+focused Python/SQLite checks. Inherited source-only or runtime failure stays
+visible; source success closes no full Q-S03, storage or production phase.
+
+**Pre-code profile-review resolution (PR01/PR02):** `profile-review.md` in the
+private source packet independently reconciles count/span and the following
+analytic bounds. Freeze at most **200 total original facts** before traversal,
+including absences; all exact type/source/context/frame and unique-original-ID
+checks are mandatory. The 184 valid-value limit is separate.
+
+For n>0 let D=max−min, xi=RTTi−min, S=Σxi and Q=Σxi². Producer mean-delta is
+RN-even(S/n) and M2 is RN-even(Q−S²/n), each converted only once from exact
+arithmetic. Uniform absolute codec bounds are **2^-43 ns** for mean-delta
+and **2^-27 ns²** for M2; n≤184,D≤1649 gives M2≤125083246<2^27. SQL
+roundtrip adds zero arithmetic error when canonical binary64 bits are retained.
+Empty/unavailable states publish no numeric values or invented error bound.
+A singleton or equal-value population emits canonical +0.0; legacy semantics
+remain unchanged under representation1.
+
+For available revision2 rows, first reject nonfinite/out-of-range REALs and
+noncanonical negative zero. Recover S by RN-even integer rounding of the exact
+decoded mean times n; recover Q by RN-even integer rounding of decoded M2+S²/n.
+The codec residual bounds n*2^-43 and 2^-27 are below1/2, so correctly encoded
+producer values recover those exact integers. Require canonical re-encoding of
+both fields and these necessary shape conditions: 0≤S≤nD, S²≤nQ, Q≤D*S,
+Q≡S(mod2); D=0 requires S=Q=0. For D>0 require n≥2, D≤S≤(n−1)D,
+Q≥D², and 2nQ−2S²≥nD²; n=2 specifically requires S=D,Q=D². These
+necessary checks prove neither complete integer-population feasibility nor
+truth/lineage of externally supplied observations. No arbitrary epsilon is used.
+
+Advisory output must expose population/valid counts, exact min/max/anchor,
+mean-delta/M2, schema/representation/evaluator/state and explicitly named codec
+error bounds. Physical accuracy, original observation identity proof, current
+age/authentication/eligibility/correction authority remain unavailable.
+The SQL owner must re-admit its frozen schema/profile and constructor seed
+identities within each write/read transaction, including an empty read, before
+publication. This is finite seed validation, not a new persistent writer/worker.
+Do not relax legacy runtime assertions; source trace expectations may account
+for the newly required bounded validation SELECTs. The source-only author may
+now implement this fixed profile; runtime admission remains root-owned.
+
+**Source-only implementation checkpoint:** `general_fixture.py` now constructs
+the bounded immutable original-fact population and reasoned absences;
+`general_moments.py` owns exact centered arithmetic and frozen codec admission.
+The selected profile enters `_metric`/`_metric_request`, the existing SQL
+`write_family`/`read_page` transactions and an advisory exposing all supported
+numeric facts and exact codec bounds. `schema_general.sql` is a separately
+selected fixed literal; legacy DDL and the original Q0 trio remain byte-identical.
+Finite seed checks now precede mutation/publication inside both transactions,
+including empty reads, without changing owner/rollback/poison/lifetime guards.
+
+Planning/evolve-data-contracts applied the frozen old/new profile matrix;
+implement-rust-contracts and security-protocol-inputs applied private checked
+construction, direct-call re-admission, exact types and in-transaction seed
+ownership to Q-S03/DATA-11/14/16/DATA-A02. Unit/numerical guidance produced nine
+focused source controls using the unchanged independent Fraction oracle and
+literal bit expectations. They cover every supported count, equal/max values,
+all 16 original Q0 per-source half/full populations, exact i64 endpoints,
+codec ties/cancellation, absences, invalid neighbors, profile/seed substitution
+and late SQL failure atomicity. Half/full comparisons use separate owners;
+they assert no disjoint persisted lineage or merge capability.
+
+Source V1 was independently reviewed with **no material source finding**.
+The external packet's `source-v1-independent-review.md` SHA-256 is
+`508be59019a213b6c296f4af404a47adc41181cdc0cea82f5d873e6774abe216`,
+bound to the ten-file V1 manifest
+`6cb3bbe0a37b447d154351de69d3a259ec8dbcb92e1e366244ab0940373f6c46`.
+The source files remain unchanged after that review; this paragraph records
+its result. Actual author checks were trusted-stdlib AST parsing, source/hash
+and inherited-index preservation reads, and `git diff --check`. No project
+import, test, SQLite, Cargo, fuzz, Windows/native or formal execution occurred.
+
+**Next action:** root admits the frozen focused host checks separately and
+retains all setup/runtime failures and exact identities. The original Q0 pilot,
+its budget, inherited receipts/failures, full Q-S03 and Q-S04 lineage, protected
+storage/production/native gates and current Engine/Core holds remain open.
+Source review readiness is not behavioral, storage or phase qualification.
+
+**Focused host-fixture execution and readback — 30 November 2026.** The first
+isolated V2 packet stopped at the capability check: an extra extension-directory
+bind exposed `/home` inside the namespace. Its `verification.json` at
+`~/.local/share/nevrotick/q-s03-native-closure-v2-20261130.catXPN/` is
+SHA-256 `ac9661504acc0ffb664a122edb331568fa3fdf4eb2f8e89a55ec8ef9ff199092`,
+reports `incomplete`, and credits no fixture test. That setup refusal remains
+part of the attempt history.
+
+The separately frozen V3 packet removed that extra bind while retaining the
+same ten source-file bytes and fixed test roster. Its bounded WSL host run
+passed all **28** selected Python/SQLite fixture tests with zero failures,
+errors or skips. The child and launcher exited zero, reached stdout EOF and
+were reaped; the fixture scratch was empty. The receipt at
+`~/.local/share/nevrotick/q-s03-native-closure-v3-20261130.WnUzQq/verification.json`
+is SHA-256 `c1fe4c07dd2437fe6a4f0632529b79bfa8e8cf6fd97848c3b94c29b36c40154e`;
+its `launch.json` is SHA-256
+`637c17f0dd9eea418f8c086c72477620fd1839ff572431ef7c32142ca1e2644b`.
+The independent readback at
+`~/.local/share/nevrotick/stock19-staged-dddd-prep-20261130.iIuIT8zI/q-s03-v3-runtime-readback.md`
+is SHA-256 `6908c98471223a12940141e3b9405c540d216ca3f6d263a2857c390a9198cf65`.
+It matched the pinned runtime inputs, entry/closing maps, actual mapped
+OpenSSL libraries, exact 28-case result and process closure without rerunning
+the tests. The source packet's ten-file manifest is
+`~/.local/share/nevrotick/q-s03-general-source-20261130.mka74gbi/source-final-manifest.json`,
+SHA-256 `c20c863c7f638d3ffa5418c254eaeb001306887604f9957beccb50c3beb1d837`.
+This evidence paragraph and the two dated tool-documentation follow-ups change
+three files after that ten-file freeze. The seven Python/SQL implementation and
+test files retain the reviewed V3 source bytes; exact current ten-file admission
+is not claimed by the historical V3 receipt.
+The separate staged-object readback at
+`~/.local/share/nevrotick/q-s03-v3-staged-reuse-20261130.RZQoOD6h/readback.md`,
+SHA-256 `1d44ef39574fe7ce27400d7467b5fd9cb6f8421d0bd692c0a795f54f105d2f90`,
+also matched all **12** inputs actually copied into the V3 test/DDL/runtime
+capsule against the staged candidate. A V4 run would not keep the full
+ten-file source map current after appending its result here because this task
+file is itself one of the pins. The V3 behavioral result is reused only for
+those unchanged executed inputs and its original environment; the changed
+documentation is reviewed as source, with no new runtime claim.
+
+This closes the **selected bounded host-fixture check**, not the full Q-S03
+product step. Actual production storage, persistence and durability, native
+Windows, authenticated population/lineage, Core/Engine effects, 90%/95% metrics
+and release qualification remain with their existing owners. Q-S04 must own
+any later merge, subtraction or persisted-row lineage operation.

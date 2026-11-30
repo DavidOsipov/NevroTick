@@ -66,7 +66,7 @@ chooses no product sampling window, retention, scoring or numeric default.
 
 ## Boundary and consumer contracts
 
-The private fixture functions accept inert tuples and return checked immutable
+The private pure functions in `typed_fixture.py` accept inert tuples and return checked immutable
 tuples or frozen advisory projections. Every SQL request has literal text and
 bound values. There is no connection factory, writer, transaction/retry loop,
 file path, application import, raw-cycle table, new dependency or live capability.
@@ -90,9 +90,10 @@ actual stored coverage/metric contexts, schema markers, coverage and original
 observation time. `_read_row` reconstructs and compares those contexts before
 projection; caller-provided contexts cannot hide a substituted stored context.
 The separate absence tuple must be read for that exact metric key within the
-same admitted snapshot. A future adapter still needs complete page/output/work
-accounting, absence-query wiring, row ordering/cursor validation, exact schema
-and effective connection admission before this can be a usable reader.
+same admitted snapshot. The owned in-memory SQL extension below wires that
+restricted consumer. A production adapter still needs complete page/output/work
+accounting, exact schema and effective connection admission, and its full
+persisted-context/reader lifecycle before this becomes a product reader.
 
 Output is advisory, generation/schema/evaluator/coverage-labelled, with the exact
 anchor and separate delta. Age is explicitly unknown. Unavailable is an explicit
@@ -101,6 +102,40 @@ ValueError before returning a request/projection. No function takes or changes
 authentication, votes, E, restriction/correction budgets or clock state. Q-P04/05
 integration and mandatory-state sentinels are therefore still required later;
 the absence of such an interface is no evidence of live enforcement/recovery.
+
+## Owned in-memory SQL family extension
+
+`sql_fixture.py` adds a private collaborator for the same six-table RTT profile.
+It creates only its own `:memory:` connection, on the original thread, and
+accepts no caller connection, application path or SQL. Source/context and 1–17
+bucket seeds are admitted before connecting; 17 is the synthetic neighboring
+page, not a product setting. The DDL, pure helpers and original Q0 trio are
+unchanged. Schema/connection authentication and production adoption remain open.
+
+`write_family` admits the parent and full reason-count population before SQL,
+derives every child key from the admitted parent, and commits the whole family
+in one transaction. A late child failure rolls back the parent and earlier
+children. Nested or reentrant operations and wrong-thread/closed owners refuse;
+uncertain commit or failed rollback makes later operations unavailable, while
+close remains owned. No retry or acknowledgement-recovery protocol is implied.
+
+`read_page` uses one explicit transaction for at most 16 parents and each exact
+four-field child key. Its eight-row sentinel refuses more than seven children;
+shared admission checks reason codes, positive counts and full population.
+It reconstructs both stored contexts and compares each complete meaning with
+its constructor-admitted original, so changing both together under the same IDs
+cannot pass on mutual compatibility alone. Only a fully checked page is returned,
+with each complete metric key, advisory projection and ordered absence breakdown.
+Empty output remains a bounded page, not a freshness or latest-health conclusion.
+
+Seven focused development controls exercise populated/empty/unavailable values,
+keys and context redefinition, corrupted child populations/no partial publication,
+16+1 pagination and child bounds, late-child rollback, one-snapshot tracing, and
+owner/nested/close behavior. Their current results and the discriminating replay
+of the first reviewed context bug belong to the
+[Q-S01 SQL-family checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s01-absence-family-sql-fixture-child--30-november-2026).
+This is neither the frozen Q0 adapter trial nor complete schema, general moments,
+production writer/frontier/quota, Windows protection, durability or release evidence.
 
 ## Q-S09 terminal envelope
 
@@ -144,3 +179,68 @@ resource profiles and whole-family 10,000,000-byte enforcement remain open.
 
 The source exit is independent review plus source freeze. Integration and all
 execution/phase/native claims remain with the existing task/root checkpoint.
+
+## Q-S03 bounded general RTT source profile
+
+The existing task's **30 November frozen Q-S03 profile** separately selects
+schema `(1,1)`, representation `2`, evaluator `1` and the fixed literal
+`schema_general.sql`. `_Fixture` defaults to the unchanged legacy `(1,0)` /
+representation `1` / evaluator `1` profile and `schema.sql`. Selection passes
+through an exact private checked value before connection creation; unknown and
+cross-profile combinations refuse. No migration, implicit upgrade, caller path,
+SQL or DDL hook is added. The two layouts have the same columns and different
+literal revision/available-value constraints.
+
+`general_fixture._fact` checks immutable original synthetic identity, full
+transport context and exactly one RTT/absence state. `_population` inspects at
+most **200 facts**, rejects repeated original identities within that supplied
+population and incompatible source/history/context/frame values, and admits at
+most **184** nonnegative exact signed-64-bit RTT values spanning at most
+**1,649 ns**. It constructs counts and absence children, then enters the actual
+`_metric_request` rule. This is not cross-handoff deduplication or persistent
+bucket/cohort lineage ownership; those remain Q-S04. No summary merge, subtraction
+or re-anchor entry is exposed.
+
+The exact minimum is the anchor. `general_moments._moments` subtracts integers
+before conversion and computes integer S=Σxi, Q=Σxi². Mean delta S/n and M2
+Q−S²/n use exact rational intermediates and one final nearest-even binary64
+conversion per output field. Equal/singleton populations produce +0.0.
+Uniform codec error bounds are **2^-43 ns** and **2^-27 ns²**, respectively;
+these are numerical conversion bounds, not physical accuracy or uncertainty.
+`_admit` first rejects invalid endpoint/count/span/REAL/negative-zero fields,
+recovers S/Q by exact rational integer rounding and requires canonical codec
+re-encoding plus exactly the task's necessary range, parity and extrema
+conditions. This does not prove complete integer-population feasibility or
+observation truth. There is no arbitrary epsilon.
+
+Actual writes use `_Fixture.write_family`; actual reads re-enter `_read_row`
+and `_project` inside the same SQL snapshot as their absence children. Both
+transactions compare bounded metadata/source/context/bucket rows with immutable
+constructor-admitted seeds before mutation or publication, even on an empty
+page. Changed or missing seeds refuse; the existing thread, transaction,
+rollback/uncertain-commit poisoning and lifetime guards remain.
+
+General advisory output exposes exact population/valid counts, min/max/anchor,
+mean delta/M2, schema/representation/evaluator/state and named exact codec bounds.
+No numeric value or error bound is invented for empty/unavailable states.
+Known unavailable counts and all seven absence reasons retain their meanings.
+Age stays unknown; truth, original identity proof, authentication, eligibility
+and clock authority stay unavailable.
+
+`test_general_fixture.py` prepares controls for every count 0..184, equal and
+maximum populations, all original Q0 per-source populations, exact i64 endpoints,
+literal cancellation and codec tie parities, REAL bit roundtrip, absences,
+typed/direct-constructor refusal, raw write/transformed-read numeric neighbors,
+profile/seed substitutions and late-child failure atomicity. Halfway ties are
+direct codec controls: the supported small integer-population rationals cannot
+reach a binary64 halfway tie. Original `fixture.py`, `oracle.py`, `test_fixture.py`
+and legacy DDL remain byte-identical. These new controls are source-prepared;
+AST parsing is not import, test or SQLite execution. Root owns runtime admission
+and actual results; full Q-S03 and production/storage/native gates remain open.
+
+**Host-fixture follow-up — 30 November 2026:** the preceding paragraph records
+the source-only preparation stage. The [Q-S03 task checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s03-bounded-general-rtt-fixture-profile--30-november-2026)
+now records independent source review, the retained incomplete setup attempt
+and a separately admitted 28/28 Python/SQLite host run with independent raw
+readback. Full Q-S03, production persistence and native qualification remain
+open.

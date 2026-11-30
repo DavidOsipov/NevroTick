@@ -34692,6 +34692,571 @@ Hosted metadata for exact `22b57e7` now reports success for Rust product checks
 (`46315279891`) and the separate Push workflow (`46315279109`). These observations
 do not qualify later source or substitute for native Windows/product/release gates.
 
+###### Current clean stock19 and metric readmission — 30 November 2026
+
+S2.1/S2.2, CHECK-8/9/19/24/25/26/27. The clean successor at
+`~/.local/share/nevrotick/stock19-successor-5665967-18s0dstd/`
+completed the full maintained capture on original HEAD
+`5665967f5fd88fb56a75b4783a67d5891c12f87c`. All 840 product inputs bind
+`40fcde7d8eef92b2c4df67317de5bc7dd63e7d1b2482826fb3d592c11e4a6acf`.
+Its original Git/tree/index and nine protected-input execution context is
+`122d01a209104f9e71b959bb1b2cb9cf2a7e4c1b802bc6a7f2f05c44c60acc6f`.
+The historical `22b57e7` preparation above was not executed as this successor.
+Its retired source checkout needs restoration before any historical replay.
+
+| Stage | Skill and requirement | Action and evidence/status | Remaining owner |
+| --- | --- | --- | --- |
+| Resume and preparation | `plan-code-change`, `qa-context-checkpoint`, `qa-environment-preflight`; exact current inputs and resources | Rebound the clean successor, independently reviewed its actual bytes, passed source-entry controls, full namespace/tool/vendor preflight and final EROFS layout pilot. | Reuse only within unchanged identities. |
+| Full development capture | `qa-regression-selection`, `qa-final-qualification`; original 19-lane matrix | One capture passed all 19 lanes, 44 graph commands, four projections, two discoveries and six basis references; independent physical readback passed. | No optional Roughtime, metric, native or release credit. |
+| Public reader integration | `evolve-data-contracts`, `qa-static-checks`, independent review; current evidence and separate helper custody | Bind the fixed physical generation through the existing reader; preserve historical clean/staged selectors. Refresh both current policy input maps and exact rosters. Focused actual-module positive, semantic-negative and unpatched physical readmission controls passed as recorded below. | Keep mutation campaigns held. |
+| Current metric checkpoint | `qa-environment-preflight`, `qa-regression-selection`, `qa-final-qualification`; unchanged per-file gates | Next run is the complete configured 15-owner GNU coverage checkpoint, with one shared invocation and its existing 300-second command bound. Keep the 7 GiB entry, 4 GiB stop and 3 GiB owned-output limits. | Earlier recovery 804/904 failure remains open until fresh results. |
+
+Default execution retained 318 unique ordinary tests across ten binaries and
+90 doctests. The explicit KE profile retained 698 unique ordinary tests across
+ten binaries, including 372 KE-prefixed cases, and 91 doctests. The empty
+optional Roughtime integration binary remains explicit in both rosters. It
+supplies no runtime evidence for `roughtime-verification`.
+
+The service capture took 542.796379 seconds; launch through independent readback
+took 560.415154 seconds. The unchanged service limits were 900 reviewed seconds
+and 930 hard seconds. All native lane exits were zero. The resource observer
+joined and compiler scratch retired. There were 1,079 resource samples, a
+0.657859-second maximum sample gap and 1,977,769,984-byte cgroup memory peak;
+memory max/OOM and PID limit events remained zero. Minimum scratch, output and
+physical-available observations were respectively 7,916,683,264,
+17,226,371,072 and 9,139,179,520 bytes. Final native unit readback found no
+MainPID and an inactive, unloaded owned unit. These observations qualify this
+bounded Linux capture, not sustained product or Windows resources.
+
+| Immutable record under that successor | SHA-256 |
+| --- | --- |
+| `helper-manifest.json` | `aa09a3d0475d536744b3d145bfead73409c88342c6cedc1843868bdfd60512da` |
+| `combined-capture/verification.json` | `9bd97b1d148892d86e5dbe2662536e8962bf3583d0ad2b23c55e6620fa40c785` |
+| `combined-plan.json` | `2209a526fbdece18360316c207c09c14edac2c98a606e7534ec4d5accf3dd0e7` |
+| `service/closure.json` | `dbb6691f07c4b163a6ad95201e5868e6da5bef58f9d845b4191a629a09f2e15f` |
+| `launch-result.json` | `3b4d3645e8445ac8afd4c1590f507a7e4a6aa366fc887b9713b3461d8723f7eb` |
+| `independent-readback.stdout` | `f92ca756279e9c56dbb5040879c863aa2da63b32677d2e5931ee89e0c60183cd` |
+
+The actual public-module reader controls passed nine policy/history methods
+and four physical-reader methods, including 19 semantic/custody negative
+neighbors. Outer hashes were rebound to reach the intended semantic checks.
+A separate unpatched-pin read of the real frozen capture admitted the same
+79 physical members through both roles, canonical member-map digest
+`8fdb6da1c980a07f0a462e9b2345b69cdb54c32e5c54e687965a508500bfed7b`.
+The first group retained a harness refusal: the analysis runtime's three
+build-variable exports conflicted with pure product admission. Clearing only
+`CARGO_BUILD_JOBS`, `CARGO_INCREMENTAL` and `CARGO_TARGET_DIR` in the pure-reader
+child repaired that mismatch; no product guard or maintained source changed.
+The 0.801099-second first failure remains recorded. Three successful groups
+took 1.078338, 22.862698 and 2.188328 seconds; aggregate 26.930463 seconds stayed
+within the original 90-second allowance and every command within 30 seconds.
+The checkout and frozen generation were read-only in the networkless sandbox;
+an audit hook refused subprocess/network effects in the pure-reader child.
+All helper, policy, tool and protected-source bookends matched. No metric
+Session, compiler, enumeration or campaign ran in these controls.
+
+| Record under `~/.local/share/nevrotick/engine-public-reader-controls-566-znaxr_6u/` | SHA-256 |
+| --- | --- |
+| `01-policy-history.json` — first harness refusal | `e427a56371af9c8b3e34cf78f7c5fbf753b576d5bfd854527c30dcbbd74c50e7` |
+| `01-policy-history-retry.json` — nine methods passed | `6c5ed2580d3e5a33ed67cab1869eec4f672c5a39dc3f13aac78c8f49b4dd5653` |
+| `02-physical-negatives.json` — four methods passed | `6a8cb279e1be207ad0a08fd1a4bb2a191ad9e4462c408d826ab9bddeee8673a8` |
+| `03-real-capture.json` — both unpatched readers passed | `4965a59c971834290dd662324ba5f945eea2437823914872698a88fc11bc8a77` |
+
+Three existing tests still expected the historical staged candidate and its
+admitted mutation inventories. They now require current 698/372 KE names,
+the current clean selector and a held campaign. Historical 686/684 rosters and
+the separate staged 15-inventory validator/dispatch control remain intact.
+The source-policy stale-terminal case now reaches the actual current guard
+and requires refusal before reading any of nine historical terminal pins.
+These three repaired methods passed on final test-helper SHA-256
+`90d2719c32afe3b153bcd543d56e9cc0dc9302add7583a0b7acfa17b84155198`;
+both current policy input maps were refreshed before execution. Independent
+read-only comparison confirmed all 13 prior selected method bodies unchanged,
+so their results retain that narrower validity argument. Both unpatched real
+readers passed again with final helper pins. Total control time, including
+the first harness refusal, was 29.978765 seconds of the same 90-second allowance.
+The production wrapper remains
+`be2543070ad02db14e7d2c69e190e3fef033bec4555b383e3f48a02f60a1d871`.
+
+| Additional record in the same control directory | SHA-256 |
+| --- | --- |
+| `01-current-policy-regressions.json` — three methods passed | `0e45f0fae0ee08de980fd6eab503eb50c0827e3088b63f7147209c76fe3916bc` |
+| `03-real-capture-test-rebind.json` — both final readers passed | `98c0e8b83f3e68d16c95e287b6e120ef8c1251f4ad09592fee8c9e28e4131321` |
+
+The first coverage launch stopped before a Session or compiler because its
+handoff copied the stale `ui-m0.json` vendor pointer. Its absent
+`dependency-refresh-20261106-v1/proposed-vendor` path was not recreated.
+`ke-all-coverage-40fc-20261130.h1gs027y/launch.json`
+(`7ed9f5b83d6c886f5c7df91bc83e440a3cca0f926bdc98419c27d1ced49241d3`)
+retains the 4.330618-second refusal. The changed-cause second invocation uses
+the actual existing `roughtime-provider-projections.UkzSjBh4/vendor` from the
+successful capture, with full public vendor admission, fresh `run-02` output
+and the remaining 895.669382 seconds of the original 900-second outer allowance.
+The configured coverage-command limit remains 300 seconds. No metric result
+is claimed at this entry.
+
+**Complete configured coverage result:** the changed-vendor `run-02`
+completed with native exit zero in 115.118382 seconds; aggregate launch time,
+including the retained vendor refusal, was 119.449000 seconds of 900. The
+one coverage command executed all 698 exact ordinary names, including 372
+KE-prefixed cases. Every one of the 15 selected file rows occurred once with
+a positive denominator and independently met 90%. Recovery is now
+**824/904 (91.150442%)**, closing the earlier failed configured gate for this
+current product/helper snapshot without changing its 904-unit denominator.
+The earlier 804/904 result remains a historical failure.
+
+| Selected GNU owner | Covered/native-summary executable-line units |
+| --- | ---: |
+| `ke_association` | 151/158 |
+| `ke_core` | 835/911 |
+| `ke_datagram` | 1109/1138 |
+| `ke_fault` | 292/293 |
+| `ke_handoff` | 88/92 |
+| `ke_job` | 592/613 |
+| `ke_ledger` | 1274/1327 |
+| `ke_managed_preview` | 652/680 |
+| `ke_preview_target` | 81/81 |
+| `ke_process` | 41/42 |
+| `ke_receiving` | 93/94 |
+| `ke_recovery` | 824/904 |
+| `ke_request` | 49/50 |
+| `ke_response` | 245/249 |
+| `ke_retirement` | 133/133 |
+
+The raw report also retains one separate alias-path test-helper row,
+`nts_ke_experiment/datagram/../recovery/receiving_cases.rs`, at 230/234.
+It contributes to none of the 15 selected denominators. Inline fixture and
+helper attribution remains distinct from production-only coverage; these
+numbers do not assert branch coverage or mutation sensitivity. The owned
+output grew from 35,942,400 to 491,012,096 allocated bytes and from 1,015 to
+1,896 entries. Sampled free space remained above 16.69 GB. Stable tool
+inventories matched their closing admission with `unchanged: true`; the
+maintained source, helper, vendor and physical-reference closing checks passed.
+No aggregate-memory or continuous-disk measurement is claimed for this lane.
+
+| Record under `~/.local/share/nevrotick/ke-all-coverage-40fc-20261130.h1gs027y/` | SHA-256 |
+| --- | --- |
+| `run-02/verification.json` | `ee34470d55e0aab62922062c3c85cea049373b4ce5da0d1c63bbe0ba2bf9dd84` |
+| `run-02/work/coverage.json` | `da601941fdda3c2f7f36ab50eca72c245540bd9777ec5588b5eed782a7a7f1ba` |
+
+The next metric action is fresh current enumeration and independent inventory
+review before any bounded mutation cohort. This coverage pass grants no
+mutation admission and no current mutation score. Native Windows, original
+mapping, positive Core admission and complete-product qualification remain open.
+
+**Reconcile the independent `22b57e7` review — 30 November 2026:** the supplied
+four-commit review found no production defect or weakened acceptance rule.
+Its observations retain their original reviewed-head and reviewer-environment
+scope. The later local checkpoint has the following dispositions:
+
+| Review identity | Current disposition and evidence | Remaining limitation |
+| --- | --- | --- |
+| `QA22-E02` | Current product/helper admission and the complete configured 15-file coverage run above passed; recovery is 824/904 with the original denominator. The independent raw readback is `ke-all-coverage-40fc-20261130.h1gs027y/independent-readback-wb4m5oww/readback.json`, SHA-256 `50ff63cc399e0fe1c2871fa2e30fa88fde7fd0b0c32b7232e8a510b2ef21166e`. | The earlier 804/904 failure remains historical. This closes the current coverage gap, not mutation or native qualification. |
+| `QA22-E01`, `LOG-G01`, `S22-E01` | Actual local stock19 logs and closing records were inspected, and both unpatched public readers admitted all 79 retained members. The complete staged-tree scanner subsequently passed controls, retained history and directory scans: `engine-stock19-staged-20261130._y7r5mqo/verification.json`, SHA-256 `0b58407acf4801f702c0e463bd440ca0fff6475169b102e2b1c71edd91d9a835`, native exit zero, matching 2,551-path tree `cf37e897cbd2e629f4b8bf98a53f2513224b108b` and all closing bookends. | This supplies inspectable local evidence for those exact candidates. It does not make private artifacts available in the external reviewer's environment or retroactively turn that source-only audit into a runtime audit. Later index changes need their own staged-tree guard. |
+| `QA22-T01` | Retain the seven-placeholder layout/count-limit controls and the complete zero-placeholder witness. | No complete independent seven-placeholder authentication-tag oracle is claimed. That extension remains optional unless a later claim requires it. |
+| Snapshot helper suggestion | All 13 current fields remain observed under its documented mixed-transition invariants. | Whole-state construction/equality is optional future strengthening, not a current missing assertion or required product repair. |
+
+The new public policies retain separate current 60-input KE and 47-input
+source-policy helper maps. Those maps do not rewrite the original captured
+nine-input execution context. At that initial readmission checkpoint both mutation campaigns were held with
+empty inventories pending fresh current enumeration and bounded cohort
+admission; the subsequent KE-only admission below records the later transition. The prior KE policy's admitted 15 inventories remain historical at
+the captured checkout and Git parent; they are not current `40fcde7d` results.
+All 90% line and 95% per-critical-file mutation gates remain unchanged. The
+other nine GNU mutation owners and requalification of the six historical
+owners, Windows arms, mapping and positive Core admission remain open. Formal
+work remains deferred until after V1; no scoped native/fuzz/storage/UI hold is
+lifted. While the owner is asleep, verified changes may be staged, with signing
+and publication left for the owner's return.
+
+###### Current GNU KE inventory and bounded mutation admission — 30 November 2026
+
+Fresh listing on the unchanged 840-input `40fcde7d` product completed once:
+1,339 descriptors across 15 files, at most 294 per file, native exit zero,
+53.726562 seconds including admission/closing. The 240-second listing deadline,
+600-second outer bound and 512/file, 3,072/list bounds remain unchanged.
+All 853 source/helper hashes and tool inventories matched; sampled output was
+below 47 MB and free space above 16.09 GB. No baseline or mutant ran.
+
+Under `ke-all-enumeration-40fc-20261130.xqle00bz/`, the terminal is
+`run-01/verification.json`, SHA-256
+`77a13370eac5350ea7f2ff7f4e7981f2e6658148f9c45c48f06db10053c0c473`;
+inert readback `aaf810a6a355f30952e283c56097ed0632bca19816df071cbb5b8a0769180220`.
+Descriptor bindings match the historical roster without borrowing its scores.
+The 517-function map preserves test-only constructor/Garde/probe exclusions,
+coarse generation limits, ungenerated atomic operands/order and Windows gaps.
+Invocation::admit has one whole-body and one ordinal-comparison fault.
+
+Independent review and all 16 actual-module controls passed on final test hash
+`d4986eaef79ac21f845839050be0be0534daa01382081ef9237fed0b2a337e13`.
+The wrapper is unchanged; both 60/47 input maps were rebound. Both unpatched
+physical readers and actual descriptor-consumer controls passed; recovery 143
+was intercepted before effect, while all 1,339 refused before a baseline.
+Total pure-control time was 57.934/90 seconds including the retained refusal.
+Summary `engine-public-reader-controls-566-znaxr_6u/campaign-admission-summary.json`
+has SHA-256 `a13fba3db47e047de0020094b8de37d85ecee71763f317e4fd0510282eb97035`.
+
+KE now admits complete bounded per-file cohorts with all 15 reviewed count/hash
+bindings; source-policy campaigns stay held. Coverage retains its original
+helper/policy identities: Python controls, inventory metadata and campaign
+permission changed, while Rust inputs, test roster, coverage command/files,
+denominators, toolchain and vendor remain unchanged. No old mutation score is
+transferred. The first actual attempt selects all 143 recovery descriptors,
+with fresh selected enumeration and reviewed comparison before baseline.
+The 512-cohort cap excludes all 1,339. Preserve six workers, 90-second build,
+120-second test, 1,200-second mutation deadline, 7/4 GiB reserves and
+3 GiB/32,768-entry output bounds; the 1,500-second outer includes admission and
+closing. Retain the baseline/every outcome; compiler-unviable is not killed.
+No retry, equivalence, score or native/product qualification follows from admission.
+
+###### Recovery mutation attempt stopped incomplete — 30 November 2026
+
+The first current recovery cohort ended at its original deadline. The native
+command hit its remaining 1,198-second wall limit and exited -9; outer
+admission/execution/closing took 1,234.633594 seconds of the original 1,500.
+The wrapper retained `mutation={}` and refused campaign acceptance. This is
+an incomplete checkpoint, with no per-file score or 95% qualification.
+
+The complete 143-descriptor listing survives. Native records contain 90
+completed variant outcomes: 58 caught, 31 compiler-unviable and one missed.
+The other 53 have no completed outcome; interrupted logs do not turn them
+into kills or per-variant timeouts. The unmodified baseline separately passed
+all 698 ordinary cases and 91 doctests. Independent inspection of all 143
+descriptors, their rendered differences, all 96 written native differences and
+all 90 completed logs confirmed 58 meaningful behavioral catches. The 31
+compiler-unviable rows comprise 23 missing-`Default` and eight strict-lint
+failures, receiving no kill credit. The non-equivalent survivor remains open.
+Of the 53 unfinished rows, six were interrupted and 47 not started; all 14
+Windows-only descriptors are in this unfinished partition. No equivalence,
+exclusion or score is inferred.
+
+Under `~/.local/share/nevrotick/ke-recovery-mutation-40fc-20261130.41oq1nbf/`:
+
+| Record | SHA-256 |
+| --- | --- |
+| `run-01/verification.json` | `cf81185f0a996a64db0d02eddc6a04d3ebbd8c7cbb6f07f6c8b4fcb420b25707` |
+| Native `outcomes.json` | `7367c5af20fa8a810527ad6b097cadceb99c7e6ec5ac4c36e52282aeed47fbd9` |
+| Full `mutants.json` | `b65609252a37a6495d8265fdb510c42fbdbad86b86341d07b7282c4771ae9931` |
+
+Independent classification is retained at
+`independent-classification-fnl9ymri/classification.json`, SHA-256
+`7aaf4a4fa7cbae456059408aa9671f58a5b76562c387e62bad77f568d629b6f0`.
+The exact baseline roster contains 698 ordinary cases (372 KE), 91 doctests,
+ten ordinary binaries and two doctest blocks, with no ignored/filtered cases.
+The completed Build phases sum to 2,467.648 worker-seconds, and Test phases
+to 3,879.091. These overlapping costs are not wall-time fractions. Retained
+source-copy intervals are below 0.25 seconds combined; other I/O was not
+profiled. This supports investigating repeated build/full-suite work, not
+claiming a measured global I/O bottleneck or raising concurrency blindly. The
+unmodified baseline's 663-case library block reports 51.64 seconds; its two
+doctest blocks total 2.10 seconds. Doctests are therefore not the dominant
+observed test cost. The later 699-case nextest development run uses its own
+process/concurrency model; its 7.856 seconds is not a controlled speedup result
+or authority to multiply per-worker parallelism. Any alternative mutation
+execution strategy needs separate identity/semantic/resource admission and
+finite evidence before replacing the configured command.
+
+All source/helper/tool bookends matched and the owned processes retired. The
+missed operator at `retain_first_with` changes independent mode/plan refusal
+from `||` to `&&`. Current production enforcement is correct. A source-only
+paired regression candidate uses the actual worker's matching writer and
+checks fresh admission against closure before attachment, original failure,
+zero producer work and actual joined settlement. No runtime sensitivity is
+claimed yet. The current production driver constructs and attaches without
+an intervening transition; this private-method contract gap is not a proved
+public exploit or observed current failure.
+
+After independent classification, the cleanup owner retired only six settled
+compiler `target` children: 2,560,225,280 bytes of measured filesystem space
+returned. All 6,195 other packet files retained canonical digest
+`e3ba0299393bf817adeafa5d560786a9f29f00b5a5eb21c802eae86333701fab`;
+main HEAD, both diffs and raw index also matched. Raw logs, differences,
+outcomes, frozen source, current coverage and tools/vendor remain available.
+Direct replay of the retired binaries requires rebuilding them. The six exact
+boundaries, ownership checks and permission-observation limits are retained at
+`recovery-target-audit-20261130.8tjm0i2m/retirement.json`, SHA-256
+`55548bb457735ac0d738276ebad37748fadd25244e68eb9ae93bba4c86bbe857`.
+Available space was 15,799,771,136 bytes afterward: sufficient for the focused
+7 GiB entry, still below stock19's 16 GiB entry requirement. This is host
+maintenance, not product resource qualification or Windows disk reclamation.
+
+Do not repeat the exhausted cohort or raise its deadline. Preserve consumed
+work and first failures. Complete independent causal triage, then use focused
+checks for an accepted source repair. Changed Rust tests require fresh
+product/roster admission before another configured metric checkpoint; the
+`40fcde7d` coverage and enumeration remain tied to their original bytes.
+Windows-only generation and every native/product gap remain separate.
+
+###### Matching-writer plan guard regression control — 30 November 2026
+
+`KE-REC-RET-01` now has an executed paired control through the genuine worker,
+original `Control`, receipt writer and `Invocation::retain_first_with`. A fresh
+Due invocation accepts its matching writer. Closing the invocation through
+`admission_failed` before attachment requires `Failure::Control`, the same
+snapshot and retained failure, zero producer/entropy/draw work, and actual
+normal worker join followed by `Taken` settlement. The production guard remains
+unchanged. Snapshot does not expose `first_receipt`; this is not an exhaustive
+hidden-field oracle. The seeded and refusal causes are both `Control`, so the
+comparison does not distinguish replacement by a same-valued cause.
+
+The source-only worker handed off a non-runnable recipe at its 20-minute
+preparation bound. Root integrated it into the existing focused verifier with
+a separate 600-second monotonic aggregate for integration, first failures,
+repairs, commands and closing checks. No original mutation deadline was reset.
+A proposed three-assertion extension was rejected before execution because
+its actual lexical module is `datagram::tests::recovery_tests::worker_tests`,
+not a child of `recovery`; directory placement does not grant field visibility.
+No getter, field visibility or production contract was weakened. The original
+mistaken review and its superseding source correction remain separately retained.
+
+The first invocation passed isolation but refused formatting, before any
+compiler or test. The second passed format/compiler and refused Clippy's
+`assert_is_empty` rule. Applying only rustfmt's macro layout and an explicit
+empty `Vec<Duration>` comparison repaired those failures without suppression.
+Final source `worker_tests.rs` has SHA-256
+`1375c9ea0043ef4da5f0434c19c27be6f1c17a58f4130bcb9040d4dd1e20de14`.
+Its 840-input product map is
+`ddddb08d57884b87f0531fb21258fcc0641f038b78a3456e745c9dc915f9f724`.
+
+Final GREEN passed format, all-target Engine compiler/Clippy, the exact
+699 discovered/executed ordinary cases and 91 doctests in the explicit KE
+profile. The isolated RED copy changes only the known recovery operator from
+`||` to `&&`, SHA-256
+`6140302075071e9cdb4ac922e12f5cf3e87ec1ec616442f131d21eb355b95754`.
+It executed the same 699 ordinary identities: 698 passed, and only the new
+`successor_writer_requires_due_invocation_before_matching_attachment` failed,
+with native nextest exit 100 and the intended `Ok(())` versus `Err(Control)`
+assertion. Both snapshots and effective nextest configurations, main source,
+86 helpers, tool/vendor inventories, controller and plan matched final bookends.
+The final aggregate was 491.026832/600 seconds; native command timings are
+retained separately. Sampled final-run output peaked at 992,284,672 bytes,
+with a 14,723,383,296-byte minimum free-space observation. These are sampled
+storage and per-process limits, not continuous aggregate memory qualification.
+
+Under `ke-rec-ret-01-verification-20261130.l_1fd0za/`, the retained results are:
+
+| Record | SHA-256 / disposition |
+| --- | --- |
+| `run-01/verification.json` | `addee7cddff192eb8149d33ef6d55585c7a4eb411e59b09e94bd51958cf2e3ca`; formatting refusal |
+| `run-02/verification.json` | Retained compiler pass and Clippy refusal; no ordinary test execution |
+| `run-03/verification.json` | `cd5526bed5fd92c166583c9936828826528ed1dde70b09354c3ac0e80bb8d241`; focused GREEN and isolated RED passed |
+
+This closes the named regression-sensitivity gap. It is not a complete mutation
+campaign, a 95% score, current stock19/metric admission, Windows behavior or
+positive mapped Core admission. The earlier `40fcde7d` coverage and enumeration
+retain their original identities; public metric admission must refuse this
+changed product until fresh source/roster capture and reviewed rebinding.
+Complete that prerequisite before another configured metric checkpoint. The
+unfinished 143-cohort and every unsupported generation/native/product owner
+remain open. Independent raw readback confirmed both 699-case JUnit rosters,
+the sole RED failure and its inner-worker assertion, complete source copies,
+helper/tool/vendor identities and the original aggregate clock. Its closeout
+record belongs beside the raw verification packet. Final staged-tree secret
+verification remains a separate check; only its actual result and matching
+complete index qualify staged readiness. No signing or publication occurs while
+the owner is asleep.
+
+###### Staged AED6/DDDD stock19 physical closeout — 30 November 2026
+
+S2.1/S2.2 and CHECK-8/9/19/24/25/26/27. The first physical DDDD attempt
+in `~/.local/share/nevrotick/stock19-staged-dddd-prep-20261130.iIuIT8zI/`
+failed at the fixed user-service unit guard after 14.93005 seconds. Its writer
+exited 1 before combined capture or any Cargo lane; no graph, stock or test pass
+is credited. The old unit `nevrotick-stock19-dddd-iIuIT8zI.service` had
+`MainPID=0`, `LoadState=loaded`, `ActiveState=failed` in the retained observation.
+The later independent read-only check still found `SubState=failed`. The old
+packet and its 36-entry custody snapshot remain intact; the old unit was
+neither retried nor removed as part of the successful capture.
+
+The separate fixed-unit packet at
+`~/.local/share/nevrotick/stock19-staged-dddd-unitfix-20261130.1mxavew_/`
+rebound the private producer, plan, reader and launcher to
+`nevrotick-stock19-basis-88a47f68d370b903.service`, the unit accepted by
+the unchanged basis guard. It retained HEAD `5665967f5fd88fb56a75b4783a67d5891c12f87c`,
+the original staged index tree `aed6b8e1a1c932e5ec5ad9215d73a68ec6c88fca`
+and the 840-input product map
+`ddddb08d57884b87f0531fb21258fcc0641f038b78a3456e745c9dc915f9f724`.
+Its source admission, resource preflight and final-layout reader pilot passed
+before a new physical attempt. The terminal passed all 19 stock lanes, 44 graph
+commands and four projections, with two discoveries, six shared basis
+references, three target retirements and 68 ordered dispatch rows. Exact
+ordinary rosters were 318 default and 699 KE cases, with 90 and 91 Rustdoc
+cases respectively. The six basis references reuse those raw report bytes;
+they are not extra executions.
+
+The observer joined and compiler scratch retired. All 1,116 resource samples
+met the 4 GiB scratch/output/physical-available floors, 6 GiB service-memory
+and 256-task ceilings; the largest sample gap was 0.683628 seconds. Terminal
+elapsed time was 564.308304/900 seconds; the service recorded 564.407/930
+seconds and the outer launch 586.776993/1200 seconds. The cgroup memory peak
+was 2,007,531,520 bytes, with no memory-max/OOM or PID-limit event. The fixed
+unit's retained end state was `MainPID=0`, `LoadState=not-found`,
+`ActiveState=inactive`, and its owned scratch no longer existed. The pinned
+independent reader passed with `EROFS` write refusal. These are bounded local
+WSL observations, not native Windows or sustained product qualification.
+
+The separate independent read-only closeout matched the 840 source hashes,
+nine original protected hashes, terminal/plan bookends, raw graph/report member
+hashes and exits, complete test identities, resource records, service closure
+and reader result. It found no discrepancy in this packet. The reviewer did
+not rerun the capture or independently reimplement the dependency projections.
+The original failed packet remains an incomplete attempt, separate from the
+new pass.
+
+| Immutable record under the fixed-unit packet unless noted | SHA-256 |
+| --- | --- |
+| `source-admission.json` | `9049b2f04602441941decbf0cc9bd3f63e0192aa97d2cf3c68f1741294a134ea` |
+| `preflight.json` | `118d333cbf0835eda541e8c2df77906f3cc428caa1bd643c890d5c76c71902e9` |
+| `reader-pilot.json` | `c8fee47e3ab3261e055681cc1fe008ae1961924c596daa2417820fc9a8847530` |
+| `combined-plan.json` | `69571a7b3ee99a3c48132e4856c1fac3805c0e3f79c97ea0898c32a0227584a1` |
+| `combined-capture/verification.json` | `002f36150a1295970f0041b087212c9ae064605eb1b76c67bb2f5e56e50a069e` |
+| `combined-capture/resources.json` | `ce224910d9c54c4d9479dddf976973a0d8bf8b11b49bb15b38bac814e5f1aa77` |
+| `service/closure.json` | `808460f6020b03e54717f7d3fcc896895efc025bc3327d6f1858dc3a48d6243c` |
+| `launch-result.json` | `0a14c94d534a2dac24da27268a0a0103c90eb4155bcbef38c14bd7f115ed56e9` |
+| `independent-readback.stdout` | `d8d793d44efd3afb7ee66b0ac1018c9779bbd089dcfaaa1c2f2c364790100d7f` |
+| `old-failure-custody.json` | `73f562a1f084c5b0f1f0bdf5957f443f4aba25ef942482047f0f05466e4c6f13` |
+| Old packet `launch-failure.json` | `874ab27bb61062252b327ff135ef8bbcdf43f9eb551bb970ab02c2cfa2281e95` |
+| `~/.local/share/nevrotick/stock19-dddd-independent-closeout-20261130.iZGAWaB3/review.md` | `c3e463313f91e50284bc1dab6e0be931ba28f4e0d96d763f41898307cdc9fe60` |
+
+**Public DDDD rebind:** both KE and source-policy readers now select the exact
+physical packet above. The current policy binds the 699-case/373-KE ordinary
+roster and 91 Rustdoc cases; the default policy retains 318/90. Both bind the
+original A6 staged source, its 2,553 file bytes/modes, materialized index and
+nine protected inputs without replacing its captured AED6 identity with the
+later working index. The 40fc clean and 111f staged routes remain separate.
+The reviewed reader is SHA-256
+`9433a7b58fcc72e92923760e9e7f05075734b3e52a8add2ca97adb91dec5aa59`.
+The new candidate keeps mutation campaigns held with no borrowed 40fc
+inventory; the 90% line and 95% per-file mutation gates are unchanged.
+
+In a read-only-source, network-isolated WSL namespace, the focused current
+stock19 reader class passed 12/12 tests, including the actual packet through
+both public roles. The first complete Python file run reached 229 tests but
+ended with four setup errors: its older synthetic equivalence fixture omitted
+strict Windows role sources that are outside the product census. That run is
+retained at `~/.local/share/nevrotick/dddd-public-reader-tests-20261130.pH0g1dMH/full.stdout`
+(SHA-256 `acc8d66969725b1bad17fbfc970acc41bafba470268ba011b5f8cb98f3718503`).
+After copying all five fixed strict role-source rosters into that temporary
+fixture, the four failed cases passed, and the complete file passed 229/229
+tests in 64.204 seconds. The retained successful output is
+`~/.local/share/nevrotick/dddd-public-reader-tests-20261130.pH0g1dMH/full-retry.stdout`
+(SHA-256 `e6e086b47497ffd20c2fe7b8da155c80cbefdc116535a33291f2997ef1dc370a`).
+These are public-reader and fixture checks; they execute no coverage or
+mutation campaign.
+
+**Complete DDDD GNU coverage checkpoint — 30 November 2026.** The configured
+`ke_association`/`coverage`/`all` invocation for the 15 selected files exited
+zero in 115.68 seconds under its existing 300-second coverage-command bound.
+It ran all **699** ordinary tests, including **373** KE tests, with no failed,
+ignored or filtered case. Its `verification.json` at
+`~/.local/share/nevrotick/ke-all-coverage-dddd-20261130.cauMZERT/run-01/`
+is SHA-256 `4fe8f5e6609e4bceeeb452387e44757e24263b186b6303b2b959ae1f24eeaffa`;
+the raw native `work/coverage.json` is SHA-256
+`3a1507e45e8d10246e2e1563c2eb9f19e5466f95ce975a3658ac7d153e96cdf3`.
+The report says `selected_lane_passed=true` and `qualification_passed=false`.
+
+An independent read-only standard-library observer matched the complete
+ordinary libtest names against the DDDD stock19 roster, every selected LLVM
+file row and wrapper count, the 840-input product map and copied source/helper
+bookends. All **15/15** selected file rates meet the unchanged 90% executable-
+line gate; the minimum is recovery at **824/904 = 91.150442%**, with the
+original denominator. A separate alias-path helper row is outside those
+denominators. Its retained note at
+`~/.local/share/nevrotick/ke-all-coverage-dddd-independent-readback-20261130.dhysb4G6/readback.md`
+is SHA-256 `4f927f420a082a19da4853376cc9091291f9ded0275d77d61697f5a3611236b3`.
+The independent reader did not rescan the 764 MiB vendor tree; the configured
+wrapper's entry/closing vendor checks and sealed mapping supply that part of
+the admission. These are selected mixed production/test/helper line metrics,
+not branch or production-only coverage. The 40fc coverage pass and older
+804/904 failure retain their historical identities.
+
+The current DDDD mutation campaigns remain held, including the incomplete
+143-mutant cohort. The 95% per-critical-file requirement, five other pending
+critical-file metric owners, native Windows, positive mapped Core admission
+and release qualification remain open. A future mutation attempt requires its
+own current inventory and bounded admission; this coverage pass supplies no
+mutation score or wider host qualification.
+
+**Fresh DDDD KE descriptor listing — 30 November 2026.** One configured
+`ke_association`/`enumerate`/`all` invocation returned zero in 64.27 seconds.
+The terminal at
+`~/.local/share/nevrotick/ke-all-enumerate-dddd-20261130.S6mPgaO8/run-01/verification.json`
+is SHA-256 `a630a1fe794f2f0e3ffc58b5e317b78b1e4f1c97c753458f26e8f8a7f261cac7`.
+It reports `status=enumerated`, 15 successful native listing lanes, **1,339**
+unique descriptors, `selected_lane_passed=false`, `campaign_admission=false`
+and `qualification_passed=false`. No baseline or mutant test ran. All per-file
+counts are at most 294, within the 512/file and 3,072/list bounds; the combined
+1,339 still exceeds the unchanged 512-mutant campaign cap.
+
+The independent raw readback at
+`~/.local/share/nevrotick/ke-all-enumerate-dddd-independent-readback-20261130.tSpi1irD/readback.md`
+is SHA-256 `d7b9c47f9992cffcc00571896d21820530ac74e6b0e084435e24531faff8edb4`.
+It parsed all 15 native JSON listings, matched exact selected file paths,
+unique descriptor names and every stripped-diff digest, and reconciled 853
+copied source/helper bytes, current policy pins, tool and source bookends, and
+30 bounded storage samples. It did not independently rehash the full vendor
+tree; wrapper entry/closing checks and the read-only mapping retain that
+admission scope. The 15 selected production sources are byte-identical to the
+prior 40fc listing's frozen source, and all 15 descriptor binding digests equal
+that earlier listing. Its 517-function semantic map is therefore a comparison
+aid, not a fresh DDDD mutation score or proof that every critical guard is
+generated. Garde-derived validation, atomic ordering and Windows-only paths
+remain separate review/evidence obligations.
+
+**Next bounded metric action:** complete the requirement-bearing-function and
+generated-invisible guard reconciliation, then admit a reviewed per-file cohort
+through the full 15-entry current inventory. `ke_request` has six listed GNU
+descriptors and is a small first requalification candidate. The apparent
+42-descriptor `ke_fault` file is a poor first GNU cohort: the retained
+preadmission identifies 22 Windows-only bodies whose faults do not execute in
+this profile. No campaign permission, viability count, kill or 95% file gate
+is granted here. Do not repeat the exhausted 143-mutant recovery cohort
+unchanged. Source-policy campaigns and native Windows qualification remain held.
+
+**Portable reader repair and final helper re-admission — 30 November 2026.**
+Independent pre-commit review found that one newly added Python unit test called
+the real DDDD packet at a private absolute host path. A clean checkout cannot
+provide that packet. The test was removed from portable discovery; the
+synthetic physical-reader controls remain, and the configured Engine metric
+runner still admits the actual retained stock19 packet. The earlier 229/229
+Python result and first DDDD metric receipts above remain tied to their
+original helper SHA-256 `a9e69f24bb61bd540196abad70673d1d4ed1f47d2066c3c3f5f95ca64f438f15`.
+Both current policies now bind the portable test helper SHA-256
+`4e695b6f0599e88cfd8060b56ec17d5f93cdb88786f98e3a67d786f2e879c6ad`.
+With the private evidence directory hidden in a read-only-source,
+network-isolated WSL namespace, the full Python file passed **228/228** tests,
+zero skips/failures/errors, in 88.081 seconds. The retained stderr at
+`~/.local/share/nevrotick/dddd-portable-reader-tests-20261130.SJ9bPjbO/full.stderr`
+is SHA-256 `273086ea34ff0ffd100b425876077146b13e12de5a7550a5c233901c880d783d`.
+
+The fresh configured DDDD coverage run under
+`~/.local/share/nevrotick/ke-dddd-portable-metrics-20261130.LkU29eul/coverage/`
+exited zero in 108.18 seconds. Its `verification.json` is SHA-256
+`5edf64232077a4a1b2acfc2da39bcfc7b4f1f422994c57c7ba68caa53a18c2a2`;
+raw `work/coverage.json` is SHA-256
+`09b1fae1c253b2801797239b4bcbb0b8e82b59141a92c6554ddeb0e8e3740f3f`.
+All 699 ordinary names, including 373 KE names, matched stock19. All 15
+selected file rows again met 90%; recovery remained **824/904**. The independent
+raw readback at
+`~/.local/share/nevrotick/ke-dddd-portable-readback-20261130.OZlyY6vx/readback.md`
+is SHA-256 `5914430afa9bd73550866e833e344af60ed04bb2de32f54bdbeb4ab6a5c4b5b4`.
+It checked the 853 copied bytes, all ten per-binary rosters, native LLVM rows,
+policy/tool/source bookends and resource samples; it did not independently
+rescan the vendor tree. The selected coverage lane passed; wider qualification
+remains false.
+
+The fresh configured listing under the same private metric root's `enumerate/`
+exited zero in 50.82 seconds. Its `verification.json` is SHA-256
+`7523b6cca05b9c7a8fb9b07a117b25d062693ae4330647d82e4fe1187ea47f15`.
+The independent raw readback at
+`~/.local/share/nevrotick/ke-dddd-portable-enumeration-readback-20261130.gfaHesZy/readback.md`
+is SHA-256 `1ad858a9145980f51c4e00abcc767e8311b72a04dbcf68c73ed75bb7979de766`.
+All 15 native descriptor bindings and the 1,339 total match the preceding DDDD
+listing, with new helper/policy pins and no baseline or mutant execution.
+`campaign_admission=false`, `selected_lane_passed=false` and
+`qualification_passed=false` remain explicit. The next guard review/cohort
+action above is unchanged; no 95% file gate is credited.
+
 **Publication guard follow-up — 30 November 2026:** the remote security check
 first failed at the SQLite-protection documentation successor `473055d`.
 Pinned Gitleaks 8.30.1 diagnosis retained one `generic-api-key` finding in

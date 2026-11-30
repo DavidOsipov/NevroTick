@@ -4922,6 +4922,118 @@ fn successor_writer_refuses_equal_value_foreign_control_before_producer() -> Res
     Ok(())
 }
 
+/// The actual worker's matching writer requires a still-Due invocation.
+/// # Errors
+/// Preserve checked setup, worker submission and joined operation refusals.
+/// # Panics
+/// Fail if closing admission permits attachment or a fresh valid owner refuses it.
+#[test]
+fn successor_writer_requires_due_invocation_before_matching_attachment() -> Result<(), Failure> {
+    static FRESH_SLOT: WorkerSlot = WorkerSlot::new();
+    static FRESH_ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    static CLOSED_SLOT: WorkerSlot = WorkerSlot::new();
+    static CLOSED_ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    check_successor_writer_attachment(&FRESH_SLOT, &FRESH_ADMISSION, false)?;
+    check_successor_writer_attachment(&CLOSED_SLOT, &CLOSED_ADMISSION, true)
+}
+
+/// Pair fresh attachment with the same genuine owner's pre-admission closure.
+/// `close_before_attachment` selects the negative case without replacing its Control.
+/// # Errors
+/// Preserve checked configuration, submission and synchronous settlement failure.
+/// # Panics
+/// Fail if attachment changes the closed snapshot, failure or unspent producer state.
+fn check_successor_writer_attachment(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    close_before_attachment: bool,
+) -> Result<(), Failure> {
+    let earlier: Instant = Instant::now()
+        .checked_sub(Duration::from_millis(20))
+        .ok_or(Failure::Deadline)?;
+    let (config, _source, _authority): (Config, crate::SourceHandle, crate::SourcePolicyAuthority) =
+        managed_attempt_config(earlier, Duration::from_millis(4), Duration::from_millis(8))?;
+    let result: Result<ReceivedInvocation, RunFailed> = run_joined_with(
+        config,
+        slot,
+        None,
+        move |slot: &'static WorkerSlot, prepared: PreparedInvocation| {
+            slot.submit_successor_fixture(
+                prepared,
+                admission,
+                component_provider,
+                move |config: &Config,
+                      provider: &ProviderScope<'_>,
+                      original: Control,
+                      writer: crate::nts_ke_experiment::job::FirstReceiptWriter<'_>|
+                      -> Operation {
+                    assert!(matches!(config.mode, ExchangeMode::ManagedProtected(_)));
+                    assert!(writer.owns(&original));
+                    let mut invocation: super::Invocation<'_> =
+                        super::Invocation::one_shot(config, provider, original)?;
+                    let mut producer: ScriptProducer<'_> =
+                        ScriptProducer::new(config, provider, vec![Ok(())], ExchangeCase::Healthy);
+                    let original_failure: Failed = if close_before_attachment {
+                        let failure: Failed =
+                            invocation.admission_failed(Failure::Control, super::End::Control);
+                        let closed: super::Snapshot = invocation.snapshot();
+                        assert_eq!(closed.end, Some(super::End::Control));
+                        assert_eq!(invocation.retain_first_with(writer), Err(Failure::Control));
+                        assert_eq!(invocation.snapshot(), closed);
+                        assert_eq!(invocation.last_failure(), Some(&failure));
+                        failure
+                    } else {
+                        let fresh: super::Snapshot = invocation.snapshot();
+                        assert_eq!(fresh.end, None);
+                        assert_eq!(invocation.retain_first_with(writer), Ok(()));
+                        assert_eq!(invocation.snapshot(), fresh);
+                        invocation.admission_failed(Failure::Control, super::End::Control)
+                    };
+                    assert_eq!(original_failure, failed(Failure::Control));
+                    let closed: super::Snapshot = invocation.snapshot();
+                    assert!(matches!(
+                        super::step_with(&mut invocation, &mut producer),
+                        Ok(super::Step::Closed(super::End::Control))
+                    ));
+                    assert_eq!(invocation.snapshot(), closed);
+                    assert_eq!(invocation.last_failure(), Some(&original_failure));
+                    assert_eq!(
+                        (
+                            closed.transactions,
+                            closed.refusals,
+                            closed.observations,
+                            closed.contexts
+                        ),
+                        (0, 0, 0, 0)
+                    );
+                    assert_eq!(
+                        (
+                            producer.establish_calls,
+                            producer.preview_calls,
+                            producer.exchange_calls
+                        ),
+                        (0, 0, 0)
+                    );
+                    assert!(producer.controls.is_empty());
+                    assert_eq!(producer.draw_bounds, Vec::<Duration>::new());
+                    assert_eq!(producer.entropy_calls, 0);
+                    Err(original_failure)
+                },
+                Hooks::none(),
+            )
+        },
+    );
+    assert!(
+        matches!(result, Err(RunFailed::Operation(actual)) if actual == failed(Failure::Control))
+    );
+    let closing_deadline: Instant = Instant::now().checked_add(WAIT).ok_or(Failure::Deadline)?;
+    assert_eq!(
+        slot.observer().poll_until(closing_deadline),
+        Observation::Taken
+    );
+    Ok(())
+}
+
 /// Joined exact DENY preserves the first real-socket receipt's measurement.
 /// # Errors
 /// Preserve fixture or actual worker failure.
