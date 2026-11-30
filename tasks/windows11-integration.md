@@ -28408,6 +28408,40 @@ component admission, native Windows execution, OS-status/product-grant lifetime,
 and changed-owner 90%/95% evidence stay open. The receiving and Core mapping
 gates are unaffected.
 
+**V6 libtest artifact handoff — 30 November 2026.** On the current
+964-input service map `e0eb75313ad7d392bc38c235a7e2e49a4f39ef2d0a1be038fac834c271a51c1d`,
+the configured graph passed all six commands and the source checkpoint
+passed all 12. Both ordinary and optimized fixture runs executed the same
+206 names (205 library and one integration). The exact delta from v5 is the
+portable original-read reply-binding control. The platform and doctest
+rosters matched their existing pins.
+
+The unchanged cross-link reader refused the current fixture roster before
+dispatching a command. Updating the single reviewed roster pin admitted the
+same checkpoint and linked the MSVC libtest image in the WSL namespace.
+Both link and static inspection commands passed in 154.79 seconds at the
+existing `x86-64-v3` target and bounds. Seven existing source-prerequisite
+reader controls passed after correcting the portable runner's private HOME.
+
+Under `p3-v6-link-20261130.ni1Zt9Xq/checkout/artifacts/windows-services/recovery-20261107-v1/`:
+
+| Record | SHA-256 |
+| --- | --- |
+| `p3v6-link-graph-3011.json` | `556fc9a0a89dbe0008dd4504f55321e69043003d37773e4b78722c54635bf3b5` |
+| `p3v6-link-checkpoint-3011.json` | `816ec29c43b1ec9e19021a7fa6db7ca2280d5809a41a49dc7cf5111a9d1ed6cd` |
+| `cross-p3v6-link-red-3011.json` | `aabd50baee3aef56a788292c82264f7650a05ff7e684d3148188d3659cce7554` |
+| `cross-p3v6-link-pe-3011.json` | `d731f35aa6536788f4f48d570e9c018c8e9c30229471840b503b8c95eafd0da9` |
+
+The retained 5,323,264-byte PE hashes to
+`f6bc10118a2f8beb396e1f76b259f8976a58067a3b70aaefec66d0d1d03d1cf8`.
+Its paired 13,942,784-byte PDB hashes to
+`aceb47b1c52d64822054013ab7fc2f1337c2aa25596be9f32922381b0adc68fb`.
+Independent readback checked all 964 bound input files, the roster delta,
+the run records and the matching CodeView identifiers and age. This supplies
+an exact artifact for later admitted native fixture controls. The native hold,
+installed identity, product grant lifetime and changed-owner metric obligations
+remain open.
+
 **Source result — original-read custody child:** the detached source candidate
 starts at `111f4c0e4abf628f997a67e2b50782e0ee3b795e`; the final configured
 964-input candidate is
@@ -28675,3 +28709,20 @@ and `stderr` is `ef4558e9393178404b23442d860228eca13c8caceb8c1f039f23f03e1cc9348
 This supplies guarded artifact inputs for the above feasibility profile.
 SDK-produced bytes, signing, a supported provisioner and independent
 post-deregistration invocation remain open.
+
+**SDK input recovery.** The six x64 MakeAppx input files are again available
+under `artwork-sdk-20261130.spisvsiu/sdk/`. The single official NuGet download
+matched the retained 22,297,017-byte archive, pinned SHA-256 and official
+catalogue SHA-512. The recovery `receipt.json` hashes to
+`a0a03b808265cde748d62d0c62515631419f201ca8ef3cee2802186c759ebdd7`.
+The actual stager's bounded reader admitted all six files (4,874,894 bytes)
+through read-only inputs in the WSL namespace. The independent
+`artwork-sdk-readback-20261130.SQitn17R/readback.txt` hashes to
+`585c52fb8a99e02cd92c0530885222d1217513248e74488d9995ed2ebcdf3060`.
+
+Two surviving unsigned packages matched their independent member and
+manifest pins. Their archive bytes cannot supply the missing original UI
+handoff and guarded link receipts/map, service link receipts or the native
+PRI readback and dump. The staging route needs those original inputs from
+authorized retained custody, or a newly admitted same-source UI/service
+build with the PRI outcome. No native tool or package ran during SDK recovery.

@@ -80,10 +80,10 @@ SOURCE_CONFIG_SHA256 = hashlib.sha256(
 ).hexdigest()
 METRICS_READER = Q.TOOL + "/metrics.py"
 METRICS_EXPORT_HELPER = "scripts/run-service-analysis.py"
-# The fixture roster includes default worker-health refusal and the prefill and first-read guards.
+# The fixture roster includes the portable original-read reply-binding control.
 # Platform and fixture doctest scopes retain their independently reviewed roster.
 SOURCE_TEST_ROSTERS = {
-    "fixture-test": "591e794073bc21d567bb2cfd37641408c43b89a9d69566eb43b6c4885b61883c",
+    "fixture-test": "0e17b55258c0834c4f1c2a2ee00ba23867dae1b5dc4f20b9b4f15b7af4e9b826",
     "platform-test": "f7bd2453a7c5ad3084791c92c2093d2c49a2c81047efec2d2d2350bda4de01b2",
     "platform-doc": "a4773395aa848cd76e6793dff9a9c9c5feaa2d7f7c6fa2ae70412c897972d780",
     "fixture-doc": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

@@ -35339,6 +35339,19 @@ changes three files in the complete product input map. The DDDD campaign
 and coverage retain their exact predecessor identity. Re-admit the changed
 product and roster before any subsequent configured KE metric campaign.
 
+**Current stock19 entry.** Independent readback matched the 840 product
+inputs at `de9a574`, map `8bbe22a2890dc0b42f7a0c047aea6511d6dbec086d9268efdf97a73af406e643`.
+Only the three Diagnostics files differ from DDDD in that map. The clean
+successor also needs its own Git and protected-input binding. Retiring the
+completed UI compiler target recovered 1,993,539,584 available ext4 bytes
+and preserved its pinned raw results. The post-cleanup observation was
+15,252,979,712 bytes, below the unchanged 16 GiB entry floor. The existing
+D: project directory had no mounted ext4 filesystem. After the P3 link,
+retiring its completed compiler targets and four published worktrees left
+15,437,062,144 bytes available. The raw receipts and exported PE/PDB were
+preserved. Stock19 was not dispatched. Recheck the full resource and source
+prerequisites when enough ext4 space is available.
+
 **Publication guard follow-up — 30 November 2026:** the remote security check
 first failed at the SQLite-protection documentation successor `473055d`.
 Pinned Gitleaks 8.30.1 diagnosis retained one `generic-api-key` finding in
