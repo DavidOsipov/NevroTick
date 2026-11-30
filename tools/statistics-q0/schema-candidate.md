@@ -248,8 +248,9 @@ open.
 ## Q-S04 atomic ingestion and retained replay
 
 The original `schema_ingestion.sql` used host-only schema 1.2. Schema 1.3
-added diagnostic events, and schema 1.4 adds elapsed coverage gaps. All
-three use metric representation 2 and evaluator 1.
+added diagnostic events, schema 1.4 added elapsed coverage gaps, and schema
+1.5 adds an optional exact skipped-sequence prefix to one ordinary terminal
+batch. All versions use metric representation 2 and evaluator 1.
 `receipt_fixture.py` owns a same-thread in-memory database
 for one synthetic history and producer. It accepts preassigned terminal
 envelopes of up to 32 original facts in one attempt-start cohort. It checks
@@ -272,6 +273,25 @@ global batch sequence and historical rows continue. The successor starts at
 sequence 1 under its own producer ID. The existing DDL represents the sole
 open row throughout. Persisted restart and durability, late-fact updates,
 production admission and Windows storage are separate gates.
+
+### Q-S04 exact skipped-sequence prefix
+
+Schema 1.5 permits one explicit contiguous loss interval immediately before
+the real facts in an otherwise ordinary terminal batch. Both sequence
+endpoints must be present together. The loss count is exact, positive and equal
+to its sequence length; the combined loss-plus-fact span is at most 32. An
+elapsed-only gap remains possible with both endpoints unknown. The real facts
+remain contiguous and keep their own original identities and attempt starts.
+
+The batch receipt and producer frontier cover the complete span, while the
+quality bucket and metric population cover only actual facts. The same
+transaction writes the gap, family, receipt and frontier. Readback reconstructs
+every committed interval from its optional gap and real cohort, including
+commits whose receipts were pruned and the prior producer after handoff. An
+absent or changed gap cannot silently turn lost input into provider attempts.
+Exact replay compares the original complete meaning. This fixture supports one
+real cohort per commit; a loss-only commit, stream-wide or unknown-time gap,
+late assessment, restart and production storage require separate owners.
 
 ## Q-S05 latest health in one current domain
 

@@ -3927,7 +3927,67 @@ coverage assertion. Its `red.Bvi9fw1J/stderr` hashes to
 
 The result establishes SQLite transaction and readback behavior for the
 in-memory elapsed-only fixture. Q-S05 still has open stream-wide and unknown
-time bounds and integrated consumers. Loss-only commits and accounting for
-known skipped sequence intervals need the Q-S04 lineage owner. Q-S06
+time bounds and integrated consumers. At that schema-1.4 checkpoint,
+loss-only commits and accounting for known skipped sequence intervals needed
+the Q-S04 lineage owner. Q-S06
 coalescing and retention, Q-S09 late assessments, file-backed restart and
 durability, and production and native protection retain their own checks.
+
+### Q-S04 bounded skipped-sequence prefix — 30 November 2026
+
+**DATA-19 / Q-S04, host-only fixture schema 1.5.** This implementation stage
+applied `evolve-data-contracts`, `qa-contract-tests`, `qa-fault-recovery` and
+the shared testing contract to the existing task and acceptance owner. The
+[schema candidate](../tools/statistics-q0/schema-candidate.md#q-s04-exact-skipped-sequence-prefix)
+now admits one explicit, exact skipped-sequence prefix in a genuine terminal
+batch. For example, after frontier 4, recorded loss 5–6 precedes actual facts
+7–8. The batch receipt and frontier cover 5–8; the quality bucket covers 7–8;
+provider population is two. The gap has its own elapsed bounds and exact count.
+Elapsed-only gaps remain possible with both sequence endpoints unknown.
+
+The `receipt_fixture.py` owner checks paired sequence bounds, positive exact
+count, adjacency to the facts, and a total span of at most 32 before writing.
+`schema_ingestion.sql` checks the paired/exact shape. Within one transaction,
+the gap, real family, receipt and frontier are staged and read back. Stored-state
+admission reconstructs every committed interval from its gap and real cohort,
+including after receipt pruning and the one configured producer handoff. Exact
+replay binds the changed gap/fact boundary and original fact meaning; a missing
+or shifted persisted gap refuses. A failed late check rolls back both the gap
+and ordinary family, leaving the prior cohort and frontier intact.
+
+The initial focused positive control failed at the missing schema-1.5 input
+shape, then passed after implementation. Five new controls cover literal SQL
+rows and population, missing/short/overlapping prefixes, same-receipt-ID
+changed meaning, the exact 32/33 boundary, producer rotation and pruned receipt
+lineage, stored-gap corruption, and rollback after staging. The complete
+frozen fixture capsule ran **81/81 tests**, with zero failures, errors or skips,
+on isolated WSL Python 3.12.3 / SQLite 3.45.1. Its source directory was mounted
+read-only inside private namespaces; no `/home` or `/mnt` was exposed, network
+was isolated, and scratch remained empty. The 15 copied test, source and DDL
+files matched the live candidate byte for byte. An independent read-only
+source reviewer traced preparation, SQL write, stored-state admission, replay,
+handoff and readback, and found no concrete blocker. The reviewer separately
+read back all 15 captured/current source hashes, 81 named passing outcomes,
+the zero exit and the empty-scratch observation without rerunning the capsule.
+The three updated no-gap digest literals were recalculated with a separate
+standard-library encoder from literal fixture fields; that calculator first
+reproduced all three schema-1.4 predecessors.
+
+The private result root is
+`~/.local/share/nevrotick/q-s04-prefix-20261130.FcpPcl4J/`. Its
+`inputs.sha256` hashes to
+`a5f7ec18998e2dbac1b31626d87d916be02d49b4c24f302060efd0443de8675c`;
+the selected runner hashes to
+`57e91f6d0e85eedced1de1f66a97b24598161c4857331518b7e13d8beafa05b5`.
+`stdout`, `stderr` and the zero `exit` file hash to
+`3b4562cb1397cfa5f80edf3bd40baae6b99e08ec5c76d46cf9c53d706b67d871`,
+`6424e4d54a3c4a9ad7dab2d2c727f0425f09ac8afede7db5e675d842766417ed`, and
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+The earlier 76-case schema-1.4 result remains historical for its original
+bytes; it is not this schema-1.5 execution.
+
+This completes only the bounded in-memory Q-S04 prefix fixture. A loss-only
+commit requires lineage without a real cohort. Stream-wide and unknown-time
+loss, Q-S06 coalescing/retention, Q-S09 late assessment, file-backed restart and
+durability, production scheduler/Engine/Core consumers, protected Windows
+storage, native and release qualification remain open.

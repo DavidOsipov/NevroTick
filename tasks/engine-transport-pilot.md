@@ -35417,6 +35417,47 @@ producer in the current source; recheck if that producer changes. The
 terminal keeps whole-profile and Windows qualification false. Native
 transport and positive Core admission retain their own gates.
 
+###### Signed-tip handoff mutation cohort — 30 November 2026
+
+S2.1/S2.2 and CHECK-7/8/25/26/27. One bounded GNU `ke_association`
+campaign used a detached checkout of signed `c5f4add`. The command selected
+only `ke_handoff`; the private campaign policy enabled execution and bound all
+15 reviewed inventories. The published policy remains closed. Preflight matched
+all 853 current source/helper pins, the original stock19 terminal and plan,
+tool pointer, vendor location, absence of another Cargo campaign and the 7 GiB
+entry floor. The configured runner re-admitted these inputs before mutation.
+
+The baseline passed **699 ordinary tests** (373 KE) and **91 doctests**. Eleven
+viable generated operator variants built and were caught by pinned actual tests
+covering origin/owner binding and complete cookie count and byte limits. Seven
+whole-body or accessor replacements failed compilation with E0277 and received
+no behavioral kill credit. The selected generated GNU score is **11/11 viable
+caught**, with zero survivors, timeouts or exclusions, meeting this file's 95%
+gate for the captured inputs. Separate matching-source LLVM coverage reports
+**88/92 executable lines**; this campaign supplied no branch or native Windows
+evidence.
+
+Independent raw readback checked the 790 baseline test names, all 18 native
+descriptors and their diffs/logs, the 15-file binding, and all 853 captured
+source/helper bytes. Of those, 852 match signed `c5f4add` Git blobs; the only
+difference is the disclosed private policy, which reverses byte for byte to
+the published policy. Four boundary storage samples stayed within the
+configured limits, but are not continuous peak measurements. Under
+`~/.local/share/nevrotick/ke-handoff-current-20261130.xbbnJy7f/`:
+
+| Retained record | SHA-256 |
+| --- | --- |
+| `result/verification.json` | `e3ca1960ff89f8f5730983824150c18d19907cb162b2e01b6392938131500c5b` |
+| `result/work/mutation/ke_handoff/mutants.out/outcomes.json` | `7893d399c9a1d47266087a7f35c1e5875d23e5095f507c070ed1742dd` |
+| `independent-readback.PhTeGaPv/readback.md` | `e7c0ed28d6d00fd0b90d2aa8ac6c721a06089f73ec189a0d2b3902cd0a38b5cb` |
+
+Generated variants do not isolate each `control.remaining` checkpoint, final
+diagnostic or managed commit, entropy/sealer failure or secret-buffer wiping.
+Those retain their separate actual-handler controls and open qualification.
+Other KE file gates, native CNG/socket lifetime, original mapping and positive
+Core admission remain open; the terminal keeps whole-product and Windows
+qualification false.
+
 ###### DDDD request mutation requalification — 30 November 2026
 
 S2.1/S2.2 and CHECK-7/8/25/26. The current GNU listing, its 1,339 descriptors

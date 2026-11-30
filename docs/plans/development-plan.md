@@ -1569,6 +1569,12 @@ then passed its selected GNU file gate: eight of eight viable generated
 mutants were caught and seven were compiler-unviable. Its ungenerated
 guards, other per-file gates, native Windows and positive Core admission
 remain open.
+The [signed-tip handoff cohort](../../tasks/engine-transport-pilot.md#signed-tip-handoff-mutation-cohort--30-november-2026)
+then passed its selected GNU file gate on the unchanged handoff source:
+eleven of eleven viable generated mutants were caught and seven were
+compiler-unviable. Its private policy was not published. Individual currentness
+and final commit checkpoints, entropy/sealer failure, byte wiping, other file
+gates, native Windows and positive Core admission retain their own evidence.
 
 The [TA-W07 revocation refusal source slice](../../tasks/time-assurance-integration.md#344-ta-w07-distinguish-unavailable-certificate-revocation-status)
 preserves a distinct Engine cause when Windows SSL policy cannot verify
@@ -6530,6 +6536,13 @@ query freeze; they introduce no new worker campaign, database or runtime profile
 The [recent-event fixture](../../tasks/server-catalogue-and-statistics.md#q-s05-recent-diagnostic-events--30-november-2026)
 checks recording-order pages over bounded terminal events. Coverage-gap and
 separately scheduled late-assessment consumers retain their own exits.
+The [schema 1.5 Q-S04 prefix fixture](../../tasks/server-catalogue-and-statistics.md#q-s04-bounded-skipped-sequence-prefix--30-november-2026)
+now records one explicit skipped-sequence prefix with a genuine terminal batch.
+Its receipt and frontier include lost and real inputs, while the cohort and
+provider population count only real facts. The host-only 81-case capsule and
+independent readback passed. Loss-only commits, wider coverage and late-assessment
+consumers, file-backed recovery, native protection and production integration
+remain with their existing owners.
 Section 7's Core priority and scoped holds remain controlling.
 
 ## 9. Verification commands, phase records and stop rules
