@@ -1484,6 +1484,13 @@ open at the owning Windows task. The hosted explicit KE release-profile
 compilation failed at that commit and requires bounded diagnosis before
 hosted acceptance can be claimed.
 
+The [1 December CI closeout](../../tasks/engine-transport-pilot.md#ci-gap-01-diagnostic-retention-and-bounded-diagnosis--1-december-2026)
+records the subsequent allocation diagnostic, narrowly scoped archive allowance,
+and successful configured ordinary/explicit-KE checks on signed `9343edc`.
+The [statistics repair](../../tasks/server-catalogue-and-statistics.md#q-s04-stored-cohortloss-consistency-repair--1-december-2026)
+also passed all 92 fixture tests in the owner-prepared Sandbox. Native product,
+current metrics, positive Core admission and release gates keep their owners.
+
 ### Qualification coordination and evidence reuse — 30 November 2026
 
 Apply the existing [execution-efficiency contract](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)

@@ -39274,3 +39274,25 @@ the actual archive/test row; source changes alone do not close CI-GAP-01.
 No local D: or WSL build is selected for this retry. This changes a compiler
 verification allowance, not product CPU, optimization, hardening, runtime
 authority or the 90%/95% acceptance thresholds.
+
+**Configured hosted result.** Signed `9343edcd61c0bcfa530473f8448f1735ab931b2e`
+passed the complete [Rust product run](https://github.com/DavidOsipov/NevroTick/actions/runs/46520281456),
+job `142206859010`. Raw readback confirms **216/216** verifier controls,
+including the exact-context and original-wrapper refusals and the actual
+kernel-limit observation. Ordinary portable verification, the explicit KE
+dependency gate and complete explicit KE portable verification all passed.
+The EP1 archive build passed at 22:18:03 UTC, archive discovery at 22:18:03,
+and optimized Engine tests at 22:18:11 on 30 November (1 December Tbilisi).
+The original 35-minute workflow and 300-second shared archive/test budgets
+were retained.
+
+The complete decoded success log is
+`ci-abort-triage-20261201.AkuDhnYg/9343edc-142206859010-success.log`,
+SHA-256 `77550baba1204e67ba0c2115a6448dee5d8f575752cc225d8e47c27df4712bac`.
+This closes CI-GAP-01 for the configured implementation candidate and its
+selected profiles. The successful 8 GiB run supports the scoped allowance;
+it does not retrospectively establish the causes of the older SIGABRTs.
+Current per-file coverage/mutation admission, native providers, positive Core
+admission and package/release qualification remain separate. A documentation
+closeout preserves this result against its tested source; later changes to
+bound code, configuration, tools or test inputs require re-admission.
