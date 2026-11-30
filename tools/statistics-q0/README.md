@@ -81,3 +81,11 @@ now retains the independent source review, an incomplete isolation setup
 attempt and the separate 28/28 bounded Python/SQLite host result with raw
 readback. That scoped result supplies no production storage, persisted merge,
 native Windows or release qualification.
+
+The [Q-S04 ingestion fixture](schema-candidate.md#q-s04-atomic-ingestion-and-retained-replay)
+adds a separate in-memory schema 1.2 for atomic terminal batches and bounded
+receipt replay. Eleven ingestion cases ran alongside the previous 28 controls
+in the WSL host fixture. The
+[task record](../../tasks/server-catalogue-and-statistics.md#q-s04-atomic-terminal-ingestion-fixture--30-november-2026)
+retains the original overlap failures, the repaired result and the remaining
+producer, durability and native work.

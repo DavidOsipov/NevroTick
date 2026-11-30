@@ -35257,6 +35257,55 @@ listing, with new helper/policy pins and no baseline or mutant execution.
 `qualification_passed=false` remain explicit. The next guard review/cohort
 action above is unchanged; no 95% file gate is credited.
 
+###### DDDD request mutation requalification — 30 November 2026
+
+S2.1/S2.2 and CHECK-7/8/25/26. The current GNU listing, its 1,339 descriptors
+and all 15 production-file hashes matched the older function map. Independent
+admission checked all 853 source/helper hashes and recomputed the 15 inventory
+digests from native output. For `ke_request`, the direct seven, eight and
+maximum-count controls and the original request/response controls exercise
+the actual directional and storage contracts. The current coverage is
+**49/50**. The fixed 48-byte input split at 32 leaves exactly 16 bytes, so the
+uncovered defensive entropy-width refusal is unreachable under the typed
+contract. Late sealer failure and provider key lifetime retain separate
+evidence obligations. Behavior outside descriptor generation receives no
+mutation credit.
+
+The configured `ke_association` / `mutation` / `ke_request` invocation
+used the complete reviewed 15-owner inventory and the existing six-worker,
+90-second build, 120-second test, 1,200-second campaign and 1,500-second outer
+bounds. The physical stock19 reader binds its recorded main checkout path.
+The local run used a temporary policy at that path whose only changes were
+the 15 reviewed inventory bindings and the campaign flag. The run dispatched
+only the request file. The original closed policy was restored byte for byte
+after the wrapper exited. The captured product digest remained
+`ddddb08d57884b87f0531fb21258fcc0641f038b78a3456e745c9dc915f9f724`.
+
+The wrapper exited zero in 267.75 seconds. The unmodified baseline passed
+**699 ordinary tests** (including 373 KE cases) and **91 doctests**. All six
+descriptors completed: **3/3 viable caught**, three compiler-unviable,
+zero survivors, timeouts or exclusions. The configured 95% gate passed
+for the generated viable inventory of this file. Independent raw readback
+matched all six descriptors and the exact baseline roster. Both changes
+that refuse a valid seven-placeholder request reach the direct request
+control and return `Limits(InvalidLimits)`. The zero-placeholder case
+distinguishes `Limits(InvalidLimits)` from its expected capacity refusal.
+The three whole-body replacements failed compilation with E0277 and
+denied-unused diagnostics. The sampled free space stayed above 15.75 GB.
+The terminal
+`ke-request-dddd-20261130.NZ07asbs/campaign/verification.json` has SHA-256
+`3d501f912ba286d923ed736e78b96a7c2859a6232aa84b178d677bad56f8c66f`.
+The corresponding native `work/mutation/ke_request/mutants.out/outcomes.json`
+is `66e92d32f41afc72d291efc584c4a1f44f0b64b19c8977a4db3c6b0d6c0a0615`.
+The retained temporary policy is
+`e03f91c86a71ea1a862fbd794cee66ed22c9d748c3f13e958a69b541459d0a2f`.
+The separate `independent-readback.md` in that run directory is
+`22e4d0bf77ec50f4ee74da818927c20d6b24133b98a3fabd9682ac19df4364d5`.
+The terminal keeps wider qualification false. The published KE campaign
+policy remains closed. Other files require their own reviewed admission.
+The exhausted recovery cohort retains its incomplete outcome. Native
+Windows and positive mapped Core admission remain open.
+
 **Publication guard follow-up — 30 November 2026:** the remote security check
 first failed at the SQLite-protection documentation successor `473055d`.
 Pinned Gitleaks 8.30.1 diagnosis retained one `generic-api-key` finding in

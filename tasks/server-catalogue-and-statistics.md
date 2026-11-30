@@ -3645,3 +3645,46 @@ product step. Actual production storage, persistence and durability, native
 Windows, authenticated population/lineage, Core/Engine effects, 90%/95% metrics
 and release qualification remain with their existing owners. Q-S04 must own
 any later merge, subtraction or persisted-row lineage operation.
+
+### Q-S04 atomic terminal ingestion fixture — 30 November 2026
+
+DATA-19 and OPEN-ST-02. This bounded child connects a preassigned synthetic
+terminal envelope to the actual owned in-memory SQLite writer. The
+[schema 1.2 fixture](../tools/statistics-q0/schema-candidate.md#q-s04-atomic-ingestion-and-retained-replay)
+reuses the checked representation-2 RTT population. One writer commits the
+bucket, metric and absence rows, receipt, producer frontier and history commit
+sequence together. The digest binds the original facts, attempts, times and
+derived SQL meaning, and the receipt check precedes freshness checks for new
+intervals. At most three cohorts and two retained receipts are admitted.
+The accepted order is the producer's input sequence. Original attempt-start
+windows are disjoint within the fixed context and may arrive out of time order.
+Schema 1.0 and 1.1 implementations and the original Q0 inputs retain their
+original bytes. Schema 1.2 has its own fixed DDL and owner.
+
+| Stage | Action and result |
+| --- | --- |
+| Profile and contract, `plan-code-change`, `evolve-data-contracts`, `qa-contract-tests` | Prepared a fixed in-memory profile with typed envelopes, independent digest and persisted SQL controls, transaction rollback, exact replay and fail-closed uncertainty. One source worker owned three new files in a detached checkout at `c78cf0e`. |
+| Independent review and failure triage | The first isolated host run passed 37 tests. A fresh reviewer identified that the DDL's exact-window uniqueness still allowed distinct overlapping windows. Two focused regressions failed through fresh submission and existing SQL readback, with a healthy replay and pruning control. The repair added the same bounded disjoint-window check to fresh and stored-state admission. Independent source rereview confirmed the earlier-window and touching-boundary controls remain supported. |
+| Integrated fixture verification | Python 3.12.3 / SQLite 3.45.1 passed all **39** tests, including 11 ingestion controls, with no errors, skips or failures. The WSL namespace mounted the fixture directory read-only, isolated network and process state, and kept scratch empty. The final candidate, including explicit local types, matches all 15 executed input hashes. |
+
+The private record root is
+`~/.local/share/nevrotick/q-s04-ingestion-20261130.StpIAaaB/`.
+The initial `host-run.bP2kv3oq/stderr` is SHA-256
+`111a9a360ef9e906adc055492e628313b9de71549090a56ae7921d6a718c640d`.
+The focused `overlap-red.R5jLCMeH/stderr` is
+`77b7bb9acd0e54f9f901e03e4233ae398eca3ff5675920a64e3b017992e01549`.
+The repaired worker's `overlap-green.g1EY6Hc7/inputs.sha256` is
+`4503ca7b3646b329f494d974f23eac43a3cfc6ff7642fe5e881dd337a2e66f76`.
+The integrated rerun's `integrated.x667mYDV/inputs.sha256` is
+`a241439ab3e770a3a65c16eab0d7ba045e152707ec392e102f5458f612765ffd`
+and its `stderr` is
+`029fa7186568c3c5ad7467a5c0700b909e790ac1f92edc6e0358ea52c02c40d2`.
+The host checks used finite limits. The expected regressions exited 1
+and both corrected suites exited zero.
+
+This result covers the synthetic terminal writer and its retained replay
+horizon. Q-S04 still owes producer rotation, restart and reset under the
+declared durability contract. The live scheduler and supplemental late
+assessment producers remain Q-S09 work. Open-cohort updates and persisted
+merge lineage require those owners. Complete-family resource limits,
+protected Windows storage and the original Q0 trial retain separate gates.

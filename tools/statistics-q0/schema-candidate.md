@@ -244,3 +244,24 @@ now records independent source review, the retained incomplete setup attempt
 and a separately admitted 28/28 Python/SQLite host run with independent raw
 readback. Full Q-S03, production persistence and native qualification remain
 open.
+
+## Q-S04 atomic ingestion and retained replay
+
+`schema_ingestion.sql` fixes the host-only schema at 1.2, representation 2
+and evaluator 1. `receipt_fixture.py` owns a same-thread in-memory database
+for one synthetic history and producer. It accepts preassigned terminal
+envelopes of up to 32 original facts in one attempt-start cohort. It checks
+disjoint half-open windows before SQL changes and when admitting stored state.
+Touching and out-of-time disjoint windows remain usable.
+
+One transaction commits the family, original-content receipt, frontier and
+history sequence. Exact retained replay returns the original affirmative
+receipt after rereading the family. Changed content and pruned old intervals
+refuse. A late pre-commit failure rolls back all changes. A reported COMMIT
+error makes the owner unavailable for subsequent use. The fixture retains
+at most three cohorts and its two most recent receipts.
+
+The [Q-S04 task checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s04-atomic-terminal-ingestion-fixture--30-november-2026)
+records the independent review, overlap regression and 39-case host result.
+Producer rotation, persisted restart and durability, late-fact updates,
+production admission and Windows storage are separate gates.
