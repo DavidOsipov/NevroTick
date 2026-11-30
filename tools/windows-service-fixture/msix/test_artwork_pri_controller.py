@@ -18,7 +18,7 @@ from time import monotonic, sleep
 from typing import BinaryIO
 import unittest
 from unittest.mock import MagicMock, patch
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from xml.etree import ElementTree as ET
 
 
@@ -28,6 +28,7 @@ assert SPEC is not None and SPEC.loader is not None
 host = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(host)
 RUN_ID: str = "a29f7769-2a4c-40cd-9ee9-6679d47b85da"
+FOREIGN_ID: str = "b831e5b0-7962-4d4b-9daa-1bc3989aeb6b"
 
 
 class FakeCli:
@@ -74,6 +75,54 @@ class FakeCli:
         raise AssertionError("unexpected host control")
 
 
+class LifecycleCli(FakeCli):
+    """Model inventory by attempted start/stop effects rather than list count."""
+
+    def __init__(self, output: Path, *, start_fault: str | None = None,
+                 stop_fault: str | None = None,
+                 live_ids: tuple[str, ...] = (RUN_ID,),
+                 final_ids: tuple[str, ...] = (),
+                 final_payload: bytes | None = None) -> None:
+        super().__init__(output)
+        self.start_fault: str | None = start_fault
+        self.stop_fault: str | None = stop_fault
+        self.live_ids: tuple[str, ...] = live_ids
+        self.final_ids: tuple[str, ...] = final_ids
+        self.final_payload: bytes | None = final_payload
+        self.start_attempted: bool = False
+        self.stop_attempted: bool = False
+
+    def __call__(self, cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+        if args == ("list", "--raw"):
+            self.calls.append(args)
+            if timeout <= 0 or timeout > host.TOTAL_SECONDS:
+                raise AssertionError("unbounded inventory call")
+            if self.stop_attempted and self.final_payload is not None:
+                return 0, self.final_payload, b""
+            members: tuple[str, ...] = (
+                self.final_ids if self.stop_attempted else
+                self.live_ids if self.start_attempted else ()
+            )
+            return 0, json.dumps({"WindowsSandboxEnvironments": [
+                {"Id": member} for member in members
+            ]}).encode(), b""
+        if args[0] == "start":
+            self.start_attempted = True
+            if self.start_fault is not None:
+                self.calls.append(args)
+                if self.start_fault == "timeout":
+                    raise subprocess.TimeoutExpired(args, timeout)
+                return 1, b"", b"synthetic start failure"
+        if args[0] == "stop":
+            self.stop_attempted = True
+            if self.stop_fault is not None:
+                self.calls.append(args)
+                if self.stop_fault == "timeout":
+                    raise subprocess.TimeoutExpired(args, timeout)
+                return 1, b"", b"synthetic stop failure"
+        return super().__call__(cli, args, timeout)
+
+
 class ControllerTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory()
@@ -84,8 +133,8 @@ class ControllerTests(unittest.TestCase):
         self.output.mkdir()
         self.receipt.mkdir()
 
-    def run_fake(self, fake: FakeCli) -> dict:
-        with patch.object(host, "input_fingerprint", return_value="a" * 64):
+    def run_fake(self, fake: FakeCli, *, closing_pin: str = "a" * 64) -> host.HostReport:
+        with patch.object(host, "input_fingerprint", return_value=closing_pin):
             return host.run(Path("/unused/wsb.exe"), self.root / "input", self.output,
                             self.receipt, RUN_ID, b"fixed configuration", "a" * 64, invoke=fake)
 
@@ -128,6 +177,80 @@ class ControllerTests(unittest.TestCase):
         linked.symlink_to(leaf, target_is_directory=True)
         with self.assertRaisesRegex(host.Refusal, "mapped-path-link"):
             host.windows_path(linked, mounts=mount, mountinfo=drvfs)
+
+    def test_mapped_path_refuses_expansion_and_covering_mount(self) -> None:
+        mount: Path = self.root / "mnt"
+        leaf: Path = mount / "c" / "lab" / "input"
+        leaf.mkdir(parents=True)
+        root_mount: str = f"1 0 0:1 / {mount}/c rw - 9p drvfs rw,aname=drvfs;path=C:\\;uid=1000\n"
+        self.assertEqual(host.windows_path(leaf, mounts=mount, mountinfo=root_mount), r"C:\lab\input")
+        ordinary: Path = mount / "c" / "lab" / "space & amp"
+        ordinary.mkdir()
+        self.assertEqual(host.windows_path(ordinary, mounts=mount, mountinfo=root_mount),
+                         r"C:\lab\space & amp")
+        name: str
+        for name in ("%TEMP%", "CON", "NUL.txt", "trailing.", "trailing "):
+            with self.subTest(name=name):
+                ambiguous: Path = mount / "c" / "lab" / name
+                ambiguous.mkdir()
+                with self.assertRaisesRegex(host.Refusal, "mapped-path-ambiguous"):
+                    host.windows_path(ambiguous, mounts=mount, mountinfo=root_mount)
+        covering: str = root_mount + f"2 1 0:2 / {leaf.parent} rw - tmpfs tmpfs rw\n"
+        with self.assertRaisesRegex(host.Refusal, "mapped-path-mount"):
+            host.windows_path(leaf, mounts=mount, mountinfo=covering)
+        sibling: str = root_mount + f"2 1 0:2 / {mount}/c/other rw - tmpfs tmpfs rw\n"
+        self.assertEqual(host.windows_path(leaf, mounts=mount, mountinfo=sibling), r"C:\lab\input")
+        duplicate_root: str = root_mount + root_mount.replace("1 0 0:1", "3 1 0:3")
+        with self.assertRaisesRegex(host.Refusal, "mapped-path-mount"):
+            host.windows_path(leaf, mounts=mount, mountinfo=duplicate_root)
+        spaced: Path = ordinary / "input"
+        spaced.mkdir()
+        encoded_point: str = str(ordinary).replace(" ", r"\040")
+        escaped_covering: str = root_mount + f"4 1 0:4 / {encoded_point} rw - tmpfs tmpfs rw\n"
+        with self.assertRaisesRegex(host.Refusal, "mapped-path-mount"):
+            host.windows_path(spaced, mounts=mount, mountinfo=escaped_covering)
+
+    def test_mapping_refusal_in_main_precedes_cli_and_writable_output(self) -> None:
+        mount: Path = self.root / "mnt"
+        source: Path = mount / "c" / "lab" / "input"
+        ambiguous: Path = mount / "c" / "lab" / "%TEMP%"
+        output: Path = mount / "c" / "output"
+        ambiguous_output: Path = mount / "c" / "%USERPROFILE%"
+        for directory in (source, ambiguous, output, ambiguous_output):
+            directory.mkdir(parents=True)
+        root_mount: str = f"1 0 0:1 / {mount}/c rw - 9p drvfs rw,aname=drvfs;path=C:\\;uid=1000\n"
+        original: Callable[..., str] = host.windows_path
+        case: str
+        for case in ("variable-input", "variable-output", "nested-input", "nested-output"):
+            with self.subTest(case=case):
+                selected_source: Path = ambiguous if case == "variable-input" else source
+                selected_output: Path = ambiguous_output if case == "variable-output" else output
+                covering_point: Path = source.parent if case == "nested-input" else output
+                table: str = root_mount if case.startswith("variable") else (
+                    root_mount + f"2 1 0:2 / {covering_point} rw - tmpfs tmpfs rw\n"
+                )
+
+                def mapped(path: Path) -> str:
+                    return original(path, mounts=mount, mountinfo=table)
+
+                receipt: Path = self.root / "mapping-receipt"
+                argv: list[str] = [
+                    "artwork_pri_controller.py", "--wsb-cli", "/unused/wsb.exe",
+                    "--host-input", str(selected_source), "--host-output", str(selected_output),
+                    "--receipt-dir", str(receipt), "--run-id", RUN_ID,
+                ]
+                native: MagicMock = MagicMock()
+                with (patch.object(sys, "argv", argv),
+                      patch.object(host, "admitted_alias", return_value=Path("/unused/wsb.exe")),
+                      patch.object(host, "windows_path", side_effect=mapped),
+                      patch.object(host, "input_fingerprint", side_effect=AssertionError("premature input read")),
+                      patch.object(host, "native", native),
+                      redirect_stdout(StringIO()), redirect_stderr(StringIO())):
+                    self.assertEqual(host.main(), 1)
+                native.assert_not_called()
+                self.assertFalse(receipt.exists())
+                self.assertEqual(list(output.iterdir()), [])
+                self.assertEqual(list(ambiguous_output.iterdir()), [])
 
     def test_receipt_parent_must_be_existing_nonlinked_and_outside_shares(self) -> None:
         input_root: Path = self.root / "input"
@@ -221,6 +344,89 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(report["status"], "incomplete")
         self.assertEqual(report["failure"], "inventory-occupied")
         self.assertEqual([args[0] for args in fake.calls], ["--version", "list"])
+
+    def test_start_failure_or_timeout_after_possible_creation_stops_owned_id(self) -> None:
+        fault: str
+        for fault in ("exit", "timeout"):
+            with self.subTest(fault=fault):
+                fake: LifecycleCli = LifecycleCli(self.output, start_fault=fault)
+                report: host.HostReport = self.run_fake(fake)
+                self.assertEqual(report["status"], "incomplete")
+                if fault == "exit":
+                    self.assertEqual(report["failure"], "control-exit")
+                else:
+                    self.assertIn("timed out", str(report["failure"]))
+                self.assertEqual([args[0] for args in fake.calls],
+                                 ["--version", "list", "start", "stop", "list"])
+                self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
+                self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+
+    def test_stop_failure_or_timeout_never_publishes_dispatch_success(self) -> None:
+        fault: str
+        for fault in ("exit", "timeout"):
+            with self.subTest(fault=fault):
+                # A failed stop may leave the guest live, or report failure after
+                # the effect; both outcomes remain incomplete.
+                final_ids: tuple[str, ...] = (RUN_ID,) if fault == "exit" else ()
+                fake: LifecycleCli = LifecycleCli(self.output, stop_fault=fault, final_ids=final_ids)
+                report: host.HostReport = self.run_fake(fake)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertIsNone(report["failure"])
+                self.assertFalse(report["stop_confirmed"])
+                self.assertEqual(report["final_inventory_empty"], not final_ids)
+                self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
+                self.assertIn("control-exit" if fault == "exit" else "timed out",
+                              str(report["stop_failure"]))
+                path: Path
+                for path in self.output.iterdir():
+                    path.unlink()
+
+    def test_final_inventory_malformed_or_nonempty_refuses_completion(self) -> None:
+        variant: str
+        for variant in ("malformed", "owned", "foreign"):
+            with self.subTest(variant=variant):
+                fake: LifecycleCli = LifecycleCli(
+                    self.output,
+                    final_payload=b"{" if variant == "malformed" else None,
+                    final_ids=(RUN_ID,) if variant == "owned" else
+                    (FOREIGN_ID,) if variant == "foreign" else (),
+                )
+                report: host.HostReport = self.run_fake(fake)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertIsNone(report["failure"])
+                self.assertTrue(report["stop_confirmed"])
+                self.assertFalse(report["final_inventory_empty"])
+                self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
+                if variant == "malformed":
+                    self.assertIn("inventory_failure", report)
+                path: Path
+                for path in self.output.iterdir():
+                    path.unlink()
+
+    def test_foreign_instance_after_start_stops_only_owned_id(self) -> None:
+        fake: LifecycleCli = LifecycleCli(
+            self.output, live_ids=(RUN_ID, FOREIGN_ID), final_ids=(FOREIGN_ID,),
+        )
+        report: host.HostReport = self.run_fake(fake)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "live-id")
+        self.assertTrue(report["stop_confirmed"])
+        self.assertFalse(report["final_inventory_empty"])
+        self.assertEqual([args[0] for args in fake.calls],
+                         ["--version", "list", "start", "list", "stop", "list"])
+        self.assertEqual([args for args in fake.calls if args[0] == "stop"],
+                         [("stop", "--id", RUN_ID, "--raw")])
+
+    def test_post_dispatch_input_bookend_mismatch_retires_owned_id(self) -> None:
+        fake: LifecycleCli = LifecycleCli(self.output)
+        report: host.HostReport = self.run_fake(fake, closing_pin="b" * 64)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "input-bookend")
+        self.assertEqual(report["guest_report_sha256"],
+                         sha256((self.output / "guest.json").read_bytes()).hexdigest())
+        self.assertEqual([args[0] for args in fake.calls][-4:], ["exec", "exec", "stop", "list"])
+        self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
 
     def test_guest_failure_and_timeout_still_stop_owned_guest(self) -> None:
         for fake in (FakeCli(self.output, guest_exit=42), FakeCli(self.output, timeout_exec=True)):

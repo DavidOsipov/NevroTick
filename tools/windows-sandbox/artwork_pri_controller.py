@@ -12,13 +12,14 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import selectors
 import signal
 import stat
 import subprocess
 import sys
 from time import monotonic
-from typing import Any
+from typing import Any, Literal, NotRequired, TypedDict
 from uuid import UUID
 from xml.etree import ElementTree as ET
 
@@ -36,6 +37,39 @@ CLEANUP_SECONDS: float = 30.0
 CLI_LIMIT: int = 65_536
 OUTPUT_LIMIT: int = 10 * 1024 * 1024
 PREFLIGHT_FILE: str = "preflight.txt"
+WINDOWS_RESERVED_BASENAMES: frozenset[str] = frozenset(
+    {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"}
+    | {f"COM{digit}" for digit in "123456789¹²³"}
+    | {f"LPT{digit}" for digit in "123456789¹²³"}
+)
+
+
+class CallRecord(TypedDict):
+    args: list[str]
+    exit_code: int
+    stdout_sha256: str
+    stderr_sha256: str
+
+
+class HostReport(TypedDict):
+    schema_version: Literal[1]
+    scope: Literal["artwork-pri-host"]
+    status: Literal["incomplete", "native-dispatch-observed"]
+    run_id: str
+    sandbox_id: str
+    config_sha256: str
+    input_tree_sha256: str
+    guest_script_sha256: str
+    guest_report_sha256: str | None
+    failure: str | None
+    stop_confirmed: bool
+    final_inventory_empty: bool
+    calls: list[CallRecord]
+    control_cleanup_failure: NotRequired[Literal["control-cleanup-unconfirmed"]]
+    stop_failure: NotRequired[str]
+    inventory_failure: NotRequired[str]
+    output_mapping_failure: NotRequired[str]
+    output_close_failure: NotRequired[str]
 
 
 class Refusal(ValueError):
@@ -177,17 +211,40 @@ def mount_table() -> str:
     return data.decode("utf-8")
 
 
+def mount_point(raw: str) -> Path:
+    """Decode the octal escapes used for mountinfo path fields."""
+    decoded: str = re.sub(r"\\([0-7]{3})", lambda match: chr(int(match.group(1), 8)), raw)
+    return Path(decoded)
+
+
+def ambiguous_windows_component(component: str) -> bool:
+    """Refuse names whose Win32 mapping can differ from their WSL spelling."""
+    if not component or component.endswith((" ", ".")):
+        return True
+    if any(char == "%" or char in '\\/:*?"<>|' or ord(char) < 32 for char in component):
+        return True
+    return component.split(".", 1)[0].upper() in WINDOWS_RESERVED_BASENAMES
+
+
 def windows_path(path: Path, *, mounts: Path = Path("/mnt"),
                  mountinfo: str | None = None) -> str:
     """Accept only a direct, nonlinked C: or D: WSL DrvFS directory."""
     absolute: Path = path.absolute()
     if absolute.resolve(strict=True) != absolute:
         raise Refusal("mapped-path-link")
-    parts: tuple[str, ...] = absolute.relative_to(mounts).parts
+    try:
+        parts: tuple[str, ...] = absolute.relative_to(mounts).parts
+    except ValueError as error:
+        raise Refusal("mapped-path-drive") from error
     if len(parts) < 2 or parts[0] not in ("c", "d"):
         raise Refusal("mapped-path-drive")
+    if any(ambiguous_windows_component(component) for component in parts[1:]):
+        # Sandbox expands percent variables in HostFolder. Other Win32 path
+        # aliases also defeat the checked WSL directory identity.
+        raise Refusal("mapped-path-ambiguous")
     table: str = mount_table() if mountinfo is None else mountinfo
-    mounted: list[tuple[str, str]] = []
+    drive_root: Path = mounts / parts[0]
+    mounted: list[tuple[str, str, str]] = []
     line: str
     for line in table.splitlines():
         halves: list[str] = line.split(" - ", 1)
@@ -197,11 +254,15 @@ def windows_path(path: Path, *, mounts: Path = Path("/mnt"),
         right: list[str] = halves[1].split()
         if len(left) < 5 or len(right) < 3:
             raise Refusal("mount-table-shape")
-        if left[4] == str(mounts / parts[0]):
-            mounted.append((right[0], right[2]))
+        current_mount: Path = mount_point(left[4])
+        if current_mount == drive_root:
+            mounted.append((left[3], right[0], right[2]))
+        elif current_mount == absolute or current_mount in absolute.parents:
+            if drive_root in current_mount.parents:
+                raise Refusal("mapped-path-mount")
     expected: str = "aname=drvfs;path=" + parts[0].upper() + ":\\"
-    options: list[str] = mounted[0][1].split(",") if len(mounted) == 1 else []
-    if len(mounted) != 1 or mounted[0][0] != "9p" or not any(
+    options: list[str] = mounted[0][2].split(",") if len(mounted) == 1 else []
+    if len(mounted) != 1 or mounted[0][0] != "/" or mounted[0][1] != "9p" or not any(
         option == expected or option.startswith(expected + ";") for option in options
     ):
         raise Refusal("mapped-path-mount")
@@ -403,13 +464,13 @@ def guest_exit(raw: bytes) -> int:
 def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         xml: bytes, input_pin: str,
         *, invoke: Callable[[Path, tuple[str, ...], float], tuple[int, bytes, bytes]] = native,
-        clock: Callable[[], float] = monotonic) -> dict[str, Any]:
+        clock: Callable[[], float] = monotonic) -> HostReport:
     """Own one fresh ID through dispatch, retirement, and inventory bookend."""
     end: float = clock() + TOTAL_SECONDS
     main_end: float = end - CLEANUP_SECONDS
     cleanup_end: float = end
-    calls: list[dict[str, Any]] = []
-    report: dict[str, Any] = {
+    calls: list[CallRecord] = []
+    report: HostReport = {
         "schema_version": 1, "scope": "artwork-pri-host", "status": "incomplete",
         "run_id": run_id, "sandbox_id": run_id, "config_sha256": sha(xml),
         "input_tree_sha256": input_pin, "guest_script_sha256": SCRIPT_SHA256,
@@ -559,8 +620,8 @@ def main() -> int:
         receipt_parent(receipt, source, output)
         receipt.mkdir(mode=0o700, exist_ok=False)
         (receipt / "config.wsb").write_bytes(xml)
-        result: dict[str, Any] = run(cli, source, output, receipt, args.run_id, xml, input_pin,
-                                     invoke=native)
+        result: HostReport = run(cli, source, output, receipt, args.run_id, xml, input_pin,
+                                 invoke=native)
         (receipt / "host.json").write_text(json.dumps(result, sort_keys=True) + "\n", encoding="utf-8")
         print(json.dumps({"status": result["status"], "receipt_dir": str(receipt)}, sort_keys=True))
         return 0 if result["status"] == "native-dispatch-observed" else 1

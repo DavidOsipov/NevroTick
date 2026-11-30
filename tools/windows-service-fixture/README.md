@@ -83,7 +83,11 @@ an existing prepared guest must retain its own owner and is never adopted or
 stopped by this route. Stage the exact 55 files into a new directory on a
 mounted Windows `C:` or `D:` drive using the stager above. Prepare a separate,
 empty mounted output directory and a new private WSL receipt directory whose
-existing nonlinked parent is outside both shares and `/mnt`.
+existing nonlinked parent is outside both shares and `/mnt`. Mapped paths must
+use unambiguous Windows components and a single direct C: or D: DrvFS mount
+with no covering nested mount. The portable admission check does not establish
+which native objects Sandbox ultimately maps; observe those objects before
+writable guest work in the admitted Windows qualification.
 The controller refuses a same-named CLI outside the mounted
 `C:\Users\<account>\AppData\Local\Microsoft\WindowsApps\wsb.exe` alias
 location or through a link. This source path check does not prove native

@@ -28899,7 +28899,7 @@ timed-out control results remain incomplete; the controller never adopts or
 stops an existing guest. The independent PRI reader still owns binary/dump
 meaning and complete/omitted artwork qualification.
 
-The current source files are `tools/windows-sandbox/artwork_pri_controller.py`
+At this source checkpoint, the files were `tools/windows-sandbox/artwork_pri_controller.py`
 (SHA-256 `c6a8ce30f851789e87080fdef2a5cb7afc9447eb57c2c80aeec87a9d2d32b6ff`),
 `artwork-pri-offline.wsb`
 (`08ced722ea9a043dd408568af62a0198f30fa84343f83e6decaf6462404f3087`),
@@ -29030,7 +29030,7 @@ direct-MSIX qualification remain open at the preceding native re-entry gate.
 ###### Retain PRI mapped-directory identity finding — 30 November 2026
 
 W11-W10/P6, MD-P4 and CHECK-18/20/25/26/27. Independent review of `2212481`
-identified SEC-PATH-01. The current controller checks the WSL identity of each
+identified SEC-PATH-01. At that reviewed commit, the controller checked the WSL identity of each
 input/output directory, then emits a Windows `HostFolder` path derived from its
 names. It admits environment-variable syntax that Windows Sandbox can expand
 and checks only the root `/mnt/c` or `/mnt/d` mount record, without checking a
@@ -29042,15 +29042,45 @@ write or privilege change was observed in the review. The
 [Windows Sandbox mapped-folder contract](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file)
 documents variable expansion on supported Windows versions.
 
-Before native dispatch, reject ambiguous mapped names and verify the effective
-covering mount for both directories. Add portable ordinary-path and refusal
-controls for expansion syntax and nested mounts. Native re-entry must observe
+The review required refusal of ambiguous mapped names and verification of the
+effective covering mount for both directories, with portable ordinary-path and
+refusal controls. Native re-entry must observe
 the actual mapped objects before writable guest work and retain the existing
 aggregate descendant and output-bound gates. The focused fake-controller
 suite's 23/23 and portable MSIX suite's 283/283 results above belong to their
 recorded source candidate; they do not exercise these new cases. The same
 review identified missing fake transcripts for uncertain start/stop and final
-inventory outcomes, and a missing post-dispatch fingerprint-mismatch control.
-Those are regression-evidence gaps. Broad `dict[str, Any]` call/result records
-also retain the review's typing-guidance deviation. No new native result is
-claimed here.
+inventory outcomes, a missing post-dispatch fingerprint-mismatch control, and
+broad `dict[str, Any]` call/result records. Those were the reviewed candidate's
+regression and typing gaps. No new native result was claimed in that review.
+
+###### PRI mapped-path source repair and portable controls — 30 November 2026
+
+W11-W10/P6, MD-P4 and CHECK-18/20/25/26/27. The controller now refuses
+percent-bearing and other Win32-ambiguous mapped path components before XML
+emission. It decodes mountinfo path escapes, requires one matching C: or D:
+DrvFS root mounted from `/`, and refuses a more-specific mount covering either
+admitted directory. The host call/result receipt uses explicit field and status
+types. Portable fake transcripts now challenge start and stop uncertainty,
+malformed or nonempty final inventory, a foreign instance after start, and a
+changed input fingerprint after guest dispatch.
+
+The focused current-source WSL command
+`python3 -I -B -m unittest discover -s tools/windows-service-fixture/msix -p test_artwork_pri_controller.py -v`
+completed **30/30** tests with exit zero and no failures, errors or skips.
+`git diff --check` also passed. The path controls cover percent expansion,
+reserved or trailing-name aliases, duplicate and escaped nested mountpoints,
+ordinary spaces and XML characters, and refusal through `main()` before CLI
+dispatch or a writable output. This is portable development evidence for the
+source guard and fake controller; it does not establish native mapped-object
+identity or lift the Windows execution hold.
+The tested controller and controller-test SHA-256 values are
+`f6b80c8e7d0e4dcdbee9847fd628fb4183a0b396b2a0afe6fe130584355e5c92`
+and `181f2f566508bb0075f45b4077e6b7e498a46ff74a6fce34c986eb5e864d08c3`.
+
+These are source and portable fixture controls only. The real `wsb.exe` path
+still refuses before launch; Windows mapping identity, aggregate descendant
+custody, bounded native output, MakePRI meaning, package installation and
+release qualification remain open. The review's incomplete historical KE
+digest and broken roadmap anchor were corrected in the preceding commit;
+neither correction requalifies its earlier evidence packet.

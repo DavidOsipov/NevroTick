@@ -1069,6 +1069,45 @@ class CoverageViewControls(unittest.TestCase):
                                         100, 400, limit=4)
                 self.assertEqual((_observe(owner), _gap_rows(owner)), altered)
 
+    def test_pruned_prefix_predecessor_survives_producer_rotation(self) -> None:
+        prefix: ingestion._CoverageGap = ingestion._CoverageGap(
+            (100, 120), "exact", 2, "exact", 1, 2)
+        predecessor: ingestion._Envelope = replace(
+            _C1, cohort_start_ns=120, facts=_C1.facts[2:], gap=prefix)
+        with _owner(successor=_SUCCESSOR) as owner:
+            first: ingestion._Acceptance = owner.submit(predecessor)
+            self.assertEqual((first.producer, first.first, first.last, first.commit_seq),
+                             (_PRODUCER, 1, 4, 1))
+            owner.rotate(predecessor, _SUCCESSOR)
+            successor: ingestion._Acceptance = owner.submit(_S1)
+            owner.submit(_S2)
+
+            # Rotation does not make the predecessor's missing observations
+            # available to the successor, even after its receipt is pruned.
+            self.assertEqual(tuple(row[-1] for row in _observe(owner)[2]), (2, 3))
+            stored_gaps: Rows = _gap_rows(owner)
+            self.assertEqual(len(stored_gaps), 1)
+            self.assertEqual(stored_gaps[0][1:6], (_HISTORY, _PRODUCER, 1, 1, 2))
+            historical: family._FamilyView | None = owner.read_family(_HISTORY, 2, 1)
+            self.assertIsNotNone(historical)
+            self.assertEqual((historical.summary.population, historical.summary.valid,
+                              historical.absences), (2, 1, ((2, 1),)))
+            self.assertEqual((successor.producer, successor.commit_seq), (_SUCCESSOR, 2))
+            spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                _HISTORY, _SUCCESSOR, 1, _CLOCK_SEGMENT, 100, 500, limit=3)
+            self.assertEqual(tuple((span.window, span.kind) for span in spans), (
+                ((100, 300), "unknown"),
+                ((300, 400), "available"),
+                ((400, 500), "available"),
+            ))
+
+            owner._connection.execute(
+                "UPDATE coverage_gap SET first_seq=2,last_seq=3 WHERE gap_id=1").close()
+            altered: tuple[EffectRows, Rows] = (_observe(owner), _gap_rows(owner))
+            with self.assertRaisesRegex(ValueError, "^ingestion-cohort-interval$"):
+                owner.read_family(_HISTORY, 2, 1)
+            self.assertEqual((_observe(owner), _gap_rows(owner)), altered)
+
     def test_skipped_prefix_and_real_family_roll_back_together(self) -> None:
         with _owner() as owner:
             owner.submit(_C1)

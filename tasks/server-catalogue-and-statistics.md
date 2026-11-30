@@ -4069,3 +4069,25 @@ and `d71af7f98207782f032857d77e3892c26ee6a7bb35e2fad03824eef7f85d078d`;
 This is fixture evidence only. The earlier 82-case result retains its prior
 schema-1.5 source scope, and all production, durability and native gates above
 remain open.
+
+### Q-S04 combined predecessor/rotation/pruning control — 30 November 2026
+
+The current in-memory fixture adds a single combined-history regression case:
+an exact skipped prefix belongs to the predecessor cohort, the configured
+producer rotates, two successor cohorts prune the predecessor receipt, and
+retained readback must preserve the predecessor's actual population and gap.
+Successor coverage still treats the earlier interval as unknown. Altering the
+stored gap after pruning must refuse historical readback without publishing a
+replacement result. This closes the narrow LG-G03 test gap from the
+independent `2212481` review; it changes no fixture writer or production
+storage behavior.
+
+The focused current-source WSL command
+`python3 -I -B -m unittest discover -s tools/statistics-q0 -p test_receipt_fixture.py -v`
+completed **56/56** tests with exit zero and no failures, errors or skips.
+The tested module SHA-256 is
+`4767c90308d97ec04f25cf8de751c8295d52cb3a052885746ddd9e98854a8708`.
+The earlier 89-case capsule remains bound to its original source and is not
+relabelled as a result for this amended test file. File-backed durability,
+production consumers, Windows protection and release qualification remain
+open.
