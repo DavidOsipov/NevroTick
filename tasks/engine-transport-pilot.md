@@ -28,6 +28,21 @@ production provider, mapping or native pass. [Development §7](../docs/plans/dev
 keeps current source/receiving priority, spent native budgets and all holds;
 the source and exact historical receipts below retain their original scope.
 
+**Qualification workflow clarification — 30 November 2026:** apply
+[development §7's coordination and evidence-reuse rules](../docs/plans/development-plan.md#qualification-coordination-and-evidence-reuse--30-november-2026)
+before the next receiving/KE qualification. Coordinate the actual recipe-bound
+inputs with affected writers under a finite time/attempt budget; freeze one
+eligible coherent candidate or record the blocker and stop the overlapping
+lane. Independent unbound work may continue. Execute the relevant portable
+tests and healthy/faulty fixture/compiler controls before costly preparation
+where their prerequisites permit; ordinary portable reader controls must not
+depend on a private absolute packet path. Keep actual packet, signed-tip and
+native admission for the recipes that require them. Reuse only demonstrably
+unchanged relevant evidence; changed bound inputs require configured
+readmission and the affected qualification, including required fresh/full
+checkpoints. All original receipts, thresholds, remaining cases, native holds
+and the positive Core admission gap remain unchanged.
+
 **Current owner amendment — 6 November 2026:** [OD-10 §14.1](../docs/nevrotick-owner-decisions.md#141-first-release-deferral--6-november-2026)
 defers **all formal-proof work until after the first released software version
 (V1)**. Retain the proof receipts and incomplete obligations below; their older
