@@ -3991,3 +3991,28 @@ commit requires lineage without a real cohort. Stream-wide and unknown-time
 loss, Q-S06 coalescing/retention, Q-S09 late assessment, file-backed restart and
 durability, production scheduler/Engine/Core consumers, protected Windows
 storage, native and release qualification remain open.
+
+**Pruned-prefix receipt follow-up — 30 November 2026.** A discriminating
+control now places the exact skipped prefix in the first commit, adds two
+ordinary successors until that receipt is pruned, and reads the retained
+family and four exact coverage spans. Changing or deleting the first commit's
+stored gap then makes both readers refuse with `ingestion-cohort-interval`,
+without a new write. This closes the test's prior ambiguity about whether the
+prefix-bearing receipt itself survived pruning; it changes no fixture owner.
+
+A new read-only WSL capsule of all 15 current fixture inputs executed
+**82/82** cases on Python 3.12.3 and SQLite 3.45.1, with zero failures,
+errors or skips. An independent coordinator readback matched all 15 live and
+captured hashes, 82 named passing records and exit zero. Under
+`~/.local/share/nevrotick/q-s04-pruned-prefix-20261130.uEssMxB/`,
+`inputs.sha256` hashes to
+`3a4a4966e791a7bf57aa1976420247f24305d8ef510b94837b30bcb77d89742c`,
+the frozen runner to
+`c1ac25d4c2c110f0ed03940e5a135b4245501f3a4cbc63c664ff26f682dc9ad2`,
+the raw `stderr` to
+`6f678729ce3c9e51a37f6b21792352fdaf0dd7126d3a9e3c6a01cd66c3f457cc`,
+and `exit` to
+`9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa`.
+An earlier test-discovery setup failure and an ephemeral passing run are retained
+as setup history in `note.md`; this capsule is the exact-source result. Its
+in-memory scope and the open loss-only and production obligations above persist.

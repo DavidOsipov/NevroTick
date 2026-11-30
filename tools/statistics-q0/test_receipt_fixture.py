@@ -831,6 +831,48 @@ class CoverageViewControls(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "^ingestion-cohort-interval$"):
                 owner.read_family(_HISTORY, 2, 11)
 
+    def test_pruned_prefix_receipt_retains_checked_family_and_gap(self) -> None:
+        first_gap: ingestion._CoverageGap = ingestion._CoverageGap(
+            (100, 120), "exact", 2, "exact", 1, 2)
+        first_batch: ingestion._Envelope = replace(
+            _C1, cohort_start_ns=120, facts=_C1.facts[2:], gap=first_gap)
+        changes: tuple[str, ...] = (
+            "UPDATE coverage_gap SET first_seq=2,last_seq=3 WHERE gap_id=1",
+            "DELETE FROM coverage_gap WHERE gap_id=1",
+        )
+        for statement in changes:
+            with self.subTest(statement=statement), _owner() as owner:
+                first: ingestion._Acceptance = owner.submit(first_batch)
+                owner.submit(_C2)
+                owner.submit(_C3)
+                self.assertEqual(tuple(row[-1] for row in _observe(owner)[2]), (2, 3))
+                self.assertEqual((first.first, first.last, first.commit_seq), (1, 4, 1))
+                self.assertEqual(_gap_rows(owner)[0][4:6], (1, 2))
+
+                retained: family._FamilyView | None = owner.read_family(_HISTORY, 2, 1)
+                self.assertIsNotNone(retained)
+                self.assertEqual((retained.summary.population, retained.summary.valid,
+                                  retained.absences), (2, 1, ((2, 1),)))
+                spans: tuple[ingestion._CoverageSpan, ...] = owner.read_coverage(
+                    _HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100, 400, limit=4)
+                self.assertEqual(tuple((span.window, span.kind) for span in spans), (
+                    ((100, 120), "recorded-gap"),
+                    ((120, 200), "available"),
+                    ((200, 300), "available"),
+                    ((300, 400), "available"),
+                ))
+                self.assertEqual(spans[0].gap, ingestion._RecordedGap(_PRODUCER, 1, first_gap))
+                self.assertEqual(spans[1].cohort, ingestion._CoverageCohort(1, 3, 4, 205, 1))
+
+                owner._connection.execute(statement).close()
+                altered: tuple[EffectRows, Rows] = (_observe(owner), _gap_rows(owner))
+                with self.assertRaisesRegex(ValueError, "^ingestion-cohort-interval$"):
+                    owner.read_family(_HISTORY, 2, 1)
+                with self.assertRaisesRegex(ValueError, "^ingestion-cohort-interval$"):
+                    owner.read_coverage(_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT,
+                                        100, 400, limit=4)
+                self.assertEqual((_observe(owner), _gap_rows(owner)), altered)
+
     def test_skipped_prefix_and_real_family_roll_back_together(self) -> None:
         with _owner() as owner:
             owner.submit(_C1)

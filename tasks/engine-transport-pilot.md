@@ -35458,6 +35458,48 @@ Other KE file gates, native CNG/socket lifetime, original mapping and positive
 Core admission remain open; the terminal keeps whole-product and Windows
 qualification false.
 
+###### Signed-tip preview-target mutation cohort — 30 November 2026
+
+S2.1/S2.2 and CHECK-7/8/25/26/27. The next bounded GNU cohort selected only
+`ke_preview_target` in a detached checkout of signed `64a9b35`. The published
+policy stayed closed; the private campaign copy changed only
+`campaigns_admitted` and the 15 reviewed inventory bindings. Preflight and the
+configured runner rechecked all **853** captured source/helper inputs, the
+original stock19 reference, tool profile and the 7 GiB entry floor. The
+selected listing had 18 descriptors with digest
+`34194719cdbdfcdddce7595e8d42834d0510154afc160f01b7eb9d13128553c9`.
+
+The wrapper exited zero in **340.545 seconds**. Its baseline passed **699
+ordinary tests** (373 KE) and **91 doctests**. All 11 viable generated
+operator variants were caught by actual tests, including the direct typed
+target control; seven variants were compiler-unviable and received no
+behavioral kill credit. There were zero survivors, timeouts or exclusions.
+The selected GNU file score is **11/11 viable caught**, meeting the unchanged
+95% gate for these captured inputs. This mutation lane did not rerun line
+coverage or Windows behavior.
+
+An independent raw readback matched all 790 baseline names, all 18 current
+descriptors and their diffs/logs, and all 853 captured files. Of those, 852
+match signed Git blobs; the sole exception is the disclosed private policy,
+whose two changed keys reverse byte for byte to the published policy. Four
+boundary resource samples stayed within configured limits, with at least
+15,114,805,248 bytes free and at most 46,247,936 allocated output bytes;
+these are not continuous peaks. Under
+`~/.local/share/nevrotick/ke-preview-current-20261130.v9YtdL3b/`:
+
+| Retained record | SHA-256 |
+| --- | --- |
+| `result/verification.json` | `3b920bfca4454ccf34139eb7783197e5df02835df241fb2c8a9b28c2b0b280b6` |
+| `result/work/mutation/ke_preview_target/mutants.out/outcomes.json` | `5c79c3ed16adbc01755f784346d73c71717e7ed03ee9223b8f271cfdb3f60009` |
+| `independent-readback.json` | `ae8b10d099114132e121afcaa6ace109f08d0326bb2673d3db62743c07feed42` |
+
+The generated variants do not isolate the Garde expansion, individual IPv6
+scope/flow operands, TLS name conversion or private construction boundaries.
+Their separate direct controls and native qualification remain distinct.
+Other KE file gates, the unqualified original mapping and positive Core
+admission remain open; `qualification_passed=false` still describes the whole
+profile.
+
 ###### DDDD request mutation requalification — 30 November 2026
 
 S2.1/S2.2 and CHECK-7/8/25/26. The current GNU listing, its 1,339 descriptors

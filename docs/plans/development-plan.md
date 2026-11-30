@@ -1575,6 +1575,11 @@ eleven of eleven viable generated mutants were caught and seven were
 compiler-unviable. Its private policy was not published. Individual currentness
 and final commit checkpoints, entropy/sealer failure, byte wiping, other file
 gates, native Windows and positive Core admission retain their own evidence.
+The [signed-tip preview-target cohort](../../tasks/engine-transport-pilot.md#signed-tip-preview-target-mutation-cohort--30-november-2026)
+then caught eleven of eleven viable generated variants from 18 descriptors
+on the selected GNU file; seven were compiler-unviable. Its private policy
+was not published. Garde expansion, individual scope/flow operands, TLS name
+conversion, the other file gates and native/Core qualification remain open.
 
 The [TA-W07 revocation refusal source slice](../../tasks/time-assurance-integration.md#344-ta-w07-distinguish-unavailable-certificate-revocation-status)
 preserves a distinct Engine cause when Windows SSL policy cannot verify
@@ -6543,6 +6548,11 @@ provider population count only real facts. The host-only 81-case capsule and
 independent readback passed. Loss-only commits, wider coverage and late-assessment
 consumers, file-backed recovery, native protection and production integration
 remain with their existing owners.
+The [pruned-prefix follow-up](../../tasks/server-catalogue-and-statistics.md#pruned-prefix-receipt-follow-up--30-november-2026)
+directly checks the prefix-bearing first commit after its receipt is pruned.
+The changed 15-input host-only capsule passed 82 cases; its original result
+remains attributed to the earlier source bytes. The same production and
+durability gates remain open.
 Section 7's Core priority and scoped holds remain controlling.
 
 ## 9. Verification commands, phase records and stop rules
