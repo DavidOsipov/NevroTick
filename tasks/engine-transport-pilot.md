@@ -35257,6 +35257,28 @@ listing, with new helper/policy pins and no baseline or mutant execution.
 `qualification_passed=false` remain explicit. The next guard review/cohort
 action above is unchanged; no 95% file gate is credited.
 
+**Current signed-tip KE enumeration — 30 November 2026.** After the
+stock19 reader and policy bindings were committed at `2b8b335`, the
+configured `ke_association`/`enumerate`/`all` lane ran on clean `f82198b`.
+Its 15 native listing commands exited zero and produced **1,339** unique
+descriptors. The largest file has 294, below the 512/file listing bound,
+while the total exceeds the unchanged 512-mutant campaign cap. All 853
+source/helper bytes, 60 KE pins, the original stock19 terminal and the
+stable `cargo-mutants` tool matched at independent readback. The 30
+storage samples had at least 16,138,227,712 bytes free and at most
+46,882,816 allocated output bytes. No baseline or mutant ran.
+
+The retained `verification.json` under
+`~/.local/share/nevrotick/ke-all-enumerate-f821-20261130.trq10Ge6/run-01/`
+is SHA-256 `a86179b62efcd1f8ac1eb72520935b22de19613bbfdcfa9d45c0b71eafc83f3d`.
+It reports `status=enumerated`, `campaign_admission=false`,
+`selected_lane_passed=false` and `qualification_passed=false`.
+The separate `independent-readback.WCpjo9XP/readback.json` in that root
+is SHA-256 `86e5e95b14f9a8cea11fca75956274ded3734cbe0031645407c21b8fe732edbe`.
+This listing renews inventory custody for the current source without
+granting a mutation score. The reviewed per-file cohort, generated-invisible
+guard reconciliation, Windows arms and positive Core admission remain open.
+
 ###### DDDD request mutation requalification — 30 November 2026
 
 S2.1/S2.2 and CHECK-7/8/25/26. The current GNU listing, its 1,339 descriptors

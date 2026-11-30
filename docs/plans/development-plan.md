@@ -1491,8 +1491,11 @@ change the bound bytes. The [clean successor stock19 capture](../../tasks/engine
 passed on `88e8590`, including independent product and roster readback.
 The [current readers and KE line checkpoint](../../tasks/engine-transport-pilot.md#readmit-the-clean-stock19-packet-in-both-engine-profiles--30-november-2026)
 admitted the exact physical packet and passed all 15 selected GNU KE file
-gates and the five default source-policy line gates. Prepare and review the
-current descriptor inventory before a bounded per-file admission. The
+gates and the five default source-policy line gates. The
+[signed-tip KE listing](../../tasks/engine-transport-pilot.md#current-signed-tip-ke-enumeration--30-november-2026)
+now binds 1,339 descriptors across the 15 GNU owners, with no baseline,
+mutant score or campaign admission. Review generated-invisible guards and
+admit one bounded file cohort before claiming further mutation credit. The
 exhausted recovery run stays incomplete. The physical reference re-entry
 and positive Core gate above apply.
 
