@@ -485,7 +485,9 @@ pub(super) fn commit_route(
     };
     navigation.navigate(page)?;
     owner.navigation = navigation;
-    if route == ShellRoute::CorrectionReview {
+    if route == ShellRoute::Diagnostics {
+        owner.diagnostics.open_overview();
+    } else if route == ShellRoute::CorrectionReview {
         owner.diagnostics.open_correction_review();
     }
     if let ShellRoute::Settings(section) = route {

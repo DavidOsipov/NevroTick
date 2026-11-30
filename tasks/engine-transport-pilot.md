@@ -35306,6 +35306,39 @@ policy remains closed. Other files require their own reviewed admission.
 The exhausted recovery cohort retains its incomplete outcome. Native
 Windows and positive mapped Core admission remain open.
 
+###### DDDD process admission requalification — 30 November 2026
+
+S2.1/S2.2, KE-PROV-01/02/03 and CHECK-25/26/27. One GNU
+`ke_association` mutation invocation selected `ke_process` using the
+reviewed 15-owner inventory and the same temporary policy and resource
+bounds as the request cohort. The canonical checkout's policy was restored
+byte for byte. DDDD coverage was **41/42** executable lines. The zero-count
+region was the inline test's propagation of unexpected refusal on the first
+claim. No LLVM branch counters were provided.
+
+The wrapper completed in 230.69 seconds with exit zero. Independent readback
+matched the physical stock19 baseline (**699 ordinary**, including 373 KE,
+and **91 doctests**), all 853 input hashes and all three native descriptors.
+The sole viable mutation reversed the origin decision and was caught by
+the real KE-PROV-01/03 forbidden factory count assertions. Both whole-body
+variants failed to compile with E0277. No survivor, timeout or exclusion was
+recorded. The selected generated viable score is **1/1**, meeting the
+configured 95% gate. Exact atomic ordering, overlapping contenders, consumed
+claim compiler evidence and native CNG retirement retain separate obligations.
+
+Under `ke-process-dddd-20261130.A7qsvwrq/`:
+
+| Retained result | SHA-256 |
+| --- | --- |
+| `campaign/verification.json` | `16fb8cf591beb05b70a18f9aafbd50f602880f2ef5c084e8eaedc8ca99b853fd` |
+| `campaign/work/mutation/ke_process/mutants.out/outcomes.json` | `f1a49c82c02daf0b3f072b02b6666ba990ca7e46dac0e95242083a6fe40563a2` |
+| `independent-readback.md` | `bbe32830f58d39f7864626e3911a65847af1ecafe536d554eadb627d6a386edf` |
+
+The subsequent [Diagnostics route repair](slint-gui-handoff.md#restore-the-diagnostics-overview-on-contextual-entry--30-november-2026)
+changes three files in the complete product input map. The DDDD campaign
+and coverage retain their exact predecessor identity. Re-admit the changed
+product and roster before any subsequent configured KE metric campaign.
+
 **Publication guard follow-up — 30 November 2026:** the remote security check
 first failed at the SQLite-protection documentation successor `473055d`.
 Pinned Gitleaks 8.30.1 diagnosis retained one `generic-api-key` finding in

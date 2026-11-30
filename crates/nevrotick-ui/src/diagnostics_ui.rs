@@ -46,6 +46,11 @@ pub struct DiagnosticPreview {
 }
 
 impl DiagnosticPreview {
+    /// Open the current issue overview while retaining the local collection choices.
+    pub(crate) fn open_overview(&mut self) {
+        self.view = DiagnosticView::Overview;
+    }
+
     /// Open the existing read-only correction surface without an effect or raw ID.
     pub fn open_correction_review(&mut self) {
         self.view = DiagnosticView::CorrectionReview;

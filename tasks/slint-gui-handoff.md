@@ -3312,3 +3312,29 @@ The exact inputs, raw observations and unshared binary archive pointer
 are in `~/.local/share/nevrotick/slint-ordinary-startup-20261123.z6jp4ztp/`.
 The retained image supports the next admitted desktop-token check
 without another link while its source, tool and graph inputs match.
+
+### Restore the Diagnostics overview on contextual entry — 30 November 2026
+
+S0.5/S5.3 and F-09. The accepted contextual ShellRoute enters Power Diagnostics
+at the current issue overview after the existing leave and navigation checks.
+This route is shared by the Status remedy, tray Diagnostics and service
+Diagnose. It preserves collection scope/duration and unrelated drafts. The
+explicit Correction Review route and generic tab navigation keep their
+existing subview choices.
+
+The generated Status test opened Temporary Collection, selected scope
+and duration, and returned from Status through its actual remedy. The old
+code compiled and the selected test failed on subview 2 versus required 0.
+The repaired test passed and retained the choices and editor state. Independent
+review traced the shared route and the guarded Recovery leave decisions.
+The sample Windows notification remains separate. Its native path does not
+exercise the model's status-unavailable notification route.
+
+Under `p5-status-diagnostics-20261130.TZO5bZb5/`, the WSL nextest result
+files `red/status-bindings.json` and `green/status-bindings.json` hash to
+`b76ba202c126240bf8a65c8e7e02f807a45adff1d1fdef4981447d792c203f5e` and
+`9c757e26d74260a1e0149eeb1db0429057e49bffc8650eacab3bc7287b13e70b`.
+The sandbox admitted both frozen products, the same vendor/tools and the same
+effective nextest profile. Actual formatting and targeted Clippy passed on
+the GREEN snapshot. Its 840 product input hashes match integrated source.
+Native Windows, visual and full S5.3 qualification retain separate exits.

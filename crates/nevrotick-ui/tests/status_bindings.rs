@@ -19,13 +19,13 @@ impl Platform for Headless {
     }
 }
 
-/// Status connects its checked DTO and contextual remedy in both modes.
+/// Status connects its checked DTO and opens the Diagnostics overview in both modes.
 ///
 /// # Errors
 /// Propagates platform/fixture/show/hide failure rather than claiming missing checks.
 ///
 /// # Panics
-/// Fails on forged view authority, wrong destination, false positive state or lost drafts.
+/// Fails on forged view authority, incorrect navigation, false status or lost drafts.
 #[test]
 fn generated_status_actions_use_the_fixed_port_and_preserve_shared_state()
 -> Result<(), Box<dyn Error>> {
@@ -71,6 +71,7 @@ fn generated_status_actions_use_the_fixed_port_and_preserve_shared_state()
     window.invoke_status_remedy_requested();
     assert_eq!(window.get_current_page(), Page::Diagnostics);
     assert!(window.get_power_mode());
+    assert_eq!(window.get_diagnostic_view(), 0);
     // Calling a Status-only callback from a different page is rejected by its owner.
     window.invoke_status_remedy_requested();
     assert_eq!(
@@ -78,6 +79,11 @@ fn generated_status_actions_use_the_fixed_port_and_preserve_shared_state()
         StatusText::ActionRequired.english()
     );
     assert_eq!(window.get_current_page(), Page::Diagnostics);
+    window.invoke_diagnostic_view_requested(2);
+    assert_eq!(window.get_diagnostic_view(), 2);
+    window.invoke_diagnostic_collection_requested(2, 1);
+    assert_eq!(window.get_diagnostic_scope(), 2);
+    assert_eq!(window.get_diagnostic_duration(), 1);
     window.invoke_navigate(Page::Sources);
     window.invoke_edit_requested();
     assert_eq!(
@@ -102,10 +108,22 @@ fn generated_status_actions_use_the_fixed_port_and_preserve_shared_state()
     window.invoke_quit_cancel_requested();
     window.invoke_status_remedy_requested();
     assert_eq!(window.get_current_page(), Page::Diagnostics);
+    assert!(window.get_power_mode());
+    assert_eq!(
+        window.get_diagnostic_view(),
+        0,
+        "Open diagnostics must return to the overview after leaving a detail"
+    );
+    assert_eq!(window.get_diagnostic_scope(), 2);
+    assert_eq!(window.get_diagnostic_duration(), 1);
     assert!(window.get_editor_open());
     assert_eq!(window.get_draft_host(), "keep-status-route.example.invalid");
     assert_eq!(window.get_draft_custom_minutes(), "0");
     assert_eq!(window.get_sources().iter().collect::<Vec<_>>(), sources);
+    window.invoke_diagnostic_view_requested(3);
+    assert_eq!(window.get_diagnostic_view(), 3);
+    window.invoke_diagnostic_view_requested(0);
+    assert_eq!(window.get_diagnostic_view(), 0);
     window.hide()?;
     let weak = window.as_weak();
     drop(host);

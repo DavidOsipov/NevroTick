@@ -3688,3 +3688,35 @@ declared durability contract. The live scheduler and supplemental late
 assessment producers remain Q-S09 work. Open-cohort updates and persisted
 merge lineage require those owners. Complete-family resource limits,
 protected Windows storage and the original Q0 trial retain separate gates.
+
+### Q-S04 bounded producer handoff — 30 November 2026
+
+DATA-19 and OPEN-ST-02. The in-memory schema 1.2 owner can replace its one
+drained synthetic producer with a single successor fixed at construction.
+It reconciles the exact current terminal envelope, receipt and persisted
+family inside the transaction. The successor starts at local sequence 1.
+Global batch order, the two-receipt suffix, original identities and historical
+families survive. Equal interval-derived batch IDs remain separate by producer.
+The retired producer cannot replay a retained or pruned sequence. The
+fixture continues to use the same clock context and disjoint half-open windows.
+
+Independent review traced the current-owner, lineage and uncertainty checks.
+The initial isolated host run passed 47 cases. A focused fault control then
+changed the terminal receipt digest after the frontier UPDATE. The initial
+rotation accepted the changed state while the healthy neighbor passed.
+The repair compares the entire checked snapshot after the write and rereads
+the exact terminal family before COMMIT. Both a changed digest and a changed
+RTT metric now roll back, keeping the old producer usable. The final suite
+passed **48** tests in the bounded Python 3.12.3 / SQLite 3.45.1 WSL namespace.
+The physical DDL and earlier schema fixtures retain their bytes.
+
+Under `q-s04-rotation-20261130.wdjkfSYY/`, the defect run's
+`postwrite-red.bRqfAy4p/stderr` is
+`3514d87d39114045d48e19a97e1fd052f4ee2b3dba8723a801456da3c9b4f33f`.
+The final `postwrite-green.wI4cdq6U/inputs.sha256` is
+`dbadee604154a168692306fecdd5c557115eead63852c2012c0abf202f368a5f`
+and its `stderr` is
+`ced97d796eba6d4ef742472a20063ea2c48bc05ff4736ada86a34b43ffe2488a`.
+All 15 runtime input hashes match the integrated source. This covers healthy
+same-process handoff and refusal after an uncertain COMMIT. Durable restart
+and reconciliation, reset, live scheduler, and native enforcement remain open.

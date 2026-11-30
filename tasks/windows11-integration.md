@@ -28649,3 +28649,29 @@ MSIX composition fails, use NV-DEC-001 for the concrete alternative; no automati
 MSI switch, copied helper or persistent unowned component follows. Preparation
 can proceed alongside the current Core/Engine order without repeating completed
 research or reopening unrelated execution holds.
+
+#### ArtworkLab dependency target preparation — 30 November 2026
+
+W11-W10/S0.6/P6 and CHECK-16/18/26. The guarded ArtworkLab stager and the
+independent archive reader accept an explicitly selected inert recovery
+profile. Both require the complete guarded inputs. Only that profile
+emits and accepts `uap15:DependencyTarget` with literal `true` under
+`Properties` and the exact root namespace declaration. The base profile
+retains its manifest bytes and receipt shape. The fixture keeps its
+identity, the Windows.Desktop build 26100 floor, integrity and Trusted
+Launch declarations, and both disabled service roles. Microsoft specifies
+the [manifest element](https://learn.microsoft.com/uwp/schemas/appxpackage/uapmanifestschema/element-uap15-dependencytarget)
+and [opt-in value](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/framework-packages/use-the-dynamic-dependency-api).
+
+The guarded stager's verified final payload inventory includes the selected
+manifest. The archive reader checks the actual bytes against the independently
+pinned manifest and member inventory. CLI controls exercised missing guarded
+inputs, crossed modes, and re-pinned incorrect declarations. Independent
+source review found the default and SDK handoff intact. All **244** portable
+MSIX tests passed in a read-only-source, network-isolated WSL namespace.
+Under `artwork-recovery-profile-20261130.adJ2KOx8/host-run.SaUAPk2w/`,
+`inputs.sha256` is `129d02121dd98358541ff4c42fb909c40a2a1315df578a5650143255bbe8d85f`
+and `stderr` is `ef4558e9393178404b23442d860228eca13c8caceb8c1f039f23f03e1cc9348b`.
+This supplies guarded artifact inputs for the above feasibility profile.
+SDK-produced bytes, signing, a supported provisioner and independent
+post-deregistration invocation remain open.

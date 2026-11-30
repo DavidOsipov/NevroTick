@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Read back the single unsigned ArtworkLab 1.0.1.0 combined lab profile."""
+"""Read back unsigned ArtworkLab 1.0.1.0 combined lab archives."""
 
 import argparse
 from hashlib import sha256
@@ -44,6 +44,7 @@ FOOTPRINT_NS: dict[str, str] = {
     "trustedlaunch": "http://schemas.microsoft.com/appx/manifest/trustedlaunch/windows10",
 }
 TRUSTED: str = "{" + FOOTPRINT_NS["trustedlaunch"] + "}"
+DEPENDENCY_TARGET_NS: str = "http://schemas.microsoft.com/appx/manifest/uap/windows10/15"
 IDENTITY: dict[str, str] = {
     "Name": "NevroTick.S06.ArtworkLab",
     "Publisher": "CN=NevroTick S06 Laboratory",
@@ -84,17 +85,21 @@ def exact_text(node: ET.Element, value: str, label: str) -> None:
                    f"{label} differs")
 
 
-def check_manifest(raw: bytes) -> None:
+def check_manifest(raw: bytes, *, recovery_dependency_target: bool = False) -> None:
+    """Require the selected manifest profile without adding to its allowed payload."""
     root: ET.Element = reader.parse_xml(raw, "combined manifest")
     ignorable: list[str] = root.get("IgnorableNamespaces", "").split()
-    reader.require(reader.root_namespace_bindings(raw) == FOOTPRINT_NS, "combined manifest namespace bindings differ")
+    namespaces: dict[str, str] = FOOTPRINT_NS
+    if recovery_dependency_target:
+        namespaces = {**FOOTPRINT_NS, "uap15": DEPENDENCY_TARGET_NS}
+    reader.require(reader.root_namespace_bindings(raw) == namespaces, "combined manifest namespace bindings differ")
     foundation: str = reader.FOUNDATION
     uap: str = reader.UAP
     uap10: str = reader.UAP10
     desktop6: str = reader.DESKTOP6
     rescap: str = reader.RESCAP
     reader.require(root.tag == foundation + "Package" and set(root.attrib) == {"IgnorableNamespaces"}
-                   and sorted(ignorable) == sorted(set(FOOTPRINT_NS) - {""}),
+                   and sorted(ignorable) == sorted(set(namespaces) - {""}),
                    "combined manifest Package attributes differ")
     reader.exact_children(root, {foundation + name for name in (
         "Identity", "Properties", "Dependencies", "Resources", "Applications", "Capabilities"
@@ -109,6 +114,8 @@ def check_manifest(raw: bytes) -> None:
         foundation + "Logo": r"Assets\PackageLogo.png",
         TRUSTED + "TrustedLaunch": "true",
     }
+    if recovery_dependency_target:
+        expected_text[f"{{{DEPENDENCY_TARGET_NS}}}DependencyTarget"] = "true"
     integrity_tag: str = uap10 + "PackageIntegrity"
     exact_container(properties, set(expected_text) | {integrity_tag}, "Properties")
     for tag, value in expected_text.items():
@@ -339,7 +346,10 @@ def main() -> int:
     cli.add_argument("--guarded-ui-link-map", type=Path)
     cli.add_argument("--guarded-role-receipt", type=Path)
     cli.add_argument("--guarded-role-sha256")
+    cli.add_argument("--recovery-dependency-target", action="store_true",
+                     help="require the guarded combined fixture with the main-package dependency opt-in")
     args: argparse.Namespace = cli.parse_args()
+    recovery_dependency_target: bool = args.recovery_dependency_target
     try:
         reader.require(all(reader.is_sha256(value) for value in
                            (args.package_sha256, args.pins_sha256, args.manifest_sha256)),
@@ -349,6 +359,8 @@ def main() -> int:
             args.guarded_role_receipt, args.guarded_role_sha256, args.guarded_ui_source_sha256,
         )
         check_guards: bool = any(value is not None for value in guarded)
+        reader.require(not recovery_dependency_target or check_guards,
+                       "the recovery dependency target requires guarded startup evidence")
         if check_guards:
             reader.require(all(value is not None for value in guarded)
                            and reader.is_sha256(args.guarded_ui_sha256)
@@ -370,7 +382,7 @@ def main() -> int:
             reader.require(emitted == payload[name], f"archive/authored member differs: {name}")
             reader.require(sha256(emitted).hexdigest() == pins[name],
                            f"member differs from independent source pin: {name}")
-        check_manifest(members[MANIFEST].data)
+        check_manifest(members[MANIFEST].data, recovery_dependency_target=recovery_dependency_target)
         signing: dict[str, dict[str, str]] = payload_signing_inventory(members)
         reader.check_block_map(members, PAYLOAD_NAMES)
         check_content_types(members[reader.CONTENT_TYPES_FILE].data)
@@ -404,6 +416,8 @@ def main() -> int:
     }
     if startup is not None:
         report["startup_inventory"] = startup
+    if recovery_dependency_target:
+        report["recovery_dependency_target"] = True
     print(json.dumps(report, indent=2))
     return 0
 

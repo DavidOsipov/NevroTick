@@ -263,5 +263,10 @@ at most three cohorts and its two most recent receipts.
 
 The [Q-S04 task checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s04-atomic-terminal-ingestion-fixture--30-november-2026)
 records the independent review, overlap regression and 39-case host result.
-Producer rotation, persisted restart and durability, late-fact updates,
+The [bounded producer handoff](../../tasks/server-catalogue-and-statistics.md#q-s04-bounded-producer-handoff--30-november-2026)
+then added one prebound same-context successor. A single transaction replaces
+the open frontier after reading the exact terminal receipt and family. The
+global batch sequence and historical rows continue. The successor starts at
+sequence 1 under its own producer ID. The existing DDL represents the sole
+open row throughout. Persisted restart and durability, late-fact updates,
 production admission and Windows storage are separate gates.

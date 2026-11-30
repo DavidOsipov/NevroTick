@@ -1482,9 +1482,12 @@ with the actual authorized product recipient and persistence/clearance owners.
 
 The [DDDD request requalification](../../tasks/engine-transport-pilot.md#dddd-request-mutation-requalification--30-november-2026)
 completed the selected GNU request file with 49/50 executable lines and
-3/3 generated viable variants caught. The runner also classified three
-variants as compiler-unviable. The remaining KE files keep their own
-admission and evidence obligations. The exhausted recovery run stays
+3/3 generated viable variants caught. Three variants were compiler-unviable.
+The [DDDD process admission requalification](../../tasks/engine-transport-pilot.md#dddd-process-admission-requalification--30-november-2026)
+completed with 41/42 lines and 1/1 generated viable variant caught. Both
+receipts retain their original product map. Re-admit the product and
+roster after the [Diagnostics route repair](../../tasks/slint-gui-handoff.md#restore-the-diagnostics-overview-on-contextual-entry--30-november-2026)
+before the next configured KE metric. The exhausted recovery run stays
 incomplete. The physical reference re-entry and positive Core gate above apply.
 
 The [TA-W07 revocation refusal source slice](../../tasks/time-assurance-integration.md#344-ta-w07-distinguish-unavailable-certificate-revocation-status)

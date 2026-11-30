@@ -311,17 +311,26 @@ def _replace_once(document: bytes, marker: bytes, replacement: bytes) -> bytes:
     return document.replace(marker, replacement)
 
 
-def combined_manifest(properties: bytes) -> bytes:
+def combined_manifest(properties: bytes, *, recovery_dependency_target: bool = False) -> bytes:
     """Retain the checked ArtworkLab identity with both exact disabled extensions."""
     roles: bytes = stage.read_bound(stage.HERE / "AppxManifest.xml", 64 * 1024, ROLE_MANIFEST_SHA256)
     start: bytes = b"      <Extensions>\n"
     end: bytes = b"      </Extensions>\n"
     stage.require(roles.count(start) == roles.count(end) == 1, "The disabled service extension block differs.")
     extensions: bytes = start + roles.split(start, 1)[1].split(end, 1)[0] + end
+    namespaces: bytes = b' xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"'
+    ignorable: bytes = b"uap uap10 rescap trustedlaunch desktop6"
+    properties_body: bytes = _manifest_properties(properties)
+    if recovery_dependency_target:
+        namespaces += b' xmlns:uap15="http://schemas.microsoft.com/appx/manifest/uap/windows10/15"'
+        ignorable += b" uap15"
+        properties_body = _replace_once(
+            properties_body, b"</Properties>\n",
+            b"  <uap15:DependencyTarget>true</uap15:DependencyTarget>\n</Properties>\n",
+        )
     top: bytes = _replace_once(
         MANIFEST_TOP, b' IgnorableNamespaces="uap uap10 rescap trustedlaunch"',
-        b' xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"'
-        b' IgnorableNamespaces="uap uap10 rescap trustedlaunch desktop6"',
+        namespaces + b' IgnorableNamespaces="' + ignorable + b'"',
     )
     top = _replace_once(top, b'Version="1.0.0.0"', b'Version="1.0.1.0"')
     bottom: bytes = _replace_once(
@@ -330,7 +339,7 @@ def combined_manifest(properties: bytes) -> bytes:
     bottom = _replace_once(bottom, b"    </Application>\n", extensions + b"    </Application>\n")
     bottom = _replace_once(bottom, b'<rescap:Capability Name="runFullTrust" />',
                            b'<rescap:Capability Name="runFullTrust" /><rescap:Capability Name="packagedServices" />')
-    return top + _manifest_properties(properties) + bottom
+    return top + properties_body + bottom
 
 
 def main() -> int:
@@ -348,6 +357,8 @@ def main() -> int:
     parser.add_argument("--guarded-ui-export", type=Path, help="separately retained guarded UI link export")
     parser.add_argument("--guarded-ui-receipt-sha256")
     parser.add_argument("--guarded-ui-link-map", type=Path)
+    parser.add_argument("--recovery-dependency-target", action="store_true",
+                        help="add the main-package dependency opt-in to the guarded combined fixture")
     parser.add_argument("--sdk-source", type=Path,
                         help="stage the six pinned MakeAppx inputs with the guarded payload")
     parser.add_argument("--output", type=Path, required=True)
@@ -368,6 +379,9 @@ def main() -> int:
         not combined or guarded_export is None or guarded_pin is None or guarded_map is None
     ):
         parser.error("the guarded UI selection requires combined roles, its export, receipt digest and link map")
+    recovery_dependency_target: bool = args.recovery_dependency_target
+    if recovery_dependency_target and guarded_export is None:
+        parser.error("the recovery dependency target requires guarded UI and service roles")
     sdk_source: Path | None = args.sdk_source
     if sdk_source is not None and guarded_export is None:
         parser.error("SDK handoff requires guarded UI and service roles")
@@ -416,7 +430,7 @@ def main() -> int:
             else:
                 images = stage.role_images(role_receipt, role_pin)
             images[UI_IMAGE] = ui
-            manifest = combined_manifest(properties)
+            manifest = combined_manifest(properties, recovery_dependency_target=recovery_dependency_target)
         elif inert is not None:
             images = {"Inert.exe": stage.read_bound(inert, 64 * 1024, INERT_SHA256)}
             manifest = lab_manifest(properties)
@@ -449,6 +463,8 @@ def main() -> int:
         report["role_link_receipt_sha256"] = role_pin
     if guarded_pin is not None:
         report["guarded_ui_receipt_sha256"] = guarded_pin
+    if recovery_dependency_target:
+        report["recovery_dependency_target"] = True
     if sdk_source is not None:
         report["sdk"] = files["sdk"]
         report["input_set_sha256"] = files["input_set_sha256"]

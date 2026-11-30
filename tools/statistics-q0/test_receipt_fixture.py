@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 import sqlite3
 import struct
+import threading
 from typing import Callable
 import unittest
 from unittest.mock import patch
@@ -16,6 +17,7 @@ import typed_fixture as boundary
 
 _HISTORY: bytes = b"h" * 16
 _PRODUCER: bytes = b"p" * 16
+_SUCCESSOR: bytes = b"s" * 16
 _SCHEMA: tuple[int, int] = (1, 2)
 _EXACT: int = 9_007_199_254_740_993
 _SOURCE: tuple[object, ...] = (_HISTORY, 1, "fixture", "source", "endpoint", b"d" * 32, "label")
@@ -68,10 +70,24 @@ _C3: ingestion._Envelope = ingestion._Envelope(
         _fact(9, 310, 319, None, 6),
     ),
 )
+_S1: ingestion._Envelope = ingestion._Envelope(
+    _HISTORY, _SUCCESSOR, _SCHEMA, 11, 1, 2, 300, 400, (
+        (1,) + _fact(17, 301, 310, 12, None)[1:],
+        (2,) + _fact(18, 311, 330, 18, None)[1:],
+        (3,) + _fact(19, 340, 405, None, 4)[1:],
+        (4,) + _fact(20, 380, 391, 15, None)[1:],
+    ),
+)
+_S2: ingestion._Envelope = ingestion._Envelope(
+    _HISTORY, _SUCCESSOR, _SCHEMA, 12, 1, 2, 400, 500, (
+        (5,) + _fact(21, 410, 419, None, 7)[1:],
+    ),
+)
+_EMPTY_SUCCESSOR: Rows = ((1, _SUCCESSOR, 1, 0, None, None, 0),)
 
 
-def _owner() -> ingestion._Fixture:
-    return ingestion._Fixture(_HISTORY, _PRODUCER, _SOURCE, _COVERAGE, _TRANSPORT)
+def _owner(*, successor: object = None) -> ingestion._Fixture:
+    return ingestion._Fixture(_HISTORY, _PRODUCER, _SOURCE, _COVERAGE, _TRANSPORT, successor=successor)
 
 
 def _observe(owner: ingestion._Fixture) -> EffectRows:
@@ -433,3 +449,311 @@ class ReceiptFixtureControls(unittest.TestCase):
                 boundary._version(_SCHEMA, profile)
         with self.assertRaisesRegex(ValueError, "^unsupported-profile$"):
             boundary._profile(_SCHEMA, 2, 1)
+
+
+class ProducerRotationControls(unittest.TestCase):
+    def test_handoff_preserves_history_and_namespaces_repeated_batch_id(self) -> None:
+        with _owner(successor=_SUCCESSOR) as owner:
+            predecessor: ingestion._Acceptance = owner.submit(_C1)
+            before: EffectRows = _observe(owner)
+            self.assertEqual(owner.submit(_C1), predecessor)
+            self.assertEqual(_observe(owner), before)
+            historical: family._FamilyView | None = owner.read_family(_HISTORY, 2, 1)
+            self.assertIsNotNone(historical)
+
+            self.assertIsNone(owner.rotate(_C1, _SUCCESSOR))
+            self.assertEqual(_observe(owner), before[:1] + (_EMPTY_SUCCESSOR,) + before[2:])
+            self.assertEqual(owner.read_family(_HISTORY, 2, 1), historical)
+            self.assertFalse(owner._connection.in_transaction)
+            with self.assertRaisesRegex(ValueError, "^ingestion-current-owner$"):
+                owner.submit(_C1)
+
+            first: ingestion._Acceptance = owner.submit(_S1)
+            self.assertEqual((first.history, first.producer, first.first, first.last, first.batch_id,
+                              first.commit_seq), (_HISTORY, _SUCCESSOR, 1, 4, _BATCH_IDS[0], 2))
+            self.assertNotEqual(first.digest, predecessor.digest)
+            new_receipt: ingestion.Row = (_SUCCESSOR, _BATCH_IDS[0], 1, 4, first.digest, 2)
+            mixed: EffectRows = _observe(owner)
+            self.assertEqual(mixed, (
+                ((1, _HISTORY, 1, 2, 2),),
+                ((1, _SUCCESSOR, 1, 4, _BATCH_IDS[0], first.digest, 2),),
+                before[2] + (new_receipt,),
+                before[3] + ((_HISTORY, 11, _SUCCESSOR, 1, 1, 4, 300, 400, 405, 1, 2),),
+                before[4] + ((_HISTORY, 11, 1, 2, 4, 3, 12, 18, 12, 3.0, 18.0, 2, 1),),
+                before[5] + ((_HISTORY, 11, 1, 2, 4, 1),),
+            ))
+            self.assertEqual(owner.submit(_S1), first)
+            self.assertEqual(_observe(owner), mixed)
+            second: ingestion._Acceptance = owner.submit(_S2)
+            next_batch_id: bytes = bytes.fromhex("00000000000000050000000000000005")
+            self.assertEqual((second.producer, second.first, second.last, second.batch_id, second.commit_seq),
+                             (_SUCCESSOR, 5, 5, next_batch_id, 3))
+            pruned: EffectRows = _observe(owner)
+            self.assertEqual(pruned, (
+                ((1, _HISTORY, 1, 2, 3),),
+                ((1, _SUCCESSOR, 1, 5, next_batch_id, second.digest, 3),),
+                (new_receipt, (_SUCCESSOR, next_batch_id, 5, 5, second.digest, 3)),
+                mixed[3] + ((_HISTORY, 12, _SUCCESSOR, 1, 5, 5, 400, 500, 419, 1, 3),),
+                mixed[4] + ((_HISTORY, 12, 1, 2, 1, 0, None, None, None, None, None, 2, 0),),
+                mixed[5] + ((_HISTORY, 12, 1, 2, 7, 1),),
+            ))
+            self.assertEqual(owner.submit(_S1), first)
+            for older in (_C1, _C2):
+                with self.subTest(bucket=older.bucket):
+                    with self.assertRaisesRegex(ValueError, "^ingestion-current-owner$"):
+                        owner.submit(older)
+            self.assertEqual(owner.read_family(_HISTORY, 2, 1), historical)
+            useful: family._FamilyView | None = owner.read_family(_HISTORY, 2, 11)
+            self.assertIsNotNone(useful)
+            self.assertEqual((useful.summary.population, useful.summary.valid, useful.summary.anchor_ns,
+                              useful.summary.original_observation_ns, useful.absences),
+                             (4, 3, 12, 405, ((4, 1),)))
+            self.assertEqual(_observe(owner), pruned)
+
+    def test_handoff_requires_exact_current_terminal_envelope_and_persisted_family(self) -> None:
+        with _owner(successor=_SUCCESSOR) as owner:
+            empty: EffectRows = _observe(owner)
+            with self.assertRaisesRegex(ValueError, "^ingestion-rotation-empty$"):
+                owner.rotate(_C1, _SUCCESSOR)
+            with self.assertRaisesRegex(ValueError, "^ingestion-current-owner$"):
+                owner.submit(_S1)
+            self.assertEqual(_observe(owner), empty)
+            owner.submit(_C1)
+            tip: ingestion._Acceptance = owner.submit(_C2)
+            before: EffectRows = _observe(owner)
+            first_fact: ingestion.Row = _C2.facts[0]
+            different_original: ingestion._Envelope = replace(
+                _C2, facts=(first_fact[:2] + (b"X" * 16,) + first_fact[3:],) + _C2.facts[1:])
+            cases: tuple[tuple[str, ingestion._Envelope, bytes], ...] = (
+                ("ingestion-successor-unavailable", _C2, b"X" * 16),
+                ("ingestion-current-owner", replace(_C2, history=b"X" * 16), _SUCCESSOR),
+                ("ingestion-current-owner", replace(_C2, producer=_SUCCESSOR), _SUCCESSOR),
+                ("ingestion-current-owner", replace(_C2, producer=b"X" * 16), _SUCCESSOR),
+                ("ingestion-rotation-tip", _C1, _SUCCESSOR),
+                ("ingestion-rotation-tip", _C3, _SUCCESSOR),
+                ("ingestion-rotation-tip", different_original, _SUCCESSOR),
+            )
+            for reason, proof, proposed in cases:
+                with self.subTest(reason=reason, producer=proof.producer, bucket=proof.bucket):
+                    with self.assertRaisesRegex(ValueError, f"^{reason}$"):
+                        owner.rotate(proof, proposed)
+                    self.assertEqual(_observe(owner), before)
+
+            owner._connection.execute(
+                "UPDATE quality_bucket SET last_observation_ns=306 WHERE bucket_id=2").close()
+            corrupted: EffectRows = _observe(owner)
+            with self.assertRaisesRegex(ValueError, "^ingestion-family-readback$"):
+                owner.rotate(_C2, _SUCCESSOR)
+            self.assertEqual(_observe(owner), corrupted)
+            owner._connection.execute(
+                "UPDATE quality_bucket SET last_observation_ns=307 WHERE bucket_id=2").close()
+            self.assertEqual(owner.submit(_C2), tip)
+            owner.rotate(_C2, _SUCCESSOR)
+            after: EffectRows = before[:1] + (_EMPTY_SUCCESSOR,) + before[2:]
+            self.assertEqual(_observe(owner), after)
+            for retired in (_C1, _C2, _C3):
+                with self.subTest(bucket=retired.bucket):
+                    with self.assertRaisesRegex(ValueError, "^ingestion-current-owner$"):
+                        owner.submit(retired)
+            self.assertEqual(_observe(owner), after)
+            owner.submit(_S1)
+            with self.assertRaisesRegex(ValueError, "^ingestion-current-owner$"):
+                owner.submit(_C2)
+
+    def test_handoff_keeps_original_identity_exclusions_and_shared_half_open_windows(self) -> None:
+        with _owner(successor=_SUCCESSOR) as owner:
+            owner.submit(_C1)
+            owner.submit(_C2)
+            owner.rotate(_C2, _SUCCESSOR)
+            before: EffectRows = _observe(owner)
+            first_fact: ingestion.Row = _S1.facts[0]
+            for reused in (
+                (1, _C1.facts[0][1]) + first_fact[2:],
+                first_fact[:2] + (_C1.facts[0][2],) + first_fact[3:],
+            ):
+                with self.subTest(fact=reused[1], attempt=reused[2]):
+                    with self.assertRaisesRegex(ValueError, "^ingestion-previous-original$"):
+                        owner.submit(replace(_S1, facts=(reused,) + _S1.facts[1:]))
+                    self.assertEqual(_observe(owner), before)
+            with self.assertRaisesRegex(ValueError, "^ingestion-overlapping-cohort$"):
+                owner.submit(replace(_S1, cohort_start_ns=299))
+            self.assertEqual(_observe(owner), before)
+            accepted: ingestion._Acceptance = owner.submit(_S1)
+            self.assertEqual((accepted.first, accepted.last, accepted.commit_seq), (1, 4, 3))
+            self.assertEqual(_observe(owner)[3][-1], (
+                _HISTORY, 11, _SUCCESSOR, 1, 1, 4, 300, 400, 405, 1, 3,
+            ))
+
+    def test_handoff_requires_distinct_configured_successor_and_remaining_capacity(self) -> None:
+        with self.assertRaisesRegex(ValueError, "^ingestion-successor-identity$"):
+            _owner(successor=_PRODUCER)
+        with self.assertRaisesRegex(ValueError, "^identity-type-or-length$"):
+            _owner(successor=bytearray(_SUCCESSOR))
+        with _owner() as disabled:
+            disabled.submit(_C1)
+            before: EffectRows = _observe(disabled)
+            with self.assertRaisesRegex(ValueError, "^ingestion-successor-unavailable$"):
+                disabled.rotate(_C1, _SUCCESSOR)
+            self.assertEqual(_observe(disabled), before)
+        with _owner(successor=_SUCCESSOR) as owner:
+            for raw in (_C1, _C2, _C3):
+                owner.submit(raw)
+            full: EffectRows = _observe(owner)
+            with self.assertRaisesRegex(ValueError, "^ingestion-cohort-capacity$"):
+                owner.rotate(_C3, _SUCCESSOR)
+            self.assertEqual(_observe(owner), full)
+
+    def test_handoff_requires_idle_owner_thread_and_is_single_use(self) -> None:
+        with _owner(successor=_SUCCESSOR) as owner:
+            owner.submit(_C1)
+            before: EffectRows = _observe(owner)
+            failures: list[Exception] = []
+
+            def rotate_elsewhere() -> None:
+                try:
+                    owner.rotate(_C1, _SUCCESSOR)
+                except Exception as failure:
+                    failures.append(failure)
+
+            worker: threading.Thread = threading.Thread(target=rotate_elsewhere)
+            worker.start()
+            worker.join()
+            self.assertEqual([(type(failure), str(failure)) for failure in failures],
+                             [(ValueError, "ingestion-owner-thread")])
+            owner._connection.execute("BEGIN").close()
+            try:
+                with self.assertRaisesRegex(ValueError, "^ingestion-nested-transaction$"):
+                    owner.rotate(_C1, _SUCCESSOR)
+            finally:
+                owner._connection.execute("ROLLBACK").close()
+            self.assertEqual(_observe(owner), before)
+            owner.rotate(_C1, _SUCCESSOR)
+            owner.submit(_S1)
+            after: EffectRows = _observe(owner)
+            with self.assertRaisesRegex(ValueError, "^ingestion-successor-unavailable$"):
+                owner.rotate(_S1, _SUCCESSOR)
+            self.assertEqual(_observe(owner), after)
+
+    def test_handoff_precommit_fault_rolls_back_and_keeps_old_owner(self) -> None:
+        with _owner(successor=_SUCCESSOR) as owner:
+            tip: ingestion._Acceptance = owner.submit(_C1)
+            before: EffectRows = _observe(owner)
+            execute: Callable[[str, ingestion.Row], None] = owner._execute
+            staged: list[EffectRows] = []
+
+            def fail_after_write(statement: str, parameters: ingestion.Row = ()) -> None:
+                execute(statement, parameters)
+                if statement.startswith("UPDATE producer_frontier"):
+                    staged.append(_observe(owner))
+                    owner._connection.execute("SELECT * FROM deliberate_missing_rotation_table").close()
+
+            with patch.object(owner, "_execute", side_effect=fail_after_write):
+                with self.assertRaisesRegex(sqlite3.OperationalError, "deliberate_missing_rotation_table"):
+                    owner.rotate(_C1, _SUCCESSOR)
+            self.assertEqual(staged, [before[:1] + (_EMPTY_SUCCESSOR,) + before[2:]])
+            self.assertFalse(owner._connection.in_transaction)
+            self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner.submit(_C1), tip)
+            owner.rotate(_C1, _SUCCESSOR)
+            self.assertEqual(owner.submit(_S1).commit_seq, 2)
+
+    def test_handoff_write_rejects_changed_terminal_state_before_commit(self) -> None:
+        with _owner(successor=_SUCCESSOR) as owner:
+            tip: ingestion._Acceptance = owner.submit(_C1)
+            before: EffectRows = _observe(owner)
+            execute: Callable[[str, ingestion.Row], None] = owner._execute
+            changed_digest: bytes = b"X" * 32
+            rotated: EffectRows = before[:1] + (_EMPTY_SUCCESSOR,) + before[2:]
+            changed_receipt: Rows = ((_PRODUCER, _BATCH_IDS[0], 1, 4, changed_digest, 1),)
+            changed_metric: Rows = (
+                (_HISTORY, 1, 1, 2, 4, 3, _EXACT + 1, _EXACT + 5, _EXACT + 1, 2.0, 8.0, 2, 1),
+            )
+            cases: tuple[tuple[str, str, ingestion.Row, EffectRows], ...] = (
+                ("ingestion-rotation-readback",
+                 "UPDATE batch_receipt SET content_digest=? WHERE producer_id=? AND batch_id=?",
+                 (changed_digest, _PRODUCER, _BATCH_IDS[0]),
+                 rotated[:2] + (changed_receipt,) + rotated[3:]),
+                ("ingestion-family-readback",
+                 "UPDATE metric_summary SET min_ns=min_ns+1,max_ns=max_ns+1,anchor_ns=anchor_ns+1 "
+                 "WHERE bucket_id=?",
+                 (1,), rotated[:4] + (changed_metric,) + rotated[5:]),
+            )
+            for reason, mutation, values, expected in cases:
+                with self.subTest(reason=reason):
+                    staged: list[EffectRows] = []
+
+                    def change_terminal_state(statement: str, parameters: ingestion.Row = ()) -> None:
+                        execute(statement, parameters)
+                        if statement.startswith("UPDATE producer_frontier"):
+                            owner._connection.execute(mutation, values).close()
+                            staged.append(_observe(owner))
+
+                    with patch.object(owner, "_execute", side_effect=change_terminal_state):
+                        with self.assertRaisesRegex(ValueError, f"^{reason}$"):
+                            owner.rotate(_C1, _SUCCESSOR)
+                    self.assertEqual(staged, [expected])
+                    self.assertFalse(owner._connection.in_transaction)
+                    self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner.submit(_C1), tip)
+            owner.rotate(_C1, _SUCCESSOR)
+            self.assertEqual(_observe(owner), rotated)
+            self.assertEqual(owner.submit(_S1).commit_seq, 2)
+
+    def test_handoff_commit_error_blocks_owner_with_or_without_effect(self) -> None:
+        for committed in (False, True):
+            with self.subTest(committed=committed), _owner(successor=_SUCCESSOR) as owner:
+                owner.submit(_C1)
+                before: EffectRows = _observe(owner)
+                execute: Callable[[str, ingestion.Row], None] = owner._execute
+
+                def lose_commit_completion(statement: str, parameters: ingestion.Row = ()) -> None:
+                    if statement != "COMMIT" or committed:
+                        execute(statement, parameters)
+                    if statement == "COMMIT":
+                        raise sqlite3.OperationalError("deliberate missing rotation completion")
+
+                with patch.object(owner, "_execute", side_effect=lose_commit_completion):
+                    with self.assertRaisesRegex(ingestion.CommitUncertain, "^ingestion-commit-uncertain$"):
+                        owner.rotate(_C1, _SUCCESSOR)
+                expected: EffectRows = before[:1] + (_EMPTY_SUCCESSOR,) + before[2:] if committed else before
+                self.assertFalse(owner._connection.in_transaction)
+                self.assertEqual(_observe(owner), expected)
+                for action in (lambda: owner.rotate(_C1, _SUCCESSOR), lambda: owner.submit(_C1),
+                               lambda: owner.submit(_S1), lambda: owner.read_family(_HISTORY, 2, 1)):
+                    with self.assertRaisesRegex(ValueError, "^ingestion-owner-unavailable$"):
+                        action()
+                self.assertEqual(_observe(owner), expected)
+
+    def test_stored_cohorts_and_receipts_must_follow_configured_cutover(self) -> None:
+        with _owner(successor=_SUCCESSOR) as owner:
+            owner.submit(_C1)
+            owner.rotate(_C1, _SUCCESSOR)
+            exact: ingestion._Acceptance = owner.submit(_S1)
+            before: EffectRows = _observe(owner)
+            owner._connection.execute("UPDATE quality_bucket SET producer_id=? WHERE bucket_id=1",
+                                      (_SUCCESSOR,)).close()
+            with self.assertRaisesRegex(ValueError, "^ingestion-cohort-interval$"):
+                owner.read_family(_HISTORY, 2, 11)
+            owner._connection.execute("UPDATE quality_bucket SET producer_id=? WHERE bucket_id=1",
+                                      (_PRODUCER,)).close()
+            owner._connection.execute("UPDATE quality_bucket SET first_input_seq=2 WHERE bucket_id=11").close()
+            with self.assertRaisesRegex(ValueError, "^ingestion-cohort-interval$"):
+                owner.submit(_S1)
+            owner._connection.execute("UPDATE quality_bucket SET first_input_seq=1 WHERE bucket_id=11").close()
+            owner._connection.execute("UPDATE batch_receipt SET producer_id=? WHERE commit_seq=1",
+                                      (b"X" * 16,)).close()
+            with self.assertRaisesRegex(ValueError, "^ingestion-cohort-receipt$"):
+                owner.read_family(_HISTORY, 2, 1)
+            owner._connection.execute("UPDATE batch_receipt SET producer_id=? WHERE commit_seq=1",
+                                      (_PRODUCER,)).close()
+            self.assertEqual(owner.submit(_S1), exact)
+            self.assertEqual(_observe(owner), before)
+
+            owner.submit(_S2)
+            owner._connection.execute("UPDATE quality_bucket SET last_input_seq=5 WHERE bucket_id=1").close()
+            changed: EffectRows = _observe(owner)
+            with self.assertRaisesRegex(ingestion.CommitUncertain, "^ingestion-live-custody-uncertain$"):
+                owner.read_family(_HISTORY, 2, 12)
+            with self.assertRaisesRegex(ValueError, "^ingestion-owner-unavailable$"):
+                owner.submit(_S2)
+            self.assertEqual(_observe(owner), changed)

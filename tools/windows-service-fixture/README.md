@@ -99,6 +99,13 @@ coverage. Signature verification is recorded as `not-run`.
 Keep the expected pins from the original authoring and link inputs.
 This unsigned profile has separate installed and signing gates.
 
+For the [retained main package feasibility input](../../tasks/windows11-integration.md#artworklab-dependency-target-preparation--30-november-2026),
+add `--recovery-dependency-target` to both the guarded stager and guarded
+reader commands. Retain independent pins for the resulting manifest and
+archive. The option declares the dependency target on the inert combined
+profile. It preserves the existing build floor and gated launch evidence
+requirements. The reader refuses a profile mismatch.
+
 For guarded startup readback, also pass `--guarded-ui-receipt`,
 `--guarded-ui-sha256`, `--guarded-ui-link-map`, `--guarded-role-receipt`,
 `--guarded-role-sha256` and `--guarded-ui-source-sha256`. Retain the last

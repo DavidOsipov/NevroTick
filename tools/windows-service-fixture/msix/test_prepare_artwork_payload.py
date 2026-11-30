@@ -577,6 +577,63 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                 self.assertIn("error:", stderr)
                 self.assertFalse(self.output.exists())
 
+    def test_recovery_dependency_target_changes_only_the_guarded_manifest(self) -> None:
+        options: tuple[str, ...]
+        options, _ = self.guarded_fixture()
+        linked: Path = self.role_directory / (self.role_receipt.stem + "-artifacts")
+        role_report: dict[str, object]
+        _, _, role_report = write_guarded_role_export(linked)
+        role_report["source_sha256"] = {
+            **GUARDED_ROLE_SOURCES, "tools/windows-service-fixture/msix/service_entry.c": "b" * 64,
+        }
+        role_receipt: bytes = json.dumps(role_report).encode("utf-8")
+        self.role_receipt.write_bytes(role_receipt)
+        arguments: tuple[str, ...] = (*self.role_args[:-1], sha256(role_receipt).hexdigest(), *options)
+        status: int
+        stdout: str
+        stderr: str
+        status, stdout, stderr = self.invoke(arguments)
+        self.assertEqual((status, stderr), (0, ""))
+        default_report: dict = json.loads(stdout)
+        self.assertNotIn("recovery_dependency_target", default_report)
+        default_output: Path = self.output
+        manifest_name: str = "AppxManifest.xml"
+        default_manifest: bytes = (default_output / manifest_name).read_bytes()
+        self.assertNotIn(b"uap15", default_manifest)
+        self.assertNotIn(b"DependencyTarget", default_manifest)
+
+        self.output = self.root / "recovery-payload"
+        status, stdout, stderr = self.invoke((*arguments, "--recovery-dependency-target"))
+        self.assertEqual((status, stderr), (0, ""))
+        recovery_manifest: bytes = (self.output / manifest_name).read_bytes()
+        expected_manifest: bytes = default_manifest.replace(
+            b' IgnorableNamespaces="uap uap10 rescap trustedlaunch desktop6"',
+            b' xmlns:uap15="http://schemas.microsoft.com/appx/manifest/uap/windows10/15"'
+            b' IgnorableNamespaces="uap uap10 rescap trustedlaunch desktop6 uap15"',
+        ).replace(
+            b"</Properties>\n",
+            b"  <uap15:DependencyTarget>true</uap15:DependencyTarget>\n</Properties>\n",
+        )
+        self.assertEqual(recovery_manifest, expected_manifest)
+        self.assertEqual(json.loads(stdout), {
+            **default_report, "recovery_dependency_target": True,
+            "payload": {**default_report["payload"], manifest_name: sha256(expected_manifest).hexdigest()},
+        })
+        for name in default_report["payload"].keys() - {manifest_name}:
+            self.assertEqual((self.output / name).read_bytes(), (default_output / name).read_bytes(), name)
+
+    def test_recovery_dependency_target_requires_guarded_combined_authoring(self) -> None:
+        inert: tuple[str, ...] = ("--inert", str(self.inert), "--inert-sha256", self.inert_pin)
+        for arguments in (inert, self.role_args):
+            with self.subTest(arguments=arguments):
+                status: int
+                stdout: str
+                stderr: str
+                status, stdout, stderr = self.invoke((*arguments, "--recovery-dependency-target"), parsed=False)
+                self.assertEqual((status, stdout), (2, ""))
+                self.assertIn("the recovery dependency target requires guarded UI and service roles", stderr)
+                self.assertFalse(self.output.exists())
+
     def test_guarded_sdk_handoff_binds_pack_inputs_to_the_atomic_publication(self) -> None:
         options: tuple[str, ...]
         guarded: bytes

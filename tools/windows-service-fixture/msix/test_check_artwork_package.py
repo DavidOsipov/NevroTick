@@ -171,6 +171,7 @@ class CombinedPackageTests(unittest.TestCase):
         receipt: dict[str, object] = json.loads(outcome.stdout)
         self.assertEqual(receipt["status"], "unsigned-combined-artworklab-checked")
         self.assertNotIn("startup_inventory", receipt)
+        self.assertNotIn("recovery_dependency_target", receipt)
         self.assertEqual((receipt["payload_count"], receipt["artwork_count"]), (56, 51))
         members: dict[str, dict[str, int | str]] = receipt["members"]
         self.assertEqual(set(members), self.data.keys() | {BLOCK_MAP, CONTENT_TYPES})
@@ -207,6 +208,10 @@ class CombinedPackageTests(unittest.TestCase):
     def test_partial_guarded_startup_selection_refuses(self) -> None:
         self.assert_refusal(self.run_reader(guarded=("--guarded-ui-sha256", "0" * 64)),
                             b"guarded startup requires both pinned link receipts")
+
+    def test_recovery_dependency_target_requires_guarded_readback(self) -> None:
+        self.assert_refusal(self.run_reader(guarded=("--recovery-dependency-target",)),
+                            b"the recovery dependency target requires guarded startup evidence")
 
     def test_guarded_receipt_must_name_the_archived_ui(self) -> None:
         ui_receipt: Path = self.root / "verification.json"
@@ -304,7 +309,9 @@ class CombinedPackageTests(unittest.TestCase):
         guarded: tuple[str, ...] = write_receipt(ui_report)
         healthy: subprocess.CompletedProcess[bytes] = self.run_reader(guarded=guarded)
         self.assertEqual(healthy.returncode, 0, healthy.stderr)
-        observed: dict[str, dict[str, object]] = json.loads(healthy.stdout)["startup_inventory"]["members"]
+        default_receipt: dict = json.loads(healthy.stdout)
+        self.assertNotIn("recovery_dependency_target", default_receipt)
+        observed: dict[str, dict[str, object]] = default_receipt["startup_inventory"]["members"]
         self.assertEqual(set(observed), {UI, ENGINE, BROKER})
         self.assertEqual(observed[UI]["crt_startup_rva"], 0x1030)
         self.assert_refusal(self.run_reader(guarded=guarded[:-2]),
@@ -366,6 +373,53 @@ class CombinedPackageTests(unittest.TestCase):
                 self.assert_refusal(self.run_reader(guarded=guarded),
                                     b"archived service differs from guarded link: " + service.encode("ascii"))
             self.data[service] = original
+
+        self.assert_recovery_dependency_target_profile(guarded, default_receipt)
+
+    def assert_recovery_dependency_target_profile(self, guarded: tuple[str, ...], default_receipt: dict) -> None:
+        profile: tuple[str, ...] = (*guarded, "--recovery-dependency-target")
+        self.assert_refusal(self.run_reader(guarded=profile), b"combined manifest namespace bindings differ")
+
+        namespace: bytes = b' xmlns:uap15="http://schemas.microsoft.com/appx/manifest/uap/windows10/15"'
+        opt_in: bytes = b"    <uap15:DependencyTarget>true</uap15:DependencyTarget>\n"
+        manifest: bytes = XML.replace(
+            b' IgnorableNamespaces="uap uap10 rescap trustedlaunch desktop6"',
+            namespace + b'\n IgnorableNamespaces="uap uap10 rescap trustedlaunch desktop6 uap15"',
+        ).replace(b"  </Properties>\n", opt_in + b"  </Properties>\n")
+        self.data[MANIFEST] = manifest
+        healthy: subprocess.CompletedProcess[bytes] = self.run_reader(guarded=profile)
+        self.assertEqual(healthy.returncode, 0, healthy.stderr)
+        self.assertEqual(healthy.stderr, b"")
+        receipt: dict = json.loads(healthy.stdout)
+        self.assertIs(receipt["recovery_dependency_target"], True)
+        self.assertEqual(receipt["startup_inventory"], default_receipt["startup_inventory"])
+        self.assertEqual(receipt["signing_inventory"], default_receipt["signing_inventory"])
+        self.assertEqual(receipt["members"][MANIFEST], {"bytes": len(manifest), "sha256": sha256(manifest).hexdigest()})
+        self.assertEqual(
+            {name: member for name, member in receipt["members"].items() if name not in {MANIFEST, BLOCK_MAP}},
+            {name: member for name, member in default_receipt["members"].items() if name not in {MANIFEST, BLOCK_MAP}},
+        )
+        self.assert_refusal(self.run_reader(guarded=guarded), b"combined manifest namespace bindings differ")
+
+        for defect, modified, diagnostic in (
+            ("false", manifest.replace(b"DependencyTarget>true", b"DependencyTarget>false"), b"DependencyTarget differs"),
+            ("omitted", manifest.replace(opt_in, b""), b"Properties children differ"),
+            ("misplaced", manifest.replace(opt_in, b"").replace(
+                b"  <Dependencies>", b"  <Dependencies>" + opt_in,
+            ), b"Properties children differ"),
+            ("wrong element namespace", manifest.replace(opt_in, opt_in.replace(b"uap15:", b"uap10:")),
+             b"Properties children differ"),
+            ("wrong root binding", manifest.replace(namespace, namespace.replace(b"/15", b"/16")),
+             b"combined manifest namespace bindings differ"),
+            ("missing ignorable namespace", manifest.replace(b"desktop6 uap15", b"desktop6"),
+             b"combined manifest Package attributes differ"),
+            ("duplicate", manifest.replace(opt_in, opt_in * 2), b"Properties children differ"),
+        ):
+            with self.subTest(dependency_target=defect):
+                self.assertNotEqual(modified, manifest)
+                # Build matching authored, archive and block-map pins for each semantic refusal.
+                self.data[MANIFEST] = modified
+                self.assert_refusal(self.run_reader(guarded=profile), diagnostic)
 
     def test_same_count_substituted_archive_member_refuses(self) -> None:
         altered: dict[str, bytes] = self.data.copy()

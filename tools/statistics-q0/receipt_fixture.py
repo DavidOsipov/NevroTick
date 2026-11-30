@@ -2,8 +2,10 @@
 
 The synthetic terminal envelopes are preassigned by the fixture producer.
 Sequences order handoff and never replace attempt-start or observation time.
-The owner retains only bounded prior identities and current SQLite state. The
-fixture makes no restart, rotation, reset, scheduler, or durability guarantee.
+The owner retains bounded original identities across one preconfigured producer
+handoff in the same SQLite connection and clock context. The fixture models
+terminal cohorts in one process. Restart, reset, late updates, scheduler
+integration, and durability are outside its scope.
 """
 
 from __future__ import annotations
@@ -81,6 +83,16 @@ class _Batch:
     absences: tuple[tuple[int, int], ...]
 
 
+@dataclass(frozen=True)
+class _State:
+    producer: bytes
+    through: int
+    commit: int
+    receipts: tuple[_Acceptance, ...]
+    windows: tuple[CohortWindow, ...]
+    fact_count: int
+
+
 class CommitUncertain(RuntimeError):
     """The fixture owner is unavailable after an uncertain COMMIT."""
 
@@ -115,12 +127,16 @@ def _require_disjoint(windows: tuple[CohortWindow, ...]) -> None:
 
 
 class _Fixture:
-    """Own a SQLite connection and a bounded live synthetic producer."""
+    """Own a SQLite connection and its bounded live producer authority."""
 
     def __init__(self, history: object, producer: object, source: Row,
-                 coverage: Row, transport: Row) -> None:
+                 coverage: Row, transport: Row, *, successor: object = None) -> None:
         self._history: bytes = boundary._blob(history, 16)
-        self._producer: bytes = boundary._blob(producer, 16)
+        self._initial_producer: bytes = boundary._blob(producer, 16)
+        self._successor: bytes | None = None if successor is None else boundary._blob(successor, 16)
+        if self._successor == self._initial_producer:
+            raise ValueError("ingestion-successor-identity")
+        self._cutover_commit: int | None = None
         self._coverage: boundary._Context = boundary._context(coverage)
         self._transport: boundary._Context = boundary._context(transport)
         boundary._compatible(self._coverage, self._transport)
@@ -150,10 +166,10 @@ class _Fixture:
             with self._transaction():
                 self._execute("INSERT INTO q_meta VALUES (1,?,?,?,0)", (self._history,) + _SCHEMA)
                 self._execute("INSERT INTO producer_frontier VALUES (1,?,1,0,NULL,NULL,0)",
-                              (self._producer,))
+                              (self._initial_producer,))
                 for statement, values in (source_seed, coverage_seed, transport_seed):
                     self._execute(statement, values)
-                self._state()
+                self._state(self._cutover_commit)
         except BaseException:
             self._connection.close()
             raise
@@ -206,8 +222,8 @@ class _Fixture:
         finally:
             self._active = False
 
-    def _state(self) -> tuple[int, int, tuple[_Acceptance, ...], tuple[CohortWindow, ...]]:
-        """Check the exact fixture generation, immutable seeds and retained suffix."""
+    def _state(self, cutover_commit: int | None) -> _State:
+        """Check stored lineage against the owner-approved cutover and retained suffix."""
         if (self._rows(_SCHEMA_ROWS) != self._schema_rows
                 or self._rows("PRAGMA foreign_keys") != ((1,),)):
             raise ValueError("ingestion-schema-catalog")
@@ -219,9 +235,16 @@ class _Fixture:
             raise ValueError("ingestion-redefined-seed")
 
         commit: int = boundary._integer(meta[0][4])
+        producer: bytes = self._initial_producer
+        predecessor_tip: int = commit
+        if cutover_commit is not None:
+            if self._successor is None or not 1 <= cutover_commit <= commit:
+                raise ValueError("ingestion-cutover-state")
+            producer = self._successor
+            predecessor_tip = cutover_commit
         frontier: tuple[Row, ...] = self._rows(_FRONTIER_ROWS)
         if (commit > _MAX_COMMITS or len(frontier) != 1
-                or frontier[0][:3] != (1, self._producer, 1) or frontier[0][6] != commit):
+                or frontier[0][:3] != (1, producer, 1)):
             raise ValueError("ingestion-frontier")
         through: int = boundary._integer(frontier[0][3])
         rows: tuple[Row, ...] = self._rows(_RECEIPT_ROWS)
@@ -230,53 +253,60 @@ class _Fixture:
         first_commit: int = commit - len(rows) + 1
         receipts: list[_Acceptance] = []
         for index, row in enumerate(rows):
-            producer: bytes = boundary._blob(row[0], 16)
+            receipt_producer: bytes = boundary._blob(row[0], 16)
             batch_id: bytes = boundary._blob(row[1], 16)
             first: int = boundary._integer(row[2], 1)
             last: int = boundary._integer(row[3], first)
             digest: bytes = boundary._blob(row[4], 32)
             position: int = boundary._integer(row[5], 1)
-            if (producer != self._producer or batch_id != _batch_id(first, last)
-                    or last - first >= boundary._FACT_LIMIT or position != first_commit + index
-                    or (position == 1 and first != 1)
-                    or (receipts and first != receipts[-1].last + 1)):
+            if (batch_id != _batch_id(first, last) or last - first >= boundary._FACT_LIMIT
+                    or position != first_commit + index):
                 raise ValueError("ingestion-receipt-meaning")
-            receipts.append(_Acceptance(self._history, producer, first, last, batch_id, digest, position))
-        expected_tip: Row = (0, None, None)
-        if receipts:
+            receipts.append(_Acceptance(self._history, receipt_producer, first, last, batch_id, digest, position))
+        expected_tip: Row = (0, None, None, 0)
+        if receipts and receipts[-1].producer == producer:
             tip: _Acceptance = receipts[-1]
-            expected_tip = (tip.last, tip.batch_id, tip.digest)
-        if frontier[0][3:6] != expected_tip:
+            expected_tip = (tip.last, tip.batch_id, tip.digest, tip.commit_seq)
+        if frontier[0][3:] != expected_tip:
             raise ValueError("ingestion-receipt-frontier")
-        windows: tuple[CohortWindow, ...] = self._check_cohort_intervals(through, commit, receipts)
-        return through, commit, tuple(receipts), windows
+        windows: tuple[CohortWindow, ...]
+        fact_count: int
+        windows, fact_count = self._check_cohort_intervals(producer, predecessor_tip, commit, receipts)
+        return _State(producer, through, commit, tuple(receipts), windows, fact_count)
 
-    def _check_cohort_intervals(self, through: int, commit: int,
-                                receipts: list[_Acceptance]) -> tuple[CohortWindow, ...]:
+    def _check_cohort_intervals(
+        self, producer: bytes, predecessor_tip: int, commit: int, receipts: list[_Acceptance],
+    ) -> tuple[tuple[CohortWindow, ...], int]:
         rows: tuple[Row, ...] = self._rows(_COHORT_ROWS)
         if len(rows) != commit:
             raise ValueError("ingestion-cohort-count")
         expected_first: int = 1
+        fact_count: int = 0
         windows: list[CohortWindow] = []
         for position, row in enumerate(rows, start=1):
+            if position == predecessor_tip + 1:
+                expected_first = 1
+            cohort_producer: bytes = self._initial_producer if position <= predecessor_tip else producer
             last: int = boundary._integer(row[4], expected_first)
-            if (row[:4] != (self._history, self._producer, self._coverage.identifier, expected_first)
+            if (row[:4] != (self._history, cohort_producer, self._coverage.identifier, expected_first)
                     or last - expected_first >= boundary._FACT_LIMIT or row[5] != position):
                 raise ValueError("ingestion-cohort-interval")
+            fact_count += last - expected_first + 1
             expected_first = last + 1
             start: int = boundary._integer(row[6])
             windows.append((start, boundary._integer(row[7], start + 1)))
-        if expected_first - 1 != through or any(
-                rows[receipt.commit_seq - 1][3:5] != (receipt.first, receipt.last) for receipt in receipts):
-            raise ValueError("ingestion-cohort-receipt")
+        for receipt in receipts:
+            cohort: Row = rows[receipt.commit_seq - 1]
+            if cohort[1] != receipt.producer or cohort[3:5] != (receipt.first, receipt.last):
+                raise ValueError("ingestion-cohort-receipt")
         checked: tuple[CohortWindow, ...] = tuple(windows)
         _require_disjoint(checked)
-        return checked
+        return checked, fact_count
 
-    def _check_live_custody(self, through: int) -> None:
+    def _check_live_custody(self, fact_count: int) -> None:
         # Interruption after SQL COMMIT can prevent live identities from being
         # published. Refuse further use if the two stores no longer agree.
-        if any(len(seen) != through for seen in self._originals):
+        if any(len(seen) != fact_count for seen in self._originals):
             self._unusable = True
             raise CommitUncertain("ingestion-live-custody-uncertain")
 
@@ -322,7 +352,7 @@ class _Fixture:
         absences: tuple[tuple[int, int], ...]
         metric, absences = population._population(bucket, self._coverage, self._transport, tuple(originals))
         observation: int = max(item[3] for item in identities)
-        bucket_row: Row = (self._history, bucket, self._producer, self._coverage.identifier, first, last,
+        bucket_row: Row = (generation, bucket, producer, self._coverage.identifier, first, last,
                            start, end, observation, 1)
         # Commit sequence is transaction metadata. The original inputs and all
         # derived operation fields independent of that sequence bind this digest.
@@ -348,7 +378,7 @@ class _Fixture:
         bucket_row: Row = buckets[0]
         checked: Row = boundary._bucket_request(
             bucket_row + (boundary._GENERAL_PROFILE.schema,), self._coverage, boundary._GENERAL_PROFILE)[1]
-        if (checked[:3] != key + (self._producer,) or checked[10] > commit
+        if (checked[:2] != key or checked[10] > commit
                 or checked[5] - checked[4] >= boundary._FACT_LIMIT
                 or checked[8] is None or checked[8] < checked[6] or checked[9] != 1):
             raise ValueError("ingestion-family-scope")
@@ -373,39 +403,64 @@ class _Fixture:
                 != _encoding((batch.bucket + (commit,), batch.metric, batch.absences))):
             raise ValueError("ingestion-family-readback")
 
+    def rotate(self, final: _Envelope, successor: object) -> None:
+        """Replace the drained producer after proving its exact terminal tip."""
+        self._entry()
+        next_producer: bytes = boundary._blob(successor, 16)
+        if next_producer != self._successor or self._cutover_commit is not None:
+            raise ValueError("ingestion-successor-unavailable")
+        batch: _Batch = self._prepare(final)
+        with self._transaction():
+            state: _State = self._state(self._cutover_commit)
+            self._check_live_custody(state.fact_count)
+            if (batch.history, batch.producer) != (self._history, state.producer):
+                raise ValueError("ingestion-current-owner")
+            if not state.receipts:
+                raise ValueError("ingestion-rotation-empty")
+            if state.commit >= _MAX_COMMITS:
+                raise ValueError("ingestion-cohort-capacity")
+            tip: _Acceptance = state.receipts[-1]
+            if (batch.batch_id, batch.digest) != (tip.batch_id, tip.digest):
+                raise ValueError("ingestion-rotation-tip")
+            self._check_family(batch, tip.commit_seq, state.commit)
+            self._execute("UPDATE producer_frontier SET producer_id=?,committed_through_seq=0,"
+                          "last_batch_id=NULL,last_batch_digest=NULL,last_commit_seq=0 WHERE singleton=1",
+                          (next_producer,))
+            updated: _State = self._state(state.commit)
+            if updated != replace(state, producer=next_producer, through=0):
+                raise ValueError("ingestion-rotation-readback")
+            self._check_family(batch, tip.commit_seq, updated.commit)
+        self._cutover_commit = state.commit
+
     def submit(self, raw: _Envelope) -> _Acceptance:
         """Apply a fresh adjacent interval or reconcile its exact retained receipt."""
         self._entry()
         batch: _Batch = self._prepare(raw)
-        through: int
-        commit: int
-        receipts: tuple[_Acceptance, ...]
-        windows: tuple[CohortWindow, ...]
         with self._transaction():
-            through, commit, receipts, windows = self._state()
-            self._check_live_custody(through)
-            if (batch.history, batch.producer) != (self._history, self._producer):
+            state: _State = self._state(self._cutover_commit)
+            self._check_live_custody(state.fact_count)
+            if (batch.history, batch.producer) != (self._history, state.producer):
                 raise ValueError("ingestion-current-owner")
-            for receipt in receipts:
-                if receipt.batch_id == batch.batch_id:
+            for receipt in state.receipts:
+                if (receipt.producer, receipt.batch_id) == (batch.producer, batch.batch_id):
                     if receipt.digest != batch.digest:
                         raise ValueError("ingestion-conflicting-batch")
-                    self._check_family(batch, receipt.commit_seq, commit)
+                    self._check_family(batch, receipt.commit_seq, state.commit)
                     return receipt
-            if batch.first <= through:
+            if batch.first <= state.through:
                 raise ValueError("ingestion-reconciliation-unavailable")
-            if batch.first != through + 1:
+            if batch.first != state.through + 1:
                 raise ValueError("ingestion-sequence-gap")
             previous_facts: frozenset[bytes]
             previous_attempts: frozenset[bytes]
             previous_facts, previous_attempts = self._originals
             if batch.facts & previous_facts or batch.attempts & previous_attempts:
                 raise ValueError("ingestion-previous-original")
-            if commit >= _MAX_COMMITS:
+            if state.commit >= _MAX_COMMITS:
                 raise ValueError("ingestion-cohort-capacity")
-            _require_disjoint(windows + (batch.window,))
+            _require_disjoint(state.windows + (batch.window,))
 
-            next_commit: int = commit + 1
+            next_commit: int = state.commit + 1
             originals: tuple[frozenset[bytes], frozenset[bytes]] = (
                 previous_facts | batch.facts, previous_attempts | batch.attempts)
 
@@ -416,33 +471,31 @@ class _Fixture:
             for absence in batch.absences:
                 self._execute(family._INSERT_ABSENCE, batch.metric[:4] + absence)
             self._execute("INSERT INTO batch_receipt VALUES (?,?,?,?,?,?)",
-                          (self._producer, batch.batch_id, batch.first, batch.last, batch.digest, next_commit))
+                          (batch.producer, batch.batch_id, batch.first, batch.last, batch.digest, next_commit))
             self._execute("UPDATE producer_frontier SET committed_through_seq=?,last_batch_id=?,"
                           "last_batch_digest=?,last_commit_seq=? WHERE singleton=1",
                           (batch.last, batch.batch_id, batch.digest, next_commit))
             self._execute("UPDATE q_meta SET last_commit_seq=? WHERE singleton=1", (next_commit,))
             self._execute("DELETE FROM batch_receipt WHERE commit_seq<=?", (next_commit - _RECEIPT_LIMIT,))
-            through, commit, receipts, _ = self._state()
-            accepted: _Acceptance = receipts[-1]
-            if (through, commit, accepted) != (batch.last, next_commit, _Acceptance(
-                    self._history, self._producer, batch.first, batch.last, batch.batch_id,
+            updated: _State = self._state(self._cutover_commit)
+            accepted: _Acceptance = updated.receipts[-1]
+            if (updated.through, updated.commit, accepted) != (batch.last, next_commit, _Acceptance(
+                    self._history, state.producer, batch.first, batch.last, batch.batch_id,
                     batch.digest, next_commit)):
                 raise ValueError("ingestion-acceptance-readback")
-            self._check_family(batch, next_commit, commit)
+            self._check_family(batch, next_commit, updated.commit)
         self._originals = originals
         return accepted
 
     def read_family(self, history: object, context: object, bucket: object) -> family._FamilyView | None:
-        through: int
-        commit: int
         with self._transaction():
-            through, commit, _, _ = self._state()
-            self._check_live_custody(through)
+            state: _State = self._state(self._cutover_commit)
+            self._check_live_custody(state.fact_count)
             if (boundary._blob(history, 16), boundary._integer(context, 1)) != (
                     self._history, self._transport.identifier):
                 raise ValueError("ingestion-query-generation-or-context")
             projection: tuple[Row, Row, family._FamilyView] | None = self._read_family(
-                boundary._integer(bucket, 1), commit)
+                boundary._integer(bucket, 1), state.commit)
         return None if projection is None else projection[2]
 
     def close(self) -> None:
