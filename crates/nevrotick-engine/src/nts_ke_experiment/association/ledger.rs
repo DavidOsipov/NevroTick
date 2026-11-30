@@ -1265,10 +1265,12 @@ impl<'a> AssociationOwner<'a> {
         let at: Instant = sender.archive_entry()?;
         let identity: Arc<()> = Arc::clone(sender.request_identity());
         let remote: SocketAddr = self.material.udp;
+        let authentication: Option<super::super::profile::FullAuthenticationBracket> =
+            self.material.profile.full_authentication_bracket();
         let packet: &[u8] = self.archive_request(at)?;
         let expected: usize = packet.len();
         let (outcome, stamp): (SendOutcome, Option<ProtectedSendStamp>) =
-            sender.submit(packet, remote)?;
+            sender.submit(packet, remote, authentication)?;
         self.finish_submission(
             outcome,
             expected,

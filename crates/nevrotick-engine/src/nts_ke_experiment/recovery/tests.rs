@@ -986,7 +986,10 @@ impl<'fixture> ScriptProducer<'fixture> {
             draw_delay: Duration::ZERO,
             backend_lifetime: None,
             final_receive_tail: None,
-            synthetic_authentication_bracket: false,
+            synthetic_authentication_bracket: matches!(
+                &config.mode,
+                ExchangeMode::ManagedProtected(_)
+            ),
             last_exchange: None,
             last_protected: None,
             successor: None,

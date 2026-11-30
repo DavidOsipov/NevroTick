@@ -143,8 +143,8 @@ enum Failure {
     /// The real handshake failed; arbitrary error text is not retained.
     #[cfg(any(windows, test))]
     Handshake(io::ErrorKind),
-    /// Negotiated protocol, ALPN or full-handshake requirements did not hold.
-    #[cfg(windows)]
+    /// Negotiated profile or original full-authentication bracket did not hold.
+    #[cfg(any(windows, test))]
     TlsProfile,
     /// Complete request write or its mandatory flush failed.
     #[cfg(any(windows, test))]
@@ -1818,7 +1818,7 @@ fn failure_labels(failure: Failure) -> (&'static str, &'static str) {
         Failure::TlsSetup(_) => ("tls", "setup"),
         #[cfg(any(windows, test))]
         Failure::Handshake(kind) => ("handshake", io_label(kind)),
-        #[cfg(windows)]
+        #[cfg(any(windows, test))]
         Failure::TlsProfile => ("handshake", "profile"),
         #[cfg(any(windows, test))]
         Failure::Request(kind) => ("request", io_label(kind)),

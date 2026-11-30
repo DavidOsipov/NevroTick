@@ -2222,7 +2222,7 @@ impl LoopbackScenario {
             successor,
             sends_nak,
             receiving_event: LoopbackReceivingEvent::None,
-            component_authentication_bracket: false,
+            component_authentication_bracket: true,
         }
     }
 
@@ -3106,7 +3106,7 @@ fn submit_pair_loopback(
                 writer,
                 remote,
                 Box::new(|| Ok(())),
-                false,
+                true,
             )
         },
         hooks,
@@ -4277,6 +4277,28 @@ struct LoopbackFirstExpectation<'a> {
     authentication_bracket: Option<[Instant; 2]>,
 }
 
+/// Check the first projected bracket and both ordinary receipts when present.
+/// # Errors
+/// Refuse a missing or changed ordinary authentication ancestry.
+/// # Panics
+/// Fail if the first projection changes the independently selected bracket.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_loopback_authentication(
+    report: &ManagedProtectedReport,
+    projected: &crate::ManagedProtectedReceipt,
+    expected: Option<[Instant; 2]>,
+    ordinary: bool,
+) -> Result<(), Failure> {
+    if let Some(bracket) = expected {
+        assert_eq!(projected.component_authentication_bracket(), Some(bracket));
+        assert_eq!(projected.full_authentication_bracket(), None);
+        if ordinary {
+            assert_loopback_authentication_ancestry(report, bracket)?;
+        }
+    }
+    Ok(())
+}
+
 /// Inspect the first genuine receipt beside the independently expected terminal facts.
 /// # Errors
 /// Preserve unexpected operation failures and refuse absent or mismatched custody.
@@ -4294,7 +4316,7 @@ fn assert_joined_loopback_successor(
         remote,
         configuration: expected,
         commit_window: first_commit_window,
-        authentication_bracket: expected_authentication_bracket,
+        authentication_bracket: expected_bracket,
     } = first;
     match (successor, result) {
         (
@@ -4328,9 +4350,7 @@ fn assert_joined_loopback_successor(
                 sends_nak,
                 first_commit_window,
             )?;
-            if let Some(expected_bracket) = expected_authentication_bracket {
-                assert_loopback_authentication_ancestry(&report, expected_bracket)?;
-            }
+            assert_loopback_authentication(&report, projected, expected_bracket, ordinary)?;
             let nak: Option<Instant> = report.first_nak_at();
             assert_loopback_work(&report, ordinary, sends_nak);
             assert_eq!(
@@ -5184,7 +5204,7 @@ fn assert_joined_nak_receive_stop(
                             first_receipt,
                             remote,
                             Box::new(|| Err(Failure::Control)),
-                            false,
+                            true,
                         )
                     },
                     Hooks::none(),
@@ -5472,7 +5492,7 @@ fn assert_joined_receiving_event(
         successor: LoopbackSuccessor::ApplyOrdinary,
         sends_nak: false,
         receiving_event,
-        component_authentication_bracket: false,
+        component_authentication_bracket: true,
     };
     let measurement: LoopbackMeasurement = LoopbackMeasurement {
         profile: valid_loopback_measurement_profile()?,

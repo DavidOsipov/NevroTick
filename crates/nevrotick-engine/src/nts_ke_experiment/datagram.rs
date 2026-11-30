@@ -376,6 +376,7 @@ mod reached {
             self,
             packet: &[u8],
             remote: SocketAddr,
+            authentication: Option<FullAuthenticationBracket>,
         ) -> Result<(SendOutcome, Option<ProtectedSendStamp>), Failure> {
             let Self { backend, mut guard } = self;
             if remote != backend.remote || backend.send.is_some() {
@@ -399,6 +400,16 @@ mod reached {
             let bracket: SoftwareClock = before.software();
             check_capture_order(bracket.monotonic(), bracket.monotonic_after())?;
             guard.control.published(bracket.monotonic_after())?;
+            if guard.policy.is_some()
+                && !authentication.is_some_and(|authentication: FullAuthenticationBracket| {
+                    authentication.fits_window(
+                        guard.control.control.origin,
+                        guard.control.control.handshake_deadline,
+                    ) && authentication.completed_at(bracket.monotonic_after())
+                })
+            {
+                return Err(Failure::TlsProfile);
+            }
             let stamp: Option<ProtectedSendStamp> =
                 guard.reserve(remote, &backend.identity, bracket.monotonic_after())?;
             let work: Option<&ProtectedDatagramWork> =

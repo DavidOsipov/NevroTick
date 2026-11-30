@@ -157,6 +157,15 @@ impl<'a> AssociationOwner<'a> {
         if candidate.udp.ip() != config.peer.ip() || !crate::lab_peer_is_valid(candidate.udp) {
             return Err(Failure::Endpoint);
         }
+        if matches!(&config.mode, super::ExchangeMode::ManagedProtected(_))
+            && !candidate.profile.full_authentication_bracket().is_some_and(
+                |bracket: FullAuthenticationBracket| {
+                    bracket.fits_window(control.origin, control.handshake_deadline)
+                },
+            )
+        {
+            return Err(Failure::TlsProfile);
+        }
         if candidate.cookies.is_empty() || candidate.cookies.len() > COOKIE_LIMIT {
             return Err(Failure::Cookies);
         }

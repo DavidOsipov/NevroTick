@@ -32,7 +32,7 @@ use crate::nts_ke_experiment::association::ledger::{
 };
 use crate::nts_ke_experiment::association::{AssociationCandidate, AssociationOwner};
 use crate::nts_ke_experiment::process::{ProcessAdmission, ProcessClaim, ProviderScope};
-use crate::nts_ke_experiment::profile::StrictProfile;
+use crate::nts_ke_experiment::profile::{FullAuthenticationBracket, StrictProfile};
 use crate::nts_ke_experiment::request::DirectionalKeys;
 use crate::nts_ke_experiment::response::{ControlProtection, ReplyError, fixtures};
 use crate::nts_ke_experiment::{
@@ -502,6 +502,42 @@ fn with_config_control(
     cookie_values: &[(u8, usize)],
     exercise: impl FnOnce(&mut AssociationOwner<'_>, &Control, SocketAddr) -> Result<(), Failure>,
 ) -> Result<(), Failure> {
+    let profile: StrictProfile = if matches!(
+        &config.mode,
+        crate::nts_ke_experiment::ExchangeMode::ManagedProtected(_)
+    ) {
+        let bracket: FullAuthenticationBracket = FullAuthenticationBracket::within(
+            control.origin,
+            control.origin,
+            control.origin,
+            control.handshake_deadline,
+        )
+        .ok_or(Failure::Control)?;
+        StrictProfile::component_with_authentication_bracket(bracket)
+    } else {
+        StrictProfile::component()
+    };
+    with_config_control_profile(
+        config,
+        control,
+        profile,
+        response_key,
+        cookie_values,
+        exercise,
+    )
+}
+
+/// Publish the caller's checked profile through the actual association owner.
+/// # Errors
+/// Retain provider, endpoint and profile admission refusals.
+fn with_config_control_profile(
+    config: &Config,
+    control: &Control,
+    profile: StrictProfile,
+    response_key: [u8; 32],
+    cookie_values: &[(u8, usize)],
+    exercise: impl FnOnce(&mut AssociationOwner<'_>, &Control, SocketAddr) -> Result<(), Failure>,
+) -> Result<(), Failure> {
     let admission: ProcessAdmission = ProcessAdmission::new();
     let claim: ProcessClaim<'_> = admission.claim()?;
     let provider: ProviderScope<'_> = ProviderScope::component(claim);
@@ -511,7 +547,7 @@ fn with_config_control(
         control,
         &provider,
         remote,
-        StrictProfile::component(),
+        profile,
         DirectionalKeys::new(Zeroizing::new(C2S), Zeroizing::new(response_key)),
         cookie_values
             .iter()
@@ -5626,6 +5662,66 @@ fn capture_order_has_inclusive_equal_and_adjacent_neighbors() -> Result<(), Fail
         Err(Failure::Datagram(DatagramError::Capture))
     );
     Ok(())
+}
+
+/// A checked original handshake cannot authorize a send observed before it completed.
+/// # Errors
+/// Preserve fixture construction and the actual managed association refusal.
+/// # Panics
+/// Fail if the protected adapter sends, reads, or releases the archived request.
+#[test]
+fn managed_sender_refuses_authentication_after_final_send_observation() -> Result<(), Failure> {
+    let start: Instant = Instant::now();
+    let (config, source, _authority): (Config, crate::SourceHandle, SourcePolicyAuthority) =
+        managed_attempt_config(start, Duration::from_millis(250), Duration::from_secs(2))?;
+    let control: Control = Control::new(start)?;
+    let completed: Instant = start
+        .checked_add(Duration::from_secs(10))
+        .ok_or(Failure::Control)?;
+    let observed: Instant = start
+        .checked_add(Duration::from_secs(1))
+        .ok_or(Failure::Control)?;
+    let authentication: FullAuthenticationBracket =
+        FullAuthenticationBracket::within(completed, completed, start, control.handshake_deadline)
+            .ok_or(Failure::Control)?;
+    let profile: StrictProfile =
+        StrictProfile::component_with_authentication_bracket(authentication);
+    with_config_control_profile(
+        &config,
+        &control,
+        profile,
+        S2C,
+        &[(0x11, 12)],
+        |owner: &mut AssociationOwner<'_>, control: &Control, remote: SocketAddr| {
+            let prior: crate::SourcePolicySnapshot = source
+                .policy_snapshot(remote)
+                .map_err(Failure::SourcePolicy)?;
+            let mut scripted: Script = Script::new(ScriptSend::Full, Vec::new());
+            scripted.send_before = Some(SoftwareClock {
+                mono: observed,
+                mono_after: observed,
+                utc: UNIX_EPOCH,
+            });
+            let mut sender: Backend = backend(remote, scripted);
+            let ticket: Ticket<'_> = owner.reserve(RequestInput::Observed)?;
+            owner.prepare_observed(&ticket, entropy)?;
+            assert_eq!(
+                sender.send_prepared(owner, ticket, control),
+                Err(Failure::TlsProfile)
+            );
+            let after: crate::SourcePolicySnapshot = source
+                .policy_snapshot(remote)
+                .map_err(Failure::SourcePolicy)?;
+            assert_policy_wait_kept_records(&prior, &after);
+            assert_eq!(script(&sender)?.send_calls, 0);
+            assert_eq!(script(&sender)?.receive_calls, 0);
+            assert!(sender.send.is_none());
+            assert_eq!(owner.status().phase, RequestPhase::Invoked);
+            assert_eq!(owner.status().used, 1);
+            assert!(owner.last_receipt().is_none());
+            Ok(())
+        },
+    )
 }
 
 /// A foreign request or Control cannot reach the private pre-guard Stop fixture.

@@ -69,6 +69,19 @@ impl FullAuthenticationBracket {
     pub(super) const fn bounds(self) -> [Instant; 2] {
         self.0
     }
+
+    /// Recheck this retained bracket against the association's original window.
+    /// Identity custody is provided by the private transport-to-candidate path.
+    pub(super) fn fits_window(self, origin: Instant, deadline: Instant) -> bool {
+        let [started_at, completed_by]: [Instant; 2] = self.0;
+        Self::within(started_at, completed_by, origin, deadline).is_some()
+    }
+
+    /// Refuse a send observation before the original full handshake completed.
+    /// The caller separately checks the original invocation cutoff under its guard.
+    pub(super) fn completed_at(self, observed: Instant) -> bool {
+        self.0[1] <= observed
+    }
 }
 
 /// Actual negotiated profile retained beside the same-connection material.
@@ -196,6 +209,33 @@ mod tests {
                 expected,
             );
         }
+        Ok(())
+    }
+
+    /// Recheck a retained bracket against an original window and send observation.
+    /// # Errors
+    /// Refuse an unrepresentable deterministic fixture instant.
+    /// # Panics
+    /// Fail if a foreign window, impossible order or pre-completion send passes.
+    #[test]
+    fn full_authentication_bracket_checks_window_and_send() -> Result<(), &'static str> {
+        let origin: Instant = Instant::now();
+        let unit: Duration = Duration::from_millis(1);
+        let started: Instant = origin.checked_add(unit).ok_or("start")?;
+        let completed: Instant = started.checked_add(unit).ok_or("completion")?;
+        let deadline: Instant = completed.checked_add(unit).ok_or("deadline")?;
+        let later_origin: Instant = started.checked_add(unit).ok_or("later origin")?;
+        let before_completion: Instant = started;
+        let bracket: FullAuthenticationBracket =
+            FullAuthenticationBracket::within(started, completed, origin, deadline)
+                .ok_or("checked bracket")?;
+
+        assert!(bracket.fits_window(origin, deadline));
+        assert!(!bracket.fits_window(later_origin, deadline));
+        assert!(!bracket.fits_window(origin, completed));
+        assert!(!FullAuthenticationBracket([completed, started]).fits_window(origin, deadline));
+        assert!(!bracket.completed_at(before_completion));
+        assert!(bracket.completed_at(completed));
         Ok(())
     }
 

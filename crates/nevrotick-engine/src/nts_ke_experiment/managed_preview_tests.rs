@@ -770,6 +770,18 @@ fn component_candidate<'a>(
             .ok_or(Failure::Control)?;
             StrictProfile::component_with_authentication_bracket(bracket)
         }
+        _ if scenario.protected()
+            || matches!(&config.mode, super::ExchangeMode::ManagedProtected(_)) =>
+        {
+            let bracket: FullAuthenticationBracket = FullAuthenticationBracket::within(
+                control.origin,
+                control.origin,
+                control.origin,
+                control.handshake_deadline,
+            )
+            .ok_or(Failure::Control)?;
+            StrictProfile::component_with_authentication_bracket(bracket)
+        }
         _ => StrictProfile::component(),
     };
     let keys: DirectionalKeys = if matches!(&config.mode, super::ExchangeMode::ManagedProtected(_))
@@ -1023,6 +1035,82 @@ pub(super) fn component_protected_receipt(
     protected_receipt(&joined).ok_or(Failure::Control)
 }
 
+/// A missing full-authentication bracket cannot publish a managed association.
+/// The same original Control must still permit a checked neighbor and actual send.
+/// # Errors
+/// Preserve the real source, provider, association and closed-adapter refusals.
+/// # Panics
+/// Fail if refusal creates a source endpoint, changes phase or hides a valid send.
+#[test]
+fn managed_protected_requires_original_authentication_before_publication() -> Result<(), Failure> {
+    let fixture: Issued = issued(Scenario::ProtectedHealthy)?;
+    let config: Config = fixture.transport_config()?;
+    let control: Control = Control::new(Instant::now())?;
+    let admission: ProcessAdmission = ProcessAdmission::new();
+    let claim: ProcessClaim<'_> = admission.claim()?;
+    let provider: ProviderScope<'_> = ProviderScope::component(claim);
+    let missing: AssociationCandidate<'_> = AssociationCandidate::new(
+        &config,
+        &control,
+        &provider,
+        fixture.allowed,
+        StrictProfile::component(),
+        managed_component_keys(),
+        vec![Zeroizing::new(vec![0xa5_u8; 12])],
+    );
+    assert!(matches!(
+        AssociationOwner::receive(&config, &control, &provider, missing),
+        Err(Failure::TlsProfile)
+    ));
+    let foreign_origin: Instant = control
+        .origin
+        .checked_sub(Duration::from_secs(1))
+        .ok_or(Failure::Control)?;
+    let foreign: FullAuthenticationBracket = FullAuthenticationBracket::within(
+        foreign_origin,
+        foreign_origin,
+        foreign_origin,
+        control.origin,
+    )
+    .ok_or(Failure::Control)?;
+    let wrong_window: AssociationCandidate<'_> = AssociationCandidate::new(
+        &config,
+        &control,
+        &provider,
+        fixture.allowed,
+        StrictProfile::component_with_authentication_bracket(foreign),
+        managed_component_keys(),
+        vec![Zeroizing::new(vec![0xa5_u8; 12])],
+    );
+    assert!(matches!(
+        AssociationOwner::receive(&config, &control, &provider, wrong_window),
+        Err(Failure::TlsProfile)
+    ));
+    assert!(matches!(
+        *control.phase.lock().map_err(|_| Failure::Control)?,
+        super::Phase::Open
+    ));
+    assert!(matches!(
+        fixture.source.policy_snapshot(fixture.allowed),
+        Err(SourcePolicyError::UnknownEndpoint)
+    ));
+
+    let valid: AssociationCandidate<'_> = component_candidate(
+        &config,
+        &control,
+        &provider,
+        fixture.allowed,
+        Scenario::ProtectedHealthy,
+    )?;
+    let mut owner: AssociationOwner<'_> =
+        AssociationOwner::receive(&config, &control, &provider, valid)?;
+    let (_completed, _captures): (ProtectedCompletion<'_>, [SoftwareClock; 3]) =
+        managed_component_exchange(&mut owner, &control, None, fixtures::HEALTHY, None, || {
+            Ok(())
+        })?;
+    Ok(())
+}
+
 /// The joined receipts retain their own original component brackets across replacement.
 ///
 /// # Errors
@@ -1033,17 +1121,14 @@ pub(super) fn component_protected_receipt(
 fn managed_protected_receipts_keep_original_authentication_brackets() -> Result<(), Failure> {
     static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
     static ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
-    let cases: [Option<[Duration; 2]>; 3] = [
-        Some([Duration::from_nanos(3), Duration::from_nanos(7)]),
-        Some([Duration::from_nanos(11), Duration::from_nanos(13)]),
-        None,
+    let cases: [[Duration; 2]; 3] = [
+        [Duration::from_nanos(3), Duration::from_nanos(7)],
+        [Duration::from_nanos(11), Duration::from_nanos(13)],
+        [Duration::ZERO, Duration::ZERO],
     ];
     let mut previous: Option<(ManagedProtectedReceipt, Option<[Instant; 2]>)> = None;
     for ((slot, admission), expected) in SLOTS.iter().zip(&ADMISSIONS).zip(cases) {
-        let scenario: Scenario = expected.map_or(
-            Scenario::ProtectedHealthy,
-            Scenario::ProtectedAuthenticationBracket,
-        );
+        let scenario: Scenario = Scenario::ProtectedAuthenticationBracket(expected);
         let run: Run = run(slot, admission, scenario)?;
         let joined: ReceivedCompletion = run
             .outcome
@@ -1066,18 +1151,16 @@ fn managed_protected_receipts_keep_original_authentication_brackets() -> Result<
                 },
             )
             .transpose()?;
-        assert_eq!(original_offsets, expected);
+        assert_eq!(original_offsets, Some(expected));
         assert_eq!(receipt.full_authentication_bracket(), None);
         assert_eq!(
             receipt.certificate_time_provenance(),
             CertificateTimeProvenance::Component
         );
         assert!(receipt.configuration().same_configuration(&run.expected));
-        if expected.is_some() {
-            let replacement: &SourceConfigurationSnapshot =
-                run.work.replacement.as_ref().ok_or(Failure::Control)?;
-            assert!(!receipt.configuration().same_configuration(replacement));
-        }
+        let replacement: &SourceConfigurationSnapshot =
+            run.work.replacement.as_ref().ok_or(Failure::Control)?;
+        assert!(!receipt.configuration().same_configuration(replacement));
         if let Some((earlier, earlier_bracket)) = &previous {
             assert!(!receipt.same_invocation(earlier));
             assert!(!receipt.same_ke_association(earlier));
