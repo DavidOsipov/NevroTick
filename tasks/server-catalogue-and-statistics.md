@@ -3720,3 +3720,38 @@ and its `stderr` is
 All 15 runtime input hashes match the integrated source. This covers healthy
 same-process handoff and refusal after an uncertain COMMIT. Durable restart
 and reconciliation, reset, live scheduler, and native enforcement remain open.
+
+### Q-S05 latest health within one cohort domain — 30 November 2026
+
+DATA-19, Q-PLAN-R01 and [schema §6](../docs/plans/statistics-sqlite-schema.md#6-query-contracts-and-minimal-indexes).
+The schema 1.2 fixture reads one latest-health result in the same checked
+SQLite snapshot as its current producer and retained cohort lineage. The
+call names the exact history, producer, transport context, clock segment
+and window width. The result keeps the original half-open window and
+observation time alongside the persistence revision. An empty current domain
+has no result. A retired producer or invalid context refuses. The selected
+family must pass the existing checked readback before projection.
+
+The healthy control first commits the newer cohort, which has no valid RTT,
+then commits an older cohort with a valid RTT and a later observation. The
+query still selects the newer attempt cohort. A separate commit-order control
+selects the older row and fails the same assertion. The tests also check
+width selection, exact domain and rotation, selected-family refusal without
+fallback, unchanged historical reads and no SQL writes by the query.
+
+Under `q-s05-health-20261130.5IUikwGu/`, all **52** selected fixture tests
+passed on isolated WSL Python 3.12.3 / SQLite 3.45.1. The fifteen-source
+`candidate.pFdTnKp8/inputs.sha256` hashes to
+`2c1a07d389ed83fd7e5fe211534e55661b0ec68a419e443bb9d5b42e41fce709`.
+Independent review matched all fifteen inputs and both outcomes.
+The green `stderr` hashes to
+`ba540f139b9d5ae81f64960c1026f54db55a07f921f34fa4d8c95c9adf080fba`.
+The one-line commit-order control exited 1 with one intended failure.
+Its `select-commit-order.jJPHkk7s/stderr` hashes to
+`b366d8675d30d9a14fff8683f3d999455b3fc1626fed7d8d6f3ddf24fd18d98c`.
+
+This establishes selection over immutable committed cohorts. The actual
+late-assessment sequence, including mutation of an already recorded older
+cohort, needs its Q-S09 producer and persisted lineage. Separately labelled
+latest usable measurement and age, other Q-S05 consumers, protected storage,
+durability and live UI integration remain open.

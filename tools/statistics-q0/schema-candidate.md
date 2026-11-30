@@ -270,3 +270,15 @@ global batch sequence and historical rows continue. The successor starts at
 sequence 1 under its own producer ID. The existing DDL represents the sole
 open row throughout. Persisted restart and durability, late-fact updates,
 production admission and Windows storage are separate gates.
+
+## Q-S05 latest health in one current domain
+
+`receipt_fixture.py` uses the same checked snapshot for comparison-domain
+admission and family readback. It selects by original window start within
+the supplied current producer, transport context, clock segment and width.
+The family can have zero usable RTT. The result retains observation and
+persistence revision as separate fields. No matching cohort yields no
+projection. Point reads can still return original retired-producer history.
+The [Q-S05 checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s05-latest-health-within-one-cohort-domain--30-november-2026)
+records the selected query evidence and the pending late-assessment and
+consumer work.

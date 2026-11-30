@@ -93,6 +93,17 @@ class _State:
     fact_count: int
 
 
+@dataclass(frozen=True)
+class _HealthView:
+    """One checked cohort with its comparison domain and persistence revision."""
+
+    producer: bytes
+    clock_segment: bytes
+    window: CohortWindow
+    last_commit_seq: int
+    family: family._FamilyView
+
+
 class CommitUncertain(RuntimeError):
     """The fixture owner is unavailable after an uncertain COMMIT."""
 
@@ -497,6 +508,46 @@ class _Fixture:
             projection: tuple[Row, Row, family._FamilyView] | None = self._read_family(
                 boundary._integer(bucket, 1), state.commit)
         return None if projection is None else projection[2]
+
+    def read_latest_health(
+        self, history: object, producer: object, context: object,
+        clock_segment: object, window_width_ns: object,
+    ) -> _HealthView | None:
+        """Read the newest original cohort within one current comparison domain.
+
+        An empty domain has no projection. Invalid, retired or inconsistent
+        input refuses. No mapping to a current age or effect authority is made.
+        """
+        generation: bytes = boundary._blob(history, 16)
+        incarnation: bytes = boundary._blob(producer, 16)
+        transport: int = boundary._integer(context, 1)
+        segment: bytes = boundary._blob(clock_segment, 16)
+        width: int = boundary._integer(window_width_ns, 1)
+        with self._transaction():
+            state: _State = self._state(self._cutover_commit)
+            self._check_live_custody(state.fact_count)
+            if (generation, incarnation, transport, segment) != (
+                    self._history, state.producer, self._transport.identifier, self._transport.segment):
+                raise ValueError("ingestion-health-domain")
+            # _state bounds the complete table and admits the window endpoints
+            # for this snapshot. Their difference is a positive exact i64.
+            newest: tuple[Row, ...] = self._rows(
+                "SELECT bucket_id FROM quality_bucket "
+                "WHERE history_id=? AND producer_id=? AND coverage_context_id=? "
+                "AND cohort_end_ns - cohort_start_ns = ? "
+                "ORDER BY cohort_start_ns DESC LIMIT 1",
+                (generation, incarnation, self._coverage.identifier, width),
+            )
+            if not newest:
+                return None
+            bucket: int = boundary._integer(newest[0][0], 1)
+            stored: tuple[Row, Row, family._FamilyView] | None = self._read_family(bucket, state.commit)
+            if stored is None:
+                raise ValueError("ingestion-health-family")
+            row: Row = stored[0]
+            window: CohortWindow = (boundary._integer(row[6]), boundary._integer(row[7]))
+            revision: int = boundary._integer(row[10], 1)
+            return _HealthView(incarnation, segment, window, revision, stored[2])
 
     def close(self) -> None:
         if threading.current_thread() is not self._owner:

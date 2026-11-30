@@ -18,12 +18,13 @@ import typed_fixture as boundary
 _HISTORY: bytes = b"h" * 16
 _PRODUCER: bytes = b"p" * 16
 _SUCCESSOR: bytes = b"s" * 16
+_CLOCK_SEGMENT: bytes = b"c" * 16
 _SCHEMA: tuple[int, int] = (1, 2)
 _EXACT: int = 9_007_199_254_740_993
 _SOURCE: tuple[object, ...] = (_HISTORY, 1, "fixture", "source", "endpoint", b"d" * 32, "label")
 _COVERAGE: tuple[object, ...] = (
     _HISTORY, 1, 1, 1, 1, b"n" * 16, (1, 4, b"\x7f\x00\x00\x01", 123, 1),
-    b"p" * 32, b"c" * 16, b"f" * 32,
+    b"p" * 32, _CLOCK_SEGMENT, b"f" * 32,
 )
 _TRANSPORT: tuple[object, ...] = (_HISTORY, 2, 1, 2) + _COVERAGE[4:]
 Rows = tuple[ingestion.Row, ...]
@@ -304,6 +305,120 @@ class ReceiptFixtureControls(unittest.TestCase):
                 "UPDATE quality_bucket SET cohort_start_ns=200 WHERE bucket_id=2").close()
             self._assert_acceptance(owner.submit(_C2), 2, 5, 8)
             self._assert_committed(owner, 2)
+
+    def test_latest_health_uses_original_window_and_preserves_no_valid_values(self) -> None:
+        with _owner() as owner:
+            self.assertIsNone(owner.read_latest_health(_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100))
+            latest: ingestion._Envelope = replace(
+                _C1, cohort_start_ns=300, cohort_end_ns=400,
+                facts=(_fact(1, 310, 319, None, 6),))
+            earlier: ingestion._Envelope = replace(
+                _C2, cohort_start_ns=200, cohort_end_ns=300,
+                facts=(_fact(2, 270, 435, 44, None),))
+            narrower: ingestion._Envelope = replace(
+                _C3, cohort_start_ns=400, cohort_end_ns=450,
+                facts=(_fact(3, 420, 427, 66, None),))
+            owner.submit(latest)
+            owner.submit(earlier)
+            owner.submit(narrower)
+            before: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            view: ingestion._HealthView | None = owner.read_latest_health(
+                _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100)
+            assert view is not None
+            self.assertEqual((view.producer, view.clock_segment, view.window, view.last_commit_seq,
+                              view.family.key, view.family.absences),
+                             (_PRODUCER, _CLOCK_SEGMENT, (300, 400), 1,
+                              (_HISTORY, 1, 1, 2), ((6, 1),)))
+            summary: boundary._Advisory = view.family.summary
+            self.assertEqual((summary.schema, summary.evaluator, summary.coverage, summary.population,
+                              summary.valid, summary.anchor_ns, summary.original_observation_ns,
+                              summary.status, summary.age, summary.authentication,
+                              summary.eligibility, summary.clock_authority),
+                             (_SCHEMA, 1, 1, 1, 0, None, 319, "no-valid-values", "unknown",
+                              "unavailable", "unavailable", "unavailable"))
+            narrow: ingestion._HealthView | None = owner.read_latest_health(
+                _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 50)
+            assert narrow is not None
+            self.assertEqual((narrow.window, narrow.last_commit_seq, narrow.family.summary.anchor_ns),
+                             ((400, 450), 3, 66))
+            self.assertIsNone(owner.read_latest_health(_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 101))
+            self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner._connection.total_changes, changes)
+            self.assertFalse(owner._connection.in_transaction)
+
+    def test_latest_health_rejects_invalid_or_foreign_comparison_domain(self) -> None:
+        with _owner() as owner:
+            owner.submit(_C1)
+            before: EffectRows = _observe(owner)
+            changes: int = owner._connection.total_changes
+            cases: tuple[tuple[str, tuple[object, object, object, object, object]], ...] = (
+                ("ingestion-health-domain", (b"x" * 16, _PRODUCER, 2, _CLOCK_SEGMENT, 100)),
+                ("ingestion-health-domain", (_HISTORY, _SUCCESSOR, 2, _CLOCK_SEGMENT, 100)),
+                ("ingestion-health-domain", (_HISTORY, _PRODUCER, 1, _CLOCK_SEGMENT, 100)),
+                ("ingestion-health-domain", (_HISTORY, _PRODUCER, 2, b"x" * 16, 100)),
+                ("identity-type-or-length", (_HISTORY, bytearray(_PRODUCER), 2, _CLOCK_SEGMENT, 100)),
+                ("integer-type-or-range", (_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 0)),
+                ("integer-type-or-range", (_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, True)),
+                ("integer-type-or-range", (_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 1 << 63)),
+            )
+            for reason, query in cases:
+                with self.subTest(reason=reason, query=query):
+                    with self.assertRaisesRegex(ValueError, f"^{reason}$"):
+                        owner.read_latest_health(*query)
+                    self.assertFalse(owner._connection.in_transaction)
+            self.assertIsNotNone(
+                owner.read_latest_health(_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100))
+            self.assertEqual(_observe(owner), before)
+            self.assertEqual(owner._connection.total_changes, changes)
+
+    def test_latest_health_uses_current_producer_and_keeps_exact_historical_read(self) -> None:
+        with _owner(successor=_SUCCESSOR) as owner:
+            owner.submit(_C1)
+            owner.rotate(_C1, _SUCCESSOR)
+            rotated: EffectRows = _observe(owner)
+            self.assertIsNone(
+                owner.read_latest_health(_HISTORY, _SUCCESSOR, 2, _CLOCK_SEGMENT, 100))
+            with self.assertRaisesRegex(ValueError, "^ingestion-health-domain$"):
+                owner.read_latest_health(_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100)
+            self.assertEqual(_observe(owner), rotated)
+            # This successor window is earlier, so time alone would pick the retired one.
+            earlier: ingestion._Envelope = replace(
+                _S1, cohort_start_ns=0, cohort_end_ns=100,
+                facts=((1,) + _fact(17, 10, 19, 77, None)[1:],))
+            owner.submit(earlier)
+            before: EffectRows = _observe(owner)
+            view: ingestion._HealthView | None = owner.read_latest_health(
+                _HISTORY, _SUCCESSOR, 2, _CLOCK_SEGMENT, 100)
+            assert view is not None
+            self.assertEqual((view.producer, view.window, view.last_commit_seq,
+                              view.family.key, view.family.summary.anchor_ns),
+                             (_SUCCESSOR, (0, 100), 2, (_HISTORY, 11, 1, 2), 77))
+            history: family._FamilyView | None = owner.read_family(_HISTORY, 2, 1)
+            assert history is not None
+            self.assertEqual((history.key, history.summary.anchor_ns), ((_HISTORY, 1, 1, 2), _EXACT))
+            self.assertEqual(_observe(owner), before)
+
+    def test_latest_health_refuses_corrupt_latest_family_without_falling_back(self) -> None:
+        with _owner() as owner:
+            owner.submit(_C1)
+            owner.submit(_C2)
+            before: EffectRows = _observe(owner)
+            owner._connection.execute(
+                "UPDATE metric_absence_count SET count=2 WHERE bucket_id=2").close()
+            changed: EffectRows = _observe(owner)
+            with self.assertRaisesRegex(ValueError, "^metric-population$"):
+                owner.read_latest_health(_HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100)
+            self.assertEqual(_observe(owner), changed)
+            self.assertFalse(owner._connection.in_transaction)
+            owner._connection.execute(
+                "UPDATE metric_absence_count SET count=1 WHERE bucket_id=2").close()
+            healthy: ingestion._HealthView | None = owner.read_latest_health(
+                _HISTORY, _PRODUCER, 2, _CLOCK_SEGMENT, 100)
+            assert healthy is not None
+            self.assertEqual((healthy.window, healthy.last_commit_seq, healthy.family.summary.valid),
+                             ((200, 300), 2, 3))
+            self.assertEqual(_observe(owner), before)
 
     def test_generation_schema_context_seed_and_empty_reader_guards(self) -> None:
         with _owner() as owner:
