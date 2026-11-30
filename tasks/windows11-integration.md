@@ -6067,6 +6067,15 @@ storage pause, UI-M0 deferrals and selected complete-MSIX provisioning authority
 
 ### 4.30 Ordinary S2.2 Windows qualification — 5 November 2026
 
+**Lifetime/local trust intake — 1 December 2026:** the
+[accepted ordinary policy](../docs/nevrotick-owner-decisions.md#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
+and [crypto issuer cases](s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
+add the selected 48h/24h/60s/30s boundaries to this existing owner. Qualify actual
+service inputs/current evidence, native cost and job cleanup, grant expiry/late
+results, benign pause/restoration and mandatory retirement through the real
+sender and later consumers. Local grant lifetime is not a remote CA/CTL delivery
+bound. This is prepared work, not execution permission or a native result.
+
 **Disposition:** prepared source handoff, no native result or execution permission.
 The [engine composition card](engine-transport-pilot.md#ordinary-full-nts-composition--s22-preparation-5-november-2026)
 and [crypto profile](s0.1-crypto-feasibility.md#ordinary-s22-trust-profile-and-native-work--5-november-2026)

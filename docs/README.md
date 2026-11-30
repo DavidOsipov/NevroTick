@@ -9,6 +9,15 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Ordinary NTS lifetime/local trust — 1 December 2026:**
+[OD-04 §6.8](nevrotick-owner-decisions.md#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
+and [architecture §7.4](windows-time-architecture.md#74-nts-implementation-contract)
+record the accepted 48-hour hard lifetime, renewal by 24 hours, 60-second local
+trust grant and 30-second reassessment. The [crypto issuer](../tasks/s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
+and [Engine integration](../tasks/engine-transport-pilot.md#ordinary-s22-lifetime-integration--1-december-2026)
+tasks retain production/native qualification. Later S2.3 reuse remains open;
+current Core/Engine order, execution holds and GUI sync cadence remain.
+
 **SQLite statistics, item 8 — 29 November 2026:**
 [OD-04 §6.7](nevrotick-owner-decisions.md#67-sqlite-advisory-statistics--29-november-2026)
 selects typed relational SQLite storage for advisory Q. The [existing task §3](../tasks/server-catalogue-and-statistics.md#3-next-bounded-preparation)

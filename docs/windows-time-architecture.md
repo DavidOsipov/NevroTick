@@ -1792,13 +1792,79 @@ correlated KoD/NAK exception below. [S20]
 Track accepted-observation freshness, cookie issuance/receipt age, C2S/S2C key age,
 the last full certificate-authentication time and the trust-policy revision
 separately. Fresh UDP authentication, cookies and resumed TLS do not reset the
-original full-authentication age. Before cached association support, freeze maximum
-key/association and cumulative resumption lifetimes, jittered full reauthentication,
-which refreshes forbid resumption, invalidation for source/algorithm changes or
-known compromise, and detection/reaction bounds for trust-store changes. Unknown
-age after reboot or a broken date requires an explicit conservative policy; wall
-time being repaired cannot manufacture a trustworthy age. OPEN-8/R-05 hold the
-values and verifier integration. [S20, S116]
+original full-authentication age. [OD-04 §6.8, accepted 1 December 2026](nevrotick-owner-decisions.md#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
+selects the initial ordinary S2.2 lifetime and local trust policy below.
+OPEN-8/R-05 retain issuer/provider integration and native qualification; S2.3
+persistence, resumption and cumulative lineage remain separate future work.
+Wall time being repaired cannot manufacture trustworthy association age.
+[S20, S116]
+
+**Accepted ordinary lifetime and trust contract — 1 December 2026:**
+
+| Authority or schedule | Selected bound and enforcement |
+| --- | --- |
+| Original full authentication, association and C2S/S2C keys | Hard **172,800-second (48-hour)** lifetime from the earlier monotonic reading bracketing the original accepted full certificate-authenticated handshake. Use checked elapsed-time/deadline arithmetic; failure or unknown continuity retires authority. Never reset age through UDP, cookie renewal, reassessment, resumed TLS or failed replacement. |
+| Proactive replacement | Draw an independent earlier jitter once per association in **23–24 hours**, with renewal due by **86,400 seconds (24 hours)** from the same origin. Retry/backoff does not move the original due time or 48-hour deadline. Admission/provider limits still govern attempts; successful completion by 24 hours is not guaranteed. Full strict TLS only, resumption and early data disabled initially. |
+| Local trust grant | At most **60 seconds from the assessment's start**, further clamped by applicable evidence-validity boundaries and the original association deadline. Publish only a qualified result still inside its grant, original native-job deadline and current generation. A delayed result cannot receive a new 60 seconds on completion. |
+| Trust maintenance | Target reassessment **every 30 seconds** with bounded, coalesced work, plus invalidation on relevant detected change. If renewal of the local grant does not finish in time, pause affected use. No mandatory remote CRL/OCSP fetch per tick; cache use needs the selected evidence freshness profile and does not reset evidence age. |
+| Initial lifecycle | Memory only. Restart, suspend/resume, unknown age or lost custody continuity retires the association and its pending exchanges, requiring new full strict KE. This conservative initial policy does not decide later S2.3 persistent/resumed continuity. |
+
+The existing Engine owns scoped association/trust authority and its generation;
+the narrow Windows adapter owns native trust observations, handles and cleanup.
+Freeze the effective service principal, selected inputs, original authentication
+evidence, current trust/source/algorithm policy bindings, applicable validity
+boundaries and actual-job limits under OPEN-8/R-05. No new privileged service or
+Broker watcher is selected. Incomplete or obsolete observations cannot issue a
+grant. The earlier handshake bracket is an age origin, not proof that current
+Windows trust inputs are known.
+
+Distinguish **temporary suspension** from **retirement**. Grant expiry, transient
+assessment failure or an unclassified relevant local store change suspends sends
+and current admission and retires affected outstanding exchanges. A fresh
+qualified assessment of current policy may restore the same retained association
+while its original 48-hour bound and all other limits still hold; issue fresh
+requests. A benign store change alone does not require new TLS. Applicable
+revocation/compromise, source or algorithm prohibition, hard-age expiry and the
+initial lifecycle discontinuities instead retire affected authority. New KE
+does not override a prohibition that remains active.
+
+Prepare replacement KE privately and publish only the complete qualified
+association atomically. A temporary replacement failure may preserve the old
+association only while its original age, current trust/source/algorithm,
+endpoint, exchange, cookie and work limits all remain valid. Never partially
+overwrite it, extend its deadline, or expose two unrestricted send authorities.
+At handover retire superseded authority and affected pending exchanges. Grant
+reassessment never revives obsolete native jobs, old grants, retired requests,
+used cookies or consumed authority; a benign pause need not discard otherwise
+eligible unused cookies retained under the same original bounds.
+
+Enforce applicable currentness at actual send admission/submission,
+response/cookie commit, delayed handoff and later eligibility, derived-evidence
+and effect consumers. Keep useful estimator history through routine renewal or
+normal expiry under its existing observation freshness, uncertainty and holdover
+rules. Retained history does not authorize new requests through an expired
+association or renew old observation timestamps. Routine expiry does not undo
+previously applied clock corrections.
+Confirmed compromise separately fences affected evidence/current derived
+authority. Saved quorum, strict NTS and no automatic plain-NTP fallback remain.
+
+The 30-second work is local security maintenance, independent of the GUI's
+synchronization/recovery cadence. The 60-second grant bounds local authority,
+not remote CA/CTL publication/delivery or a complete Windows-global trust epoch.
+Relevant detected changes must invalidate affected grants, but the complete
+input coverage and detection/reaction behavior require native qualification.
+An admission/submission guard cannot retract an OS-queued datagram or guarantee
+zero physical emission after expiry. The durations are accepted initial policy,
+not measured optimal values; inability to meet them returns through OD-04,
+without silent extension.
+
+Keep original authentication-time certificate identity/validity evidence
+separate from current applicable distrust, revocation and algorithm policy.
+Current-time full validation of an old leaf must not accidentally turn its
+`notAfter` into the association deadline; old-time validation alone must not
+hide subsequent revocation. No generic ignore-time flag or weakened revocation
+exception is approved. Qualify the selected adapter's actual semantics and
+failure cases under OPEN-8/R-05 before runtime use.
 
 RFC 8915 section 8.2's cookie-key compromise can permit an intercepting attacker
 to continue impersonation after genuine-server key rotation; cookie renewal alone
@@ -1845,8 +1911,9 @@ spent receive budget; a control supplies no time/cookie/freshness authority.
 
 The [ordinary S2.2 composition card](../tasks/engine-transport-pilot.md#ordinary-full-nts-composition--s22-preparation-5-november-2026)
 joins the existing kernels to fresh KE, atomic association publication, protected
-UDP and the real numerical consumer. Freeze finite ephemeral key/association
-validity and invalidation before ordinary runtime use, even without caching.
+UDP and the real numerical consumer. Implement and qualify the accepted ordinary
+lifetime/local trust contract above before ordinary runtime use, even without
+caching; the controlled 60-second invocation guard is a separate existing scope.
 Initial KE cookies and zero replacement cookies in a protected UDP reply are
 different questions. David's [11 November cookie decisions](nevrotick-owner-decisions.md#61-s22-cookie-reissuance)
 select fresh cookies on the wire: only an explicit never-invoked return may make
@@ -4951,9 +5018,13 @@ handshake deadline nor permission to weaken the selected trust policy.
 `rustls-native-certs` 0.8.5 is a different held alternative: it loads roots for a Rust verifier and does not reproduce Windows chain-policy/revocation semantics. Do not silently enable certificate-file environment overrides in a service. Choosing a controlled root snapshot for bootstrap would require its own trust-update and revocation specification, not an unreviewed fallback after normal validation fails. Normal and provisional sessions/tickets remain isolated, with bootstrap resumption disabled initially. [S80]
 
 The normal/provisional session split does not settle association authentication
-lifetime. Section 7.4 and R-05 require an explicit full-authentication versus
-resumption contract, current trust-policy binding and unknown-age behavior before
-S2.3 cache reuse. Certificate expiry alone is not that policy. [S116]
+lifetime. Section 7.4 now records the accepted ordinary 48-hour lifetime,
+renewal by 24 hours and 60-second local trust grant with 30-second reassessment.
+R-05 must qualify its current trust issuer and actual consumers. S2.3 cache reuse
+still requires a separately selected cumulative resumption/full-authentication
+and lifecycle continuity contract. Certificate expiry alone is not association
+expiry, and old authentication time alone is not current revocation evidence.
+[S116]
 
 For ordinary S2.2, the [crypto profile card](../tasks/s0.1-crypto-feasibility.md#ordinary-s22-trust-profile-and-native-work--5-november-2026)
 owns the required freeze of actual principal/profile, effective stores, validation/
@@ -5914,7 +5985,7 @@ owns the corresponding evidence instructions.
 | CHECK-1/15 | A second LocalService service attempts owner-mediated `WRITE_DAC` and data/process access after runtime creation and atomic replacement. Actual owner/effective rights enforce isolation; the intended service still works. |
 | CHECK-10/12/15 | Fail around reservation write/flush, effect, outcome write/flush and acknowledgement. Duplicates/unknown results cannot repeat a step or replenish authority; durable current-owner recovery permits a healthy subsequent operation. |
 | CHECK-10/11/12 | Inspect adjustment mode and numeric value, then trajectory, across cancellation, holdover, expiry and handover. Retaining ownership does not silently release Windows control. |
-| CHECK-8/9/15 | Fresh protected UDP continues while full authentication expires/fails or trust policy changes; cookie/ticket renewal cannot launder the original authentication age. Exercise unknown age after restart and a permitted fresh full-authentication control. |
+| CHECK-8/9/15 | Exercise the selected 48-hour original lifetime, 23–24-hour full-renewal schedule, 60-second trust grant measured from assessment start, and 30-second bounded/coalesced reassessment. Keep protected UDP arriving beside failed replacement; verify pause and fresh-assessment restoration without deadline extension, retirement on hard expiry/compromise/lifecycle discontinuity, stale-job refusal and currentness at actual send/commit/later consumers. Preserve observation timestamps/history under existing policy; pair each refusal with permitted genuine traffic. Cookies/tickets do not launder original age. |
 | CHECK-9/15 | Persist an intact future floor derived from bad accepted evidence; correct sources return. The qualified narrow supersession preserves history, budgets and ownership; unauthorized reset fails. |
 | CHECK-7/8/14 | Default `q=3`: four working/three agreeing can qualify; three working/two missing cannot. Custom values, equal `q=W`, stale Apply/use-time evidence, aliases, 2–2 disagreement and old predictors follow §7.2.2 without changing saved `q` or shrinking the evaluation's denominator. |
 | CHECK-11/12 | Cold boot, restart, Fast Startup, hibernation, sleep and VM restore follow the qualified epoch policy without implicit allowance resets. |
@@ -6120,7 +6191,7 @@ These decisions have proposed directions, not missing research disguised as impl
 | OPEN-5 | Automatic step threshold/range/direction/count, cumulative correction windows/ceilings, durable reservation/settlement, boot epochs, production profile/freshness and holdover budgets | Amended OD-23 accepts default `q=3`, Advanced configuration and strict `q < W`; qualify remaining profile/consumer behavior. OD-02 retains era/target/correction authority. Plain-NTP 12 hours remains tentative; no arbitrary constant or session/repair budget reset | Product/core/platform, S0.4/S0.7 |
 | OPEN-6 | Roughtime coarse-recovery cohort/fault/uncertainty/materiality and absolute date/era profile; one/two-plain-helper default, Pool role and NTS preset | OD-02 §4.7 selects the brokered Roughtime route, with numerical policy and provider qualification open. Plain helpers retain the opt-in baseline pending OD-03; evidence-defined protected floor and narrowly authorized supersession preserve spent budgets. Pool vendor zone/provider qualification required | Product/security, S0.7/P2/P4 |
 | OPEN-7 | Qualify selected leap mapping/presentation, OS event knowledge/behavior, finite guard/cancellation/recovery and finite-slew failure envelope | §10.5 selects Windows-only explicit events, local reviewed knowledge and guard plus measured-residual recovery; exact event-time claim needs native evidence | Platform/core, S0.4/P4; pure S1.4 cases in NV-LP-001 |
-| OPEN-8 | Service-context trust stores, enterprise/distrust, revocation/offline policy, supported verifier-date conversions, ECH/session/full-authentication/key lifetime limits and all direct/delegated certificate/DNS/NTS destinations; isolated provisional-time profile only when separately selected | Qualify ordinary strict Windows PKI after §8.1's bounded-error restoration without claiming interval-wide validity. Keep leaf/chain/unknown-status policy, actual retrieval owner and HTTP versions/framing/length/transport/redirect obligations; supplied process-local time does not shift every OS check. Preserve historical extreme-date source scope, checked current conversion, bounded native work and approved LAN sources; no weakened fallback | Security/protocol/platform, S0.7/P2/CHECK-9/27 |
+| OPEN-8 | Service-context trust stores, enterprise/distrust, revocation/offline policy, supported verifier-date conversions, ECH/session limits and all direct/delegated certificate/DNS/NTS destinations; ordinary lifetime/local trust selected in §7.4, later S2.3 reuse still open; isolated provisional-time profile only when separately selected | Implement and qualify the accepted 48h/24h/60s/30s policy, actual issuer/input coverage, bounded native work and send/commit/later consumers. Qualify ordinary strict Windows PKI after §8.1's bounded-error restoration without claiming interval-wide validity. Preserve leaf/chain/unknown-status policy, retrieval owner and HTTP versions/framing/length/transport/redirect obligations, historical extreme-date source scope, checked conversion and approved LAN sources; supplied process-local time does not shift every OS check. No weakened fallback or remote-publication SLA | Security/protocol/platform, S0.7/P2/CHECK-9/27 |
 | OPEN-9 | Literal ASVS hardware/authentication/encryption/logging and legacy plain-NTP entropy exceptions | OD-04: David decides concrete evidence-backed exceptions individually; transparent applicability profile, no blanket acceptance or L3 claim | Product/security-policy owner, S0.7/P7 |
 | OPEN-10 | Slint Windows accessibility, lifecycle and measured resource fit | OD-13 selects the complete v0.4 Slint replacement, with winit/software as the starting configuration; current fixture source and portable evidence do not close exact graph/distribution, native resource/accessibility or delivered-candidate gates | UI/accessibility, S0.5/UI-M0; CHECK-21/22 |
 | OPEN-11 | Direct MSIX package/publisher trust, updater qualification, delivered-artifact and release operations | OD-05 §7.9 selects direct MSIX; §7.10 adopts §19.8's TUF-authenticated user-initiated updater. Exact client/provider/keys/hosting, protected trust/time and surviving deployment/recovery remain unqualified; both qualification tracks must pass before live apply. Installed-code/helper admission, wrong-clock/offline behavior, exact downloaded/installed evidence, support terms and compromise recovery remain open. Source/package preparation continues; Store is rejected and MSI unselected | David/release/security with W11-W05/W11-W10, P0/P6; exact support/release decision at P7 |

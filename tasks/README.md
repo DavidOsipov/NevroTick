@@ -99,6 +99,15 @@ It is a dated engineering judgment; all phase exits and existing holds remain.
 
 ## Phase and stage ownership
 
+**Ordinary NTS policy intake — 1 December 2026:**
+[OD-04 §6.8](../docs/nevrotick-owner-decisions.md#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
+selects the initial 48h/24h/60s/30s lifetime/local trust policy. The
+[S0.7 crypto issuer](s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
+and [S2.2 Engine integration](engine-transport-pilot.md#ordinary-s22-lifetime-integration--1-december-2026)
+own bounded preparation, actual consumers and Windows qualification. Ordinary
+policy is accepted; implementation/native evidence and later S2.3 reuse are open.
+This intake changes neither the current receiving/Core order nor execution holds.
+
 **Recovery-policy intake — 29 November 2026:** the
 [existing time-assurance task](time-assurance-integration.md#43-exceptional-recovery-acceptance-refinements--29-november-2026)
 and [GUI handoff](slint-gui-handoff.md#recovery-cadence-and-diagnostics-handoff--29-november-2026)

@@ -1,6 +1,6 @@
 # NevroTick — owner decisions and remaining policy choices
 
-**Document:** NV-DEC-001, revision 1.41<br>
+**Document:** NV-DEC-001, revision 1.42<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -8,6 +8,14 @@
 **Research baseline:** [NevroTick at db53dda222739b9b076b1b47a81ace7761b1596b](https://github.com/DavidOsipov/NevroTick/tree/db53dda222739b9b076b1b47a81ace7761b1596b)  
 **Repository integration base:** [77ad8c416db32d5edfdc9e6a538d76637eaf44f0](https://github.com/DavidOsipov/NevroTick/tree/77ad8c416db32d5edfdc9e6a538d76637eaf44f0); later tooling, SBOM and dependency-refresh changes are preserved.  
 **Status:** Records owner instructions, engineering recommendations and unresolved research separately. This is documentation, not implementation or release qualification.
+
+**Ordinary NTS lifetime and local trust — 1 December 2026:**
+[OD-04 §6.8](#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
+accepts a 48-hour hard association/full-authentication/key lifetime, proactive
+full renewal by 24 hours, a 60-second local trust grant and 30-second reassessment.
+The initial ordinary profile is memory only. Production issuance, enforcement
+and Windows qualification remain open; the trust grant is not a remote
+revocation-publication or delivery guarantee.
 
 **Statistics protection — 29 November 2026:**
 [OD-04 §6.7.3](#673-statistics-protection--29-november-2026)
@@ -122,7 +130,7 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | OD-01 | Take selected upstream code, stress-test it, and alter it when bugs or justified optimizations are found; independently replace Chrony-derived implementations after Roughtime | **Accepted current reuse and future replacement direction** | Exact source/dependency licence inventory and notices; permitted Rust/native graph; justified behavioral deviations; future replacement qualification, rights review and public licence selection |
 | OD-02 | Support authenticated large-error recovery; qualified Roughtime authorizes a brokered coarse correction before ordinary strict NTS refinement; bounded exceptional re-verification uses the GUI-configured synchronization period | **V1 scope clarified 27 November; recovery/cadence and direct coarse-recovery sequence accepted 29 November 2026, §§4.6–4.7** | Supported true-date/era and coarse-error envelope, source/fault profile, ordinary Windows PKI, qualified anomaly/conflict/clearance rules, step/slew and cumulative limits, holdover/epoch continuity and real Windows enforcement; RGT-C01 before V1. No local PPS/GNSS/refclock input or separate five-minute recovery default |
 | OD-03 | Prefer `pool.ntp.org` as the default source; use the supplied NTS directory to find secure servers | **Accepted provider preference; default-profile interaction unresolved** | Pool vendor-zone allocation; which role the Pool fills alongside NTS; qualified NTS operators and compatible time scales |
-| OD-04 | Bring concrete policy choices to David when agents encounter them and record the outcomes | **Accepted decision process; item 6 bounded state/first proof and item 8 SQLite advisory statistics accepted 29 November 2026, §§6.6–6.7** | Individual exceptions, concrete mandatory/Q schemas, SQLite dependency/settings, numerical caps, physical mechanisms and implementation/native qualification stay open |
+| OD-04 | Bring concrete policy choices to David when agents encounter them and record the outcomes | **Accepted decision process; item 6 bounded state/first proof and item 8 SQLite advisory statistics accepted 29 November 2026, §§6.6–6.7; ordinary NTS lifetime/local trust accepted 1 December, §6.8** | Individual exceptions, concrete mandatory/Q schemas, SQLite dependency/settings, remaining numerical caps, physical mechanisms and implementation/native qualification stay open; NTS issuer/enforcement and later S2.3 reuse remain separate work |
 | OD-05 | Prepare one complete hardened MSIX for direct distribution; no Microsoft Store publication. Add the TUF-authenticated About updater with one target-bound Update now decision; preserve approved upstream signatures, required signing scope and David's release authority | **Direct distribution accepted 21 November; updater accepted 25 November; lifecycle ordering/Sandbox proof and Tough patch directions accepted 29 November 2026; qualification open** | §7.10 assigns the updater plan and phase joins; §7.12 selects the bounded Tough source patch. Client/crypto/runtime admission, key custody, trustworthy update time, durable trust, supported provisioning/recovery and final native/signature evidence remain open; no unsigned-release or trust-bypass approval |
 | OD-06 | Leave remaining research questions documented for another AI to investigate | **Deferred research** | The companion brief names questions, owners, evidence and stop conditions; deferral grants no implementation waiver |
 | OD-07 | Require x86-64-v3 as the Windows product minimum and configure it now; retain runtime-selected higher-feature optimizations | **Accepted 30 October; implementation correction explicitly required 6 November 2026** | The target config and exact admission controls select v3. Qualify CPU/OS/VM startup admission, final artifacts, exact-feature dispatch, numerical equivalence and measured benefit; historical generic receipts do not qualify this configuration |
@@ -1141,6 +1149,81 @@ Mandatory E/trust/correction records retain their own required persistence
 ordering. SSD cost needs measured write/flush/maintenance volume under the
 supported sync workload; the database size alone proves neither writes per cycle
 nor endurance. Implementation and native qualification remain open.
+
+### 6.8 Ordinary NTS authentication and trust lifetime — 1 December 2026
+
+**Authority:** direct owner acceptance, 1 December 2026, Asia/Tbilisi. David
+accepted the revised recommendation after asking for 48 hours with proactive
+renewal at 24 hours, and instructed the docs and tasks to be updated. The earlier
+24-hour maximum / 18–20-hour renewal discussion was an unadopted proposal.
+This is the selected initial ordinary S2.2 policy, not implemented enforcement
+or a native qualification result. It does not replace the implemented controlled
+profile's separate 60-second invocation cutoff.
+
+[Architecture §7.4](windows-time-architecture.md#74-nts-implementation-contract)
+owns the technical contract. The [crypto issuer task](../tasks/s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
+and [Engine integration task](../tasks/engine-transport-pilot.md#ordinary-s22-lifetime-integration--1-december-2026)
+own its bounded implementation and qualification through OPEN-8/R-05.
+
+| Selected ordinary policy | Meaning |
+| --- | --- |
+| Hard lifetime: **48 hours / 172,800 seconds** | Measure from the earlier monotonic reading bracketing the original accepted full certificate-authenticated handshake. Cookies, protected UDP, reassessment and failed renewal cannot move that deadline. |
+| Proactive full renewal: **by 24 hours / 86,400 seconds** | Initially schedule independently jittered renewal in the **23–24-hour** window, once per association. Use a new full strict handshake with resumption and early data disabled. Native admission, provider limits and bounded retry/backoff remain binding; the target is not a guarantee of completed renewal by 24 hours. |
+| Local trust grant: **at most 60 seconds from assessment start** | Clamp it to earlier applicable evidence-validity boundaries and the original association deadline. A late, obsolete or out-of-generation native result cannot mint fresh authority. |
+| Local reassessment: **every 30 seconds**, bounded and coalesced | Relevant detected changes invalidate affected authority promptly. Reassessment is local security maintenance, not a new synchronization/recovery cadence or a required CRL/OCSP download every 30 seconds. |
+| Initial lifecycle: **memory only** | Restart, suspend/resume, unknown age or lost custody continuity retires the association and pending exchanges; require new full strict KE. S2.3 persistence/resumption/lifecycle reuse remains a separate future choice and qualification. |
+
+The existing Engine issues scoped association/trust authority. A narrow Windows
+adapter owns native observations, handles and cleanup; this decision creates no
+new privileged service or Broker watcher. Effective service identity, stores,
+policy inputs, evidence freshness, native-work limits and complete consumer
+coverage must still be selected and qualified under OPEN-8/R-05.
+
+| Event | Required transition |
+| --- | --- |
+| Trust grant lapses, assessment transiently fails, or a relevant local store change is not yet classified | Suspend current sends/admission and retire affected outstanding exchanges. A fresh qualified current assessment may restore the same retained, still-young association for fresh requests, with its original hard deadline intact. A benign store change alone does not require a new full handshake. |
+| Applicable revocation, compromise, source removal or algorithm prohibition is established | Retire affected authority and fence affected current evidence. Recovery must satisfy current policy; new KE cannot override a still-active prohibition. |
+| Original hard age reaches 48 hours | Retire the association; require a complete new strict full KE before further association use. |
+| Replacement is temporarily unsuccessful | The old association may continue only while every original age, current trust/source/algorithm, endpoint, exchange, cookie and work bound remains valid. Failure never extends the hard deadline or an expired grant. |
+| Complete replacement succeeds | Build and validate privately, then publish atomically. Retire superseded send authority and affected outstanding exchanges without partial overwrite or two unrestricted send authorities. |
+
+Reassessment or recovery never revives old grants, obsolete jobs, retired
+requests, used cookies, consumed authority or observation timestamps. Apply the
+current contract at the actual sender, response/cookie commit, delayed handoff
+and later eligibility/derived-evidence/effect consumers. Routine renewal or
+normal expiry preserves useful estimator history under its existing freshness,
+uncertainty and holdover rules; it neither rejuvenates that history nor undoes
+previously applied clock corrections. Confirmed compromise separately fences
+affected evidence and current derived authority.
+
+Preserve original authentication-time identity/validity evidence while assessing
+current applicable distrust, revocation and algorithm policy. Original leaf
+`notAfter` is not automatically an association deadline. Revalidating the old
+leaf wholly at current time could accidentally impose that cutoff; checking
+only at the old authentication time can miss later revocation. This decision
+adopts no generic ignore-time flag, softened revocation exception or particular
+Windows API/provider mechanism. Cached status is usable only under the selected
+freshness/evidence profile; rechecking it does not make the evidence younger.
+
+These values are accepted initial policy targets, not RFC mandates or measured
+optima. The 60-second grant is not a bound on remote CA/CTL publication, delivery
+or complete Windows-global trust-change detection. A sender admission/submission
+guard cannot retract an OS-queued datagram or promise zero physical packets
+after expiry. Qualify the actual enforcement and native resource cost; if the
+selected targets cannot be met, return through OD-04 rather than silently
+extending them. Strict ordinary NTS, saved quorum, no automatic plain-NTP
+fallback and GUI synchronization/recovery cadence remain binding.
+
+**Still open:** production trust issuer and exact service/profile/input coverage,
+native resource/deadline/cleanup bounds, actual runtime consumer integration and
+paired qualification; S2.3 persistent/resumed continuity and cumulative lineage
+limits. Policy acceptance closes the ordinary numerical choice, not OPEN-8,
+R-05/CRYPTO-04, implementation, native evidence or release readiness.
+
+Protocol context: [RFC 8915 §§8.2, 8.5](https://www.rfc-editor.org/rfc/rfc8915.html#section-8.2)
+distinguishes compromise exposure from certificate expiry;
+[RFC 8446 §4.6.1](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.6.1)
+addresses cumulative resumption lifetime. Neither selects NevroTick's durations.
 
 ## 7. OD-05 — signing and release ownership
 

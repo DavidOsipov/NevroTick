@@ -3514,6 +3514,44 @@ Reuse the [S2.1 measurement and consumer card](#s21-preparation--real-transport-
 [protocol checklist](s0.1-protocol-comparison.md#kod-reuse-and-rfc-8915-alignment-follow-up).
 Their contracts remain with those owners.
 
+### Ordinary S2.2 lifetime integration — 1 December 2026
+
+**Accepted policy, open implementation/native evidence:**
+[OD-04 §6.8](../docs/nevrotick-owner-decisions.md#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
+and [architecture §7.4](../docs/windows-time-architecture.md#74-nts-implementation-contract)
+select a 48-hour hard lifetime from the earlier original full-authentication
+bracket, one full-renewal target in 23–24 hours, a local grant of at most 60 seconds
+from assessment start and bounded/coalesced 30-second reassessment. This replaces
+the open ordinary-duration choice, not the remaining issuer/provider/runtime
+qualification. The implemented controlled 60-second invocation guard retains its
+separate scope and receipts. Current development §7 receiving/Core order remains.
+
+**Prerequisite and bounded handoff:** the [crypto issuer continuation](s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
+freezes the actual service/profile inputs, original authentication evidence,
+current trust decisions, native-job custody/deadlines and evidence-validity
+boundaries. Engine owns scoped association/grant authority; the narrow Windows
+adapter owns native observations and cleanup. No new privileged service or
+Broker watcher is required. Freeze one ready implementation/consumer row and
+reuse the existing association, transport, pending-request and receiving owners.
+
+| Integration boundary | Required implementation and paired evidence |
+| --- | --- |
+| KE and association publication | Retain the original checked bracket and immutable 172,800-second hard deadline. Build replacement privately; publish only a complete qualified association atomically, retiring superseded authority/pending exchanges. No partial overwrite or two unrestricted send authorities. |
+| Renewal and local maintenance | Schedule full strict replacement once in the 23–24-hour window; retain due time/hard age through retry/backoff. Reassess local trust on the 30-second target with bounded/coalesced jobs. Keep native permits/resources until actual cleanup. Neither loop changes GUI sync/recovery cadence or bypasses admission/provider limits. |
+| Actual sender | Check original age, current grant/generation, source/algorithm/endpoint and existing exchange/cookie/work limits at admission/submission. A 60-second grant runs from assessment start and is clamped to evidence/association expiry; late or obsolete jobs cannot issue it. OS-queued datagrams cannot be retracted by this check. |
+| Response and cookie commit | Check the same current association authority and pending-request custody before publishing. A paused/retired exchange cannot become admissible after a later assessment or replacement; consumed cookies/credit cannot be restored. Preserve eligible unused cookies under their original limits during a benign pause. |
+| Delayed handoff and Core consumers | Carry original provenance/time and applicable policy generation to receiving, eligibility, derived-evidence and effect consumers. Queued results cannot acquire fresh authority by waiting. Normal renewal/expiry may retain useful history under existing freshness/uncertainty/holdover rules without re-aging observations; confirmed compromise separately fences affected evidence/current derived authority. |
+| Pause, retirement and failed renewal | Grant lapse/transient assessment failure/unclassified relevant store change pauses sends/admission and retires affected pending exchanges. Fresh qualified current assessment may restore the same still-young association for fresh requests. Applicable revocation/compromise/prohibition or hard expiry retires authority. Failed renewal preserves old use only while every independent bound still holds; new KE cannot override a continuing prohibition. |
+| Initial lifecycle | Memory only; resumption/early data disabled. Restart, suspend/resume, unknown age or lost custody continuity retires association/pending state and requires full strict KE. S2.3 persistent/resumed continuity and cumulative lineage remain separately open. |
+
+Use the crypto continuation's paired CHECK-8/9/15/26/27 controls at the actual
+supplier/consumer edges; retain existing CHECK-6/7/17/21/25 and AC-04 obligations.
+Keep useful strict authenticated neighbors beside refusals, saved quorum and
+no automatic plain-NTP fallback. Local trust grants establish neither complete
+Windows-global input coverage nor a remote CA/CTL publication/delivery deadline.
+No receipt, simulation, written policy or documentation check closes the
+production/native gate. Revisit unenforceable targets through OD-04.
+
 ### Ordered implementation handoff
 
 The immediate prerequisite is the crypto owner's

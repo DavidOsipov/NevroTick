@@ -2,7 +2,15 @@
 
 **Distribution decision — 21 November 2026:** NevroTick will not be published in Microsoft Store. [OD-05 §7.9](docs/nevrotick-owner-decisions.md#79-direct-msix-distribution-microsoft-store-rejected--21-november-2026) selects direct distribution of one complete MSIX because David rejects the Store publisher indemnity requirements. Signing is deferred for later resolution; package/source preparation continues without a Store-submission prerequisite.
 
-**Updated:** 29 November 2026 (Asia/Tbilisi)
+**Updated:** 1 December 2026 (Asia/Tbilisi)
+
+**Ordinary NTS lifetime/local trust — 1 December 2026:**
+[OD-04 §6.8](docs/nevrotick-owner-decisions.md#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
+accepts a 48-hour hard lifetime, renewal by 24 hours, a 60-second local trust
+grant and 30-second reassessment. Existing S0.7/P2 [issuer](tasks/s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
+and [Engine](tasks/engine-transport-pilot.md#ordinary-s22-lifetime-integration--1-december-2026)
+owners retain implementation/native qualification and later S2.3 reuse choices.
+This adds no roadmap stage or change to current Core/Engine and post-V1 ordering.
 
 **V1 protocol scope:** [OD-02's 27 November clarification](docs/nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026)
 selects NTPv4/NTS and [Roughtime cold-date bootstrap](#rgt-0--roughtime-bootstrap-for-a-badly-wrong-clock).
