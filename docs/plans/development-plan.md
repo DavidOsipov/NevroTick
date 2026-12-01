@@ -1425,6 +1425,17 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**Correlated-source intake — 1 December 2026:**
+[OD-23 §27.1](../nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+routes bounded shipping-default/reserve evidence to the [catalogue task](../../tasks/server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026)
+and existing [Core/TA consumer cases](../../tasks/time-assurance-integration.md#48-correlated-source-review-integration--1-december-2026).
+Prepare that finite admission/scenario table alongside authorized source work;
+enforce its adopted composition at the dependent production integration. A new
+ordinary observer, anchor lifecycle, runtime fault-family evaluator or veto is
+not required for V1. The [deferred-clock plan](post-v1-deferred-clock.md) stays
+at KHR-0 with Khronos/Ananke. Keep the current receiving/Core continuation,
+all holds and actual qualification gates; no research agenda displaces it.
+
 **Strict Windows trust intake — 1 December 2026:**
 [OD-04 §6.9](../nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
 settles Windows-native chain/revocation evaluation and strict refusal on unusable
@@ -6462,6 +6473,13 @@ Roughtime-only path discloses an absent reserve. Record the selected TA-W
 assignments and ready/held/deferred status in that existing task. This routing
 neither grants Roughtime clock authority nor lifts section 7's source, physical
 qualification or scoped native gates.
+
+The [deferred-clock plan](post-v1-deferred-clock.md), requested on 1 December,
+is evaluated at the same KHR checkpoint: independent retained UTC, qualified
+elapsed-time propagation and widening uncertainty, explicit refresh, and separate
+recurring-witness/inhibition decisions. Record scoped dispositions in the shared
+TA task without adding a serial roadmap stage. It does not replace the selected
+initial-date reserve or activate a new V1 observer/anchor/veto obligation.
 
 **Exceptional-recovery handoff, 29 November 2026:**
 [NV-TA-001 revision 1.10 §6.1](time-assurance-integration.md#61-exceptional-recovery-and-the-configured-synchronization-period)

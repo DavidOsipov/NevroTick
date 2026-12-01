@@ -1,6 +1,6 @@
 # Roughtime, NTS and Khronos/Ananke coordination
 
-**Document:** NV-TA-001, revision 1.14<br>
+**Document:** NV-TA-001, revision 1.15<br>
 **Evidence reviewed:** 3 November 2026, Asia/Tbilisi<br>
 **Implementation-source review:** 27 November 2026, Asia/Tbilisi; §8.2<br>
 **RFC client-contract reconciliation:** 27 November 2026, Asia/Tbilisi; §§8.3–8.4<br>
@@ -14,6 +14,8 @@
 **Execution and evidence owner:** [shared task](../../tasks/time-assurance-integration.md).
 
 **Revision 1.14 predecessor:** [1a983ad4aa469ddfd62b4e9c7ebbfbd9f6b822a5](https://github.com/DavidOsipov/NevroTick/tree/1a983ad4aa469ddfd62b4e9c7ebbfbd9f6b822a5); 29 November 2026, owner-selected brokered Roughtime coarse correction followed by ordinary strict NTS, §9.6. §§9.1–9.5 retain the preceding source research and isolated-profile alternative, not a universal V1 prerequisite.
+
+**Revision 1.15 predecessor:** [eb138a8f](https://github.com/DavidOsipov/NevroTick/tree/eb138a8f0e2f020ed5749121f5512a57c7b05f37); 1 December 2026, owner-accepted bounded correlated-source V1 scope, §6.4, and the separate [post-V1 deferred-clock plan](post-v1-deferred-clock.md). Existing implementation and qualification statuses remain.
 
 ## 1. Scope, authority and delivery order
 
@@ -576,6 +578,45 @@ The [task's §4.5](../../tasks/time-assurance-integration.md#45-decision-review-
 uses existing TA-C/CHECK owners. Numerical fault/width/materiality/clearance
 profiles, provider approval, native evidence and all existing holds remain open.
 The current development continuation and full post-V1 reserve order are unchanged.
+
+### 6.4 Correlated-source V1 scope — 1 December 2026
+
+[OD-23 §27.1](../nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+accepts the six-report review's narrow V1 direction. Complete the existing
+shipping default/reserve admission and composition work; preserve strict trust,
+ordinary quorum, complete physical enclosure and brokered exceptional recovery.
+Keep operator votes separate from overlapping reference/site/upstream risks,
+their primary/fallback roles, evidence/review dates and explicit unknowns.
+
+The existing `U_f` containment argument allows correlated faults if its budget
+covers every invalid retained observation. One common event can consume several
+group faults; serial acquisition and cached/projected observations expand the
+relevant temporal scope. Agreement does not justify a chosen `f`, and lack of
+such qualification leaves the dependent enclosure claim unavailable. Generalized
+runtime `U_H` inference is a deferred refinement, not a new V1 prerequisite.
+
+Use a curated composition and complementary reserve order as the simple
+preparation baseline. OPEN-CAT-02/OD-03 retains exact membership and activation;
+only fresh permitted admission supplies a vote. Preserve pre-disagreement `W`,
+saved `q`, applicable conflicts, original deadlines and consumed work across
+replacement. Selected diversity is not necessarily responding diversity.
+Five groups remains a recommendation pending qualification; no numeric quota,
+new count default or stronger common-fault guarantee follows.
+
+The [deferred-clock plan](post-v1-deferred-clock.md) specifies the future
+independent UTC anchor, qualified elapsed-time propagation, uncertainty growth,
+refresh and comparison, with recurring acquisition and ordinary inhibition as
+separate decisions. Evaluate it beside Khronos/Ananke at KHR-0; preserve the
+existing post-V1 order and conditional initial-date reserve. No new continuous
+observer, ordinary veto or durable detector ledger enters V1. Existing recovery
+evidence, mappings, conflict controls and broker accounting still apply.
+
+The [catalogue task](../../tasks/server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026)
+owns one bounded shipping admission/scenario table. [Task §4.8](../../tasks/time-assurance-integration.md#48-correlated-source-review-integration--1-december-2026)
+routes meaningful cases to current consumers. Usefulness, uncertainty coverage,
+churn and resource cost accompany failure controls. This is accepted planning,
+not implemented selection or provider/native qualification, and does not move
+the current Core/Engine source continuation.
 
 ## 7. Catalogues, keys and aggregate resource limits
 

@@ -2,9 +2,17 @@
 
 **Date:** 3 November 2026, Asia/Tbilisi<br>
 **Retained leap-policy integration baseline:** `DavidOsipov/NevroTick@7550f83292f959a6d0acbb2d396e964a6bcf4b01`; 4 November 2026, NV-TA-001 revision 1.2. Earlier amendment and receipt identities are retained below.<br>
-**Current design owner:** [NV-TA-001, revision 1.14](../docs/plans/time-assurance-integration.md), retaining the RFC/V1, recovery/shared-period, early Khronos/Ananke and quorum amendments, with selected brokered coarse recovery in §9.6.<br>
+**Current design owner:** [NV-TA-001, revision 1.15](../docs/plans/time-assurance-integration.md), retaining the RFC/V1, recovery/shared-period, early Khronos/Ananke and quorum amendments, with selected brokered coarse recovery in §9.6 and bounded correlated-source V1 scope in §6.4.<br>
 **Mode/status:** revision 1.14 selects qualified Roughtime → existing broker coarse correction → ordinary strict NTS → refinement. Source/effect uncertainty, independent authority, conflict and outage controls remain; the isolated whole-interval PKI profile is a separate alternative. Production consumers remain unqualified. Controlled wire, keyed verification, three traversals, interval, whole date, conflict retention, invocation withdrawal, shared UDP/TCP retry binding and complete-chain UDP retry reset through controlled recovery passed selected development checks at their recorded identities. The full engineering freeze and production qualification remain open. The controlled intersection has no faulty-group-tolerance qualification. Full Khronos/Ananke remains post-V1; new recovery sampling is only a candidate.<br>
 **Coordinator:** existing numerical/protocol P2/P7 owner, with independent security and Windows reviewers; David owns material policy choices.
+
+**Correlated-source follow-up — 1 December 2026:**
+[§4.8](#48-correlated-source-review-integration--1-december-2026) imports the
+accepted bounded V1 composition and retained-observation fault cases into existing
+owners. The detailed [deferred-clock plan](../docs/plans/post-v1-deferred-clock.md)
+is evaluated with Khronos/Ananke at KHR-0, with separate anchor/witness/inhibition
+dispositions and no new V1 observer or release gate. Current execution order,
+historical results and all source/native qualification holds remain.
 
 **Selected direct coarse recovery, 29 November 2026:**
 [OD-02 §4.7](../docs/nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026),
@@ -4391,6 +4399,32 @@ finite budget and verified restoration. Preserve historical §3 identities and
 spent budgets; optional isolated-verifier gaps do not block independent direct-
 route source preparation. Development §7 remains the current executable priority.
 
+### 4.8 Correlated-source review integration — 1 December 2026
+
+**Status:** accepted documentation and prospective consumer cases; not executed
+production or native evidence. [OD-23 §27.1](../docs/nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+and [NV-TA-001 §6.4](../docs/plans/time-assurance-integration.md#64-correlated-source-v1-scope--1-december-2026)
+retain the current profile. Use the [catalogue composition table](server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026)
+as the bounded R-04/DATA input, not a new full-catalogue ancestry campaign.
+
+| Existing cases / receiving owner | Independent expectation and useful neighbor |
+| --- | --- |
+| TA-C01/03/07; Core/R-02/R-04 | One event corrupts multiple operator intervals, or a fault moves during serial acquisition. The admitted budget covers all invalid retained observations; no stochastic independence assumption or automatic runtime `U_H` requirement. A sound in-budget full enclosure remains useful. Count agreement alone cannot select `f`. |
+| TA-C01/08/17; catalogue/Engine | Primary/fallback dependency overlap, stale/unknown metadata and nonresponding complements are explicit. Administrative votes remain deduplicated; selected diversity is not responding diversity. Fresh permitted reserve admission may restore capacity; old success statistics cannot. |
+| TA-C03/08/13/14/21; acquisition/policy | Replacement preserves original evaluation, applicable conflict, deadlines, backoff and consumed work. Do not remove dissenters to recalculate a convenient majority. Authorized fresh membership may support a new useful evaluation without falsely clearing conflict. |
+| TA-C07/12/16; Core/status | Broad or absent optional evidence adds no fine-accuracy claim, ordinary veto or new recurring acquisition. Existing qualified NTS and Roughtime recovery retain their actual roles. |
+| CHECK-7/8/14/25; production Core/Engine | At default `q=3`, `W=3` refuses, `W=4` needs 3 agreeing, `W=5` needs 3 and `W=6` needs 4. Keep separate physical-enclosure/ambiguity gates and saved policy; no new source-count default follows. |
+| TA-C07/08/14; independent QA | Characterize out-of-model coherent bias without demanding universal detection. Measure useful synchronization/recovery and uncertainty alongside wrong corrections, churn and work; refusing every correction is not a useful pass. |
+
+Add these cases when their existing consumers are implemented or changed; do not
+rerun unrelated closed fixture campaigns solely for this documentary amendment.
+The ordinary anchor, periodic witness, persistence and inhibition cases in
+[NV-DCLK-001](../docs/plans/post-v1-deferred-clock.md#10-independent-acceptance-cases)
+remain post-V1. At KHR-C01, record their separate scoped adoption/deferral/rejection
+and re-entry evidence in this task; the selected initial-date reserve and its
+existing prerequisites keep their own qualification. No numerical error/rate
+bound, provider roster or Windows behavior is qualified by this handoff.
+
 ## 5. Exit and claim discipline
 
 **KHR-C01:** TA-W05/09 retain the actual evaluated candidate and disposition under
@@ -5002,3 +5036,46 @@ priority: complete coarse evidence → proposal → refused/indeterminate/acknow
 effect → new generation → ordinary NTS outcome, with [§4.7's independent controls](#47-direct-coarse-recovery-controls--29-november-2026).
 This is preparation authority only; later native work retains its own admitted
 artifacts, environment, finite budget, independent observation and restoration.
+
+### 6.11 Correlated-source documentation checkpoint — 1 December 2026
+
+**Request and authority:** finalize the accepted six-report review through
+OD-23 §27.1, bounded V1 source-composition/consumer work and the detailed
+post-V1 deferred-clock plan beside Khronos/Ananke. Baseline HEAD was
+`eb138a8f0e2f020ed5749121f5512a57c7b05f37`. The independently reviewed complete
+staged tree was `dd61ef57c7f3aa2859ca0689dd1f638297b71c85` across 15 Markdown paths.
+
+**Independent review:** a fresh-context judge (`fork_turns=none`) completed the
+review of the supplied adjudication, complete staged diff/new plan, applicable
+repo guidance and current authority/activation/order/task sections. It retrieved
+official Windows/Roughtime documentation and inspected final tree/index identity.
+It did not retrieve private continuity or parent discussion. Its two comprehension
+paragraphs follow verbatim, with link destinations normalized to repository paths:
+
+> The staged change turns the accepted six-report review into a bounded V1 documentation handoff: review the intended default and reserve population, preserve evidence about shared dependencies, and add targeted cases to existing consumers. It also preserves a detailed later design for an independently justified UTC anchor advanced by qualified monotonic elapsed time, with growing uncertainty and explicit refresh. That anchor, recurring observation, persistence, generalized fault-family evaluation, and ordinary correction inhibition remain separately assessed proposals at the existing Khronos/Ananke checkpoint. This matches the scope recorded in [OD-23 §27.1](../docs/nevrotick-owner-decisions.md) and the [deferred-clock plan](../docs/plans/post-v1-deferred-clock.md).
+
+> The current architecture separates authenticated acquisition, operator-group agreement, physical UTC enclosure, and authority for a particular clock effect. Its production contract retains default `q=3`, strict `q<W`, the frozen pre-disagreement population, and majority/ambiguity requirements; five qualified groups remains a recommendation. Implementation evidence is narrower: the existing tasks record selected Core fixtures and controlled Engine/Roughtime work, while the complete production policy chain, provider profiles, positive mapping/Core admission, and relevant native qualification remain open. The selected V1 recovery direction is qualified Roughtime evidence → brokered coarse correction → ordinary strict NTS refinement; the proposed ordinary retained clock is not implemented or qualified by this amendment. These distinctions remain explicit in [architecture §7.2.2](../docs/windows-time-architecture.md) and the [time-assurance task](time-assurance-integration.md).
+
+**Verdict:** “READY — documentation publication”; “Material findings: none.”
+The judge found no material V1 expansion, weakened qualification, activation
+bypass, contradictory ordering or missing receiving owner. Its review retained
+conditional `U_f`/count semantics, acquisition-window fault accounting,
+non-circular anchor refresh, lifecycle qualification and separate inhibition
+authority. This is a completed document review, not statistical evidence from
+independent providers or an implementation/native pass.
+
+**Coordinator verification:** the substantive candidate passed staged whitespace
+and 61 added relative-link occurrences (58 unique source/target pairs), including
+heading anchors. No root `docs/SHA256SUMS.txt` exists; covered design bundles are
+untouched. The independent judge separately confirmed staged whitespace and
+index/worktree identity; it did not claim execution of the coordinator's link
+check. Only this checkpoint is added after that substantive review; verify its
+receipt-only delta and complete final publication tree separately.
+
+No Rust tests, native operations, public time-service probes or formal jobs were
+run for this documentation change. Provider admission, parameter/profile freeze,
+consumer implementation and Windows/product qualification remain open. Next
+bounded composition work belongs to the catalogue task's admission/scenario
+table, with §4.8's cases at their dependent consumers; current Core/Engine
+continuation and holds remain. Ordinary anchor/witness/inhibition evaluation
+resumes with the existing post-V1 KHR checkpoint.

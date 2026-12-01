@@ -73,7 +73,7 @@ These are proposed logical records, not finalized CDDL, Rust types or database t
 | --- | --- | --- |
 | Catalogue envelope | Format/schema identity; catalogue namespace and lineage/revision; release binding; required schema features and declared data profiles; exact payload identity; declared collection counts; provenance reference | Schema version, ordered data revision, application version and runtime generation have different meanings. Validate declared counts against bounded decoded contents; do not allocate from them unchecked. Unknown incompatible schema semantics reject the candidate atomically. A colocated digest alone is no authentication. |
 | Source | Stable source ID; fixed-service or dynamic-pool kind; nominal operator/dependence references or explicit unknown; service-definition references; usage and provenance references | A display name, hostname or current IP is not the permanent identity. One source can expose several protocol services without gaining independent votes. A pool alias does not declare the operators of all future DNS answers. |
-| Operator and dependence metadata | Stable nominal operator ID; typed relationships, evidence and uncertainty | Common administration, upstream time, site/hosting and implementation are distinct relationships. Unknown stays explicit; neither geography nor a shared key proves independent operators. Selection authority remains with its existing owner. |
+| Operator and dependence metadata | Stable nominal operator ID; overlapping typed relationships, evidence/review date, uncertainty and relevant primary/fallback reference mode | Common administration, upstream/reference time, physical reference site, hosting and implementation are distinct relationships. Administrative identity governs votes; shared-risk labels describe different failure assumptions and may overlap. Unknown stays explicit; neither geography nor a shared key proves independent operators. Selection authority remains with its existing owner. |
 | Geography and time behavior | Required country/region value or explicit unknown at the appropriate source/endpoint scope; time-scale/leap/smear profile with operator/configuration provenance and compatibility status; separate announcement-behavior claim | Keep operator domicile, advertised service location, anycast scope and IP-derived estimates distinct. V1 requires admitted unsmeared-UTC provenance; unknown announcement behavior does not mean unknown scale. LI=0 remains an ordinary candidate even if every source is silent, but proves neither scale nor absence of an event. Preserve DATA-03/05 and NV-LP-001; finer location stays optional. |
 | Leap-policy reference | Exact admitted release-bound leap-dataset revision/digest and effective-rule revision/provenance needed to interpret time profiles and retained observations | Reference the separate compiled domain dataset, not a mutable C/Q/H copy. Keep historical coverage, finite future coverage, `Unknown` and `ContinuousFrom` distinct under NV-LP-001 and DATA-02/09. |
 | Endpoint | Stable endpoint ID; exact service/protocol role; transport; typed normalized host/address; explicit port; profile reference | Separate DNS identity, literal address and optional hints. An endpoint cannot mix protocol fields merely because their primitive types match. Its destination remains subject to the current resolver/network policy. |
@@ -86,6 +86,19 @@ These are proposed logical records, not finalized CDDL, Rust types or database t
 | Policy overlay/reference | Stable namespace-qualified target binding to separately authorized local overrides | Package changes do not silently overwrite authorized machine policy. Local sources cannot collide with release IDs; NTS pins, disable decisions and mandatory restrictions retain E ownership. A missing target needs the declared reconciliation rule, not reassignment to a similarly named source. |
 
 Each service definition is an explicit tagged variant: plain NTP, NTS or Roughtime, with only its own required fields. A source may reference several variants; a variant must not be inferred from a port, a key's presence or a missing TLS field. Reject mixed variants, unknown discriminators, missing required fields and invalid supplied optional values. The client never turns a malformed NTS variant into plain NTP.
+
+**V1 dependency scope, 1 December 2026:** [OD-23 §27.1](../nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+limits the review to the intended shipping defaults and complementary reserves.
+Reuse these records and publisher R for documented primary/fallback references,
+known overlap, source evidence, review dates and explicit unknowns. Record a
+physical reference site only when supported; operator domicile, service IP and
+GNSS-disciplined holdover are not independent-reference proofs. Detailed research
+stays in R; ship only bounded fields with an identified existing consumer. Unknown
+reference ancestry prevents stronger independence claims without automatically
+excluding an otherwise eligible source; unknown operator identity still obeys
+the existing grouping/admission rules. A signed release authenticates publication,
+not the truth of every dependency assertion. No runtime graph, recursive discovery
+or new schema framework is required.
 
 ### 4.2 Stable identities, references and normalization
 
@@ -105,7 +118,15 @@ Preserve absence, zero, unknown, not applicable and deliberately omitted values 
 
 ### 4.3 Source records do not construct live authority
 
-Catalogue membership, reviewed preset membership, configured acquisition membership and currently active work have different meanings. OPEN-CAT-02, R-04 and OD-03 must identify where the reviewed preset is represented (C or separately authorized policy), how it binds to source IDs, and whether automatic replacement is in scope. No default or replacement behavior is selected here. If replacement is later selected, freeze its eligible population, trigger, stable selection/reselection rule, finite traversal and provider-budget continuity before implementation. Catalogue order, an unused valid entry, low latency or an empty active slot grants no selection or traversal permission; the separate Khronos reserve supplies no implicit sampling guarantee for this path.
+Catalogue membership, reviewed preset membership, configured acquisition membership and currently active work have different meanings. OPEN-CAT-02, R-04 and OD-03 must identify where the reviewed preset is represented (C or separately authorized policy), how it binds to source IDs, and whether automatic replacement is in scope. This schema selects no exact preset or automatic-replacement policy. If replacement is selected, freeze its eligible population, trigger, stable selection/reselection rule, finite traversal and provider-budget continuity before implementation. Catalogue order, an unused valid entry, low latency or an empty active slot grants no selection or traversal permission; the separate Khronos reserve supplies no implicit sampling guarantee for this path.
+
+The [bounded V1 composition task](../../tasks/server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026)
+uses a curated default set and complementary reserve ordering as the simple
+preparation baseline. Any promotion still needs authorized selection and fresh
+admission; historical success adds no current vote. This completion of existing
+catalogue duties does not adopt the separately [deferred ordinary clock
+assurance](post-v1-deferred-clock.md), additional witness acquisitions or a new
+ordinary correction veto.
 
 The initial production artifact contains only reviewed, explicitly admitted service/profile/binding combinations whose data semantics its reader recognizes. Conflicting or ambiguous source claims stay in R. Recognition of a Roughtime record is separate from RGT-0 implementation, verifier qualification or policy activation. The proposed pre-RGT reader may validate recognized Roughtime metadata and root bindings, retain them inertly and continue ordinary NTP/NTS acquisition; it cannot select those records or create authenticated Roughtime evidence without the existing runtime gates. Metadata recognition requires no running Roughtime exchange or prematurely adopted crypto dependency.
 

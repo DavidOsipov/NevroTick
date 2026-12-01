@@ -1,5 +1,13 @@
 # NevroTick task map
 
+**Correlated-source follow-up — 1 December 2026:**
+[OD-23 §27.1](../docs/nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+routes the bounded V1 default/reserve admission table to the [catalogue owner](server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026),
+and retained-observation fault, replacement and usefulness cases to [TA §4.8](time-assurance-integration.md#48-correlated-source-review-integration--1-december-2026)
+and existing production Core/Engine consumers. [Deferred-clock assurance](../docs/plans/post-v1-deferred-clock.md)
+stays beside Khronos/Ananke at KHR-0, with no new V1 observer or serial roadmap
+gate. Current source continuation, unqualified providers and native holds remain.
+
 **V1 strict Windows trust — 1 December 2026:**
 [OD-04 §6.9](../docs/nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
 routes the accepted native strict policy to the [crypto acceptance matrix](s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026),

@@ -72,6 +72,17 @@ package integrity and installed-product checks above keep their existing scope.
 
 ## Joint production decisions — 28 November 2026
 
+**Correlated-source scope accepted — 1 December 2026:**
+[OD-23 §27.1](../docs/nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+adds a bounded [shipping-default/reserve admission table](server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026)
+and [existing-consumer cases](time-assurance-integration.md#48-correlated-source-review-integration--1-december-2026)
+for known shared dependencies, fresh reserve promotion and acquisition-window
+fault scope. Exact providers, activation and qualified fault/error parameters
+remain open. A new ordinary observer, retained-anchor lifecycle, runtime `U_H`
+engine and correction veto remain [post-V1 candidates](../docs/plans/post-v1-deferred-clock.md)
+at KHR-0. This narrows the implementation handoff without closing current
+Core/Engine, physical/native or release gates or changing their order.
+
 **Owner direction, amended 29 November 2026:** collect the server lists first;
 retain audit items 2–9 for joint consideration. David has accepted item 2's
 **default quorum setting `q = 3`, editable in Advanced settings, with strict

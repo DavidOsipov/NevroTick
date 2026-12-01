@@ -1,6 +1,6 @@
 # NevroTick — owner decisions and remaining policy choices
 
-**Document:** NV-DEC-001, revision 1.42<br>
+**Document:** NV-DEC-001, revision 1.43<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -8,6 +8,14 @@
 **Research baseline:** [NevroTick at db53dda222739b9b076b1b47a81ace7761b1596b](https://github.com/DavidOsipov/NevroTick/tree/db53dda222739b9b076b1b47a81ace7761b1596b)  
 **Repository integration base:** [77ad8c416db32d5edfdc9e6a538d76637eaf44f0](https://github.com/DavidOsipov/NevroTick/tree/77ad8c416db32d5edfdc9e6a538d76637eaf44f0); later tooling, SBOM and dependency-refresh changes are preserved.  
 **Status:** Records owner instructions, engineering recommendations and unresolved research separately. This is documentation, not implementation or release qualification.
+
+**Correlated-source scope — 1 December 2026:**
+[OD-23 §27.1](#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+accepts bounded V1 default/reserve composition work and preserves the larger
+ordinary observer/anchor/inhibition proposals for the Khronos/Ananke checkpoint.
+The detailed [deferred-clock plan](plans/post-v1-deferred-clock.md) is future
+design work; no new ordinary watchdog, source-count default or production
+qualification follows from this documentary decision.
 
 **Ordinary NTS lifetime and local trust — 1 December 2026:**
 [OD-04 §6.8](#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
@@ -2967,3 +2975,68 @@ selection and does not lift UI-M0/D1–D3 deferrals. Current fixture
 results, controlled Engine observations and this decision do not establish a
 production voting path, Windows accuracy or phase completion. MATH-0, execution
 holds and the current development order are unchanged.
+
+### 27.1 Correlated-source scope for V1 and deferred clock assurance — 1 December 2026
+
+**Owner instruction:** after the six-report correlated-time review, David accepted
+its bounded V1 direction, requested updates to the existing docs/tasks, and
+requested a detailed deferred-clock document linked beside Khronos/Ananke in
+the roadmap. The reviewed project baseline was `eb138a8f0e2f020ed5749121f5512a57c7b05f37`.
+This records that adoption; it does not adopt every proposal in the six inputs.
+
+**Accepted V1 scope:** retain the existing synchronization, strict trust,
+agreement, physical-enclosure and exceptional-recovery contracts. Review the
+population intended to ship and its complementary reserves under R-04 and
+DATA/OPEN-CAT-02. Prefer a curated default composition and reserve order as the
+simple baseline. Record operational primary/fallback references, supported
+physical reference sites, known overlapping dependencies, provenance, review
+dates and explicit unknowns. Administrative operator groups still govern votes;
+shared-reference/site/path labels describe different risks.
+
+Complete one bounded admission/scenario table for those intended defaults and
+reserves. Do not make complete ancestry for all 113 discovered hostnames a new
+release prerequisite. A small deterministic diversity preference may be used
+where it fits the existing selector, with stable tie-breaking, hysteresis and
+truthful unavailable-diversity reporting; a new optimizer is not required.
+Retain useful precision and availability as well as the safety controls.
+
+Exact providers, the recommended five-group target's qualification, production
+fault/age/error bounds and automatic source-activation/replacement policy remain
+with their existing owners. Catalogue membership or reserve order authorizes no
+contact with disabled/unselected entries. Promote a reserve only through
+permitted acquisition and fresh admission. Preserve the frozen pre-disagreement
+`W`, saved `q`, applicable conflict, original deadlines and consumed work across
+replacement; old success statistics supply no present vote. Routine replacement
+does not require freezing membership forever.
+
+**Mathematical scope:** correlation alone does not invalidate the existing
+deterministic `U_f` enclosure or count-capacity argument. A shared event affecting
+several groups consumes that many units of the admitted faulty-group budget.
+Cover invalid observations retained over the whole acquisition/projection window,
+not just simultaneous faults. Count agreement and physical enclosure retain
+separate assumptions; neither supplies clock-write authority. Unknown common
+dependencies or faults beyond the admitted model can still produce coherent
+wrong agreement. No universal detection deadline or accuracy guarantee is accepted.
+
+**Deferred scope and placement:** preserve a new recurring ordinary witness,
+independently retained UTC anchor advanced by qualified elapsed time, adaptive
+refresh, generalized runtime fault-family evaluation, ordinary correction veto
+and runtime game-theoretic/statistical detector for later evaluation. The
+[detailed plan](plans/post-v1-deferred-clock.md) sits with KHR-0 after CLK-C01;
+it adds no serial roadmap stage or V1 gate. Record an explicit scoped disposition
+at the existing KHR checkpoint. Warning, prevention and useful recovery require
+different evidence; advisory success cannot silently authorize inhibition.
+
+Existing Roughtime bootstrap/exceptional recovery, required mappings, prediction,
+broker accounting and conflict handling remain V1 duties. Small diagnostics may
+reuse already acquired and qualified evidence without creating new recurring
+acquisitions or durable anchors. The new ordinary anchor must not be assumed
+to follow primary consensus or obtain an unqualified Windows drift bound.
+
+**Receiving owners and status:** [architecture §7.2.2](windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026),
+[TA §6.4](plans/time-assurance-integration.md#64-correlated-source-v1-scope--1-december-2026),
+the [catalogue composition task](../tasks/server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026)
+and [TA acceptance refinements](../tasks/time-assurance-integration.md#48-correlated-source-review-integration--1-december-2026)
+own the bounded next work. Documentation acceptance qualifies no provider,
+runtime consumer, native Windows result or release. Current Core/Engine priority,
+all execution holds and the remaining production/native gates remain.

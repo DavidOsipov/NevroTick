@@ -140,13 +140,31 @@ common witness, and refuse ambiguous maximum regions. The shipped set also needs
 time-scale/leap policy. RFC 8633 motivates diversity, without proving independence
 from a hostname count. [R1]
 
+The [accepted V1 composition scope](nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+reviews shipping defaults and complementary reserves for documented shared
+reference risks. A curated set and reserve order is sufficient as the simple
+baseline; authentication and the existing precision/discipline rules still apply.
+Keep administrative votes separate from overlapping reference/site/fallback
+dependencies and explicit unknowns. Unknown reference ancestry limits the claimed
+protection without automatically excluding an otherwise eligible source. Exact
+provider admission and automatic replacement remain OPEN-CAT-02/OD-03 decisions;
+a reserve adds a vote only after authorized fresh admission. This reduces known
+concentration without promising detection of every coherent wrong population.
+
 Under the [selected leap policy](windows-time-architecture.md#105-leap-seconds-and-time-scales),
 an admitted unsmeared UTC server remains usable when it never announces a leap
 (LI=0). Neither that flag nor NTS proves its time scale. A demonstrably
 contradictory leap claim excludes that observation while healthy peers retain
 their votes; no automatic smaller quorum or different scale is substituted.
 
-**Acceptance:** controlled agreeing, disagreeing, stale and duplicate sources yield the expected membership and reasons; a fast wrong source is rejected. Pair default three agreeing among four working groups with `q = W`/`q > W` refusal. Source loss never edits saved `q`; waiting/authorized holdover retains it until fresh working evidence again satisfies the guards. [Architecture §7; CHECK-7/8/14]
+**Acceptance:** controlled agreeing, disagreeing, stale and duplicate sources yield the expected membership and reasons; sufficient qualified contradictory support rejects a fast wrong source. Pair default three agreeing among four working groups with `q = W`/`q > W` refusal. Source loss never edits saved `q`; waiting/authorized holdover retains it until fresh working evidence again satisfies the guards. [Architecture §7; CHECK-7/8/14]
+
+Exercise the adopted composition/order with a useful complementary candidate,
+missing or fallback-dependent metadata, unresponsive selected alternatives and a
+reserve with only old success statistics. Report actual fresh membership and
+replacement reasons; do not remove dissent to shrink the round's majority or
+erase an applicable conflict. The [catalogue task](../tasks/server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026)
+maps these cases to existing owners without requiring an ordinary observer.
 
 Before production integration, bind the working-population issuer, group identity,
 policy/evidence revision, timeout and observation-age fields under [architecture §7.2.2](windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026).
@@ -871,6 +889,7 @@ Before later live status, restore D2 and define/test field ownership, state/prof
 | Capability | Why it can wait / reopening condition |
 | --- | --- |
 | Rich toast notifications and an independent watchdog | Additional activation/observer/privacy/availability work; revisit after tray visibility and measured recovery are understood |
+| New ordinary witness acquisition, independent retained clock anchors and correction inhibition | The [deferred-clock plan](plans/post-v1-deferred-clock.md) evaluates these with Khronos/Ananke after V1; evidence, uncertainty, lifecycle and authority need separate qualification. Existing bootstrap and exceptional-recovery contracts remain in V1 |
 | Historical charts, long-term statistics and clock overlays | Current status, recent events and export cover the initial diagnosis need |
 | Direct restart/stop/pause-for-a-duration controls | Need precise fixed-service authority, expiry, cleanup and ownership semantics; current Sync now/observe-only/repair paths remain clear |
 | Dedicated handback-to-Windows button | Requires the explicit elevated transaction already identified by the architecture; uninstall retains the established restoration path |

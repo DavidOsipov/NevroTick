@@ -9,6 +9,16 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Correlated-source V1 scope and deferred clock — 1 December 2026:**
+[OD-23 §27.1](nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+accepts bounded default/reserve composition under existing quorum, enclosure
+and recovery contracts. The [catalogue task](../tasks/server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026)
+owns the shipping admission/scenario table; [TA §4.8](../tasks/time-assurance-integration.md#48-correlated-source-review-integration--1-december-2026)
+owns the corresponding consumer cases. [NV-DCLK-001](plans/post-v1-deferred-clock.md)
+preserves the detailed independent-anchor/observer design and optional inhibition
+for the Khronos/Ananke checkpoint. No new ordinary watchdog, fault-count default,
+provider admission or runtime/native qualification is implied.
+
 **Strict Windows trust for V1 — 1 December 2026:**
 [OD-04 §6.9](nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
 and [architecture §18.7.2](windows-time-architecture.md#v1-windows-native-strict-trust--1-december-2026)

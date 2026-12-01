@@ -106,7 +106,7 @@ Return findings in Markdown. Each conclusion must say whether it is an observed 
 | R-01 — derivation and exact licence graph | OPEN-1/13; CHECK-20/26 | Source/port ledger, permitted dependency graph, unresolved grant questions | Dependent source/dependency adoption and distribution |
 | R-02 — authenticated large-error recovery | OPEN-5/6/8; CHECK-7/8/9/10/12 | Era/trust model, exceptional correction policy options, independent test plan | Wider automatic clock authority |
 | R-03 — plain-NTP correction limits | OPEN-5/9; CHECK-3/6/7/10/12 | Proposed numerical envelope with attack and usability evidence | Plain-profile automatic actuation policy |
-| R-04 — source preset and provider use | DEC-5/7/8; OPEN-6/8 | Four-operator candidate assessment; Pool role and vendor requirements | Shipped default preset and associated claims |
+| R-04 — source preset and provider use | DEC-5/7/8; OPEN-6/8 | Bounded shipping default/reserve assessment; Pool role and vendor requirements | Shipped default preset and associated claims |
 | R-05 — Windows certificate/time behavior | OPEN-1/8; CHECK-9/26/27 | Exact provider/trust/revocation/egress qualification design and evidence | NTS implementation paths relying on those guarantees |
 | R-06 — release profiles and signing eligibility | OPEN-11/12/14; CHECK-16/18/20/23/26 | Production signing for every supported shipped format, actual directly distributed MSIX/package catalogue and inner-signature preservation, capability and installed-trust evidence; MSI delivery remains a later owner choice | Dependent release claims, not independent source/design preparation; the unsigned-MSI/OpenPGP exception is superseded |
 | R-07 — concrete owner exceptions | OPEN-5/8/9 and affected clauses | Decision cards with compensating controls and bounded residual risk | Affected behavior or assurance claim |
@@ -421,6 +421,31 @@ Do not select Ubuntu's distro-only endpoints for NevroTick merely because they a
 The NTP Pool preference is recorded, but Pool service is plain NTP and a shipped default needs an allocated vendor zone. See [authentication](https://news.ntppool.org/docs/authentication/) and [vendor policy](https://www.ntppool.org/vendors.html). The recommendation is NTS for normal operation and Pool for the deliberate plain profile/helper role. If David wants Pool-only as the primary default instead, present that explicit DEC-5 change and consequences. Do not infer it from the provider name or treat the supplied NTS list as approval of the four-host shortlist.
 
 Produce one admission record per selected provider: official identity and ports, operator/reference dependencies, geographic suitability, permission/terms and date, leap/smear policy and its operator/configuration provenance, separately recorded announcement behavior, DNS/delegated endpoint rules, normal/burst/KoD limits, TLS/AEAD/Windows-verifier behavior, observation environment and open conditions. V1 requires admitted unsmeared-UTC provenance; unknown or smeared scale is ineligible, but an unsmeared provider's absent/unknown announcement behavior is not a scale failure. NTS, LI=0 and agreement alone do not prove scale. Apply bounded backoff and provider restrictions. Do not freeze IP addresses or treat two rotating Pool results as assured independent operators.
+
+### Bounded V1 composition review — 1 December 2026
+
+[OD-23 §27.1](nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+selects a bounded review of the intended default and complementary reserve
+population. Produce the [existing catalogue task's admission/scenario
+table](../tasks/server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026)
+with operational primary/fallback references, documented physical reference
+sites, known overlapping dependencies, evidence/review dates and unknowns.
+Administrative operator grouping still governs votes; shared-risk labels address
+different fault assumptions. Country, ASN, stratum or agreement alone does not
+establish reference independence. One incident affecting several groups consumes
+that many faulty groups in a count model, including invalid evidence retained
+across the acquisition window.
+
+A curated set and reserve order is the simple V1 baseline; a new runtime graph,
+generalized fault-family evaluator, continuous observer or game solver is not
+required. Five qualified NTS groups remains the recommended target, with no
+admitted membership or new numerical fault guarantee. Reserve promotion must
+obey OPEN-CAT-02/OD-03 and acquire fresh evidence; old success statistics provide
+no vote. Review the bounded shipping candidates rather than making all 113
+discovery rows a new release audit. The [deferred-clock
+plan](plans/post-v1-deferred-clock.md) retains later ordinary assurance work next
+to Khronos/Ananke; it changes neither existing recovery duties nor current
+source admission/qualification gates.
 
 ### R-04 preset admission and consumer closure — 26 November 2026
 

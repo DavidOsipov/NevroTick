@@ -118,6 +118,57 @@ retained history alone does not reactivate a duly resolved restriction. Preserve
 the historical review that rejected premature adoption of a blanket quarantine
 store. TA-W02/04/08 owns a useful positive recovery case as well as refusal.
 
+### Bounded V1 default and reserve composition — 1 December 2026
+
+[OD-23 §27.1](../docs/nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+accepts the narrow correlated-source follow-through. R/DATA-01/24 and
+R-04/OPEN-CAT-02 prepare **one admission/scenario table for the intended shipping
+defaults and complementary reserves**, reusing the existing evidence overlay.
+Review the bounded population proposed for those roles, not the full ancestry
+of all 113 discovered hostnames. This is open preparation and qualification work;
+the current source task, storage disposition and execution order remain unchanged.
+
+| Table field | Required meaning |
+| --- | --- |
+| Identity and intended role | Stable source/operator/service/profile identity; default or reserve candidate; existing use-permission, scale, protocol and destination gates; admitted versus unresolved status |
+| Reference and operating mode | Documented primary and fallback references, relevant physical reference site and upstream/implementation overlap; preserve unsupported or changing mode as unknown |
+| Evidence and known overlap | Provenance, review date, applicability and overlapping typed risk labels; administrative vote identity remains separate from reference/site/hosting dependencies |
+| Scenario and surviving capacity | Named shared-reference/site/fallback fault and outage assumptions; affected operator groups, fresh admissible survivors, required agreement and useful uncertainty; distinguish currently available capacity from later reserve promotion |
+| Remaining limits and next action | Unknowns, stale/contradictory claims, provider conditions, evidence refresh/withdrawal owner and exact consumer or admission work still required |
+
+Use a curated default set and complementary reserve ordering first. Five qualified
+NTS groups remains the recommended target pending actual provider/profile
+qualification; neither six nor seven becomes a new default. Count every affected
+group when one incident crosses operators. A stale reserve contributes no fresh
+capacity until authorized acquisition and admission complete. Unknown reference
+ancestry limits a resilience claim without automatically excluding an otherwise
+eligible source; unknown administrative identity retains its separate admission
+rule. Catalogue authenticity does not prove the asserted dependency facts.
+
+Prefer useful documented complementarity over small quality differences while
+retaining authentication, scale, freshness, configured quorum and the existing
+estimator/discipline contracts. A runtime diversity preference is optional: if
+selected, freeze a bounded deterministic rule, stable ties, hysteresis and its
+unavailable-diversity outcome; do not claim a greedy rule finds every feasible
+population. A reviewed order alone grants no contact with disabled/unselected
+entries and closes no automatic-replacement decision under OPEN-CAT-02/OD-03.
+
+**Acceptance under existing owners, when the affected consumer is implemented:**
+
+| Existing cases/owners | Useful control and required refusal or qualification |
+| --- | --- |
+| DATA-01/24; OMI-R05; TA-C01/02/17 | A documented complementary candidate improves the declared composition; missing, stale, conflicting or fallback-dependent metadata cannot manufacture independence. Multiple risk labels do not create votes. |
+| OMI-R01/05; CHECK-7/8/14/25 | Reordering unselected catalogue entries leaves traffic unchanged. Authorized fresh promotion can restore useful evidence; historical statistics or an unauthorized reserve cannot supply a vote. |
+| Core/Engine; TA-C03/04/08 | Exercise default `q=3` with `W=3,4,5,6`, preserving strict `q<W`, frozen pre-disagreement membership and majority. Unresponsive complementary selections are not reported as responding diversity. |
+| TA-W02/04/06/08; existing conflict/accounting owners | Preserve dissent, any applicable unresolved conflict, original deadlines, provider backoff, consumed work and outstanding acquisitions through replacement or a new evaluation; include useful recovery under the qualified clearance rule. |
+| Core/TA enclosure owners; CHECK-7/8/14 | Cover a shared fault within the declared budget, faults moving during serial acquisition and broad honest intervals beside narrow wrong ones. Preserve all feasible enclosure components or their conservative hull; characterize failures outside the model instead of claiming universal detection. |
+
+Report useful synchronization/recovery, uncertainty coverage, churn and work as
+well as wrong corrections. These are prospective cases, not passed tests. New
+ordinary witness scheduling, persistent anchors, generalized runtime fault-family
+evaluation and an ordinary correction veto belong to the [deferred clock
+plan](../docs/plans/post-v1-deferred-clock.md); none is added to V1 acceptance.
+
 ### RFC 10049 evidence handoff — 27 November 2026
 
 The completed RFC audit refines existing DATA-18 ownership; it does not identify a missing evidence owner or select a new store. Use [NV-TA-001 §8.4](../docs/plans/time-assurance-integration.md#84-rfc-10049-client-contract-and-acceptance-mapping--27-november-2026) for the single client contract and acceptance mapping, [DATA-18](../docs/plans/server-catalogue-and-statistics-draft.md#data-18--sparse-evidence-and-unresolved-security-conflicts) for bounded proof custody/export, and [binary §5.1](../docs/plans/server-catalogue-binary-format.md#51-root-keys-and-protocol-profiles) for the already-recorded root/SRV and exact profile facts. RFC-M01/RFC-I02 are one proof/reporting refinement, not two independent defects. These documentary amendments establish no runtime conformance or new result for the historical receipts below.

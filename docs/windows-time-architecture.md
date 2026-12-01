@@ -1232,6 +1232,17 @@ If a working group lacks the required enclosure input, do not silently remove
 it from `W` and reuse the old agreement; the dependent enclosure remains
 unavailable until its complete input/profile contract is satisfied.
 
+**Correlated and acquisition-window faults, 1 December 2026:** this containment
+argument requires no stochastic independence. A single shared-reference event
+invalidating three retained group intervals consumes three units of `f`; keeping
+`f=1` would exceed the premise. Cover all invalid observations evaluated together,
+including serial acquisition, retained history and projection. A fault that
+moves between sources during acquisition can invalidate several retained inputs
+even when only one source is faulty at an instant. Correlation alone therefore
+does not require replacing `U_f` with a generalized runtime fault-family engine.
+The [accepted scope](nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
+retains the existing model while requiring evidence for its actual assumptions.
+
 The production representation/algorithm must preserve every component of this
 feasible set or an independently justified conservative enclosure of it. A
 bounded enclosing hull is allowed to lose precision, never to exclude a feasible
@@ -1297,6 +1308,20 @@ freshness, permission or resource requirements. Qualify those separately under
 R-04/OPEN-CAT-02; six names are not six qualified groups. The 16-source active
 limit remains; an infeasible loss budget cannot silently raise it or lower
 saved `q`. Report actual working/agreeing counts and the limiting condition.
+
+**V1 source composition, 1 December 2026:** R-04/DATA review the intended shipping
+defaults and complementary reserves, with overlapping primary/fallback reference,
+site/upstream/implementation evidence, dates and unknowns kept separate from
+administrative voting groups. A curated composition/reserve order is the simple
+baseline; exact membership and activation stay under OPEN-CAT-02/OD-03. Fresh
+authorized admission precedes reserve votes. Preserve the original evaluation,
+applicable conflicts, deadlines and consumed work when membership changes.
+Missing reference ancestry limits independence claims without automatically
+excluding otherwise eligible ordinary evidence; unknown operator identity still
+follows the grouping contract. This reduces known concentration without proving
+immunity to a coherent wrong population. The [deferred-clock plan](plans/post-v1-deferred-clock.md)
+adds no new ordinary observer, anchor, veto or release gate; existing recovery,
+mapping and broker duties remain.
 
 **Consumer ownership and completion.** Configuration/R-04 owns cohort identity,
 revision and admitted providers; Engine owns authenticated observation admission

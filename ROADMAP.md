@@ -542,6 +542,18 @@ Ananke informs pool admission; it is not another protocol vote. V1 Roughtime
 bootstrap has its own RGT-C01 exit; it does not qualify KHR-C01 or require
 reserve adoption.
 
+**Deferred clock and correlated-source assurance — 1 December 2026:**
+[NV-DCLK-001: detailed design and evaluation plan](docs/plans/post-v1-deferred-clock.md)
+sits at this same checkpoint under [OD-23 §27.1](docs/nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026).
+Evaluate an independently justified retained UTC anchor advanced by qualified
+elapsed time, widening uncertainty and explicit refresh without recentering on
+the primary quorum. Recurring witnesses, generalized fault-family evaluation and
+ordinary correction inhibition remain separately assessed candidates. Record
+scoped ADOPT_LIMITED/DEFER/REJECT dispositions in the existing KHR-C01 record;
+this adds neither a serial milestone nor a V1 release requirement. The selected
+initial-date reserve remains distinct from a continuous ordinary observer.
+V1's bounded source/complement review is routed to the [catalogue task](tasks/server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026).
+
 **Early lessons, 29 November 2026:**
 [NV-TA-001 §6.2](docs/plans/time-assurance-integration.md#62-khronos-and-ananke-lessons-before-full-implementation--29-november-2026)
 maps source-independence, common-frame uncertainty, honest selection accounting
