@@ -1425,6 +1425,16 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**Strict Windows trust intake — 1 December 2026:**
+[OD-04 §6.9](../nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+settles Windows-native chain/revocation evaluation and strict refusal on unusable
+required status, while allowing usable current cached evidence. Continue the
+[existing crypto source/evidence child](../../tasks/s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026)
+and [Engine consumers](../../tasks/engine-transport-pilot.md#v1-strict-windows-trust-integration--1-december-2026)
+under OPEN-8/R-05 with W11 §4.30 native qualification still open. Preserve the
+accepted lifetime contract, current receiving/Core order and every execution
+hold. Supplementary OneCRL/CRLite stays post-V1; no new roadmap stage is added.
+
 **1 December policy intake:** [OD-04 §6.8](../nevrotick-owner-decisions.md#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
 settles the ordinary NTS numerical lifetime/local trust choice. The
 [issuer continuation](../../tasks/s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)

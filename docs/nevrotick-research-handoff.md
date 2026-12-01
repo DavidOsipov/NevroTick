@@ -455,6 +455,19 @@ probe. Development §7 separates the next source child from blocked physical-ref
 
 ## 7. R-05 — Windows trust with a wrong system date
 
+**V1 trust direction settled — 1 December 2026:**
+[OD-04 §6.9](nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+and [architecture §18.7.2](windows-time-architecture.md#v1-windows-native-strict-trust--1-december-2026)
+select native Windows chain/revocation evaluation, leaf/intermediate revocation
+with root trust/distrust retained, and strict refusal on unusable required status.
+Current usable authenticated cached evidence may satisfy the same policy;
+unknown/offline/stale evidence cannot be relabelled as non-revoked. The
+[existing crypto continuation](../tasks/s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026)
+owns exact service/evidence/freshness/native-work and consumer qualification.
+OPEN-8/R-05 remains open for those results. This settles the policy direction,
+not a production adapter, generic egress permission or remote publication bound.
+OneCRL/CRLite remains post-V1 under the existing TRUST-0 plan.
+
 **Selected item-4 continuation — 29 November 2026:**
 [OD-02 §4.7](nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026),
 [NV-TA-001 §9.6](plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026)
@@ -466,7 +479,8 @@ its bounded-error restoration and actual ordinary verifier/service context;
 setting one clock point proves no interval-wide certificate or status validity.
 It selects no softer revocation, alternate roots, date range or numeric effect
 limits. Host error, supported true date, checked conversion and broker authority
-remain distinct. Exact trust/offline/currentness and floor-supersession choices,
+remain distinct. The 1 December amendment above settles strict trust/offline
+behavior; exact context/currentness enforcement and floor-supersession choices,
 native fixture admission and complete qualification remain open.
 
 TA-W07 retains OPEN-8 and its historical Windows evidence/budget under current
@@ -544,7 +558,7 @@ cached/resumed continuity is an additional S2.3 obligation.
 | --- | --- | --- |
 | S2.2 ordinary association, OPEN-8 | Implement the accepted 48h/24h/60s/30s contract with distinct age/evidence origins, Engine-issued scoped authority and narrow Windows observation/cleanup ownership. Freeze actual profile/input coverage and native bounds; bind original authentication and current trust/source/algorithm decisions to the association and actual consumers. | Genuine current authenticated traffic remains usable. Failed replacement cannot extend age; a benign pause may recover on fresh qualified assessment without new TLS or resurrecting exchanges. Hard expiry, compromise and initial lifecycle discontinuities retire authority. Check late jobs, send/commit/delayed consumers and preserved observation history. CHECK-8/9/15/26/27 require actual provider/runtime evidence; the values alone do not close the gate. |
 | S2.3 cached/resumed association, OPEN-8 with security/mandatory-state owners | Extend that same contract with cumulative resumption/full-authentication limits, refreshes that forbid resumption, compatible restart evidence and conservative unknown-age behavior across suspend, reboot and wrong UTC. Preserve the original authentication basis and qualified state lifetime. | Compatible reuse and genuine full reauthentication succeed beside stale/substituted state, lost age evidence and isolated provisional-session state. New queries receive fresh UIDs; no outstanding exchange or extra correction authority is restored. CHECK-8/9/15 and applicable storage checks close only on the implemented selected path; optional-secret-storage gates remain separate. |
-| R-05/CRYPTO-04 verifier and native retrieval, OPEN-8 | Freeze exact provider/verifier/graph and service context, supported date conversions, trust/distrust/revocation/offline rules, direct/delegated destinations and actual native-job custody/bounds. Carry unsupported or unknown outcomes to the consumer. | Pair admitted chain/candidate-date and permitted cache/network paths with wrong-name, expired/future/revoked/untrusted, extreme-date and unavailable/prohibited retrieval cases. Observe actual validation, traffic and retirement; application timeout alone is insufficient. CHECK-9/26/27 and the existing retrieval cases above remain open until that candidate qualifies. |
+| R-05/CRYPTO-04 verifier and native retrieval, OPEN-8 | Implement OD-04 §6.9's strict Windows profile with exact provider/graph/service context, checked dates, accepted-path evidence and finite freshness/retrieval/work bounds. Keep original authentication validity distinct from current revocation; unsupported or unknown required outcomes refuse at consumers. | Use the crypto strict-profile matrix: usable current cache beside unavailable/stale status, revoked leaf/intermediate, identity/usage/root failures, original leaf expiry versus later revocation, late jobs and prohibited direct/delegated retrieval. Observe actual validation, traffic and retirement; application timeout alone is insufficient. CHECK-8/9/15/21/26/27 remain open until the candidate qualifies. |
 
 Keep three authorities separate in the completion record. R-02/R-05 qualify
 NTS date/era/floor recovery and authentication. The

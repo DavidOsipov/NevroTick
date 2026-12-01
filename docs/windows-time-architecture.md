@@ -1863,8 +1863,9 @@ separate from current applicable distrust, revocation and algorithm policy.
 Current-time full validation of an old leaf must not accidentally turn its
 `notAfter` into the association deadline; old-time validation alone must not
 hide subsequent revocation. No generic ignore-time flag or weakened revocation
-exception is approved. Qualify the selected adapter's actual semantics and
-failure cases under OPEN-8/R-05 before runtime use.
+exception is approved. [OD-04 §6.9](nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+selects the strict Windows-native profile in §18.7.2. Qualify its original-proof
+and current-status separation under OPEN-8/R-05 before runtime use.
 
 RFC 8915 section 8.2's cookie-key compromise can permit an intercepting attacker
 to continue impersonation after genuine-server key rotation; cookie renewal alone
@@ -4996,12 +4997,13 @@ candidate uses one path covering the complete set, with root/CTL/distrust and
 status currentness separately qualified. A new final full handshake may use a
 renewed certificate/path with its own complete proof; preserve original basis
 and ancestry. These stronger interface/proof obligations are not universal V1
-prerequisites for the selected direct profile. Shipping trust/offline choices,
-native qualification and existing execution holds remain open for each route.
+prerequisites for the selected direct profile. The 1 December strict Windows
+direction below governs V1; exact route integration, native qualification and
+existing execution holds remain open.
 
 `rustls-platform-verifier` 0.7.1, associated with source `252e25161a91af476cbea620e29d277592d27ec7`, is the preferred **normal-operation candidate**, not an approved bootstrap solution. Its inspected Windows path uses the supplied validation time with the OS chain builder, checks leaf revocation, permits unknown revocation status, and uses the default chain engine. A null engine handle selects the current-user context, so test the actual service account and effective stores, not only an interactive user's browser. Its URL retrieval timeout is not proof of an overall connection deadline. Keep certificate debugging/logging/test features disabled. [S80, S81]
 
-Microsoft explicitly documents that a supplied chain-validation time does not control all trust-list, root or revocation checks; a CRL itself must be valid at current system time. Therefore section 8's provisional TLS clock cannot promise unchanged Windows revocation behavior while Windows UTC is grossly wrong. OPEN-8 must choose and document trust sources, enterprise CA/distrust behavior, end-cert versus chain revocation, soft/hard failure, offline policy, retrieval and cache rules, and the exact bootstrap exception or refusal behavior. Never label unknown revocation as a confirmed non-revoked result. A failed required policy blocks acquisition; plain NTP does not become authorized tracking. [S81]
+Microsoft explicitly documents that a supplied chain-validation time does not control all trust-list, root or revocation checks; a CRL itself must be valid at current system time. Therefore section 8's provisional TLS clock cannot promise unchanged Windows revocation behavior while Windows UTC is grossly wrong. OD-04 §6.9 now selects chain-excluding-root revocation and strict refusal on unusable required status, including offline operation without usable evidence. OPEN-8 must implement and qualify the exact service trust sources, enterprise CA/distrust behavior, evidence freshness, retrieval/cache rules and bootstrap refusal behavior. Never label unknown revocation as a confirmed non-revoked result. A failed required policy blocks acquisition; plain NTP does not become authorized tracking. [S81]
 
 Windows chain validation may retrieve intermediates, roots or revocation material and may block. Observe whether each fetch is made by the engine or delegated Windows services; an engine firewall rule cannot be assumed to constrain delegated traffic. Apply explicit allowed resource/protocol policy, finite retrieval settings, bounded work and residual disclosure. If the chosen verifier cannot express the required policy, it fails admission until a qualified configuration/adapter resolves it. System-wide root updater behavior must not be silently disabled to make this application fit.
 
@@ -5030,11 +5032,78 @@ For ordinary S2.2, the [crypto profile card](../tasks/s0.1-crypto-feasibility.md
 owns the required freeze of actual principal/profile, effective stores, validation/
 date range, revocation/offline, retrieval/egress and policy-change contracts; the [W11 owner](../tasks/windows11-integration.md#430-ordinary-s22-windows-qualification--5-november-2026)
 qualifies the selected lab path and later installed-service context separately.
-An opaque verifier success may truthfully report acceptance under profile X with
-revocation status not exposed when that profile permits it; it cannot establish
-confirmed non-revocation. A qualified adapter is required only when the selected
-policy needs information/control the interface lacks. This selects neither a
-custom verifier nor universal soft-fail/strict-online policy.
+The selected V1 policy requires evidence that the actual adapter enforces its
+strict status checks. An opaque success from an upstream soft-fail path cannot
+issue a V1 trust grant. Qualify the existing native adapter or a narrow upstream
+change where its interface lacks required policy control or evidence; this is
+not permission to replace Windows validation with a new validation algorithm.
+
+##### V1 Windows-native strict trust — 1 December 2026
+
+[OD-04 §6.9](nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+settles the policy direction. This contract applies to new ordinary full KE and
+the current-status issuer required by §7.4; neither the laboratory derivative
+nor the written policy establishes shipping qualification.
+
+| Boundary | Required V1 contract |
+| --- | --- |
+| Native full-handshake validation | Use `CertGetCertificateChain` with `CERT_CHAIN_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT`, then `CertVerifyCertificateChainPolicy(CERT_CHAIN_POLICY_SSL)`. Require successful API execution, no disqualifying chain/status error and `CERT_CHAIN_POLICY_STATUS.dwError == 0`. |
+| Identity and cryptography | Supply the intended KE server name, `AUTHTYPE_SERVER` and expected server-auth usage. Retain chain signatures, algorithm/strength policy, full-handshake date checks and TLS handshake-signature verification. Peer-supplied intermediates are supporting inputs, never added trust anchors. |
+| No ignored failures | Do not enable unknown-revocation, invalid-name/date/usage, untrusted-CA or revocation ignore flags. A positively validated current status under the selected native profile is required; unknown, unavailable, missing, stale or unsupported status is not success. |
+| Service trust context | Identify the actual service principal, profile loading, chain engine and effective machine/service/enterprise stores and distrust inputs. A null engine means current-user context, not automatically the intended installed-service context. No GUI-user store, environment-supplied CA file, extra root or peer-trust shortcut is an implicit fallback. Root removal/explicit distrust and applicable managed restrictions still apply. |
+| Result binding | Bind the exact TLS leaf, actual accepted chain/path, expected name, source identity, original full-authentication proof, policy generation and usable evidence boundaries to the association. Preserve typed refusal reasons. Recheck current generation and all deadlines before publication and at §7.4's actual consumers. |
+| Cached evidence | Admit only authenticated, applicable evidence whose current validity and finite reuse boundary are established by the qualified native profile. Rechecking cached data does not refresh its publication time or extend its expiry. Unsupported/missing freshness information cannot create a reusable grant. A usable cache may permit operation while retrieval is unavailable; there is no stale-evidence grace or soft-fail mode. |
+| Grant and invalidation | Clamp the local grant to assessment start + 60 seconds, the earliest applicable evidence boundary and original association expiry. The 30-second reassessment is bounded/coalesced local maintenance, not mandatory remote retrieval each tick. Invalidate affected grants on detected relevant changes; qualify the covered stores/policy/cache inputs without claiming a global instantaneous epoch. |
+| Refusal and recovery | Unclassified change or temporary inability to establish current trust pauses affected sends/admission and retires pending exchanges. A fresh qualified current assessment can restore a still-young retained association for fresh requests. Confirmed applicable revocation, distrust, root removal or prohibition retires authority and fences affected current evidence. A new handshake cannot override an active prohibition. |
+
+The native API mapping is deliberate NevroTick policy. Microsoft's general TLS
+guidance favors leaf-only checking and tolerating unavailable revocation; those
+availability choices are not adopted here. The root's exclusion from ordinary
+revocation checking does not exempt it from current trust and explicit distrust.
+Windows-root import alone and use of CNG cryptographic primitives establish
+neither this native certificate policy nor Schannel behavior.
+
+**Two distinct time questions:** new full KE validates its certificate at the
+current admitted ordinary Windows time. Ongoing association maintenance preserves
+the original authentication-time certificate-validity proof and separately
+checks applicable current revocation/distrust/algorithm policy. The original
+leaf's `notAfter` is not automatically an association cutoff. Passing the old
+authentication time to chain building alone is insufficient: Windows also uses
+that argument to decide whether a listed revocation applies, while CRL validity
+uses current system time. Require a qualified native arrangement that detects
+revocation occurring after authentication without generic ignore-time flags;
+if unavailable, the dependent runtime remains blocked. Retain §8.1's qualified
+Roughtime → broker coarse correction → strict NTS sequence for a badly wrong
+clock. A provisional `FILETIME` cannot substitute for its prerequisites.
+
+**Retrieval and resource contract:** distinguish
+`CERT_CHAIN_CACHE_ONLY_URL_RETRIEVAL` from
+`CERT_CHAIN_REVOCATION_CHECK_CACHE_ONLY`; neither setting alone means every
+native/delegated lookup is confined. The laboratory's both-cache-only settings
+do not select a production cache-only policy. Implement bounded refresh through
+permitted native/evidence paths and fail closed if required evidence cannot be
+obtained within the effective policy. Trace AIA, roots/CTLs, CRL/OCSP, DNS and
+redirects to their actual process/service owners. No silent bypass of required
+proxy, interface, IP-family, DoQ or destination policy, and no new HTTP exception
+or machine-wide trust/update-policy change, follows from native validation.
+The existing HTTP scope gate and §17.1 remain. An accumulative revocation URL
+timeout does not bound the complete native call; retain job permits, inputs and
+handles through actual completion/cleanup and reject late/obsolete results.
+
+**Qualification exit:** the [crypto case matrix](../tasks/s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026)
+binds original/current evidence semantics, finite freshness/retrieval/work
+profiles and actual issuer/consumer behavior to CHECK-8/9/15/21/26/27.
+Strictness can reduce source availability and does not guarantee immediate CA
+publication/delivery, complete Windows distrust data or protection against a CA
+already trusted by the selected policy. Saved quorum and no automatic plain-NTP
+fallback remain. No accepted production graph or native pass is claimed.
+
+Primary API evidence, checked 1 December 2026:
+[chain construction and time/revocation controls](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/nf-wincrypt-certgetcertificatechain),
+[SSL policy result semantics](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/nf-wincrypt-certverifycertificatechainpolicy),
+[server identity and ignore flags](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/ns-wincrypt-httpspolicycallbackdata),
+[freshness/cache parameters](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/ns-wincrypt-cert_chain_para)
+and [RFC 8915 §8.5](https://www.rfc-editor.org/rfc/rfc8915.html#section-8.5).
 
 **Supplementary distrust deferred after V1 — 14 November 2026; scheduling amended 29 November:**
 [OD-20](nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)

@@ -1177,7 +1177,9 @@ The existing Engine issues scoped association/trust authority. A narrow Windows
 adapter owns native observations, handles and cleanup; this decision creates no
 new privileged service or Broker watcher. Effective service identity, stores,
 policy inputs, evidence freshness, native-work limits and complete consumer
-coverage must still be selected and qualified under OPEN-8/R-05.
+coverage still require an exact qualified implementation under OPEN-8/R-05.
+The subsequent [§6.9 decision](#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+selects the Windows-native strict revocation direction for that implementation.
 
 | Event | Required transition |
 | --- | --- |
@@ -1224,6 +1226,60 @@ Protocol context: [RFC 8915 §§8.2, 8.5](https://www.rfc-editor.org/rfc/rfc8915
 distinguishes compromise exposure from certificate expiry;
 [RFC 8446 §4.6.1](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.6.1)
 addresses cumulative resumption lifetime. Neither selects NevroTick's durations.
+
+### 6.9 Strict Windows-native certificate trust for V1 — 1 December 2026
+
+**Authority:** David's direct direction in “Finalize Decision Gap Reassessment 2”,
+continued on 1 December 2026, Asia/Tbilisi: retain CRLite later in the roadmap;
+use Windows mechanisms for V1 and remain strict about security. This settles
+the mechanism/failure-policy direction. It does not qualify the existing
+laboratory verifier as a production implementation.
+
+[Architecture §18.7.2](windows-time-architecture.md#1872-certificate-policy-is-a-separate-windows-integration-decision)
+owns the technical contract. The existing
+[crypto acceptance task](../tasks/s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026),
+[Engine integration](../tasks/engine-transport-pilot.md#v1-strict-windows-trust-integration--1-december-2026)
+and [Windows qualification](../tasks/windows11-integration.md#430-ordinary-s22-windows-qualification--5-november-2026)
+own the next bounded implementation and evidence.
+
+| Selected V1 rule | Required behavior |
+| --- | --- |
+| Windows-native chain and revocation evaluation | Use the Windows certificate-policy mechanisms through the qualified adapter. Loading Windows roots into a separate verifier alone does not satisfy this choice. Preserve the existing TLS/provider admission order. |
+| Strict chain scope | Require revocation evaluation of the accepted leaf and intermediate chain, excluding the root from ordinary revocation checking. Current root trust, explicit distrust and applicable algorithm/enterprise policy remain mandatory. |
+| Fail closed | Revoked or definitively distrusted identities are rejected. Unknown, missing, stale, unsupported or otherwise unusable required status cannot authorize acquisition or continued association use. No soft-failure or ignore-error mode is selected. |
+| Useful offline operation | Currently valid, authenticated cached evidence may satisfy the same strict policy. Failure to obtain usable evidence blocks the affected source; an unavailable network does not by itself invalidate still-usable evidence. No stale-cache grace period is selected. |
+| Existing association lifetime | Preserve §6.8's 48h/24h/60s/30s contract, original authentication proof and separate current distrust/revocation checks. Neither successful cache rechecking nor cookie renewal extends evidence age or the original deadline. |
+| Bounded retrieval and ownership | Native or delegated PKI retrieval must satisfy the effective network/privacy policy and existing native-job limits. Windows API selection grants no proxy, DNS, interface, destination or transport exception. |
+| Supplementary distrust | OneCRL/CRLite remains post-V1 TRUST-0 in its existing position under OD-20/OD-16. It is not needed to close this V1 policy choice and cannot silently rescue native rejection. |
+
+For a new full handshake, require the complete strict name, server usage,
+signature, algorithm, trust, certificate-date and revocation policy. For an
+already established association, preserve original authentication-time validity
+while checking applicable current distrust/revocation. Original leaf `notAfter`
+alone remains insufficient to retire that association; old-time validation alone
+is insufficient to establish current revocation status. The adapter must qualify
+both meanings without general ignore-time flags.
+
+Temporary inability to establish current evidence pauses affected use and
+retires pending exchanges as in §6.8; a fresh qualified assessment can restore
+the same still-young association for fresh requests. Confirmed applicable
+revocation/distrust/prohibition retires affected authority and fences affected
+evidence. Keep saved quorum, honest failure reasons and no automatic plain-NTP
+fallback. The approved Roughtime coarse-restoration path remains separate:
+strict NTS failure does not undo an independently justified coarse correction.
+
+**Tradeoff and limits:** this policy can make a source unavailable when its
+required revocation evidence cannot be established. Strict refusal does not
+guarantee immediate remote revocation publication/delivery, complete Windows
+distrust data or resistance to every CA trusted by the selected Windows policy.
+Enterprise pinning and supplementary trust enhancements retain their own scope.
+
+**Still open:** exact service/store context, adapter/evidence interface, finite
+freshness and native-work profiles, permitted retrieval enforcement, complete
+consumer integration and paired native qualification. These are implementation
+and qualification obligations under OPEN-8/R-05/CRYPTO-04; the Windows-native,
+chain-wide strict failure direction is settled. No runtime/native/ASVS pass,
+execution hold lift, new service or change to current Core/Engine ordering follows.
 
 ## 7. OD-05 — signing and release ownership
 

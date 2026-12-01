@@ -1,5 +1,13 @@
 # NevroTick task map
 
+**V1 strict Windows trust — 1 December 2026:**
+[OD-04 §6.9](../docs/nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+routes the accepted native strict policy to the [crypto acceptance matrix](s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026),
+[Engine consumers](engine-transport-pilot.md#v1-strict-windows-trust-integration--1-december-2026)
+and [W11 §4.30](windows11-integration.md#430-ordinary-s22-windows-qualification--5-november-2026).
+Implementation/native qualification remains open; existing lifetime policy,
+current execution order and post-V1 OneCRL/CRLite placement remain.
+
 **Mandatory-state proof — 29 November 2026:**
 [OD-04 §6.6](../docs/nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
 accepts bounded state under existing formats/writers. The

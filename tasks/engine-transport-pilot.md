@@ -3552,6 +3552,37 @@ Windows-global input coverage nor a remote CA/CTL publication/delivery deadline.
 No receipt, simulation, written policy or documentation check closes the
 production/native gate. Revisit unenforceable targets through OD-04.
 
+### V1 strict Windows trust integration — 1 December 2026
+
+[OD-04 §6.9](../docs/nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+and the [crypto acceptance matrix](s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026)
+now fix the Windows-native chain-wide strict direction for the issuer above.
+Require evidence bound to the exact TLS leaf/accepted path/name, original full
+authentication, current trust/source policy and usable status boundary. Opaque
+success from an unknown-status-tolerating verifier cannot authorize the ordinary
+production association. Preserve TLS handshake-signature verification and the
+separate numerical/sample-admission gates.
+
+Engine consumes the narrow native result and owns grant/publication/transitions;
+it does not rebuild PKI or grant a background Windows fetch broader networking
+authority. Use the same existing worker and actual-completion accounting.
+Usable current cached evidence can satisfy the policy while a responder is
+unavailable. Missing/stale/unsupported required evidence pauses use; confirmed
+applicable revocation/distrust/root removal/prohibition retires authority.
+Reassessment cannot extend evidence validity or original age. Preserve the
+48h/24h/60s/30s rules, original leaf-expiry semantics and useful holdover history.
+
+**Bounded integration exit:** exercise the crypto matrix through the actual
+sender, response/cookie commit, queued receiving and derived/effect consumers,
+including late jobs, evidence expiry before 48 hours, benign pause/restoration
+and current revocation after original authentication. Keep distinct typed reasons
+for revocation, unavailable evidence, invalid identity and prohibited retrieval;
+the UI may explain the observed failure without asserting an unproved attack.
+No automatic reduction of the configured quorum, plain-NTP fallback or new GUI
+retry timer.
+Source/native qualification remains open under CHECK-8/9/15/21/26/27. Current
+Core/Engine sequence, execution holds and post-V1 TRUST-0 retain their scope.
+
 ### Ordered implementation handoff
 
 The immediate prerequisite is the crypto owner's

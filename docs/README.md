@@ -9,6 +9,17 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Strict Windows trust for V1 — 1 December 2026:**
+[OD-04 §6.9](nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+and [architecture §18.7.2](windows-time-architecture.md#v1-windows-native-strict-trust--1-december-2026)
+settle Windows-native chain/revocation evaluation with strict refusal on unusable
+required status and acceptance of usable current cached evidence. The
+[crypto matrix](../tasks/s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026),
+[Engine consumers](../tasks/engine-transport-pilot.md#v1-strict-windows-trust-integration--1-december-2026)
+and [W11 §4.30](../tasks/windows11-integration.md#430-ordinary-s22-windows-qualification--5-november-2026)
+retain exact implementation/native qualification. Original authentication and
+current status remain distinct under §6.8; OneCRL/CRLite stays post-V1 TRUST-0.
+
 **Ordinary NTS lifetime/local trust — 1 December 2026:**
 [OD-04 §6.8](nevrotick-owner-decisions.md#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
 and [architecture §7.4](windows-time-architecture.md#74-nts-implementation-contract)

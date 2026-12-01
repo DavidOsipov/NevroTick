@@ -11,6 +11,17 @@ or canonical architecture. Unless explicitly marked active, rows below are futur
 cards; none is completed evidence.
 Role owners are responsibilities, not staffing assignments.
 
+**V1 strict Windows trust — 1 December 2026:**
+[OD-04 §6.9](../docs/nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+settles native Windows chain/revocation evaluation and strict refusal on
+unusable required status. Usable current cached evidence may pass. The
+[existing crypto/issuer matrix](s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026),
+[Engine integration](engine-transport-pilot.md#v1-strict-windows-trust-integration--1-december-2026)
+and W11 §4.30 retain exact service/freshness/retrieval/native and consumer gates.
+OPEN-8 remains open for implementation/qualification; do not ask again for the
+settled strict-versus-soft direction. Current Core/Engine order and accepted
+48h/24h/60s/30s policy remain. OneCRL/CRLite stays post-V1 TRUST-0.
+
 **V1 scope and current routing — 27 November 2026:** [OD-02](../docs/nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026)
 includes NTP, NTS and Roughtime in V1; RGT-C01 belongs to P2/P7 below. It adds no
 GPS/PPS/refclock runtime or special timing-hardware requirement. Physical-reference

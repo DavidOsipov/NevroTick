@@ -4,6 +4,15 @@
 
 **Updated:** 1 December 2026 (Asia/Tbilisi)
 
+**Strict Windows trust for V1 — 1 December 2026:**
+[OD-04 §6.9](docs/nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+selects Windows-native chain/revocation evaluation with strict refusal on
+unusable required status. Current usable cached evidence is allowed; the
+[crypto/Windows acceptance work](tasks/s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026)
+and actual Engine consumers remain unqualified. This fixes the V1 policy
+direction while OneCRL/CRLite remains in post-V1 TRUST-0 below, with no change
+to its order or to the existing association-lifetime policy.
+
 **Ordinary NTS lifetime/local trust — 1 December 2026:**
 [OD-04 §6.8](docs/nevrotick-owner-decisions.md#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
 accepts a 48-hour hard lifetime, renewal by 24 hours, a 60-second local trust
@@ -370,6 +379,10 @@ purpose and finite budget.
 | M12 | Liu, Zhu, Ma and Huang, *Improving NTP Time Synchronization Accuracy for NTS Enhancement*, MobiQuitous 2025 proceedings, 2026; [DOI](https://doi.org/10.1007/978-3-032-22500-9_18), [full-text assessment](docs/supporting-reviews/tychron-fulltext-assessment.md). | Tychron compares with Chrony 4.5/NTPsec 1.2.3. Per-peer adaptive Kalman filtering/reselection is an experiment candidate; the asymmetry metric conflates raw offset and path bias. Reported cumulative errors, population counts and plot/prose inconsistencies require qualified interpretation and reproducible controls. No production gain or algorithm adoption is established. |
 
 ### TRUST-0 — post-V1 certificate distrust and revocation
+
+The [1 December V1 decision](docs/nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+uses strict Windows-native mechanisms until this separately qualified extension;
+it reaffirms this deferral and does not change TRUST-0's scope or priority.
 
 **Status:** deferred until actual V1 release, by David's 14 November 2026
 instruction. **Priority: third**, after MATH-C01 and before MT-0, under the

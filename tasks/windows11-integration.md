@@ -6067,6 +6067,19 @@ storage pause, UI-M0 deferrals and selected complete-MSIX provisioning authority
 
 ### 4.30 Ordinary S2.2 Windows qualification — 5 November 2026
 
+**Strict Windows profile intake — 1 December 2026:**
+[OD-04 §6.9](../docs/nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)
+settles Windows-native chain-excluding-root revocation with strict failure on
+unusable required status. Apply the [crypto acceptance matrix](s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026)
+to the actual admitted lab artifact and later final service separately. Observe
+current cached-evidence success beside stale/missing evidence, revoked leaf and
+intermediate, original certificate expiry beside later revocation, exact
+leaf/path/name/generation binding, different GUI/service stores and expiry/late
+native completion. The 9 November cache-only derivative is useful scoped
+preparation, not an automatically selected production retrieval profile.
+No experiment or hold lift is authorized by this intake; OneCRL/CRLite remains
+post-V1 and literal ASVS/native qualification remains open.
+
 **Lifetime/local trust intake — 1 December 2026:** the
 [accepted ordinary policy](../docs/nevrotick-owner-decisions.md#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
 and [crypto issuer cases](s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
@@ -6091,7 +6104,7 @@ all P3 work are not prerequisites for the bounded S2.2 prototype.
 
 | Existing owner | Paired native observation required at its admitted stage |
 | --- | --- |
-| Trust/platform, OPEN-8 | A valid selected-profile chain beside wrong identity/usage/date, revoked or explicitly distrusted leaf, removed root, unavailable/stale revocation and trust-policy cutover. Expected acceptance/refusal follows the frozen profile. Report opaque revocation status honestly; no automatic custom verifier or new strict-online policy. |
+| Trust/platform, OPEN-8 | A valid strict-profile chain beside wrong identity/usage/date, revoked leaf/intermediate, explicit distrust, removed root, unavailable/stale required revocation and trust-policy cutover. Usable current cache evidence is a positive offline control. Observe both native API and policy results, exact binding and usable evidence boundaries; opaque soft-fail success cannot qualify V1 authority. Preserve original authentication validity versus current revocation for association maintenance. |
 | Network/service, W11-W01/04/05 | Identify actual intermediate/root/revocation fetch processes, protocols, redirects and cache behavior. Pair permitted retrieval and approved LAN/Direct paths with forbidden egress and policy cutover; unsupported enforcement refuses visibly. An engine socket/firewall observation cannot establish delegated-service enforcement. |
 | Lifecycle/diagnostics, W11-W04/05/08 | Slow/stalled retrieval, cancellation and late completion beside healthy acquisition/control responsiveness. Observe real submitted-job/byte bounds, retained permits/native inputs, stale-result disposal and bounded stop/restart behavior under §17.1/THR-26; waiter timeout is not completion. |
 
