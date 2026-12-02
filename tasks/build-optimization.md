@@ -5161,3 +5161,15 @@ at the 21:36:50 UTC budget epoch; earlier source allocations and failed runs
 remain consumed. Source freeze precedes the next configured checkpoint.
 Fresh fixture and portable results remain required before merge; native storage,
 clock authority and the per-file 90%/95% qualification gates remain open.
+
+
+**Final comment diagnostic.** Run `46978450363`, fixture job `143812678826`,
+accepted the added error/panic sections and retained all source/bookend/licence
+records. Platform Clippy passed; fixture Clippy reported only `doc_markdown`
+for the existing unquoted `NoWrite` comment. Artifact `15657419756`, ZIP SHA-256
+`86698d5d2111f54897e335b22a1a186a3053ef5e9a8974ed5fc21447f48b2f52`,
+passed complete collection and 978-source-pin readback. The single-comment
+correction adds Markdown backticks without changing any executable bytes or
+lint policy. Its bounded 90-second source correction is additional consumed
+work; earlier failures/allocations remain. Both fresh configured jobs remain
+required, and no fixture behavioral pass is claimed yet.

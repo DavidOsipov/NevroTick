@@ -533,7 +533,7 @@ fn recovery_sync_refusal_cannot_publish_readable_terminal_history() -> Result<()
 
 /// Deliberately wrong observer classification used only to challenge the adapter.
 /// # Errors
-/// Return NoWrite for every reservation to inject an intentionally incorrect post-sync
+/// Return `NoWrite` for every reservation to inject an intentionally incorrect post-sync
 /// classification; outcomes succeed.
 fn observer_claims_no_write(record: JournalRecord) -> Result<(), WriteFailure> {
     match record {
