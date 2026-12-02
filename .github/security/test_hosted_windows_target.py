@@ -716,5 +716,75 @@ class EvidenceRepairControls(unittest.TestCase):
                         self.assertEqual((store.root / 'compiler/private-export/nevrotick-ui-entry.map').read_bytes(), body)
                 self.assertTrue(export.exists())
 
+class WorkflowReportControls(unittest.TestCase):
+    def test_actual_shell_preserves_helper_status_and_bounded_reports(self) -> None:
+        workflow: str = (ROOT / '.github/workflows/windows-target.yml').read_text()
+        suffix: str = workflow.split('      - name: Requalify the shared owner before closed Windows phases', 1)[1]
+        body: str = suffix.split('        run: |', 1)[1].split('      - name:', 1)[0]
+        program: str = textwrap.dedent(body)
+        probe: str = """#!/usr/bin/python3
+import json,os,pathlib,sys
+args: list[str]=sys.argv[1:]
+with pathlib.Path(os.environ['PROBE_LOG']).open('a') as stream:
+    stream.write(json.dumps({'program':pathlib.Path(sys.argv[0]).name,'args':args})+'\\n')
+if pathlib.Path(sys.argv[0]).name=='python3' and '--json' in args:
+    role: str='retirement' if '--qualify' in args else 'method'
+    mode: str=os.environ['PROBE_MODE']
+    destination: pathlib.Path=pathlib.Path(args[args.index('--json')+1])
+    if mode==role+'-directory':destination.mkdir()
+    elif mode==role+'-link':
+        original: pathlib.Path=destination.with_suffix('.original')
+        original.write_bytes(b'unexposed')
+        destination.symlink_to(original)
+    elif mode==role+'-large':destination.write_bytes(b'x'*65537)
+    elif mode not in (role+'-missing',role+'-fail-missing'):
+        destination.write_text(json.dumps({'fixture':role})+'\\n')
+    if mode==role+'-fail' or mode==role+'-fail-missing':sys.exit(23 if role=='retirement' else 37)
+"""
+        cases: tuple[tuple[str, int, bool, tuple[str, ...]], ...] = (
+            ('healthy', 0, True, ('retirement', 'method')),
+            ('retirement-fail', 23, False, ('retirement',)),
+            ('retirement-missing', 1, False, ()),
+            ('retirement-fail-missing', 23, False, ()),
+            ('retirement-large', 1, False, ()),
+            ('retirement-link', 1, False, ()),
+            ('retirement-directory', 1, False, ()),
+            ('method-fail', 37, True, ('retirement', 'method')),
+            ('method-missing', 1, True, ('retirement',)),
+        )
+        mode: str
+        expected_status: int
+        method_reached: bool
+        expected_reports: tuple[str, ...]
+        for mode, expected_status, method_reached, expected_reports in cases:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
+                root: Path = Path(temporary)
+                binaries: Path = root / 'bin'
+                binaries.mkdir()
+                runner: Path = root / 'runner'
+                runner.mkdir()
+                name: str
+                for name in ('python3', 'timeout'):
+                    executable: Path = binaries / name
+                    executable.write_text(probe)
+                    executable.chmod(0o700)
+                log: Path = root / 'calls.jsonl'
+                github_env: Path = root / 'github-env'
+                github_env.touch()
+                environment: dict[str, str] = {'PATH': str(binaries) + ':/usr/bin:/bin',
+                    'LANG': 'C.UTF-8', 'RUNNER_TEMP': str(runner), 'GITHUB_WORKSPACE': str(ROOT),
+                    'GITHUB_ENV': str(github_env), 'PROBE_MODE': mode, 'PROBE_LOG': str(log)}
+                result: subprocess.CompletedProcess[bytes] = subprocess.run(
+                    ['/bin/bash', '--noprofile', '--norc', '-euo', 'pipefail', '-c', program],
+                    cwd=ROOT, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+                self.assertEqual(result.returncode, expected_status, result.stderr.decode())
+                self.assertLessEqual(len(result.stdout), 128)
+                self.assertEqual(tuple(json.loads(line)['fixture'] for line in result.stdout.splitlines()),
+                                 expected_reports)
+                calls: list[dict[str, object]] = [json.loads(line) for line in log.read_text().splitlines()]
+                reached: bool = any(call['program'] == 'python3' and 'run' in call['args']
+                    and '.github/security/hosted_windows_target.py' in call['args'] for call in calls)
+                self.assertEqual(reached, method_reached)
+
 if __name__ == '__main__':
     unittest.main()

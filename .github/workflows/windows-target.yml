@@ -44,16 +44,6 @@ jobs:
           # This unchanged four-case mechanism batch must pass before any SDK/compiler work.
           # Match the existing namespace workflow: export bounded incomplete
           # observations before propagating the helper's ORIGINAL failure.
-          emit_bounded_report() {
-            local result="$1"
-            local result_bytes
-            if [[ -f "${result}" && ! -L "${result}" ]]; then
-              if result_bytes=$(stat --format=%s -- "${result}") && [[ "${result_bytes}" =~ ^[0-9]+$ ]] && (( result_bytes > 0 && result_bytes <= 65536 )); then
-                if cat -- "${result}"; then return 0; fi
-              fi
-            fi
-            return 1
-          }
           retirement_result="${RUNNER_TEMP}/windows-target-retirement.json"
           if python3 -B .github/security/namespace_retirement.py --qualify --json "${retirement_result}"; then
             control_status=0
@@ -61,7 +51,11 @@ jobs:
             control_status=$?
           fi
           retirement_report_complete=0
-          if emit_bounded_report "${retirement_result}"; then retirement_report_complete=1; fi
+          if [[ -f "${retirement_result}" && ! -L "${retirement_result}" ]]; then
+            if result_bytes=$(stat --format=%s -- "${retirement_result}") && [[ "${result_bytes}" =~ ^[0-9]+$ ]] && (( result_bytes > 0 && result_bytes <= 65536 )); then
+              if cat -- "${retirement_result}"; then retirement_report_complete=1; fi
+            fi
+          fi
           if [[ "${control_status}" != 0 ]]; then exit "${control_status}"; fi
           (( retirement_report_complete == 1 ))
           PYTHONPATH=.github/security NEVROTICK_WINDOWS_METHOD_QUALIFY=1 \
@@ -75,7 +69,11 @@ jobs:
             method_status=$?
           fi
           method_report_complete=0
-          if emit_bounded_report "${method_result}"; then method_report_complete=1; fi
+          if [[ -f "${method_result}" && ! -L "${method_result}" ]]; then
+            if result_bytes=$(stat --format=%s -- "${method_result}") && [[ "${result_bytes}" =~ ^[0-9]+$ ]] && (( result_bytes > 0 && result_bytes <= 65536 )); then
+              if cat -- "${method_result}"; then method_report_complete=1; fi
+            fi
+          fi
           if [[ "${method_status}" != 0 ]]; then exit "${method_status}"; fi
           (( method_report_complete == 1 ))
       - name: Recheck the sealed retained evidence before transport

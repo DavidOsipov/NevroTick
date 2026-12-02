@@ -4292,6 +4292,70 @@ One changed-candidate source-control successor may use the original
 16:54:01 UTC observation stop; no same-candidate retry or SDK/compiler run is
 selected. Exhaustion or another failure leaves this method incomplete.
 
+**Successor closes incomplete.** Signed preview `20993ff2` (tree
+`27753996937f7628a34c024d015ed666df5c34c7`) completed
+[run 46928570662](https://github.com/DavidOsipov/NevroTick/actions/runs/46928570662).
+Its controls selected 117 cases: **116 passed, one explicitly gated real-lifecycle
+case skipped**, no failures or errors. Metadata validation, all **272** admission
+controls and **10** qualification controls passed. Secret scanning and source
+inventory passed. Workflow analysis then failed: actionlint's bundled
+ShellCheck reported `SC2310` at the two conditional calls to
+`emit_bounded_report` in `windows-target.yml`. Remaining workflow analyzers
+were not reached; the required security gate failed. No overall pass follows.
+
+The complete decoded job `143630417167` is retained as
+`windows-evidence-reentry-20261202i.o1lu56yh/security-successor-job-143630417167.log`,
+SHA-256 `11a3ae2c5880ec7639ab6fe0f4659fa1192b2b448eb5445ab84e294d97b5cd22`.
+The watch closes incomplete before its original stop, with no third dispatch
+or further source rewrite. The source stays on the preview branch; main's
+implementation is unchanged. A later causal disposition must preserve original
+status/report behavior and configured workflow rules; none is waived here.
+Changed-owner physical controls, phase-failure/topology observation, full
+Windows compiler execution and native/package/release qualification remain open.
+
+**Workflow-policy causal re-entry — 2 December.** The closed source attempt
+above and its **22/22-minute** source, **172/180-second** review and two failed
+security runs remain unchanged. A fresh bounded next-slice assessment inspected
+actual receiving/crypto/Core consumers and the configured diagnostic. The next
+product target remains original Windows acceptance through the actual Engine
+profile/KE publication. Its compiler and fresh peer/revocation prerequisites
+are unavailable. The assessment identified a smaller changed approach for the
+newly observed `SC2310` policy failure: reuse the already-qualified guarded
+inline reporting block from `namespace-retirement.yml` at both call sites.
+No lint suppression, `errexit` relaxation, new wrapper or method redesign is
+selected. Explicit helper failure, bounded regular/nonlinked report read and
+missing-report refusal after helper success must remain.
+
+This adds one **five-minute source allocation**, **two-minute fresh delta
+review**, and **one ten-minute configured-security observation**, charged
+separately to cumulative history (capture-source maximum now 27 minutes,
+including the closed 22). It does not renew the old card, retry its unchanged
+candidate, or admit SDK/compiler/native dispatch. Root exclusively owns the
+existing preview workflow/test module; fresh review inspects actual shell
+status and output semantics. A test-only inert collaborator may exercise the
+actual workflow shell with literal healthy/failure/report-boundary controls;
+it establishes no package acquisition or namespace effect. The observable exit
+is the exact repaired candidate passing all configured workflow/security rules
+with unchanged status/report guarantees. Any further failure or exhausted
+allowance closes this re-entry incomplete; no additional attempt is implied.
+Changed-owner physical controls and phase-failure/topology qualification still
+precede a later full row. All previous source, qualification and phase limits,
+including 45/20/5/75, remain recorded and unchanged.
+
+The workflow-only source froze at 17:06:58 UTC after **4m23s of five
+minutes**, including correction of a nested probe newline syntax error found
+by inert AST inspection. Original and corrected freezes remain retained;
+no target code ran locally. The corrected patch SHA-256 is
+`ada87a49a19945e5bd546ccc36b3965beecee231d30d6c55235217b64fa0c6fe`.
+Fresh independent delta review used **69/120 seconds** and found no blocking
+source issue. The one new test method contains nine literal shell cases,
+not nine discovered tests. It reads the actual workflow step and replaces
+only package/namespace commands with inert collaborators; Bash, file checks,
+output and exit observations remain actual in the selected remote test lane.
+All nine cases remain unexecuted at this freeze. The original 22-minute
+source attempt remains closed; this separate work brings cumulative capture
+source to **26m23s of 27 minutes**, without replacing any failed receipt.
+
 **9 November coordinator correction and renewed owner instruction:** David
 explicitly says, “You may use Windows Sandbox.” The earlier scoped readiness
 permission was carried forward too narrowly as a blanket native stop. Reviewed
