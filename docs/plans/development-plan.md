@@ -1514,12 +1514,17 @@ current metrics, positive Core admission and release gates keep their owners.
 
 **2 December continuation:** the [receiving guard source child](../../tasks/engine-transport-pilot.md#receiving-guard-continuation--2-december-2026)
 adds direct joined-receipt custody/order controls and has completed independent
-source review and exact-file formatting in the prepared Sandbox. Configured
-compiler/Clippy/behavioral results and candidate-specific metric admission remain
-due; positive production mapping/Core remains held. The [catalogue worksheet](../../tasks/server-catalogue-and-statistics.md#bounded-candidate-admission-and-scenarios--2-december-2026)
-records retained candidate facts and conditional capacity cases. It leaves the
-shipping complement/reserve proposal and named shared-dependency survivor
-evidence open, rather than claiming the full composition deliverable complete.
+source review and exact-file formatting in the prepared Sandbox. Its exact
+signed `3552a12` subsequently passed the configured hosted ordinary/KE rows;
+candidate-specific metric admission and positive production mapping/Core remain
+open. The [catalogue worksheet](../../tasks/server-catalogue-and-statistics.md#bounded-candidate-admission-and-scenarios--2-december-2026)
+and [three-operator follow-up](../../tasks/server-catalogue-and-statistics.md#three-operator-complement-follow-up--2-december-2026)
+record candidate facts, a finite research recommendation and conditional
+capacity cases. Shipping approval, reference/fallback facts and qualified
+shared-event survivor evidence remain open. The independently reviewed
+[original native acceptance receipt contract](../../tasks/s0.1-crypto-feasibility.md#original-native-acceptance-receipt-preparation--2-december-2026)
+is ready for its bounded source child alongside receiving; it supplies no
+ordinary trust grant or native qualification.
 
 ### Qualification coordination and evidence reuse — 30 November 2026
 

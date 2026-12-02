@@ -185,7 +185,7 @@ population or reserve order in this packet.
 | Netnod, `nts.netnod.se` / ordinary default candidate | All 11 listed Netnod names remain one administrative group. Retained documentation records free worldwide service, KE TCP 4460 and negotiated NTP UDP 4123. Sweden, city names and anycast do not establish independent reference ancestry. | **Unadmitted.** Qualify current leap policy, polling/default-client load, operational references/fallbacks and selected endpoint trust/protocol behavior. An alternate name can restore availability only through fresh permitted admission; it adds no vote. |
 | PTB, `ptbtime1.ptb.de` / ordinary default candidate | R-04 records public NTS without registration; directory country/stratum labels do not establish the operational primary/fallback clock chain or qualified physical site. PTB aliases remain one operator. | **Unadmitted.** Obtain selected-service reference/fallback, unsmeared-scale and permitted-load evidence, then endpoint-specific strict trust/protocol observations. |
 | SIDN Labs / TimeNL, `ntppool1.time.nl` / research/default candidate | Retained operator material recommends production family 1/2 at Arnhem/Ede and records no smear. Its UTC(VSL) statement concerns family 3/4; it does not establish family 1/2 ancestry. Exact shared references and the Roughtime host site remain unknown. | **Unadmitted.** Resolve applicable vendor/default-use terms and assigned name where required; qualify actual reference/fallback, trust/root/status and protocol behavior. All TimeNL names and its Roughtime service retain their common operator relationship. |
-| Fifth ordinary group and complementary NTS reserves / unassigned | No selected identity, reference/site evidence or reviewed reserve order exists in this bounded packet. The 113 discovered names are candidates, not approved fresh capacity. | **Missing shipping input — R-04/OPEN-CAT-02.** Propose a finite complement and reserve order with the same evidence fields. Do not fill the slot with an alias, invent permission or activate catalogue-wide traversal. Five qualified groups remains a recommendation, not a qualified preset. |
+| Fifth ordinary group and complementary NTS reserves / unassigned | No admitted identity, complete reference/site evidence or approved reserve order exists in this bounded packet. The 113 discovered names are candidates, not approved fresh capacity. | **Missing shipping input — R-04/OPEN-CAT-02.** Review the finite complement proposal below and resolve its missing evidence. Do not fill the slot with an alias, invent permission or activate catalogue-wide traversal. Five qualified groups remains a recommendation, not a qualified preset. |
 | Tanner Ryan, `time.txryan.com`, and TimeNL, `rough.time.nl` / separate recovery candidates | The [Roughtime inventory](../docs/server-lists/2026-11-28/README.md#roughtime-inventory-summary) records only these two operator-documented RFC 10049 candidates, both UDP/TCP 5319. Tanner's retained annotation identifies Beauharnois/OVH with unresolved upstream ancestry; TimeNL calls its service experimental, with exact host/reference chain unresolved. | **Unadmitted; no ordinary NTS votes.** Verify the pinned roots/profile, ownership/transition, use conditions, scale, fresh availability and independence. Two groups do not supply the existing controlled three-group Roughtime arrangement; a third qualified group is missing. |
 
 The [complete retained Roughtime annotations](../docs/server-lists/2026-11-28/README.md)
@@ -215,11 +215,46 @@ does not establish the production `W`. Apply this table at the existing
 [TA §4.8 consumer freeze](time-assurance-integration.md#48-correlated-source-review-integration--1-december-2026).
 No new runtime fault-family evaluator, ordinary observer, anchor or veto is
 introduced. This is a retained-evidence worksheet, not completion of the requested
-shipping admission/scenario table. The finite complement/reserve proposal,
-operational reference/fallback evidence and corresponding named shared-event
+shipping admission/scenario table. The proposal below remains unapproved;
+operational reference/fallback evidence and corresponding qualified shared-event
 survivor calculations are still missing under R-04/OPEN-CAT-02. Complete those
 inputs before claiming that composition deliverable or shipping qualification.
 No provider contact, probe or test execution was performed for this worksheet.
+
+#### Three-operator complement follow-up — 2 December 2026
+
+**Recommendation, not selection:** investigate `a.st1.ntp.br` first for the
+fifth ordinary group, then `ntp.obspm.fr` and `time1.mbix.ca` as conditional
+reserve candidates. All three already occur in the retained 113-name input.
+The finite pass reviewed only these operators and their primary documentation;
+the coordinator separately read back the three linked service pages. It made
+no DNS/time queries, client connections or provider contact. No candidate clears
+all admission facts, and no shipping name, reserve order or traffic authority
+changes through this recommendation.
+
+| Candidate / proposed review priority | Official evidence read on 2 December 2026 | Missing evidence and next observation |
+| --- | --- | --- |
+| NTP.br / NIC.br and Observatório Nacional, `a.st1.ntp.br` / first complement candidate | The [operator FAQ](https://ntp.br/faq/) lists the endpoint and NTS on its stratum-1 servers, describes UTC(ONRJ)-derived time and nearby ON atomic references independent of external references, and permits public/free use. It also warns that foreign clients may be temporarily blocked under capacity pressure. These are operator statements, not independently qualified deployment or availability. | Explicit no-smear policy, endpoint-specific primary/fallback switching, exact reference site and shipping/default-client load terms remain unresolved. Do not infer an automatic GPS fallback from a separate monitoring reference. Obtain those documentary facts, then qualify the actual negotiated destination, strict Windows trust/status and protocol behavior. Other NTP.br names are not extra operator votes. |
+| Paris Observatory / LNE-OP, `ntp.obspm.fr` / first conditional reserve candidate | The [official service page](https://syrte.obspm.fr/spip/fr/services/ref-temps/article/diffusion-de-l-heure-par-internet-ntp-network-time-protocol.html), dated 5 August 2026, documents public NTS, TCP 4460/UDP 123, Debian/chrony on the Paris campus and a notification request for regular use. | UTC(OP) PPS is documented for the distinct, restricted primary `ntp-p1.obspm.fr`; it cannot be assigned to this public secondary. Resolve its actual upstream/fallback chain, explicit leap treatment and default-distribution/load/notification conditions. The general UTC statement alone supplies no explicit no-smear qualification. Actual negotiated destination and Windows behavior remain unobserved. |
+| Manitoba Internet Exchange, `time1.mbix.ca` / second conditional reserve candidate | The [endpoint's service page](https://time1.mbix.ca/) advertises NTS and GPS serial PPS, with unnamed stratum-1/2 sources supplying seconds numbering and fallback on PPS failure. | Establish the fallback identities, physical reference site, explicit leap/no-smear policy, permitted software-distribution load and documented KE/negotiated-port profile. PPS alone cannot establish independent complete time ancestry. The separate exchange-site lookup yielded no usable additional evidence. |
+
+**Candidate-specific conditional scenarios:** if the four original groups and
+the proposed complement first become qualified and admissible, expiration of
+all Netnod evidence leaves `W=4` only if the other four remain fresh and
+admissible, requiring three agreeing groups. Fewer survivors refuse under
+saved `q=3`. The original four-only population would have at most `W=3` and refuse.
+This supplies no current capacity, guarantee that all other groups survive,
+or automatic promotion authority.
+
+For an external-GNSS incident, NTP.br's documented atomic references justify
+investigating complementarity, but unresolved endpoint fallback prevents a
+survival claim. A Paris-campus incident names a documented site exposure,
+without establishing unaffected survivors. MBIX PPS failure activates the
+documented fallback concern; unnamed upstreams cannot be assumed distinct from
+the existing shortlist. Carry each uncertainty into the declared fault model
+and final scenario table. Re-entry needs the named documentary facts and later
+authorized endpoint/native qualification; expanding this pass to the full
+catalogue or promoting a candidate from a web page is not the next action.
 
 ### RFC 10049 evidence handoff — 27 November 2026
 

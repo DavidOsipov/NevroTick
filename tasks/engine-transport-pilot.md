@@ -39411,3 +39411,32 @@ rows. No new runtime, fault-sensitivity or mutation pass is claimed here.
 Changed test bytes require fresh admission before dependent metric claims;
 the historical file scores and the exhausted recovery cohort keep their
 original identities and outcomes. Do not repeat the latter unchanged.
+
+**Configured hosted result for signed `3552a12`.** The exact
+[Rust run 46822873854](https://github.com/DavidOsipov/NevroTick/actions/runs/46822873854),
+attempt 1 / job `143260658844`, completed successfully on 2 December at
+06:33:34 UTC, after 20m47s. Root and the read-only monitor independently
+read the final candidate metadata and complete decoded log: both ordinary
+and explicit KE dependency/portable rows passed, including formatting,
+compiler, Clippy, ordinary/optimized Engine tests and the EP1 archive build.
+The existing 35-minute job/resource allowances were unchanged; all 216
+verifier controls also passed.
+
+The 277,777-byte decoded log has SHA-256
+`1379bffed95fb260a9945d2f8044ca2e07dea4e66155b45492f6bdd1682f2f3d`
+and is retained with final metadata under the checkpoint's `ci/` directory.
+The log exposes row summaries, not the two new test names; the run publishes
+no artifacts. Exact source enables those tests on Linux, the configured
+filter is `all()`, and the verifier requires discovery/JUnit identity equality
+with no skipped/failed cases. Those facts support their execution in the
+passing rows; independently inspectable per-case hosted receipts are
+unavailable. No exact new-test count or executed fault-sensitivity result is
+inferred from the row summary.
+
+This establishes configured development qualification for `3552a12`, not
+current per-file coverage/mutation, generated-invisible guard closure,
+native Windows or positive Core admission. The monitor stopped on the
+original terminal run without rerun or local target execution. The next
+independent [original native acceptance source child](s0.1-crypto-feasibility.md#original-native-acceptance-receipt-preparation--2-december-2026)
+retains its own source and qualification identity; its plan is not an
+implemented trust issuer.
