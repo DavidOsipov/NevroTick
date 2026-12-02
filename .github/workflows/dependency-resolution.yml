@@ -1,4 +1,4 @@
-name: Approved Curve25519 resolution
+name: Approved fixture PPL resolution
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: curve25519-resolution-${{ github.ref }}
+  group: service-fixture-ppl-resolution-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -15,7 +15,7 @@ defaults:
 
 jobs:
   resolution:
-    name: Reproduce the approved Curve25519 graph
+    name: Reproduce the approved fixture PPL graph
     if: github.repository == 'DavidOsipov/NevroTick' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -55,7 +55,7 @@ jobs:
           runner: Path = Path(os.environ['RUNNER_TEMP'])
           if runner.resolve(strict=True) != runner or runner.is_relative_to(source):
               raise SystemExit('Private external runner storage required')
-          job_root: Path = runner / 'curve25519-resolution'
+          job_root: Path = runner / 'service-fixture-ppl-resolution'
           job_root.mkdir(mode=0o700)
           candidate: Path = job_root / 'candidate'
           candidate.mkdir(mode=0o700)
@@ -84,15 +84,15 @@ jobs:
           subprocess.run(['git', '-c', 'core.attributesFile=/dev/null', 'archive', '--format=tar', '--output', str(archive), 'HEAD'], check=True)
           subprocess.run(['tar', '--extract', '--no-same-owner', '--file', str(archive), '--directory', str(candidate)], check=True)
           archive.unlink()
-          baseline: bytes = (candidate / 'Cargo.lock').read_bytes()
-          baseline_pin: str = 'bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b'
-          proposal_pin: str = '62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085'
+          baseline: bytes = (candidate / 'tools/windows-service-fixture/Cargo.lock').read_bytes()
+          baseline_pin: str = '7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd'
+          proposal_pin: str = 'df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb'
           if hashlib.sha256(baseline).hexdigest() != baseline_pin:
               raise SystemExit('Approved baseline differs')
-          old: bytes = '\n'.join(['name = "curve25519-dalek"', 'version = "5.0.0"', 'source = "registry+https://github.com/rust-lang/crates.io-index"', 'checksum = "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"']).encode()
+          old: bytes = '\n'.join(['name = "pin-project-lite"', 'version = "0.2.17"', 'source = "registry+https://github.com/rust-lang/crates.io-index"', 'checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"']).encode()
           if baseline.count(old) != 1:
               raise SystemExit('Exact proposal source differs')
-          proposal: bytes = baseline.replace(old, old.replace(b'5.0.0', b'5.1.0').replace(b'b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23', b'94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f'))
+          proposal: bytes = baseline.replace(old, old.replace(b'0.2.17', b'0.2.19').replace(b'a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd', b'f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe'))
           if hashlib.sha256(proposal).hexdigest() != proposal_pin:
               raise SystemExit('Whole proposal differs')
           baseline_path: Path = job_root / 'baseline.lock'
@@ -112,7 +112,7 @@ jobs:
               attempted = True
               options: str = f'size=512m,nr_inodes=16384,nodev,nosuid,noexec,mode=700,uid={os.getuid()},gid={os.getgid()}'
               subprocess.run(['/usr/bin/sudo', 'mount', '-t', 'tmpfs', '-o', options, 'none', str(quota)], check=True, timeout=30)
-              result: subprocess.CompletedProcess[bytes] = subprocess.run([sys.executable, '-B', str(source / 'scripts/dependency_cooldown.py'), '--candidate-root', str(candidate), '--baseline-lock', str(baseline_path), '--proposed-lock', str(proposal_path), '--quota-root', str(quota), '--output-dir', str(output), '--toolchain-dir', str(toolchain), '--operation', 'precise', '--package', 'curve25519-dalek@5.0.0', '--version', '5.1.0', '--exception', str(candidate / 'policy/dependency-age-curve25519-dalek-exception.json')], env=environment)
+              result: subprocess.CompletedProcess[bytes] = subprocess.run([sys.executable, '-B', str(source / 'scripts/dependency_cooldown.py'), '--candidate-root', str(candidate), '--baseline-lock', str(baseline_path), '--proposed-lock', str(proposal_path), '--quota-root', str(quota), '--output-dir', str(output), '--toolchain-dir', str(toolchain), '--scope', 'service-fixture', '--operation', 'precise', '--package', 'pin-project-lite@0.2.17', '--version', '0.2.19', '--exception', str(candidate / 'policy/dependency-age-service-fixture-pin-project-lite-exception.json')], env=environment)
               primary = result.returncode if result.returncode >= 0 else 128 - result.returncode
           except subprocess.CalledProcessError as error:
               primary = error.returncode if error.returncode >= 0 else 128 - error.returncode
@@ -128,7 +128,7 @@ jobs:
                       subprocess.run(['/usr/bin/sudo', 'umount', '--', str(quota)], check=True, timeout=30)
                       sys.path.insert(0, str(source / 'scripts'))
                       import dependency_cooldown as age
-                      quota_reader: ModuleType = age._load('curve_quota_readback', source / '.github/security/check_xwin_quota.py')
+                      quota_reader: ModuleType = age._load('fixture_quota_readback', source / '.github/security/check_xwin_quota.py')
                       quota_reader.assert_unmounted(quota)
                       quota.rmdir()
                       cleanup_ok = True
@@ -140,7 +140,7 @@ jobs:
           if not cleanup_ok:
               raise SystemExit('Quota cleanup incomplete')
           import dependency_cooldown as age
-          snapshot: ModuleType = age._load('curve_output_readback', source / 'scripts/advisory_snapshot.py')
+          snapshot: ModuleType = age._load('fixture_output_readback', source / 'scripts/advisory_snapshot.py')
           limits: dict[str, int] = {'Cargo.lock': 4194304, 'cooldown-resolution.json': 2097152, 'resolver-result.json': 2097152}
           if set(os.listdir(output)) != set(limits) or output.is_symlink():
               raise SystemExit('Published output roster differs')
@@ -157,7 +157,7 @@ jobs:
           record: dict[str, object] = age._strict_json(payloads['cooldown-resolution.json'])
           raw_result: dict[str, object] = age._strict_json(payloads['resolver-result.json'])
           age.require_reproduced_lock(payloads['Cargo.lock'], proposal)
-          age.validate_resolution(record, age.registry_records(payloads['Cargo.lock']), baseline_lock=baseline_pin, baseline_registry=age.canonical(age.registry_records(baseline)))
+          age.validate_resolution(record, age.registry_records(payloads['Cargo.lock']), scope='service-fixture', baseline_lock=baseline_pin, baseline_registry=age.canonical(age.registry_records(baseline)))
           if record['candidate_lockfile_sha256'] != hashlib.sha256(payloads['Cargo.lock']).hexdigest() or record['result_sha256'] != age.canonical(raw_result) or raw_result['exit_code'] != 0:
               raise SystemExit('Published result bytes differ')
           output.chmod(0o500)
@@ -170,8 +170,8 @@ jobs:
         timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: curve25519-resolution-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/curve25519-resolution/result
+          name: service-fixture-ppl-resolution-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/service-fixture-ppl-resolution/result
           archive: true
           if-no-files-found: error
           retention-days: 7

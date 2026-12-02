@@ -27,9 +27,15 @@ REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 BASELINE_LOCK = "2ccabde33a800b745c42b4fe96dc4a6c300b1961ac87e149d313cae41fde5f2e"
 BASELINE_REGISTRY = "622bd793fc19f6edea04a104463028739ec80a842da17a04981ff5b7d15e68b7"
 POLICY = {"minimum_age": "14 days", "incompatible_publish_age": "deny"}
+SERVICE_FIXTURE_MANIFEST: str = "tools/windows-service-fixture/Cargo.toml"
+SERVICE_FIXTURE_LOCK: str = "tools/windows-service-fixture/Cargo.lock"
+SERVICE_FIXTURE_BASELINE_LOCK: str = "7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd"
+SERVICE_FIXTURE_BASELINE_REGISTRY: str = "c923d4de22058e3da1f0e2d2d3f530958a12d6e51ab60774296e410be68d88a7"
+SERVICE_FIXTURE_EXCEPTION: str = "OD-04-PIN-PROJECT-LITE-FIXTURE-20261202"
 # Only an individually accepted OD-04 decision may add its complete immutable
 # receipt hash here. No package exemptions or caller-provided approval map.
 APPROVED_EXCEPTIONS: dict[str, str] = {
+    SERVICE_FIXTURE_EXCEPTION: "e7ecb7d31ac4d714c0c525bd85879b8ad77bcd18679dde3dba29a55df07fffb4",
     "OD-04-URL-20261124": "826379ba95a5bcd0840aa399925d9216535164d34eecb5b3f24bad77b46a30b7",
     "OD-04-PIN-PROJECT-LITE-20261202": "cbc892db5464afaaeb24342d6b415810c740ef204591b71d7793f7b3a7ce734c",
     "OD-04-CURVE25519-DALEK-20261202": "f801568f1f44a1f33c8697e2673aa1ea5df85dd7813c2b46fd2c6f2edbf58eb3",
@@ -277,21 +283,39 @@ def _stamp(value):
     return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def resolution_command(cargo, operation, package=None, version=None):
+def resolution_lockfile(scope: str) -> str:
+    """Select a fixed owned lock; arbitrary paths never select Cargo inputs."""
+    if scope == "service-fixture":
+        return SERVICE_FIXTURE_LOCK
+    if scope not in {"product", "standalone"}:
+        raise Incomplete("Unknown dependency resolution scope.")
+    return "Cargo.lock"
+
+
+def resolution_command(cargo: str | Path, operation: str, package: str | None = None,
+                       version: str | None = None, *, scope: str = "product") -> list[str]:
     """Construct one fixed metadata-only operation; no free-form Cargo argv."""
+    resolution_lockfile(scope)
+    command: list[str]
     if operation == "precise":
-        parts = package.split("@") if type(package) is str else []
+        parts: list[str] = package.split("@") if type(package) is str else []
         if (len(parts) not in (1, 2) or NAME.fullmatch(parts[0]) is None or parts[0].startswith("-")
                 or len(parts) == 2 and VERSION.fullmatch(parts[1]) is None
                 or type(version) is not str or VERSION.fullmatch(version) is None):
             raise Incomplete("Precise resolution requires an exact package/version.")
-        return [str(cargo), "update", "--package", package, "--precise", version]
-    if operation not in {"workspace", "initial"} or package is not None or version is not None:
-        raise Incomplete("Unknown or unstructured dependency resolution operation.")
-    return [str(cargo), *( ["update", "--workspace"] if operation == "workspace" else ["generate-lockfile"])]
+        command = [str(cargo), "update", "--package", package, "--precise", version]
+    else:
+        if operation not in {"workspace", "initial"} or package is not None or version is not None:
+            raise Incomplete("Unknown or unstructured dependency resolution operation.")
+        command = [str(cargo), *(["update", "--workspace"] if operation == "workspace" else ["generate-lockfile"])]
+    if scope == "service-fixture":
+        if operation == "initial":
+            raise Incomplete("Service fixture resolution requires its retained baseline lock.")
+        command += ["--manifest-path", "/work/project/" + SERVICE_FIXTURE_MANIFEST]
+    return command
 
 
-def validate_exception(value):
+def validate_exception(value: object, *, scope: str | None = None) -> dict:
     """Require one already approved complete decision, never a supplied name."""
     if (type(value) is not dict or set(value) != {"decision_id", "decision_ref", "decision_sha256",
             "requested_package", "requested_version", "reason", "primary_fix_evidence", "targets",
@@ -300,10 +324,12 @@ def validate_exception(value):
             or APPROVED_EXCEPTIONS.get(value["decision_id"]) != canonical(value)
             or not _hash(value["decision_sha256"]) or not _hash(value["delta_sha256"])):
         raise Incomplete("No individually admitted OD-04 cooldown exception matches this receipt.")
+    if scope is not None and ((scope == "service-fixture") != (value["decision_id"] == SERVICE_FIXTURE_EXCEPTION)):
+        raise Incomplete("Cooldown exception belongs to another resolution scope.")
     return value
 
 
-def resolution_environment(toolchain, cargo_home, temporary, exception=None):
+def resolution_environment(toolchain, cargo_home, temporary, exception=None, *, scope: str = "product") -> dict[str, str]:
     """Build a fresh child environment; an override cannot leak to another call."""
     selected = {"PATH": f"{toolchain}/bin:/usr/bin:/bin", "CARGO_HOME": str(cargo_home),
                 "RUSTC": str(Path(toolchain) / "bin/rustc"), "LANG": "C.UTF-8",
@@ -311,7 +337,7 @@ def resolution_environment(toolchain, cargo_home, temporary, exception=None):
                 "CARGO_HTTP_TIMEOUT": "8", "CARGO_BUILD_JOBS": "1", "RUST_TEST_THREADS": "1",
                 "CARGO_REGISTRIES_CRATES_IO_PROTOCOL": "sparse"}
     if exception is not None:
-        validate_exception(exception)
+        validate_exception(exception, scope=scope)
         selected["CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE"] = "allow"
     return selected
 
@@ -328,7 +354,7 @@ def _index_path(name):
 
 
 def validate_resolution(record, candidate, *, scope="product", baseline_lock=None,
-                        baseline_registry=None):
+                        baseline_registry=None) -> None:
     """Verify complete delta reconstruction and every newly selected age."""
     fields = {"scope", "baseline_lockfile_sha256", "baseline_registry_sha256", "candidate_lockfile_sha256",
               "candidate_graph_sha256", "candidate_registry_sha256", "operation", "package", "version",
@@ -346,8 +372,12 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
                 or baseline_registry is not None and baseline_registry != checkpoint["registry_sha256"]):
             raise Incomplete("Resolution substitutes its approved baseline or prior exception scope.")
         baseline_lock, baseline_registry = checkpoint["lockfile_sha256"], checkpoint["registry_sha256"]
-    elif scope != "standalone" or record["baseline_admission_sha256"] is not None or record["retained_exception_decisions"]:
+    elif scope not in {"standalone", "service-fixture"} or record["baseline_admission_sha256"] is not None or record["retained_exception_decisions"]:
         raise Incomplete("Standalone selection cannot claim product baseline authority.")
+    if scope == "service-fixture":
+        if (baseline_lock != SERVICE_FIXTURE_BASELINE_LOCK or baseline_registry != SERVICE_FIXTURE_BASELINE_REGISTRY
+                or type(record["manifests_sha256"]) is not dict or SERVICE_FIXTURE_MANIFEST not in record["manifests_sha256"]):
+            raise Incomplete("Service fixture resolution substitutes its fixed historical baseline/manifest.")
     if (record["scope"] != scope or record["baseline_lockfile_sha256"] != baseline_lock
             or record["baseline_registry_sha256"] != baseline_registry
             or type(record["exit_code"]) is not int or record["exit_code"] != 0 or record["failure"] is not None):
@@ -366,7 +396,7 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
         if not _hash(record[key]):
             raise Incomplete("Changed graph lacks a complete input/result identity.")
     if (type(record["command"]) is not list or not record["command"] or record["command"][0] != "/toolchain/bin/cargo"
-            or record["command"] != resolution_command(record["command"][0], record["operation"], record["package"], record["version"])):
+            or record["command"] != resolution_command(record["command"][0], record["operation"], record["package"], record["version"], scope=scope)):
         raise Incomplete("Unreviewed Cargo configuration/argument override in age evidence.")
     start, end, cutoff = (_utc(record[key]) for key in ("started_utc", "finished_utc", "cutoff_utc"))
     if end < start or end - start > timedelta(seconds=300) or cutoff != start - timedelta(days=14):
@@ -378,7 +408,7 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
         raise Incomplete("Changed graph omits, substitutes or invents a baseline/transitive delta.")
     exception = record["exception"]
     if exception is not None:
-        validate_exception(exception)
+        validate_exception(exception, scope=scope)
         if (record["operation"] != "precise" or record["package"] != exception["requested_package"]
                 or record["version"] != exception["requested_version"]
                 or exception["delta_sha256"] != canonical({"added": record["added"], "removed": record["removed"]})):
@@ -690,6 +720,7 @@ def resolve(args):
     for name in ("cargo", "rustc"):
         _tool_digest(toolchain / "bin" / name, policy["rust"]["linux_binary_sha256"][name])
     original = snapshot.inventory(candidate)
+    lock_name: str = resolution_lockfile(args.scope)
     if original.get(".cargo/config.toml") != cargo_context["config_sha256"]:
         raise Incomplete("Candidate configuration differs from its admitted ordinary context.")
     if any(part in {".git", "target", ".hg", ".svn"} for name in original for part in Path(name).parts):
@@ -709,6 +740,12 @@ def resolve(args):
     else:
         baseline = snapshot.CUSTODY.read_file(args.baseline_lock, maximum=MAX_LOCK_BYTES)
     baseline_registry = registry_records(baseline)
+    if args.scope == "service-fixture":
+        if (hashlib.sha256(baseline).hexdigest() != SERVICE_FIXTURE_BASELINE_LOCK
+                or original.get(lock_name) != SERVICE_FIXTURE_BASELINE_LOCK
+                or canonical(baseline_registry) != SERVICE_FIXTURE_BASELINE_REGISTRY
+                or SERVICE_FIXTURE_MANIFEST not in manifests):
+            raise Incomplete("Service fixture requires its exact retained nested baseline lock/manifest.")
     baseline_admission_sha256, retained_exceptions, accepted_policy_bytes = None, [], None
     if args.scope == "product":
         owner = _load("cooldown_current_policy_owner", ROOT / "scripts/slint_dependency_profile.py")
@@ -729,9 +766,9 @@ def resolve(args):
         lock_document(proposed)
     exception = (_strict_json(snapshot.CUSTODY.read_file(args.exception, maximum=MAX_RECORD_BYTES))
                  if args.exception is not None else None)
-    command = resolution_command("/toolchain/bin/cargo", args.operation, args.package, args.version)
+    command: list[str] = resolution_command("/toolchain/bin/cargo", args.operation, args.package, args.version, scope=args.scope)
     if exception is not None:
-        validate_exception(exception)
+        validate_exception(exception, scope=args.scope)
         if (args.operation != "precise" or args.package != exception["requested_package"]
                 or args.version != exception["requested_version"]):
             raise Incomplete("Urgent receipt does not name this precise child invocation.")
@@ -748,19 +785,19 @@ def resolve(args):
             project.mkdir(mode=0o700)
             snapshot.export(candidate, project, original)
             if args.operation != "initial":
-                (project / "Cargo.lock").write_bytes(baseline)
+                (project / lock_name).write_bytes(baseline)
             for name in ("cargo-home", "tmp"):
                 (work / name).mkdir(mode=0o700)
-            selected = resolution_environment("/toolchain", "/work/cargo-home", "/work/tmp", exception)
+            selected: dict[str, str] = resolution_environment("/toolchain", "/work/cargo-home", "/work/tmp", exception, scope=args.scope)
             started = datetime.now(timezone.utc).replace(microsecond=0)
             raw = snapshot.run(_sandbox(toolchain, work, selected, command), cwd=ROOT,
                                environment={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
             finished = datetime.now(timezone.utc).replace(microsecond=0)
             environment.require_ok(raw)
-            generated = snapshot.CUSTODY.read_file(project / "Cargo.lock", maximum=MAX_LOCK_BYTES)
+            generated: bytes = snapshot.CUSTODY.read_file(project / lock_name, maximum=MAX_LOCK_BYTES)
             generated_document = require_reproduced_lock(generated, proposed)
             actual = snapshot.inventory(project)
-            if {name: digest for name, digest in actual.items() if name != "Cargo.lock"} != {name: digest for name, digest in original.items() if name != "Cargo.lock"}:
+            if {name: digest for name, digest in actual.items() if name != lock_name} != {name: digest for name, digest in original.items() if name != lock_name}:
                 raise Incomplete("Resolution changed inputs outside its owned lockfile.")
             metadata = snapshot.inventory(work / "cargo-home")
             if any(name.startswith(("registry/cache/", "registry/src/", "git/")) for name in metadata):
@@ -818,7 +855,7 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--toolchain-dir", type=Path, required=True)
     parser.add_argument("--operation", choices=("precise", "workspace", "initial"), required=True)
-    parser.add_argument("--scope", choices=("product", "standalone"), default="product")
+    parser.add_argument("--scope", choices=("product", "standalone", "service-fixture"), default="product")
     parser.add_argument("--package")
     parser.add_argument("--version")
     parser.add_argument("--exception", type=Path)

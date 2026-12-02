@@ -4924,3 +4924,60 @@ staged operational inputs; no target code ran during that review. Configured
 candidate checks remain pending. Roughtime profiles still admit
 only dependency verification; current compiler/runtime/native/90%/95% and
 production integration qualifications remain open.
+
+
+### Standalone fixture PPL reproduction — 2 December 2026
+
+**Parent checkpoint:** signed `dc8eab7` adopts the independently reproduced
+610-package Curve25519-only update. Its source security run
+[46955311504](https://github.com/DavidOsipov/NevroTick/actions/runs/46955311504)
+passed: 119 selected controls, 118 passing and one explicit real-environment
+skip; 272/10 metadata controls; six workflow analyses, history/tree secret scans
+and the final gate. Four CodeQL jobs remain explicitly deferred. Full workflow
+log SHA-256 is `743461bc37adbb334b26a1b5060bdc7942f24e2f8681b7faa6deb6a0abe4376c`.
+Normal publication bypassed two expected branch checks; that is no product pass.
+Automatic Rust run `46956140503`, job `143730857428`, began at 19:48:21 UTC and
+is pending at this checkpoint. Preserve its 35-minute job limit, five-minute
+terminal readback, first failure and skipped/cancelled descendants. No duplicate
+manual run or early successor push is selected.
+
+**PR #41 prerequisite:** three independent source reviews of frozen journal
+candidate `03b937c4` found no source blocker; compiler, behavioral, native and
+metric qualification remained unexecuted. The standalone fixture's fixed whole
+lock and policy-derived closure still select yanked PPL 0.2.17 and cannot satisfy
+current root PPL 0.2.19 policy. David separately answered **“Approve exact fixture
+update (Recommended)”** to the [38-package proposal](../docs/nevrotick-owner-decisions.md#standalone-fixture-ppl-cooldown-exception--2-december-2026).
+Only that version/checksum changes; all 37 other records and every edge remain.
+Baseline is `7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd`;
+proposal is `df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb`.
+These are proposed bytes, not a generated/admitted lock. Exact private proposal:
+`pr41-standalone-proposal-20261202n/proposal.json`.
+
+**Source route and budget:** the existing guarded metadata owner adds literal
+`service-fixture` scope, selecting only its nested manifest/lock while retaining
+the complete containing source and relative local dependencies. Preserve ordinary
+root/standalone behavior, scope-specific approval, complete delta comparison,
+input/tool bookends, 512-MiB/16,384-inode quota, metadata-only acquisition, actual
+cleanup and three-file sealed output. The existing fixed workflow selects only
+this cohort; it accepts no arbitrary command or manifest path. Root lock/policy
+remain unchanged. A synthetic future publication keeps the missing-exception
+control discriminating after the real release's cooldown expires.
+
+This prerequisite-enabled stage starts at 19:50:28 UTC: root source authoring
+has twelve minutes, disjoint helper/control source eight, fresh combined review
+five. One existing 15-minute metadata job follows successful source gates and
+main registration, then five-minute independent raw artifact readback. Preserve
+all earlier work/budgets/failures and the active parent run. New controls remain
+unexecuted here; no source, graph or native pass is inferred.
+
+PR #41's approved test improvements were formatted in prepared Sandbox
+`e4371db0-0f42-4c7e-b0d1-7e4a99fd3b3a`: one pinned version child, three formatter
+children and three check children exited zero and were reaped; private scratch
+and exact C staging were removed after ten-file readback. No compiler or tests
+ran. Its fixed local target roster must add only `clock_journal`; the standalone
+lock pin follows actual guarded reproduction. Existing Linux graph/platform/
+fixture lanes require pinned tools and complete admitted vendor bytes. Root
+platform checks do not execute the standalone file/process tests. Refresh
+cross-link test rosters from actual complete observations only. The runner is
+Linux-specific and cannot execute unchanged inside Windows Sandbox. Native,
+storage/fuzz holds, 90%/95%, package and release gates remain open.

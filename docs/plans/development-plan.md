@@ -1610,6 +1610,12 @@ has completed guarded reproduction and full raw graph/source readback. Its
 adopted candidate still needs current configured checks; no advisory ignore,
 new Roughtime execution admission or current product pass follows. This repairs a qualification prerequisite without changing
 the receiving/Core order, native prerequisites, 90%/95% gates or any hold.
+The [standalone fixture child](../../tasks/build-optimization.md#standalone-fixture-ppl-reproduction--2-december-2026)
+records a separate owner-approved 38-package PPL proposal for PR #41's existing
+S3.3 journal source. Actual guarded reproduction and fixture graph/test admission
+remain required; root approval and source reviews do not supply those results.
+Preserve the active parent Rust run and the current receiving/Core phase order.
+
 
 ### Qualification coordination and evidence reuse — 30 November 2026
 

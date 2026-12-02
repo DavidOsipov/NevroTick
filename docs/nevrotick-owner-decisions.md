@@ -2805,6 +2805,42 @@ and [immutable changelog](https://github.com/dalek-cryptography/curve25519-dalek
 supply the primary evidence. The [build task](../tasks/build-optimization.md#curve25519-advisory-remediation--2-december-2026)
 owns this bounded reproduction and qualification.
 
+### Standalone fixture PPL cooldown exception — 2 December 2026
+
+**Accepted by David under OD-04.** Decision ID
+`OD-04-PIN-PROJECT-LITE-FIXTURE-20261202`. David answered
+**“Approve exact fixture update (Recommended)”** to the separately reviewed
+38-package standalone proposal needed to qualify PR #41. The preceding
+610-package root approval is not reused as authority for this distinct lock.
+
+Authorize only `pin-project-lite 0.2.17 → 0.2.19` in
+`tools/windows-service-fixture/Cargo.lock`, retaining all 37 other package
+records, all dependency edges, manifests, features, sources and providers.
+Baseline SHA-256 is
+`7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd`;
+proposal SHA-256 is
+`df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb`.
+The selected crates.io checksum remains
+`f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe`.
+These bytes are an inert proposal; the guarded metadata owner must reproduce
+this complete lock and exact delta before graph admission. A different delta
+or another standalone workspace is not approved.
+
+Only the fixed fixture precise-update child may relax the 14-day publication
+age. Preserve the complete containing source snapshot and its relative local
+path dependencies, pinned tools, finite quota, metadata-only acquisition,
+whole-lock comparison and bookends. Ordinary operations retain 14 days/deny;
+no persistent override, yank/advisory ignore, new supplier or weaker licence,
+provider, native/security rule follows. Source preparation, portable checks,
+actual Windows effects and 90%/95% qualification remain distinct obligations.
+
+The same [registry release](https://crates.io/api/v1/crates/pin-project-lite/0.2.19)
+and [immutable upstream changelog](https://raw.githubusercontent.com/taiki-e/pin-project-lite/84b4841c36fc562b54b8c4be8f31d741cf20dc83/CHANGELOG.md)
+reviewed for the root update supply release evidence. The
+[build task](../tasks/build-optimization.md#standalone-fixture-ppl-reproduction--2-december-2026)
+owns the exact nested-lock reproduction; PR #41's existing S3.3 backlog owner
+retains its implementation and qualification boundaries.
+
 ## 24. OD-20 — supplementary certificate distrust after V1
 
 **Direct owner instruction, 14 November 2026 (Asia/Tbilisi):** postpone OneCRL

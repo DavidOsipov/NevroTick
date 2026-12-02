@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import tempfile
 import tomllib
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -660,7 +660,7 @@ class ChildBoundaryControls(unittest.TestCase):
 class ResolutionProducerControls(unittest.TestCase):
     """Exercise real owned source/export plumbing with only Cargo/quota seams."""
 
-    def exercise(self, fault=None):
+    def exercise(self, fault=None, *, service_fixture: bool = False) -> None:
         snapshot = AGE._load("producer_snapshot_control", ROOT / "scripts/advisory_snapshot.py")
         original_load = AGE._load
         tool = json.loads((ROOT / "policy/tool-manifest.json").read_text())["rust"]
@@ -679,6 +679,33 @@ class ResolutionProducerControls(unittest.TestCase):
             (candidate / "src/lib.rs").write_text("pub fn inert() {}\n")
             lock = ('version=4\n[[package]]\nname="local"\nversion="0.0.0"\ndependencies=["selected-leaf"]\n'
                     '[[package]]\nname="selected-leaf"\nversion="1.0.0"\nsource="'+AGE.REGISTRY+'"\nchecksum="'+'c'*64+'"\n').encode()
+            fixture_baseline: bytes = b""
+            root_lock: bytes = b""
+            baseline_path: Path = base / "baseline.lock"
+            if service_fixture:
+                manifest_names: set[str] = set(policy()["cooldown_admission"]["resolution"]["manifests_sha256"])
+                manifest_names.add(AGE.SERVICE_FIXTURE_MANIFEST)
+                manifest_name: str
+                for manifest_name in sorted(manifest_names):
+                    destination: Path = candidate / manifest_name
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_bytes((ROOT / manifest_name).read_bytes())
+                fixture_baseline = (ROOT / AGE.SERVICE_FIXTURE_LOCK).read_bytes()
+                self.assertEqual(sha(fixture_baseline), "7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd")
+                baseline_path.write_bytes(fixture_baseline + (b"#wrong baseline\n" if fault == "baseline-lock" else b""))
+                (candidate / AGE.SERVICE_FIXTURE_LOCK).write_bytes(
+                    fixture_baseline + (b"#wrong nested lock\n" if fault == "nested-lock" else b""))
+                root_lock = (ROOT / "Cargo.lock").read_bytes()
+                (candidate / "Cargo.lock").write_bytes(root_lock)
+                old_block: bytes = (b'name = "pin-project-lite"\nversion = "0.2.17"\n'
+                    b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+                    b'checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"')
+                new_block: bytes = old_block.replace(b'0.2.17', b'0.2.19').replace(
+                    b'a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd',
+                    b'f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe')
+                self.assertEqual(fixture_baseline.count(old_block), 1)
+                lock = fixture_baseline.replace(old_block, new_block, 1)
+                self.assertEqual(sha(lock), "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb")
             proposal = base / "proposal.lock"
             if fault == "import-edge": proposal.write_bytes(lock.replace(b'dependencies=["selected-leaf"]', b'dependencies=["other"]'))
             if fault == "config": (candidate / ".cargo/config.toml").write_bytes(config.replace(b'14 days', b'0 days'))
@@ -696,22 +723,47 @@ class ResolutionProducerControls(unittest.TestCase):
             args = SimpleNamespace(candidate_root=candidate, baseline_lock=None, proposed_lock=proposal if fault == "import-edge" else None,
                 quota_root=quota, output_dir=output, toolchain_dir=toolchain, operation="initial", scope="standalone",
                 package=None, version=None, exception=None)
+            if service_fixture:
+                proposal.write_bytes(lock)
+                args.baseline_lock = baseline_path
+                args.proposed_lock = proposal
+                args.operation = "precise"
+                args.scope = "standalone" if fault == "scope-neighbor" else "service-fixture"
+                args.package = "pin-project-lite@0.2.17"
+                args.version = "0.2.19"
+                args.exception = ROOT / ("policy/dependency-age-pin-project-lite-exception.json" if fault == "root-receipt"
+                    else "policy/dependency-age-service-fixture-pin-project-lite-exception.json")
+                if fault == "missing-exception": args.exception = None
             entered = []
             def cargo_metadata(argv, *, cwd, environment):
                 entered.append(argv)
-                self.assertEqual(argv[-2:], ["/toolchain/bin/cargo", "generate-lockfile"])
+                self.assertEqual(argv[-2:], ["--manifest-path", "/work/project/tools/windows-service-fixture/Cargo.toml"]
+                                 if service_fixture else ["/toolchain/bin/cargo", "generate-lockfile"])
                 self.assertIn("--unshare-all", argv)
                 self.assertIn("--cap-drop", argv)
                 self.assertIn("--clearenv", argv)
                 work = Path(argv[argv.index("--bind") + 1])
                 project = work / "project"
                 self.assertEqual((project / "Cargo.toml").read_bytes(), (candidate / "Cargo.toml").read_bytes())
-                (project / "Cargo.lock").write_bytes(lock)
+                if service_fixture:
+                    self.assertEqual((project / "Cargo.lock").read_bytes(), root_lock)
+                    self.assertEqual((project / AGE.SERVICE_FIXTURE_LOCK).read_bytes(), fixture_baseline)
+                    context_owner: ModuleType = original_load("fixture_context_control", ROOT / "scripts/check-environment.py")
+                    self.assertEqual(context_owner.require_cargo_context(candidate),
+                                     {"cwd": str(candidate), "config_sha256": sha(config)})
+                (project / (AGE.SERVICE_FIXTURE_LOCK if service_fixture else "Cargo.lock")).write_bytes(lock)
+                if fault == "root-lock":
+                    (project / "Cargo.lock").write_bytes(root_lock + b"#forbidden root change\n")
                 raw = {"name": "selected-leaf", "vers": "1.0.0", "cksum": "c" * 64, "deps": [],
                        "pubtime": "2020-01-01T00:00:00Z" if fault != "young" else "2099-01-01T00:00:00Z"}
-                cache = work / "cargo-home/registry/index/inert/.cache/se/le/selected-leaf"
+                if service_fixture:
+                    raw = {"name": "pin-project-lite", "vers": "0.2.19",
+                           "cksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
+                           "deps": [], "pubtime": "2099-01-01T00:00:00Z"}
+                cache = work / ("cargo-home/registry/index/inert/.cache/pi/n-/pin-project-lite" if service_fixture
+                                else "cargo-home/registry/index/inert/.cache/se/le/selected-leaf")
                 cache.parent.mkdir(parents=True)
-                cache.write_bytes(b'\x03\x02\0etag:inert\0' + b'1.0.0\0' + json.dumps(raw).encode() + b'\0')
+                cache.write_bytes(b'\x03\x02\0etag:inert\0' + raw['vers'].encode() + b'\0' + json.dumps(raw).encode() + b'\0')
                 if fault == "source-drift": (candidate / "src/lib.rs").write_text("changed source")
                 if fault == "context-drift":
                     home = base / "changed-cargo-home"
@@ -731,21 +783,66 @@ class ResolutionProducerControls(unittest.TestCase):
                         self.assertIsInstance(rejection.exception, AGE.Incomplete)
                         self.assertIn("Resolution executable digest differs", str(rejection.exception))
                     self.assertFalse(output.exists(), "Refused graph must not publish a lock/age receipt")
-                    if fault in ("config", "tool", "age-env", "home-config"): self.assertEqual(entered, [])
+                    if fault in ("config", "tool", "age-env", "home-config", "baseline-lock", "nested-lock", "scope-neighbor", "root-receipt"):
+                        self.assertEqual(entered, [])
                 else:
                     result = AGE.resolve(args)
                     retained = json.loads((output / "cooldown-resolution.json").read_text())
                     self.assertEqual(retained, result)
                     self.assertEqual((output / "Cargo.lock").read_bytes(), lock)
-                    self.assertEqual(result["publication"][0]["index_record"]["pubtime"], "2020-01-01T00:00:00Z")
+                    self.assertEqual(result["publication"][0]["index_record"]["pubtime"],
+                                     "2099-01-01T00:00:00Z" if service_fixture else "2020-01-01T00:00:00Z")
                     self.assertEqual(result["publication"][0]["index_record_sha256"], AGE.canonical(result["publication"][0]["index_record"]))
                     self.assertEqual(result["cargo_sha256"], tool["linux_binary_sha256"]["cargo"])
                     self.assertEqual(result["generated_lockfile_sha256"], result["candidate_lockfile_sha256"])
-                    self.assertEqual(result["scope"], "standalone")
+                    self.assertEqual(result["scope"], "service-fixture" if service_fixture else "standalone")
+                    if service_fixture:
+                        self.assertEqual((candidate / "Cargo.lock").read_bytes(), root_lock)
+                        self.assertEqual((candidate / AGE.SERVICE_FIXTURE_LOCK).read_bytes(), fixture_baseline)
+                        self.assertIsNone(result["baseline_admission_sha256"])
+                        self.assertEqual(result["retained_exception_decisions"], [])
+                        change: str
+                        for change in ("scope", "command", "lock", "manifest", "exception"):
+                            forged: dict = copy.deepcopy(result)
+                            if change == "scope": forged["scope"] = "product"
+                            if change == "command": forged["command"][-1] = "/work/project/Cargo.toml"
+                            if change == "lock": forged["baseline_lockfile_sha256"] = sha(root_lock)
+                            if change == "manifest": del forged["manifests_sha256"][AGE.SERVICE_FIXTURE_MANIFEST]
+                            if change == "exception": forged["exception"] = None
+                            with self.subTest(change=change), self.assertRaises(AGE.Incomplete):
+                                AGE.validate_resolution(forged, AGE.registry_records(lock), scope="service-fixture",
+                                    baseline_lock=AGE.SERVICE_FIXTURE_BASELINE_LOCK,
+                                    baseline_registry=AGE.SERVICE_FIXTURE_BASELINE_REGISTRY)
                     self.assertEqual((candidate / ".cargo/config.toml").read_bytes(), config)
                     self.assertEqual((candidate / "src/lib.rs").read_text(), "pub fn inert() {}\n")
                     self.assertEqual(len(entered), 1)
             self.assertEqual(list(quota.iterdir()), [], "Owned resolution scratch must be removed on every exit")
+
+    def test_service_fixture_selects_nested_adapter_and_preserves_root_context(self) -> None:
+        self.exercise(service_fixture=True)
+
+    def test_service_fixture_refuses_changed_baselines_scopes_and_root_writes(self) -> None:
+        fault: str
+        for fault in ("baseline-lock", "nested-lock", "scope-neighbor", "root-receipt", "root-lock", "source-drift", "missing-exception"):
+            with self.subTest(fault=fault):
+                self.exercise(fault, service_fixture=True)
+
+    def test_service_fixture_exception_is_exclusive_and_ordinary_children_keep_deny(self) -> None:
+        receipt: dict = json.loads((ROOT / "policy/dependency-age-service-fixture-pin-project-lite-exception.json").read_text())
+        self.assertEqual(AGE.canonical(receipt), "e7ecb7d31ac4d714c0c525bd85879b8ad77bcd18679dde3dba29a55df07fffb4")
+        AGE.validate_exception(receipt, scope="service-fixture")
+        scope: str
+        for scope in ("product", "standalone"):
+            with self.subTest(scope=scope), self.assertRaisesRegex(AGE.Incomplete, "another resolution scope"):
+                AGE.resolution_environment("/toolchain", "/work/home", "/work/tmp", receipt, scope=scope)
+        child: dict[str, str] = AGE.resolution_environment("/toolchain", "/work/home", "/work/tmp", receipt, scope="service-fixture")
+        self.assertEqual(child["CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE"], "allow")
+        ordinary: dict[str, str] = AGE.resolution_environment("/toolchain", "/work/ordinary", "/work/tmp", scope="service-fixture")
+        self.assertNotIn("CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE", ordinary)
+        self.assertEqual(AGE.resolution_command("/toolchain/bin/cargo", "precise", "pin-project-lite@0.2.17", "0.2.19"),
+                         ["/toolchain/bin/cargo", "update", "--package", "pin-project-lite@0.2.17", "--precise", "0.2.19"])
+        with self.assertRaises(AGE.Incomplete):
+            AGE.resolution_command("/toolchain/bin/cargo", "precise", "pin-project-lite@0.2.17", "0.2.19", scope="arbitrary-path")
 
     def test_healthy_producer_exports_exact_lock_raw_rows_and_receipt_without_touching_source(self):
         self.exercise()

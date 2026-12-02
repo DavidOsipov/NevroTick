@@ -1,0 +1,19 @@
+{
+  "decision_id": "OD-04-PIN-PROJECT-LITE-FIXTURE-20261202",
+  "decision_ref": "docs/nevrotick-owner-decisions.md#standalone-fixture-ppl-cooldown-exception--2-december-2026",
+  "decision_sha256": "ea6ef68ea021838de05548c5629d38ed5763e75f0e3a4fa68e97f5519a9988d2",
+  "requested_package": "pin-project-lite@0.2.17",
+  "requested_version": "0.2.19",
+  "reason": "Reproduce only the separately approved 38-package standalone Windows service fixture lock; root-workspace approval is not reused.",
+  "primary_fix_evidence": [
+    "https://crates.io/api/v1/crates/pin-project-lite/0.2.19",
+    "https://github.com/taiki-e/pin-project-lite/releases/tag/v0.2.19",
+    "https://raw.githubusercontent.com/taiki-e/pin-project-lite/84b4841c36fc562b54b8c4be8f31d741cf20dc83/CHANGELOG.md"
+  ],
+  "targets": [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc"
+  ],
+  "features": [],
+  "delta_sha256": "f184e810f00d2bda6ada428e5fb2953de6873483537703d15a3a7f5ca77096a1"
+}
