@@ -209,6 +209,69 @@ fn schema_rejects_lossy_and_ambiguous_raw_representations() -> Result<(), TestEr
     Ok(())
 }
 
+/// Admit the exact 510-byte JSON body and its closest valid neighbor.
+/// # Errors
+/// Propagate checked construction, raw framing, lab/file enrollment/recovery and cleanup
+/// failures.
+/// # Panics
+/// Panic if the declared capacity differs, either valid body is rejected or changed,
+/// or a 511-byte length prefix is accepted.
+#[test]
+fn json_body_capacity_accepts_valid_neighbors_and_refuses_one_over() -> Result<(), TestError> {
+    let expected: JournalHeader = header(4)?;
+    let mut maximum_document: [u8; 510] = [b' '; 510];
+    maximum_document
+        .get_mut(..HEADER.len())
+        .ok_or(TestError::Construction)?
+        .copy_from_slice(HEADER);
+    assert_eq!(maximum_document.len(), SLOT_BYTES - 2);
+    for length in [509_usize, 510_usize] {
+        let document: &[u8] = maximum_document
+            .get(..length)
+            .ok_or(TestError::Construction)?;
+        assert_eq!(document.len(), length);
+        let slot: [u8; SLOT_BYTES] = raw_slot(document)?;
+        let body: Result<Option<&[u8]>, ReadFailure> = codec::body(&slot);
+        assert_eq!(body, Ok(Some(document)));
+        assert_eq!(
+            body.map(|document: Option<&[u8]>| document.map(<[u8]>::len)),
+            Ok(Some(length))
+        );
+        assert_eq!(codec::decode_header(&slot), Ok(expected));
+        let lab: Lab = Lab::new()?;
+        drop(LabFile::create_new(&lab.journal(), expected)?);
+        replace_slot(&lab, 0, &slot)?;
+        let original: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
+        let mut recovered: LabFile = LabFile::recover(&lab.journal())?;
+        assert_eq!(recovered.read_header(), Ok(expected));
+        assert_eq!(recovered.read_record(0), Ok(None));
+        drop(recovered);
+        assert_eq!(
+            std::fs::read(lab.journal()).map_err(|_| TestError::Io)?,
+            original
+        );
+        lab.finish()?;
+    }
+    let mut oversized: [u8; SLOT_BYTES] = raw_slot(&maximum_document)?;
+    oversized[..2].copy_from_slice(&511_u16.to_be_bytes());
+    assert_eq!(codec::body(&oversized), Err(ReadFailure::Corrupt));
+    assert_eq!(codec::decode_header(&oversized), Err(ReadFailure::Corrupt));
+    let lab: Lab = Lab::new()?;
+    drop(LabFile::create_new(&lab.journal(), expected)?);
+    replace_slot(&lab, 0, &oversized)?;
+    let original: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
+    assert!(matches!(
+        LabFile::recover(&lab.journal()),
+        Err(StoreError::Read(ReadFailure::Corrupt))
+    ));
+    assert_eq!(
+        std::fs::read(lab.journal()).map_err(|_| TestError::Io)?,
+        original
+    );
+    lab.finish()?;
+    Ok(())
+}
+
 /// A real locked file survives drop/reopen, exact retry and a fresh next operation.
 /// This is explicitly same-process reopening; process termination is separate.
 /// # Errors

@@ -1404,6 +1404,24 @@ python3 -B scripts/run-service-analysis.py --lane coverage --label new-service-c
 python3 -B scripts/run-service-analysis.py --lane mutation --label new-service-mutation --vendor-dir /absolute/admitted-vendor
 ```
 
+The separate journal compiler role uses the same frontend and protected
+COMMON.Session, with fixed policy `policy/service-journal-contracts.json`:
+`--role journal-contracts --lane contracts`. It accepts only an original remaining
+absolute monotonic deadline of at most 300 seconds. A concrete legal consumer
+must compile and run before all eleven privacy/capability/must-use refusals.
+`compiler_cause` remains E-code-only; the separate type-lint receiver admits only
+`unused_must_use` at the exact owned bare-wrapper call. Raw diagnostics, source
+pins and complete export remain required; generic compile failure is insufficient.
+The checked-in journal policy has a null binding and refuses execution. Its
+stable-core tool inventory/helper prerequisites remain unqualified for the
+hosted fixture environment; do not manufacture an installed pointer or substitute
+that fixture runner. See the [S3.3 follow-up](tasks/development-backlog.md#pr41-independent-follow-up--3-december-2026).
+This role grants no metric, fuzz, native or formal admission.
+The frontend owns the hard aggregate process-group deadline through export and
+bookends. Direct producer invocation checks remaining time per child and after
+final custody, but filesystem/tool admission itself has no independent hard
+watchdog; use the frontend for the complete bounded execution contract.
+
 Each label must be fresh. Primary raw logs/reports, profiles and coverage binaries
 are retained under `artifacts/windows-services/recovery-20261107-v1/`; preserve
 them during cleanup. Derived execution copies/caches remain in the persistent

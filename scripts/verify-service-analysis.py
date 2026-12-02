@@ -16,6 +16,8 @@ import re
 import sys
 import time
 import tomllib
+from importlib.machinery import ModuleSpec
+from types import ModuleType
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +26,7 @@ COMMON = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(COMMON)
 Incomplete = COMMON.Incomplete
 CODEC = None
+JOURNAL: ModuleType | None = None
 POLICY = "policy/service-analysis.json"
 WRAPPER = "scripts/verify-service-analysis.py"
 CONTROLS = "scripts/tests/test_verify_service_analysis.py"
@@ -104,6 +107,74 @@ def codec_module():
         module.bind(COMMON, ROOT)
         CODEC = module
     return CODEC
+
+
+def journal_module() -> ModuleType:
+    """Load the closed journal compiler registry; it owns no process launcher."""
+    global JOURNAL
+    if JOURNAL is None:
+        spec: ModuleSpec | None = importlib.util.spec_from_file_location(
+            "service_journal_contracts", ROOT / "scripts/service_journal_contracts.py")
+        if spec is None or spec.loader is None:
+            raise Incomplete("Journal compiler registry is unavailable.")
+        module: ModuleType = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        module.bind(COMMON, ROOT)
+        JOURNAL = module
+    return JOURNAL
+
+
+def execute_journal(args: argparse.Namespace, report: dict) -> None:
+    """Keep the eleven diagnostic probes within the existing stable custodian.
+
+    A null freeze, changed source or missing stable-core admission refuses before
+    compiler dispatch. This role cannot borrow coverage, mutation or fuzz lanes.
+    """
+    if args.lane != "contracts":
+        raise Incomplete("The journal role permits only compiler contracts.")
+    deadline: float | None = args.deadline_monotonic
+    if type(deadline) is not float or not 0 < deadline - time.monotonic() <= 300:
+        raise Incomplete("Journal contracts require the original remaining 300-second deadline.")
+    if any(name in {"RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTDOCFLAGS", "CARGO_ENCODED_RUSTDOCFLAGS"}
+           or (name.startswith("CARGO_TARGET_") and name.endswith(("_RUSTFLAGS", "_RUSTDOCFLAGS")))
+           for name in os.environ):
+        raise Incomplete("Journal contracts forbid ambient compiler flags.")
+    helper: ModuleType = journal_module()
+    policy: dict = helper.validate_policy(COMMON.read_analysis_json(ROOT / helper.POLICY))
+    binding: dict = policy["binding"]
+    identity: dict[str, str]
+    _, identity = COMMON.PRODUCT.admit_product(ROOT)
+    if (len(identity) != binding["source_file_count"]
+            or COMMON.canonical_sha256(identity) != binding["candidate_sha256"]
+            or any(COMMON.PRODUCT.sha256(ROOT / name) != digest
+                   for name, digest in binding["inputs_sha256"].items())):
+        raise Incomplete("Journal candidate or compiler helpers changed after freezing.")
+    scope: COMMON.Scope = COMMON.Scope("windows-platform", tuple(helper.SUBJECTS.items()), helper.POLICY)
+    session: COMMON.Session = COMMON.Session(ROOT, args, report, scope, policy, helper.BOUND_INPUTS)
+    primary_failure: BaseException | None = None
+    try:
+        if (session.product_identity != identity
+                or COMMON.read_analysis_json(session.source / helper.POLICY) != policy
+                or any(COMMON.PRODUCT.sha256(session.source / name) != digest
+                       for name, digest in binding["inputs_sha256"].items())):
+            raise Incomplete("Captured journal candidate differs from the admitted freeze.")
+        helper.contracts(session, policy, report, deadline)
+    except BaseException as error:
+        primary_failure = error
+        raise
+    finally:
+        try:
+            session.finish()
+        except BaseException as error:
+            if primary_failure is None:
+                raise
+            report["secondary_failure"] = {
+                "stage": "session.finish", "type": type(error).__name__, "error": str(error)}
+    if time.monotonic() > deadline:
+        raise Incomplete("Journal deadline exhausted during final custody checks.")
+    report["journal_custody_finished"] = True
+    report["contracts_qualification_passed"] = True
 
 
 def selected_subjects(policy: dict) -> dict[str, str]:
@@ -495,6 +566,7 @@ def main(argv=None) -> int:
     """Report incomplete preparation honestly and retain owned execution receipts."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lane", choices=("enumerate", "coverage", "mutation", "all", "contracts", "fuzz"), required=True)
+    parser.add_argument("--role", choices=("current", "journal-contracts"), default="current")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--vendor-dir", type=Path)
     parser.add_argument("--deadline-monotonic", type=float)
@@ -506,7 +578,11 @@ def main(argv=None) -> int:
     try:
         if args.vendor_dir is None:
             args.vendor_dir = Path(json.loads(COMMON.PRODUCT.POINTER.read_text())["vendor_dir"])
-        execute(args, report)
+        if args.role == "journal-contracts":
+            report["scope"] = "portable journal compiler contracts"
+            execute_journal(args, report)
+        else:
+            execute(args, report)
         report["status"] = "passed"
     except (Incomplete, COMMON.PRODUCT.ENV.Incomplete, OSError, ValueError, KeyError, TypeError, StopIteration) as error:
         report["qualification_passed"] = False

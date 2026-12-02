@@ -1,0 +1,510 @@
+#!/usr/bin/env python3
+"""Closed S3.3 compiler contracts; GNU source evidence only (GPL-2.0-only)."""
+from __future__ import annotations
+
+import hashlib
+import math
+from pathlib import Path
+import re
+import time
+from typing import Literal, Protocol, Sequence, TypedDict
+
+POLICY: str = "policy/service-journal-contracts.json"
+ROLE: str = "admitted-service-journal-contracts-only"
+SCHEMA_VERSION: int = 1
+SUBJECTS: dict[str, str] = {"journal": "crates/windows-platform/src/clock_journal.rs"}
+LEGAL_NAME: str = "journal_legal"
+LEGAL_MARKER: str = "JOURNAL_CONTRACT_LEGAL_PASS"
+INPUTS: tuple[str, ...] = (
+    "scripts/service_journal_contracts.py", "scripts/tests/test_service_journal_contracts.py",
+    "scripts/verify-service-analysis.py", "scripts/tests/test_verify_service_analysis.py",
+    "scripts/run-service-analysis.py", "scripts/portable-analysis.py", "scripts/tests/test_portable_analysis.py",
+)
+BOUND_INPUTS: tuple[str, ...] = (
+    "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml", "clippy.toml",
+    ".cargo/config.toml", ".cargo/mutants.toml", "policy/rust-workspace.toml",
+    "crates/windows-platform/Cargo.toml", "crates/windows-platform/src/lib.rs",
+    "crates/windows-platform/src/clock_journal.rs", "crates/windows-platform/tests/clock_journal.rs", *INPUTS,
+    "scripts/analysis-runtime.py", "scripts/check-analysis.py", "scripts/prepare-product.py", "scripts/verify.py",
+    "scripts/slint_dependency_profile.py", "policy/verification-manifest.toml", "policy/analysis-tools.json",
+    "policy/tool-manifest.json", "policy/ui-m0-dependencies.json",
+)
+HEX: re.Pattern[str] = re.compile(r"[a-f0-9]{64}\Z")
+
+class Specimen(TypedDict):
+    """One independently identified refusal and its legal neighbor."""
+    source: str
+    kind: Literal["rust-error", "must-use"]
+    code: str
+    line: int
+    tokens: list[str]
+    call: str
+    legal_neighbor: str
+
+class Binding(TypedDict):
+    """Complete product and exact protected input identities."""
+    source_file_count: int
+    candidate_sha256: str
+    inputs_sha256: dict[str, str]
+
+class Cause(TypedDict):
+    """Expected raw compiler cause, independent of rendered output."""
+    code: str
+    line: int
+    tokens: list[str]
+
+class LintCause(Cause):
+    """Only the exact bare outcome-wrapper call qualifies."""
+    call: str
+
+class RawResult(TypedDict):
+    """Actual Session child record; diagnostics are never reconstructed."""
+    lane: str
+    command: list[str]
+    output: str
+    exit_code: int | None
+    failure: str | None
+
+class Report(TypedDict, total=False):
+    """Selected fields of the existing producer report."""
+    lanes: list[RawResult]
+    journal_contracts: dict[str, object]
+    contracts_qualification_passed: bool
+
+class SessionInterface(Protocol):
+    """Existing COMMON.Session owns execution and sealed islands."""
+    stable: Path
+    work: Path
+    source: Path
+    vendor: Path
+    product_identity: dict[str, str]
+    report: Report
+    def protect(self, path: Path) -> None: ...
+    def run(self, label: str, command: list[str], timeout: int, *, sealed: Sequence[Path] = (),
+            specimen: Cause | None = None, negative: str | None = None,
+            expected_error: str | None = None) -> str: ...
+
+class ProductInterface(Protocol):
+    """Existing exact-byte and complete-directory readers."""
+    def sha256(self, path: Path) -> str: ...
+    def inventory(self, path: Path) -> dict[str, object]: ...
+
+class CommonInterface(Protocol):
+    """Narrow existing artifact, attribution and custody capabilities."""
+    Incomplete: type[Exception]
+    PRODUCT: ProductInterface
+    def canonical_sha256(self, value: dict[str, str]) -> str: ...
+    def read_analysis_json(self, path: Path) -> object: ...
+    def library_artifact(self, output: str, package: str, manifest: str) -> str: ...
+    def copy_cargo_contract_dependencies(self, session: SessionInterface, output: str,
+                                         libraries: dict[str, str]) -> Path: ...
+    def compiler_cause(self, result: RawResult, specimen: Cause, path: str) -> None: ...
+    def compiler_must_use_cause(self, result: RawResult, specimen: LintCause, path: str) -> None: ...
+
+COMMON: CommonInterface
+ROOT: Path
+Incomplete: type[Exception] = ValueError
+
+def bind(common: CommonInterface, root: Path) -> None:
+    """Bind the existing owner; helper import launches nothing."""
+    global COMMON, ROOT, Incomplete
+    COMMON, ROOT, Incomplete = common, root, common.Incomplete
+
+def _object(value: object, label: str) -> dict[str, object]:
+    """Reject nonobjects and non-string keys before interpreting fields."""
+    if not isinstance(value, dict):
+        raise Incomplete(label + " must be an object")
+    result: dict[str, object] = {}
+    key: object
+    field: object
+    for key, field in value.items():
+        if type(key) is not str:
+            raise Incomplete(label + " has a non-string key")
+        result[key] = field
+    return result
+
+def _exact(actual: object, expected: object) -> bool:
+    """Recursive exact types prevent nested bool/integer aliases."""
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(expected, dict):
+        left: dict[str, object] = _object(actual, "policy field")
+        right: dict[str, object] = _object(expected, "fixed field")
+        return set(left) == set(right) and all(_exact(left[key], right[key]) for key in right)
+    if isinstance(expected, list):
+        if not isinstance(actual, list) or len(actual) != len(expected):
+            return False
+        return all(_exact(left, right) for left, right in zip(actual, expected, strict=True))
+    return actual == expected
+
+def _sha(source: str) -> str:
+    """Bind exact immutable UTF-8 source independently of compiler output."""
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+def _probe(imports: str, signature: str, expression: str) -> str:
+    """Keep the rejected operation on independently specified physical line3."""
+    if any("\n" in item for item in (imports, signature, expression)):
+        raise Incomplete("Journal probe components must be single-line")
+    return imports + "\n" + signature + " {\n    " + expression + "\n}\nfn main() {}\n"
+
+def contract_examples() -> dict[str, Specimen]:
+    """Return the eleven existing claims with exact causes and primary lines."""
+    prefix: str = "use windows_platform::clock_journal::"
+    definitions: tuple[tuple[str, str, str, str, str, list[str], str], ...] = (
+        ("journal_correction_literal", "Correction100ns;", "pub fn probe() -> Correction100ns", "Correction100ns { ticks: 0 }", "E0451", ["Correction100ns", "ticks", "private"], "legal_values"),
+        ("journal_operation_id_literal", "OperationId;", "pub fn probe() -> OperationId", "OperationId { value: 0 }", "E0451", ["OperationId", "value", "private"], "legal_values"),
+        ("journal_current_guard_literal", "{CurrentGuard, InstallationId};", "pub fn probe(installation: InstallationId) -> CurrentGuard", "CurrentGuard { installation, ownership_epoch: 0, policy_epoch: 1, clock_epoch: 1 }", "E0451", ["CurrentGuard", "private"], "legal_values"),
+        ("journal_operation_literal", "{ClockOperation, Correction100ns, CurrentGuard, OperationId};", "pub fn probe(id: OperationId, expected_guard: CurrentGuard, correction: Correction100ns) -> ClockOperation", "ClockOperation { id, expected_guard, correction }", "E0451", ["ClockOperation", "private"], "legal_values"),
+        ("journal_attempt_literal", "{ClockOperation, EffectAttempt};", "pub fn probe(operation: ClockOperation) -> EffectAttempt", "EffectAttempt { operation }", "E0451", ["EffectAttempt", "operation", "private"], "attempt_wrapper"),
+        ("journal_owner_clone", "{CurrentAuthority, JournalOwner, JournalStorage};", "pub fn probe<S: JournalStorage + Clone, B: CurrentAuthority + Clone>(owner: JournalOwner<S, B>) -> JournalOwner<S, B>", "owner.clone()", "E0599", ["JournalOwner", "clone"], "move_owner"),
+        ("journal_attempt_clone", "EffectAttempt;", "pub fn probe(attempt: EffectAttempt) -> EffectAttempt", "attempt.clone()", "E0599", ["EffectAttempt", "clone"], "attempt_wrapper"),
+    )
+    rows: dict[str, Specimen] = {}
+    name: str
+    imports: str
+    signature: str
+    expression: str
+    code: str
+    tokens: list[str]
+    neighbor: str
+    for name, imports, signature, expression, code, tokens, neighbor in definitions:
+        rows[name] = {"source": _probe(prefix + imports, signature, expression), "kind": "rust-error", "code": code, "line": 3, "tokens": tokens, "call": expression, "legal_neighbor": neighbor}
+    rows["journal_attempt_copy_bound"] = {"source": prefix + "EffectAttempt;\npub fn needs_copy<T: Copy>() {}\nfn main() { needs_copy::<EffectAttempt>(); }\n", "kind": "rust-error", "code": "E0277", "line": 3, "tokens": ["EffectAttempt", "Copy"], "call": "needs_copy::<EffectAttempt>();", "legal_neighbor": "legal_copy_clone"}
+    owner: str
+    for name, owner in (("journal_execution_wrapper_discard", "Execution"), ("journal_effect_result_wrapper_discard", "EffectResult")):
+        imports = "{Execution, KnownOutcome};" if owner == "Execution" else "EffectResult;"
+        expression = "Execution::Replayed(KnownOutcome::Applied)" if owner == "Execution" else "EffectResult::Applied"
+        rows[name] = {"source": "#![deny(unused_must_use)]\n" + prefix + imports + "\npub fn wrapper() -> " + owner + " { " + expression + " }\nfn main() {\n    wrapper();\n}\n", "kind": "must-use", "code": "unused_must_use", "line": 5, "tokens": [owner, "must be used"], "call": "wrapper();", "legal_neighbor": "execution_wrapper" if owner == "Execution" else "effect_result_wrapper"}
+    rows["journal_attempt_wrapper_discard"] = {"source": "#![deny(unused_must_use)]\n" + prefix + "EffectAttempt;\npub fn wrapper(attempt: EffectAttempt) -> EffectAttempt { attempt }\npub fn probe(attempt: EffectAttempt) {\n    wrapper(attempt);\n}\nfn main() {}\n", "kind": "must-use", "code": "unused_must_use", "line": 5, "tokens": ["EffectAttempt", "must be used"], "call": "wrapper(attempt);", "legal_neighbor": "attempt_wrapper"}
+    return rows
+
+def policy_template() -> dict[str, object]:
+    """Fresh exact facts; null binding admits preparation and refuses execution."""
+    cases: dict[str, object] = {}
+    name: str
+    row: Specimen
+    for name, row in contract_examples().items():
+        cases[name] = {"kind": row["kind"], "code": row["code"], "line": row["line"], "tokens": list(row["tokens"]), "call": row["call"], "legal_neighbor": row["legal_neighbor"]}
+    return {"schema_version": 1, "admission_status": ROLE, "package": "windows-platform", "subjects": dict(SUBJECTS), "critical_files": list(SUBJECTS.values()), "tool_admission_profile": "stable-core", "lane": "contracts", "target": "ordinary-host", "host": "x86_64-unknown-linux-gnu", "profile": "debug", "features": [], "jobs": 6, "test_threads": 1, "contracts_wall_seconds": 300, "library_seconds": 120, "compiler_seconds": 15, "legal_build_seconds": 30, "legal_seconds": 15, "negative_count": 11, "e_code_count": 8, "must_use_count": 3, "legal_count": 1, "library_build_count": 1, "legal_name": LEGAL_NAME, "legal_marker": LEGAL_MARKER, "negative_cases": cases, "mutation_equivalences": [], "campaigns_admitted": False, "native_execution": False, "formal_execution": False, "binding": None}
+
+def _binding(value: object) -> Binding:
+    """Reject incomplete product or protected helper identities."""
+    raw: dict[str, object] = _object(value, "Journal binding")
+    if set(raw) != {"source_file_count", "candidate_sha256", "inputs_sha256"}:
+        raise Incomplete("Journal binding fields differ")
+    count: object = raw["source_file_count"]
+    candidate: object = raw["candidate_sha256"]
+    if type(count) is not int or not 0 < count <= 100_000 or type(candidate) is not str or HEX.fullmatch(candidate) is None:
+        raise Incomplete("Journal binding count or candidate digest is invalid")
+    source: dict[str, object] = _object(raw["inputs_sha256"], "Journal protected inputs")
+    if set(source) != set(BOUND_INPUTS):
+        raise Incomplete("Journal protected input closure differs")
+    pins: dict[str, str] = {}
+    name: str
+    digest: object
+    for name, digest in source.items():
+        if type(digest) is not str or HEX.fullmatch(digest) is None:
+            raise Incomplete("Journal input digest is invalid")
+        pins[name] = digest
+    return {"source_file_count": count, "candidate_sha256": candidate, "inputs_sha256": pins}
+
+def validate_policy(value: object, *, require_binding: bool = True) -> dict[str, object]:
+    """Refuse aliases/weaker criteria and unbound execution without effects."""
+    raw: dict[str, object] = _object(value, "Journal policy")
+    expected: dict[str, object] = policy_template()
+    if set(raw) != set(expected) or any(not _exact(raw[key], expected[key]) for key in expected if key != "binding"):
+        raise Incomplete("Journal compiler contracts require their exact closed policy")
+    if raw["binding"] is None:
+        if require_binding:
+            raise Incomplete("Journal compiler contracts are not bound to a frozen candidate")
+    else:
+        expected["binding"] = _binding(raw["binding"])
+    return expected
+
+def legal_contract_source() -> str:
+    """Concrete checked construction, move and one genuine attempt before negatives."""
+    return r'''#![deny(unused_must_use)]
+use std::{cell::{Cell, RefCell}, rc::Rc};
+use windows_platform::clock_journal::{AuthorityUnavailable, ClockOperation, Correction100ns,
+    CurrentAuthority, CurrentGuard, EffectAttempt, EffectResult, Execution, InstallationId,
+    JournalHeader, JournalLimits, JournalOwner, JournalRecord, JournalStorage, KnownOutcome,
+    OperationId, ReadFailure, ValidationError, WriteFailure};
+#[derive(Clone)]
+struct Storage { header: JournalHeader, records: Rc<RefCell<Vec<JournalRecord>>> }
+impl JournalStorage for Storage {
+    fn read_header(&mut self) -> Result<JournalHeader, ReadFailure> { Ok(self.header) }
+    fn read_record(&mut self, index: u32) -> Result<Option<JournalRecord>, ReadFailure> {
+        let position: usize = usize::try_from(index).map_err(|_| ReadFailure::Corrupt)?;
+        Ok(self.records.borrow().get(position).copied())
+    }
+    fn append_and_sync(&mut self, record: JournalRecord) -> Result<(), WriteFailure> {
+        self.records.borrow_mut().push(record); Ok(())
+    }
+}
+#[derive(Clone)]
+struct Backend { expected: ClockOperation, effects: Rc<Cell<u32>>, movement: Rc<Cell<i128>>, guards: Rc<Cell<u32>> }
+fn attempt_wrapper(attempt: EffectAttempt) -> EffectAttempt { attempt }
+fn effect_result_wrapper() -> EffectResult { EffectResult::Applied }
+fn execution_wrapper() -> Execution { Execution::Replayed(KnownOutcome::Applied) }
+impl CurrentAuthority for Backend {
+    fn current_guard(&mut self) -> Result<CurrentGuard, AuthorityUnavailable> {
+        self.guards.set(self.guards.get() + 1); Ok(self.expected.expected_guard())
+    }
+    fn apply_once(&mut self, attempt: EffectAttempt) -> EffectResult {
+        let received: EffectAttempt = attempt_wrapper(attempt);
+        let operation: ClockOperation = received.operation();
+        assert_eq!(operation, self.expected); assert_eq!(operation.id().value(), 1);
+        assert_eq!(operation.expected_guard().installation().value(), 1);
+        assert_eq!(operation.expected_guard().ownership_epoch(), 1);
+        assert_eq!(operation.expected_guard().policy_epoch(), 1);
+        assert_eq!(operation.expected_guard().clock_epoch(), 1);
+        assert_eq!(received.correction().value(), 25);
+        self.effects.set(self.effects.get() + 1);
+        self.movement.set(self.movement.get() + i128::from(received.correction().value()));
+        let result: EffectResult = effect_result_wrapper(); assert_eq!(result, EffectResult::Applied); result
+    }
+}
+fn move_owner<S: JournalStorage + Clone, B: CurrentAuthority + Clone>(owner: JournalOwner<S, B>) -> JournalOwner<S, B> { owner }
+fn needs_copy<T: Copy>() {}
+fn legal_copy_clone(operation: ClockOperation, result: EffectResult, execution: Execution) {
+    needs_copy::<ClockOperation>(); needs_copy::<EffectResult>(); needs_copy::<Execution>();
+    let copied_operation: ClockOperation = operation; let cloned_operation: ClockOperation = operation.clone();
+    let copied_result: EffectResult = result; let cloned_result: EffectResult = result.clone();
+    let copied_execution: Execution = execution; let cloned_execution: Execution = execution.clone();
+    assert_eq!(copied_operation, cloned_operation); assert_eq!(copied_result, cloned_result);
+    assert_eq!(copied_execution, cloned_execution);
+}
+fn legal_values() -> Result<ClockOperation, ValidationError> {
+    let id: OperationId = OperationId::new(1)?; let installation: InstallationId = InstallationId::new(1)?;
+    let guard: CurrentGuard = CurrentGuard::new(installation, 1, 1, 1)?;
+    let correction: Correction100ns = Correction100ns::new(25)?;
+    assert_eq!(id.value(), 1); assert_eq!(guard.installation().value(), 1);
+    assert_eq!(guard.ownership_epoch(), 1); assert_eq!(guard.policy_epoch(), 1); assert_eq!(guard.clock_epoch(), 1);
+    assert_eq!(correction.value(), 25); assert_eq!(correction.magnitude(), 25);
+    let operation: ClockOperation = ClockOperation::new(id, guard, correction)?;
+    assert_eq!(operation.id(), id); assert_eq!(operation.expected_guard(), guard); assert_eq!(operation.correction(), correction);
+    Ok(operation)
+}
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let request: ClockOperation = legal_values()?; let limits: JournalLimits = JournalLimits::new(50, 100, 2)?;
+    let header: JournalHeader = JournalHeader::new(InstallationId::new(1)?, limits)?;
+    let records: Rc<RefCell<Vec<JournalRecord>>> = Rc::new(RefCell::new(Vec::new()));
+    let effects: Rc<Cell<u32>> = Rc::new(Cell::new(0)); let movement: Rc<Cell<i128>> = Rc::new(Cell::new(0));
+    let guards: Rc<Cell<u32>> = Rc::new(Cell::new(0));
+    let storage: Storage = Storage { header, records: Rc::clone(&records) };
+    let backend: Backend = Backend { expected: request, effects: Rc::clone(&effects), movement: Rc::clone(&movement), guards: Rc::clone(&guards) };
+    let original: JournalOwner<Storage, Backend> = JournalOwner::recover(storage, backend, InstallationId::new(1)?)?;
+    let mut owner: JournalOwner<Storage, Backend> = move_owner(original);
+    let execution: Execution = owner.execute(request)?; assert_eq!(execution, Execution::Committed(KnownOutcome::Applied));
+    assert_eq!(effects.get(), 1); assert_eq!(movement.get(), 25); assert_eq!(guards.get(), 2);
+    assert_eq!(*records.borrow(), vec![JournalRecord::Reserved(request), JournalRecord::Outcome { operation: request, outcome: KnownOutcome::Applied }]);
+    assert_eq!(owner.status().gross_charge_100ns(), 25); assert_eq!(owner.status().operation_count(), 1);
+    assert_eq!(owner.status().record_count(), 2); assert_eq!(owner.status().fence(), None);
+    let result: EffectResult = effect_result_wrapper(); assert_eq!(result, EffectResult::Applied);
+    let historical: Execution = execution_wrapper(); assert_eq!(historical, Execution::Replayed(KnownOutcome::Applied));
+    legal_copy_clone(request, result, historical); println!("JOURNAL_CONTRACT_LEGAL_PASS"); Ok(())
+}
+'''
+
+def _seconds(deadline: float, cap: int) -> int:
+    """Every child consumes the same finite original monotonic deadline."""
+    if type(deadline) is not float or not math.isfinite(deadline) or type(cap) is not int or cap <= 0:
+        raise Incomplete("Journal deadline or child limit is invalid")
+    remaining: float = deadline - time.monotonic()
+    if remaining < 1:
+        raise Incomplete("Journal contract deadline exhausted")
+    return min(cap, math.floor(remaining))
+
+def _limit(policy: dict[str, object], key: str) -> int:
+    """Read validated positive limits without bool coercion."""
+    value: object = policy[key]
+    if type(value) is not int or value <= 0:
+        raise Incomplete("Invalid fixed journal limit")
+    return value
+
+def _command(session: SessionInterface, name: str) -> list[str]:
+    """Only a closed specimen name selects an input and output."""
+    if name != LEGAL_NAME and name not in contract_examples():
+        raise Incomplete("Unknown journal specimen")
+    destination: str = "/work/contracts-legal" if name == LEGAL_NAME else "/work/contracts"
+    return [str(session.stable / "bin/rustc"), "--edition=2024", "--crate-name", name,
+            "--error-format=json", "/work/contract-inputs/" + name + ".rs", "--extern",
+            "windows_platform=/work/contract-deps/libwindows_platform.rlib", "-L",
+            "dependency=/work/contract-deps", "--out-dir", destination]
+
+def _run(session: SessionInterface, deadline: float, label: str, command: list[str], cap: int,
+         *, sealed: Sequence[Path] = (), expected_error: str | None = None,
+         negative: str | None = None) -> tuple[str, RawResult]:
+    """Bind returned text to exactly one actual raw result just appended."""
+    before: int = len(session.report.get("lanes", []))
+    text: str = session.run(label, command, _seconds(deadline, cap), sealed=sealed,
+                            expected_error=expected_error, negative=negative)
+    lanes: list[RawResult] = session.report.get("lanes", [])
+    if len(lanes) != before + 1:
+        raise Incomplete("Journal command lacks one retained raw result")
+    raw: RawResult = lanes[-1]
+    if raw.get("lane") != label or raw.get("command") != command or raw.get("output") != text:
+        raise Incomplete("Journal raw result differs from the actual call")
+    return text, raw
+
+def contracts(session: SessionInterface, selected: dict[str, object], report: Report, deadline: float) -> None:
+    """Execute the concrete legal consumer first, then attribute all11 refusals.
+
+    Caller owns Session.finish and promotes success only after final custody.
+    """
+    report["contracts_qualification_passed"] = False
+    policy: dict[str, object] = validate_policy(selected)
+    binding: Binding = _binding(policy["binding"])
+    if len(session.product_identity) != binding["source_file_count"] or COMMON.canonical_sha256(session.product_identity) != binding["candidate_sha256"]:
+        raise Incomplete("Captured journal product differs from its frozen candidate")
+    path: str
+    digest: str
+    for path, digest in binding["inputs_sha256"].items():
+        if COMMON.PRODUCT.sha256(session.source / path) != digest:
+            raise Incomplete("Captured journal source/helper binding differs")
+    if not _exact(validate_policy(COMMON.read_analysis_json(session.source / POLICY)), policy):
+        raise Incomplete("Captured journal policy differs")
+    _seconds(deadline, 1)
+    stop: float = min(deadline, time.monotonic() + _limit(policy, "contracts_wall_seconds"))
+    cargo: str = str(session.stable / "bin/cargo")
+    output: str
+    raw: RawResult
+    output, raw = _run(session, stop, "journal-contract-library", [cargo, "build", "--package", "windows-platform", "--frozen", "--jobs", "6", "--lib", "--message-format=json"], _limit(policy, "library_seconds"))
+    library: str = COMMON.library_artifact(output, "windows-platform", "/work/source/crates/windows-platform/Cargo.toml")
+    dependencies: Path = COMMON.copy_cargo_contract_dependencies(session, output, {"libwindows_platform.rlib": library})
+    inputs: Path = session.work / "contract-inputs"
+    legal_directory: Path = session.work / "contracts-legal"
+    inputs.mkdir(mode=0o700)
+    legal_directory.mkdir(mode=0o700)
+    (session.work / "contracts").mkdir(mode=0o700)
+    registry: dict[str, Specimen] = contract_examples()
+    name: str
+    row: Specimen
+    for name, row in registry.items():
+        (inputs / (name + ".rs")).write_text(row["source"], encoding="utf-8")
+    (inputs / (LEGAL_NAME + ".rs")).write_text(legal_contract_source(), encoding="utf-8")
+    session.protect(inputs)
+    output, raw = _run(session, stop, "journal-contract-legal-build", _command(session, LEGAL_NAME), _limit(policy, "legal_build_seconds"), sealed=(inputs, dependencies))
+    if raw["failure"] is not None or raw["exit_code"] != 0:
+        raise Incomplete("Journal legal compiler control failed")
+    session.protect(legal_directory)
+    binary: Path = legal_directory / LEGAL_NAME
+    output, raw = _run(session, stop, "journal-contract-legal-execution", ["/work/contracts-legal/" + LEGAL_NAME], _limit(policy, "legal_seconds"), sealed=(inputs, dependencies, legal_directory))
+    if raw["failure"] is not None or raw["exit_code"] != 0 or output.splitlines() != [LEGAL_MARKER]:
+        raise Incomplete("Journal legal control lacks its unique executed marker")
+    checked: dict[str, object] = {}
+    for name, row in registry.items():
+        cause: Cause = {"code": row["code"], "line": row["line"], "tokens": list(row["tokens"])}
+        source_path: str = "/work/contract-inputs/" + name + ".rs"
+        if row["kind"] == "rust-error":
+            output, raw = _run(session, stop, "journal-contract-" + name, _command(session, name), _limit(policy, "compiler_seconds"), sealed=(inputs, dependencies, legal_directory), expected_error=row["code"])
+            COMMON.compiler_cause(raw, cause, source_path)
+        else:
+            output, raw = _run(session, stop, "journal-contract-" + name, _command(session, name), _limit(policy, "compiler_seconds"), sealed=(inputs, dependencies, legal_directory), negative="unused_must_use")
+            lint: LintCause = {"code": row["code"], "line": row["line"], "tokens": list(row["tokens"]), "call": row["call"]}
+            COMMON.compiler_must_use_cause(raw, lint, source_path)
+        checked[name] = {"kind": row["kind"], "code": row["code"], "line": row["line"], "tokens": row["tokens"], "call": row["call"], "legal_neighbor": row["legal_neighbor"], "source_sha256": COMMON.PRODUCT.sha256(inputs / (name + ".rs")), "exit_code": raw["exit_code"], "raw_lane": raw["lane"]}
+    report["journal_contracts"] = {"schema_version": 1, "role": ROLE, "negative_count": 11, "e_code_count": 8, "must_use_count": 3, "negative": checked, "legal_count": 1, "legal_first": True, "legal_executed": True, "legal_name": LEGAL_NAME, "legal_marker": LEGAL_MARKER, "legal_marker_count": 1, "legal_source_sha256": COMMON.PRODUCT.sha256(inputs / (LEGAL_NAME + ".rs")), "legal_binary_sha256": COMMON.PRODUCT.sha256(binary), "library_artifact": library, "immutable_dependencies_sha256": COMMON.PRODUCT.inventory(dependencies), "contract_inputs_sha256": COMMON.PRODUCT.inventory(inputs), "candidate_sha256": binding["candidate_sha256"], "scope": "eleven public journal compiler contracts; no native or metric qualification"}
+    validate_result(report)
+
+def validate_result(report: object) -> None:
+    """Reject passed-status-only, missing/substituted cases and wrong legal facts.
+
+    Frontend additionally owns complete archive hashes and final Session custody.
+    This receiver never promotes metrics, native or whole-product qualification.
+    """
+    outer: dict[str, object] = _object(report, "Journal producer report")
+    summary: dict[str, object] = _object(outer.get("journal_contracts"), "Journal contract result")
+    expected: dict[str, object] = {"schema_version": 1, "role": ROLE, "negative_count": 11,
+        "e_code_count": 8, "must_use_count": 3, "legal_count": 1, "legal_first": True,
+        "legal_executed": True, "legal_name": LEGAL_NAME, "legal_marker": LEGAL_MARKER,
+        "legal_marker_count": 1, "legal_source_sha256": _sha(legal_contract_source()),
+        "scope": "eleven public journal compiler contracts; no native or metric qualification"}
+    fields: set[str] = set(expected) | {"negative", "legal_binary_sha256", "library_artifact",
+        "immutable_dependencies_sha256", "contract_inputs_sha256", "candidate_sha256"}
+    if set(summary) != fields or any(not _exact(summary[key], value) for key, value in expected.items()):
+        raise Incomplete("Journal result omits or changes an exact scoped fact")
+    for key in ("legal_binary_sha256", "candidate_sha256"):
+        value: object = summary[key]
+        if type(value) is not str or HEX.fullmatch(value) is None:
+            raise Incomplete("Journal result lacks an exact byte identity")
+    library: object = summary["library_artifact"]
+    if type(library) is not str or not library.startswith("/work/target/debug/") or not library.endswith(".rlib") or ".." in Path(library).parts:
+        raise Incomplete("Journal result has a foreign library artifact")
+    registry: dict[str, Specimen] = contract_examples()
+    negative: dict[str, object] = _object(summary["negative"], "Journal refused cases")
+    if set(negative) != set(registry):
+        raise Incomplete("Journal result differs from its exact eleven case IDs")
+    name: str
+    specimen: Specimen
+    for name, specimen in registry.items():
+        row: dict[str, object] = _object(negative[name], "Journal refused case")
+        facts: dict[str, object] = {"kind": specimen["kind"], "code": specimen["code"],
+            "line": specimen["line"], "tokens": specimen["tokens"], "call": specimen["call"],
+            "legal_neighbor": specimen["legal_neighbor"], "source_sha256": _sha(specimen["source"]),
+            "raw_lane": "journal-contract-" + name}
+        if set(row) != set(facts) | {"exit_code"} or any(not _exact(row[key], value) for key, value in facts.items()):
+            raise Incomplete("Journal refusal code, owner, source or primary line differs")
+        exit_code: object = row["exit_code"]
+        if type(exit_code) is not int or exit_code <= 0:
+            raise Incomplete("Journal refusal has no actual failing child status")
+    for key in ("immutable_dependencies_sha256", "contract_inputs_sha256"):
+        inventory: dict[str, object] = _object(summary[key], "Journal immutable inventory")
+        if not inventory or any(type(value) is not str or HEX.fullmatch(value) is None
+                                for value in inventory.values()):
+            raise Incomplete("Journal result has an empty immutable inventory")
+    expected_inputs: dict[str, str] = {name + ".rs": _sha(row["source"])
+                                       for name, row in registry.items()}
+    expected_inputs[LEGAL_NAME + ".rs"] = _sha(legal_contract_source())
+    if not _exact(summary["contract_inputs_sha256"], expected_inputs):
+        raise Incomplete("Journal specimen input inventory differs from the closed registry")
+    dependencies: dict[str, object] = _object(summary["immutable_dependencies_sha256"], "Journal dependencies")
+    if "libwindows_platform.rlib" not in dependencies or any(
+            re.fullmatch(r"lib[A-Za-z0-9_-]+\.(rlib|rmeta|so)", name) is None for name in dependencies):
+        raise Incomplete("Journal dependency inventory has a foreign or missing library")
+    lanes_value: object = outer.get("lanes")
+    if not isinstance(lanes_value, list):
+        raise Incomplete("Journal result lacks raw compiler lanes")
+    lanes: list[dict[str, object]] = [_object(item, "Journal raw lane") for item in lanes_value]
+    order: list[str] = ["journal-contract-library", "journal-contract-legal-build",
+                        "journal-contract-legal-execution", *("journal-contract-" + name for name in registry)]
+    if len(lanes) != len(order) or [lane.get("lane") for lane in lanes] != order:
+        raise Incomplete("Journal legal control did not precede every exact refusal")
+    for lane in lanes[:3]:
+        if lane.get("failure") is not None or type(lane.get("exit_code")) is not int or lane["exit_code"] != 0:
+            raise Incomplete("Journal library or positive control failed")
+    legal_output: object = lanes[2].get("output")
+    if type(legal_output) is not str or legal_output.splitlines() != [LEGAL_MARKER]:
+        raise Incomplete("Journal raw legal output lacks its exact unique marker")
+    build: object = lanes[0].get("command")
+    if not isinstance(build, list) or len(build) != 9 or type(build[0]) is not str or not Path(build[0]).is_absolute() or build[1:] != ["build", "--package", "windows-platform", "--frozen", "--jobs", "6", "--lib", "--message-format=json"]:
+        raise Incomplete("Journal library command is not its exact admitted host build")
+    compiler: str = str(Path(build[0]).parent / "rustc")
+    for index, name in enumerate([LEGAL_NAME, *registry]):
+        lane_index: int = 1 if index == 0 else index + 2
+        lane: dict[str, object] = lanes[lane_index]
+        destination: str = "/work/contracts-legal" if index == 0 else "/work/contracts"
+        argv: list[str] = [compiler, "--edition=2024", "--crate-name", name, "--error-format=json",
+            "/work/contract-inputs/" + name + ".rs", "--extern",
+            "windows_platform=/work/contract-deps/libwindows_platform.rlib", "-L",
+            "dependency=/work/contract-deps", "--out-dir", destination]
+        if not _exact(lane.get("command"), argv):
+            raise Incomplete("Journal consumer command or compiler identity differs")
+        if index == 0:
+            continue
+        text: object = lane.get("output")
+        status: object = lane.get("exit_code")
+        if type(text) is not str or type(status) is not int or status <= 0 or lane.get("failure") is not None:
+            raise Incomplete("Journal refusal lacks a complete actual raw failure")
+        actual: RawResult = {"lane": "journal-contract-" + name, "command": argv,
+                             "output": text, "exit_code": status, "failure": None}
+        specimen = registry[name]
+        cause: Cause = {"code": specimen["code"], "line": specimen["line"], "tokens": list(specimen["tokens"])}
+        if specimen["kind"] == "rust-error":
+            COMMON.compiler_cause(actual, cause, argv[5])
+        else:
+            lint: LintCause = {"code": specimen["code"], "line": specimen["line"],
+                               "tokens": list(specimen["tokens"]), "call": specimen["call"]}
+            COMMON.compiler_must_use_cause(actual, lint, argv[5])
+    if not _exact(lanes[2].get("command"), ["/work/contracts-legal/" + LEGAL_NAME]):
+        raise Incomplete("Journal legal executable identity differs")

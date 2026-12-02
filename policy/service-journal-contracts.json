@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "admission_status": "admitted-service-journal-contracts-only",
+  "package": "windows-platform",
+  "subjects": {
+    "journal": "crates/windows-platform/src/clock_journal.rs"
+  },
+  "critical_files": [
+    "crates/windows-platform/src/clock_journal.rs"
+  ],
+  "tool_admission_profile": "stable-core",
+  "lane": "contracts",
+  "target": "ordinary-host",
+  "host": "x86_64-unknown-linux-gnu",
+  "profile": "debug",
+  "features": [],
+  "jobs": 6,
+  "test_threads": 1,
+  "contracts_wall_seconds": 300,
+  "library_seconds": 120,
+  "compiler_seconds": 15,
+  "legal_build_seconds": 30,
+  "legal_seconds": 15,
+  "negative_count": 11,
+  "e_code_count": 8,
+  "must_use_count": 3,
+  "legal_count": 1,
+  "library_build_count": 1,
+  "legal_name": "journal_legal",
+  "legal_marker": "JOURNAL_CONTRACT_LEGAL_PASS",
+  "negative_cases": {
+    "journal_correction_literal": {
+      "kind": "rust-error",
+      "code": "E0451",
+      "line": 3,
+      "tokens": [
+        "Correction100ns",
+        "ticks",
+        "private"
+      ],
+      "call": "Correction100ns { ticks: 0 }",
+      "legal_neighbor": "legal_values"
+    },
+    "journal_operation_id_literal": {
+      "kind": "rust-error",
+      "code": "E0451",
+      "line": 3,
+      "tokens": [
+        "OperationId",
+        "value",
+        "private"
+      ],
+      "call": "OperationId { value: 0 }",
+      "legal_neighbor": "legal_values"
+    },
+    "journal_current_guard_literal": {
+      "kind": "rust-error",
+      "code": "E0451",
+      "line": 3,
+      "tokens": [
+        "CurrentGuard",
+        "private"
+      ],
+      "call": "CurrentGuard { installation, ownership_epoch: 0, policy_epoch: 1, clock_epoch: 1 }",
+      "legal_neighbor": "legal_values"
+    },
+    "journal_operation_literal": {
+      "kind": "rust-error",
+      "code": "E0451",
+      "line": 3,
+      "tokens": [
+        "ClockOperation",
+        "private"
+      ],
+      "call": "ClockOperation { id, expected_guard, correction }",
+      "legal_neighbor": "legal_values"
+    },
+    "journal_attempt_literal": {
+      "kind": "rust-error",
+      "code": "E0451",
+      "line": 3,
+      "tokens": [
+        "EffectAttempt",
+        "operation",
+        "private"
+      ],
+      "call": "EffectAttempt { operation }",
+      "legal_neighbor": "attempt_wrapper"
+    },
+    "journal_owner_clone": {
+      "kind": "rust-error",
+      "code": "E0599",
+      "line": 3,
+      "tokens": [
+        "JournalOwner",
+        "clone"
+      ],
+      "call": "owner.clone()",
+      "legal_neighbor": "move_owner"
+    },
+    "journal_attempt_clone": {
+      "kind": "rust-error",
+      "code": "E0599",
+      "line": 3,
+      "tokens": [
+        "EffectAttempt",
+        "clone"
+      ],
+      "call": "attempt.clone()",
+      "legal_neighbor": "attempt_wrapper"
+    },
+    "journal_attempt_copy_bound": {
+      "kind": "rust-error",
+      "code": "E0277",
+      "line": 3,
+      "tokens": [
+        "EffectAttempt",
+        "Copy"
+      ],
+      "call": "needs_copy::<EffectAttempt>();",
+      "legal_neighbor": "legal_copy_clone"
+    },
+    "journal_execution_wrapper_discard": {
+      "kind": "must-use",
+      "code": "unused_must_use",
+      "line": 5,
+      "tokens": [
+        "Execution",
+        "must be used"
+      ],
+      "call": "wrapper();",
+      "legal_neighbor": "execution_wrapper"
+    },
+    "journal_effect_result_wrapper_discard": {
+      "kind": "must-use",
+      "code": "unused_must_use",
+      "line": 5,
+      "tokens": [
+        "EffectResult",
+        "must be used"
+      ],
+      "call": "wrapper();",
+      "legal_neighbor": "effect_result_wrapper"
+    },
+    "journal_attempt_wrapper_discard": {
+      "kind": "must-use",
+      "code": "unused_must_use",
+      "line": 5,
+      "tokens": [
+        "EffectAttempt",
+        "must be used"
+      ],
+      "call": "wrapper(attempt);",
+      "legal_neighbor": "attempt_wrapper"
+    }
+  },
+  "mutation_equivalences": [],
+  "campaigns_admitted": false,
+  "native_execution": false,
+  "formal_execution": false,
+  "binding": null
+}
