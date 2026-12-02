@@ -4783,3 +4783,75 @@ changed-input shell-control follow-up within its original deadline; no blocking
 source issue remained. Configured final-candidate gates are pending. Old vendor/advisory/compiler and
 metric receipts do not qualify this changed graph. Windows/native/package/release
 qualification remains open, and no execution hold is lifted.
+
+
+### Curve25519 advisory remediation — 2 December 2026
+
+OD-04/OD-19, R4-B-02 and CHECK-6/19/20/26. The automatic push run
+[46943893189](https://github.com/DavidOsipov/NevroTick/actions/runs/46943893189)
+at signed `08844585` passed the complete default dependency row at 18:51:43 UTC,
+then refused the first Roughtime dependency-only profile for
+[RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620.html).
+The selected `curve25519-dalek 5.0.0` arrives through Ed25519 3.0.0.
+Bans/licences/sources passed; advisories failed. Combined Roughtime, default/KE
+product execution and later KE graph rows were not reached. This is a retained
+qualification failure, not a PPL yank or behavioral-test failure.
+Complete job `143686383102` log: 272,556 bytes, SHA-256
+`b6099f9292448cff65ef9ca058e056dbe96e895ef93f25c04f8cfb92f36173e7`,
+retained in `pin-project-lite-proposal-20261202j/current-product-failure.log`.
+
+The manual same-SHA run `46943245605` had earlier passed 36 graph controls,
+two isolated cooldown tests and reviewed vendor acquisition. GitHub's delayed
+push run then superseded it under the existing concurrency rule; strict compiler
+fixture work was cancelled and later rows skipped. Its complete log is retained
+as `cancelled-product-manual.log`. No cancellation or skipped work receives
+qualification credit, and no retry was launched against the unchanged failure.
+
+Independent primary and backend reviews completed in 275 and about 285 seconds
+against separate eight-minute limits. The upstream bug requires AVX-512 backend
+selection, suitable compiler flags and runtime hardware. Exact configuration,
+ambient-input rejection, environment clearing and the pinned build/derive source
+exclude that backend under currently admitted inputs; runtime CPU capability
+alone does not add it. Emitted/backend/native qualification remains absent.
+No current NevroTick signature forgery or exploit was established. A package-
+version advisory refusal still remains a real refusal. The reviews supplied no
+advisory ignore, execution permission or automatic crypto adoption.
+
+The only published fixed version is 5.1.0, a minor release with additional APIs
+and performance changes. It was published 29 November at 06:38:12 UTC, below
+the normal 14-day age. MSRV 1.85/edition 2024/BSD-3-Clause and published runtime,
+build dependency and feature declarations are unchanged. Existing Ed25519's
+`^5.0.0` accepts it. Actual full-lock reproduction and source review are required;
+manifest similarity alone is no graph or compiler result.
+
+David approved the [separate exact exception](../docs/nevrotick-owner-decisions.md#curve25519-dependency-cooldown-exception--2-december-2026).
+The complete proposal contains 610 packages, changes only Curve25519's version
+and checksum, and preserves every other field/edge. Baseline lock is
+`bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b`;
+proposal is `62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085`.
+Root lock, admitted package policy and archive/vendor bytes remain unchanged.
+Only the existing fixed metadata workflow's cohort literals, labels and output
+paths are adapted; helper guards, quota/retirement, whole-lock reproduction,
+three-file custody, source checks and exact uploader pin are preserved.
+No generic argument/command surface or relaxed advisory policy is added.
+
+**Finite next stage:** source starts at 19:04:35 UTC, with root authoring limited
+to twelve minutes, disjoint exception/control source to eight, fresh combined
+review to five, one existing 15-minute guarded metadata job and five-minute
+terminal artifact readback. Preserve all PPL/source/dispatch failures and prior
+work; this separate owner-approved crypto cohort resets none of those results.
+Newly selected archive/code execution follows only successful reproduction and
+independent graph review. Then review actual archive/build/macro/source changes,
+update the existing graph/policy anchors and retained URL/PPL history together,
+and execute normal frozen dependency/compiler/Clippy/behavioral gates. Native,
+metrics, complete-package and release acceptance remain open.
+
+**Source-control checkpoint:** the disjoint exception worker completed in
+189.4/480 seconds, adding only the exact approved receipt hash and four controls
+for identity admission, changed-field refusal, fresh-child isolation and unrelated
+actual-delta refusal. Root AST comparison preserves every prior guard/checkpoint
+and old URL/PPL test body. These are source/data observations; all four new
+controls and the adapted workflow remain unexecuted. Fresh combined review
+completed in approximately two minutes within its five-minute limit, finding no
+source blocker; configured checks and actual reproduction remain pending. No
+root lock or package-policy adoption.

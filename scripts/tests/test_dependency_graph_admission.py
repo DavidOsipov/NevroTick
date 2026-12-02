@@ -415,6 +415,78 @@ class ChildBoundaryControls(unittest.TestCase):
         with self.assertRaisesRegex(AGE.Incomplete, "Urgent approval does not bind the complete actual resolution delta"):
             AGE.validate_policy_admission(value)
 
+    def test_curve25519_owner_receipt_is_individually_admitted(self) -> None:
+        receipt: dict = json.loads((ROOT / "policy/dependency-age-curve25519-dalek-exception.json").read_text())
+        expected: dict = {
+            "decision_id": "OD-04-CURVE25519-DALEK-20261202",
+            "decision_ref": "docs/nevrotick-owner-decisions.md#curve25519-dependency-cooldown-exception--2-december-2026",
+            "decision_sha256": "61df6cfa816a44593eec2805bf267c95359e094e5164f463ec850efdabb59c53",
+            "requested_package": "curve25519-dalek@5.0.0",
+            "requested_version": "5.1.0",
+            "reason": "Resolve the current Roughtime advisory gate through the separately approved fixed upstream release; no current NevroTick AVX512 exposure is claimed.",
+            "primary_fix_evidence": [
+                "https://rustsec.org/advisories/RUSTSEC-2026-0620.html",
+                "https://crates.io/api/v1/crates/curve25519-dalek/5.1.0",
+                "https://github.com/dalek-cryptography/curve25519-dalek/blob/d0d2dd7863decd4db8e05d7c575c16cdca94b83b/curve25519-dalek/CHANGELOG.md",
+            ],
+            "targets": ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"],
+            "features": [],
+            "delta_sha256": "cd97fa12f65240bb1a005a074e0dcdf731ce6c54371fe5b3b3d88f9d78a912e2",
+        }
+        self.assertEqual(AGE.canonical(receipt), "f801568f1f44a1f33c8697e2673aa1ea5df85dd7813c2b46fd2c6f2edbf58eb3")
+        self.assertEqual(AGE.validate_exception(receipt), expected)
+
+    def test_curve25519_exception_rejects_changed_receipt_fields(self) -> None:
+        receipt: dict = json.loads((ROOT / "policy/dependency-age-curve25519-dalek-exception.json").read_text())
+        AGE.validate_exception(receipt)
+        substitutions: dict[str, object] = {
+            "decision_id": "OD-04-PIN-PROJECT-LITE-20261202",
+            "decision_ref": "docs/nevrotick-owner-decisions.md#unapproved",
+            "decision_sha256": "0" * 64,
+            "requested_package": "curve25519-dalek@5.1.0",
+            "requested_version": "5.1.1",
+            "reason": "An unapproved replacement rationale.",
+            "primary_fix_evidence": ["https://unreviewed.invalid/replacement"],
+            "targets": ["x86_64-unknown-linux-gnu"],
+            "features": ["alloc"],
+            "delta_sha256": "0" * 64,
+        }
+        field: str
+        replacement: object
+        for field, replacement in substitutions.items():
+            forged: dict = dict(receipt, **{field: replacement})
+            with self.subTest(field=field), self.assertRaisesRegex(AGE.Incomplete, "No individually admitted OD-04"):
+                AGE.validate_exception(forged)
+            with self.subTest(field=field, consumer="child"), self.assertRaisesRegex(AGE.Incomplete, "No individually admitted OD-04"):
+                AGE.resolution_environment("/toolchain", "/work/cargo-home", "/work/tmp", forged)
+
+    def test_curve25519_exception_allow_is_confined_to_its_fresh_child(self) -> None:
+        receipt: dict = json.loads((ROOT / "policy/dependency-age-curve25519-dalek-exception.json").read_text())
+        with patch.dict(os.environ, {"CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE": "allow", "SECRET_TOKEN": "must-not-copy"}):
+            before: dict[str, str] = dict(os.environ)
+            child: dict[str, str] = AGE.resolution_environment("/toolchain", "/work/cargo-home", "/work/tmp", receipt)
+            self.assertEqual(child["CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE"], "allow")
+            ordinary: dict[str, str] = AGE.resolution_environment("/toolchain", "/work/next", "/work/next-tmp")
+            self.assertNotIn("CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE", ordinary)
+            self.assertNotIn("SECRET_TOKEN", child)
+            self.assertNotIn("SECRET_TOKEN", ordinary)
+            self.assertEqual(dict(os.environ), before)
+        configuration: dict = tomllib.loads((ROOT / ".cargo/config.toml").read_text())
+        self.assertEqual(configuration["registry"]["global-min-publish-age"], "14 days")
+        self.assertEqual(configuration["resolver"]["incompatible-publish-age"], "deny")
+
+    def test_curve25519_exception_cannot_approve_unrelated_actual_delta(self) -> None:
+        value: dict = changed_policy()
+        AGE.validate_policy_admission(value)
+        record: dict = value["cooldown_admission"]["resolution"]
+        self.assertEqual([(item["name"], item["version"]) for item in record["added"]], [("ryu", "99.0.0")])
+        record["exception"] = json.loads((ROOT / "policy/dependency-age-curve25519-dalek-exception.json").read_text())
+        record["package"] = "curve25519-dalek@5.0.0"
+        record["version"] = "5.1.0"
+        record["command"] = ["/toolchain/bin/cargo", "update", "--package", "curve25519-dalek@5.0.0", "--precise", "5.1.0"]
+        with self.assertRaisesRegex(AGE.Incomplete, "Urgent approval does not bind the complete actual resolution delta"):
+            AGE.validate_policy_admission(value)
+
     def test_one_concrete_exception_binds_entire_resulting_transitive_delta(self):
         value = changed_policy()
         record = value["cooldown_admission"]["resolution"]

@@ -2764,6 +2764,47 @@ NevroTick exploit or completed qualification.
 [Build owner](../tasks/build-optimization.md#pin-project-lite-yank-remediation--2-december-2026)
 owns guarded resolution and its retained results.
 
+### Curve25519 dependency cooldown exception — 2 December 2026
+
+**Accepted by David under OD-04.** Decision ID
+`OD-04-CURVE25519-DALEK-20261202`. David answered
+**“Approve exact crypto update (Recommended)”** to the separate exact proposal
+after current Roughtime graph admission refused RUSTSEC-2026-0620. The preceding
+PPL-only approval supplies no authority for this update.
+
+Authorize only `curve25519-dalek 5.0.0 → 5.1.0`, crates.io checksum
+`94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f`.
+The complete 610-package proposal changes only that version/checksum; every
+other package, dependency edge, manifest, feature, source and provider remains
+unchanged. Baseline lock SHA-256 is
+`bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b`;
+proposal SHA-256 is
+`62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085`.
+These are proposal bytes. The existing guarded precise-update owner must reproduce
+the complete lock and exact delta before source/vendor or graph adoption. A
+different resulting delta is not approved.
+
+The fixed release was published 29 November at 06:38:12 UTC, below OD-19's normal
+14-day age. Only this exact owned update child may receive the age exception.
+Subsequent ordinary selection retains 14 days/deny. No advisory/yank ignore,
+persistent override, weaker source/licence/crypto policy or native execution
+permission follows. Existing GNU/MSVC targets and features stay unchanged.
+Preserve both preceding URL and PPL decisions when carrying the accepted baseline.
+
+This is a minor release with additional APIs/performance changes alongside the
+fix. Primary source/configuration review excludes the affected AVX-512 backend
+under the admitted inputs, but emitted/native exclusion remains unverified. No
+current NevroTick signature forgery or exploit was established. Independent
+archive/build/macro/source review and all current graph/compiler/Clippy/behavioral,
+Windows/native/package/release gates remain required. The configured failure is
+retained; a proposal, source review or age exception is no qualification pass.
+
+[Official advisory](https://rustsec.org/advisories/RUSTSEC-2026-0620.html),
+[registry release metadata](https://crates.io/api/v1/crates/curve25519-dalek/5.1.0)
+and [immutable changelog](https://github.com/dalek-cryptography/curve25519-dalek/blob/d0d2dd7863decd4db8e05d7c575c16cdca94b83b/curve25519-dalek/CHANGELOG.md)
+supply the primary evidence. The [build task](../tasks/build-optimization.md#curve25519-advisory-remediation--2-december-2026)
+owns this bounded reproduction and qualification.
+
 ## 24. OD-20 — supplementary certificate distrust after V1
 
 **Direct owner instruction, 14 November 2026 (Asia/Tbilisi):** postpone OneCRL

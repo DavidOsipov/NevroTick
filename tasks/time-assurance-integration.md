@@ -5083,3 +5083,16 @@ bounded composition work belongs to the catalogue task's admission/scenario
 table, with §4.8's cases at their dependent consumers; current Core/Engine
 continuation and holds remain. Ordinary anchor/witness/inhibition evaluation
 resumes with the existing post-V1 KHR checkpoint.
+
+
+### Current Curve25519 advisory gate — 2 December 2026
+
+The first configured Roughtime dependency-only row at `08844585` refused
+RUSTSEC-2026-0620 for Curve25519 5.0.0; the default row passed. Source/configuration
+exclusion of the affected AVX-512 backend is not emitted/native qualification or
+permission to ignore the advisory. The [existing build child](build-optimization.md#curve25519-advisory-remediation--2-december-2026)
+records the failed raw log, primary/backend reviews and David's separate exact
+5.1.0 age exception. Guarded whole-lock reproduction, actual source/graph review
+and normal current-candidate checks remain pending. Existing Roughtime profile
+execution limits, production receiving, 90%/95% metric admission and native
+qualification remain open; the age decision lifts none of them.

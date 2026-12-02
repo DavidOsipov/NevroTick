@@ -32,6 +32,7 @@ POLICY = {"minimum_age": "14 days", "incompatible_publish_age": "deny"}
 APPROVED_EXCEPTIONS: dict[str, str] = {
     "OD-04-URL-20261124": "826379ba95a5bcd0840aa399925d9216535164d34eecb5b3f24bad77b46a30b7",
     "OD-04-PIN-PROJECT-LITE-20261202": "cbc892db5464afaaeb24342d6b415810c740ef204591b71d7793f7b3a7ce734c",
+    "OD-04-CURVE25519-DALEK-20261202": "f801568f1f44a1f33c8697e2673aa1ea5df85dd7813c2b46fd2c6f2edbf58eb3",
 }
 # A graph owner accepting an update registers its three-hash checkpoint in the
 # same code review as the existing policy pin. This stores no duplicate graph.

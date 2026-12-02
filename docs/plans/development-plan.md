@@ -1603,8 +1603,12 @@ records the owner-approved exact 0.2.17 → 0.2.19 exception, successful guarded
 metadata resolution and independent complete graph/source readback. The generated
 lock and existing policy bindings are integrated; current configured dependency
 and product checks are still pending. Earlier source/dispatch failures remain
-retained. This repairs a qualification prerequisite without changing the
-receiving/Core order, native prerequisites, 90%/95% gates or any hold.
+retained. The later exact `08844585` default dependency row passed; its first
+Roughtime dependency row refused a Curve25519 AVX-512 advisory. The
+[separately approved crypto cohort](../../tasks/build-optimization.md#curve25519-advisory-remediation--2-december-2026)
+now owns guarded reproduction and qualification; no advisory ignore or current
+product pass follows. This repairs a qualification prerequisite without changing
+the receiving/Core order, native prerequisites, 90%/95% gates or any hold.
 
 ### Qualification coordination and evidence reuse — 30 November 2026
 

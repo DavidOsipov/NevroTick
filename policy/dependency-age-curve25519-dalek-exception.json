@@ -1,0 +1,19 @@
+{
+  "decision_id": "OD-04-CURVE25519-DALEK-20261202",
+  "decision_ref": "docs/nevrotick-owner-decisions.md#curve25519-dependency-cooldown-exception--2-december-2026",
+  "decision_sha256": "61df6cfa816a44593eec2805bf267c95359e094e5164f463ec850efdabb59c53",
+  "requested_package": "curve25519-dalek@5.0.0",
+  "requested_version": "5.1.0",
+  "reason": "Resolve the current Roughtime advisory gate through the separately approved fixed upstream release; no current NevroTick AVX512 exposure is claimed.",
+  "primary_fix_evidence": [
+    "https://rustsec.org/advisories/RUSTSEC-2026-0620.html",
+    "https://crates.io/api/v1/crates/curve25519-dalek/5.1.0",
+    "https://github.com/dalek-cryptography/curve25519-dalek/blob/d0d2dd7863decd4db8e05d7c575c16cdca94b83b/curve25519-dalek/CHANGELOG.md"
+  ],
+  "targets": [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc"
+  ],
+  "features": [],
+  "delta_sha256": "cd97fa12f65240bb1a005a074e0dcdf731ce6c54371fe5b3b3d88f9d78a912e2"
+}
