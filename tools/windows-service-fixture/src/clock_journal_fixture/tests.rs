@@ -8,7 +8,7 @@ use std::{
 
 use windows_platform::clock_journal::{
     ClockOperation, CurrentGuard, Execution, FenceReason, InstallationId, JournalHeader,
-    JournalOwner, JournalRecord, JournalStorage, JournalStatus, KnownOutcome, NoEffectReason,
+    JournalOwner, JournalRecord, JournalStatus, JournalStorage, KnownOutcome, NoEffectReason,
     ReadFailure, WriteFailure,
 };
 
@@ -29,13 +29,24 @@ const HEADER: &[u8] = b"{\"schema_version\":1,\"installation_id\":41,\"max_abs_c
 const RESERVED: &[u8] = b"{\"schema_version\":1,\"kind\":1,\"operation_id\":81,\"installation_id\":41,\"ownership_epoch\":7,\"policy_epoch\":11,\"clock_epoch\":13,\"correction_100ns\":25,\"outcome\":0}";
 /// Independently authored known outcome bound to the full original operation.
 const APPLIED: &[u8] = b"{\"schema_version\":1,\"kind\":2,\"operation_id\":81,\"installation_id\":41,\"ownership_epoch\":7,\"policy_epoch\":11,\"clock_epoch\":13,\"correction_100ns\":25,\"outcome\":1}";
+/// Independent schema-one guard-change refusal; tag 2 is a wire contract.
+const GUARD_CHANGED: &[u8] = b"{\"schema_version\":1,\"kind\":2,\"operation_id\":81,\"installation_id\":41,\"ownership_epoch\":7,\"policy_epoch\":11,\"clock_epoch\":13,\"correction_100ns\":25,\"outcome\":2}";
+/// Independent schema-one unavailable-authority refusal; tag 3 is a wire contract.
+const AUTHORITY_UNAVAILABLE: &[u8] = b"{\"schema_version\":1,\"kind\":2,\"operation_id\":81,\"installation_id\":41,\"ownership_epoch\":7,\"policy_epoch\":11,\"clock_epoch\":13,\"correction_100ns\":25,\"outcome\":3}";
+/// Independent schema-one backend refusal; tag 4 is a wire contract.
+const BACKEND_REJECTED: &[u8] = b"{\"schema_version\":1,\"kind\":2,\"operation_id\":81,\"installation_id\":41,\"ownership_epoch\":7,\"policy_epoch\":11,\"clock_epoch\":13,\"correction_100ns\":25,\"outcome\":4}";
 
 /// Wrap an independent raw document without calling the production encoder.
 fn raw_slot(document: &[u8]) -> Result<[u8; SLOT_BYTES], TestError> {
     let mut slot: [u8; SLOT_BYTES] = [0; SLOT_BYTES];
     let length: u16 = u16::try_from(document.len()).map_err(|_| TestError::Construction)?;
-    let end: usize = document.len().checked_add(2).ok_or(TestError::Construction)?;
-    slot.get_mut(2..end).ok_or(TestError::Construction)?.copy_from_slice(document);
+    let end: usize = document
+        .len()
+        .checked_add(2)
+        .ok_or(TestError::Construction)?;
+    slot.get_mut(2..end)
+        .ok_or(TestError::Construction)?
+        .copy_from_slice(document);
     slot[..2].copy_from_slice(&length.to_be_bytes());
     Ok(slot)
 }
@@ -51,13 +62,40 @@ fn assert_status(status: JournalStatus, gross: u64, operations: u32, records: u3
 #[test]
 fn literal_schema_one_records_match_checked_domain_values() -> Result<(), TestError> {
     let request: ClockOperation = operation(81, 25)?;
-    let encoded_header: Slot = codec::encode_header(header(4)?)
-        .map_err(|_| TestError::Construction)?;
+    let encoded_header: Slot =
+        codec::encode_header(header(4)?).map_err(|_| TestError::Construction)?;
     assert_eq!(codec::body(encoded_header.bytes()), Ok(Some(HEADER)));
     assert_eq!(codec::decode_header(&raw_slot(HEADER)?), Ok(header(4)?));
     for (literal, record) in [
         (RESERVED, JournalRecord::Reserved(request)),
-        (APPLIED, JournalRecord::Outcome { operation: request, outcome: KnownOutcome::Applied }),
+        (
+            APPLIED,
+            JournalRecord::Outcome {
+                operation: request,
+                outcome: KnownOutcome::Applied,
+            },
+        ),
+        (
+            GUARD_CHANGED,
+            JournalRecord::Outcome {
+                operation: request,
+                outcome: KnownOutcome::NoEffect(NoEffectReason::GuardChanged),
+            },
+        ),
+        (
+            AUTHORITY_UNAVAILABLE,
+            JournalRecord::Outcome {
+                operation: request,
+                outcome: KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable),
+            },
+        ),
+        (
+            BACKEND_REJECTED,
+            JournalRecord::Outcome {
+                operation: request,
+                outcome: KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
+            },
+        ),
     ] {
         let encoded: Slot = codec::encode_record(record).map_err(|_| TestError::Construction)?;
         assert_eq!(codec::body(encoded.bytes()), Ok(Some(literal)));
@@ -82,9 +120,18 @@ fn schema_rejects_lossy_and_ambiguous_raw_representations() -> Result<(), TestEr
     let header_text: &str = std::str::from_utf8(HEADER).map_err(|_| TestError::Construction)?;
     let cases: Vec<String> = vec![
         "[1,41,100,400,4,8]".to_owned(),
-        header_text.replace("\"schema_version\":1", "\"schema_version\":1,\"schema_version\":1"),
-        header_text.replace("\"schema_version\":1", "\"schema_version\":1,\"schema_\\u0076ersion\":1"),
-        header_text.replace("\"schema_version\":1", "\"schema_version\":1,\"SECRET_SENTINEL\\n\":17"),
+        header_text.replace(
+            "\"schema_version\":1",
+            "\"schema_version\":1,\"schema_version\":1",
+        ),
+        header_text.replace(
+            "\"schema_version\":1",
+            "\"schema_version\":1,\"schema_\\u0076ersion\":1",
+        ),
+        header_text.replace(
+            "\"schema_version\":1",
+            "\"schema_version\":1,\"SECRET_SENTINEL\\n\":17",
+        ),
         header_text.replace("\"installation_id\":41", "\"installation_id\":41.0"),
         header_text.replace("\"installation_id\":41", "\"installation_id\":41e0"),
         header_text.replace("\"installation_id\":41", "\"installation_id\":-0"),
@@ -93,7 +140,10 @@ fn schema_rejects_lossy_and_ambiguous_raw_representations() -> Result<(), TestEr
         header_text.replace("\"installation_id\":41", "\"installation_id\":true"),
         header_text.replace("\"installation_id\":41", "\"installation_id\":[]"),
         header_text.replace("\"installation_id\":41", "\"installation_id\":{}"),
-        header_text.replace("\"installation_id\":41", "\"installation_id\":18446744073709551616"),
+        header_text.replace(
+            "\"installation_id\":41",
+            "\"installation_id\":18446744073709551616",
+        ),
         header_text.replace("\"installation_id\":41,", ""),
         header_text.replace("\"max_records\":8", "\"max_records\":7"),
         format!("{header_text}{{}}"),
@@ -113,21 +163,30 @@ fn schema_rejects_lossy_and_ambiguous_raw_representations() -> Result<(), TestEr
         Err(ReadFailure::Unsupported),
     );
     let whitespace: String = format!("{header_text} \r\n\t");
-    assert_eq!(codec::decode_header(&raw_slot(whitespace.as_bytes())?), Ok(header(4)?));
+    assert_eq!(
+        codec::decode_header(&raw_slot(whitespace.as_bytes())?),
+        Ok(header(4)?)
+    );
     let record_text: &str = std::str::from_utf8(RESERVED).map_err(|_| TestError::Construction)?;
     for (old, replacement) in [
         ("\"operation_id\":81", "\"operation_id\":0"),
         ("\"ownership_epoch\":7", "\"ownership_epoch\":0"),
         ("\"correction_100ns\":25", "\"correction_100ns\":0"),
         ("\"correction_100ns\":25", "\"correction_100ns\":-0"),
-        ("\"correction_100ns\":25", "\"correction_100ns\":-9223372036854775808"),
+        (
+            "\"correction_100ns\":25",
+            "\"correction_100ns\":-9223372036854775808",
+        ),
         ("\"correction_100ns\":25", "\"correction_100ns\":25.0"),
         ("\"outcome\":0", "\"outcome\":1"),
         ("\"kind\":1", "\"kind\":2"),
         ("\"outcome\":0", "\"outcome\":0,\"outcome\":0"),
     ] {
         let case: String = record_text.replace(old, replacement);
-        assert_eq!(codec::decode_record(&raw_slot(case.as_bytes())?), Err(ReadFailure::Corrupt));
+        assert_eq!(
+            codec::decode_record(&raw_slot(case.as_bytes())?),
+            Err(ReadFailure::Corrupt)
+        );
     }
     Ok(())
 }
@@ -141,17 +200,25 @@ fn healthy_reopen_exact_retry_conflict_and_fresh_next_are_independent() -> Resul
     let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?;
     let mut journal: JournalOwner<LabFile, SimulatedBackend> =
         owner(storage, &lab.trace(), BackendPlan::Stable)?;
-    assert_eq!(journal.execute(request), Ok(Execution::Committed(KnownOutcome::Applied)));
+    assert_eq!(
+        journal.execute(request),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
     assert_status(journal.status(), 25, 1, 2);
     assert_eq!(journal.status().fence(), None);
     assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
     drop(journal);
 
     let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
     )?;
     assert_status(reopened.status(), 25, 1, 2);
-    assert_eq!(reopened.execute(request), Ok(Execution::Replayed(KnownOutcome::Applied)));
+    assert_eq!(
+        reopened.execute(request),
+        Ok(Execution::Replayed(KnownOutcome::Applied))
+    );
     assert!(reopened.execute(operation(81, 26)?).is_err());
     assert_status(reopened.status(), 25, 1, 2);
     assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
@@ -170,22 +237,35 @@ fn healthy_reopen_exact_retry_conflict_and_fresh_next_are_independent() -> Resul
 fn guard_changes_unavailability_and_backend_refusal_keep_charge() -> Result<(), TestError> {
     for (plan, reason) in [
         (BackendPlan::GuardChanges, NoEffectReason::GuardChanged),
-        (BackendPlan::AuthorityLost, NoEffectReason::AuthorityUnavailable),
+        (
+            BackendPlan::AuthorityLost,
+            NoEffectReason::AuthorityUnavailable,
+        ),
         (BackendPlan::Reject, NoEffectReason::BackendRejected),
     ] {
         let lab: Lab = Lab::new()?;
         let mut journal: JournalOwner<LabFile, SimulatedBackend> = owner(
-            LabFile::create_new(&lab.journal(), header(4)?)?, &lab.trace(), plan,
+            LabFile::create_new(&lab.journal(), header(4)?)?,
+            &lab.trace(),
+            plan,
         )?;
         let expected: KnownOutcome = KnownOutcome::NoEffect(reason);
-        assert_eq!(journal.execute(operation(81, 25)?), Ok(Execution::Committed(expected)));
+        assert_eq!(
+            journal.execute(operation(81, 25)?),
+            Ok(Execution::Committed(expected))
+        );
         assert_status(journal.status(), 25, 1, 2);
         assert!(observed_effects(&lab.trace())?.is_empty());
         drop(journal);
         let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-            LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+            LabFile::recover(&lab.journal())?,
+            &lab.trace(),
+            BackendPlan::Stable,
         )?;
-        assert_eq!(reopened.execute(operation(81, 25)?), Ok(Execution::Replayed(expected)));
+        assert_eq!(
+            reopened.execute(operation(81, 25)?),
+            Ok(Execution::Replayed(expected))
+        );
         assert_eq!(
             reopened.execute(operation(82, -15)?),
             Ok(Execution::Committed(KnownOutcome::Applied)),
@@ -207,27 +287,35 @@ fn saved_header_cannot_supply_current_guard_or_installation_authority() -> Resul
         let before: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
         let changed: CurrentGuard = CurrentGuard::new(installation()?, ownership, policy, clock)
             .map_err(|_| TestError::Construction)?;
-        let backend: SimulatedBackend = SimulatedBackend::open(
-            &lab.trace(), changed, BackendPlan::Stable,
-        )?;
-        let mut journal: JournalOwner<LabFile, SimulatedBackend> = JournalOwner::recover(
-            LabFile::recover(&lab.journal())?, backend, installation()?,
-        ).map_err(|_| TestError::Recovery)?;
+        let backend: SimulatedBackend =
+            SimulatedBackend::open(&lab.trace(), changed, BackendPlan::Stable)?;
+        let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+            JournalOwner::recover(LabFile::recover(&lab.journal())?, backend, installation()?)
+                .map_err(|_| TestError::Recovery)?;
         assert!(journal.execute(operation(81, 25)?).is_err());
         assert_status(journal.status(), 0, 0, 0);
         drop(journal);
-        assert_eq!(std::fs::read(lab.journal()).map_err(|_| TestError::Io)?, before);
-        let other_installation: InstallationId = InstallationId::new(42)
-            .map_err(|_| TestError::Construction)?;
-        let backend: SimulatedBackend = SimulatedBackend::open(
-            &lab.trace(), current_guard()?, BackendPlan::Stable,
-        )?;
-        assert!(JournalOwner::recover(
-            LabFile::recover(&lab.journal())?, backend, other_installation,
-        ).is_err());
+        assert_eq!(
+            std::fs::read(lab.journal()).map_err(|_| TestError::Io)?,
+            before
+        );
+        let other_installation: InstallationId =
+            InstallationId::new(42).map_err(|_| TestError::Construction)?;
+        let backend: SimulatedBackend =
+            SimulatedBackend::open(&lab.trace(), current_guard()?, BackendPlan::Stable)?;
+        assert!(
+            JournalOwner::recover(
+                LabFile::recover(&lab.journal())?,
+                backend,
+                other_installation,
+            )
+            .is_err()
+        );
         assert!(observed_effects(&lab.trace())?.is_empty());
         let mut healthy: JournalOwner<LabFile, SimulatedBackend> = owner(
-            LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+            LabFile::recover(&lab.journal())?,
+            &lab.trace(),
+            BackendPlan::Stable,
         )?;
         assert_eq!(
             healthy.execute(operation(81, 25)?),
@@ -245,7 +333,9 @@ fn saved_header_cannot_supply_current_guard_or_installation_authority() -> Resul
 fn uncertain_effect_never_uses_the_trace_to_settle_or_repeat() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
     let mut journal: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::create_new(&lab.journal(), header(4)?)?, &lab.trace(), BackendPlan::EffectUncertain,
+        LabFile::create_new(&lab.journal(), header(4)?)?,
+        &lab.trace(),
+        BackendPlan::EffectUncertain,
     )?;
     assert!(journal.execute(operation(81, 25)?).is_err());
     assert_status(journal.status(), 25, 1, 1);
@@ -253,10 +343,15 @@ fn uncertain_effect_never_uses_the_trace_to_settle_or_repeat() -> Result<(), Tes
     assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
     drop(journal);
     let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
     )?;
     assert_status(reopened.status(), 25, 1, 1);
-    assert_eq!(reopened.status().fence(), Some(FenceReason::UnresolvedReservation));
+    assert_eq!(
+        reopened.status().fence(),
+        Some(FenceReason::UnresolvedReservation)
+    );
     assert!(reopened.execute(operation(81, 25)?).is_err());
     assert!(reopened.execute(operation(82, -15)?).is_err());
     assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
@@ -268,8 +363,8 @@ fn uncertain_effect_never_uses_the_trace_to_settle_or_repeat() -> Result<(), Tes
 #[test]
 fn unavailable_reservation_storage_cannot_acknowledge_or_apply() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
-    let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?
-        .with_fault(WriteFault::RefuseReservation);
+    let storage: LabFile =
+        LabFile::create_new(&lab.journal(), header(4)?)?.with_fault(WriteFault::RefuseReservation);
     let mut journal: JournalOwner<LabFile, SimulatedBackend> =
         owner(storage, &lab.trace(), BackendPlan::Stable)?;
     assert!(journal.execute(operation(81, 25)?).is_err());
@@ -277,7 +372,9 @@ fn unavailable_reservation_storage_cannot_acknowledge_or_apply() -> Result<(), T
     assert!(observed_effects(&lab.trace())?.is_empty());
     drop(journal);
     let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
     )?;
     assert_eq!(
         reopened.execute(operation(81, 25)?),
@@ -305,7 +402,9 @@ fn failed_outcome_and_uncertain_durability_never_create_false_ack() -> Result<()
         assert!(journal.execute(operation(81, 25)?).is_err());
         drop(journal);
         let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-            LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+            LabFile::recover(&lab.journal())?,
+            &lab.trace(),
+            BackendPlan::Stable,
         )?;
         assert_eq!(reopened.status().gross_charge_100ns(), 25);
         if fault == WriteFault::UncertainOutcome {
@@ -319,7 +418,10 @@ fn failed_outcome_and_uncertain_durability_never_create_false_ack() -> Result<()
             );
             assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25), (82, -15)]);
         } else {
-            assert_eq!(reopened.status().fence(), Some(FenceReason::UnresolvedReservation));
+            assert_eq!(
+                reopened.status().fence(),
+                Some(FenceReason::UnresolvedReservation)
+            );
             assert!(reopened.execute(operation(81, 25)?).is_err());
             assert!(reopened.execute(operation(82, -15)?).is_err());
             let expected: Vec<(u64, i64)> = if fault == WriteFault::UncertainReservation {
@@ -339,11 +441,10 @@ fn failed_outcome_and_uncertain_durability_never_create_false_ack() -> Result<()
 #[test]
 fn recovery_sync_refusal_cannot_publish_readable_terminal_history() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
-    let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?
-        .with_fault(WriteFault::UncertainOutcome);
-    let mut journal: JournalOwner<LabFile, SimulatedBackend> = owner(
-        storage, &lab.trace(), BackendPlan::Stable,
-    )?;
+    let storage: LabFile =
+        LabFile::create_new(&lab.journal(), header(4)?)?.with_fault(WriteFault::UncertainOutcome);
+    let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+        owner(storage, &lab.trace(), BackendPlan::Stable)?;
     assert!(journal.execute(operation(81, 25)?).is_err());
     drop(journal);
     let before: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
@@ -351,10 +452,15 @@ fn recovery_sync_refusal_cannot_publish_readable_terminal_history() -> Result<()
         LabFile::recover_with_sync(&lab.journal(), RecoverySync::Refuse),
         Err(StoreError::Read(ReadFailure::Unavailable))
     ));
-    assert_eq!(std::fs::read(lab.journal()).map_err(|_| TestError::Io)?, before);
+    assert_eq!(
+        std::fs::read(lab.journal()).map_err(|_| TestError::Io)?,
+        before
+    );
     assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
     let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
     )?;
     assert_eq!(
         reopened.execute(operation(81, 25)?),
@@ -377,21 +483,28 @@ fn observer_claims_no_write(record: JournalRecord) -> Result<(), WriteFailure> {
 #[test]
 fn post_sync_observer_cannot_reclassify_a_write_as_absent() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
-    let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?
-        .with_after_sync(observer_claims_no_write);
-    let mut journal: JournalOwner<LabFile, SimulatedBackend> = owner(
-        storage, &lab.trace(), BackendPlan::Stable,
-    )?;
+    let storage: LabFile =
+        LabFile::create_new(&lab.journal(), header(4)?)?.with_after_sync(observer_claims_no_write);
+    let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+        owner(storage, &lab.trace(), BackendPlan::Stable)?;
     assert!(journal.execute(operation(81, 25)?).is_err());
     assert_status(journal.status(), 25, 1, 1);
-    assert_eq!(journal.status().fence(), Some(FenceReason::ReservationUncertain));
+    assert_eq!(
+        journal.status().fence(),
+        Some(FenceReason::ReservationUncertain)
+    );
     assert!(observed_effects(&lab.trace())?.is_empty());
     drop(journal);
     let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
     )?;
     assert_status(reopened.status(), 25, 1, 1);
-    assert_eq!(reopened.status().fence(), Some(FenceReason::UnresolvedReservation));
+    assert_eq!(
+        reopened.status().fence(),
+        Some(FenceReason::UnresolvedReservation)
+    );
     assert!(reopened.execute(operation(81, 25)?).is_err());
     assert!(observed_effects(&lab.trace())?.is_empty());
     drop(reopened);
@@ -405,7 +518,8 @@ fn partial_reservation_and_outcome_files_block_restore() -> Result<(), TestError
         let lab: Lab = Lab::new()?;
         let mut journal: JournalOwner<LabFile, SimulatedBackend> = owner(
             LabFile::create_new(&lab.journal(), header(4)?)?.with_fault(fault),
-            &lab.trace(), BackendPlan::Stable,
+            &lab.trace(),
+            BackendPlan::Stable,
         )?;
         assert!(journal.execute(operation(81, 25)?).is_err());
         assert_eq!(journal.status().gross_charge_100ns(), 25);
@@ -430,7 +544,9 @@ fn partial_reservation_and_outcome_files_block_restore() -> Result<(), TestError
 fn full_store_keeps_terminal_outcome_replay_and_fixed_extent() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
     let mut journal: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::create_new(&lab.journal(), header(2)?)?, &lab.trace(), BackendPlan::Stable,
+        LabFile::create_new(&lab.journal(), header(2)?)?,
+        &lab.trace(),
+        BackendPlan::Stable,
     )?;
     assert_eq!(
         journal.execute(operation(81, 25)?),
@@ -444,10 +560,17 @@ fn full_store_keeps_terminal_outcome_replay_and_fixed_extent() -> Result<(), Tes
     assert!(journal.execute(operation(83, 1)?).is_err());
     assert_status(journal.status(), 40, 2, 4);
     drop(journal);
-    let actual_length: u64 = std::fs::metadata(lab.journal()).map_err(|_| TestError::Io)?.len();
-    assert_eq!(actual_length, u64::try_from(FILE_BYTES).map_err(|_| TestError::Construction)?);
+    let actual_length: u64 = std::fs::metadata(lab.journal())
+        .map_err(|_| TestError::Io)?
+        .len();
+    assert_eq!(
+        actual_length,
+        u64::try_from(FILE_BYTES).map_err(|_| TestError::Construction)?
+    );
     let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
     )?;
     assert_eq!(
         reopened.execute(operation(82, -15)?),
@@ -472,7 +595,10 @@ fn enrollment_restore_and_live_writer_lock_are_distinct() -> Result<(), TestErro
         LabFile::create_new(&lab.journal(), header(4)?),
         Err(StoreError::AlreadyExists)
     ));
-    assert!(matches!(LabFile::recover(&lab.journal()), Err(StoreError::Locked)));
+    assert!(matches!(
+        LabFile::recover(&lab.journal()),
+        Err(StoreError::Locked)
+    ));
     drop(storage);
     drop(LabFile::recover(&lab.journal())?);
     let absent_parent: std::path::PathBuf = lab.root().join("absent").join("journal.bin");
@@ -485,10 +611,14 @@ fn enrollment_restore_and_live_writer_lock_are_distinct() -> Result<(), TestErro
 
 /// Direct raw mutation creates malformed-file neighbors under harness ownership.
 fn replace_slot(lab: &Lab, index: u64, slot: &[u8; SLOT_BYTES]) -> Result<(), TestError> {
-    let mut file: File = OpenOptions::new().write(true).open(lab.journal()).map_err(|_| TestError::Io)?;
+    let mut file: File = OpenOptions::new()
+        .write(true)
+        .open(lab.journal())
+        .map_err(|_| TestError::Io)?;
     let width: u64 = u64::try_from(SLOT_BYTES).map_err(|_| TestError::Construction)?;
     let offset: u64 = index.checked_mul(width).ok_or(TestError::Construction)?;
-    file.seek(SeekFrom::Start(offset)).map_err(|_| TestError::Io)?;
+    file.seek(SeekFrom::Start(offset))
+        .map_err(|_| TestError::Io)?;
     file.write_all(slot).map_err(|_| TestError::Io)?;
     file.sync_all().map_err(|_| TestError::Io)
 }
@@ -528,7 +658,10 @@ fn recovery_checks_entire_extent_and_never_truncates_tail() -> Result<(), TestEr
             LabFile::recover(&lab.journal()),
             Err(StoreError::Read(ReadFailure::Corrupt))
         ));
-        assert_eq!(std::fs::read(lab.journal()).map_err(|_| TestError::Io)?, before);
+        assert_eq!(
+            std::fs::read(lab.journal()).map_err(|_| TestError::Io)?,
+            before
+        );
         lab.finish()?;
     }
     Ok(())
@@ -557,7 +690,8 @@ fn actual_restore_reader_rejects_inconsistent_record_history() -> Result<(), Tes
         let lab: Lab = Lab::new()?;
         let mut file: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?;
         for record in history {
-            file.append_and_sync(record).map_err(|_| TestError::Execution)?;
+            file.append_and_sync(record)
+                .map_err(|_| TestError::Execution)?;
         }
         drop(file);
         let storage: LabFile = LabFile::recover(&lab.journal())?;

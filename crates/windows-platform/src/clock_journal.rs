@@ -401,7 +401,9 @@ fn within_gross(gross: &u64) -> impl FnOnce(&u64, &()) -> garde::Result + '_ {
         if absolute <= gross {
             Ok(())
         } else {
-            Err(garde::Error::new("absolute correction exceeds gross allowance"))
+            Err(garde::Error::new(
+                "absolute correction exceeds gross allowance",
+            ))
         }
     }
 }
@@ -423,7 +425,10 @@ impl JournalHeader {
     /// # Errors
     /// Returns `ValidationError` on nested failure. Storage must reject missing,
     /// corrupt and unsupported persisted state. This authorizes no reset or creation.
-    pub fn new(installation: InstallationId, limits: JournalLimits) -> Result<Self, ValidationError> {
+    pub fn new(
+        installation: InstallationId,
+        limits: JournalLimits,
+    ) -> Result<Self, ValidationError> {
         let candidate: Self = Self {
             installation,
             limits,
@@ -854,15 +859,22 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
             return Err(OperationError::GuardChanged);
         }
         self.reserve(operation, next_charge)?;
-        let current_guard: Result<CurrentGuard, AuthorityUnavailable> = self.backend.current_guard();
+        let current_guard: Result<CurrentGuard, AuthorityUnavailable> =
+            self.backend.current_guard();
         match current_guard {
             Ok(guard) if guard == operation.expected_guard => {}
-            Ok(_) => return self.settle(
-                operation, KnownOutcome::NoEffect(NoEffectReason::GuardChanged),
-            ),
-            Err(AuthorityUnavailable) => return self.settle(
-                operation, KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable),
-            ),
+            Ok(_) => {
+                return self.settle(
+                    operation,
+                    KnownOutcome::NoEffect(NoEffectReason::GuardChanged),
+                );
+            }
+            Err(AuthorityUnavailable) => {
+                return self.settle(
+                    operation,
+                    KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable),
+                );
+            }
         }
         // Latch before backend entry: unwinding cannot leave reusable authority.
         self.status.fence = Some(FenceReason::EffectUncertain);
@@ -871,7 +883,8 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         match result {
             EffectResult::Applied => self.settle(operation, KnownOutcome::Applied),
             EffectResult::NoEffect => self.settle(
-                operation, KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
+                operation,
+                KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
             ),
             EffectResult::Uncertain => Err(OperationError::EffectUncertain),
         }
@@ -991,7 +1004,11 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
     /// # Errors
     /// Definite refusal remains retryable. Uncertain reservation fences this
     /// invocation and retains complete content and full gross charge.
-    fn reserve(&mut self, operation: ClockOperation, next_charge: u64) -> Result<(), OperationError> {
+    fn reserve(
+        &mut self,
+        operation: ClockOperation,
+        next_charge: u64,
+    ) -> Result<(), OperationError> {
         let before: JournalStatus = self.status;
         let before_len: usize = self.entries.len();
         self.entries.push(JournalEntry {

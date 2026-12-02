@@ -45,7 +45,7 @@ FEATURES = [
 ]
 OLD_FEATURES = ["Win32_Foundation", "Win32_System_Services"]
 WINDOWS_DEV_FEATURES = ["Win32_Security_Authorization", "Win32_System_Diagnostics_Etw", "Win32_System_Time"]
-LOCK_SHA256 = "7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd"
+LOCK_SHA256 = "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb"
 LOCK_METADATA_ONLY = {"wasi@0.11.1+wasi-snapshot-preview1", "r-efi@6.0.0", "serde_derive@1.0.229"}
 PRIVATE_STATUS_DEV = {
     "garde": {"version": "=0.23.0", "default-features": False, "features": ["derive"]},
@@ -515,7 +515,7 @@ LOCAL_OWNERS = {name: "crates/" + name for name in (
 LOCAL_OWNERS["nevrotick-windows-service-fixture"] = TOOL
 LOCAL_TESTS = {
     "windows-platform": ("service", "scm", "privilege_observation", "privilege_observation_contracts",
-                         "diagnostics"),
+                         "diagnostics", "clock_journal"),
     "nevrotick-engine": ("execute_entered", "prepare_entered", "prepare_release", "quality",
                          "roughtime_verification", "runtime_boundary", "series", "session"),
     "ntp-wire": ("datagram", "header", "nts_client_request", "nts_export", "nts_ke", "nts_negotiation",

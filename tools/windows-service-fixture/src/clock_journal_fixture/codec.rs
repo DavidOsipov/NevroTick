@@ -42,7 +42,9 @@ impl Slot {
 
     /// Publish the exact JSON length only after bounded formatting succeeds.
     fn finish(mut self) -> Result<Self, ReadFailure> {
-        let length: usize = self.used.checked_sub(LENGTH_BYTES)
+        let length: usize = self
+            .used
+            .checked_sub(LENGTH_BYTES)
             .ok_or(ReadFailure::Corrupt)?;
         let wire_length: u16 = u16::try_from(length).map_err(|_| ReadFailure::Corrupt)?;
         self.bytes[..LENGTH_BYTES].copy_from_slice(&wire_length.to_be_bytes());
@@ -228,11 +230,14 @@ struct RawObject {
 impl RawObject {
     /// Require the exact schema field set, without defaulting missing values.
     fn require_fields(&self, expected: &[usize]) -> Result<(), ReadFailure> {
-        if self.fields.iter().enumerate().any(
-            |(index, value): (usize, &Option<Integer>)| {
+        if self
+            .fields
+            .iter()
+            .enumerate()
+            .any(|(index, value): (usize, &Option<Integer>)| {
                 value.is_some() != expected.contains(&index)
-            },
-        ) {
+            })
+        {
             return Err(ReadFailure::Corrupt);
         }
         Ok(())

@@ -29,6 +29,22 @@ class GraphCommandObservation(CommandObservation):
     argv: list[str]
 
 
+class LocalTargetMetadata(TypedDict):
+    """Fields consumed by the exact local-target admission boundary."""
+
+    name: str
+    kind: list[str]
+    crate_types: list[str]
+    src_path: str
+
+
+class LocalPackageTargets(TypedDict):
+    """Independent package owner and complete observed target roster."""
+
+    name: str
+    targets: list[LocalTargetMetadata]
+
+
 class HostAdmissionTests(unittest.TestCase):
     """Machine relocation must work while changed inputs and unsafe mounts fail closed."""
 
@@ -429,6 +445,62 @@ class CoreDumpAdmissionTests(unittest.TestCase):
         set_limit.assert_called_once_with(Q.resource.RLIMIT_CORE, (1, 1))
 
 
+class LocalTargetAdmissionTests(unittest.TestCase):
+    """The journal target joins one closed roster without admitting substitutes."""
+
+    @staticmethod
+    def platform_package() -> LocalPackageTargets:
+        """Declare the actual portable target paths independently of the allowlist."""
+        targets: list[LocalTargetMetadata] = [
+            {"name": "windows_platform", "kind": ["lib"], "crate_types": ["lib"],
+             "src_path": "/work/source/crates/windows-platform/src/lib.rs"},
+            {"name": "service", "kind": ["test"], "crate_types": ["bin"],
+             "src_path": "/work/source/crates/windows-platform/tests/service.rs"},
+            {"name": "scm", "kind": ["test"], "crate_types": ["bin"],
+             "src_path": "/work/source/crates/windows-platform/tests/scm.rs"},
+            {"name": "privilege_observation", "kind": ["test"], "crate_types": ["bin"],
+             "src_path": "/work/source/crates/windows-platform/tests/privilege_observation.rs"},
+            {"name": "privilege_observation_contracts", "kind": ["test"], "crate_types": ["bin"],
+             "src_path": "/work/source/crates/windows-platform/tests/privilege_observation_contracts.rs"},
+            {"name": "diagnostics", "kind": ["test"], "crate_types": ["bin"],
+             "src_path": "/work/source/crates/windows-platform/tests/diagnostics.rs"},
+            {"name": "clock_journal", "kind": ["test"], "crate_types": ["bin"],
+             "src_path": "/work/source/crates/windows-platform/tests/clock_journal.rs"},
+        ]
+        return {"name": "windows-platform", "targets": targets}
+
+    def test_exact_platform_targets_include_clock_journal(self) -> None:
+        """The complete literal owner dictionary reaches the real guard unchanged."""
+        package: LocalPackageTargets = self.platform_package()
+        self.assertIsNone(Q.local_targets(package))
+
+    def test_clock_journal_target_neighbors_are_refused(self) -> None:
+        """Missing, extra, kind, crate-type and path defects fail the exact guard."""
+        defect: str
+        for defect in ("missing", "extra", "kind", "crate-type", "path"):
+            with self.subTest(defect=defect):
+                package: LocalPackageTargets = self.platform_package()
+                target: LocalTargetMetadata = next(
+                    item for item in package["targets"] if item["name"] == "clock_journal"
+                )
+                if defect == "missing":
+                    package["targets"].remove(target)
+                elif defect == "extra":
+                    extra: LocalTargetMetadata = {
+                        "name": "unadmitted_journal_probe", "kind": ["test"], "crate_types": ["bin"],
+                        "src_path": "/work/source/crates/windows-platform/tests/unadmitted_journal_probe.rs",
+                    }
+                    package["targets"].append(extra)
+                elif defect == "kind":
+                    target["kind"] = ["example"]
+                elif defect == "crate-type":
+                    target["crate_types"] = ["rlib"]
+                else:
+                    target["src_path"] = "/work/source/crates/windows-platform/tests/service.rs"
+                with self.assertRaisesRegex(Q.Incomplete, "Local metadata target set differs"):
+                    Q.local_targets(package)
+
+
 class EngineCompositionGraphTests(unittest.TestCase):
     """Synthetic declared graph roles exercise the real reader without live product admission."""
 
@@ -449,7 +521,7 @@ class EngineCompositionGraphTests(unittest.TestCase):
             "windows-platform": [("windows_platform", "lib", "lib", "src/lib.rs"),
                 *[(name, "test", "bin", "tests/" + name + ".rs") for name in (
                     "service", "scm", "privilege_observation", "privilege_observation_contracts",
-                    "diagnostics")]],
+                    "diagnostics", "clock_journal")]],
             "nevrotick-engine": [("nevrotick_engine", "lib", "lib", "src/lib.rs"),
                 ("nevrotick-observe", "bin", "bin", "src/bin/nevrotick-observe.rs"),
                 *[(name, "test", "bin", "tests/" + name + ".rs") for name in (

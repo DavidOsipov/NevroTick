@@ -1464,3 +1464,43 @@ that task's RGT-C01 work is V1 P2/P7 above, not a deferred roadmap parent.
 | SOCKS-0 / engine/protocol/Windows/security/QA/UI | Beyond first Windows P0–P7 delivery, when a real use case and maintenance capacity justify it; placement among future work remains open without reordering KHR/Android or RGT/CHR. Reuse the [existing engine task](engine-transport-pilot.md#socks5-feasibility-and-deferral--5-november-2026) to freeze the manual loopback/no-auth/local-DNS subset and qualified relay/provider envelope. | SOCKS-C01 and applicable PATH/AC/CHECK cases: actual CONNECT plus UDP, strict no-escape/recovery, endpoint identity, service lifetime, DNS/verifier routing, timing and bounded resource evidence. Remote/auth/proxy-DNS extensions are separate later admissions, not first-subset requirements. |
 | DNS-0–DNS-6 / DNS/platform/security/resources | At its future phase, start [DNS-0 contract freeze](../docs/plans/system-dns-cache-design.md#12-staged-delivery-and-next-action), then the plan's baseline → DNSSEC → native integration → shadow demand → bounded refresh sequence; DNS-6 remains conditional. | DNS-C01–18/DOQ-C01, DoQ-only upstream and leaf/intermediate pinning; qualify actual application routing rather than configuration readback. Apply [source-derived ownership/publication/retained-memory/async controls](../docs/plans/dns-upstream-lessons.md) at DNS-1/2 and demand/forget/privacy/persistence controls at DNS-4/5. W11/ST refinements and optional-storage pause retain their scope. |
 | WINSEC-0 / existing Windows, crypto/Engine, storage, delivery and QA owners | Follow the [roadmap's conditional research record](../ROADMAP.md#winsec-0--post-v1-windows-security-compatibility-and-evidence) and [W11 intake](windows11-integration.md#441-windows-security-review-intake--26-november-2026) at the applicable existing consumer trigger. Enterprise pinning has a reported post-V1 owner deferral with the retained ARC-1 original-instruction provenance limit; other technologies remain conditional proposals. This row assigns no rank in the accepted post-V1 sequence. | Refresh primary sources and freeze one actual consumer's bounded comparison before evaluation. Preserve OPEN-8/R-05 V1 duties, distinguish Windows enterprise pins from TRUST-0 and DoQ pins, and add no TRUST-C01 prerequisite, adopted protection, native permission or new V1 gate. |
+
+
+#### PR #41 integration and qualification preparation — 3 December 2026
+
+The original reviewed head is `03b937c4`, preserved in Git and the integration
+packet. Three fresh source reviews found no owner/codec/file-custody blocker;
+execution and metric qualification remained open. The follow-up adds a seventeenth
+public-owner test with four callback-unwind cases and independent outcome tags
+2/3/4. It checks exact panic payloads, charge/count/fences, callback order,
+persisted-only recovery, refused retries and a durable-outcome healthy neighbor.
+Pinned Clippy source indicates the first added test exceeds its 100-line rule
+(107 counted lines). Extracting only fault setup preserves all assertions and
+reduces the test/helper to 86/22 counted lines; fresh source review agrees.
+This is source-derived evidence, not an observed Clippy diagnostic or pass.
+
+Prepared Sandbox `e4371db0-0f42-4c7e-b0d1-7e4a99fd3b3a` ran pinned formatting/checks
+over the ten Rust files (seven zero-exit/reaped children), then the revised test
+alone (three zero-exit/reaped children). Independent readback preceded removal of
+scratch and exact C staging. No local compiler or behavioral test ran; local
+target execution remains confined to that guest.
+
+The separately approved fixture update was reproduced by run `46961328069`,
+job `143749898403`, from source `0a6b0fa`: 44 admission controls and two real
+isolated cooldown controls passed. The precise child and quota cleanup succeeded.
+Independent readback at 20:20:16 UTC on 2 December compared all 38 packages/edges,
+with only PPL's version/checksum changed. Generated lock SHA-256 is
+`df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb`.
+The old baseline remains a hash-checked test fixture so historical controls do
+not mistake the adopted lock for their predecessor. The whole-lock pin and only
+the actual `clock_journal` target are integrated with healthy/missing/extra/kind/
+crate-type/path controls. No target wildcard or tool guard is weakened.
+
+The candidate adds a bounded hosted checkpoint using the existing graph runner
+before its twelve-command format/Clippy/Windows-target-check/debug/release/
+doctest/rustdoc batch. Existing tool installation, vendor admission, namespaces,
+resource guards and held readers remain its owners. Its 45-minute cap is an
+incomplete outcome if exhausted. Fresh combined review and actual configured
+execution precede merge. Native clock effects, protected Windows storage/ACL/
+power-loss behavior, current Broker/epoch authority, 90%/95% metrics and parent
+phase acceptance remain open. No formal or fuzz campaign is selected.

@@ -1615,6 +1615,11 @@ records a separate owner-approved 38-package PPL proposal for PR #41's existing
 S3.3 journal source. Actual guarded reproduction and fixture graph/test admission
 remain required; root approval and source reviews do not supply those results.
 Preserve the active parent Rust run and the current receiving/Core phase order.
+The exact crypto parent `dc8eab7` subsequently passed all configured dependency
+and default/KE portable rows. The standalone proposal was reproduced and is
+integrated with PR #41's source/target controls. Its actual source tests and
+merge remain pending; see the [journal checkpoint](../../tasks/development-backlog.md#pr-41-integration-and-qualification-preparation--3-december-2026).
+
 
 
 ### Qualification coordination and evidence reuse — 30 November 2026

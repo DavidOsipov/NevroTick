@@ -690,7 +690,7 @@ class ResolutionProducerControls(unittest.TestCase):
                     destination: Path = candidate / manifest_name
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     destination.write_bytes((ROOT / manifest_name).read_bytes())
-                fixture_baseline = (ROOT / AGE.SERVICE_FIXTURE_LOCK).read_bytes()
+                fixture_baseline = (ROOT / "scripts/tests/fixtures/service-fixture-ppl-baseline.lock").read_bytes()
                 self.assertEqual(sha(fixture_baseline), "7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd")
                 baseline_path.write_bytes(fixture_baseline + (b"#wrong baseline\n" if fault == "baseline-lock" else b""))
                 (candidate / AGE.SERVICE_FIXTURE_LOCK).write_bytes(

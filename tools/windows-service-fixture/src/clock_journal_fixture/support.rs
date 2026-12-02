@@ -240,7 +240,8 @@ pub(super) fn observed_effects(path: &Path) -> Result<Vec<(u64, i64)>, TestError
     }
     let length: usize = usize::try_from(length).map_err(|_| TestError::Trace)?;
     let mut bytes: [u8; TRACE_BYTES] = [0; TRACE_BYTES];
-    file.read_exact(&mut bytes[..length]).map_err(|_| TestError::Io)?;
+    file.read_exact(&mut bytes[..length])
+        .map_err(|_| TestError::Io)?;
     let (rows, remainder): (&[[u8; EFFECT_BYTES]], &[u8]) =
         bytes[..length].as_chunks::<EFFECT_BYTES>();
     if !remainder.is_empty() {
@@ -268,8 +269,8 @@ pub(super) fn current_guard() -> Result<CurrentGuard, TestError> {
 
 /// Laboratory limits with room for four bounded operations and their outcomes.
 pub(super) fn header(operations: u32) -> Result<JournalHeader, TestError> {
-    let limits: JournalLimits = JournalLimits::new(100, 400, operations)
-        .map_err(|_| TestError::Construction)?;
+    let limits: JournalLimits =
+        JournalLimits::new(100, 400, operations).map_err(|_| TestError::Construction)?;
     JournalHeader::new(installation()?, limits).map_err(|_| TestError::Construction)
 }
 
