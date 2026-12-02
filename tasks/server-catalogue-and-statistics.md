@@ -249,10 +249,14 @@ changes through this recommendation.
 **Candidate-specific conditional scenarios:** if the four original groups and
 the proposed complement first become qualified and admissible, expiration of
 all Netnod evidence leaves `W=4` only if the other four remain fresh and
-admissible, requiring three agreeing groups. Fewer survivors refuse under
-saved `q=3`. The original four-only population would have at most `W=3` and refuse.
-This supplies no current capacity, guarantee that all other groups survive,
-or automatic promotion authority.
+admissible, requiring three agreeing groups. If only three working groups
+remain, saved `q=3` can still pass the count gates when all three agree;
+fewer than three working or agreeing groups refuse. The original four-only
+population may therefore retain count feasibility at `W=3, A=3` after Netnod's
+evidence expires. Preserve the complete pre-disagreement working population
+and all independent freshness, trust, physical-enclosure and effect-authority
+requirements. This supplies no current capacity, guarantee that all other
+groups survive, or automatic promotion authority.
 
 For an external-GNSS incident, NTP.br's documented atomic references justify
 investigating complementarity, but unresolved endpoint fallback prevents a
