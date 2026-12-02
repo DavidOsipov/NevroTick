@@ -5078,3 +5078,54 @@ remains open. Focused independent source review found no blocker in the Garde
 signature, public/wire preservation or independent job admission. These are
 format/source results; successor configured Clippy, tests and fixture gates are
 still required before merge. No local compiler or target tests ran in WSL.
+
+
+**First standalone checkpoint readback.** On `249883e`, run `46973219077`,
+fixture job `143793444328`, passed all 35 direct admission/resource controls,
+all six graph commands and both configured formatting commands. Its platform
+Clippy then refused twelve empty-vector assertion forms; no behavioral tests
+ran. The complete decoded job log SHA-256 is
+`8679f0d7c4b54ac542879a163a323803f47e2bd41d00f7aedde6628b42251c15`.
+Artifact `15654902255`, SHA-256
+`758fdbb72211e4446afeece765b7de3129d463a0d98028538aab73c235355d88`,
+retains every declared raw file with matching collection pins, successful
+bookends and unchanged index; all 978 source pins match its tested candidate.
+The virtual merge source `a53d7e9` has the same complete tree as `249883e`.
+
+The narrow follow-up preserves all nineteen matching assertions (twelve core,
+six fixture and one process control), their original observation calls and
+failure propagation, using cast-free typed empty-vector equality. Independent
+review caught that Clippy's generic cast suggestion would violate this project's
+existing `as_conversions` denial; that draft was corrected before publication.
+Prepared-Sandbox formatter version/format/check children all passed (five zero
+exits/reaped), the returned three files were reconciled, guest scratch and owned
+mapped payloads removed, and the prepared guest preserved. No target tests or
+compiler ran in WSL.
+
+The artifact also exposed an independent collector prerequisite: both pinned
+tool archives contain only their executables and no licence/notice member.
+Independent inert archive inspection verified both exact archive hashes and
+complete member rosters. The installer therefore correctly created no notice
+cache. Preserve the collector's required-notices gate: the job now acquires
+project licences separately from the immutable release source commits
+`8ab1dc786a1f61a4e370416cc6c68b81a704e917` (cargo-mutants 27.1.0) and
+`0dc905679ae6b4740b186f6e2c2ef1ab78fb76d7` (cargo-llvm-cov 0.9.1), with literal
+SHA-256 pins, the existing bounded downloader, 64 KiB/file and 30-second command
+limits. Their locally read bytes also match the independently observed Git blob
+identities. These are upstream project licences, not archive-extracted notices
+or a complete bundled-dependency licence audit. Missing/mismatched licences
+still fail; the actual notice bytes join the existing held-file collector.
+No general installer, tool version, target policy or runtime gate changes.
+
+This observed follow-up consumes a further bounded ten-minute source/format
+repair from 21:24:07 UTC and focused three-minute review, without resetting the
+previous allocations or failed runs. Fresh configured runtime/security results
+remain required before merge; the earlier portable job remains in progress
+at source freeze. Native storage/clock and per-file 90%/95% gates remain open.
+
+Focused licence-path review caught a timeout hazard before publication: downloader
+scratch must remain outside enumerated notice directories. Each bounded download
+now stages in the existing non-enumerated archive cache and moves only its
+successfully verified result into the notice directory. An interrupted download
+therefore leaves missing-notice status while allowing the always-collector to
+retain the other failure evidence. No cleanup success is inferred from a timeout.

@@ -443,7 +443,7 @@ fn ordinary_child_error_after_durable_marker_is_not_forced_termination() -> Resu
     assert!(marker_matches(&lab.root().join("seam.ready"), b"failure")?);
     assert_eq!(status.code(), Some(101));
     assert!(!was_requested_termination(status));
-    assert!(observed_effects(&lab.trace())?.is_empty());
+    assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
     let reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
         LabFile::recover(&lab.journal())?,
         &lab.trace(),

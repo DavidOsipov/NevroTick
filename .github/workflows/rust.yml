@@ -390,6 +390,30 @@ jobs:
           finally:
               Path(os.environ['FIXTURE_EVIDENCE'], 'tool-install.json').write_text(json.dumps(receipt, indent=2) + '\n')
           PYCODE
+      - name: Retain immutable upstream project licences absent from the tool archives
+        run: |
+          # Source licences at exact release commits, not archive members.
+          # Download outside collected directories; publish only verified complete files.
+          cache="${FIXTURE_HOME}/.local/share/nevrotick/tooling/archives"
+          mkdir -m 700 "${cache}/cargo-mutants-27.1.0-notices" "${cache}/cargo-llvm-cov-0.9.1-notices"
+          timeout --kill-after=5s 30s python3 -B scripts/bounded_download.py \
+            --url 'https://raw.githubusercontent.com/sourcefrog/cargo-mutants/8ab1dc786a1f61a4e370416cc6c68b81a704e917/LICENSE' \
+            --destination "${cache}/cargo-mutants-27.1.0-LICENSE.source" \
+            --sha256 479cbeb2506157776cf80abe31df18065d0fe50b5816ff77bfd75d5deb04ab5c \
+            --maximum-bytes 65536 --allowed-origin https://raw.githubusercontent.com
+          mv -- "${cache}/cargo-mutants-27.1.0-LICENSE.source" "${cache}/cargo-mutants-27.1.0-notices/LICENSE"
+          timeout --kill-after=5s 30s python3 -B scripts/bounded_download.py \
+            --url 'https://raw.githubusercontent.com/taiki-e/cargo-llvm-cov/0dc905679ae6b4740b186f6e2c2ef1ab78fb76d7/LICENSE-MIT' \
+            --destination "${cache}/cargo-llvm-cov-0.9.1-LICENSE-MIT.source" \
+            --sha256 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3 \
+            --maximum-bytes 65536 --allowed-origin https://raw.githubusercontent.com
+          mv -- "${cache}/cargo-llvm-cov-0.9.1-LICENSE-MIT.source" "${cache}/cargo-llvm-cov-0.9.1-notices/LICENSE-MIT"
+          timeout --kill-after=5s 30s python3 -B scripts/bounded_download.py \
+            --url 'https://raw.githubusercontent.com/taiki-e/cargo-llvm-cov/0dc905679ae6b4740b186f6e2c2ef1ab78fb76d7/LICENSE-APACHE' \
+            --destination "${cache}/cargo-llvm-cov-0.9.1-LICENSE-APACHE.source" \
+            --sha256 0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594 \
+            --maximum-bytes 65536 --allowed-origin https://raw.githubusercontent.com
+          mv -- "${cache}/cargo-llvm-cov-0.9.1-LICENSE-APACHE.source" "${cache}/cargo-llvm-cov-0.9.1-notices/LICENSE-APACHE"
       - name: Exercise fixture admission and target controls
         run: |
           env -u RUSTUP_TOOLCHAIN HOME="${FIXTURE_HOME}" python3 -X dev -Werror -B -m unittest discover \
