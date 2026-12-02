@@ -18,7 +18,9 @@ to its order or to the existing association-lifetime policy.
 accepts a 48-hour hard lifetime, renewal by 24 hours, a 60-second local trust
 grant and 30-second reassessment. Existing S0.7/P2 [issuer](tasks/s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
 and [Engine](tasks/engine-transport-pilot.md#ordinary-s22-lifetime-integration--1-december-2026)
-owners retain implementation/native qualification and later S2.3 reuse choices.
+owners retain implementation/native qualification. The 2 December amendment
+selects protected S2.3 restoration for V1; its construction and qualification
+remain open, while TLS resumption remains a separate choice.
 This adds no roadmap stage or change to current Core/Engine and post-V1 ordering.
 
 **V1 protocol scope:** [OD-02's 27 November clarification](docs/nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026)

@@ -1235,9 +1235,11 @@ fallback and GUI synchronization/recovery cadence remain binding.
 
 **Still open:** production trust issuer and exact service/profile/input coverage,
 native resource/deadline/cleanup bounds, actual runtime consumer integration and
-paired qualification; S2.3 persistent/resumed continuity and cumulative lineage
-limits. Policy acceptance closes the ordinary numerical choice, not OPEN-8,
-R-05/CRYPTO-04, implementation, native evidence or release readiness.
+paired qualification; concrete construction and qualification of the V1 protected
+restoration selected in §6.8.1. TLS resumption and cumulative resumed lineage
+limits remain a separate choice. Policy acceptance closes the ordinary numerical
+choice, not OPEN-8, R-05/CRYPTO-04, implementation, native evidence or release
+readiness.
 
 Protocol context: [RFC 8915 §§8.2, 8.5](https://www.rfc-editor.org/rfc/rfc8915.html#section-8.2)
 distinguishes compromise exposure from certificate expiry;

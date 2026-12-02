@@ -205,12 +205,12 @@ itself exclude an otherwise eligible source.
 
 | Existing case / finite scenario | Independently expected capacity and behavior |
 | --- | --- |
-| TA-C03/08; default `q=3`, frozen `W=3,4,5,6` | Refuse at 3; require respectively 3, 3 and 4 agreeing groups at 4, 5 and 6. Freeze `W` before disagreement filtering and preserve saved `q`. Authentication, full physical enclosure and effect authority remain separate. |
+| TA-C03/08; default `q=3`, frozen `W=3,4,5,6` | Require respectively 3, 3, 3 and 4 agreeing groups. Unanimous 3/3 satisfies the count gates; 2/3 does not. Freeze `W` before disagreement filtering and preserve saved `q`; `q > W` or `W < 2` still refuses. Authentication, full physical enclosure and effect authority remain separate. |
 | TA-C01/08/17; one default operator unavailable, stale reserve | Count only current admissible groups. Selected-but-silent complements and historical reserve successes add no fresh capacity. A permitted fresh promotion can restore capacity; catalogue ordering alone grants no contact permission. |
-| TA-C01/03/08; Netnod outage outlasts its admissible evidence in the four-candidate worksheet | If all four listed NTS groups were first qualified and working, `W=4` would require 3 agreeing. Once Netnod has no remaining fresh admissible evidence, at most `W=3` remains, so default `q=3` refuses even when those three agree. Failed polling alone does not expire an admitted model before its original deadline. Netnod aliases cannot supply another vote. This is conditional capacity arithmetic, not an observed outage or qualification of the four candidates. |
+| TA-C01/03/08; Netnod outage outlasts its admissible evidence in the four-candidate worksheet | If all four listed NTS groups were first qualified and working, `W=4` would require 3 agreeing. Once Netnod has no remaining fresh admissible evidence, at most `W=3` remains: three still-fresh agreeing groups may satisfy default `q=3`, while only two agreeing groups or fewer than three working groups cannot. Failed polling alone does not expire an admitted model before its original deadline. Netnod aliases cannot supply another vote. This is conditional capacity arithmetic, not an observed outage or qualification of the four candidates; all independent evidence/effect guards remain. |
 | TA-C01/03/07; named shared reference/site/fallback incident | Count every affected retained operator group against the declared model. Unknown dependencies support no assertion of surviving that incident. Pair the fault with an unaffected, freshly admitted complement when its evidence exists. |
 | TA-C01/03/07; fault moves during serial acquisition | Count all invalid observations retained together, not the largest instantaneous faulty count. Two invalid retained groups exceed a one-fault premise even when only one source is faulty at each instant; universal detection is not promised. |
-| TA-C03/08; conditional `q=3,F=1,O=1` | Five selected groups can leave `W=3` when the faulty group is silent and one other group is unavailable: refuse. Six can retain count feasibility at `W=4`; this chooses no six-group default and establishes no useful uncertainty bound. |
+| TA-C03/08; conditional `q=3,F=1,O=1` | Five selected groups can retain count feasibility: when the faulty group is silent and one additional honest group is unavailable, the three remaining fresh compatible honest groups give `W=3,A=3`. If the faulty group remains admissible but disagrees, retain it in `W=4`; the three compatible honest groups still meet the threshold of 3. This conditional count model requires no sixth group, selects no provider roster or fault budget, and establishes no useful physical uncertainty bound or effect authority. |
 | OMI-R01/05; reserve promotion and replacement | Reordering unselected entries leaves traffic unchanged. Authorized fresh replacement preserves applicable conflict, original deadlines, backoff, consumed work and outstanding acquisition custody. Dissenters cannot be removed to manufacture a majority. |
 | TA-C07/08/14; broad honest intervals, narrow wrong interval, out-of-model bias | Preserve every feasible enclosure component or a conservative hull; narrow wrong agreement supplies no preferred component. Include useful accepted controls and report uncertainty, synchronization/recovery, churn and work beside wrong corrections. Coherent out-of-model bias has no promised detection deadline. |
 
@@ -4333,3 +4333,28 @@ implementation/native qualification remain open.
 The agent guide’s duplicated policy summary is removed; its active quorum rule
 now matches OD-23 within the existing 32,768-byte limit. The canonical owner,
 architecture, campaign and deferred documents continue to supply the full policy.
+
+**Remaining audit follow-up — 2 December 2026.** The follow-up on
+`8715f55e1757e7e9f2ac457ab525cbb2af4d43fd` preserves its published Q-budget,
+48-hour statistics, backlog and restoration reconciliation. The active candidate
+scenario table now permits unanimous 3/3, rejects 2/3 at default q=3, and uses
+five groups for the conditional q=3,F=1,O=1 count example without imposing a
+sixth-group prerequisite. These count results establish no provider admission,
+physical uncertainty bound or clock-effect authority. Remaining roadmap, owner,
+crypto, Engine and development-plan summaries now distinguish selected V1 S2.3
+protected restoration from its unfinished construction/qualification and the
+separate unselected TLS-resumption choice.
+
+The preceding `4cbe6a9569d8d6074603e1629ea7023300f9c72a` already aligns the
+portable Core quorum helper and v0.4 model/scenarios with equality. This repair
+retains their source and scoped evidence, all historical fenced/quoted records,
+Q0 fixtures and current/imported design manifests. Production Core/Engine
+consumers, live Slint policy integration, file-backed Q and protected restoration
+retain their existing implementation, native-qualification and execution gates.
+This documentation repair adds no runtime result, execution stage or hold release.
+
+Documentary verification passed: independent policy/scenario review, staged
+whitespace and conflict-marker checks, added local links and heading targets,
+complete index/worktree byte agreement, the current v0.4 checksum manifest, and
+preservation of historical fenced blocks and quoted lines. Product and native
+qualification remain as recorded by their existing owners.
