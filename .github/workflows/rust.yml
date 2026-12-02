@@ -41,21 +41,30 @@ jobs:
       - name: Verify required CPU and hardening policy in isolation
         run: |
           check_isolated() {
+            local scratch_bytes=67108864
+            local file_bytes=16777216
+            if [[ "$1" == '--analysis-controls' ]]; then
+              # Existing controls require the real 2 GiB reserve and sparse
+              # 64 MiB + 1 refusal files; no product admission limit changes.
+              scratch_bytes=3221225472
+              file_bytes=67108865
+              shift
+            fi
             timeout --kill-after=5s 180s \
               bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv \
                 --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /lib64 /lib64 \
                 --ro-bind "${GITHUB_WORKSPACE}" /repo \
-                --size 67108864 --tmpfs /tmp --dir /tmp/home \
+                --size "${scratch_bytes}" --tmpfs /tmp --dir /tmp/home \
                 --proc /proc --dev /dev --chdir /repo \
                 --setenv PATH /usr/bin:/bin --setenv HOME /tmp/home \
                 --setenv TMPDIR /tmp --setenv LANG C.UTF-8 \
                 -- /usr/bin/prlimit --cpu=60 --as=1073741824 --nproc=128 \
-                  --nofile=128 --fsize=16777216 -- "$@"
+                  --nofile=128 --fsize="${file_bytes}" -- "$@"
           }
           check_isolated /usr/bin/python3 -X dev -Werror -B -m unittest discover \
             -s scripts/tests -p test_check_environment.py -v
           check_isolated /usr/bin/python3 -B .agents/skills/scripts/check_skills.py
-          check_isolated /usr/bin/python3 -X dev -Werror -B -m unittest -v \
+          check_isolated --analysis-controls /usr/bin/python3 -X dev -Werror -B -m unittest -v \
             scripts.tests.test_portable_analysis \
             scripts.tests.test_verify_service_analysis \
             scripts.tests.test_service_journal_contracts

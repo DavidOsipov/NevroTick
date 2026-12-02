@@ -555,7 +555,7 @@ class JournalDispatchControls(unittest.TestCase):
                     patch.object(COMMON, "Session", return_value=session), \
                     patch.object(COMMON, "copy_cargo_contract_dependencies", return_value=dependencies), \
                     patch.object(time, "monotonic", side_effect=lambda: started + 301.0 if session.finished else started):
-                with self.assertRaisesRegex(COMMON.Incomplete, "final custody"):
+                with self.assertRaisesRegex(producer.Incomplete, "final custody"):
                     producer.execute_journal(args, session.report)
             self.assertTrue(session.finished)
             self.assertIsNot(session.report.get("contracts_qualification_passed"), True)
