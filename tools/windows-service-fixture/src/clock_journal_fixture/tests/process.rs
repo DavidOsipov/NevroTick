@@ -245,7 +245,9 @@ fn marker_matches(path: &Path, expected: &[u8]) -> Result<bool, TestError> {
 
 /// Missing parent environment is a harness failure, never a default directory.
 fn worker_root() -> Result<PathBuf, TestError> {
-    std::env::var_os(ROOT_ENV).map(PathBuf::from).ok_or(TestError::Child)
+    std::env::var_os(ROOT_ENV)
+        .map(PathBuf::from)
+        .ok_or(TestError::Child)
 }
 
 /// Mark an already reached boundary, then wait for the parent's termination.
@@ -315,12 +317,9 @@ fn journal_child_worker() -> Result<(), TestError> {
         BackendPlan::Stable,
     )?
     .with_after_effect(after_effect);
-    let mut journal: JournalOwner<LabFile, SimulatedBackend> = JournalOwner::recover(
-        storage,
-        backend,
-        installation()?,
-    )
-    .map_err(|_| TestError::Recovery)?;
+    let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+        JournalOwner::recover(storage, backend, installation()?)
+            .map_err(|_| TestError::Recovery)?;
     let execution: Result<Execution, OperationError> = journal.execute(operation(81, 25)?);
     if case == Case::HarnessFailure {
         assert_eq!(execution, Err(OperationError::ReservationUncertain));
@@ -361,13 +360,18 @@ fn process_termination_at_reservation_effect_outcome_and_reply() -> Result<(), T
         };
         assert_eq!(observed_effects(&lab.trace())?, initial_effects);
         let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-            LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+            LabFile::recover(&lab.journal())?,
+            &lab.trace(),
+            BackendPlan::Stable,
         )?;
         assert_eq!(reopened.status().gross_charge_100ns(), 25);
         match case {
             Case::Reservation | Case::Effect => {
                 assert_status(reopened.status(), 25, 1, 1);
-                assert_eq!(reopened.status().fence(), Some(FenceReason::UnresolvedReservation));
+                assert_eq!(
+                    reopened.status().fence(),
+                    Some(FenceReason::UnresolvedReservation)
+                );
                 assert!(reopened.execute(operation(81, 25)?).is_err());
                 assert!(reopened.execute(operation(82, -15)?).is_err());
                 assert_eq!(observed_effects(&lab.trace())?, initial_effects);
@@ -408,10 +412,15 @@ fn healthy_process_reply_and_concurrent_writer_refusal() -> Result<(), TestError
     drop(locked);
     let mut healthy: Worker = Worker::spawn(&lab, Case::Healthy)?;
     healthy.finish()?;
-    assert!(marker_matches(&lab.root().join("reply.ack"), b"applied:81")?);
+    assert!(marker_matches(
+        &lab.root().join("reply.ack"),
+        b"applied:81"
+    )?);
     assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
     let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
     )?;
     assert_eq!(
         reopened.execute(operation(81, 25)?),
@@ -436,10 +445,15 @@ fn ordinary_child_error_after_durable_marker_is_not_forced_termination() -> Resu
     assert!(!was_requested_termination(status));
     assert!(observed_effects(&lab.trace())?.is_empty());
     let reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::recover(&lab.journal())?, &lab.trace(), BackendPlan::Stable,
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
     )?;
     assert_status(reopened.status(), 25, 1, 1);
-    assert_eq!(reopened.status().fence(), Some(FenceReason::UnresolvedReservation));
+    assert_eq!(
+        reopened.status().fence(),
+        Some(FenceReason::UnresolvedReservation)
+    );
     drop(reopened);
     drop(worker);
     lab.finish()

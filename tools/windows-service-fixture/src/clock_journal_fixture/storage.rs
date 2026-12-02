@@ -134,10 +134,7 @@ impl LabFile {
 
     /// Reach the actual complete reader with one selected recovery-sync failure.
     /// The injected refusal occurs before any recovered storage owner is exposed.
-    pub(super) fn recover_with_sync(
-        path: &Path,
-        sync: RecoverySync,
-    ) -> Result<Self, StoreError> {
+    pub(super) fn recover_with_sync(path: &Path, sync: RecoverySync) -> Result<Self, StoreError> {
         let mut file: File = OpenOptions::new()
             .read(true)
             .write(true)
@@ -154,8 +151,8 @@ impl LabFile {
         let metadata: std::fs::Metadata = file
             .metadata()
             .map_err(|_| StoreError::Read(ReadFailure::Unavailable))?;
-        let expected_length: u64 = u64::try_from(FILE_BYTES)
-            .map_err(|_| StoreError::Read(ReadFailure::Corrupt))?;
+        let expected_length: u64 =
+            u64::try_from(FILE_BYTES).map_err(|_| StoreError::Read(ReadFailure::Corrupt))?;
         if !metadata.is_file() || metadata.len() != expected_length {
             return Err(StoreError::Read(ReadFailure::Corrupt));
         }
@@ -189,7 +186,9 @@ impl LabFile {
                 .get_mut(index)
                 .ok_or(StoreError::Read(ReadFailure::Corrupt))?;
             *destination = Some(record);
-            next = index.checked_add(1).ok_or(StoreError::Read(ReadFailure::Corrupt))?;
+            next = index
+                .checked_add(1)
+                .ok_or(StoreError::Read(ReadFailure::Corrupt))?;
         }
         // Readable bytes following a failed earlier flush do not prove durability.
         if sync == RecoverySync::Refuse {
@@ -238,7 +237,8 @@ impl LabFile {
             return Err(WriteFailure::NoWrite);
         }
         let slot: Slot = codec::encode_record(record).map_err(|_| WriteFailure::NoWrite)?;
-        let offset: usize = self.next
+        let offset: usize = self
+            .next
             .checked_add(1)
             .and_then(|index: usize| index.checked_mul(SLOT_BYTES))
             .ok_or(WriteFailure::NoWrite)?;
@@ -271,7 +271,8 @@ impl LabFile {
         if let Some(observer) = self.after_sync {
             observer(record).map_err(|_| WriteFailure::Uncertain)?;
         }
-        let destination: &mut Option<JournalRecord> = self.records
+        let destination: &mut Option<JournalRecord> = self
+            .records
             .get_mut(self.next)
             .ok_or(WriteFailure::Uncertain)?;
         *destination = Some(record);

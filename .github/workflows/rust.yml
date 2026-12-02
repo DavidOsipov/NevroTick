@@ -217,3 +217,296 @@ jobs:
             --toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu" \
             --vendor-dir "${VENDOR_DIR}" --scratch-root "${PRODUCT_SCRATCH}" \
             --nextest "${NEXTEST_BINARY}" --json "${PRODUCT_RECEIPT}"
+
+  service_fixture:
+    name: PR41 inert service source checkpoint
+    needs: portable
+    if: ${{ github.repository == 'DavidOsipov/NevroTick' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.number == 41)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      FIXTURE_HOME: ${{ runner.temp }}/pr41-fixture-home
+      FIXTURE_EVIDENCE: ${{ runner.temp }}/pr41-fixture-evidence
+      FIXTURE_ARTIFACT: ${{ runner.temp }}/pr41-fixture-artifact
+      FIXTURE_SCRATCH: ${{ runner.temp }}/pr41-fixture-scratch
+      VENDOR_DIR: ${{ runner.temp }}/ui-m0-vendor
+    steps:
+      - name: Check out the exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Freeze the exact Git identity and create private output parents
+        run: |
+          python3 -B - <<'PYCODE'
+          import json, os, subprocess
+          from pathlib import Path
+          from typing import Literal, TypedDict
+          class SourceEvidence(TypedDict):
+              head: str
+              github_sha: str
+              scope: Literal['source-only existing graph/checkpoint; no native or metric campaign']
+              job_cap_minutes: Literal[45]
+              cap_outcome: Literal['incomplete if exhausted; forced termination can prevent collection']
+          if os.geteuid() == 0:
+              raise SystemExit('Ordinary runner user required')
+          temp: Path = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          key: str
+          path: Path
+          for key in ('FIXTURE_HOME', 'FIXTURE_EVIDENCE', 'FIXTURE_SCRATCH'):
+              path = Path(os.environ[key])
+              if path.parent != temp or path.exists() or path.is_symlink():
+                  raise SystemExit('Fresh runner-private parent required')
+              path.mkdir(mode=0o700)
+          head: str = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          source_record: SourceEvidence = {'head': head, 'github_sha': os.environ['GITHUB_SHA'], 'scope': 'source-only existing graph/checkpoint; no native or metric campaign', 'job_cap_minutes': 45, 'cap_outcome': 'incomplete if exhausted; forced termination can prevent collection'}
+          Path(os.environ['FIXTURE_EVIDENCE'], 'source.json').write_text(json.dumps(source_record, indent=2) + '\n')
+          if head != os.environ['GITHUB_SHA']:
+              raise SystemExit('Checkout identity differs')
+          PYCODE
+      - name: Prepare the existing Linux sandbox prerequisites
+        run: |
+          timeout --kill-after=5s 180s sudo apt-get update
+          timeout --kill-after=5s 180s sudo apt-get install --yes --no-install-recommends bubblewrap apparmor-profiles
+          timeout --kill-after=5s 20s sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv \
+            --ro-bind / / -- /usr/bin/true
+      - name: Acquire the existing pinned compiler in private runner storage
+        run: python3 -B .github/security/prepare_rust.py
+      - name: Move the owned prepared installation to the runner-private home
+        run: |
+          python3 -B - <<'PYCODE'
+          import os
+          from pathlib import Path
+          from typing import TextIO
+          destination: Path = Path(os.environ['FIXTURE_HOME'])
+          expected: Path = Path(os.environ['RUNNER_TEMP']).resolve(strict=True) / 'nevrotick-rust'
+          key: str
+          source_name: str
+          target_name: str
+          source: Path
+          target: Path
+          stream: TextIO
+          for key, source_name, target_name in (('RUSTUP_HOME', 'rustup', '.rustup'), ('CARGO_HOME', 'cargo', '.cargo')):
+              source = Path(os.environ[key])
+              target = destination / target_name
+              if source != expected / source_name or source.resolve(strict=True) != source or not source.is_dir() or target.exists() or target.is_symlink():
+                  raise SystemExit('Unexpected prepared installation path')
+              source.rename(target)
+              with open(os.environ['GITHUB_ENV'], 'a') as stream:
+                  stream.write(key + '=' + str(target) + '\n')
+          PYCODE
+      - name: Acquire only the two already pinned service tools
+        run: |
+          mkdir -m 700 "${FIXTURE_HOME}/tool-archives"
+          timeout --kill-after=5s 180s python3 -B scripts/bounded_download.py \
+            --url 'https://github.com/sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz' \
+            --destination "${FIXTURE_HOME}/tool-archives/cargo-mutants.tar.gz" \
+            --sha256 dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e \
+            --maximum-bytes 33554432 --allowed-origin https://github.com \
+            --allowed-origin https://release-assets.githubusercontent.com
+          timeout --kill-after=5s 180s python3 -B scripts/bounded_download.py \
+            --url 'https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.1/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz' \
+            --destination "${FIXTURE_HOME}/tool-archives/cargo-llvm-cov.tar.gz" \
+            --sha256 b3f68e625481fed9b16444174f3fa5ebcdbde4a1878803a35eabe2dcefcdc41a \
+            --maximum-bytes 33554432 --allowed-origin https://github.com \
+            --allowed-origin https://release-assets.githubusercontent.com
+      - name: Reuse the existing installer for only the two pinned tools
+        # Existing primitive: archive/binary pins, <=256 MiB selected executable,
+        # <=1 MiB per notice, 30-second captured version smoke. This is not a
+        # complete bounded tar parser or isolated/process-group-bounded smoke.
+        # Do not invoke --tools-only: it selects all five tools.
+        run: |
+          env HOME="${FIXTURE_HOME}" python3 -B - <<'PYCODE'
+          import importlib.util, json, os, tempfile
+          from importlib.machinery import ModuleSpec
+          from pathlib import Path
+          from types import ModuleType
+          from typing import Literal, TypeAlias, TypedDict
+          ToolName: TypeAlias = Literal['cargo-mutants', 'cargo-llvm-cov']
+          class ToolSpec(TypedDict):
+              name: str
+              version: str
+              url: str
+              sha256: str
+              binary_sha256: str
+              version_args: list[str]
+          class ToolPolicy(TypedDict):
+              tools: list[ToolSpec]
+          class InstalledTool(TypedDict):
+              name: ToolName
+              version: str
+              path: str
+              archive_sha256: str
+              binary_sha256: str
+              previous_binary: str | None
+          class InstallationReceipt(TypedDict):
+              status: Literal['incomplete', 'complete']
+              scope: Literal['existing two-tool installation/version smoke only; no metric campaign']
+              tools: list[InstalledTool]
+              backup_directory: str
+          root: Path = Path(os.environ['GITHUB_WORKSPACE'])
+          spec: ModuleSpec | None = importlib.util.spec_from_file_location('selected_service_tools', root / 'scripts/setup-unix.py')
+          if spec is None or spec.loader is None:
+              raise SystemExit('Existing installer loader unavailable')
+          setup: ModuleType = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(setup)
+          # JSON annotations do not validate policy; exact selected fields are checked below.
+          # The dynamic installer interface is the existing reviewed implementation.
+          policy: ToolPolicy = json.loads((root / 'policy/tool-manifest.json').read_text())
+          expected: dict[ToolName, tuple[str, str, str, str]] = {'cargo-mutants': ('27.1.0', 'https://github.com/sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz', 'dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e', 'f985f265ee3ea3e453aa98b04c52134953911f692f8ce8abf137f3873202a2d0'), 'cargo-llvm-cov': ('0.9.1', 'https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.1/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz', 'b3f68e625481fed9b16444174f3fa5ebcdbde4a1878803a35eabe2dcefcdc41a', 'd8334c0e109a983ea8ecc25b6146cfebbd295a9a71b4f8027e20a68fa2f1dcd4')}
+          state: Path = Path.home() / '.local/share/nevrotick/tooling'
+          cache: Path = state / 'archives'
+          cache.mkdir(mode=0o700, parents=True)
+          backup: Path = Path(tempfile.mkdtemp(prefix='service-tools-', dir=state))
+          receipt: InstallationReceipt = {'status': 'incomplete', 'scope': 'existing two-tool installation/version smoke only; no metric campaign', 'tools': [], 'backup_directory': str(backup)}
+          name: ToolName
+          pins: tuple[str, str, str, str]
+          candidate: ToolSpec
+          selected: ToolSpec | None
+          source: Path
+          installed: InstalledTool
+          try:
+              if os.geteuid() == 0:
+                  raise SystemExit('Ordinary runner user required')
+              for name, pins in expected.items():
+                  selected = None
+                  for candidate in policy['tools']:
+                      if candidate['name'] == name:
+                          selected = candidate
+                          break
+                  if selected is None or (selected['version'], selected['url'], selected['sha256'], selected['binary_sha256']) != pins or selected['version_args'] != [name.removeprefix('cargo-'), '--version']:
+                      raise SystemExit('Selected tool policy differs')
+                  source = Path.home() / 'tool-archives' / (name + '.tar.gz')
+                  source.rename(cache / (pins[2] + '.tar.gz'))
+                  installed = setup.install_tool(selected, Path.home() / '.cargo/bin', cache, backup)
+                  receipt['tools'].append(installed)
+              receipt['status'] = 'complete'
+          finally:
+              Path(os.environ['FIXTURE_EVIDENCE'], 'tool-install.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          PYCODE
+      - name: Acquire the complete currently admitted product vendor without package execution
+        run: env -u RUSTUP_TOOLCHAIN HOME="${FIXTURE_HOME}" python3 -B scripts/prepare-product.py --vendor-dir "${VENDOR_DIR}"
+      - name: Admit the exact fixture graph before compilation
+        run: |
+          records='artifacts/windows-services/recovery-20261107-v1'
+          mkdir -p artifacts/windows-services
+          mkdir -m 700 "${records}"
+          env -u RUSTUP_TOOLCHAIN HOME="${FIXTURE_HOME}" python3 -B tools/windows-service-fixture/qualification.py graph \
+            --label "pr41-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-graph" \
+            --vendor-dir "${VENDOR_DIR}" --scratch-root "${FIXTURE_SCRATCH}" \
+            > "${FIXTURE_EVIDENCE}/graph.log" 2>&1
+      - name: Run the existing twelve-command source checkpoint
+        run: |
+          env -u RUSTUP_TOOLCHAIN HOME="${FIXTURE_HOME}" python3 -B tools/windows-service-fixture/qualification.py privilege-checkpoint \
+            --label "pr41-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-checkpoint" \
+            --vendor-dir "${VENDOR_DIR}" --scratch-root "${FIXTURE_SCRATCH}" \
+            --graph-receipt "artifacts/windows-services/recovery-20261107-v1/pr41-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-graph.json" \
+            > "${FIXTURE_EVIDENCE}/checkpoint.log" 2>&1
+      - name: Retain fixed raw outputs through the existing custody reader
+        if: ${{ always() }}
+        env:
+          SOURCE_JOB_STATUS: ${{ job.status }}
+        run: |
+          python3 -B - <<'PYCODE'
+          import hashlib, importlib.util, json, os
+          from importlib.machinery import ModuleSpec
+          from pathlib import Path
+          from types import ModuleType
+          from typing import Literal, TypeAlias, TypedDict, cast
+          JobStatus: TypeAlias = Literal['success', 'failure', 'cancelled', 'skipped']
+          NoticeOwner: TypeAlias = Literal['cargo-mutants-27.1.0', 'cargo-llvm-cov-0.9.1']
+          class FileIdentity(TypedDict):
+              bytes: int
+              sha256: str
+          class CollectionReport(TypedDict):
+              job_status: JobStatus
+              scope: Literal['raw existing-runner evidence; absence/timeout is incomplete']
+              files: dict[str, FileIdentity]
+              missing: list[str]
+              absent_notice_caches: list[NoticeOwner]
+          root: Path = Path(os.environ['GITHUB_WORKSPACE'])
+          spec: ModuleSpec | None = importlib.util.spec_from_file_location('service_evidence_custody', root / 'tools/crypto-aes-siv-witness/fuzz/input_custody.py')
+          if spec is None or spec.loader is None:
+              raise SystemExit('Existing custody reader loader unavailable')
+          custody: ModuleType = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(custody)
+          evidence: Path = Path(os.environ['FIXTURE_EVIDENCE'])
+          artifact: Path = Path(os.environ['FIXTURE_ARTIFACT'])
+          artifact.mkdir(mode=0o700)
+          label: str = 'pr41-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
+          paths: dict[str, tuple[Path, int]] = {}
+          name: str
+          lane: Literal['graph', 'checkpoint']
+          for name in ('source.json', 'tool-install.json', 'graph.log', 'checkpoint.log'):
+              paths[name] = (evidence / name, 2097152)
+          for lane in ('graph', 'checkpoint'):
+              paths[lane + '.json'] = (root / 'artifacts/windows-services/recovery-20261107-v1' / (label + '-' + lane + '.json'), 33554432)
+          absent_notices: list[NoticeOwner] = []
+          owner: NoticeOwner
+          directory: Path
+          entries: list[Path]
+          path: Path
+          for owner in ('cargo-mutants-27.1.0', 'cargo-llvm-cov-0.9.1'):
+              directory = Path(os.environ['FIXTURE_HOME']) / '.local/share/nevrotick/tooling/archives' / (owner + '-notices')
+              if not directory.exists():
+                  absent_notices.append(owner)
+                  continue
+              if directory.is_symlink():
+                  raise SystemExit('Notice cache redirection')
+              entries = list(directory.iterdir())
+              if not entries:
+                  absent_notices.append(owner)
+              if len(entries) > 32:
+                  raise SystemExit('Notice roster exceeds collection bound')
+              for path in entries:
+                  if not path.name.upper().startswith(('LICENSE', 'COPYING', 'NOTICE')):
+                      raise SystemExit('Unexpected cached notice name')
+                  paths['notices/' + owner + '/' + path.name] = (path, 1048576)
+          raw_status: str = os.environ['SOURCE_JOB_STATUS']
+          if raw_status not in ('success', 'failure', 'cancelled', 'skipped'):
+              raise SystemExit('Unknown closed job status')
+          job_status: JobStatus = cast(JobStatus, raw_status)
+          report: CollectionReport = {'job_status': job_status, 'scope': 'raw existing-runner evidence; absence/timeout is incomplete', 'files': {}, 'missing': [], 'absent_notice_caches': absent_notices}
+          total: int = 0
+          entry: tuple[Path, int]
+          maximum: int
+          data: bytes
+          target: Path
+          identity: FileIdentity
+          try:
+              for name, entry in paths.items():
+                  path, maximum = entry
+                  if not path.exists() and not path.is_symlink():
+                      report['missing'].append(name)
+                      continue
+                  # Existing reviewed no-follow reader owns byte/shape/identity admission.
+                  data = custody.read_file(path, maximum=maximum)
+                  total += len(data)
+                  if total > 134217728:
+                      raise SystemExit('Collected evidence exceeds 128 MiB')
+                  target = artifact / name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+                  identity = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+                  report['files'][name] = identity
+              if report['job_status'] == 'success' and (report['missing'] or report['absent_notice_caches']):
+                  raise SystemExit('Successful job lacks declared raw evidence or tool notices')
+          finally:
+              (artifact / 'collection.json').write_text(json.dumps(report, indent=2) + '\n')
+          PYCODE
+      - name: Retain the declared evidence only
+        if: ${{ always() }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr41-source-checkpoint-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pr41-fixture-artifact
+          archive: true
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          overwrite: false
+          include-hidden-files: false
