@@ -5129,3 +5129,11 @@ now stages in the existing non-enumerated archive cache and moves only its
 successfully verified result into the notice directory. An interrupted download
 therefore leaves missing-notice status while allowing the always-collector to
 retain the other failure evidence. No cleanup success is inferred from a timeout.
+
+The parallel portable job `143793443446` subsequently failed at 21:29:43 UTC
+on the same twelve integration-test assertions, confirming the fixture diagnosis;
+its complete raw log SHA-256 is
+`5d5a3bfbe3ae4a8bf464bd5f9ca70c1791832c52a0336acc92fe104835984226`.
+The final focused source review confirms the cast-free expectations and staged
+licence acquisition repair. Both earlier job failures remain failed; the next
+combined candidate still requires fresh configured checks before merge.
