@@ -4268,6 +4268,30 @@ transport remains unexecuted. No SDK/compiler or native dispatch has started;
 existing holds remain. The frozen six-file map is retained in
 `windows-evidence-reentry-20261202i.o1lu56yh/deadline-wiring-candidate.json`.
 
+**First configured source-control observation.** Signed preview `7c9f6e7`
+(tree `9de8df8b1db5d1d462c75397363d410f2f408fdc`) is separate from main.
+[Security run 46927916651](https://github.com/DavidOsipov/NevroTick/actions/runs/46927916651)
+failed its 117-test control suite: one failure, one error and one explicit
+real-lifecycle skip. The assertion-named `assert_unmounted` collaborator was
+not declared on its Mock; the replacement fixture also permitted immediate
+inode reuse after unlink, so it failed to create its intended distinct-object
+condition. Other control outcomes remain scoped to this exact candidate.
+Metadata and workflow-analyzer steps were skipped after this failure. Secret
+scan and language inventory succeeded; the required security gate failed.
+
+The remaining source allowance is now fully charged for diagnosis and two
+fixture corrections: declare the collaborator's explicit spec, retain the
+original inode by renaming it within the owned fixture, and assert a distinct
+replacement before the existing readback refusal. Production guards and
+acceptance criteria are unchanged. Fresh review of the tiny fixture patch used
+21 seconds; combined review is **172/180 seconds**. Total capture-source
+allocation is closed at **22/22 minutes**; no further source rewrite is admitted
+by this card. The first failed log is retained as
+`windows-evidence-reentry-20261202i.o1lu56yh/security-first-job-143627992706.log`.
+One changed-candidate source-control successor may use the original
+16:54:01 UTC observation stop; no same-candidate retry or SDK/compiler run is
+selected. Exhaustion or another failure leaves this method incomplete.
+
 **9 November coordinator correction and renewed owner instruction:** David
 explicitly says, “You may use Windows Sandbox.” The earlier scoped readiness
 permission was carried forward too narrowly as a blanket native stop. Reviewed

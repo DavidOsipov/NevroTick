@@ -510,9 +510,13 @@ class RetainedEvidenceControls(unittest.TestCase):
             paths, store = self.fixture(Path(temporary))
             store.write('bootstrap.log', b'healthy', 2097152)
             target: Path = store.root / 'bootstrap.log'
-            target.unlink()
+            original: os.stat_result = target.lstat()
+            target.rename(paths.root / 'retained-original.log')
             target.write_bytes(b'healthy')
             target.chmod(0o400)
+            replacement: os.stat_result = target.lstat()
+            self.assertNotEqual((original.st_dev, original.st_ino),
+                                (replacement.st_dev, replacement.st_ino))
             with self.assertRaisesRegex(ValueError, 'readback'):
                 store.verify_file('bootstrap.log', store.files['bootstrap.log'])
             moved: Path = store.root.with_name('moved')
@@ -630,7 +634,7 @@ class EvidenceRepairControls(unittest.TestCase):
             finally:
                 os.close(descriptor)
             observed[0] = 0.0
-            quota: mock.Mock = mock.Mock()
+            quota: mock.Mock = mock.Mock(spec=['assert_unmounted'])
             quota.assert_unmounted.side_effect = lambda _path: observed.__setitem__(0, 2.0)
             info: os.stat_result = root.lstat()
             with mock.patch.object(METHOD.time, 'monotonic', side_effect=lambda: observed[0]), \
