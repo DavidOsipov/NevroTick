@@ -3583,6 +3583,16 @@ retry timer.
 Source/native qualification remains open under CHECK-8/9/15/21/26/27. Current
 Core/Engine sequence, execution holds and post-V1 TRUST-0 retain their scope.
 
+**2 December consumer-source follow-up:** the private
+[actual Engine controls](s0.1-crypto-feasibility.md#actual-engine-consumer-controls--2-december-2026)
+now reach the real completed profile, KE/exporter candidate and guarded
+publication. Five ignored Windows selectors cover complete history, missing
+bracket, receiving-name mismatch and cancellation/original expiry. Source review
+and guest formatting are complete; compiler, native execution and exact changed
+source/test-roster admission remain open. Current peer/revocation evidence must
+be re-established before selecting the held native cases. These private changes
+are outside the published ordinary/KE results below and issue no trust grant.
+
 ### Ordered implementation handoff
 
 The immediate prerequisite is the crypto owner's
@@ -39440,3 +39450,23 @@ original terminal run without rerun or local target execution. The next
 independent [original native acceptance source child](s0.1-crypto-feasibility.md#original-native-acceptance-receipt-preparation--2-december-2026)
 retains its own source and qualification identity; its plan is not an
 implemented trust issuer.
+
+**Later exact-candidate hosted readback — `a50fc324`.**
+[Rust run 46868656656](https://github.com/DavidOsipov/NevroTick/actions/runs/46868656656),
+attempt 1 / job `143416665896`, completed successfully at 11:32:51 UTC on
+2 December. The full decoded log binds that SHA and reports passing configured
+ordinary and explicit KE format/compiler/Clippy, tests, doctests and optimized
+rows, including `engine-ep1-release-test-build`. Its 33 ordinary and 34 explicit
+KE summary rows are not per-case test counts. The retained 278,109-byte,
+2,217-line log has SHA-256
+`e9b1428e927bf0f8c0a6adb96bd6171890668d61d3e06cef3be3a53ade595616`
+at `~/.local/share/nevrotick/a50-ci-readback-20261202d.rust-job-terminal.log`.
+No per-case JUnit or verifier artifacts were retrieved.
+
+[Repository security 46868656886](https://github.com/DavidOsipov/NevroTick/actions/runs/46868656886)
+also succeeded with its existing repository-CodeQL deferral; the separate
+[Push workflow 46868655921](https://github.com/DavidOsipov/NevroTick/actions/runs/46868655921)
+completed successfully within its own scope. The monitor stopped on those
+terminal results without rerun. This qualifies the published development rows,
+not the unpublished native consumer/control drafts, current metrics, Windows
+trust acceptance or positive production Core admission.

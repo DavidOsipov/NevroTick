@@ -1530,6 +1530,18 @@ incomplete. The [Windows compiler-method preparation](../../tasks/windows11-inte
 owns its next execution prerequisite without changing receiving/Core order.
 Neither source preparation supplies an ordinary trust grant or native acceptance.
 
+**Later 2 December checkpoint:** signed `a50fc324` passed the configured hosted
+ordinary/explicit-KE rows, as recorded in the
+[receiving task readback](../../tasks/engine-transport-pilot.md#receiving-guard-continuation--2-december-2026).
+The separate private [five actual Engine consumer controls](../../tasks/s0.1-crypto-feasibility.md#actual-engine-consumer-controls--2-december-2026)
+are source-reviewed and guest-formatted, but uncompiled/unexecuted. The closed
+Windows compiler-method attempt remains incomplete. Its
+[original-init mechanism control](../../tasks/windows11-integration.md#original-init-retirement-control--2-december-2026)
+has its own finite source/control allocation and admits no product compilation;
+required workflow/security checks precede one hosted mechanism batch. Continue
+receiving/Core under the existing gates while those exact prerequisites remain
+open; no native or metric acceptance is inferred from source progress.
+
 ### Qualification coordination and evidence reuse — 30 November 2026
 
 Apply the existing [execution-efficiency contract](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)

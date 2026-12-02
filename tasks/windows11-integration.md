@@ -3965,6 +3965,65 @@ all seven synthetic test methods remain unexecuted. No method or strict-helper
 code has been integrated into the product checkout or published at this
 checkpoint. The original native-receipt draft remains isolated as well.
 
+#### Original-init retirement control — 2 December 2026
+
+The bounded read-only follow-up found a viable interface for one mechanism-only
+control slice: poll a handle pinned to the original namespace init, independently
+of the outer monitor. An eight-minute independent plan review required two
+startup corrections. `--userns-block-fd` needs an additional mapping owner and
+is not selected. The selected `--block-fd` precedes init's parent-death setup;
+EOF can release it, so killing the monitor alone cannot establish refusal or
+retirement.
+
+The control therefore retains the original unreaped monitor, pins init through
+an original proc-directory handle with a fresh post-pidfd identity check, and
+requires a second exact-byte arm plus EOF before the fixed benign application
+does work. Identity-refusal injection happens only after genuine init custody is
+established, preserving that handle for cleanup. A genuinely missing identity
+remains incomplete: no continuation, no unsafe removal, and no claim that an
+unidentified init retired. File-descriptor closure is not the retirement signal.
+
+The new source allocation is 15 minutes plus at most one ten-minute causal
+repair after independent review. It does not restart the closed compiler-method
+attempt. The [separate manual control workflow](../.github/workflows/namespace-retirement.yml)
+prepares the existing hosted namespace mechanism and selects four serial benign
+cases: healthy completion, forced timeout, identity refusal and withheld
+acknowledgement. The batch has a 120-second ceiling including 30 seconds reserved
+for cleanup. Detached descendants close or redirect all standard streams; actual
+init acknowledgement must precede the continuation marker. An uncertain native
+retirement stops the batch and leaves its result incomplete.
+
+This source/control checkpoint admits no SDK acquisition, product compilation,
+Windows payload, service, clock, trust-store or release action. No control has
+executed yet. Frozen-source review and the existing workflow/security checks
+remain open before its single hosted mechanism batch; the 15-minute job ceiling
+is last-resort disposal, not proof of child retirement. The full Windows row and
+its 45/20/5/75-minute accounting remain unchanged and unadmitted.
+
+**Frozen source follow-up:** the original authoring used approximately 14 of
+15 minutes. Independent lifecycle review found two source defects before any
+execution: the info reader omitted the real bwrap namespace fields, and the
+initial application's early exit conflicted with `--die-with-parent`. The single
+ten-minute repair used 6m56s including its handoff and is now closed. The revised
+parser admits only the documented bounded fields; the initial application waits
+for the detached child. Healthy completion requires ready/live owners, explicit
+release consumption, child-written DONE, monitor success and original-init ACK.
+The timeout case requires live owners and no release/DONE before pinned cleanup.
+This does not test a child surviving monitor exit.
+
+Separate lifecycle and QA follow-ups found no residual source defect in their
+changed boundaries. The workflow now retains a bounded incomplete report before
+propagating its original failure. Runner SHA-256 is
+`6ac11ea6fde336a933c26647101dad73a99155d432932998ef76b734c402658e`;
+the 21-method pure test module is
+`e1fbe6690840599e94e0b2a743a367d837f5842baa31358d309c9a7f61c4f24c`.
+Source maps, both source versions and review returns remain in the existing
+private checkpoint chain. All 21 tests, workflow analyzers and four real controls
+remain unexecuted at this source freeze. Cancellation during cleanup, blocking
+OS/filesystem timing and actual hosted capabilities remain qualification gaps.
+Proceed only through the existing required checks and then the single fixed
+remote batch; uncertainty remains incomplete and grants no renewed repair budget.
+
 **9 November coordinator correction and renewed owner instruction:** David
 explicitly says, “You may use Windows Sandbox.” The earlier scoped readiness
 permission was carried forward too narrowly as a blanket native stop. Reviewed

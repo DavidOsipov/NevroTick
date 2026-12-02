@@ -1,0 +1,72 @@
+name: Namespace retirement mechanism control
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: namespace-retirement-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  retirement-control:
+    name: Observe original namespace init retirement
+    if: github.repository == 'DavidOsipov/NevroTick' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact main control candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Prepare the existing Linux namespace mechanism
+        run: |
+          timeout --kill-after=5s 180s sudo apt-get update
+          timeout --kill-after=5s 180s sudo apt-get install --yes --no-install-recommends bubblewrap apparmor-profiles
+          timeout --kill-after=5s 20s sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv \
+            --ro-bind / / -- /usr/bin/true
+          uname --kernel-release
+          /usr/bin/python3 --version
+          bwrap --version
+          sha256sum /usr/bin/python3 /usr/bin/bwrap
+      - name: Check the control owner and refusal branches
+        run: |
+          /usr/bin/python3 -I -X dev -Werror -B -m unittest discover \
+            -s .github/security -p test_namespace_retirement.py -v
+      - name: Observe the bounded mechanism batch before any product work
+        run: |
+          umask 077
+          runner_temp=$(realpath -e -- "${RUNNER_TEMP}")
+          if [[ "${runner_temp}" != "${RUNNER_TEMP}" || "${runner_temp}" == "${GITHUB_WORKSPACE}" || "${runner_temp}" == "${GITHUB_WORKSPACE}/"* ]]; then
+            exit 1
+          fi
+          result_root=$(mktemp -d "${runner_temp}/namespace-control-result.XXXXXX")
+          result="${result_root}/namespace-retirement.json"
+          # The control owns its 120-second batch, including 30 seconds for
+          # retirement. An outer command timeout would kill that owner first.
+          # The job ceiling is last-resort disposal, never an acknowledgement.
+          if /usr/bin/python3 -I -X dev -Werror -B .github/security/namespace_retirement.py \
+            --qualify --json "${result}"; then
+            control_status=0
+          else
+            control_status=$?
+          fi
+          # Preserve incomplete observations before propagating the first exit.
+          # Returned content is data; it is never evaluated as commands.
+          report_complete=0
+          if [[ -f "${result}" && ! -L "${result}" ]]; then
+            if result_bytes=$(stat --format=%s -- "${result}") && [[ "${result_bytes}" =~ ^[0-9]+$ ]] && (( result_bytes > 0 && result_bytes <= 65536 )); then
+              if cat -- "${result}"; then report_complete=1; fi
+            fi
+          fi
+          if [[ "${control_status}" != 0 ]]; then exit "${control_status}"; fi
+          (( report_complete == 1 ))
