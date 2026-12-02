@@ -488,5 +488,113 @@ class ReportingControls(unittest.TestCase):
             self.assertEqual(subject.main(['--qualify', '--json', '/inert/report.json']), 2)
 
 
+class SharedLifecycleControls(unittest.TestCase):
+    def test_consumer_ack_requires_actual_successful_output_consumption(self) -> None:
+        owner: subject.OwnedCase = subject.OwnedCase(
+            Path('/inert'), init_fd=9, trusted_init=True, cleanup_ack=True, monitor_reaped=True)
+        with mock.patch.object(subject, '_pidfd_ready', return_value=True):
+            with self.assertRaisesRegex(subject.Refusal, 'output-refused'):
+                subject.consume_operation(owner, lambda: (_ for _ in ()).throw(subject.Refusal('output-refused')))
+            self.assertFalse(owner.consumer_ack)
+            with self.assertRaisesRegex(subject.Refusal, 'continuation-refused'):
+                subject.require_transition(owner)
+            consumed: list[str] = []
+            subject.consume_operation(owner, lambda: consumed.append('actual-output'))
+            subject.require_transition(owner)
+            self.assertEqual(consumed, ['actual-output'])
+
+    def test_untrusted_identity_and_early_retirement_cannot_arm(self) -> None:
+        for trusted, ready in ((False, False), (True, True)):
+            owner: subject.OwnedCase = subject.OwnedCase(
+                Path('/inert'), init_fd=9, monitor_fd=8, trusted_init=trusted)
+            with mock.patch.object(subject, '_pidfd_ready', return_value=ready), \
+                 mock.patch.object(subject.os, 'write') as write:
+                with self.assertRaisesRegex(subject.Refusal, 'arm-refused'):
+                    subject.arm_operation(owner)
+                write.assert_not_called()
+
+    def test_physical_ack_and_monitor_reap_are_both_required_at_cleanup_gate(self) -> None:
+        for ack, reaped, physical in ((False, True, True), (True, False, True), (True, True, False)):
+            owner: subject.OwnedCase = subject.OwnedCase(
+                Path('/inert'), init_fd=9, trusted_init=True, cleanup_ack=ack, monitor_reaped=reaped)
+            with mock.patch.object(subject, '_pidfd_ready', return_value=physical):
+                with self.assertRaisesRegex(subject.Refusal, 'retirement-consumer-refused'):
+                    subject.require_retired(owner)
+
+    def test_original_exit23_is_preserved_before_cleanup_changes_monitor(self) -> None:
+        monitor: mock.Mock = mock.Mock(stdout=None, returncode=23)
+        monitor.poll.return_value = 23
+        owner: subject.OwnedCase = subject.OwnedCase(Path('/inert'), monitor=monitor, monitor_fd=8)
+        def cleanup(_owner: subject.OwnedCase, _deadline: float) -> None:
+            monitor.returncode = -9
+        with mock.patch.object(subject.time, 'monotonic', return_value=0.0), \
+             mock.patch.object(subject, '_cleanup', side_effect=cleanup), \
+             mock.patch.object(subject, 'require_retired'):
+            self.assertEqual(subject.finish_operation(owner, 1.0, 2.0), 23)
+        self.assertTrue(owner.monitor_reaped)
+        self.assertEqual(owner.monitor_returncode_before_cleanup, 23)
+
+    def test_timeout_status124_does_not_become_cleanup_signal_status(self) -> None:
+        monitor: mock.Mock = mock.Mock(stdout=None)
+        monitor.poll.return_value = None
+        owner: subject.OwnedCase = subject.OwnedCase(Path('/inert'), monitor=monitor, monitor_fd=8)
+        with mock.patch.object(subject.time, 'monotonic', return_value=2.0), \
+             mock.patch.object(subject, '_cleanup'), mock.patch.object(subject, 'require_retired'):
+            self.assertEqual(subject.finish_operation(owner, 1.0, 3.0), 124)
+
+    def test_four_default_cases_and_existing_report_fields_remain_closed(self) -> None:
+        self.assertEqual(subject.CASES, ('healthy', 'forced-timeout', 'identity-refusal', 'withheld-ack'))
+        self.assertNotIn('phase_returncode', subject.CaseResult.__dataclass_fields__)
+
+    def test_phase_output_limit_retains_bounded_diagnostic_prefix(self) -> None:
+        stream: mock.Mock = mock.Mock()
+        stream.fileno.return_value = 70
+        owner: subject.OwnedCase = subject.OwnedCase(Path('/inert'), monitor=mock.Mock(stdout=stream))
+        with mock.patch.object(subject.os, 'set_blocking'), \
+             mock.patch.object(subject.os, 'read', return_value=b'x' * 2097153):
+            with self.assertRaisesRegex(subject.Refusal, 'phase-output-limit'):
+                subject._drain_phase_output(owner)
+        self.assertEqual(len(owner.phase_output_prefix), 2048)
+
+
+class FullPhaseOutputControls(unittest.TestCase):
+    def test_post_physical_ack_tail_is_retained_before_semantic_consumer(self) -> None:
+        stream: mock.Mock = mock.Mock()
+        stream.fileno.return_value = 70
+        monitor: mock.Mock = mock.Mock(stdout=stream)
+        monitor.poll.return_value = 0
+        owner: subject.OwnedCase = subject.OwnedCase(Path('/inert'), monitor=monitor, monitor_fd=8)
+        events: list[str] = []
+        reads: list[object] = [b'prefix', BlockingIOError(), BlockingIOError(), b'-tail', b'']
+        def read(_fd: int, _size: int) -> bytes:
+            value: object = reads.pop(0)
+            if isinstance(value, Exception):
+                raise value
+            return value
+        with mock.patch.object(subject.time, 'monotonic', return_value=0.0), \
+             mock.patch.object(subject.os, 'set_blocking'), mock.patch.object(subject.os, 'read', side_effect=read), \
+             mock.patch.object(subject, '_cleanup', side_effect=lambda *_args: events.append('physical-ack-reap')), \
+             mock.patch.object(subject, 'require_retired'):
+            self.assertEqual(subject.finish_operation(owner, 1.0, 2.0), 0)
+        self.assertEqual(events, ['physical-ack-reap'])
+        self.assertEqual(owner.phase_output, b'prefix-tail')
+        self.assertTrue(owner.phase_output_eof)
+        self.assertEqual(owner.phase_output_bytes, 11)
+
+    def test_output_exact_limit_and_overflow_keep_prefix_and_complete_bounded_bytes(self) -> None:
+        for length in (2097152, 2097153):
+            owner: subject.OwnedCase = subject.OwnedCase(Path('/inert'), monitor=mock.Mock(stdout=mock.Mock()))
+            owner.monitor.stdout.fileno.return_value = 70
+            with mock.patch.object(subject.os, 'set_blocking'), \
+                 mock.patch.object(subject.os, 'read', side_effect=[b'x' * length, b'']):
+                if length == 2097153:
+                    with self.assertRaisesRegex(subject.Refusal, 'phase-output-limit'):
+                        subject._drain_phase_output(owner)
+                else:
+                    subject._drain_phase_output(owner)
+            self.assertEqual(len(owner.phase_output), 2097152)
+            self.assertEqual(len(owner.phase_output_prefix), 2048)
+
+
 if __name__ == '__main__':
     unittest.main()

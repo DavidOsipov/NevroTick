@@ -31,6 +31,7 @@ POLICY = {"minimum_age": "14 days", "incompatible_publish_age": "deny"}
 # receipt hash here. No package exemptions or caller-provided approval map.
 APPROVED_EXCEPTIONS: dict[str, str] = {
     "OD-04-URL-20261124": "826379ba95a5bcd0840aa399925d9216535164d34eecb5b3f24bad77b46a30b7",
+    "OD-04-PIN-PROJECT-LITE-20261202": "cbc892db5464afaaeb24342d6b415810c740ef204591b71d7793f7b3a7ce734c",
 }
 # A graph owner accepting an update registers its three-hash checkpoint in the
 # same code review as the existing policy pin. This stores no duplicate graph.

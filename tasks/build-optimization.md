@@ -4632,3 +4632,64 @@ That receipt binds the isolated audit snapshot. The separately admitted
 integrated policy includes existing rustls-platform-verifier edits and
 uses canonical SHA-256
 `47204cbff0a0790b36ae69c12d1c573c4f8f768df454290fc2ac5b1ccf168ed3`.
+
+### Pin-project-lite yank remediation — 2 December 2026
+
+OD-04/OD-19, R4-B-02 and CHECK-19/20/26. Exact main `d2a86afc` failed
+[configured Rust run 46929916861](https://github.com/DavidOsipov/NevroTick/actions/runs/46929916861)
+at default dependency admission: Cargo Deny reported yanked `pin-project-lite
+0.2.17` through Tokio 1.54.1. Bans/licences/sources passed; later default/KE
+product lanes were skipped. This is a new graph-admission failure, not the
+historical compiler abort. Raw 263,892-byte job log SHA-256 is
+`2ea20bb5239b7af2021fa1d9d694d068b9e1a461672d72500825a10591647506`,
+retained under `main-rust-failure-20261202j.tQYG9Y/`.
+
+A bounded 146-second primary registry/upstream review found all currently
+compatible older versions yanked; remaining nonyanked 0.2.5/0.2.6 cannot satisfy
+the actual graph's requirements. Version 0.2.19 is compatible with all twelve
+locked reverse requirements, has no normal/build dependencies or features,
+MSRV 1.37 and Apache-2.0 OR MIT. It was published today, so ordinary eligibility
+starts 16 December 16:29:14 UTC. Source/metadata review establishes no Windows
+runtime result or NevroTick exposure. Research is retained in
+`pin-project-lite-admission-20261202j.json`.
+
+David approved the exact one-crate exception in the
+[canonical decision](../docs/nevrotick-owner-decisions.md#pin-project-lite-dependency-cooldown-exception--2-december-2026).
+The approved 610-package proposal changes only the old/new registry identity,
+with no edge/manifest/feature change. The root lock, accepted dependency policy,
+vendor bytes and ordinary 14-day/deny configuration remain unchanged. The new
+`policy/dependency-age-pin-project-lite-exception.json` must be admitted by its
+exact code-owned hash; it grants no arbitrary caller-supplied approval.
+
+**Next bounded stage:** reuse the existing guarded metadata-only resolver with
+`precise pin-project-lite@0.2.17 → 0.2.19`, the exact accepted baseline, proposal
+and exception. First establish an admitted remote resolution venue; local WSL
+Cargo is prohibited and the prepared Windows guest has no admitted Cargo.
+No package code or vendor/build execution precedes successful guarded whole-lock
+reproduction and independent graph review. No age/yank policy is weakened.
+Planning/feasibility is limited to four minutes, exception source to eight,
+resolution workflow source to eight, fresh combined review to four and one
+15-minute metadata-only hosted attempt plus five-minute raw readback. Each
+source worker has disjoint owned output; root alone owns graph/lock integration.
+Missing venue, unexpected transitive/edge changes or exhausted work stops this
+stage incomplete. Normal dependency/compiler/Clippy/behavioral rows follow only
+on the admitted candidate; Windows-native/package/release gates remain open.
+
+**Resolution-source checkpoint.** The exception author used 223.598 of 480
+seconds, adding only the exact approved receipt hash and four focused controls;
+AST comparison preserved all former guard logic and tests. Workflow source froze
+at 17:35:45.432 UTC after 484.432 seconds against an eight-minute allocation:
+the 4.432-second overrun is retained, and authoring stopped. Embedded Python AST
+and delimiter literals parsed as inert data only. This is no runtime pass or
+budget reset. The current combined review remains separately bounded to four
+minutes; the metadata job stays unadmitted until its source prerequisites pass.
+The root Cargo.lock and accepted graph policy still retain the original baseline.
+
+Fresh combined review completed in **128/240 seconds**, tracing the exact
+exception/child environment, full graph reproduction and post-cleanup output
+binding. No blocking source finding was established; readiness is limited to
+configured source controls. The authoring overrun remains recorded and grants
+no further source budget. Four new controls and the metadata workflow remain
+unexecuted. The accepted root lock and dependency graph policy are unchanged.
+The frozen five-file identity map is retained as
+`pin-project-lite-proposal-20261202j/combined-source-candidate.json`.

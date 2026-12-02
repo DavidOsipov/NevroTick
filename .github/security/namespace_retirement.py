@@ -21,9 +21,9 @@ import sys
 import tempfile
 import threading
 import time
-from typing import Literal, Protocol
+from typing import BinaryIO, Callable, Literal, Protocol
 
-Case = Literal["healthy", "forced-timeout", "identity-refusal", "withheld-ack"]
+Case = Literal["healthy", "forced-timeout", "identity-refusal", "withheld-ack", "phase-failure"]
 StderrStatus = Literal["unavailable", "open", "eof", "truncated", "read-error"]
 StderrCloseStatus = Literal["unavailable", "closed", "close-error"]
 MonitorSnapshotStatus = Literal["unavailable", "running", "exited", "poll-error"]
@@ -51,7 +51,7 @@ CASE_SECONDS: float = 12.0
 
 # Complete fixed benign program. Before ANY payload spawn or marker, require
 # exact raw ARM and EOF: abandoned --block-fd EOF alone cannot arm a payload.
-DRIVER: str = r'''
+ARM_GATE: str = r'''
 import os, sys
 expected: bytes = b"NEVROTICK_NAMESPACE_CONTROL_ARM_V1\n"
 raw: bytes = b""
@@ -62,9 +62,11 @@ while len(raw) <= len(expected):
     raw += part
 if raw != expected or os.read(0, 1) != b"":
     raise SystemExit(73)
+'''
+DRIVER: str = ARM_GATE + r'''
 import pathlib, subprocess, time
 case: str = sys.argv[1]
-if case not in ("healthy", "forced-timeout", "withheld-ack"):
+if case not in ("healthy", "forced-timeout", "withheld-ack", "phase-failure"):
     raise SystemExit(74)
 child: str = r"""
 import os
@@ -111,7 +113,7 @@ try:
     result: int = process.wait(timeout=110.0)
 except subprocess.TimeoutExpired:
     raise SystemExit(77)
-raise SystemExit(result)
+raise SystemExit(23 if case == 'phase-failure' and result == 0 else result)
 '''
 
 
@@ -166,6 +168,14 @@ class OwnedCase:
     monitor_stderr_prefix: bytes = b""
     monitor_stderr_status: StderrStatus = "unavailable"
     monitor_stderr_close_status: StderrCloseStatus = "unavailable"
+    # Preserve the phase outcome before cleanup can kill or reap its monitor.
+    phase_returncode: int | None = None
+    phase_output_bytes: int = 0
+    phase_output_prefix: bytes = b""
+    phase_output: bytes = b""
+    phase_output_eof: bool = False
+    evidence_required: bool = False
+    evidence_ack: bool = False
 
 
 @dataclass(frozen=True)
@@ -407,6 +417,164 @@ def _bind_original_init(owner: OwnedCase, deadline: float, parent: ProcStatus,
     return fresh, namespace
 
 
+def launch_operation(owner: OwnedCase, argv: Callable[[OwnedCase], list[str]],
+                     parent: ProcStatus, parent_namespace: int, deadline: float,
+                     *, environment: dict[str, str],
+                     stdout: int | BinaryIO = subprocess.DEVNULL,
+                     stderr: int | BinaryIO = subprocess.PIPE) -> tuple[ProcStatus, int]:
+    """Shared launch/pin/bind owner; caller must retire even a partial launch.
+
+    argv is trusted source, never a CLI payload. Both the fixed benign controls
+    and closed Windows phases use this exact operation. No poll/wait is allowed
+    between Popen and pinning the direct, unreaped monitor.
+    """
+    if (sys.platform != "linux" or sys.version_info < (3, 12)
+            or os.getuid() == 0 or os.getuid() != os.geteuid()
+            or os.getgid() != os.getegid() or threading.active_count() != 1
+            or signal.getsignal(signal.SIGCHLD) != signal.SIG_DFL):
+        raise Refusal("unsupported-execution-owner")
+    owner.info_read, owner.info_write = os.pipe2(os.O_CLOEXEC)
+    owner.block_read, owner.block_write = os.pipe2(os.O_CLOEXEC)
+    owner.arm_read, owner.arm_write = os.pipe2(os.O_CLOEXEC)
+    owner.monitor = subprocess.Popen(
+        argv(owner), stdin=owner.arm_read, stdout=stdout, stderr=stderr,
+        pass_fds=(owner.info_write, owner.block_read), close_fds=True,
+        env=environment)
+    owner.monitor_fd = os.pidfd_open(owner.monitor.pid, 0)
+    for name in ("info_write", "block_read", "arm_read"):
+        _close(owner, name)
+    return _bind_original_init(owner, deadline, parent, parent_namespace)
+
+
+def arm_operation(owner: OwnedCase) -> None:
+    """Only a freshly bound live original init may receive block release + ARM."""
+    if (not owner.trusted_init or _pidfd_ready(owner.init_fd)
+            or _pidfd_ready(owner.monitor_fd)):
+        raise Refusal("arm-refused")
+    if os.write(owner.block_write, b"\n") != 1:
+        raise Refusal("block-write")
+    _close(owner, "block_write")
+    if os.write(owner.arm_write, ARM_BYTES) != len(ARM_BYTES):
+        raise Refusal("arm-write")
+    _close(owner, "arm_write")
+
+
+def require_retired(owner: OwnedCase) -> None:
+    """Recheck physical init ACK and actual monitor reap at every cleanup effect."""
+    if not (owner.trusted_init and owner.cleanup_ack and owner.monitor_reaped
+            and _pidfd_ready(owner.init_fd)):
+        raise Refusal("retirement-consumer-refused")
+
+
+def consume_operation(owner: OwnedCase, consumer: Callable[[], None]) -> None:
+    """Actual output consumption, after retirement, grants the next phase only."""
+    require_retired(owner)
+    consumer()
+    owner.consumer_ack = True
+
+
+def require_transition(owner: OwnedCase) -> None:
+    require_retired(owner)
+    if not owner.consumer_ack:
+        raise Refusal("continuation-refused")
+    require_evidence(owner)
+
+
+def require_evidence(owner: OwnedCase) -> None:
+    """Windows consumers owe an independent retained-byte acknowledgement."""
+    require_retired(owner)
+    if owner.evidence_required and not owner.evidence_ack:
+        raise Refusal("retained-evidence-refused")
+
+
+def finish_operation(owner: OwnedCase, work_deadline: float, cleanup_deadline: float) -> int:
+    """Preserve original phase status; timeout retires through the same owner."""
+    try:
+        if owner.monitor is None:
+            raise Refusal("missing-monitor")
+        while time.monotonic() < work_deadline:
+            # stdout is either DEVNULL (controls) or one merged, continuously
+            # drained nonblocking pipe (Windows phases). Descendant-held EOF is
+            # never awaited and never substitutes for original-init POLLIN.
+            _drain_phase_output(owner, work_deadline)
+            result: int | None = owner.monitor.poll()
+            if result is not None:
+                owner.monitor_reaped = True
+                owner.phase_returncode = result
+                break
+            _pidfd_ready(owner.monitor_fd, 0.01)
+        else:
+            owner.phase_returncode = 124
+        _drain_phase_output(owner, work_deadline)
+    except Refusal as error:
+        if str(error) not in {"phase-output-limit", "phase-output-deadline"}:
+            raise
+        _first(owner, str(error))
+        # Preserve an already observed nonzero phase result.
+        if owner.phase_returncode in (None, 0):
+            owner.phase_returncode = 124 if str(error) == "phase-output-deadline" else 125
+    finally:
+        _snapshot_monitor_exit(owner)
+        if (owner.monitor_snapshot_status == "exited"
+                and owner.monitor_returncode_before_cleanup not in (None, 0)):
+            owner.phase_returncode = owner.monitor_returncode_before_cleanup
+        _cleanup(owner, cleanup_deadline)
+    require_retired(owner)
+    # Physical init ACK and monitor reap close every legitimate writer. Drain
+    # the final buffered tail now, before any semantic/capture consumer or close.
+    try:
+        _drain_phase_output(owner, cleanup_deadline)
+        if owner.monitor is not None and owner.monitor.stdout is not None and not owner.phase_output_eof:
+            raise Refusal("phase-output-eof-unavailable")
+    except Refusal as error:
+        _first(owner, str(error))
+        if owner.phase_returncode in (None, 0):
+            owner.phase_returncode = 125
+    if owner.phase_returncode is None:
+        raise Refusal("phase-status-unavailable")
+    return owner.phase_returncode
+
+
+def _drain_phase_output(owner: OwnedCase, deadline: float | None = None) -> None:
+    if owner.monitor is None or owner.monitor.stdout is None:
+        return
+    if owner.phase_output_eof:
+        return
+    if owner.phase_output_bytes > 2097152:
+        raise Refusal("phase-output-limit")
+    descriptor: int = owner.monitor.stdout.fileno()
+    os.set_blocking(descriptor, False)
+    while True:
+        if deadline is not None and time.monotonic() >= deadline:
+            raise Refusal("phase-output-deadline")
+        try:
+            part: bytes = os.read(descriptor, min(65536, 2097153 - owner.phase_output_bytes))
+        except BlockingIOError:
+            return
+        if deadline is not None and time.monotonic() >= deadline:
+            raise Refusal("phase-output-deadline")
+        if not part:
+            owner.phase_output_eof = True
+            return
+        owner.phase_output_bytes += len(part)
+        owner.phase_output_prefix = (owner.phase_output_prefix + part)[:STDERR_LIMIT]
+        owner.phase_output = (owner.phase_output + part)[:2097152]
+        if owner.phase_output_bytes > 2097152:
+            raise Refusal("phase-output-limit")
+
+
+def close_operation(owner: OwnedCase) -> None:
+    """Unknown retirement retains the live gates and pinned custody for its owner."""
+    _collect_stderr(owner)
+    _close_stderr(owner)
+    require_retired(owner)
+    if owner.monitor is not None and owner.monitor.stdout is not None:
+        owner.monitor.stdout.close()
+    for name in ("arm_write", "block_write", "info_read", "info_write", "arm_read",
+                 "block_read", "proc_fd", "init_fd", "monitor_fd"):
+        _close(owner, name)
+
+
 def _snapshot_monitor_exit(owner: OwnedCase) -> None:
     """Freeze the original direct child's exit observation before the first kill."""
     if owner.monitor_snapshot_taken:
@@ -500,8 +668,9 @@ def _cleanup(owner: OwnedCase, deadline: float) -> None:
 
 def _publish_continuation(owner: OwnedCase) -> None:
     # Recheck the physical handle AT the effect. Flags alone cannot publish.
-    if not (owner.trusted_init and owner.cleanup_ack and owner.monitor_reaped
-            and owner.consumer_ack and _pidfd_ready(owner.init_fd)):
+    try:
+        require_transition(owner)
+    except Refusal as error:
         raise Refusal("continuation-refused")
     _write_marker(owner.root / "continuation", CONTINUE_BYTES)
     owner.continuation = _marker_equals(owner.root / "continuation", CONTINUE_BYTES)
@@ -510,7 +679,9 @@ def _publish_continuation(owner: OwnedCase) -> None:
 
 
 def _remove_completed(owner: OwnedCase) -> bool:
-    if not owner.cleanup_ack or not owner.monitor_reaped:
+    try:
+        require_retired(owner)
+    except Refusal:
         return False
     # No recursive deletion. Unexpected files preserve the directory and fail.
     for name in ("ready", "release", "done", "continuation"):
@@ -543,23 +714,12 @@ def _run_case(case: Case, bwrap: Path, python: Path, parent: ProcStatus,
     case_deadline: float = min(work_deadline, time.monotonic() + CASE_SECONDS)
     removed: bool = False
     try:
-        owner.info_read, owner.info_write = os.pipe2(os.O_CLOEXEC)
-        owner.block_read, owner.block_write = os.pipe2(os.O_CLOEXEC)
-        owner.arm_read, owner.arm_write = os.pipe2(os.O_CLOEXEC)
-        owner.monitor = subprocess.Popen(
-            _fixed_argv(bwrap, python, owner, case), stdin=owner.arm_read,
-            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-            pass_fds=(owner.info_write, owner.block_read), close_fds=True,
-            env={"PATH": "/usr/bin:/bin", "LANG": "C"})
-        # Direct UNREAPED child, normal SIGCHLD, no other waiter. No .poll/.wait
-        # or async child watcher is permitted before this monitor pin.
-        owner.monitor_fd = os.pidfd_open(owner.monitor.pid, 0)
-        for name in ("info_write", "block_read", "arm_read"):
-            _close(owner, name)
         bound_status: ProcStatus
         bound_namespace: int
-        bound_status, bound_namespace = _bind_original_init(
-            owner, min(case_deadline, time.monotonic() + 3.0), parent, parent_namespace)
+        bound_status, bound_namespace = launch_operation(
+            owner, lambda item: _fixed_argv(bwrap, python, item, case), parent,
+            parent_namespace, min(case_deadline, time.monotonic() + 3.0),
+            environment={"PATH": "/usr/bin:/bin", "LANG": "C"})
         if case == "identity-refusal":
             # Decision mismatch injected ONLY AFTER binding the genuine init.
             if identity_matches(bound_status, bound_status.pid, owner.monitor.pid + 1,
@@ -571,12 +731,7 @@ def _run_case(case: Case, bwrap: Path, python: Path, parent: ProcStatus,
             if any((owner.root / name).exists() for name in ("ready", "release", "done")):
                 raise Refusal("unarmed-payload-effect")
         else:
-            if os.write(owner.block_write, b"\n") != 1:
-                raise Refusal("block-write")
-            _close(owner, "block_write")
-            if os.write(owner.arm_write, ARM_BYTES) != len(ARM_BYTES):
-                raise Refusal("arm-write")
-            _close(owner, "arm_write")
+            arm_operation(owner)
             _observe_ready(owner, case_deadline)
             if case == "forced-timeout":
                 if _await_retirement(owner.init_fd, case_deadline):
@@ -586,22 +741,26 @@ def _run_case(case: Case, bwrap: Path, python: Path, parent: ProcStatus,
                 if any((owner.root / name).exists() for name in ("release", "done")):
                     raise Refusal("timeout-unrequested-release")
                 owner.timeout_observed = True
-                _cleanup(owner, cleanup_deadline)
+                if finish_operation(owner, case_deadline, cleanup_deadline) != 124:
+                    raise Refusal("timeout-status")
             else:
                 _write_marker(owner.root / "release", RELEASE_BYTES)
-                _reap_monitor(owner, case_deadline)
-                if owner.monitor is None or owner.monitor.returncode != 0:
+                expected_status: int = 23 if case == "phase-failure" else 0
+                if finish_operation(owner, case_deadline, cleanup_deadline) != expected_status:
                     raise Refusal("monitor-exit")
-                owner.cleanup_ack = _await_retirement(owner.init_fd, case_deadline)
-                if not owner.cleanup_ack:
-                    raise Refusal("retirement-deadline")
                 owner.release_done_observed = _marker_equals(owner.root / "done", DONE_BYTES)
                 if not owner.release_done_observed:
                     raise Refusal("release-done-missing")
-            owner.consumer_ack = case != "withheld-ack" and owner.cleanup_ack
-            if case != "withheld-ack":
+            if case not in {"withheld-ack", "phase-failure"}:
+                def consume_control() -> None:
+                    if case == "forced-timeout":
+                        if not owner.timeout_observed:
+                            raise Refusal("timeout-consumer")
+                    elif not _marker_equals(owner.root / "done", DONE_BYTES):
+                        raise Refusal("release-consumer")
+                consume_operation(owner, consume_control)
                 _publish_continuation(owner)
-        if case in {"identity-refusal", "withheld-ack"}:
+        if case in {"identity-refusal", "withheld-ack", "phase-failure"}:
             if (owner.root / "continuation").exists():
                 raise Refusal("forbidden-continuation")
             try:
@@ -652,7 +811,8 @@ def _run_case(case: Case, bwrap: Path, python: Path, parent: ProcStatus,
                     and owner.monitor_reaped and removed
                     and owner.continuation == expected_continuation
                     and (case == "identity-refusal" or owner.detached_observed)
-                    and (case not in {"healthy", "withheld-ack"} or owner.release_done_observed)
+                    and (case not in {"healthy", "withheld-ack", "phase-failure"} or owner.release_done_observed)
+                    and (case != "phase-failure" or owner.phase_returncode == 23)
                     and (case != "forced-timeout" or owner.timeout_observed)
                     and (case != "identity-refusal" or owner.identity_refusal_observed)
                     and (expected_continuation or owner.consumer_refusal_observed))

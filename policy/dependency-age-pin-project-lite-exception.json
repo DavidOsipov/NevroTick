@@ -1,0 +1,19 @@
+{
+  "decision_id": "OD-04-PIN-PROJECT-LITE-20261202",
+  "decision_ref": "docs/nevrotick-owner-decisions.md#pin-project-lite-dependency-cooldown-exception--2-december-2026",
+  "decision_sha256": "c73457276d77ed5ed19373e7fa8f78da30b9f5b2cb74b50798c6e10e55659126",
+  "requested_package": "pin-project-lite@0.2.17",
+  "requested_version": "0.2.19",
+  "reason": "Resolve upstream yanks blocking strict graph admission with the individually approved one-crate soundness-fix update.",
+  "primary_fix_evidence": [
+    "https://crates.io/api/v1/crates/pin-project-lite/0.2.19",
+    "https://github.com/taiki-e/pin-project-lite/releases/tag/v0.2.19",
+    "https://raw.githubusercontent.com/taiki-e/pin-project-lite/84b4841c36fc562b54b8c4be8f31d741cf20dc83/CHANGELOG.md"
+  ],
+  "targets": [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc"
+  ],
+  "features": [],
+  "delta_sha256": "f184e810f00d2bda6ada428e5fb2953de6873483537703d15a3a7f5ca77096a1"
+}

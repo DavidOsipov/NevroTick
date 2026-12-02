@@ -4313,6 +4313,73 @@ status/report behavior and configured workflow rules; none is waived here.
 Changed-owner physical controls, phase-failure/topology observation, full
 Windows compiler execution and native/package/release qualification remain open.
 
+**Workflow-policy causal re-entry — 2 December.** The closed source attempt
+above and its **22/22-minute** source, **172/180-second** review and two failed
+security runs remain unchanged. A fresh bounded next-slice assessment inspected
+actual receiving/crypto/Core consumers and the configured diagnostic. The next
+product target remains original Windows acceptance through the actual Engine
+profile/KE publication. Its compiler and fresh peer/revocation prerequisites
+are unavailable. The assessment identified a smaller changed approach for the
+newly observed `SC2310` policy failure: reuse the already-qualified guarded
+inline reporting block from `namespace-retirement.yml` at both call sites.
+No lint suppression, `errexit` relaxation, new wrapper or method redesign is
+selected. Explicit helper failure, bounded regular/nonlinked report read and
+missing-report refusal after helper success must remain.
+
+This adds one **five-minute source allocation**, **two-minute fresh delta
+review**, and **one ten-minute configured-security observation**, charged
+separately to cumulative history (capture-source maximum now 27 minutes,
+including the closed 22). It does not renew the old card, retry its unchanged
+candidate, or admit SDK/compiler/native dispatch. Root exclusively owns the
+existing preview workflow/test module; fresh review inspects actual shell
+status and output semantics. A test-only inert collaborator may exercise the
+actual workflow shell with literal healthy/failure/report-boundary controls;
+it establishes no package acquisition or namespace effect. The observable exit
+is the exact repaired candidate passing all configured workflow/security rules
+with unchanged status/report guarantees. Any further failure or exhausted
+allowance closes this re-entry incomplete; no additional attempt is implied.
+Changed-owner physical controls and phase-failure/topology qualification still
+precede a later full row. All previous source, qualification and phase limits,
+including 45/20/5/75, remain recorded and unchanged.
+
+The workflow-only source froze at 17:06:58 UTC after **4m23s of five
+minutes**, including correction of a nested probe newline syntax error found
+by inert AST inspection. Original and corrected freezes remain retained;
+no target code ran locally. The corrected patch SHA-256 is
+`ada87a49a19945e5bd546ccc36b3965beecee231d30d6c55235217b64fa0c6fe`.
+Fresh independent delta review used **69/120 seconds** and found no blocking
+source issue. The one new test method contains nine literal shell cases,
+not nine discovered tests. It reads the actual workflow step and replaces
+only package/namespace commands with inert collaborators; Bash, file checks,
+output and exit observations remain actual in the selected remote test lane.
+All nine cases remain unexecuted at this freeze. The original 22-minute
+source attempt remains closed; this separate work brings cumulative capture
+source to **26m23s of 27 minutes**, without replacing any failed receipt.
+
+**Workflow-policy exit met.** Signed preview `031048a3` (tree
+`eea13978970921e4c31f5ec93bd86c942cd69c75`) passed
+[security run 46932307102](https://github.com/DavidOsipov/NevroTick/actions/runs/46932307102).
+The raw controls selected 118 tests: **117 passed, one explicitly gated real
+lifecycle case skipped**. The new shell method reported OK; its nine literal
+subtests are not nine discovered methods. All 272 metadata and ten qualification
+controls passed, as did all five workflows under actionlint, ShellCheck and
+pedantic offline zizmor, two healthy/three rejection controls, secret scan and
+the security gate. Four CodeQL jobs remain explicitly deferred.
+Terminal metadata was observed at 17:15:36 UTC within the original allowance;
+later bounded raw readback of the already-terminal log extends no live watch.
+Full decoded job `143644136661` hashes to
+`72bb01ab6c191b957bd1a315dde4286627cafafe199bab969cceebf70e2c7889` under
+`windows-evidence-reentry-20261202i.o1lu56yh/workflow-policy-reentry-20261202j/`.
+
+Those six exact reviewed source/workflow files are integrated for candidate
+preparation. This closes only the workflow-policy re-entry: changed-owner
+physical controls, phase-failure/topology observation, SDK/compiler, native
+Windows and complete-package/release qualification remain open. Main's separate
+`d2a86afc` security run passed its original 79/272/10 controls and four workflows;
+its Rust run failed strict dependency admission on yanked pin-project-lite
+before product execution. The exact owner-approved graph remedy belongs to
+[the build task](build-optimization.md#pin-project-lite-yank-remediation--2-december-2026).
+
 **9 November coordinator correction and renewed owner instruction:** David
 explicitly says, “You may use Windows Sandbox.” The earlier scoped readiness
 permission was carried forward too narrowly as a blanket native stop. Reviewed

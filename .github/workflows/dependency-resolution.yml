@@ -1,0 +1,179 @@
+name: Approved pin-project-lite resolution
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ppl-resolution-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  resolution:
+    if: github.repository == 'DavidOsipov/NevroTick' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact approved source candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Prepare the existing isolated metadata tools
+        run: |
+          timeout --kill-after=5s 180s sudo apt-get update
+          timeout --kill-after=5s 180s sudo apt-get install --yes --no-install-recommends bubblewrap apparmor-profiles
+          timeout --kill-after=5s 20s sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv --ro-bind / / -- /usr/bin/true
+          python3 -B .github/security/prepare_rust.py
+      - name: Verify existing graph and cooldown admission controls
+        run: |
+          env -u RUSTUP_TOOLCHAIN python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_dependency_graph_admission.py -v
+          env -u RUSTUP_TOOLCHAIN python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_dependency_cooldown.py -v
+      - name: Reproduce only the approved graph and retain checked outputs
+        id: resolution
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          umask 077
+          python3 -B - <<'PYCODE'
+          import hashlib, json, os, stat, subprocess, sys
+          from pathlib import Path
+          from types import ModuleType
+          source: Path = Path.cwd()
+          commit: str = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          if commit != os.environ['EXPECTED_COMMIT']:
+              raise SystemExit('Candidate identity differs')
+          runner: Path = Path(os.environ['RUNNER_TEMP'])
+          if runner.resolve(strict=True) != runner or runner.is_relative_to(source):
+              raise SystemExit('Private external runner storage required')
+          job_root: Path = runner / 'pin-project-lite-resolution'
+          job_root.mkdir(mode=0o700)
+          candidate: Path = job_root / 'candidate'
+          candidate.mkdir(mode=0o700)
+          entries: list[bytes] = subprocess.check_output(['git', 'ls-tree', '-r', '-l', '-z', 'HEAD']).split(b'\0')
+          if not 0 < len(entries) <= 16385:
+              raise SystemExit('Snapshot entry bound differs')
+          total: int = 0
+          row: bytes
+          header: bytes
+          entry_name: bytes
+          mode: bytes
+          kind: bytes
+          pin: bytes
+          size: bytes
+          for row in entries:
+              if not row:
+                  continue
+              header, entry_name = row.split(b'\t', 1)
+              mode, kind, pin, size = header.split()
+              if mode not in (b'100644', b'100755') or kind != b'blob' or entry_name.endswith(b'.gitattributes') or int(size) > 67108864:
+                  raise SystemExit('Unsupported snapshot entry')
+              total += int(size)
+          if total > 536870912:
+              raise SystemExit('Snapshot byte bound exceeded')
+          archive: Path = job_root / 'source.tar'
+          subprocess.run(['git', '-c', 'core.attributesFile=/dev/null', 'archive', '--format=tar', '--output', str(archive), 'HEAD'], check=True)
+          subprocess.run(['tar', '--extract', '--no-same-owner', '--file', str(archive), '--directory', str(candidate)], check=True)
+          archive.unlink()
+          baseline: bytes = (candidate / 'Cargo.lock').read_bytes()
+          baseline_pin: str = '7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6'
+          proposal_pin: str = 'bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b'
+          if hashlib.sha256(baseline).hexdigest() != baseline_pin:
+              raise SystemExit('Approved baseline differs')
+          old: bytes = '\n'.join(['name = "pin-project-lite"', 'version = "0.2.17"', 'source = "registry+https://github.com/rust-lang/crates.io-index"', 'checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"']).encode()
+          if baseline.count(old) != 1:
+              raise SystemExit('Exact proposal source differs')
+          proposal: bytes = baseline.replace(old, old.replace(b'0.2.17', b'0.2.19').replace(b'a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd', b'f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe'))
+          if hashlib.sha256(proposal).hexdigest() != proposal_pin:
+              raise SystemExit('Whole proposal differs')
+          baseline_path: Path = job_root / 'baseline.lock'
+          proposal_path: Path = job_root / 'proposal.lock'
+          baseline_path.write_bytes(baseline)
+          proposal_path.write_bytes(proposal)
+          quota: Path = job_root / 'quota'
+          quota.mkdir(mode=0o700)
+          output: Path = job_root / 'result'
+          toolchain: Path = Path(os.environ['RUSTUP_HOME']) / 'toolchains/1.100.0-x86_64-unknown-linux-gnu'
+          environment: dict[str, str] = dict(os.environ)
+          environment.pop('RUSTUP_TOOLCHAIN', None)
+          primary: int = 1
+          cleanup_ok: bool = False
+          attempted: bool = False
+          try:
+              attempted = True
+              options: str = f'size=512m,nr_inodes=16384,nodev,nosuid,noexec,mode=700,uid={os.getuid()},gid={os.getgid()}'
+              subprocess.run(['/usr/bin/sudo', 'mount', '-t', 'tmpfs', '-o', options, 'none', str(quota)], check=True, timeout=30)
+              result: subprocess.CompletedProcess[bytes] = subprocess.run([sys.executable, '-B', str(source / 'scripts/dependency_cooldown.py'), '--candidate-root', str(candidate), '--baseline-lock', str(baseline_path), '--proposed-lock', str(proposal_path), '--quota-root', str(quota), '--output-dir', str(output), '--toolchain-dir', str(toolchain), '--operation', 'precise', '--package', 'pin-project-lite@0.2.17', '--version', '0.2.19', '--exception', str(candidate / 'policy/dependency-age-pin-project-lite-exception.json')], env=environment)
+              primary = result.returncode if result.returncode >= 0 else 128 - result.returncode
+          except subprocess.CalledProcessError as error:
+              primary = error.returncode if error.returncode >= 0 else 128 - error.returncode
+              print('INCOMPLETE: metadata setup exit ' + str(primary), file=sys.stderr)
+          except subprocess.TimeoutExpired:
+              primary = 124
+              print('INCOMPLETE: metadata setup timed out', file=sys.stderr)
+          except (OSError, subprocess.SubprocessError) as error:
+              print('INCOMPLETE: metadata invocation ' + type(error).__name__, file=sys.stderr)
+          finally:
+              if attempted:
+                  try:
+                      subprocess.run(['/usr/bin/sudo', 'umount', '--', str(quota)], check=True, timeout=30)
+                      sys.path.insert(0, str(source / 'scripts'))
+                      import dependency_cooldown as age
+                      quota_reader: ModuleType = age._load('ppl_quota_readback', source / '.github/security/check_xwin_quota.py')
+                      quota_reader.assert_unmounted(quota)
+                      quota.rmdir()
+                      cleanup_ok = True
+                  except (OSError, ValueError, subprocess.SubprocessError) as error:
+                      print('INCOMPLETE: quota retirement ' + type(error).__name__, file=sys.stderr)
+          print(json.dumps({'helper_exit': primary, 'quota_cleanup_complete': cleanup_ok}))
+          if primary != 0:
+              raise SystemExit(primary)
+          if not cleanup_ok:
+              raise SystemExit('Quota cleanup incomplete')
+          import dependency_cooldown as age
+          snapshot: ModuleType = age._load('ppl_output_readback', source / 'scripts/advisory_snapshot.py')
+          limits: dict[str, int] = {'Cargo.lock': 4194304, 'cooldown-resolution.json': 2097152, 'resolver-result.json': 2097152}
+          if set(os.listdir(output)) != set(limits) or output.is_symlink():
+              raise SystemExit('Published output roster differs')
+          payloads: dict[str, bytes] = {}
+          name: str
+          maximum: int
+          for name, maximum in limits.items():
+              path: Path = output / name
+              info: os.stat_result = path.lstat()
+              if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid():
+                  raise SystemExit('Published output custody differs')
+              payloads[name] = snapshot.CUSTODY.read_file(path, maximum=maximum)
+              path.chmod(0o400)
+          record: dict[str, object] = age._strict_json(payloads['cooldown-resolution.json'])
+          raw_result: dict[str, object] = age._strict_json(payloads['resolver-result.json'])
+          age.require_reproduced_lock(payloads['Cargo.lock'], proposal)
+          age.validate_resolution(record, age.registry_records(payloads['Cargo.lock']), baseline_lock=baseline_pin, baseline_registry=age.canonical(age.registry_records(baseline)))
+          if record['candidate_lockfile_sha256'] != hashlib.sha256(payloads['Cargo.lock']).hexdigest() or record['result_sha256'] != age.canonical(raw_result) or raw_result['exit_code'] != 0:
+              raise SystemExit('Published result bytes differ')
+          output.chmod(0o500)
+          print(json.dumps({'artifacts': {name: {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()} for name, data in payloads.items()}, 'scope': 'metadata-only; pending independent graph approval'}))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
+              stream.write('ready=true' + chr(10))
+          PYCODE
+      - name: Retain only the independently checked metadata outputs
+        if: ${{ steps.resolution.outputs.ready == 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pin-project-lite-resolution-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pin-project-lite-resolution/result
+          archive: true
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          overwrite: false
+          include-hidden-files: false

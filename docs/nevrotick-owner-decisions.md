@@ -2729,6 +2729,41 @@ separate verification obligations.
 [Fixed release manifest](https://raw.githubusercontent.com/servo/rust-url/v2.5.9/url/Cargo.toml)
 [Build owner evidence](../tasks/build-optimization.md#replay-the-integrated-dependency-graphs--24-november-2026)
 
+### Pin-project-lite dependency cooldown exception — 2 December 2026
+
+**Accepted by David under OD-04.** Decision ID
+`OD-04-PIN-PROJECT-LITE-20261202`. David answered **“Approve exact exception”**
+to the one-update proposal after the configured dependency gate reported the
+locked version yanked and primary registry/upstream review found no aged,
+nonyanked version compatible with the unchanged graph.
+
+Authorize only `pin-project-lite 0.2.17 → 0.2.19`, crates.io checksum
+`f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe`.
+The complete 610-package proposal changes only this registry identity and no
+other package, dependency edge, manifest, feature, source or provider. Baseline
+lock SHA-256 is `7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6`;
+proposal SHA-256 is `bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b`.
+These are reviewed proposal bytes, not a generated or accepted replacement lock.
+Guarded whole-lock reproduction from the accepted baseline must establish the
+actual graph before lock/policy/vendor admission. A different resulting delta
+is not approved.
+
+The release was published at 16:29:14 UTC on 2 December, below OD-19's normal
+14-day age. Only the exact owned precise-update child may use the existing
+age exception. All subsequent ordinary selection retains 14 days/deny; no
+persistent override, yank ignore or source/licence/security exception follows.
+GNU/MSVC targets and existing workspace features stay unchanged; no crate feature
+is added. Default/explicit-KE graph, compiler and behavioral qualification, Windows
+native evidence and release approval retain their existing requirements.
+
+[Registry release metadata](https://crates.io/api/v1/crates/pin-project-lite/0.2.19),
+[upstream release](https://github.com/taiki-e/pin-project-lite/releases/tag/v0.2.19)
+and [immutable changelog](https://raw.githubusercontent.com/taiki-e/pin-project-lite/84b4841c36fc562b54b8c4be8f31d741cf20dc83/CHANGELOG.md)
+support the version, yanks and upstream soundness-fix claim; they establish no
+NevroTick exploit or completed qualification.
+[Build owner](../tasks/build-optimization.md#pin-project-lite-yank-remediation--2-december-2026)
+owns guarded resolution and its retained results.
+
 ## 24. OD-20 — supplementary certificate distrust after V1
 
 **Direct owner instruction, 14 November 2026 (Asia/Tbilisi):** postpone OneCRL
