@@ -1,5 +1,8 @@
 # NevroTick task map
 
+**V1 source selection, storage and lifecycle — 2 December 2026:**
+[Amended OD-23](../docs/nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy), [OD-04 §6.7.5](../docs/nevrotick-owner-decisions.md#675-recent-observations-and-final-statistics--2-december-2026) and [§6.8.1](../docs/nevrotick-owner-decisions.md#681-protected-selective-restoration--2-december-2026) govern current work: unanimous 3/3 may pass counts, Q uses the selected 48h windows and workload-derived `B_Q` (no numeric product quota selected), and selective protected NTS restoration is accepted for V1 in existing S2.3. [Bounded V1 campaign](server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026) routes implementation/qualification to existing Core/Engine, GUI, Q/storage and trust/recovery owners. Historical Q0/HTML evidence remains scoped; TLS resumption is separate and unselected. No new serial stage or execution hold release.
+
 **Correlated-source follow-up — 1 December 2026:**
 [OD-23 §27.1](../docs/nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
 routes the bounded V1 default/reserve admission table to the [catalogue owner](server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026),
@@ -121,7 +124,9 @@ selects the initial 48h/24h/60s/30s lifetime/local trust policy. The
 [S0.7 crypto issuer](s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
 and [S2.2 Engine integration](engine-transport-pilot.md#ordinary-s22-lifetime-integration--1-december-2026)
 own bounded preparation, actual consumers and Windows qualification. Ordinary
-policy is accepted; implementation/native evidence and later S2.3 reuse are open.
+policy is accepted; implementation/native evidence remain open. V1 protected
+restoration is accepted for S2.3 under OD-04 §6.8.1; TLS session resumption is
+separate and unselected.
 This intake changes neither the current receiving/Core order nor execution holds.
 
 **Recovery-policy intake — 29 November 2026:** the

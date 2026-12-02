@@ -364,8 +364,9 @@ The next development coordinator first reconciles this handoff with its actual c
 
 Before writer admission, freeze the smaller main-file allowance, protected
 transaction/cleanup/recovery reserve, watermarks and a quota-aware I/O mechanism
-or independently demonstrated equivalent for draft §5.4's complete **10 MB**
-family. Prepare independent cap-boundary and refusal controls for active journals,
+or independently demonstrated equivalent for the original Q0 **10 MB** fixture
+family. This frozen fixture bound is not the amended production `B_Q`; qualify
+the latter under the existing 2 December V1 campaign. Prepare independent cap-boundary and refusal controls for active journals,
 allocation rounding, temporary/migration files, retained readers, unknown or
 already oversized state and insufficient cleanup reserve. A valid batch fitting
 reusable pages and its reserved capacity must succeed beside over-limit growth
@@ -405,8 +406,9 @@ These JSON payloads are test inputs, not the Q schema or persisted records. No
 SQLite writer, database I/O, configured trial, native run, resource measurement,
 or product admission occurred. The next preparation must freeze the relational
 schema and queries, actual producer/acknowledgement/restart semantics, and the
-complete Q-family 10,000,000-byte enforcement with protected growth and cleanup
-reserve before a writer trial. Section 3's one-trial and resource limits remain.
+complete Q0 fixture-family 10,000,000-byte enforcement with protected growth and cleanup
+reserve before its historical writer trial. The selected V1 extension requires a
+separate workload-derived `B_Q` and actual full-family qualification. Section 3's one-trial and resource limits remain.
 
 ## 4. Actual evidence and remaining gaps
 
@@ -2262,6 +2264,8 @@ The coordinator may preserve this attributed review in the existing task and com
 
 ## 11. Ten-megabyte Q ceiling and cleanup review — 29 November 2026
 
+**Historical scope — 2 December amendment:** the recorded 29 November product target is superseded by workload-derived `B_Q`; the original Q0 fixture limit, review identity and receipts are unchanged. Apply the current V1 campaign for production acceptance.
+
 OD-04 §6.7.1 selects the complete Q-family 10 MB ceiling and automatic bounded
 cleanup. The current task carries complete growth/refusal/recovery and useful
 retirement controls inside its existing finite preparation. This records a
@@ -2364,6 +2368,8 @@ The correction removes the blanket classification that could make §10.5’s sel
 
 ## 12. SQLite schema preparation — 29 November 2026
 
+**Current scope — 2 December amendment:** preserve the original Q0 no-raw fixture and its 10 MB envelope. The V1 product extension adds compact typed recent observations, sliding 48h retention target and fixed disjoint 48h final summaries; use workload-derived `B_Q`, not the former numeric product target. Physical DDL and implementation remain open.
+
 **Request and scope:** David requested table structure and database-schema
 planning after selecting SQLite and the 10 MB complete-family Q ceiling.
 [NV-Q-SCHEMA-001](../docs/plans/statistics-sqlite-schema.md) is the field-level
@@ -2375,9 +2381,9 @@ raw H retain their existing owners.
 
 **Disposition:** schema planning prepared; physical DDL, implementation and
 qualification remain open. First consumers are proposed health/diagnostic
-projections. Automatic preference/cooldown needs OPEN-DATA-01; time windows,
-loss tolerance and complete production resource profiles remain explicitly
-unselected. The actual SQLite dependency/build/settings and Windows protection
+projections. Automatic preference/cooldown needs OPEN-DATA-01; the selected V1 48h windows
+remain binding. Finite late cutoff, older-summary retention, loss tolerance and
+complete production resource profiles remain explicitly unselected. The actual SQLite dependency/build/settings and Windows protection
 are not admitted by this document.
 
 | Requirement | Existing owner and next observable evidence |
@@ -2780,7 +2786,7 @@ controls and native final-token controls have different evidence requirements.
 | ID and owner | Valid control and required refusal/limitation |
 | --- | --- |
 | **Q-P01 — service and object ownership; engine/storage with W11/ST-W** | Intended final engine identity creates, writes, reopens and retires permitted Q files; authorized maintenance works under its own narrow identity. Ordinary user and second same-account service cannot obtain forbidden read/write/delete/replace or owner-mediated DACL access. Observe actual owner, DACL, token, inheritance and parent/child rights on creation and replacement. Include stale/inherited handles and path aliases. No account name or configured service SID substitutes for effective Windows evidence. |
-| **Q-P02 — complete family and lifecycle; storage/package** | Each selected main/sidecar/temp/staging/recovery/migration path stays protected from creation through actual retirement. Positive crash/reopen and admitted update transitions work; exposed output, unexpected directory/alias, unsupported delete/recreate lifecycle or retained open-file growth fails admission. Every Q-owned copy and crypto metadata allocation remains within the shared 10,000,000-byte cap and existing reserve/release rules. |
+| **Q-P02 — complete family and lifecycle; storage/package** | Each selected main/sidecar/temp/staging/recovery/migration path stays protected from creation through actual retirement. Positive crash/reopen and admitted update transitions work; exposed output, unexpected directory/alias, unsupported delete/recreate lifecycle or retained open-file growth fails admission. Every Q-owned copy and crypto metadata allocation, including held objects and peak maintenance/recovery overlap, remains within the workload-derived hard complete-family `B_Q` and existing reserve/release rules. Freeze the numeric quota and enforceable profile before production admission; 100 MB is only a candidate. Preserve the original Q0 10,000,000-byte fixture limit without transferring it to V1. |
 | **Q-P03 — connection/schema/domain admission; engine/storage** | Exact expected schema and bounded legitimate queries/migrations preserve their independently expected typed output and foreign-key behavior. Unsupported/ineffective settings, loadable extensions, unexpected schema capabilities, marker-only substitution, invalid stored types/enums/ranges/context and bypassed constructor paths are refused. Exercise actual reads and transformed query output, not only insertion constraints. Exhausted work/memory/output stops optional work. A valid in-range row is not thereby authenticated. |
 | **Q-P04 — advisory consumer authority; engine/Core** | Valid Q produces bounded health/diagnostic projections. Missing, malformed, structurally valid substituted and valid old restored Q cannot renew current NTS authentication, manufacture freshness, create independent votes, clear mandatory restrictions, refund correction budgets or authorize clock effects. E sentinels and current live admission remain unchanged. Later preference/cooldown retains its separate policy and age freeze; truthful/authenticated history alone does not qualify it. |
 | **Q-P05 — unavailable state and recovery; storage/diagnostics** | An admissible store resumes after bounded supported recovery. Failed ownership/schema/domain/selected authentication/capacity admission stops affected Q reads/writes with an accurate bounded diagnostic; no claim of proven attack, plaintext/key fallback, quota increase, blind reset or repeat-copy loop. Independently admitted acquisition and mandatory E rules continue. Retained failed files consume the same budget. |
@@ -3326,11 +3332,13 @@ MCP for the existing Windows owner/DACL and file-lifecycle claims.
 ### 15.2 Preserved decisions and next bounded preparation
 
 Retain SQLite Q, one serialized writer, bounded RAM and ordinary per-round delta
-transactions; the complete 10,000,000-byte family/reserve requirement; protected
-service ownership, strict typed/schema admission and advisory-only authority.
+transactions; the amended workload-derived complete-family `B_Q`/reserve requirement
+(original Q0 10,000,000-byte envelope unchanged); protected service ownership,
+strict typed/schema admission and advisory-only authority.
 Keep SQLCipher as a bounded feasibility candidate, not a selected crypto graph.
-The refinements add no database, daemon, periodic timer, raw-history default,
-production thread count, durability profile or anti-rollback subsystem.
+The original refinements add no database, daemon, periodic timer, extended H-history default,
+production thread count, durability profile or anti-rollback subsystem. The 2 December
+amendment independently selects compact V1 recent observations and fixed final summaries.
 
 The next source preparation remains §§3/12: produce one reviewed physical DDL/
 typed profile and query/producer mapping, with literal enums/presence/metric
@@ -4308,6 +4316,8 @@ Engine/Core admission or release.
 | Existing TA/RGT-C01 / broker / W11 | Authorized assessment before proof of material error; coarse effect only after complete evidence/current authority; healthy NTS precedence, insufficient evidence, unknown outcome, precision pending after later NTS failure. First resumed send/current trust, cold-cache positive/refusal and qualified actual Windows identity/filesystem/power/recovery. |
 
 Freeze supported profiles, exact workloads/cutoffs and finite case/time/resource limits before dependent execution. Reuse prior evidence only for unchanged candidate and claim. Source/math/in-memory fixtures do not close file-backed/native qualification. Campaign exits remain with existing owners, not an independent release stage or blanket test-count requirement. [Deferred history/quality](../docs/plans/post-v1-source-quality-history.md) owns additional tiers, persistent automatic ranking/cooldowns, broader archive and stronger attestation.
+
+**Reconciliation of prior records — 2 December 2026.** Original Role 4 (§7.3), Q0 receipts, and dated independent-review quotations retain their historical quorum/cap wording as evidence, not current acceptance criteria. Apply OD-23's equality-positive counts and OD-04 §6.7.5's workload-derived `B_Q` and selected 48h windows. The earlier 10 MB limit applies to the original Q0 fixture only, not V1 qualification. Concurrent commit `4cbe6a9569d8d6074603e1629ea7023300f9c72a` aligns the count-only [Core quorum helper](s1.3-source-selection-readiness.md#operative-equality-correction--2-december-2026) and [HTML quorum simulation](slint-gui-handoff.md#equality-amendment-source-and-sandbox-checkpoint--2-december-2026). Preserve their exact source/formatter and HTML test receipts; the actual Engine/Core population issuer, Core compilation/regressions and re-admission, native Slint Apply and independent production authority qualification remain with existing owners. This is documentary reconciliation, not implementation or executed qualification.
 
 **Count-only documentary cross-check — 2 December 2026.** For the amended roster formula, independently enumerate n=1..16, q=1..15, F>=0, O>=0 and F+O<=n (14,520 parameter tuples). For each tuple enumerate f<=F actual faults, o<=O actual additional outages and s<=f silent faulty groups; use W=n-o-s, A=n-o-f honest compatible witnesses and require W>=2, A>=max(q,floor(W/2)+1). The universal count result matched the closed-form bound for every tuple (zero mismatches). This is a finite arithmetic check of the conditional model, not Core/Engine execution, provider qualification, physical UTC assurance or a new runtime fault policy. The existing campaign still requires actual-consumer useful and refused cases.
 
