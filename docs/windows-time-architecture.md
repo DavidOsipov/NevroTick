@@ -6086,6 +6086,18 @@ owns the corresponding evidence instructions.
 | CHECK-19/25 | A mixed file has killed safe-function mutants but no generated mutants for a critical unsafe/generated path. Reporting preserves the missing behavior and its alternative evidence; a passing percentage alone cannot qualify it. |
 | CHECK-9/18/23 | Wrong-clock/offline startup/helper/install/repair/removal reaches the declared verifier/retrieval/deadline/refusal/recovery behavior. Reject unrelated Store-signed packages and unauthorized copied-out/old-release artifacts; supported intended candidates succeed. Required per-file signatures and package trust keep their own expected issuer/identity and timestamp/revocation results on either delivery route. |
 
+**Compound emergency recovery — 2 December 2026:** the owner-approved
+[ER-C01–05 cases](../tasks/server-catalogue-and-statistics.md#compound-emergency-and-recovery-cases--2-december-2026)
+compose these existing obligations: active slew plus mandatory I/O failure and
+broker recovery; bad RTC/cold caches with delayed network return; checkpointed
+cookie use across repeated restart; Q saturation with interrupted local telemetry;
+and W32Time handover recovery without interactive login. Existing owners retain
+current-authority cleanup, charged unknown outcomes, useful recovery controls
+and honest unavailable/authorized-remedy states. Handled Q failure and native
+process-fatal recovery remain distinct. Source/process-interruption evidence
+does not establish native power-loss behavior. These are planned acceptance
+refinements within the existing campaign, not executed results or a new phase.
+
 Apply the [release-operations matrix](release-policy.md#9-qualification-matrix-and-remaining-decisions)
 to the same existing CHECK families: support transitions, download/rollout containment and
 corrective delivery, bad-version state, publication-authority recovery and

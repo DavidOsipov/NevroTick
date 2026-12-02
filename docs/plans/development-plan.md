@@ -6,7 +6,14 @@ S2.2 remains initially in-memory; selective protected restoration is selected fo
 
 V1 Q retains typed SQLite, one serialized blocking writer, and one bounded transaction per actual terminal round (including failure/manual/recovery). Persist compact typed observations with sliding 48h retention target; retain existing compatible short cohorts/preliminary views and seal separate fixed disjoint 48h final summaries. Exact window median is over the admitted retained population, with counts/mean/M2/extrema, compatible context and explicit coverage; no median-of-medians or double count of raw and sealed representations. Preserve original identities, finite late cutoff and stable window chronology across restart/clock changes; close even during pause. Confirm finalization and required durability barrier before normal raw retirement; pressure/loss is explicit. Former production 10 MB cap is superseded by workload-derived hard complete-family B_Q; 100 MB is only a candidate within 50–200 MB evaluation. Preserve historical Q0 limits and receipts. Include all journals, temporaries, held objects and migration/recovery headroom; Q failure leaves valid live acquisition and mandatory state intact.
 
-Use [bounded V1 campaign](../../tasks/server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026) through existing CHECK/TA/DATA/Q-S/Engine/ST/Windows owners. No extra serial phase; §7 and native/fuzz/storage holds remain.
+Use [bounded V1 campaign](../../tasks/server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026)
+through existing CHECK/TA/DATA/Q-S/Engine/ST/Windows owners. Its owner-approved
+[ER-C01–05 compound emergency cases](../../tasks/server-catalogue-and-statistics.md#compound-emergency-and-recovery-cases--2-december-2026)
+are planned acceptance refinements for the existing S2.3, S3.3/S4, TA/Q and W11
+consumer/dependency boundaries. Owning tasks import the applicable sequence and
+useful recovery/refusal controls when that consumer is implemented or qualified;
+source and process-interruption results do not close native power-loss evidence.
+No extra serial phase; §7 ordering and native/fuzz/storage holds remain.
 
 Earlier dated receipts retain their exact historical scope. This records design, not runtime/native qualification or a hold release.
 

@@ -4362,3 +4362,169 @@ whitespace and conflict-marker checks, added local links and heading targets,
 complete index/worktree byte agreement, the current v0.4 checksum manifest, and
 preservation of historical fenced blocks and quoted lines. Product and native
 qualification remain as recorded by their existing owners.
+
+### Compound emergency and recovery cases — 2 December 2026
+
+**Owner-approved acceptance refinement; planned, not executed.** Following the
+five-role power-loss thought review and the owner's request to update these
+tests, add the following compositions to this existing V1 campaign. ER-C01–05
+are local scenario references refining the existing CHECK/TA/ST/DATA/Q-S
+obligations, not a new subsystem, serial phase or separate campaign. The thought
+review establishes no runtime, file-backed durability or Windows result.
+
+For each case, the existing owner freezes the exact candidate and supported
+profile, initial authority/state, named interruption points, independent expected
+outcomes, useful recovery and refusal controls, finite total cases/time/retries/
+resource limits, and restoration responsibility before execution. Reuse applicable
+existing fixtures and evidence with justified scope; do not multiply all failure
+combinations or repeat unaffected campaigns. Record observed effects and status
+before the external fixture restores resources. In particular, the observer must
+not perform the product recovery being claimed.
+
+Keep portable state transitions, file-backed process interruption, actual Windows
+services/filesystem/actuator behavior and qualified power-loss evidence separate.
+A process kill or simulated write failure is not a hardware power-cut result.
+Native clock/service faults require the existing owned disposable environment and
+external restoration; this amendment lifts no execution hold. A valid recovery
+control must progress once its recoverable preconditions return. If indispensable
+mandatory authority cannot be reconstructed, an observable blocked state with the
+specified authorized remedy may be correct. Indefinite refusal in the healthy
+recovery control is not a pass; automatic recovery from every state loss is not
+required.
+
+#### ER-C01 — Active slew, mandatory I/O failure and broker recovery
+
+**Owners:** existing S3.3/S4 and W11 clock owners; CHECK-10/12/15 and actual
+native-completion/current-ownership requirements.
+
+Start with an admitted, reserved transient adjustment active. Fail a mandatory
+journal write or flush at a named boundary, then interrupt and restart the broker;
+include a selected interruption during reconciliation. Pair current product
+ownership with a successor or ambiguous owner and inspect actual mode, value and
+trajectory.
+
+Distinguish refusing new correction authority from cancelling or settling the
+original reserved operation. The construction must identify the admissible
+recovery transition, accounting and uncertainty while persistence is unavailable.
+No duplicate relative step, refund based only on interruption or a missing
+acknowledgement, reactivated old plan or false durable-success acknowledgement
+is permitted. Uncertain effects remain charged; a proven no-effect result may
+settle only through its defined durable transition. Cleanup is still a clock
+write requiring current ownership; a matching old rate is insufficient, and a
+successor must not be overwritten. With recoverable storage/authority restored,
+demonstrate useful reconciliation and a subsequent permitted operation. Retain
+the conditional residual-rate limit: SCM delay is not an actuator lease, and
+powered-off time is not delivered Windows slew exposure. This composes
+[§10.2.1](../docs/windows-time-architecture.md#1021-durable-authority-reservation-and-uncertain-outcomes),
+[§10.4](../docs/windows-time-architecture.md#104-crash-semantics-and-residual-error)
+and [§12.1.4](../docs/windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery);
+it selects no cleanup bypass or unconditional recovery deadline.
+
+#### ER-C02 — Wrong RTC, cold caches and delayed network return
+
+**Owners:** TA/RGT-C01, OPEN-CAT-02/OMI-R04, OPEN-8 and existing broker/W11
+consumers; CHECK-8/9/11/14/15/27 as applicable.
+
+Model restart after power loss with a badly wrong RTC, no eligible restored NTS
+association, cold resolution/revocation caches and an initially unavailable
+network. Then restore an independently admitted network/discovery path. Pair
+useful eligible restored or fresh strict NTS with the branch requiring separately
+permitted Roughtime assessment; pair admitted cold discovery with date-dependent
+or unavailable discovery.
+
+Preserve strict-NTS precedence, current restrictions and bounded scheduling.
+A timeout, TLS date error or NTSN alone cannot prove material clock error.
+Roughtime discovery must not first require the date-dependent path it is meant
+to recover; bundled keys alone do not establish destination admission or usable
+evidence. A coarse effect needs complete qualified evidence and current broker
+authority. Demonstrate lawful progress after recoverable conditions clear;
+if subsequent NTS fails, retain justified approximate time, age uncertainty and
+show precision pending without repeated coarse steps, automatic rollback,
+relaxed trust or reduced quorum. Distinguish network absence, insufficient
+evidence and mandatory recovery in actual status. The
+[cold-bootstrap contract](../docs/plans/time-assurance-integration.md#71-admission-and-independence)
+and existing OPEN-8 qualification remain prerequisites; RTC alone is no
+original-association-age proof.
+
+#### ER-C03 — Saved checkpoint, ambiguous cookie use and repeated restart
+
+**Owners:** existing S2.3/Engine/ST/CRYPTO-04/OPEN-8 and restoration/current-trust
+acceptance; CHECK-8/9/15/25/27 as applicable.
+
+Save an admitted authenticated checkpoint containing an unused cookie, invoke the
+send adapter with that cookie, and interrupt the use-accounting/publication
+boundary. Present the older still-authentic checkpoint during recovery, then
+interrupt and restart recovery again. Include exact committed-checkpoint
+selection beside prepared/superseded bytes and a selected unknown-age variant.
+
+The checkpoint-to-send interval must not turn a possibly consumed cookie back
+into an unused one. Preserve original age, current trust, source/context,
+mandatory restrictions and fresh request identity; do not restore old grants or
+pending exchanges. Challenge the selected crash-safe pre-use reservation or
+equivalent non-reuse construction, not merely file replacement. Pair refusal with
+a usable fresh cookie or permitted fresh strict KE and fresh measurements.
+Unknown original age requires fresh strict establishment where permitted; this
+does not promise association reuse after every cold boot or claim complete
+environment rollback resistance. Use
+[OD-04 §6.8.1](../docs/nevrotick-owner-decisions.md#681-protected-selective-restoration--2-december-2026)
+and the [publication/restart contract](../docs/plans/windows-protected-storage.md#42-epochs-durable-publication-and-bounded-inventory).
+
+#### ER-C04 — Q saturation, local interruption and healthy remote sources
+
+**Owners:** existing DATA/Q-S writer and runtime/resource owners; Q-P02/04/05,
+Q-S04/08/09 and CHECK-14/15/21/27 as applicable.
+
+Reach the selected complete-family `B_Q` boundary while otherwise healthy sources
+remain available; interrupt a local terminal-round handoff or ambiguous commit.
+Include selected cuts around final-summary sealing and retirement of its inputs.
+Recover using the persisted artifacts and original batch/window identities, with
+an independent expected ledger. Pair supported recovery with unavailable Q and
+retained failed-file capacity refusal.
+
+Require no duplicate credit, no double counting of raw and sealed populations,
+explicit unknown RAM suffix/coverage gaps, and no fabricated provider-failure
+credit from local telemetry loss. Complete-family accounting includes retained
+failed files and peak recovery overlap; no unbounded copy/reset loop. Handled Q
+failures preserve independently admitted acquisition and mandatory obligations.
+A process-fatal native failure instead invokes the existing Engine/Broker recovery
+contract; do not claim universal in-process isolation. After a recoverable fault
+clears, demonstrate supported Q progress without normal input retirement before
+the required seal/durability barrier. Per-cycle COMMIT alone gives no one-cycle
+power-loss bound. Use the
+[schema commit/restart protocol](../docs/plans/statistics-sqlite-schema.md#4-population-commit-and-restart-protocol)
+and [Q-P controls](#131-paired-acceptance-controls); no new quota value, journal
+mode or history-based banning policy is selected.
+
+#### ER-C05 — Interrupted W32Time handover without interactive login
+
+**Owners:** W11-W05/W11-W10, lifecycle/mandatory-state/package QA;
+CHECK-12/13/15/23/27.
+
+Begin with recovery armed and the prior W32Time configuration recorded under the
+existing handover contract. After verified disable/stop, fail normal NevroTick
+startup or interrupt the machine. Restart without opening the GUI or requiring
+an interactive login, and include a selected second interruption during recovery.
+Exercise queued SCM recovery during maintenance and later administrator/GPO or
+successor ownership as refusal neighbors.
+
+Observe the actual supported product invoker starting compatible recovery under
+its required authority; the test operator launching the helper is not that proof.
+The invoker must remain usable when normal services/IPC are unavailable.
+Startup fencing prevents old/new controller overlap. Reconcile applicable prior
+state under current ownership, never blindly enable W32Time beneath a successor
+or treat a retained journal as a completed restoration. Pair recoverable failure
+with successful owned recovery; unsupported package/OS/no-login invocation or
+irrecoverable mandatory state remains an explicit gap or authorized-remedy state.
+Preserve [§11's surviving-recovery contract](../docs/windows-time-architecture.md#11-w32time-ownership-and-installation-lifecycle)
+and [W11 §4.44](windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026).
+NTS outage alone still grants no automatic W32Time fallback.
+
+#### Completion and routing
+
+Each owning task records its ER-C disposition with
+the existing acceptance result, exact environment/cut points and remaining
+scope. Unimplemented or held native cases stay open; a documentation review or
+refusal-only fixture cannot close them. Import applicable cases when the related
+consumer is implemented or qualified; retain development §7 ordering, S2.2's
+controlled scope, S2.3's selected but unfinished restoration, existing numerical
+policies and all scoped holds.
