@@ -37,6 +37,12 @@ APPROVED_EXCEPTIONS: dict[str, str] = {
 # same code review as the existing policy pin. This stores no duplicate graph.
 # Prior concrete exception IDs stay attached to that exact accepted checkpoint.
 APPROVED_BASELINES: dict[str, dict] = {
+    # Preserve both exact urgent decisions after the PPL-only repair.
+    '489b10ac82d59171936df9cb5c012a305e330682a32ed779936343bc529c177c': {
+        "lockfile_sha256": 'bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b',
+        "registry_sha256": '3efd24dde26aeef0f3a5f33c2c08e51f3d304ee922e95f1d8ca74a96db2a755d',
+        "exception_decisions": ["OD-04-PIN-PROJECT-LITE-20261202", "OD-04-URL-20261124"],
+    },
     # Calendar derivative and exact maintained time closure before the URL fix.
     "b4239fe2c90d8c7b9d17e2f76f0aaba87cf7f1a94e47f5617a906d21041a60c8": {
         "lockfile_sha256": "044f4a7e97a97da0400299a9990c5395bfc2ec8290e0d2ba25baa175f1c61d52",

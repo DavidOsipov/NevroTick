@@ -1597,6 +1597,15 @@ refreshed. Native Apply, real population/currentness, positive receiving-to-Core
 admission and package/release work remain with existing owners. Continue the
 same receiving/Core order and independent source work; no hold is lifted.
 
+**Dependency prerequisite continuation — 2 December:** the
+[PPL yank-remediation child](../../tasks/build-optimization.md#pin-project-lite-yank-remediation--2-december-2026)
+records the owner-approved exact 0.2.17 → 0.2.19 exception, successful guarded
+metadata resolution and independent complete graph/source readback. The generated
+lock and existing policy bindings are integrated; current configured dependency
+and product checks are still pending. Earlier source/dispatch failures remain
+retained. This repairs a qualification prerequisite without changing the
+receiving/Core order, native prerequisites, 90%/95% gates or any hold.
+
 ### Qualification coordination and evidence reuse — 30 November 2026
 
 Apply the existing [execution-efficiency contract](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)

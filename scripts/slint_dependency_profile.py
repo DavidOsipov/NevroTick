@@ -65,7 +65,7 @@ _COOLDOWN_SPEC.loader.exec_module(COOLDOWN)
 
 # Exact private build/test cohort. Source, role and primary-grant evidence is
 # recorded in S0.5; supplemental conveyance obligations remain explicitly open.
-REVIEWED_POLICY_SHA256: str | None = "0551238f22b1f96e5b1ed2fd7c27eb4360101cbddaa1875c929253969035afe3"
+REVIEWED_POLICY_SHA256: str | None = "cdc866489dd236472d1605975cc6c44428d32119f3f210c1ad3c23641a8009a9"
 HOST_TARGET = "x86_64-unknown-linux-gnu"
 WINDOWS_TARGET = "x86_64-pc-windows-msvc"
 TARGETS = (HOST_TARGET, WINDOWS_TARGET)

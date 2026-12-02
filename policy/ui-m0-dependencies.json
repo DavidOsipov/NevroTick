@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "scope": "Merged Slint 1.18.1 fixture GUI and controlled-loopback experimental engine measurement cohort; Windows Winit/software/accessibility and Linux public custom-platform tests. Exact local spin_on, accesskit_windows and accesskit_consumer source derivatives remain separately pinned. Adds only the main engine normal local time-domain dependency; all other registry identities, primary grants, archive-file exceptions and non-engine scopes retain their reviewed boundaries. No production sample eligibility, clock authority, Windows/native execution or distribution clearance is established by this policy. Existing pinned Garde0.23.0 derive/defaults-off is now also a direct engine validation edge; registry packages, features, patches and grants remain fixed. Execution qualification is separate. Owner-requested 6 November refresh changes seven transitive patch releases; engine Tokio macros now use the separately reviewed Syn3 host closure while Garde retains Syn2. Existing feature/backend, grant, patch and native holds remain. The local consumer substitution retains its upstream MIT/Apache grants and adds original GPL3 regression tests; no feature or target-role expansion follows. The 7 November shared windows-platform owner adds only a local Garde-backed portable service lifecycle; existing registry packages, external target/host features, patches, grants and all native holds remain unchanged. The 9 November subclass lifetime repair adds only the existing windows dependency owner-thread feature, process-owned callback registration and a std-only inert facade control; it grants no Linux AccessKit backend, native execution or broader accessibility qualification. EP1 adds an explicit default-off Engine KE-association prototype; source/graph admission does not establish native TLS/provider or production acquisition qualification. The Windows observe CLI links the dependency-free native platform resume adapter. The Engine edge is Windows-only. Native callback delivery and timing qualification remain open. Optional Roughtime verification adds only the reviewed Engine verifier graph. Roughtime-only and combined KE/Roughtime selections retain separate target, host and package scopes.",
-  "lockfile_sha256": "7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6",
+  "lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b",
   "manifests_sha256": {
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
     "crates/nevrotick-ui/Cargo.toml": "3548bb4a5793a54c2da94e71aa95eb4336849702b93a455f70262a4bde2819b2",
@@ -1807,15 +1807,15 @@
     },
     {
       "name": "pin-project-lite",
-      "version": "0.2.17",
-      "checksum": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd",
+      "version": "0.2.19",
+      "checksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
       "license": "Apache-2.0 OR MIT",
-      "files_sha256": "7633c3a8184812edcf4c48d74b86209b6e02edff22b067dca6513d97467db0db",
+      "files_sha256": "4bce7246bb945fccd50f043b56a2b14d3152f02ca69cef316a52f4d94831ba40",
       "selected_license": "MIT",
       "build_script": false,
       "proc_macro": false,
       "links": null,
-      "upstream_revision": "3bdf763446aa78f90e3bdac1ef583e014832ab4c"
+      "upstream_revision": "84b4841c36fc562b54b8c4be8f31d741cf20dc83"
     },
     {
       "name": "pin-project",
@@ -7309,7 +7309,7 @@
             []
           ]
         },
-        "pin-project-lite@0.2.17": {
+        "pin-project-lite@0.2.19": {
           "target": [
             []
           ]
@@ -9084,7 +9084,7 @@
         ],
         "pin-project@1.1.13": [],
         "pin-project-internal@1.1.13": [],
-        "pin-project-lite@0.2.17": [],
+        "pin-project-lite@0.2.19": [],
         "pin-weak@1.1.0": [
           "default",
           "sync"
@@ -12229,7 +12229,7 @@
                 ]
               ]
             },
-            "pin-project-lite@0.2.17": {
+            "pin-project-lite@0.2.19": {
               "target": [
                 []
               ]
@@ -13598,7 +13598,7 @@
             []
           ]
         },
-        "pin-project-lite@0.2.17": {
+        "pin-project-lite@0.2.19": {
           "target": [
             []
           ]
@@ -15426,7 +15426,7 @@
         ],
         "pin-project@1.1.13": [],
         "pin-project-internal@1.1.13": [],
-        "pin-project-lite@0.2.17": [],
+        "pin-project-lite@0.2.19": [],
         "pin-weak@1.1.0": [
           "default",
           "sync"
@@ -17378,7 +17378,7 @@
                 []
               ]
             },
-            "pin-project-lite@0.2.17": {
+            "pin-project-lite@0.2.19": {
               "target": [
                 []
               ]
@@ -18894,7 +18894,7 @@
                 ]
               ]
             },
-            "pin-project-lite@0.2.17": {
+            "pin-project-lite@0.2.19": {
               "target": [
                 []
               ]
@@ -20279,7 +20279,7 @@
               []
             ]
           },
-          "pin-project-lite@0.2.17": {
+          "pin-project-lite@0.2.19": {
             "target": [
               []
             ]
@@ -22130,7 +22130,7 @@
           ],
           "pin-project@1.1.13": [],
           "pin-project-internal@1.1.13": [],
-          "pin-project-lite@0.2.17": [],
+          "pin-project-lite@0.2.19": [],
           "pin-weak@1.1.0": [
             "default",
             "sync"
@@ -25393,7 +25393,7 @@
                   ]
                 ]
               },
-              "pin-project-lite@0.2.17": {
+              "pin-project-lite@0.2.19": {
                 "target": [
                   []
                 ]
@@ -26927,7 +26927,7 @@
               []
             ]
           },
-          "pin-project-lite@0.2.17": {
+          "pin-project-lite@0.2.19": {
             "target": [
               []
             ]
@@ -28970,7 +28970,7 @@
           ],
           "pin-project@1.1.13": [],
           "pin-project-internal@1.1.13": [],
-          "pin-project-lite@0.2.17": [],
+          "pin-project-lite@0.2.19": [],
           "pin-weak@1.1.0": [
             "default",
             "sync"
@@ -31014,7 +31014,7 @@
                   []
                 ]
               },
-              "pin-project-lite@0.2.17": {
+              "pin-project-lite@0.2.19": {
                 "target": [
                   []
                 ]
@@ -32675,7 +32675,7 @@
                   ]
                 ]
               },
-              "pin-project-lite@0.2.17": {
+              "pin-project-lite@0.2.19": {
                 "target": [
                   []
                 ]
@@ -33148,30 +33148,30 @@
       "incompatible_publish_age": "deny"
     },
     "status": "resolved",
-    "baseline_lockfile_sha256": "d0cbe60cb93954940854e14cbf0b27f6d4edececcb06b79dd09377fbd5378515",
-    "baseline_registry_sha256": "0cc517dee573f19743dcfcfdfcd3e7f133e42eca50235bbffd2f8280bab801d0",
+    "baseline_lockfile_sha256": "7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6",
+    "baseline_registry_sha256": "f1b78dac9820da2b8cbb087b81cd73d9993c510159b119b0fd0a5df3b8e88f69",
     "resolution": {
       "scope": "product",
-      "baseline_lockfile_sha256": "d0cbe60cb93954940854e14cbf0b27f6d4edececcb06b79dd09377fbd5378515",
-      "baseline_admission_sha256": "3e0b349b52653f49e2b956ba852141f4e9b38979bc2b88e475dfc71dadd2a311",
+      "baseline_lockfile_sha256": "7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6",
+      "baseline_admission_sha256": "c06cf3e63aabd26793e8fba2ea5067e89432aff24aed6ecd1bc6c6878ae94398",
       "retained_exception_decisions": [
         "OD-04-URL-20261124"
       ],
       "acquisition_filesystem": {
-        "bytes": 532738048,
-        "inodes": 16000,
-        "device": 77
+        "bytes": 536870912,
+        "inodes": 16384,
+        "device": 50
       },
-      "baseline_registry_sha256": "0cc517dee573f19743dcfcfdfcd3e7f133e42eca50235bbffd2f8280bab801d0",
-      "candidate_lockfile_sha256": "7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6",
-      "candidate_graph_sha256": "083069a9fd12df06a4c170f5e519084569dbd36598bf813949603f3bffbca3f1",
-      "candidate_registry_sha256": "f1b78dac9820da2b8cbb087b81cd73d9993c510159b119b0fd0a5df3b8e88f69",
-      "operation": "workspace",
-      "package": null,
-      "version": null,
-      "started_utc": "2026-11-27T13:34:20Z",
-      "finished_utc": "2026-11-27T13:34:26Z",
-      "cutoff_utc": "2026-11-13T13:34:20Z",
+      "baseline_registry_sha256": "f1b78dac9820da2b8cbb087b81cd73d9993c510159b119b0fd0a5df3b8e88f69",
+      "candidate_lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b",
+      "candidate_graph_sha256": "944f927c1a53d6001ca8e5081026d7ad4ef19206fbae978c87e4b00a0cb56455",
+      "candidate_registry_sha256": "3efd24dde26aeef0f3a5f33c2c08e51f3d304ee922e95f1d8ca74a96db2a755d",
+      "operation": "precise",
+      "package": "pin-project-lite@0.2.17",
+      "version": "0.2.19",
+      "started_utc": "2026-12-02T18:21:12Z",
+      "finished_utc": "2026-12-02T18:21:12Z",
+      "cutoff_utc": "2026-11-18T18:21:12Z",
       "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
       "configuration_sha256": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
       "manifests_sha256": {
@@ -33201,886 +33201,94 @@
       "command": [
         "/toolchain/bin/cargo",
         "update",
-        "--workspace"
+        "--package",
+        "pin-project-lite@0.2.17",
+        "--precise",
+        "0.2.19"
       ],
       "exit_code": 0,
       "failure": null,
       "added": [
         {
-          "name": "curve25519-dalek",
-          "version": "5.0.0",
+          "name": "pin-project-lite",
+          "version": "0.2.19",
           "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"
-        },
-        {
-          "name": "curve25519-dalek-derive",
-          "version": "0.1.1",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"
-        },
-        {
-          "name": "ed25519",
-          "version": "3.0.0",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "29fcf32e6c73d1079f83ab4d782de2d81620346a5f38c6237a86a22f8368980a"
-        },
-        {
-          "name": "ed25519-dalek",
-          "version": "3.0.0",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"
-        },
-        {
-          "name": "fiat-crypto",
-          "version": "0.3.0",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
-        },
-        {
-          "name": "sha2",
-          "version": "0.11.1",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19"
-        },
-        {
-          "name": "signature",
-          "version": "3.0.0",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"
+          "checksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
         }
       ],
-      "removed": [],
+      "removed": [
+        {
+          "name": "pin-project-lite",
+          "version": "0.2.17",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+        }
+      ],
       "publication": [
         {
           "package": {
-            "name": "curve25519-dalek",
-            "version": "5.0.0",
+            "name": "pin-project-lite",
+            "version": "0.2.19",
             "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"
+            "checksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
           },
-          "published_utc": "2026-07-06T16:22:48Z",
-          "source_url": "https://index.crates.io/cu/rv/curve25519-dalek",
-          "index_record_sha256": "2623797c0ad40d3998dac0347870ca66ce0fa18ddbb6a05313349a9c012ea913",
+          "published_utc": "2026-12-02T16:29:14Z",
+          "source_url": "https://index.crates.io/pi/n-/pin-project-lite",
+          "index_record_sha256": "5f6eded62e65df3d24ba201b6c489c0f4f56c7e0487639b29c1c1c07ecbdd282",
           "index_record": {
-            "name": "curve25519-dalek",
-            "vers": "5.0.0",
+            "name": "pin-project-lite",
+            "vers": "0.2.19",
             "deps": [
               {
-                "name": "cfg-if",
-                "req": "^1",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "cpufeatures",
-                "req": "^0.3",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": "cfg(target_arch = \"x86_64\")",
-                "kind": "normal"
-              },
-              {
-                "name": "criterion",
-                "req": "^0.5",
-                "features": [
-                  "html_reports"
-                ],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "curve25519-dalek-derive",
+                "name": "build-context",
                 "req": "^0.1",
                 "features": [],
                 "optional": false,
                 "default_features": true,
-                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
-                "kind": "normal"
-              },
-              {
-                "name": "digest",
-                "req": "^0.11",
-                "features": [
-                  "block-api"
-                ],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "ff",
-                "req": "^0.14",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "fiat-crypto",
-                "req": "^0.3.0",
-                "features": [],
-                "optional": false,
-                "default_features": false,
-                "target": "cfg(curve25519_dalek_backend = \"fiat\")",
-                "kind": "normal"
-              },
-              {
-                "name": "getrandom",
-                "req": "^0.4",
-                "features": [
-                  "sys_rng"
-                ],
-                "optional": false,
-                "default_features": true,
                 "target": null,
                 "kind": "dev"
               },
               {
-                "name": "group",
-                "req": "^0.14",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "hex",
-                "req": "^0.4.2",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "postcard",
-                "req": "^1",
-                "features": [
-                  "alloc"
-                ],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "proptest",
+                "name": "static_assertions",
                 "req": "^1",
                 "features": [],
                 "optional": false,
                 "default_features": true,
                 "target": null,
                 "kind": "dev"
-              },
-              {
-                "name": "rand_core",
-                "req": "^0.10",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "rustc_version",
-                "req": "^0.4.0",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "build"
-              },
-              {
-                "name": "serde",
-                "req": "^1.0",
-                "features": [
-                  "derive"
-                ],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "sha2",
-                "req": "^0.11",
-                "features": [],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "subtle",
-                "req": "^2.6.0",
-                "features": [
-                  "const-generics"
-                ],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "zeroize",
-                "req": "^1",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
               }
             ],
-            "cksum": "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23",
-            "features": {
-              "legacy_compatibility": [],
-              "precomputed-tables": []
-            },
-            "features2": {
-              "alloc": [
-                "zeroize?/alloc"
-              ],
-              "default": [
-                "alloc",
-                "precomputed-tables",
-                "zeroize"
-              ],
-              "digest": [
-                "dep:digest"
-              ],
-              "group": [
-                "dep:group",
-                "rand_core"
-              ],
-              "lizard": [
-                "digest"
-              ],
-              "rand_core": [
-                "dep:rand_core",
-                "digest/rand_core"
-              ]
-            },
-            "yanked": false,
-            "rust_version": "1.85.0",
-            "pubtime": "2026-07-06T16:22:48Z",
-            "v": 2
-          }
-        },
-        {
-          "package": {
-            "name": "curve25519-dalek-derive",
-            "version": "0.1.1",
-            "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"
-          },
-          "published_utc": "2023-10-31T17:58:09Z",
-          "source_url": "https://index.crates.io/cu/rv/curve25519-dalek-derive",
-          "index_record_sha256": "06ec306075c6234a5427f58e59da9f5432485a223b619d5561c136a466c2fdb5",
-          "index_record": {
-            "name": "curve25519-dalek-derive",
-            "vers": "0.1.1",
-            "deps": [
-              {
-                "name": "proc-macro2",
-                "req": "^1.0.66",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "quote",
-                "req": "^1.0.31",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "syn",
-                "req": "^2.0.27",
-                "features": [
-                  "full"
-                ],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "normal"
-              }
-            ],
-            "cksum": "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3",
+            "cksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
             "features": {},
             "yanked": false,
-            "pubtime": "2023-10-31T17:58:09Z"
-          }
-        },
-        {
-          "package": {
-            "name": "ed25519",
-            "version": "3.0.0",
-            "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "29fcf32e6c73d1079f83ab4d782de2d81620346a5f38c6237a86a22f8368980a"
-          },
-          "published_utc": "2026-05-03T16:29:34Z",
-          "source_url": "https://index.crates.io/ed/25/ed25519",
-          "index_record_sha256": "73fad9a0c2cc82bf3ac7ed7a5d0e651ce2c9f6f40eb2b1967c801dea6c5a14be",
-          "index_record": {
-            "name": "ed25519",
-            "vers": "3.0.0",
-            "deps": [
-              {
-                "name": "hex-literal",
-                "req": "^1",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "pkcs8",
-                "req": "^0.11",
-                "features": [],
-                "optional": true,
-                "default_features": true,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "serdect",
-                "req": "^0.4",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "signature",
-                "req": "^3",
-                "features": [],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "zerocopy",
-                "req": "^0.8",
-                "features": [
-                  "derive"
-                ],
-                "optional": true,
-                "default_features": true,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "zeroize",
-                "req": "^1",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              }
-            ],
-            "cksum": "29fcf32e6c73d1079f83ab4d782de2d81620346a5f38c6237a86a22f8368980a",
-            "features": {},
-            "features2": {
-              "alloc": [
-                "pkcs8?/alloc",
-                "signature/alloc"
-              ],
-              "default": [
-                "alloc"
-              ],
-              "pem": [
-                "alloc",
-                "pkcs8/pem"
-              ],
-              "serde": [
-                "dep:serdect"
-              ]
-            },
-            "yanked": false,
-            "rust_version": "1.85",
-            "pubtime": "2026-05-03T16:29:34Z",
-            "v": 2
-          }
-        },
-        {
-          "package": {
-            "name": "ed25519-dalek",
-            "version": "3.0.0",
-            "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"
-          },
-          "published_utc": "2026-07-06T16:23:09Z",
-          "source_url": "https://index.crates.io/ed/25/ed25519-dalek",
-          "index_record_sha256": "c85efb0d90aa36b6f022bfcd8f82650098692779ac76d9381f1957193096d0e0",
-          "index_record": {
-            "name": "ed25519-dalek",
-            "vers": "3.0.0",
-            "deps": [
-              {
-                "name": "blake2",
-                "req": "=0.11.0-rc.6",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "chacha20",
-                "req": "^0.10",
-                "features": [
-                  "rng"
-                ],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "criterion",
-                "req": "^0.5",
-                "features": [
-                  "html_reports"
-                ],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "curve25519-dalek",
-                "req": "^5.0.0",
-                "features": [
-                  "digest"
-                ],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "curve25519-dalek",
-                "req": "^5.0.0",
-                "features": [
-                  "digest",
-                  "rand_core"
-                ],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "ed25519",
-                "req": "^3",
-                "features": [],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "getrandom",
-                "req": "^0.4",
-                "features": [
-                  "sys_rng"
-                ],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "hex",
-                "req": "^0.4",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "hex-literal",
-                "req": "^1",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "keccak",
-                "req": "^0.2",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "postcard",
-                "req": "^1",
-                "features": [
-                  "alloc"
-                ],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "rand_core",
-                "req": "^0.10",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "serde",
-                "req": "^1.0",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "serde",
-                "req": "^1.0",
-                "features": [
-                  "derive"
-                ],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "serde_json",
-                "req": "^1.0",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "sha2",
-                "req": "^0.11",
-                "features": [],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "sha3",
-                "req": "^0.11",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "signature",
-                "req": "^3",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "strobe-rs",
-                "req": "^0.13",
-                "features": [],
-                "optional": true,
-                "default_features": true,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "subtle",
-                "req": "^2.3.0",
-                "features": [],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "toml",
-                "req": "^0.9",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "x25519-dalek",
-                "req": "^3.0.0",
-                "features": [
-                  "static_secrets"
-                ],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "zeroize",
-                "req": "^1.5",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              }
-            ],
-            "cksum": "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de",
-            "features": {
-              "digest": [
-                "signature/digest"
-              ],
-              "fast": [
-                "curve25519-dalek/precomputed-tables"
-              ],
-              "hazmat": [],
-              "legacy_compatibility": [
-                "curve25519-dalek/legacy_compatibility"
-              ],
-              "pkcs8": [
-                "ed25519/pkcs8"
-              ]
-            },
-            "features2": {
-              "alloc": [
-                "curve25519-dalek/alloc",
-                "ed25519/alloc",
-                "signature/alloc",
-                "serde?/alloc",
-                "zeroize?/alloc"
-              ],
-              "batch": [
-                "alloc",
-                "dep:keccak",
-                "rand_core",
-                "strobe-rs"
-              ],
-              "default": [
-                "fast",
-                "zeroize"
-              ],
-              "pem": [
-                "alloc",
-                "ed25519/pem",
-                "pkcs8"
-              ],
-              "rand_core": [
-                "dep:rand_core",
-                "curve25519-dalek/rand_core",
-                "signature/rand_core"
-              ],
-              "serde": [
-                "dep:serde",
-                "ed25519/serde"
-              ],
-              "zeroize": [
-                "dep:zeroize",
-                "curve25519-dalek/zeroize"
-              ]
-            },
-            "yanked": false,
-            "rust_version": "1.85",
-            "pubtime": "2026-07-06T16:23:09Z",
-            "v": 2
-          }
-        },
-        {
-          "package": {
-            "name": "fiat-crypto",
-            "version": "0.3.0",
-            "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
-          },
-          "published_utc": "2025-06-04T02:42:06Z",
-          "source_url": "https://index.crates.io/fi/at/fiat-crypto",
-          "index_record_sha256": "d08e67f70fd6760d10b679024bef23bc750f3288b316ed9dea9341a840d1a283",
-          "index_record": {
-            "name": "fiat-crypto",
-            "vers": "0.3.0",
-            "deps": [],
-            "cksum": "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24",
-            "features": {
-              "default": [
-                "std"
-              ],
-              "std": []
-            },
-            "yanked": false,
-            "rust_version": "1.83.0",
-            "pubtime": "2025-06-04T02:42:06Z"
-          }
-        },
-        {
-          "package": {
-            "name": "sha2",
-            "version": "0.11.1",
-            "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19"
-          },
-          "published_utc": "2026-10-12T18:58:22Z",
-          "source_url": "https://index.crates.io/sh/a2/sha2",
-          "index_record_sha256": "d403210cac761f5626d536300e6d43ff0b1e96c4f458d55bbd13b8053a93c1df",
-          "index_record": {
-            "name": "sha2",
-            "vers": "0.11.1",
-            "deps": [
-              {
-                "name": "cfg-if",
-                "req": "^1",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "cpufeatures",
-                "req": "^0.3",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": "cfg(any(target_arch = \"aarch64\", target_arch = \"x86_64\", target_arch = \"x86\"))",
-                "kind": "normal"
-              },
-              {
-                "name": "digest",
-                "req": "^0.11",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "digest",
-                "req": "^0.11",
-                "features": [
-                  "dev"
-                ],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "hex-literal",
-                "req": "^1",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              }
-            ],
-            "cksum": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19",
-            "features": {
-              "alloc": [
-                "digest/alloc"
-              ],
-              "default": [
-                "alloc",
-                "oid"
-              ],
-              "oid": [
-                "digest/oid"
-              ],
-              "zeroize": [
-                "digest/zeroize"
-              ]
-            },
-            "yanked": false,
-            "rust_version": "1.88",
-            "pubtime": "2026-10-12T18:58:22Z"
-          }
-        },
-        {
-          "package": {
-            "name": "signature",
-            "version": "3.0.0",
-            "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"
-          },
-          "published_utc": "2026-05-02T16:30:00Z",
-          "source_url": "https://index.crates.io/si/gn/signature",
-          "index_record_sha256": "90f749e89f4839847a681a3d1de6a5df92f9d3c52b3b8bd9583228295dc487dc",
-          "index_record": {
-            "name": "signature",
-            "vers": "3.0.0",
-            "deps": [
-              {
-                "name": "digest",
-                "req": "^0.11",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "rand_core",
-                "req": "^0.10",
-                "features": [],
-                "optional": true,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              }
-            ],
-            "cksum": "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5",
-            "features": {
-              "alloc": []
-            },
-            "features2": {
-              "rand_core": [
-                "dep:rand_core"
-              ]
-            },
-            "yanked": false,
-            "rust_version": "1.85",
-            "pubtime": "2026-05-02T16:30:00Z",
-            "v": 2
+            "rust_version": "1.37",
+            "pubtime": "2026-12-02T16:29:14Z"
           }
         }
       ],
-      "exception": null,
-      "metadata_inventory_sha256": "6d79b3f59eb05e928593f5b01cce045266b13104a1082faffa4bc06f4271dd61",
-      "result_sha256": "2e01b950cce0ae257194c501e1ffda1f47dfb1ea7cae2d05576a70565333f659",
-      "generated_lockfile_sha256": "7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6",
-      "proposed_lockfile_sha256": null
+      "exception": {
+        "decision_id": "OD-04-PIN-PROJECT-LITE-20261202",
+        "decision_ref": "docs/nevrotick-owner-decisions.md#pin-project-lite-dependency-cooldown-exception--2-december-2026",
+        "decision_sha256": "c73457276d77ed5ed19373e7fa8f78da30b9f5b2cb74b50798c6e10e55659126",
+        "requested_package": "pin-project-lite@0.2.17",
+        "requested_version": "0.2.19",
+        "reason": "Resolve upstream yanks blocking strict graph admission with the individually approved one-crate soundness-fix update.",
+        "primary_fix_evidence": [
+          "https://crates.io/api/v1/crates/pin-project-lite/0.2.19",
+          "https://github.com/taiki-e/pin-project-lite/releases/tag/v0.2.19",
+          "https://raw.githubusercontent.com/taiki-e/pin-project-lite/84b4841c36fc562b54b8c4be8f31d741cf20dc83/CHANGELOG.md"
+        ],
+        "targets": [
+          "x86_64-unknown-linux-gnu",
+          "x86_64-pc-windows-msvc"
+        ],
+        "features": [],
+        "delta_sha256": "f184e810f00d2bda6ada428e5fb2953de6873483537703d15a3a7f5ca77096a1"
+      },
+      "metadata_inventory_sha256": "928d1eba13df588102227a46d7e78f7a6f2aa100f050b0378e6d8544d1d6c0de",
+      "result_sha256": "a88a6c3106a988d0faf05e3f49c4958ba2a110b3efd2f30a4dd5d48a7141bcdb",
+      "generated_lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b",
+      "proposed_lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b"
     }
   },
   "engine_roughtime_verification": {
@@ -35136,7 +34344,7 @@
               []
             ]
           },
-          "pin-project-lite@0.2.17": {
+          "pin-project-lite@0.2.19": {
             "target": [
               []
             ]
@@ -36951,7 +36159,7 @@
           ],
           "pin-project@1.1.13": [],
           "pin-project-internal@1.1.13": [],
-          "pin-project-lite@0.2.17": [],
+          "pin-project-lite@0.2.19": [],
           "pin-weak@1.1.0": [
             "default",
             "sync"
@@ -40156,7 +39364,7 @@
                   ]
                 ]
               },
-              "pin-project-lite@0.2.17": {
+              "pin-project-lite@0.2.19": {
                 "target": [
                   []
                 ]
@@ -41614,7 +40822,7 @@
               []
             ]
           },
-          "pin-project-lite@0.2.17": {
+          "pin-project-lite@0.2.19": {
             "target": [
               []
             ]
@@ -43482,7 +42690,7 @@
           ],
           "pin-project@1.1.13": [],
           "pin-project-internal@1.1.13": [],
-          "pin-project-lite@0.2.17": [],
+          "pin-project-lite@0.2.19": [],
           "pin-weak@1.1.0": [
             "default",
             "sync"
@@ -45444,7 +44652,7 @@
                   []
                 ]
               },
-              "pin-project-lite@0.2.17": {
+              "pin-project-lite@0.2.19": {
                 "target": [
                   []
                 ]
@@ -47010,7 +46218,7 @@
                   ]
                 ]
               },
-              "pin-project-lite@0.2.17": {
+              "pin-project-lite@0.2.19": {
                 "target": [
                   []
                 ]
@@ -48457,7 +47665,7 @@
               []
             ]
           },
-          "pin-project-lite@0.2.17": {
+          "pin-project-lite@0.2.19": {
             "target": [
               []
             ]
@@ -50332,7 +49540,7 @@
           ],
           "pin-project@1.1.13": [],
           "pin-project-internal@1.1.13": [],
-          "pin-project-lite@0.2.17": [],
+          "pin-project-lite@0.2.19": [],
           "pin-weak@1.1.0": [
             "default",
             "sync"
@@ -53624,7 +52832,7 @@
                   ]
                 ]
               },
-              "pin-project-lite@0.2.17": {
+              "pin-project-lite@0.2.19": {
                 "target": [
                   []
                 ]
@@ -55211,7 +54419,7 @@
               []
             ]
           },
-          "pin-project-lite@0.2.17": {
+          "pin-project-lite@0.2.19": {
             "target": [
               []
             ]
@@ -57273,7 +56481,7 @@
           ],
           "pin-project@1.1.13": [],
           "pin-project-internal@1.1.13": [],
-          "pin-project-lite@0.2.17": [],
+          "pin-project-lite@0.2.19": [],
           "pin-weak@1.1.0": [
             "default",
             "sync"
@@ -59323,7 +58531,7 @@
                   []
                 ]
               },
-              "pin-project-lite@0.2.17": {
+              "pin-project-lite@0.2.19": {
                 "target": [
                   []
                 ]
@@ -61006,7 +60214,7 @@
                   ]
                 ]
               },
-              "pin-project-lite@0.2.17": {
+              "pin-project-lite@0.2.19": {
                 "target": [
                   []
                 ]

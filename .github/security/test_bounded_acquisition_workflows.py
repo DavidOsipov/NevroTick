@@ -50,34 +50,39 @@ sys.exit(0)
 
 
 class WorkflowAcquisitionControls(unittest.TestCase):
-    def run_product_step(self, title, exit_code=0):
+    def run_product_step(self, title: str, exit_code: int = 0, *, refuse_call: int = 1
+                         ) -> tuple[subprocess.CompletedProcess[bytes], list[dict], dict[str, str], dict[str, str]]:
         """Exercise the actual shell with a recorder instead of the Rust runner."""
-        file = ".github/workflows/rust.yml"
-        section = workflow_step(file, title)
-        raw_environment = dict(line.strip().split(": ", 1) for line in
+        file: str = ".github/workflows/rust.yml"
+        section: str = workflow_step(file, title)
+        raw_environment: dict[str, str] = dict(line.strip().split(": ", 1) for line in
                                section.split("        env:\n", 1)[1].split("        run:", 1)[0].splitlines())
         with tempfile.TemporaryDirectory(prefix="product-profile-shell-") as name:
-            base = Path(name)
-            probe = base / "python3"
+            base: Path = Path(name)
+            probe: Path = base / "python3"
             probe.write_text(
-                "#!/usr/bin/python3\nimport json,os,sys\n"
+                "#!/usr/bin/python3\nimport json,os,sys\nfrom pathlib import Path\n"
+                "log: Path = Path(os.environ['PROBE_LOG'])\n"
+                "call_number: int = len(log.read_text().splitlines()) + 1 if log.exists() else 1\n"
                 "with open(os.environ['PROBE_LOG'],'a') as output:\n"
                 " json.dump({'args':sys.argv[1:],'rustup':os.environ.get('RUSTUP_TOOLCHAIN'),"
                 "'flags':os.environ.get('RUSTFLAGS'),'nextest_binary':os.environ.get('NEXTEST_BINARY'),"
                 "'nextest_retries':os.environ.get('NEXTEST_RETRIES')},output);output.write('\\n')\n"
-                "sys.exit(int(os.environ['PROBE_EXIT']))\n"
+                "sys.exit(int(os.environ['PROBE_EXIT']) if call_number == int(os.environ['PROBE_REFUSE_CALL']) else 0)\n"
             )
             probe.chmod(0o700)
-            environment = {"PATH": str(base) + ":/usr/bin:/bin", "RUSTUP_HOME": str(base / "rustup"),
+            environment: dict[str, str] = {"PATH": str(base) + ":/usr/bin:/bin", "RUSTUP_HOME": str(base / "rustup"),
+                           "RUNNER_TEMP": str(base),
                            "RUSTUP_TOOLCHAIN": "ambient-manager-selection", "RUSTFLAGS": "must-remain-visible",
                            "NEXTEST_RETRIES": "must-remain-visible",
-                           "PROBE_LOG": str(base / "calls.jsonl"), "PROBE_EXIT": str(exit_code)}
+                           "PROBE_LOG": str(base / "calls.jsonl"), "PROBE_EXIT": str(exit_code),
+                           "PROBE_REFUSE_CALL": str(refuse_call)}
             environment.update({key: value.replace("${{ runner.temp }}", str(base))
                                 for key, value in raw_environment.items()})
-            run = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-euo", "pipefail", "-c",
+            run: subprocess.CompletedProcess[bytes] = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-euo", "pipefail", "-c",
                                   acquisition_step(file, title)], cwd=base, env=environment,
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
-            calls = [json.loads(line) for line in (base / "calls.jsonl").read_text().splitlines()]
+            calls: list[dict] = [json.loads(line) for line in (base / "calls.jsonl").read_text().splitlines()]
             return run, calls, environment, raw_environment
 
     def test_product_rows_route_default_and_ke_profiles_to_exact_fresh_inputs(self):
@@ -115,8 +120,26 @@ class WorkflowAcquisitionControls(unittest.TestCase):
                                                 PRODUCT_RECEIPT="${{ runner.temp }}/" + receipt)
                     expected += ["--nextest", environment["NEXTEST_BINARY"], "--json", environment["PRODUCT_RECEIPT"]]
                 self.assertEqual(raw_environment, expected_environment)
-                self.assertEqual(calls, [{"args": expected, "rustup": None, "flags": "must-remain-visible",
-                                         "nextest_binary": None, "nextest_retries": "must-remain-visible"}])
+                expected_calls: list[dict] = [{"args": expected, "rustup": None, "flags": "must-remain-visible",
+                                               "nextest_binary": None, "nextest_retries": "must-remain-visible"}]
+                if title == "Check the frozen dependency graph before package code executes":
+                    expected_profile: str
+                    for expected_profile in ("engine-roughtime-verification", "engine-ke-roughtime-verification"):
+                        profile_arguments: list[str] = expected[:4] + ["--profile", expected_profile] + expected[4:-1]
+                        profile_arguments.append(environment["RUNNER_TEMP"] + "/" + expected_profile + "-dependencies.json")
+                        expected_calls.append(dict(expected_calls[0], args=profile_arguments))
+                self.assertEqual(calls, expected_calls)
+
+    def test_each_default_and_roughtime_graph_refusal_stops_later_dispatch(self) -> None:
+        title: str = "Check the frozen dependency graph before package code executes"
+        failed_call: int
+        for failed_call in (1, 2, 3):
+            with self.subTest(failed_call=failed_call):
+                run: subprocess.CompletedProcess[bytes]
+                calls: list[dict]
+                run, calls, _, _ = self.run_product_step(title, exit_code=29, refuse_call=failed_call)
+                self.assertEqual(run.returncode, 29, run.stderr.decode())
+                self.assertEqual(len(calls), failed_call)
 
     def test_ke_rows_propagate_refusal_and_remain_required_after_acquisition(self):
         dependency = "Check the explicit KE dependency graph before its package code executes"

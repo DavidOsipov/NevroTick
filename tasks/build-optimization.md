@@ -4702,3 +4702,84 @@ job name is the only operational-file correction. No parser, shell, age/yank
 rule or resolver behavior changes. The individual source overrun remains
 recorded; this label-only correction uses the remaining combined sixteen-minute
 source allowance. The original source observation stop remains 17:55:28 UTC.
+
+
+**Configured source gate and resolution dispatch.** The label-only successor
+`5e2f2f0d` passed security run
+[46934958703](https://github.com/DavidOsipov/NevroTick/actions/runs/46934958703):
+118 selected controls reported 117 passes and one explicit real-environment
+skip; 272 package and ten metadata controls passed. Actionlint, ShellCheck and
+pedantic offline zizmor admitted all six workflows. This source result does not
+admit a generated lock, vendor source, compiler result or native behavior. The
+prior failed source candidate and bounded observation overrun remain retained.
+
+The first manual metadata run
+[46935369844](https://github.com/DavidOsipov/NevroTick/actions/runs/46935369844)
+stopped at startup with zero jobs and zero Cargo invocations: repository selected-
+actions policy excluded the separately reviewed exact uploader. David then
+approved adding only
+`actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9`.
+API readback confirms the former three entries, selected-actions mode, required
+full-SHA pinning and both broad GitHub/verified allow flags remain unchanged.
+The exact settings proposal/application/readback are retained in
+`pin-project-lite-proposal-20261202j/`.
+
+A rerun requested at 18:14:42 UTC did not create jobs. The last queue observation
+at 18:20:05 consumed 323 seconds against a 300-second observation allocation;
+the 23-second overrun is retained. GitHub's run API still reported queued while
+cancellation returned “Cannot cancel a workflow run that is completed.” Neither
+successful cancellation nor execution is claimed. A single fresh manual dispatch
+at the verified unchanged SHA created
+[46938773091](https://github.com/DavidOsipov/NevroTick/actions/runs/46938773091),
+job `143667353454`, recorded at 18:20:33 UTC. Its existing 15-minute job ceiling
+and five-minute independent terminal readback remain the execution limits; no
+second actual resolution is authorized by the dispatch repair. Root lock and
+accepted dependency policy remain unchanged pending its result and graph review.
+
+
+**Actual guarded resolution and source adoption.** The fresh run completed at
+18:21:43 UTC. Its full log (64,946 bytes, SHA-256
+`40cf0b8efa916e16ca986faf481bc4dc07d0043265441ec3e6a543633b825c02`)
+records 35 graph-admission and two real isolated cooldown tests passing,
+including all four new PPL controls. The actual precise update exited zero;
+quota unmount/removal completed before publication. Independent terminal
+readback completed within its five-minute allocation: the exact three-file ZIP
+is 164,734 bytes, SHA-256
+`7e6c8f17e6f2d55442a456460a8e4da0211651a1d02ffbe5d26855931b0b29c7`.
+Generated Cargo.lock SHA-256 is
+`bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b`;
+all 610 package records and edges match the approved proposal, with only PPL's
+version/checksum changed. All 22 manifest hashes, pinned Cargo and ordinary
+configuration match the candidate. Original raw outputs/readback remain in
+`pin-project-lite-proposal-20261202j/resolution-readback/`.
+
+A separate inert archive review used 158.251/300 seconds in its recorded source
+inspection and 171 seconds through final handoff. It verified the exact approved
+archive, all 94 published files, both unchanged grants and revision
+`84b4841c36fc562b54b8c4be8f31d741cf20dc83`. The complete file-map SHA-256 is
+`4bce7246bb945fccd50f043b56a2b14d3152f02ca69cef316a52f4d94831ba40`.
+MIT selection, edition 2018/MSRV 1.37 and no normal/build dependencies, features,
+build script, proc macro or native links remain. The package's own development
+harness changes are not product dependencies. Its compiletest/expandtest return
+early outside nightly; no upstream test or pinning-soundness pass is claimed.
+The complete source/grant review is retained in
+`pin-project-lite-archive-20261202k.iioee1m2/REVIEW.json`.
+
+The actual generated lock, selected package row, 28 existing profile identity
+keys and two code-owned admission anchors are now integrated. The unaltered
+emitted resolution retains URL history and its exact active PPL exception; the
+new next-baseline checkpoint preserves both decisions. The historical Roughtime
+receipt moves into a hash-pinned inert fixture with its original refusal
+controls. A current-receipt test binds the actual PPL output and challenges
+missing exception/history. This test-source worker used about three of seven
+minutes without executing project code. The configured Rust workflow additionally
+checks both existing Roughtime dependency-only profiles before package code;
+default/KE product checks remain unchanged. Source inspection caught that the
+existing shell-routing control required a one-call expectation. Its recorder and
+assertions now cover all three exact graph commands and refusal at each call,
+with the existing step title preserved. No local behavioral pass is claimed.
+Fresh combined source review completed in 294/300 seconds, including the
+changed-input shell-control follow-up within its original deadline; no blocking
+source issue remained. Configured final-candidate gates are pending. Old vendor/advisory/compiler and
+metric receipts do not qualify this changed graph. Windows/native/package/release
+qualification remains open, and no execution hold is lifted.

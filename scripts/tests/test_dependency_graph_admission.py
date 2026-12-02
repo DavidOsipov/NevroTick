@@ -110,7 +110,7 @@ class GraphAgeControls(unittest.TestCase):
         self.assertEqual(AGE.accepted_checkpoint(admission_digest), {
             "lockfile_sha256": sha(lock),
             "registry_sha256": AGE.canonical(AGE.registry_records(lock)),
-            "exception_decisions": ["OD-04-URL-20261124"],
+            "exception_decisions": ["OD-04-PIN-PROJECT-LITE-20261202", "OD-04-URL-20261124"],
         })
 
     def test_historical_url_resolution_requires_its_exact_cooldown_exception(self) -> None:
@@ -133,10 +133,19 @@ class GraphAgeControls(unittest.TestCase):
         with self.assertRaisesRegex(AGE.Incomplete, "insufficient publication age"):
             AGE.validate_resolution(record, registry)
 
-    def test_current_roughtime_resolution_inherits_url_history_without_an_exception(self) -> None:
-        value: dict = policy()
-        AGE.validate_root_admission(ROOT, value)
-        record: dict = value["cooldown_admission"]["resolution"]
+    def test_historical_roughtime_resolution_inherits_url_history_without_an_exception(self) -> None:
+        fixture: Path = ROOT / "scripts/tests/fixtures/dependency-age-roughtime-resolution-history.json"
+        raw: bytes = fixture.read_bytes()
+        self.assertEqual(sha(raw), "9d4173d6063d7c39e97a1063cd29ba6dc5ba0ff9c26543ceda0432f73fcacfd5")
+        history: dict = json.loads(raw)
+        original: set[tuple[str, str, str, str]] = set(AGE._records(AGE.policy_records(original_policy())))
+        added: set[tuple[str, str, str, str]] = set(AGE._records(history["original_registry_added"]))
+        removed: set[tuple[str, str, str, str]] = set(AGE._records(history["original_registry_removed"]))
+        self.assertTrue(removed <= original)
+        self.assertFalse(added & original)
+        registry: list[dict[str, str]] = AGE._ordered((original - removed) | added)
+        record: dict = history["resolution"]
+        AGE.validate_resolution(record, registry)
         self.assertEqual(record["operation"], "workspace")
         self.assertIsNone(record["exception"])
         self.assertEqual(record["retained_exception_decisions"], ["OD-04-URL-20261124"])
@@ -145,6 +154,40 @@ class GraphAgeControls(unittest.TestCase):
             ("ed25519", "3.0.0"), ("ed25519-dalek", "3.0.0"), ("fiat-crypto", "0.3.0"),
             ("sha2", "0.11.1"), ("signature", "3.0.0"),
         ])
+        record["retained_exception_decisions"] = []
+        with self.assertRaisesRegex(AGE.Incomplete, "approved baseline or prior exception scope"):
+            AGE.validate_resolution(record, registry)
+
+    def test_current_pin_project_lite_resolution_binds_emitted_receipt_and_url_history(self) -> None:
+        value: dict = policy()
+        AGE.validate_root_admission(ROOT, value)
+        record: dict = value["cooldown_admission"]["resolution"]
+        # Actual guarded receipt from run 46938773091, job 143667353454.
+        self.assertEqual(AGE.canonical(record), "41a5d0159b1a5003606c2faf7c1ff9ce67fc71cfa78b256910a748aa8313d681")
+        self.assertEqual(record["baseline_admission_sha256"],
+                         "c06cf3e63aabd26793e8fba2ea5067e89432aff24aed6ecd1bc6c6878ae94398")
+        self.assertEqual(record["operation"], "precise")
+        self.assertEqual(record["package"], "pin-project-lite@0.2.17")
+        self.assertEqual(record["version"], "0.2.19")
+        self.assertEqual(record["command"], ["/toolchain/bin/cargo", "update", "--package",
+                                           "pin-project-lite@0.2.17", "--precise", "0.2.19"])
+        self.assertEqual(record["retained_exception_decisions"], ["OD-04-URL-20261124"])
+        self.assertEqual(record["exception"],
+                         json.loads((ROOT / "policy/dependency-age-pin-project-lite-exception.json").read_text()))
+        self.assertEqual(record["added"], [{
+            "name": "pin-project-lite", "version": "0.2.19", "source": AGE.REGISTRY,
+            "checksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
+        }])
+        self.assertEqual(record["removed"], [{
+            "name": "pin-project-lite", "version": "0.2.17", "source": AGE.REGISTRY,
+            "checksum": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd",
+        }])
+        self.assertEqual(record["publication"][0]["published_utc"], "2026-12-02T16:29:14Z")
+        self.assertEqual(record["publication"][0]["source_url"], "https://index.crates.io/pi/n-/pin-project-lite")
+        forged: dict = copy.deepcopy(value)
+        forged["cooldown_admission"]["resolution"]["exception"] = None
+        with self.assertRaisesRegex(AGE.Incomplete, "insufficient publication age"):
+            AGE.validate_root_admission(ROOT, forged)
         record["retained_exception_decisions"] = []
         with self.assertRaisesRegex(AGE.Incomplete, "approved baseline or prior exception scope"):
             AGE.validate_root_admission(ROOT, value)
