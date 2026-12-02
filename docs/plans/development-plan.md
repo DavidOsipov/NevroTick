@@ -1563,6 +1563,27 @@ rows without claiming a complete pass. Continue the same product/source order;
 neither interruption lifts an existing gate or invalidates an unchanged earlier
 receipt beyond its own candidate.
 
+**Qualified mechanism and equality continuation — 2 December:** signed
+`9352ff8b` completed configured default/explicit-KE hosted rows, security and
+the separate dynamic workflow. The one
+[Linux retirement successor](../../tasks/windows11-integration.md#original-init-retirement-control--2-december-2026)
+passed four controls with physical init ACK, monitor reap and owned-directory
+removal; continuation was limited to healthy and forced-timeout controls.
+That finite mechanism child is complete; the first failure remains historical.
+The private Windows compiler method still needs shared-owner integration, review
+and requalification before its configured row; no native authority follows.
+
+The operative `W >= 2`, `q <= W` amendment is integrated in the
+[Core arithmetic child](../../tasks/s1.3-source-selection-readiness.md#operative-equality-correction--2-december-2026)
+with fresh source review and guest formatting; configured Rust and current
+90%/95% gates remain open. The
+[offline HTML checkpoint](../../tasks/slint-gui-handoff.md#equality-amendment-source-and-sandbox-checkpoint--2-december-2026)
+passed 26 focused / 258 total ordinary tests, build and structural checks over
+1,626 views in the prepared Windows Sandbox; both generated HTML files are
+refreshed. Native Apply, real population/currentness, positive receiving-to-Core
+admission and package/release work remain with existing owners. Continue the
+same receiving/Core order and independent source work; no hold is lifted.
+
 ### Qualification coordination and evidence reuse — 30 November 2026
 
 Apply the existing [execution-efficiency contract](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)

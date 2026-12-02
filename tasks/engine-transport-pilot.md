@@ -39493,3 +39493,41 @@ attempt readback without rerun or cancellation. Its complete raw archives and
 named-control evidence are retained; summary rows supply no per-case EP1 counts.
 The [separate mechanism failure](windows11-integration.md#original-init-retirement-control--2-december-2026)
 does not alter the earlier `a50fc324` receipt or admit private native code.
+
+**Completed control successor and hosted progress — `9352ff8b`:** exact commit
+`9352ff8b548f68979c9f43b749b6c38359845cee`, tree
+`e9227fbfa8d2390a08f1b66610294dfaed3764f7`, completed its original
+[Rust attempt 46893121015](https://github.com/DavidOsipov/NevroTick/actions/runs/46893121015)
+successfully. Default and explicit `engine-ke-association` dependency/portable
+lanes report final PASS; the explicit profile includes successful
+`engine-ep1-release-test-build`, optimized discovery and optimized Engine rows.
+The log supplies configured row summaries, not independently established
+per-case Rust counts or detailed EP1 assertions. The earlier cancelled
+`2d922204` run remains incomplete for its own candidate.
+
+[Repository security 46893120738](https://github.com/DavidOsipov/NevroTick/actions/runs/46893120738)
+also succeeded: all 27 distinct retirement methods individually report `ok`
+within 79 report/tool-admission controls; 272 metadata and ten qualification
+controls, workflow analyzers, secret scan and security gate passed. Repository
+CodeQL remains skipped/deferred. The separate
+[dynamic Push attempt 46893118844](https://github.com/DavidOsipov/NevroTick/actions/runs/46893118844)
+succeeded in all five language jobs (`actions`, `python`, `rust`, `csharp`,
+`c-cpp`). Independent observation completed all three original attempts within one 35-minute watch, without
+rerun, retry or cancellation. Exact metadata, decoded logs and attempt archives
+are bound by the verified `SHA256SUMS.txt`, alongside `READBACK.md` and
+`security-evidence-summary.json`, under
+`~/.local/share/nevrotick/control-successor-ci-20261202g.rpyyVp/`.
+
+The [owning W11 control record](windows11-integration.md#original-init-retirement-control--2-december-2026)
+now records the separate manual run `46894100796`, attempt 1 / job
+`143505733404`: four mechanism cases passed in 12.162 seconds, with four
+original-init cleanup ACKs, four reaped monitors and four owned directories
+removed. Continuation occurred only for healthy and forced-timeout cases;
+identity-refusal and withheld-consumer-ACK cases refused it. This qualifies the
+Linux namespace mechanism only. The original failed batch/cause uncertainty,
+refuted escaping allegation and consumed budgets remain; no Windows/native,
+compiler-method, current 90%/95%, positive Core, package/signature or release
+acceptance follows. Shared physical-ACK integration remains private/unready
+under W11's bounded source next action. Current uncommitted Core and HTML work
+is outside this exact commit. No further dispatch/watch or local target/native
+execution is included in this readback.

@@ -25,7 +25,7 @@ pub enum QuorumError {
     PopulationUnknown,
     /// The asserted group count exceeds the current sixteen-source bound.
     PopulationOutOfRange,
-    /// The strict `q < W` requirement is not met.
+    /// The `W >= 2` and `q <= W` requirements are not both met.
     InsufficientWorkingGroups,
 }
 
@@ -112,13 +112,13 @@ impl ConfiguredQuorum {
     /// never clamps or changes the saved setting.
     ///
     /// # Errors
-    /// Refuses unknown `W`, a count above sixteen or the strict `q < W` failure.
+    /// Refuses unknown `W`, a count above sixteen, `W < 2` or `q > W`.
     pub fn threshold_for_count(self, working: Option<u8>) -> Result<QuorumThreshold, QuorumError> {
         let count: u8 = working.ok_or(QuorumError::PopulationUnknown)?;
         if count > MAX_WORKING {
             return Err(QuorumError::PopulationOutOfRange);
         }
-        if self.value >= count {
+        if count < 2 || self.value > count {
             return Err(QuorumError::InsufficientWorkingGroups);
         }
         let strict_majority: u8 = count / 2 + 1;

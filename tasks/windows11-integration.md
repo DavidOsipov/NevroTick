@@ -3994,8 +3994,8 @@ init acknowledgement must precede the continuation marker. An uncertain native
 retirement stops the batch and leaves its result incomplete.
 
 This source/control checkpoint admits no SDK acquisition, product compilation,
-Windows payload, service, clock, trust-store or release action. No control has
-executed yet. Frozen-source review and the existing workflow/security checks
+Windows payload, service, clock, trust-store or release action. No control had
+executed at this source checkpoint. Frozen-source review and the existing workflow/security checks
 remain open before its single hosted mechanism batch; the 15-minute job ceiling
 is last-resort disposal, not proof of child retirement. The full Windows row and
 its 45/20/5/75-minute accounting remain unchanged and unadmitted.
@@ -4086,6 +4086,63 @@ after the original monitor handle is pinned. The detached child's stderr still
 goes to DEVNULL, so these diagnostics do not promise to expose every payload
 failure. Prerequisite execution and the one admitted successor retain their
 own result accounting; this source review does not reopen the full method.
+
+**Completed successor — `9352ff8b548f68979c9f43b749b6c38359845cee`:**
+tree `e9227fbfa8d2390a08f1b66610294dfaed3764f7` contains the exact runner
+`aa08bfb4…e945` and test module `a699c17b…a48` frozen above. The original
+[security attempt 46893120738](https://github.com/DavidOsipov/NevroTick/actions/runs/46893120738)
+completed successfully: all 27 distinct retirement methods individually report
+`ok` within 79 report/tool-admission controls. The 272 metadata and ten
+qualification controls also passed, as did the four workflow analyzer rows,
+two healthy/three rejection controls, secret scan and security gate. Repository
+CodeQL remains explicitly skipped/deferred.
+
+The single admitted
+[successor mechanism batch 46894100796](https://github.com/DavidOsipov/NevroTick/actions/runs/46894100796),
+attempt 1 / job `143505733404`, completed successfully in **12.162 seconds**
+inside the unchanged 120-second ceiling/30-second cleanup reserve. All four
+cases passed: healthy, forced timeout, identity refusal and withheld consumer
+ACK. Every case observed original-init cleanup ACK, reaped the monitor and
+removed its owned directory. Only healthy and forced-timeout cases admitted
+continuation; both refusal cases withheld it. The retained pre-cleanup monitor
+snapshot distinguishes exited healthy/withheld-ACK owners from still-running
+timeout/identity-refusal owners. These are Linux namespace-mechanism results;
+they establish no Windows, compiler-method or product acceptance.
+
+Root read back the report against the full 35,140-byte decoded log, SHA-256
+`ad85c934d4f2656b3ea768c4c171dea46968b0a520a9e7ae1a0d778d74809aa0`.
+Raw evidence remains under
+`~/.local/share/nevrotick/receiving-checkpoint-20261202._01ww8z8/` as
+`control-successor-{report,root-readback,run,jobs}.json` and
+`control-successor-job-143505733404.log`. The earlier failed run, unresolved
+early-exit cause, refuted escaping allegation and all consumed source/repair/
+batch allocations above remain historical facts; this successor resets none.
+
+**Hosted development progress for the same commit:** the original
+[Rust attempt 46893121015](https://github.com/DavidOsipov/NevroTick/actions/runs/46893121015)
+completed successfully with final default and explicit `engine-ke-association`
+dependency/portable lane passes. The explicit profile includes successful
+`engine-ep1-release-test-build`, optimized discovery and optimized Engine rows.
+These are configured row summaries, with no independently established per-case
+Rust counts or detailed EP1 assertions. The separate
+[dynamic Push attempt 46893118844](https://github.com/DavidOsipov/NevroTick/actions/runs/46893118844)
+also succeeded for all five language jobs (`actions`, `python`, `rust`,
+`csharp`, `c-cpp`); it does not replace the repository-CodeQL deferral. Independent readback completed all
+three original CI attempts within its single 35-minute watch, without rerun,
+retry or cancellation. Its `READBACK.md`, `security-evidence-summary.json`, raw
+metadata/logs/archives and verified `SHA256SUMS.txt` remain under
+`~/.local/share/nevrotick/control-successor-ci-20261202g.rpyyVp/`.
+
+**Next bounded source action:** integrate and independently review the existing
+private shared physical-ACK owner/consumer draft against this qualified Linux
+mechanism, with exact source identity, finite source/review limits and healthy/
+refused continuation expectations before admitting its affected checks. That
+shared integration remains private and unready; the completed mechanism alone
+admits no SDK acquisition, compiler/product workload or Windows payload. The
+full Windows route, original 45/20/5/75-minute accounting, native/provider/
+Core/package/release gates and all scoped holds remain open. The root's current
+uncommitted Core and HTML work is outside `9352ff8b` and receives no qualification
+credit from these results. No further dispatch or watch is part of this receipt.
 
 **9 November coordinator correction and renewed owner instruction:** David
 explicitly says, “You may use Windows Sandbox.” The earlier scoped readiness

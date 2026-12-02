@@ -26,7 +26,7 @@
   "maximum_mutants": 512,
   "maximum_listed_per_file": 512,
   "maximum_listed_total": 512,
-  "campaigns_admitted": true,
+  "campaigns_admitted": false,
   "external_consumer_limits": {
     "legal_executions": 1,
     "negative_compilations": 1
@@ -89,12 +89,7 @@
     "rust-toolchain.toml": "6cd2b242c217bc0d383324c0a05a2f3f7dbf7608083afd4950f37a5eba561ca9",
     ".cargo/config.toml": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5"
   },
-  "mutation_inventories": {
-    "quorum_policy": {
-      "count": 18,
-      "sha256": "911d04daa2843581ae2396e23967d9e64b4a4f38165ffbb19e41abf34c769b84"
-    }
-  },
+  "mutation_inventories": {},
   "test_inventories": {
     "baseline": [
       "active_delivery_is_independent_of_monotonic_elapsed_and_utc_mapping",
@@ -1469,23 +1464,5 @@
       "zero_prefix_preserves_legacy_selection"
     ]
   },
-  "scope": "Current OD-23 static quorum single-owner GNU Core preparation only; mutation qualification requires independent semantic review; production group admission, native and release qualification remain closed.",
-  "campaign_admission": {
-    "baseline": {
-      "path": "/tmp/core-quorum-baseline-20261129-auditfix-1/verification.json",
-      "sha256": "a5207fb58d97054a7077846923b36dc92de34ecc55fea4ee30a7fadb62a4cfda"
-    },
-    "coverage": {
-      "path": "/tmp/core-quorum-coverage-20261129-auditfix-1/verification.json",
-      "sha256": "09440ab44402101ce90c60035e50367f62f119a4c61b06ca2f7dab686ccae2e0"
-    },
-    "enumeration": {
-      "path": "/tmp/core-quorum-enumerate-20261129-auditfix-1/verification.json",
-      "sha256": "6ee7c2308a94f9d850bf72906cfadd8f21630778a19a6dbdf483de44dd9d684d"
-    },
-    "contracts": {
-      "path": "/tmp/core-quorum-contracts-20261129-auditfix-1/verification.json",
-      "sha256": "0541d38df3dab1eeda9c55c3a960ff9738fba72e8855eea108b5be403480e57b"
-    }
-  }
+  "scope": "Closed pending operative OD-23 W>=2/q<=W equality-candidate re-admission. Retained candidate, input and test bindings are historical preparation evidence only; fresh full source/roster/coverage/enumeration/contracts admission is required before campaigns. Production group admission, native and release qualification remain open."
 }

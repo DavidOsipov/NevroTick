@@ -846,7 +846,7 @@
   }
   function quorumPolicy(state, proposed = false) {
     const evidence = quorumEvidence(state,proposed), value = proposed ? quorumValue(state.quorum.draft) : state.quorum.saved;
-    const enoughWorking = value !== null && evidence.working !== null && value < evidence.working;
+    const enoughWorking = value !== null && evidence.working !== null && evidence.working >= 2 && value <= evidence.working;
     const required = evidence.working === null || value === null ? null : Math.max(value,Math.floor(evidence.working/2)+1);
     return {...evidence,value,required,enoughWorking,agreementMet:enoughWorking && evidence.unambiguous && evidence.agreement >= required && !state.quorum.selectionPending && !['unknown','reconciling'].includes(state.quorum.phase)};
   }
@@ -865,7 +865,8 @@
     if (state.quorum.inputRejected) return 'Enter a whole number from 1 to 15. The supplied value was not accepted.';
     if (value === null) return 'Enter a whole number from 1 to 15. Do not use spaces or decimals.';
     if (e.working === null) return 'Working NTS groups are not yet confirmed. Wait for a current snapshot.';
-    if (value >= e.working) return e.working < 2 ? 'Restore at least 2 working independent NTS groups before choosing a quorum.' : `Enter a quorum below ${e.working}: choose 1–${e.working - 1}. Keep one additional working group.`;
+    if (e.working < 2) return 'Restore at least 2 working independent NTS groups before choosing a quorum.';
+    if (value > e.working) return `Enter a quorum no greater than ${e.working}: choose 1–${Math.min(QUORUM_MAX,e.working)}.`;
     return '';
   }
   function quorumRequestKey(state) { return JSON.stringify(state.drafts.map(x => [x.id,x.kind,x.host,x.protocol,x.port])); }
@@ -922,7 +923,7 @@
     if (affected && !q.agreementMet) {
       const unknown = q.working === null || ['unknown','reconciling'].includes(state.quorum.phase);
       const title = unknown ? 'NTS policy or availability is unconfirmed' : !q.enoughWorking ? 'Waiting for more NTS servers' : 'Waiting for fresh NTS agreement';
-      const description = unknown ? 'A current source and policy snapshot is required. The last confirmed quorum is retained.' : !q.enoughWorking ? `The saved quorum is ${q.value}; it needs at least ${q.value + 1} working independent NTS groups. Currently ${q.working} are working. The quorum has not been reduced.` : `At least ${q.required} independent groups must agree under the saved quorum and majority rule. A fresh selection is still required.`;
+      const description = unknown ? 'A current source and policy snapshot is required. The last confirmed quorum is retained.' : !q.enoughWorking ? `The saved quorum is ${q.value}; it needs at least ${Math.max(q.value,2)} working independent NTS groups. Currently ${q.working} are working. The quorum has not been reduced.` : `At least ${q.required} independent groups must agree under the saved quorum and majority rule. A fresh selection is still required.`;
       scenario = {...scenario,quorumObservedAgreement:q.agreement,quorumObservedGroupIds:q.agreementGroupIds,quorumObservedUnambiguous:q.unambiguous,id:'quorum-waiting',title,description,simpleDescription:description,simpleTrust:'Fresh NTS agreement unavailable',routineStatus:false,tone:'warning',next:'Restore working sources or review the saved NTS quorum in Advanced settings.',simpleNext:'Restore sources or review NTS quorum in Advanced.',action:'Review NTS quorum',actionTarget:'quorum',agree:0,groups:0,agreement:'No new agreement under saved policy',agreementNote:description,offset:null,uncertainty:null,interval:'No current qualified interval',historical:true,estimate:'Previous estimate · policy not currently satisfied',correction:'New correction withheld',correctionDetail:'The saved quorum is retained. No automatic reduction or new clock authority.',recoveryStage:0,recoveryStageLabel:'Fresh NTS agreement unavailable'};
     }
     return {...state,scenario,fixtureScenarioId:state.fixtureScenarioId || state.scenario.id,quorumPresented:true};

@@ -13,17 +13,26 @@ test('default is three; fourth fresh dissenting group remains in the working pop
   const state = edit(), p=M.quorumPolicy(state);
   assert.equal(state.quorum.saved,3);assert.equal(p.working,4);assert.equal(p.required,3);assert.equal(p.agreementMet,true);
   assert.equal(state.scenario.sources[3].role,'Not used');assert.equal(state.scenario.sources[3].working,true);
-  assert.match(V.quorumSettings(state),/Current range: 1–3/);
+  assert.match(V.quorumSettings(state),/Current range: 1–4/);
 });
-test('strict boundary rejects equality and accepts the adjacent spare-group case',()=>{
-  let s=apply(draft(edit(),'4'));assert.equal(s.quorum.phase,'idle');assert.equal(s.quorum.saved,3);assert.match(s.quorum.error,/below 4/);
-  s=apply(draft(evidence(edit(),'five'),'4'));assert.equal(s.quorum.phase,'pending');assert.equal(s.quorum.saved,3);
+test('Apply accepts equality, refuses one above W and saves without creating fresh agreement',()=>{
+  let s=apply(draft(edit(),'5'));assert.equal(s.quorum.phase,'idle');assert.equal(s.quorum.saved,3);assert.equal(s.quorum.draft,'5');assert.match(s.quorum.error,/no greater than 4/);
+  s=apply(draft(edit(),'4'));assert.equal(s.quorum.phase,'pending');assert.equal(s.quorum.saved,3);assert.equal(M.quorumPolicy(s,true).working,4);
   s=deliver(s);assert.equal(s.quorum.saved,4);assert.equal(s.quorum.phase,'idle');assert.equal(s.quorum.selectionPending,true);
+  assert.equal(M.quorumPolicy(s).agreementMet,false);assert.equal(M.quorumPolicy(s).agreement,3);
   assert.match(M.presentState(s).scenario.title,/Waiting for fresh/);
   s=evidence(s,'five');assert.equal(M.quorumPolicy(s).required,4);assert.equal(M.quorumPolicy(s).agreementMet,true);
 });
-test('source loss keeps saved quorum and never presents fresh tracking at q >= W',()=>{
-  for (const sample of ['three','two','one','none','unknown','checking']) {
+test('default quorum permits unanimous three and refuses only two of three witnesses',()=>{
+  const unanimous=evidence(edit(),'three'), p=M.quorumPolicy(unanimous);
+  assert.equal(unanimous.quorum.saved,3);assert.equal(p.working,3);assert.equal(p.agreement,3);assert.equal(p.required,3);assert.equal(p.agreementMet,true);
+  assert.equal(M.presentState(unanimous).scenario.tone,'good');
+  const missing=edit();missing.scenario.sources[2].working=false;
+  const refused=M.quorumPolicy(missing);assert.equal(refused.working,3);assert.equal(refused.agreement,2);assert.equal(refused.required,3);assert.equal(refused.agreementMet,false);
+  assert.equal(missing.quorum.saved,3);assert.notEqual(M.presentState(missing).scenario.tone,'good');
+});
+test('source loss keeps saved quorum when W falls below q or the ordinary two-group minimum',()=>{
+  for (const sample of ['two','one','none','unknown','checking']) {
     const s=evidence(edit(),sample), p=M.quorumPolicy(s), shown=M.presentState(s);
     assert.equal(s.quorum.saved,3,sample);assert.equal(p.agreementMet,false,sample);
     assert.notEqual(shown.scenario.tone,'good',sample);assert.equal(shown.scenario.offset,null,sample);assert.equal(shown.scenario.agree,0,sample);
@@ -31,11 +40,23 @@ test('source loss keeps saved quorum and never presents fresh tracking at q >= W
   }
   assert.equal(M.quorumPolicy(evidence(evidence(edit(),'three'),'scenario')).agreementMet,true);
 });
+test('q=2 permits two unanimous groups after a fresh selection; W=1 and W=0 refuse q=1',()=>{
+  let s=apply(draft(evidence(edit(),'two'),'2'));assert.equal(s.quorum.phase,'pending');
+  s=deliver(s);assert.equal(s.quorum.saved,2);assert.equal(s.quorum.selectionPending,true);assert.equal(M.quorumPolicy(s).agreementMet,false);
+  s=evidence(s,'two');const p=M.quorumPolicy(s);
+  assert.equal(p.working,2);assert.equal(p.agreement,2);assert.equal(p.required,2);assert.equal(p.agreementMet,true);assert.equal(M.presentState(s).scenario.tone,'good');
+  for (const sample of ['one','none']) {
+    const refused=apply(draft(evidence(edit(),sample),'1'));
+    assert.equal(refused.quorum.phase,'idle',sample);assert.equal(refused.quorum.saved,3,sample);assert.match(refused.quorum.error,/at least 2/,sample);
+    assert.match(V.quorumSettings(refused),/No valid value is available with fewer than 2/);
+  }
+});
 test('quorum accepts only bounded positive whole-number text at the real reducer',()=>{
   for (const bad of ['', '0','-1','1.5','1e0',' 2','2 ','03','16','NaN','Infinity','<b>2</b>',null,2]) {
     const s=apply(draft(edit(),bad));assert.equal(s.quorum.saved,3,String(bad));assert.notEqual(s.quorum.phase,'pending',String(bad));
   }
   let s=edit();s.scenario.sources=Array.from({length:16},(_,i)=>({...s.scenario.sources[0],id:'s'+i,operator:'g'+i,groupId:'g'+i}));
+  assert.match(V.quorumSettings(s),/Current range: 1–15\./);assert.doesNotMatch(V.quorumSettings(s),/Current range: 1–16/);
   s=apply(draft(s,'15'));assert.equal(s.quorum.phase,'pending');
 });
 test('explicit lower quorum still requires strict majority and two working groups',()=>{
@@ -95,7 +116,7 @@ test('raw count cannot override disagreement or inactive/stale service evidence'
   let s=M.reduce(M.initialState('stale'),{type:'quorum-open'});s=evidence(s,'five');assert.equal(M.quorumPolicy(s).working,null);
 });
 test('validation starts neutral, appears on blur/apply and clears after correction without announcing typing',()=>{
-  let s=draft(edit(),'4');assert.equal(s.quorum.error,'');assert.match(V.quorumSettings(s),/aria-invalid="false"/);
+  let s=draft(edit(),'5');assert.equal(s.quorum.error,'');assert.match(V.quorumSettings(s),/aria-invalid="false"/);
   s=M.reduce(s,{type:'quorum-blur'});assert.ok(s.quorum.error);assert.match(V.quorumSettings(s),/quorum-range quorum-error/);
   s=draft(s,'2');assert.equal(s.quorum.error,'');assert.match(V.quorumSettings(s),/aria-describedby="quorum-hint quorum-range"/);
   assert.ok(!V.quorumSettings(s).includes('id="quorum-error" class="field-error" role="alert"'));
@@ -103,7 +124,7 @@ test('validation starts neutral, appears on blur/apply and clears after correcti
 
 // These consumers previously derive their icon/incident from the scenario ID.
 test('quorum loss reaches tray and notification consumers without a green icon',()=>{
-  let s=evidence(edit(),'three');assert.equal(M.trayPresentation(s).kind,'attention');
+  let s=evidence(edit(),'two');assert.equal(M.trayPresentation(s).kind,'attention');
   assert.equal(M.notificationCandidate(s).key,'nts-quorum-unavailable');
   assert.equal(M.notificationCandidate(s).persistent,true);
   s=M.reduce(s,{type:'sample-notification-persistent',value:true});s=M.reduce(s,{type:'notification-observe'});
@@ -131,13 +152,27 @@ test('settings exposes observed agreement and ambiguity separately from requirem
   assert.match(V.quorumSettings(waiting),/Fresh selection is pending/);
 });
 
-test('direct source snapshots with insufficient working groups cannot retain healthy status',()=>{
+test('removing only the fourth dissenter leaves default three unanimous groups healthy',()=>{
   for (const patch of [{enabled:false},{working:false},{groupId:'Operator A'}]) {
     let s=edit();Object.assign(s.scenario.sources[3],patch);
-    assert.equal(M.quorumPolicy(s).working,3);assert.equal(M.quorumPolicy(s).agreementMet,false);
-    assert.notEqual(M.presentState(s).scenario.tone,'good');assert.equal(M.trayPresentation(s).kind,'attention');
+    assert.equal(M.quorumPolicy(s).working,3);assert.equal(M.quorumPolicy(s).agreement,3);assert.equal(M.quorumPolicy(s).agreementMet,true);
+    assert.equal(s.quorum.saved,3);assert.equal(M.presentState(s).scenario.tone,'good');assert.notEqual(M.trayPresentation(s).kind,'attention');
   }
   const blocked=M.initialState('blocked');blocked.scenario.sources[3].working=false;assert.equal(M.presentState(blocked).scenario.id,'blocked');
+});
+test('losing a required witness denies default agreement despite three working groups',()=>{
+  for (const patch of [{enabled:false},{working:false},{groupId:'Operator A'}]) {
+    const s=edit();Object.assign(s.scenario.sources[1],patch);const p=M.quorumPolicy(s);
+    assert.equal(p.working,3);assert.equal(p.agreement,2);assert.equal(p.required,3);assert.equal(p.agreementMet,false);
+    assert.equal(s.quorum.saved,3);assert.notEqual(M.presentState(s).scenario.tone,'good');assert.equal(M.trayPresentation(s).kind,'attention');
+  }
+});
+test('majority keeps all eight fresh groups before filtering disagreement',()=>{
+  const s=edit();s.scenario.sources=Array.from({length:8},(_,i)=>({...s.scenario.sources[0],id:'group-'+i,operator:'Operator '+i,groupId:'Operator '+i}));
+  s.scenario.groups=3;s.scenario.agreementGroupIds=['Operator 0','Operator 1','Operator 2'];
+  let p=M.quorumPolicy(s);assert.equal(p.working,8);assert.equal(p.agreement,3);assert.equal(p.required,5);assert.equal(p.agreementMet,false);
+  s.scenario.groups=5;s.scenario.agreementGroupIds=['Operator 0','Operator 1','Operator 2','Operator 3','Operator 4'];
+  p=M.quorumPolicy(s);assert.equal(p.working,8);assert.equal(p.agreement,5);assert.equal(p.required,5);assert.equal(p.agreementMet,true);
 });
 test('unavailable candidate witnesses cannot survive through an old published count',()=>{
   let s=deliver(apply(draft(edit(),'1')));s=evidence(s,'scenario');
