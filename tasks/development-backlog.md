@@ -1147,6 +1147,56 @@ verbatim:
 > consistent with that separation provided the module remains a narrow broker-role
 > mechanism and executable composition continues to own actual authority.
 
+**Independent source review:** `journal_judge`, fresh context
+(`fork_turns: none`), completed against frozen tree
+`4287defad9f81791130b93b5eb8c6afaaff26695` on the stated base. The reviewed owner
+SHA-256 is `bcd15fe6ea530f25df23e414790d0a901c75dbf2647bdb6790ebf718587356de`.
+It read all twelve changed files, independently compared the author source
+hashes and inspected the repaired candidate. Verdict: **READY for the bounded
+source-draft stage**, with no source-blocking finding remaining. This closeout
+is a documentation-only addition after that freeze, not another execution or
+an implementation/release qualification.
+
+| Finding | Correction and evidence limit |
+| --- | --- |
+| JSR-01, medium: a normal worker error could be counted as a forced termination | The parent now rejects an already observed exit and requires the selected platform's forced-exit classification. A separate child reaches a durable marker then exits with an ordinary error; its prepared negative control refuses that classification. Re-inspected in source; actual compiler/platform conventions and execution remain open. |
+| JSR-02, low: a post-sync observer could return `NoWrite` after an actual write | The file adapter maps every observer error after write/sync to `Uncertain`. A deliberately wrong callback control requires retained charge, fencing and unresolved recovery. Re-inspected in source; control unexecuted. |
+
+The judge also inspected callback-entry fencing, exact replay, original limits,
+complete-file admission, current-guard separation, oracle isolation and paired
+healthy controls. It accepted the disclosed reliance on an admitted outer runner
+for blocking I/O and fallback reaping only for source preparation. Its
+comprehension paragraphs are preserved verbatim:
+
+> The source draft adds a portable, serialized journal owner for one-shot signed
+> corrections in 100 ns units. It binds an installation to immutable explicit
+> limits, reserves both record slots and gross authority before an effect,
+> rechecks the same backend’s current guards, consumes one effect attempt, and
+> records a durable known outcome before returning an acknowledgement. Exact
+> terminal retries return historical results; changed content under an existing
+> identity is refused. Unresolved or possibly persisted work retains its charge
+> and blocks new effects. A proven no-write reservation refusal preserves the
+> prior state. Recovery consumes stored records without consulting the simulated
+> effect oracle.
+
+> The existing repository provides portable service, SCM, privilege-observation
+> and diagnostics owners, narrow Windows adapters, and two laboratory service
+> hosts. This change exports the portable journal owner and adds its file-backed
+> consumer only to the service-fixture library’s test target. It adds no production
+> Broker, native clock-setting path, service change, dependency, policy default,
+> rate/slew behavior, migration, retirement or uncertainty-clearing API. Protected
+> filesystem custody, trustworthy current epochs, native durability, actual clock
+> effects and complete emergency recovery retain their existing qualification
+> owners.
+
+**Completed source checks:** the complete staged `git diff --check` passed,
+including all new source files. The verification inventory parsed as TOML; both
+new rows reference existing files included in `critical_files`. Independent
+source enumeration confirmed the prepared counts above. No formatter, compiler,
+Clippy, doctest, runtime, coverage, mutation, sanitizer, target process or native
+operation was executed for this source receipt. Source-only review repaired two
+findings within the declared budget; it grants no pass to the unexecuted controls.
+
 ### Shared adapters, errors and diagnostics
 
 
