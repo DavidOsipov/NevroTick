@@ -39327,3 +39327,87 @@ Current per-file coverage/mutation admission, native providers, positive Core
 admission and package/release qualification remain separate. A documentation
 closeout preserves this result against its tested source; later changes to
 bound code, configuration, tools or test inputs require re-admission.
+
+###### Receiving guard continuation — 2 December 2026
+
+**Entry and bounded source outcome:** clean `2f72340` includes the accepted
+ordinary lifetime/strict-Windows-trust and correlated-source decisions. Two
+independent read-only source reviews traced the original worker join through
+`ReceivedInvocation::receive_joined`, `ManagedReceivingContext::receive` and
+the later report projection. The actual source still refuses with
+`MappingUnavailable`; the separate exchange-to-Core fixture supplies no
+production mapping or Engine/Core edge. Preserve the §7 order and physical
+reference re-entry conditions.
+
+Continue the [receiving generation-gap record](#signed-tip-receiving-mutation-cohort--30-november-2026)
+with direct controls for simultaneous Stop/source-policy custody and its
+acquisition precedence at the actual original-receipt consumer. Reuse the
+existing successful, foreign-context, policy-epoch, Stop and mapping cases;
+do not manufacture a missing-policy-witness producer. This is a test source
+child, not a claimed production defect. The finite source allowance is 20
+minutes in one separate worker checkout, followed by independent source
+review, integration and admitted checks on the frozen candidate. Test
+execution, source sensitivity and candidate metrics are not established by
+writing the controls.
+
+| Stage / skill and requirement | Action and current evidence | Remaining owner / condition |
+| --- | --- | --- |
+| Planning/delegation; `plan-code-change`, `qa-subagent-dispatch`, CHECK-7/8/25/26/27 | Completed three complementary fresh-context read-only returns: receiving/Core readiness, bounded catalogue population, and original/current trust supplier seams. Coordinator owns shared contracts and integration; the receiving worker owns test-only source in a separate checkout. | Genuine qualified mapping/date/scale/quality and positive Core admission remain open. |
+| Source and contract controls; `implement-rust`, contract/positive/negative/lifecycle QA | Prepare actual joined-receipt guard controls without changing production policy, dependencies or permission. Healthy handoff and immutable original facts/work remain required neighbors. | Source implementation, independent review and actual execution pending at entry. |
+| Environment; `manage-windows-sandbox`, `qa-environment-preflight` | The old guest inventory failed with a gRPC timeout; David confirmed restart was needed and supplied a ready successor. Read-only inventory confirms the new explicit owned guest. Guest preflight reports build 26100, PowerShell 5.1, 4 GiB total RAM, about 2.2 GiB free, and no Rust/Cargo/Python/compiler command on PATH. Guest script policy is Restricted, with persisted scopes Undefined. | Local checks stay in Sandbox; no D: or WSL test/build fallback. Missing Rust tooling leaves local Rust execution unavailable. Existing configured hosted checks retain their separate environment and scope. |
+| Parallel R-04/DATA preparation; OD-23 §27.1 | The [bounded candidate/scenario table](server-catalogue-and-statistics.md#bounded-candidate-admission-and-scenarios--2-december-2026) records the four unadmitted NTS operators, missing complement/reserves and two documented RFC-compatible Roughtime candidates. | Shipping composition, permission/reference/scale evidence and production consumer admission remain open; no new V1 observer or veto. |
+
+The [crypto issuer child](s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026)
+still needs owned same-connection accepted-path/evidence custody and the
+original-authentication/current-revocation distinction. A successful opaque
+verifier callback and the peer-offered chain are insufficient. Neither the
+new decisions nor a prepared Sandbox issues ordinary trust grants. Existing
+90%/95%, provider/native, package/release gates and all scoped holds remain.
+
+**Source result and review.** The worker returned patch SHA-256
+`959236968698d54757b6e29e6769c3e50fa240239890225106ffa75cd1d2d38e`:
+two tests in `recovery/receiving_cases.rs` and a callback confined to the
+`cfg(test)` mapping fixture. The healthy test observes the exact original
+Stop mutex and policy cell held through each of the two actual mapping
+transfers, then available again afterward. The other poisons that same
+Stop only after genuine join while independently holding the policy cell:
+both receipts must report `ControlUnavailable`, with zero mapping probes.
+The inherited peer/history/send/debit assertions remain; new checks retain
+original cookie populations and unchanged exposed policy records.
+
+Fresh-context reviewer `receiving_controls_review_20261202` completed the
+independent producer-to-consumer source review against that exact patch.
+Its inspected counterfactuals distinguish omitted/early-released guards
+and policy-first acquisition; these are source arguments, not executed
+faults. No source blocker was found. Release/notification order, unwind
+cleanup, adversarial schedules, isolated witness/`check_receipt` branches,
+exact whole-state equality and native/Core behavior remain separate gaps.
+The catalogue reviewer separately corrected the outage scenario to retain
+an admitted model until its original expiry; the full shipping composition
+deliverable remains incomplete for its explicitly missing inputs.
+
+**Sandbox formatting.** The exact Rust 1.100.0 manifest matched the existing
+policy pin `3051e859570f64a8c5acb9d09e87425db52c7d97287c67e8f6d57d7d34ef9258`.
+The Windows formatter package and its matching compiler-driver dependency
+were admitted from that manifest into private guest scratch, with no host
+installation, SDK/toolchain configuration or compiler execution. The first
+smoke attempt failed with missing-DLL status `0xc0000135`; PE import readback
+identified the exact dependency. Supplying that pinned DLL was the changed
+input for the successful attempt. Rustfmt 1.11.0-stable (`0ef1bc3860`) version,
+format and `--check` each exited zero inside the prepared guest, with tracked
+children reaped and private scratch removed. Returned source differences
+were only formatting/import ordering and were inspected before integration.
+
+Raw preflight, both attempts, exact inputs, tool/package pins and readback
+remain in `~/.local/share/nevrotick/receiving-checkpoint-20261202._01ww8z8/`.
+Each formatter child had a 20-second wait and bounded 10-second kill/reap;
+one-MiB log checks were post-exit bounds, not continuous quotas. No WSL/D:
+test or build ran. Eight new relative documentation targets resolved, and
+Git whitespace checks passed; neither substitutes for Rust type checking.
+
+**Next qualification:** the integrated source still needs actual compiler,
+Clippy and behavioral results through the configured hosted ordinary/KE
+rows. No new runtime, fault-sensitivity or mutation pass is claimed here.
+Changed test bytes require fresh admission before dependent metric claims;
+the historical file scores and the exhausted recovery cohort keep their
+original identities and outcomes. Do not repeat the latter unchanged.

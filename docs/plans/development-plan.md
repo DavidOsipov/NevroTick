@@ -1512,6 +1512,15 @@ The [statistics repair](../../tasks/server-catalogue-and-statistics.md#q-s04-sto
 also passed all 92 fixture tests in the owner-prepared Sandbox. Native product,
 current metrics, positive Core admission and release gates keep their owners.
 
+**2 December continuation:** the [receiving guard source child](../../tasks/engine-transport-pilot.md#receiving-guard-continuation--2-december-2026)
+adds direct joined-receipt custody/order controls and has completed independent
+source review and exact-file formatting in the prepared Sandbox. Configured
+compiler/Clippy/behavioral results and candidate-specific metric admission remain
+due; positive production mapping/Core remains held. The [catalogue worksheet](../../tasks/server-catalogue-and-statistics.md#bounded-candidate-admission-and-scenarios--2-december-2026)
+records retained candidate facts and conditional capacity cases. It leaves the
+shipping complement/reserve proposal and named shared-dependency survivor
+evidence open, rather than claiming the full composition deliverable complete.
+
 ### Qualification coordination and evidence reuse — 30 November 2026
 
 Apply the existing [execution-efficiency contract](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)

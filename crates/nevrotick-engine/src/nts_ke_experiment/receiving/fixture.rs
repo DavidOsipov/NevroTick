@@ -129,6 +129,8 @@ struct FixtureMappingState {
 pub(in super::super) struct FixtureMappingOwner {
     /// Carries current validity through each receiving transfer.
     state: Mutex<FixtureMappingState>,
+    /// Observe custody only after the actual consumer admits the original history.
+    receiving_probe: Option<Box<dyn Fn() + Send + Sync>>,
 }
 
 impl FixtureMappingOwner {
@@ -139,7 +141,17 @@ impl FixtureMappingOwner {
                 revision: Some(revision),
                 mapping: Some(mapping),
             }),
+            receiving_probe: None,
         }
+    }
+
+    /// Inspect the real receiving gates without supplying a decision or history.
+    pub(in super::super) fn with_receiving_probe(
+        mut self,
+        probe: impl Fn() + Send + Sync + 'static,
+    ) -> Self {
+        self.receiving_probe = Some(Box::new(probe));
+        self
     }
 
     /// Bind this actual currently issued revision, without allowing later rebinding.
@@ -199,6 +211,9 @@ impl FixtureMappingLease {
                 admission: ProtectedReceiptAdmission::MappingWithdrawn,
             };
         };
+        if let Some(probe) = &self.owner.receiving_probe {
+            probe();
+        }
         let admission: ProtectedReceiptAdmission = if state.revision == Some(self.revision) {
             match &state.mapping {
                 Some(mapping) => match receiving.receiving_time(&history) {

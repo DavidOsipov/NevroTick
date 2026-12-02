@@ -169,6 +169,58 @@ ordinary witness scheduling, persistent anchors, generalized runtime fault-famil
 evaluation and an ordinary correction veto belong to the [deferred clock
 plan](../docs/plans/post-v1-deferred-clock.md); none is added to V1 acceptance.
 
+#### Bounded candidate admission and scenarios — 2 December 2026
+
+**Preparation, not provider admission:** this table applies OD-23 §27.1 to the
+[four-operator R-04 shortlist](../docs/nevrotick-research-handoff.md#proposed-shortlist--qualification-pending)
+and the retained [28 November discovery annotations](../docs/server-lists/2026-11-28/README.md#nts-operator-annotations).
+Source readback used `2f72340`. It refreshes no provider statement, deployment,
+permission, availability or independence claim. Row order is not a selected
+preference or an automatic acquisition order. There is no admitted shipping
+population or reserve order in this packet.
+
+| Candidate / intended review role | Retained reference, site and overlap evidence | Admission status and next observation |
+| --- | --- | --- |
+| Cloudflare, `time.cloudflare.com` / ordinary default candidate | Operator material records no leap smear; the directory describes global anycast. Operational primary/fallback references, physical reference sites and implementation/shared-infrastructure ancestry remain unknown here. Anycast is not reference diversity. | **Unadmitted.** Review distribution/load terms and reference/fallback evidence; qualify the selected identity, negotiated destination, actual strict-Windows trust path/root/status, scale and protocol behavior. |
+| Netnod, `nts.netnod.se` / ordinary default candidate | All 11 listed Netnod names remain one administrative group. Retained documentation records free worldwide service, KE TCP 4460 and negotiated NTP UDP 4123. Sweden, city names and anycast do not establish independent reference ancestry. | **Unadmitted.** Qualify current leap policy, polling/default-client load, operational references/fallbacks and selected endpoint trust/protocol behavior. An alternate name can restore availability only through fresh permitted admission; it adds no vote. |
+| PTB, `ptbtime1.ptb.de` / ordinary default candidate | R-04 records public NTS without registration; directory country/stratum labels do not establish the operational primary/fallback clock chain or qualified physical site. PTB aliases remain one operator. | **Unadmitted.** Obtain selected-service reference/fallback, unsmeared-scale and permitted-load evidence, then endpoint-specific strict trust/protocol observations. |
+| SIDN Labs / TimeNL, `ntppool1.time.nl` / research/default candidate | Retained operator material recommends production family 1/2 at Arnhem/Ede and records no smear. Its UTC(VSL) statement concerns family 3/4; it does not establish family 1/2 ancestry. Exact shared references and the Roughtime host site remain unknown. | **Unadmitted.** Resolve applicable vendor/default-use terms and assigned name where required; qualify actual reference/fallback, trust/root/status and protocol behavior. All TimeNL names and its Roughtime service retain their common operator relationship. |
+| Fifth ordinary group and complementary NTS reserves / unassigned | No selected identity, reference/site evidence or reviewed reserve order exists in this bounded packet. The 113 discovered names are candidates, not approved fresh capacity. | **Missing shipping input — R-04/OPEN-CAT-02.** Propose a finite complement and reserve order with the same evidence fields. Do not fill the slot with an alias, invent permission or activate catalogue-wide traversal. Five qualified groups remains a recommendation, not a qualified preset. |
+| Tanner Ryan, `time.txryan.com`, and TimeNL, `rough.time.nl` / separate recovery candidates | The [Roughtime inventory](../docs/server-lists/2026-11-28/README.md#roughtime-inventory-summary) records only these two operator-documented RFC 10049 candidates, both UDP/TCP 5319. Tanner's retained annotation identifies Beauharnois/OVH with unresolved upstream ancestry; TimeNL calls its service experimental, with exact host/reference chain unresolved. | **Unadmitted; no ordinary NTS votes.** Verify the pinned roots/profile, ownership/transition, use conditions, scale, fresh availability and independence. Two groups do not supply the existing controlled three-group Roughtime arrangement; a third qualified group is missing. |
+
+The [complete retained Roughtime annotations](../docs/server-lists/2026-11-28/README.md)
+also preserve profile/hosting contradictions and teax's recorded Cloudflare
+upstream. Those are overlap and compatibility controls, not promoted reserves.
+Different keys, countries, ASNs or protocols cannot establish missing reference
+facts. Unknown ancestry limits the stated resilience claim; it does not by
+itself exclude an otherwise eligible source.
+
+| Existing case / finite scenario | Independently expected capacity and behavior |
+| --- | --- |
+| TA-C03/08; default `q=3`, frozen `W=3,4,5,6` | Refuse at 3; require respectively 3, 3 and 4 agreeing groups at 4, 5 and 6. Freeze `W` before disagreement filtering and preserve saved `q`. Authentication, full physical enclosure and effect authority remain separate. |
+| TA-C01/08/17; one default operator unavailable, stale reserve | Count only current admissible groups. Selected-but-silent complements and historical reserve successes add no fresh capacity. A permitted fresh promotion can restore capacity; catalogue ordering alone grants no contact permission. |
+| TA-C01/03/08; Netnod outage outlasts its admissible evidence in the four-candidate worksheet | If all four listed NTS groups were first qualified and working, `W=4` would require 3 agreeing. Once Netnod has no remaining fresh admissible evidence, at most `W=3` remains, so default `q=3` refuses even when those three agree. Failed polling alone does not expire an admitted model before its original deadline. Netnod aliases cannot supply another vote. This is conditional capacity arithmetic, not an observed outage or qualification of the four candidates. |
+| TA-C01/03/07; named shared reference/site/fallback incident | Count every affected retained operator group against the declared model. Unknown dependencies support no assertion of surviving that incident. Pair the fault with an unaffected, freshly admitted complement when its evidence exists. |
+| TA-C01/03/07; fault moves during serial acquisition | Count all invalid observations retained together, not the largest instantaneous faulty count. Two invalid retained groups exceed a one-fault premise even when only one source is faulty at each instant; universal detection is not promised. |
+| TA-C03/08; conditional `q=3,F=1,O=1` | Five selected groups can leave `W=3` when the faulty group is silent and one other group is unavailable: refuse. Six can retain count feasibility at `W=4`; this chooses no six-group default and establishes no useful uncertainty bound. |
+| OMI-R01/05; reserve promotion and replacement | Reordering unselected entries leaves traffic unchanged. Authorized fresh replacement preserves applicable conflict, original deadlines, backoff, consumed work and outstanding acquisition custody. Dissenters cannot be removed to manufacture a majority. |
+| TA-C07/08/14; broad honest intervals, narrow wrong interval, out-of-model bias | Preserve every feasible enclosure component or a conservative hull; narrow wrong agreement supplies no preferred component. Include useful accepted controls and report uncertainty, synchronization/recovery, churn and work beside wrong corrections. Coherent out-of-model bias has no promised detection deadline. |
+
+**Consumer disposition:** the offline R collector/parser and semantic diff do not
+supply approved independence or use permission. The approved evidence overlay,
+stable product IDs, catalogue/policy membership binding and production issuer
+remain open under §8.5/OPEN-CAT-01–03. The Engine's laboratory policy and
+Roughtime selector consume declared groups; Core's configured-quorum arithmetic
+does not establish the production `W`. Apply this table at the existing
+[TA §4.8 consumer freeze](time-assurance-integration.md#48-correlated-source-review-integration--1-december-2026).
+No new runtime fault-family evaluator, ordinary observer, anchor or veto is
+introduced. This is a retained-evidence worksheet, not completion of the requested
+shipping admission/scenario table. The finite complement/reserve proposal,
+operational reference/fallback evidence and corresponding named shared-event
+survivor calculations are still missing under R-04/OPEN-CAT-02. Complete those
+inputs before claiming that composition deliverable or shipping qualification.
+No provider contact, probe or test execution was performed for this worksheet.
+
 ### RFC 10049 evidence handoff — 27 November 2026
 
 The completed RFC audit refines existing DATA-18 ownership; it does not identify a missing evidence owner or select a new store. Use [NV-TA-001 §8.4](../docs/plans/time-assurance-integration.md#84-rfc-10049-client-contract-and-acceptance-mapping--27-november-2026) for the single client contract and acceptance mapping, [DATA-18](../docs/plans/server-catalogue-and-statistics-draft.md#data-18--sparse-evidence-and-unresolved-security-conflicts) for bounded proof custody/export, and [binary §5.1](../docs/plans/server-catalogue-binary-format.md#51-root-keys-and-protocol-profiles) for the already-recorded root/SRV and exact profile facts. RFC-M01/RFC-I02 are one proof/reporting refinement, not two independent defects. These documentary amendments establish no runtime conformance or new result for the historical receipts below.
