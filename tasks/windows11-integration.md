@@ -4144,6 +4144,49 @@ Core/package/release gates and all scoped holds remain open. The root's current
 uncommitted Core and HTML work is outside `9352ff8b` and receives no qualification
 credit from these results. No further dispatch or watch is part of this receipt.
 
+**Shared-owner integration attempt — 2 December, closed incomplete.** One
+six-file private draft remains under
+`~/.local/share/nevrotick/windows-ack-integration-20261202h.xqqhpmcu/`.
+Source work consumed **21m00s of 25 minutes** through refreeze; fresh review
+consumed **4m29s of six minutes**, including the narrow repair readback. It is
+not merged, compiled, tested or dispatch-ready. No download, SDK, compiler,
+mount or Windows operation occurred; no runtime resource remains. Earlier
+incomplete attempts and consumed allocations remain separate.
+
+The draft shares the proc-directory/pidfd/startup/ARM/physical-init-ACK/monitor-
+reap and output-consumption owner between fixed controls and Windows phases.
+Original four-case/report shape is retained, with a separate fixed exit-23
+witness. No retirement/consumption bypass was demonstrated in source review.
+Changing the owner still invalidates the old four-control qualification for
+this draft; source review is not runtime requalification.
+
+First patch `83e27427904913a35d466f42e0c82f282142433143375a2675d8d8ecd0f816aa`
+had two evidence-retention defects. The workflow lost helper reports on failure.
+Its repaired, independently reread successor captures the original exit,
+bounded-prints a regular non-symlink 1–65,536-byte report, then propagates the
+original failure; missing report after helper success refuses. Successor patch:
+`dafa64311bdbaa4ef8d052b738584dadc97a9a2f995debb4d350212c49830677`;
+workflow: `7f727f7f3e44672a52d1a7a7c1538efb856337dbc2a923bdbd2c836bdc027d9c`.
+Other five file identities are unchanged. Both snapshots, `candidate.json`,
+`handoff.json` and `HANDOFF.md` are retained.
+
+**Remaining source blocker:** `cleanup_method` deletes the root containing full
+strict/advisory/dependency/SDK/compiler receipts. Summaries and 2-KiB prefixes
+cannot replace exact qualification evidence. Before dependent dispatch, define
+bounded custody/export of actual required receipts, logs and declared artifacts
+outside that cleanup root, preserving the original failure and refusing silent
+loss when export fails. Reconcile existing producer/readback formats and quotas.
+Effective canonical mount topology/no aliases, bootstrap network/GITHUB_ENV/
+TMPDIR, affected tests/workflow/security checks and fresh changed-owner controls
+remain unobserved prerequisites. SDK acquisition, independent readback and
+projection must stay in one enclosing namespace.
+
+This incomplete receipt admits no further repair or full-row attempt. Re-entry
+needs the concrete retained-evidence arrangement and bounded reviewed method,
+without resetting earlier attempts or 45/20/5/75 limits. Positive native trust,
+original-age/currentness and receiving/Core suppliers remain held. The separate
+arithmetic/HTML equality checkpoint supplies none of those missing authorities.
+
 **9 November coordinator correction and renewed owner instruction:** David
 explicitly says, “You may use Windows Sandbox.” The earlier scoped readiness
 permission was carried forward too narrowly as a blanket native stop. Reviewed
