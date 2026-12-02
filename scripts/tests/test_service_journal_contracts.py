@@ -1,0 +1,565 @@
+"""Journal compiler-harness controls; synthetic results are not rustc evidence."""
+from __future__ import annotations
+
+import copy
+import hashlib
+from importlib.machinery import ModuleSpec
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import time
+from types import ModuleType, SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+ROOT: Path = Path(__file__).resolve().parents[2]
+
+
+def load_module(name: str, relative: str) -> ModuleType:
+    """Load the actual configured owner, without launching a compiler or tool."""
+    spec: ModuleSpec | None = importlib.util.spec_from_file_location(name, ROOT / relative)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Journal control helper cannot be loaded")
+    module: ModuleType = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+COMMON: ModuleType = load_module("journal_control_common", "scripts/portable-analysis.py")
+JOURNAL: ModuleType = load_module("journal_control_subject", "scripts/service_journal_contracts.py")
+JOURNAL.bind(COMMON, ROOT)
+
+# Independent accepted inventory: code, owned line, guarantee owner, causal call.
+EXPECTED: dict[str, tuple[str, int, str, str]] = {
+    "journal_correction_literal": ("E0451", 3, "Correction100ns", "Correction100ns { ticks: 0 }"),
+    "journal_operation_id_literal": ("E0451", 3, "OperationId", "OperationId { value: 0 }"),
+    "journal_current_guard_literal": ("E0451", 3, "CurrentGuard", "CurrentGuard {"),
+    "journal_operation_literal": ("E0451", 3, "ClockOperation", "ClockOperation {"),
+    "journal_attempt_literal": ("E0451", 3, "EffectAttempt", "EffectAttempt { operation }"),
+    "journal_owner_clone": ("E0599", 3, "JournalOwner", "owner.clone()"),
+    "journal_attempt_clone": ("E0599", 3, "EffectAttempt", "attempt.clone()"),
+    "journal_attempt_copy_bound": ("E0277", 3, "EffectAttempt", "needs_copy::<EffectAttempt>()"),
+    "journal_execution_wrapper_discard": ("unused_must_use", 5, "Execution", "wrapper();"),
+    "journal_effect_result_wrapper_discard": ("unused_must_use", 5, "EffectResult", "wrapper();"),
+    "journal_attempt_wrapper_discard": ("unused_must_use", 5, "EffectAttempt", "wrapper(attempt);"),
+}
+MUST_USE: tuple[str, ...] = (
+    "journal_execution_wrapper_discard", "journal_effect_result_wrapper_discard",
+    "journal_attempt_wrapper_discard",
+)
+
+
+def span(path: str, line: int, text: str, *, primary: bool = True) -> dict[str, object]:
+    """Author a complete raw rustc span with an independently selected source call."""
+    return {"file_name": path, "byte_start": 0, "byte_end": len(text),
+            "line_start": line, "line_end": line, "column_start": 1,
+            "column_end": len(text) + 1, "is_primary": primary,
+            "text": [{"text": text, "highlight_start": 1, "highlight_end": len(text) + 1}],
+            "label": None, "suggested_replacement": None,
+            "suggestion_applicability": None, "expansion": None}
+
+
+def diagnostic(name: str) -> dict[str, object]:
+    """Keep expected code, owner and source line independent of the registry implementation."""
+    code: str
+    line: int
+    owner: str
+    call: str
+    code, line, owner, call = EXPECTED[name]
+    message: str
+    if code == "unused_must_use":
+        message = f"unused `{owner}` that must be used"
+    elif code == "E0451":
+        field: str = "ticks" if owner == "Correction100ns" else "value" if owner == "OperationId" else "operation"
+        message = f"field `{field}` of struct `{owner}` is private"
+    elif code == "E0599":
+        message = f"no method named `clone` found for struct `{owner}`"
+    else:
+        message = "the trait bound `EffectAttempt: Copy` is not satisfied"
+    return {"$message_type": "diagnostic", "message": message,
+            "code": {"code": code, "explanation": None}, "level": "error",
+            "spans": [span(f"/work/contract-inputs/{name}.rs", line, call)],
+            "children": [], "rendered": None}
+
+
+def raw_result(*records: dict[str, object]) -> dict[str, object]:
+    """Retain synthetic raw JSON and failure fields without diagnostic rewriting."""
+    return {"exit_code": 1, "failure": None,
+            "output": "\n".join(json.dumps(record) for record in records)}
+
+
+def abort_summary(errors: int = 1) -> dict[str, object]:
+    """Construct only a separately counted uncoded abort record."""
+    return {"$message_type": "diagnostic", "message":
+                f"aborting due to {errors} previous error" + ("s" if errors != 1 else ""),
+            "code": None, "level": "error", "spans": [], "children": [], "rendered": None}
+
+
+class JournalRegistryControls(unittest.TestCase):
+    """Pin the eleven restrictions and their concrete legal neighbors."""
+
+    def test_exact_eleven_owned_causes_and_primary_lines(self) -> None:
+        cases: dict[str, dict[str, object]] = JOURNAL.contract_examples()
+        self.assertEqual(set(cases), set(EXPECTED))
+        self.assertEqual(len(cases), 11)
+        self.assertEqual(len({case["source"] for case in cases.values()}), 11)
+        self.assertEqual(sum(case["kind"] == "rust-error" for case in cases.values()), 8)
+        self.assertEqual(sum(case["kind"] == "must-use" for case in cases.values()), 3)
+        for name, (code, line, owner, call) in EXPECTED.items():
+            with self.subTest(name=name):
+                case: dict[str, object] = cases[name]
+                self.assertEqual(set(case), {"source", "kind", "code", "line", "tokens", "call", "legal_neighbor"})
+                self.assertEqual((case["code"], case["line"]), (code, line))
+                self.assertEqual(case["kind"], "must-use" if name in MUST_USE else "rust-error")
+                self.assertIn(owner, case["tokens"])
+                self.assertIn(call, case["source"].splitlines()[line - 1])
+                self.assertTrue(case["call"])
+                self.assertTrue(case["legal_neighbor"])
+
+    def test_copy_clone_and_wrappers_are_independent_guarantees(self) -> None:
+        cases: dict[str, dict[str, object]] = JOURNAL.contract_examples()
+        owner_source: str = cases["journal_owner_clone"]["source"]
+        self.assertIn("JournalStorage + Clone", owner_source)
+        self.assertIn("CurrentAuthority + Clone", owner_source)
+        copy_source: str = cases["journal_attempt_copy_bound"]["source"]
+        self.assertIn("<T: Copy>", copy_source)
+        self.assertNotIn("Clone", copy_source)
+        for name in MUST_USE:
+            with self.subTest(name=name):
+                source: str = cases[name]["source"]
+                self.assertIn("#![deny(unused_must_use)]", source)
+                self.assertIn(f"-> {EXPECTED[name][2]}", source)
+                self.assertNotIn("#[must_use", source)
+                self.assertNotIn("Result<", source)
+                self.assertNotIn("Option<", source)
+                self.assertIn(EXPECTED[name][3], source.splitlines()[4])
+
+
+class JournalPolicyControls(unittest.TestCase):
+    """Refuse role/schema substitution while retaining an explicit unbound preparation."""
+
+    def test_preparation_is_closed_to_journal_and_never_execution_admission(self) -> None:
+        policy: dict[str, object] = JOURNAL.policy_template()
+        self.assertEqual(policy["schema_version"], 1)
+        self.assertEqual(policy["package"], "windows-platform")
+        self.assertEqual(policy["subjects"], {"journal": "crates/windows-platform/src/clock_journal.rs"})
+        self.assertIsNone(policy["binding"])
+        JOURNAL.validate_policy(policy, require_binding=False)
+        with self.assertRaises(COMMON.Incomplete):
+            JOURNAL.validate_policy(policy)
+        for change in (
+            {"schema_version": True}, {"schema_version": 1.0}, {"schema_version": 7},
+            {"package": "time-domain"}, {"tool_admission_profile": "full"},
+            {"subjects": {}}, {"subjects": {"journal": "crates/windows-platform/src/diagnostics.rs"}},
+            {"subjects": {"diagnostics": "crates/windows-platform/src/clock_journal.rs"}},
+            {"subjects": {"journal": "crates/windows-platform/src/clock_journal.rs", "foreign": "other.rs"}},
+            {"foreign": True},
+        ):
+            with self.subTest(change=change), self.assertRaises(COMMON.Incomplete):
+                JOURNAL.validate_policy({**policy, **change}, require_binding=False)
+
+    def test_missing_binding_and_partial_or_invalid_binding_cannot_execute(self) -> None:
+        policy: dict[str, object] = JOURNAL.policy_template()
+        for binding in ({}, {"candidate_sha256": "a" * 64}, True, [], "bound"):
+            with self.subTest(binding=binding), self.assertRaises(COMMON.Incomplete):
+                JOURNAL.validate_policy({**policy, "binding": binding})
+        absent: dict[str, object] = copy.deepcopy(policy)
+        del absent["binding"]
+        with self.assertRaises(COMMON.Incomplete):
+            JOURNAL.validate_policy(absent, require_binding=False)
+
+    def test_complete_bound_neighbor_and_each_binding_identity_guard(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            session: SyntheticSession = SyntheticSession(Path(temporary))
+            JOURNAL.validate_policy(session.policy)
+            binding: dict[str, object] = session.policy["binding"]
+            inputs: dict[str, str] = binding["inputs_sha256"]
+            missing: dict[str, str] = dict(inputs)
+            del missing[next(iter(missing))]
+            variants: tuple[dict[str, object], ...] = (
+                {"source_file_count": True}, {"source_file_count": 0},
+                {"candidate_sha256": "not-a-digest"},
+                {"inputs_sha256": missing}, {"inputs_sha256": {**inputs, "foreign.rs": "a" * 64}},
+                {"inputs_sha256": {**inputs, next(iter(inputs)): "bad"}},
+            )
+            for variant in variants:
+                with self.subTest(variant=variant), self.assertRaises(COMMON.Incomplete):
+                    JOURNAL.validate_policy({**session.policy, "binding": {**binding, **variant}})
+
+    def test_exact_limits_case_counts_and_role_cannot_drift(self) -> None:
+        policy: dict[str, object] = JOURNAL.policy_template()
+        fixed: dict[str, object] = {
+            "admission_status": "admitted-service-journal-contracts-only", "lane": "contracts",
+            "target": "ordinary-host", "host": "x86_64-unknown-linux-gnu", "profile": "debug",
+            "features": [], "jobs": 6, "test_threads": 1, "contracts_wall_seconds": 300,
+            "library_seconds": 120, "compiler_seconds": 15, "legal_build_seconds": 30,
+            "legal_seconds": 15, "negative_count": 11, "e_code_count": 8, "must_use_count": 3,
+            "legal_count": 1, "library_build_count": 1, "campaigns_admitted": False,
+            "native_execution": False, "formal_execution": False,
+        }
+        self.assertEqual({key: policy[key] for key in fixed}, fixed)
+        self.assertEqual(set(policy["negative_cases"]), set(EXPECTED))
+        for key, value in fixed.items():
+            replacement: object = (value + 1 if type(value) is int else
+                                   not value if type(value) is bool else
+                                   ["foreign"] if type(value) is list else "foreign")
+            with self.subTest(key=key), self.assertRaises(COMMON.Incomplete):
+                JOURNAL.validate_policy({**policy, key: replacement}, require_binding=False)
+        for mode in ("missing", "extra", "wrong-code", "wrong-kind", "wrong-owner"):
+            cases: dict[str, dict[str, object]] = copy.deepcopy(policy["negative_cases"])
+            if mode == "missing":
+                del cases["journal_attempt_copy_bound"]
+            elif mode == "extra":
+                cases["foreign"] = copy.deepcopy(cases["journal_attempt_literal"])
+            elif mode == "wrong-code":
+                cases["journal_attempt_copy_bound"]["code"] = "E0599"
+            elif mode == "wrong-kind":
+                cases["journal_execution_wrapper_discard"]["kind"] = "rust-error"
+            else:
+                cases["journal_execution_wrapper_discard"]["tokens"] = ["EffectResult", "must be used"]
+            with self.subTest(mode=mode), self.assertRaises(COMMON.Incomplete):
+                JOURNAL.validate_policy({**policy, "negative_cases": cases}, require_binding=False)
+
+
+class JournalCauseControls(unittest.TestCase):
+    """Exercise the actual strict receivers with independent synthetic diagnostics."""
+
+    def classify(self, name: str, result: object) -> None:
+        """Dispatch the real classifier with the registered specimen and owned path."""
+        case: dict[str, object] = JOURNAL.contract_examples()[name]
+        path: str = f"/work/contract-inputs/{name}.rs"
+        if name in MUST_USE:
+            COMMON.compiler_must_use_cause(result, case, path)
+        else:
+            COMMON.compiler_cause(result, case, path)
+
+    def test_each_exact_cause_and_optional_counted_summary_accepts(self) -> None:
+        for name in EXPECTED:
+            for summarized in (False, True):
+                with self.subTest(name=name, summarized=summarized):
+                    records: list[dict[str, object]] = [diagnostic(name)]
+                    if summarized:
+                        records.append(abort_summary())
+                    self.classify(name, raw_result(*records))
+
+    def test_must_use_rejects_each_swapped_type_with_the_right_lint_and_call(self) -> None:
+        for name in MUST_USE:
+            for other in MUST_USE:
+                if name != other:
+                    wrong: dict[str, object] = diagnostic(name)
+                    wrong["message"] = f"unused `{EXPECTED[other][2]}` that must be used"
+                    with self.subTest(name=name, other=other), self.assertRaises(COMMON.Incomplete):
+                        self.classify(name, raw_result(wrong))
+
+    def test_must_use_wrong_main_type_cannot_borrow_expected_type_from_note_or_label(self) -> None:
+        for name in MUST_USE:
+            owner: str = EXPECTED[name][2]
+            foreign: str = "EffectResult" if owner == "Execution" else "Execution"
+            for location in ("child", "label"):
+                wrong: dict[str, object] = diagnostic(name)
+                wrong["message"] = f"unused `{foreign}` that must be used"
+                if location == "child":
+                    wrong["children"] = [{"message": f"expected `{owner}` that must be used",
+                        "code": None, "level": "note", "spans": [], "children": [], "rendered": None}]
+                else:
+                    primary: dict[str, object] = span(f"/work/contract-inputs/{name}.rs", 5, EXPECTED[name][3])
+                    primary["label"] = f"expected `{owner}` that must be used"
+                    wrong["spans"] = [primary]
+                with self.subTest(name=name, location=location), self.assertRaises(COMMON.Incomplete):
+                    self.classify(name, raw_result(wrong))
+
+    def test_must_use_rejects_wrong_code_level_primary_file_line_and_call(self) -> None:
+        for name in MUST_USE:
+            path: str = f"/work/contract-inputs/{name}.rs"
+            call: str = EXPECTED[name][3]
+            variants: list[dict[str, object]] = [
+                {"code": {"code": "E0308", "explanation": None}},
+                {"code": {"code": "unused_imports", "explanation": None}}, {"level": "warning"},
+                {"spans": [span(path, 4, call)]}, {"spans": [span("/work/foreign.rs", 5, call)]},
+                {"spans": [span(path, 5, call, primary=False)]},
+                {"spans": [span(path, 5, "other_wrapper();")]},
+                {"spans": [span(path, 5, call), span("/work/foreign.rs", 5, call)]},
+            ]
+            for variant in variants:
+                with self.subTest(name=name, variant=variant), self.assertRaises(COMMON.Incomplete):
+                    self.classify(name, raw_result({**diagnostic(name), **variant}))
+
+    def test_must_use_rejects_extra_errors_and_inconsistent_summaries(self) -> None:
+        for name in MUST_USE:
+            intended: dict[str, object] = diagnostic(name)
+            extra: dict[str, object] = diagnostic("journal_attempt_literal")
+            variants: tuple[list[dict[str, object]], ...] = (
+                [intended, intended], [intended, extra], [extra, intended],
+                [intended, abort_summary(2)], [abort_summary(), intended],
+                [intended, abort_summary(), abort_summary()],
+            )
+            for records in variants:
+                with self.subTest(name=name, records=records), self.assertRaises(COMMON.Incomplete):
+                    self.classify(name, raw_result(*records))
+
+    def test_must_use_rejects_malformed_results_and_infrastructure(self) -> None:
+        name: str = "journal_execution_wrapper_discard"
+        healthy: dict[str, object] = raw_result(diagnostic(name))
+        variants: tuple[object, ...] = (
+            None, [], {"exit_code": 1, "output": healthy["output"]},
+            {**healthy, "exit_code": 0}, {**healthy, "exit_code": True}, {**healthy, "exit_code": -9},
+            {**healthy, "failure": "timeout"}, {**healthy, "output": ""},
+            {**healthy, "output": b"invalid"}, {**healthy, "output": "{"},
+            {**healthy, "output": "[]"}, {**healthy, "output": str(healthy["output"]) + "\nnot-json"},
+        )
+        for result in variants:
+            with self.subTest(result=result), self.assertRaises(COMMON.Incomplete):
+                self.classify(name, result)
+        for message in ("failed to spawn compiler", "internal compiler error", "no space left on device"):
+            wrong: dict[str, object] = diagnostic(name)
+            wrong["message"] = f"unused `Execution` that must be used; {message}"
+            with self.subTest(message=message), self.assertRaises(COMMON.Incomplete):
+                self.classify(name, raw_result(wrong))
+
+    def test_must_use_rejects_malformed_schema_and_duplicate_keys(self) -> None:
+        name: str = "journal_execution_wrapper_discard"
+        variants: tuple[dict[str, object], ...] = (
+            {"children": None}, {"spans": "invalid"}, {"rendered": 1}, {"$message_type": "artifact"},
+            {"message": True}, {"code": {"code": "unused_must_use", "explanation": []}},
+        )
+        for variant in variants:
+            with self.subTest(variant=variant), self.assertRaises(COMMON.Incomplete):
+                self.classify(name, raw_result({**diagnostic(name), **variant}))
+        duplicate: str = json.dumps(diagnostic(name)).replace('"level": "error"',
+                                                            '"level": "warning", "level": "error"')
+        with self.assertRaises(COMMON.Incomplete):
+            self.classify(name, {"exit_code": 1, "failure": None, "output": duplicate})
+
+    def test_legacy_e_receiver_stays_strict_and_rejects_lint_specimens(self) -> None:
+        for name in MUST_USE:
+            case: dict[str, object] = JOURNAL.contract_examples()[name]
+            with self.subTest(name=name), self.assertRaises(COMMON.Incomplete):
+                COMMON.compiler_cause(raw_result(diagnostic(name)), case,
+                                      f"/work/contract-inputs/{name}.rs")
+        for name in ("journal_correction_literal", "journal_owner_clone", "journal_attempt_copy_bound"):
+            self.classify(name, raw_result(diagnostic(name)))
+            for variant in ({"message": "unrelated u8 and u16"},
+                            {"code": {"code": "E0432", "explanation": None}},
+                            {"spans": [span("/work/foreign.rs", 3, EXPECTED[name][3])]}):
+                with self.subTest(name=name, variant=variant), self.assertRaises(COMMON.Incomplete):
+                    self.classify(name, raw_result({**diagnostic(name), **variant}))
+
+
+class SyntheticSession:
+    """Model dispatch/custody hooks only; no command in this control is executed."""
+
+    def __init__(self, work: Path, *, mode: str = "healthy") -> None:
+        self.work: Path = work
+        self.stable: Path = work / "stable"
+        self.source: Path = work / "source"
+        self.vendor: Path = work / "vendor"
+        self.source.mkdir()
+        self.vendor.mkdir()
+        self.mode: str = mode
+        self.events: list[str] = []
+        self.finished: bool = False
+        self.report: dict[str, object] = {"lanes": []}
+        self.product_identity: dict[str, str] = {"synthetic-fixture": "d" * 64}
+        self.policy: dict[str, object] = JOURNAL.policy_template()
+        inputs: dict[str, str] = {}
+        for relative in JOURNAL.BOUND_INPUTS:
+            destination: Path = self.source / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(b"synthetic frozen input: " + relative.encode())
+            inputs[relative] = hashlib.sha256(destination.read_bytes()).hexdigest()
+        self.policy["binding"] = {"source_file_count": 1,
+                                  "candidate_sha256": COMMON.canonical_sha256(self.product_identity),
+                                  "inputs_sha256": inputs}
+        policy_file: Path = self.source / JOURNAL.POLICY
+        policy_file.parent.mkdir(parents=True, exist_ok=True)
+        policy_file.write_text(json.dumps(self.policy), encoding="utf-8")
+
+    def protect(self, path: Path) -> None:
+        """Require a real control directory, without claiming namespace protection."""
+        if not path.is_dir():
+            raise AssertionError("Synthetic protection requires an existing directory")
+
+    def finish(self) -> None:
+        """Expose final custody to the independent clock control."""
+        self.finished = True
+
+    def run(self, label: str, command: list[str], timeout: int, **options: object) -> str:
+        """Record fixed dispatch and return independent raw results, never run a process."""
+        self.events.append(label)
+        output: str = ""
+        raw: dict[str, object] = {"exit_code": 0, "failure": None, "output": output}
+        if label == "journal-contract-library":
+            output = json.dumps({"reason": "compiler-artifact",
+                "package_id": "path+file:///work/source/crates/windows-platform#0.0.0",
+                "manifest_path": "/work/source/crates/windows-platform/Cargo.toml",
+                "target": {"name": "windows_platform", "kind": ["lib"]},
+                "filenames": ["/work/target/debug/libwindows_platform.rlib"]})
+        elif label == "journal-contract-legal-build":
+            if self.mode == "legal-build-failure":
+                raise COMMON.Incomplete("Synthetic legal compiler setup failure")
+            (self.work / "contracts-legal" / "journal_legal").write_bytes(b"synthetic legal executable")
+        elif label == "journal-contract-legal-execution":
+            output = "JOURNAL_CONTRACT_LEGAL_PASS\n"
+            if self.mode == "missing-legal-marker":
+                output = ""
+            elif self.mode == "duplicate-legal-marker":
+                output *= 2
+        else:
+            name: str = label.removeprefix("journal-contract-")
+            if name not in EXPECTED:
+                raise AssertionError("Unexpected synthetic contract dispatch")
+            if "journal-contract-legal-execution" not in self.events:
+                raise AssertionError("A negative ran before the legal executable")
+            if command[command.index("--error-format=json") + 1] != f"/work/contract-inputs/{name}.rs":
+                raise AssertionError("Negative compiler input was substituted")
+            raw = raw_result(diagnostic(name))
+            if name == "journal_effect_result_wrapper_discard":
+                if self.mode == "later-wrong-type":
+                    wrong: dict[str, object] = diagnostic(name)
+                    wrong["message"] = "unused `Execution` that must be used"
+                    raw = raw_result(wrong)
+                elif self.mode == "later-infrastructure":
+                    raw["failure"] = "timeout"
+            output = raw["output"]
+        raw["output"] = output
+        self.report["lanes"].append({"lane": label, "command": command, **raw})
+        return output
+
+
+class JournalDispatchControls(unittest.TestCase):
+    """Observe positive-first order, raw-cause refusal and preserved partial progress."""
+
+    def run_control(self, temporary: str, mode: str) -> tuple[SyntheticSession, dict[str, object]]:
+        """Dispatch the real helper with a finite synthetic captured candidate."""
+        work: Path = Path(temporary)
+        session: SyntheticSession = SyntheticSession(work, mode=mode)
+        dependencies: Path = work / "contract-deps"
+        dependencies.mkdir()
+        (dependencies / "libwindows_platform.rlib").write_bytes(b"synthetic dependency")
+        report: dict[str, object] = session.report
+        with patch.object(COMMON, "copy_cargo_contract_dependencies", return_value=dependencies):
+            JOURNAL.contracts(session, session.policy, report, time.monotonic() + 300.0)
+        return session, report
+
+    def test_positive_executes_first_then_all_eleven_real_receivers_inspect_raw_results(self) -> None:
+        session: SyntheticSession
+        report: dict[str, object]
+        with tempfile.TemporaryDirectory() as temporary:
+            session, report = self.run_control(temporary, "healthy")
+            self.assertEqual(session.events[:3], ["journal-contract-library",
+                "journal-contract-legal-build", "journal-contract-legal-execution"])
+            self.assertEqual(set(session.events[3:]), {f"journal-contract-{name}" for name in EXPECTED})
+            self.assertEqual(len(session.events[3:]), 11)
+            summary: dict[str, object] = report["journal_contracts"]
+            self.assertEqual((summary["negative_count"], summary["e_code_count"], summary["must_use_count"]), (11, 8, 3))
+            self.assertEqual(set(summary["negative"]), set(EXPECTED))
+            self.assertTrue(summary["legal_first"])
+            self.assertTrue(summary["legal_executed"])
+            self.assertEqual((summary["legal_count"], summary["legal_marker_count"]), (1, 1))
+            self.assertNotEqual(report.get("contracts_qualification_passed"), True)
+
+    def test_legal_failure_or_missing_duplicate_marker_prevents_every_negative(self) -> None:
+        for mode in ("legal-build-failure", "missing-legal-marker", "duplicate-legal-marker"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
+                work: Path = Path(temporary)
+                session: SyntheticSession = SyntheticSession(work, mode=mode)
+                dependencies: Path = work / "contract-deps"
+                dependencies.mkdir()
+                with patch.object(COMMON, "copy_cargo_contract_dependencies", return_value=dependencies):
+                    with self.assertRaises(COMMON.Incomplete):
+                        JOURNAL.contracts(session, session.policy, session.report, time.monotonic() + 300.0)
+                self.assertFalse(set(session.events) & {f"journal-contract-{name}" for name in EXPECTED})
+
+    def test_later_wrong_type_or_infrastructure_preserves_raw_failure_after_valid_work(self) -> None:
+        for mode in ("later-wrong-type", "later-infrastructure"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
+                work: Path = Path(temporary)
+                session: SyntheticSession = SyntheticSession(work, mode=mode)
+                dependencies: Path = work / "contract-deps"
+                dependencies.mkdir()
+                report: dict[str, object] = session.report
+                with patch.object(COMMON, "copy_cargo_contract_dependencies", return_value=dependencies):
+                    with self.assertRaises(COMMON.Incomplete):
+                        JOURNAL.contracts(session, session.policy, report, time.monotonic() + 300.0)
+                self.assertIn("journal-contract-journal_correction_literal", session.events)
+                self.assertEqual(session.events[-1], "journal-contract-journal_effect_result_wrapper_discard")
+                self.assertNotEqual(report.get("contracts_qualification_passed"), True)
+                self.assertEqual(session.report["lanes"][-1]["lane"], session.events[-1])
+
+
+    def test_result_receiver_rejects_missing_substituted_and_incomplete_evidence(self) -> None:
+        report: dict[str, object]
+        with tempfile.TemporaryDirectory() as temporary:
+            _session, report = self.run_control(temporary, "healthy")
+            JOURNAL.validate_result(report)
+            variants: list[dict[str, object]] = []
+            wrong: dict[str, object] = copy.deepcopy(report)
+            wrong["journal_contracts"]["negative"].pop("journal_attempt_copy_bound")
+            variants.append(wrong)
+            wrong = copy.deepcopy(report)
+            wrong["journal_contracts"]["negative_count"] = True
+            variants.append(wrong)
+            wrong = copy.deepcopy(report)
+            wrong["journal_contracts"]["contract_inputs_sha256"]["journal_legal.rs"] = "0" * 64
+            variants.append(wrong)
+            wrong = copy.deepcopy(report)
+            wrong["lanes"][3]["failure"] = "timeout"
+            variants.append(wrong)
+            wrong = copy.deepcopy(report)
+            wrong["lanes"][1], wrong["lanes"][3] = wrong["lanes"][3], wrong["lanes"][1]
+            variants.append(wrong)
+            for wrong in variants:
+                with self.subTest(count=wrong["journal_contracts"]["negative_count"]), self.assertRaises(COMMON.Incomplete):
+                    JOURNAL.validate_result(wrong)
+
+    def test_export_requires_final_custody_and_matching_archived_inputs_and_binary(self) -> None:
+        exporter: ModuleType = load_module("journal_control_export", "scripts/run-service-analysis.py")
+        report: dict[str, object]
+        with tempfile.TemporaryDirectory() as temporary:
+            _session, report = self.run_control(temporary, "healthy")
+            summary: dict[str, object] = report["journal_contracts"]
+            exported: dict[str, dict[str, str]] = {}
+            field: str
+            prefix: str
+            for field, prefix in (("contract_inputs_sha256", "work/contract-inputs/"),
+                                  ("immutable_dependencies_sha256", "work/contract-deps/")):
+                for name, digest in summary[field].items():
+                    exported[prefix + name] = {"sha256": digest}
+            exported["work/contracts-legal/journal_legal"] = {"sha256": summary["legal_binary_sha256"]}
+            with self.assertRaisesRegex(ValueError, "final custody"):
+                exporter.validate_journal_export(COMMON, report, exported)
+            report["journal_custody_finished"] = True
+            report["contracts_qualification_passed"] = True
+            exporter.validate_journal_export(COMMON, report, exported)
+            for name in ("work/contracts-legal/journal_legal", "work/contract-inputs/journal_legal.rs",
+                         "work/contract-deps/libwindows_platform.rlib"):
+                changed: dict[str, dict[str, str]] = copy.deepcopy(exported)
+                changed[name]["sha256"] = "0" * 64
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    exporter.validate_journal_export(COMMON, report, changed)
+
+    def test_producer_final_custody_overrun_cannot_publish_scoped_success(self) -> None:
+        producer: ModuleType = load_module("journal_control_producer", "scripts/verify-service-analysis.py")
+        with tempfile.TemporaryDirectory() as temporary:
+            session: SyntheticSession = SyntheticSession(Path(temporary))
+            session.finished = False
+            dependencies: Path = session.work / "contract-deps"
+            dependencies.mkdir()
+            (dependencies / "libwindows_platform.rlib").write_bytes(b"synthetic dependency")
+            started: float = time.monotonic()
+            args: SimpleNamespace = SimpleNamespace(lane="contracts", deadline_monotonic=started + 300.0)
+            with patch.object(producer, "ROOT", session.source), patch.object(producer, "COMMON", COMMON), \
+                    patch.object(producer, "journal_module", return_value=JOURNAL), \
+                    patch.object(COMMON.PRODUCT, "admit_product", return_value=({}, session.product_identity)), \
+                    patch.object(COMMON, "Session", return_value=session), \
+                    patch.object(COMMON, "copy_cargo_contract_dependencies", return_value=dependencies), \
+                    patch.object(time, "monotonic", side_effect=lambda: started + 301.0 if session.finished else started):
+                with self.assertRaisesRegex(COMMON.Incomplete, "final custody"):
+                    producer.execute_journal(args, session.report)
+            self.assertTrue(session.finished)
+            self.assertIsNot(session.report.get("contracts_qualification_passed"), True)
+
+
+if __name__ == "__main__":
+    unittest.main()

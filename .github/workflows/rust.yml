@@ -55,6 +55,10 @@ jobs:
           check_isolated /usr/bin/python3 -X dev -Werror -B -m unittest discover \
             -s scripts/tests -p test_check_environment.py -v
           check_isolated /usr/bin/python3 -B .agents/skills/scripts/check_skills.py
+          check_isolated /usr/bin/python3 -X dev -Werror -B -m unittest -v \
+            scripts.tests.test_portable_analysis \
+            scripts.tests.test_verify_service_analysis \
+            scripts.tests.test_service_journal_contracts
       - name: Challenge product admission and result accounting
         run: |
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_verify.py -v

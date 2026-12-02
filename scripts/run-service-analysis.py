@@ -27,6 +27,8 @@ import signal
 import stat
 import subprocess
 import time
+from importlib.machinery import ModuleSpec
+from types import ModuleType
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -213,22 +215,67 @@ def index_identity():
     return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
-def bindings(common):
+def journal_module(common: ModuleType) -> ModuleType:
+    """Load the fixed journal registry for input and result admission only."""
+    spec: ModuleSpec | None = importlib.util.spec_from_file_location(
+        "service_journal_export", ROOT / "scripts/service_journal_contracts.py")
+    if spec is None or spec.loader is None:
+        raise ValueError("Journal compiler registry is unavailable.")
+    module: ModuleType = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    module.bind(common, ROOT)
+    return module
+
+
+def bindings(common: ModuleType, role: str = "current") -> dict[str, str]:
     """Use the existing bounded custody reader for frontend/producer inputs."""
-    policy = common.read_analysis_json(ROOT / "policy/service-analysis.json")
-    names = CODEC_BOUND_FILES if policy.get("schema_version") == 7 else BOUND_FILES
+    if role == "journal-contracts":
+        helper: ModuleType = journal_module(common)
+        names: tuple[str, ...] = (helper.POLICY, *helper.BOUND_INPUTS)
+    elif role == "current":
+        policy = common.read_analysis_json(ROOT / "policy/service-analysis.json")
+        names = CODEC_BOUND_FILES if policy.get("schema_version") == 7 else BOUND_FILES
+    else:
+        raise ValueError("Unknown service export role.")
     return {name: hashlib.sha256(common.read_analysis_bytes(ROOT / name, maximum=16 * 1024 * 1024)).hexdigest()
             for name in names}
+
+
+def validate_journal_export(common: ModuleType, report: dict, exported: dict[str, dict]) -> None:
+    """Bind the final compiler result to the already hashed retained raw files."""
+    journal_module(common).validate_result(report)
+    require(report.get("journal_custody_finished") is True
+            and report.get("contracts_qualification_passed") is True,
+            "Journal compiler result lacks completed final custody.")
+    summary: dict = report["journal_contracts"]
+    field: str
+    prefix: str
+    for field, prefix in (("contract_inputs_sha256", "work/contract-inputs/"),
+                          ("immutable_dependencies_sha256", "work/contract-deps/")):
+        expected: dict[str, str] = summary[field]
+        actual: dict[str, str] = {name.removeprefix(prefix): row["sha256"]
+                                  for name, row in exported.items() if name.startswith(prefix)}
+        require(actual == expected, "Archived journal compiler inputs differ from the final result.")
+    require(exported.get("work/contracts-legal/journal_legal", {}).get("sha256")
+            == summary["legal_binary_sha256"],
+            "Archived journal legal executable differs from the final result.")
 
 
 def main(argv=None):
     """Invoke only the unchanged literal producer and archive successful or failed runs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lane", required=True, choices=LANES)
+    parser.add_argument("--role", choices=("current", "journal-contracts"), default="current")
     parser.add_argument("--label", required=True)
     parser.add_argument("--vendor-dir", required=True, type=Path)
     parser.add_argument("--deadline-monotonic", type=float)
     args = parser.parse_args(argv)
+    if args.role == "journal-contracts":
+        require(args.lane == "contracts", "Journal role permits only compiler contracts.")
+        require(type(args.deadline_monotonic) is float
+                and 0 < args.deadline_monotonic - time.monotonic() <= 300,
+                "Journal contracts retain the original remaining 300-second deadline.")
     if args.lane in {"contracts", "fuzz"}:
         require(args.deadline_monotonic is not None and 1 < args.deadline_monotonic - time.monotonic() <= 3600,
                 "Codec lanes require the original remaining shared wall deadline, at most one hour.")
@@ -256,6 +303,8 @@ def main(argv=None):
                    "started_ns": time.time_ns(), "native_execution": "NOTRUN", "formal_execution": "NOTRUN"}
         command = [sys.executable, "-B", str(PRODUCER), "--lane", args.lane,
                    "--output-dir", str(output), "--vendor-dir", str(args.vendor_dir)]
+        if args.role != "current":
+            command.extend(["--role", args.role])
         if args.deadline_monotonic is not None:
             command.extend(["--deadline-monotonic", str(args.deadline_monotonic)])
         receipt["command"] = command
@@ -268,7 +317,7 @@ def main(argv=None):
             common = importlib.util.module_from_spec(spec)
             sys.modules[spec.name] = common
             spec.loader.exec_module(common)
-            before, epoch = bindings(common), index_identity()
+            before, epoch = bindings(common, args.role), index_identity()
             receipt.update(input_hashes_before=before, index_before=epoch)
             write_new(record / "admission.json", {"input_hashes": before, "index": epoch})
             with (record / "producer.stdout").open("xb") as stdout, (record / "producer.stderr").open("xb") as stderr:
@@ -295,7 +344,7 @@ def main(argv=None):
         # Export partial/failed producer output even when frontend bookends fail.
         try:
             if before is not None:
-                receipt["input_hashes_after"] = bindings(common)
+                receipt["input_hashes_after"] = bindings(common, args.role)
                 receipt["index_after"] = index_identity()
                 receipt["frontend_bookends_passed"] = (receipt["input_hashes_after"] == before
                                                          and receipt["index_after"] == epoch)
@@ -313,6 +362,8 @@ def main(argv=None):
                 receipt["producer_status"] = report.get("status")
                 receipt["producer_metrics_passed"] = report.get("metrics_passed")
                 receipt["export_map_sha256"] = hashlib.sha256((record / "export-map.json").read_bytes()).hexdigest()
+                if args.role == "journal-contracts" and report.get("status") == "passed":
+                    validate_journal_export(common, report, exported)
                 if (not errors and result is not None and result.returncode == 0
                         and report.get("status") == "passed" and receipt.get("frontend_bookends_passed")):
                     receipt["status"] = "passed"

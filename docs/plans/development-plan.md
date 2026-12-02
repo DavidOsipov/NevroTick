@@ -1623,7 +1623,11 @@ passed. The [journal checkpoint](../../tasks/development-backlog.md#merged-sourc
 retains the separate CodeQL disposition and open metric/native gates. S3.3's
 next ready source child admits its exact journal subjects and parent-only-worker
 receipt handling into existing metric owners before any campaign. This does not
-displace the receiving/Core order or lift any hold.
+displace the receiving/Core order or lift any hold. The [focused PR41 follow-up](../../tasks/development-backlog.md#pr41-independent-follow-up--3-december-2026)
+adds capacity-boundary and compiler-cause controls before that metric child.
+The compiler role remains source-prepared and unadmitted pending genuine
+stable-core inventory/helper admission; synthetic receiver controls do not close
+that gap. Existing phase order and native prerequisites are unchanged.
 
 
 

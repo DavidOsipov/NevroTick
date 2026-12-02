@@ -23,6 +23,8 @@ import stat
 import sys
 import time
 import tomllib
+from importlib.machinery import ModuleSpec
+from types import ModuleType
 from typing import NamedTuple, TypedDict
 
 sys.dont_write_bytecode = True
@@ -2034,6 +2036,24 @@ def copy_cargo_contract_dependencies(session, output: str, libraries: dict[str, 
 
 
 def compiler_cause(result: dict, specimen: dict, source_path: str) -> None:
+    """Attribute only an intended E-code; lint identifiers remain inadmissible."""
+    _compiler_cause(result, specimen, source_path, must_use=False)
+
+
+def compiler_must_use_cause(result: dict, specimen: dict, source_path: str) -> None:
+    """Attribute the type's unused-must-use lint at its owned wrapper call.
+
+    This separate entry never converts a lint into an E-code or admits another
+    warning. The wrapper returns the named bare outcome, without its own
+    must-use attribute; registry validation owns that exact source.
+    """
+    if (type(specimen) is not dict or specimen.get("code") != "unused_must_use"
+            or specimen.get("call") not in {"wrapper();", "wrapper(attempt);"}):
+        raise Incomplete("Must-use attribution requires its exact owned wrapper call.")
+    _compiler_cause(result, specimen, source_path, must_use=True)
+
+
+def _compiler_cause(result: dict, specimen: dict, source_path: str, *, must_use: bool) -> None:
     """Validate every rustc record and require every error's intended cause.
 
     The admitted external probes have no macro expansion spans. Owned
@@ -2051,7 +2071,8 @@ def compiler_cause(result: dict, specimen: dict, source_path: str) -> None:
             or result["exit_code"] <= 0 or type(output) is not str
             or not output or len(output) > 4 * 1024 * 1024
             or type(specimen.get("code")) is not str
-            or re.fullmatch(r"E[0-9]{4}", specimen["code"]) is None
+            or (specimen["code"] != "unused_must_use" if must_use else
+                re.fullmatch(r"E[0-9]{4}", specimen["code"]) is None)
             or type(specimen.get("line")) is not int or specimen["line"] < 1
             or type(specimen.get("tokens")) is not list or not specimen["tokens"]
             or any(type(token) is not str or not token for token in specimen["tokens"])
@@ -2135,6 +2156,12 @@ def compiler_cause(result: dict, specimen: dict, source_path: str) -> None:
                     or any(span["file_name"] != source_path or span["line_start"] != specimen["line"]
                            for span in primary)):
                 raise Incomplete("External consumer diagnostic has an unrelated code, cause or primary span.")
+            if must_use and (errors or code["explanation"] is not None
+                    or not all(token in item["message"] for token in specimen["tokens"])
+                    or any(span["line_end"] != specimen["line"]
+                           or not any(specimen["call"] == line["text"].strip() for line in span["text"])
+                           for span in primary)):
+                raise Incomplete("Must-use diagnostic does not identify its single owned wrapper call.")
             errors += 1
         elif level == "warning":
             if (summarized or explained or code is None or code["code"] not in {"unused_imports", "dead_code"}
@@ -2152,7 +2179,7 @@ def compiler_cause(result: dict, specimen: dict, source_path: str) -> None:
             summarized = True
         elif level == "failure-note":
             expected = f"For more information about this error, try `rustc --explain {specimen['code']}`."
-            if (not summarized or explained or code is not None or item["message"] != expected
+            if (must_use or not summarized or explained or code is not None or item["message"] != expected
                     or item["spans"] or item["children"]):
                 raise Incomplete("External compiler failure-note is not the intended explain summary.")
             explained = True
@@ -3233,6 +3260,23 @@ def admission_profile(args, scope, policy):
     expected_profile = "full" if codec_fuzz else policy.get("tool_admission_profile", "full")
     if expected_profile != profile:
         raise Incomplete("Analysis admission profile differs from the current policy.")
+    if (scope.policy == "policy/service-journal-contracts.json"
+            or policy.get("admission_status") == "admitted-service-journal-contracts-only"):
+        journal_spec: ModuleSpec | None = importlib.util.spec_from_file_location(
+            "service_journal_admission", ROOT / "scripts/service_journal_contracts.py")
+        if journal_spec is None or journal_spec.loader is None:
+            raise Incomplete("Journal compiler registry is unavailable.")
+        journal: ModuleType = importlib.util.module_from_spec(journal_spec)
+        sys.modules[journal_spec.name] = journal
+        journal_spec.loader.exec_module(journal)
+        try:
+            journal.validate_policy(policy)
+        except ValueError as error:
+            raise Incomplete(str(error)) from error
+        if (profile != "stable-core" or args.lane != "contracts"
+                or scope != Scope("windows-platform", tuple(journal.SUBJECTS.items()), journal.POLICY)):
+            raise Incomplete("Journal compiler contracts require their exact stable contracts-only role.")
+        return profile
     if (scope.policy == ENGINE_ROUGHTIME_INVENTORY_POLICY
             or policy.get("admission_status") == ENGINE_ROUGHTIME_INVENTORY_ROLE):
         require_roughtime_inventory_role(scope, policy)
