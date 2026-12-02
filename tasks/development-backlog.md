@@ -1595,3 +1595,26 @@ The completion record binds source, selected tests, features/target, compiler/LL
 **Conditional mechanisms.** No additional mechanism is selected by the current source slice. Reopen DFSan only for a named unresolved raw/secret source→transformation→output property with an independent sink oracle; existing closed-code errors and simulated trace do not by themselves select it. Reopen RTSan only when an explicit synchronous prohibited-operation contract is adopted: current journal admission may allocate and its storage deliberately blocks/syncs, so a time-sync product label supplies no real-time scope. Reopen HWASan/MTE only for a supported target/hardware and named address/lifetime question; current x64 Windows scope supplies no MTE deployment subject. Reopen LLVM CFI/SafeStack/ShadowCallStack for an actual supported indirect-call/ABI/stack-protection question and compatible instrumentation graph; test-only Rust hook function pointers alone do not select a campaign. Existing Windows CFG/CET/HSP deployment integration and qualification remain required through the existing build/security/W11 owners, separately from LLVM diagnostics. Load each conditional manual only on its concrete trigger.
 
 **Native Windows ownership.** Existing S3.3/platform/security plus W11/ST-W03 owners retain Windows file/lock/handle/process and future actual broker resource evidence. At the applicable admitted native checkpoint, select reached Application Verifier checks/full PageHeap and CDB capture where they answer the named native misuse question; separately measure allocations, handles/threads/children and any retained resources before fixture teardown. Bind actual executable/token/OS and symbols, preserve per-image setting custody, bounded workload/owned-process cleanup and verified restoration; native ASan and AppVerifier/PageHeap are separate profiles unless compatibility is independently qualified. Linux source tests, process cuts and clean destructor paths establish neither Windows memory enforcement nor power-loss durability. Current Windows/fuzz/storage/UI holds and post-V1 formal deferral remain; required unavailable observations stay incomplete with their existing owner/next condition.
+
+
+**First follow-up execution — 3 December 2026:** source `307c39e` / tree
+`97c64bb842675451b68a97ae49de25409ac86cea`, manual Rust run `46996650981`,
+portable job `143877790807`, executed 254 Python controls and failed with
+12 failures / 6 errors before ordinary Rust preparation. Existing sparse-output
+controls hit the selected small profile's 16 MiB file ceiling; source/admission
+controls hit its 64 MiB tmpfs rather than their intended 2 GiB reserve check.
+One new final-custody control reached the correct refusal but expected the
+exception class from another dynamically loaded module. These are harness/profile
+failures, not demonstrated product defects. The raw 139,906-character log is
+retained as `cq-first-307-portable.log` in the coordinator packet.
+
+The causal repair gives only the fixed analysis-control invocation a 3 GiB
+logical private tmpfs and a 64 MiB + 1 per-file ceiling, enough for its existing
+sparse oversize controls; namespace isolation, read-only source/system mounts,
+180-second wall / 60-second CPU / 1 GiB address-space / 128-process and descriptor
+bounds remain. Other small-check invocations retain their original limits.
+No product disk reserve, parser limit or acceptance threshold is weakened.
+The deadline control now expects the actual producer's typed exception.
+The first fixture job remains independent and is not cancelled for this
+portable-profile failure. The duplicate PR Rust run had already failed when
+cancellation was requested; no cancellation or pass is claimed for it.
