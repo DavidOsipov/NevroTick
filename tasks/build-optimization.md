@@ -4693,3 +4693,12 @@ no further source budget. Four new controls and the metadata workflow remain
 unexecuted. The accepted root lock and dependency graph policy are unchanged.
 The frozen five-file identity map is retained as
 `pin-project-lite-proposal-20261202j/combined-source-candidate.json`.
+
+The first combined preview `bf5c6998` failed configured security run
+`46934479762` solely at pedantic zizmor's `anonymous-definition` rule: the
+resolution job lacked a display name. Its test/metadata steps passed; the
+required security gate remains failed for that exact candidate. A descriptive
+job name is the only operational-file correction. No parser, shell, age/yank
+rule or resolver behavior changes. The individual source overrun remains
+recorded; this label-only correction uses the remaining combined sixteen-minute
+source allowance. The original source observation stop remains 17:55:28 UTC.

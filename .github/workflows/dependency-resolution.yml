@@ -15,6 +15,7 @@ defaults:
 
 jobs:
   resolution:
+    name: Reproduce the approved pin-project-lite graph
     if: github.repository == 'DavidOsipov/NevroTick' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
