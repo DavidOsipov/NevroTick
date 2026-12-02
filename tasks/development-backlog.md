@@ -970,8 +970,8 @@ deliberately elevated recovery must both work. Full services remain deferred.
 ### S3.3 broker-ledger proof — 29 November 2026
 
 **Status:** owner-accepted first mandatory-state proof; the bounded source
-candidate below is prepared, while production schema/runner integration and
-execution remain pending. [OD-04 §6.6](../docs/nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
+candidate is merged and its selected Linux source checkpoint passed. Production
+schema/runner integration, native execution and metric admission remain pending. [OD-04 §6.6](../docs/nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
 and [architecture §§10.2.1/12.1.4](../docs/windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery)
 govern this existing S3.3 child. It starts when the existing P3 prerequisites and
 [development §7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
@@ -1504,3 +1504,24 @@ incomplete outcome if exhausted. Fresh combined review and actual configured
 execution precede merge. Native clock effects, protected Windows storage/ACL/
 power-loss behavior, current Broker/epoch authority, 90%/95% metrics and parent
 phase acceptance remain open. No formal or fuzz campaign is selected.
+
+
+##### Merged source checkpoint — 3 December 2026
+
+PR #41 merged as `3f3bb8030c302d0c9729959550de15f2ea6b1ba2`; its complete
+source tree equals the tested `765ed03` tree
+`42e92483c25979bc8f2d3e3a87704cdb1855ebfb`. Required security/portable checks
+and the additional fixture checkpoint passed with complete raw readback; see
+[the checkpoint closeout](build-optimization.md#pr-41-source-checkpoint-closeout--3-december-2026).
+The independent CodeQL/SARIF disposition establishes no actionable defect in
+the controlled test paths; its separate aggregate check remains failed and
+alerts remain untouched. This is not a clean CodeQL qualification claim.
+
+The next ready S3.3 child is source admission into the existing metric owners:
+register the portable journal and fixture codec/storage subjects, reconcile the
+exact parent-only internal worker with the receipt reader while retaining
+unexpected-skip rejection, then review finite line/mutation recipes and source/
+graph/tool bindings before execution. Current ordinary success alone cannot
+satisfy that reader or the 90%/95% gates. Native Windows storage/custody/durability,
+production clock authority and the parent phase remain open. Core/Engine routing,
+all existing holds and the post-V1 formal deferral remain unchanged.

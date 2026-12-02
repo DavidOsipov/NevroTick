@@ -5173,3 +5173,48 @@ correction adds Markdown backticks without changing any executable bytes or
 lint policy. Its bounded 90-second source correction is additional consumed
 work; earlier failures/allocations remain. Both fresh configured jobs remain
 required, and no fixture behavioral pass is claimed yet.
+
+
+#### PR #41 source checkpoint closeout — 3 December 2026
+
+PR #41 merged through GitHub MCP as `3f3bb8030c302d0c9729959550de15f2ea6b1ba2`.
+The rebased merge changes commit identities, not the complete tested tree:
+`42e92483c25979bc8f2d3e3a87704cdb1855ebfb` matches source `765ed03` and its
+actual virtual-merge checkout `c44faca3`. Original signed source commits remain
+in the PR evidence; do not transfer their signatures to the new merge identities.
+
+- Rust run `46980395014`: required portable job `143819726103` passed default
+  and explicit KE dependency, format/compiler/Clippy, ordinary/doctest/discovery
+  and selected optimized rows, including the KE release archive. Full raw log
+  SHA-256: `3c233ad9128e08bf4f4d9ee529fac8d47c1dcd030b6bc2b15802223aa71ff993`.
+  Terminal readback completed within five minutes. This log exposes command
+  outcomes, not numerical target-test totals.
+- Additional fixture job `143819725643`: all six graph and twelve source
+  commands passed. Each debug/release profile passed 87 platform cases (17
+  journal) and 223 fixture-library plus one external case (18 journal parents).
+  One ignored internal worker was actually invoked seven times by the parents;
+  its deliberate failing child control was correctly observed by a passing
+  parent. Platform doctests passed 37; fixture doctests discovered zero.
+  Artifact `15659044422`, SHA-256
+  `55a5473437a075aa7f822ac3193855772d405fa9c541ab9e864dcdfe32a98f96`,
+  passed complete collection, 978 source pins, graph binding, tool/licence and
+  bookend readback in 146 seconds. A separate inert-parser count correction
+  excluded summary lines without rerunning tests or resetting the readback clock.
+- Required security run `46980394978` passed: 118/119 controls with one explicit
+  lifecycle skip, 272 metadata and ten typing controls, six workflow checks and
+  secret scans. Four repository-owned CodeQL jobs retain accepted deferrals.
+- The separate CodeQL aggregate check still fails on 17 path-flow alerts
+  (258–274). Two independent source/SARIF reviews traced them to `temp_dir()`
+  in the private test module under the runner's fixed private temporary root.
+  Closed parents choose fresh directories and fixed filenames; payload fields
+  supply no path components. No actionable defect was established within this
+  admitted fixture contract. The adapters do not sanitize arbitrary paths or
+  qualify Windows filesystem security. Queries and alerts were not suppressed
+  or dismissed; no clean scanner pass is claimed.
+
+All earlier failures and cancelled attempts remain preserved. Local formatting
+ran only in the prepared Sandbox, which remains open with owned payloads retired.
+The owner asked to stop further checks; this closeout changes documentation only
+and reuses the exact tested code without another local or manual hosted run.
+The three journal owners' metric admission/90%/95% gates and native, production,
+package and release obligations remain open in the existing S3.3 task.

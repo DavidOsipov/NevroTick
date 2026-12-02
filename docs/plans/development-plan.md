@@ -1617,8 +1617,13 @@ remain required; root approval and source reviews do not supply those results.
 Preserve the active parent Rust run and the current receiving/Core phase order.
 The exact crypto parent `dc8eab7` subsequently passed all configured dependency
 and default/KE portable rows. The standalone proposal was reproduced and is
-integrated with PR #41's source/target controls. Its actual source tests and
-merge remain pending; see the [journal checkpoint](../../tasks/development-backlog.md#pr-41-integration-and-qualification-preparation--3-december-2026).
+integrated with PR #41's source/target controls. PR #41 is now merged; its
+required portable/security checks and selected twelve-command fixture checkpoint
+passed. The [journal checkpoint](../../tasks/development-backlog.md#merged-source-checkpoint--3-december-2026)
+retains the separate CodeQL disposition and open metric/native gates. S3.3's
+next ready source child admits its exact journal subjects and parent-only-worker
+receipt handling into existing metric owners before any campaign. This does not
+displace the receiving/Core order or lift any hold.
 
 
 
