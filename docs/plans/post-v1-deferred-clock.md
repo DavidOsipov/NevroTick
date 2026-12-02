@@ -65,14 +65,12 @@ observations during serial acquisition. [S3]
 Count capacity remains a separate conditional calculation:
 
 ```text
-n >= max(q + F + O + 1, 2F + O + 1)
+n >= max(max(q,2) + F + O, 2F + O + 1)
 ```
 
 Here `n` is qualified group capacity, `F` maximum faulty groups and `O` additional
 unavailable nonfaulty groups; surviving good groups must supply fresh admissible
-compatible evidence. This checks strict `q < W` and majority under faulty reply
-or silence, not accuracy, unique agreement or provider availability. Neither six
-nor seven becomes a new default. A stale reserve adds no present capacity.
+compatible evidence. The 2 December OD-23 amendment checks W>=2, saved q and full majority under faulty reply or silence, not accuracy, unique agreement or provider availability. Five is count-feasible for q=3/F=1/O=1, not an admitted roster. A stale reserve adds no present capacity. The deferred observer/anchor scope is unchanged; wider quality/history work is in the [separate deferred plan](post-v1-source-quality-history.md).
 
 An optional structural refinement is:
 
