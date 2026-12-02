@@ -64,6 +64,10 @@ pub(super) struct Lab {
 
 impl Lab {
     /// Create one unique directory; never reuse or clear an existing name.
+    ///
+    /// # Errors
+    /// Returns `TestError::Io` if creating the fresh case directory fails,
+    /// including when its generated name already exists.
     pub(super) fn new() -> Result<Self, TestError> {
         let sequence: u64 = NEXT_LAB.fetch_add(1, Ordering::Relaxed);
         let path: PathBuf = std::env::temp_dir().join(format!(
@@ -93,6 +97,10 @@ impl Lab {
     }
 
     /// Remove the case directory after owned journal and child handles are closed.
+    ///
+    /// # Errors
+    /// Returns `TestError::Io` if removing the owned directory fails. On that
+    /// path, `Drop` still attempts its best-effort fallback cleanup.
     pub(super) fn finish(mut self) -> Result<(), TestError> {
         fs::remove_dir_all(&self.root).map_err(|_| TestError::Io)?;
         self.cleaned = true;
@@ -147,6 +155,11 @@ pub(super) struct SimulatedBackend {
 
 impl SimulatedBackend {
     /// Create an absent trace or append to an existing trace under case custody.
+    ///
+    /// # Errors
+    /// Returns `TestError::Io` if opening the append-only trace fails, or
+    /// `TestError::Construction` if the next policy epoch overflows or its
+    /// guard fails checked construction. Trace creation can precede refusal.
     pub(super) fn open(
         path: &Path,
         guard: CurrentGuard,
@@ -231,6 +244,11 @@ impl CurrentAuthority for SimulatedBackend {
 ///
 /// Expected IDs and signed movements are authored as literal case expectations,
 /// not recomputed by the product journal or by its formatter/recovery reader.
+///
+/// # Errors
+/// Returns `TestError::Io` for trace open, metadata or read failure, and
+/// `TestError::Trace` for excessive length, invalid 16-byte framing or failed
+/// observer length/row conversion.
 pub(super) fn observed_effects(path: &Path) -> Result<Vec<(u64, i64)>, TestError> {
     let mut file: File = File::open(path).map_err(|_| TestError::Io)?;
     let length: u64 = file.metadata().map_err(|_| TestError::Io)?.len();
@@ -258,16 +276,28 @@ pub(super) fn observed_effects(path: &Path) -> Result<Vec<(u64, i64)>, TestError
 }
 
 /// Independent, explicit laboratory installation identity.
+///
+/// # Errors
+/// Returns `TestError::Construction` if the domain constructor refuses the
+/// fixed laboratory installation identity.
 pub(super) fn installation() -> Result<InstallationId, TestError> {
     InstallationId::new(41).map_err(|_| TestError::Construction)
 }
 
 /// Independently supplied fresh guards; no field is loaded from the journal.
+///
+/// # Errors
+/// Returns `TestError::Construction` if the fixed installation identity or
+/// explicit ownership, policy and clock epochs fail checked construction.
 pub(super) fn current_guard() -> Result<CurrentGuard, TestError> {
     CurrentGuard::new(installation()?, 7, 11, 13).map_err(|_| TestError::Construction)
 }
 
 /// Laboratory limits with room for four bounded operations and their outcomes.
+///
+/// # Errors
+/// Returns `TestError::Construction` if the supplied operation cap or fixed
+/// allowance/installation values fail the limits or header constructors.
 pub(super) fn header(operations: u32) -> Result<JournalHeader, TestError> {
     let limits: JournalLimits =
         JournalLimits::new(100, 400, operations).map_err(|_| TestError::Construction)?;
@@ -275,6 +305,11 @@ pub(super) fn header(operations: u32) -> Result<JournalHeader, TestError> {
 }
 
 /// Construct the exact requested operation through all production constructors.
+///
+/// # Errors
+/// Returns `TestError::Construction` for a zero operation identity, zero or
+/// minimum signed correction, or failure to construct the fixed current guard
+/// and its bound operation.
 pub(super) fn operation(id: u64, correction: i64) -> Result<ClockOperation, TestError> {
     ClockOperation::new(
         OperationId::new(id).map_err(|_| TestError::Construction)?,
@@ -285,6 +320,11 @@ pub(super) fn operation(id: u64, correction: i64) -> Result<ClockOperation, Test
 }
 
 /// Compose the real file adapter and independent backend through the real owner.
+///
+/// # Errors
+/// Propagates `TestError::Io` or `TestError::Construction` from trace/guard setup;
+/// returns `TestError::Recovery` when the owner refuses the persisted header or
+/// record history. Opening the trace can precede a recovery refusal.
 pub(super) fn owner(
     storage: LabFile,
     trace: &Path,

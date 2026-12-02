@@ -74,6 +74,10 @@ impl Case {
     }
 
     /// Reject absent or unknown modes instead of choosing a default.
+    ///
+    /// # Errors
+    /// Returns `TestError::Child` if the case environment is missing, is not
+    /// Unicode, or names no supported worker scenario.
     fn from_environment() -> Result<Self, TestError> {
         let value: String = std::env::var(CASE_ENV).map_err(|_| TestError::Child)?;
         match value.as_str() {
@@ -97,6 +101,11 @@ struct Worker {
 
 impl Worker {
     /// Spawn exactly one ignored test in the currently admitted executable.
+    ///
+    /// # Errors
+    /// Returns `TestError::Child` if locating the current test executable or
+    /// spawning its selected worker fails. Success transfers the child to
+    /// this tracker for exit observation or fallback cleanup.
     fn spawn(lab: &Lab, case: Case) -> Result<Self, TestError> {
         let executable: PathBuf = std::env::current_exe().map_err(|_| TestError::Child)?;
         let child: Child = Command::new(executable)
@@ -113,6 +122,10 @@ impl Worker {
     }
 
     /// Relinquish a process handle only after observing its terminal status.
+    ///
+    /// # Errors
+    /// Returns `TestError::Child` if no child remains tracked or its status
+    /// cannot be queried. A live or unobserved child remains owned here.
     fn poll_exit(&mut self) -> Result<Option<ExitStatus>, TestError> {
         let child: &mut Child = self.child.as_mut().ok_or(TestError::Child)?;
         let status: Option<ExitStatus> = child.try_wait().map_err(|_| TestError::Child)?;
@@ -123,6 +136,12 @@ impl Worker {
     }
 
     /// Require the expected marker while the worker is still alive.
+    ///
+    /// # Errors
+    /// Propagates status/marker failures, returns `TestError::ChildExited`
+    /// for an early child exit, or `TestError::Deadline` when the five-second
+    /// polling budget expires. Blocking calls may exceed that budget; the
+    /// tracker retains any unobserved child for fallback cleanup.
     fn reach(&mut self, lab: &Lab, case: Case) -> Result<(), TestError> {
         let started: Instant = Instant::now();
         while started.elapsed() < SEAM_DEADLINE {
@@ -138,6 +157,12 @@ impl Worker {
     }
 
     /// Request termination and require its exact platform status, never any error.
+    ///
+    /// # Errors
+    /// Returns `TestError::Child` on missing tracking, status-query or kill
+    /// failure, `TestError::ChildExited` for an earlier or unexpected exit, or
+    /// `TestError::Deadline` if the two-second exit polling budget expires.
+    /// Unobserved children remain tracked for fallback cleanup.
     fn terminate(&mut self) -> Result<(), TestError> {
         if let Some(status) = self.poll_exit()? {
             return Err(TestError::ChildExited(status.code()));
@@ -156,6 +181,11 @@ impl Worker {
     }
 
     /// Observe the actual exit within the caller's finite polling budget.
+    ///
+    /// # Errors
+    /// Propagates status-query/tracking failure and returns
+    /// `TestError::Deadline` when the supplied polling budget expires. This
+    /// does not request termination; blocking status calls can exceed the budget.
     fn wait_status(&mut self, deadline: Duration) -> Result<ExitStatus, TestError> {
         let started: Instant = Instant::now();
         while started.elapsed() < deadline {
@@ -168,6 +198,11 @@ impl Worker {
     }
 
     /// Require success for the healthy and rejected-lock controls.
+    ///
+    /// # Errors
+    /// Returns `TestError::ChildExited` for an unsuccessful child status, or
+    /// propagates status-query/tracking failure and the five-second exit
+    /// polling deadline. An unobserved child remains owned by the tracker.
     fn finish(&mut self) -> Result<(), TestError> {
         let status: ExitStatus = self.wait_status(SEAM_DEADLINE)?;
         if status.success() {
@@ -220,6 +255,12 @@ impl Drop for Worker {
 }
 
 /// Read a fixed-size marker, rejecting excessive or contradictory contents.
+///
+/// # Errors
+/// Returns `TestError::Io` for open, metadata or read failure other than a
+/// missing file; returns `TestError::Child` for unrepresentable expected length,
+/// excessive observed contents or a complete contradictory marker. Missing or
+/// incomplete contents yield `Ok(false)` instead.
 fn marker_matches(path: &Path, expected: &[u8]) -> Result<bool, TestError> {
     let mut file: File = match File::open(path) {
         Ok(file) => file,
@@ -244,6 +285,10 @@ fn marker_matches(path: &Path, expected: &[u8]) -> Result<bool, TestError> {
 }
 
 /// Missing parent environment is a harness failure, never a default directory.
+///
+/// # Errors
+/// Returns `TestError::Child` when the parent's case-directory environment
+/// variable is absent; this helper does not validate or create the path.
 fn worker_root() -> Result<PathBuf, TestError> {
     std::env::var_os(ROOT_ENV)
         .map(PathBuf::from)
@@ -251,6 +296,10 @@ fn worker_root() -> Result<PathBuf, TestError> {
 }
 
 /// Mark an already reached boundary, then wait for the parent's termination.
+///
+/// # Errors
+/// Propagates marker creation/sync failure. If the worker survives the
+/// ten-second pause, returns `TestError::Deadline` rather than claiming a cut.
 fn pause_at(case: Case) -> Result<(), TestError> {
     mark_seam(case)?;
     thread::sleep(CHILD_PAUSE);
@@ -258,6 +307,11 @@ fn pause_at(case: Case) -> Result<(), TestError> {
 }
 
 /// Mark one boundary without implying any process termination took place.
+///
+/// # Errors
+/// Returns `TestError::Child` for a missing case-directory environment and
+/// `TestError::Io` if fresh marker creation, complete writing or sync fails.
+/// An existing marker is not overwritten.
 fn mark_seam(case: Case) -> Result<(), TestError> {
     let root: PathBuf = worker_root()?;
     let mut marker: File = OpenOptions::new()
@@ -272,6 +326,11 @@ fn mark_seam(case: Case) -> Result<(), TestError> {
 }
 
 /// Actual file-adapter hook, after the chosen complete write and successful sync.
+///
+/// # Errors
+/// Returns `WriteFailure::Uncertain` for invalid case selection, marker/pause
+/// failure, or the deliberate post-reservation harness-failure control.
+/// Already synchronized journal bytes are not rolled back by this refusal.
 fn after_sync(record: JournalRecord) -> Result<(), WriteFailure> {
     let case: Case = Case::from_environment().map_err(|_| WriteFailure::Uncertain)?;
     if case == Case::HarnessFailure && matches!(record, JournalRecord::Reserved(_)) {
@@ -290,6 +349,11 @@ fn after_sync(record: JournalRecord) -> Result<(), WriteFailure> {
 }
 
 /// Observe the effect boundary without reading either the trace or the journal.
+///
+/// # Errors
+/// Propagates invalid case selection and, for the effect-cut case, marker
+/// failure or survival past the pause deadline. The simulated effect has
+/// already been recorded and synchronized before this callback.
 fn after_effect() -> Result<(), TestError> {
     if Case::from_environment()? == Case::Effect {
         pause_at(Case::Effect)?;
@@ -298,6 +362,16 @@ fn after_effect() -> Result<(), TestError> {
 }
 
 /// Selected only by the bounded parent, never by an ordinary unignored test run.
+///
+/// # Panics
+/// Panics if the lock probe admits a concurrent writer, or execution differs
+/// from the selected committed or deliberately uncertain reservation outcome.
+///
+/// # Errors
+/// Propagates worker environment, storage/guard setup, recovery, selected
+/// pause and acknowledgement-file failures. The harness-failure case returns
+/// `TestError::Deadline` deliberately; other unexpected nonhealthy completion
+/// returns `TestError::Child`. These refusals do not undo persisted effects.
 #[test]
 #[ignore = "internal child worker; parent supplies exact case and owned directory"]
 fn journal_child_worker() -> Result<(), TestError> {
@@ -344,6 +418,17 @@ fn journal_child_worker() -> Result<(), TestError> {
 }
 
 /// Four real cuts, one attempt each, no repair loop and one live child maximum.
+///
+/// # Panics
+/// Panics if a terminated child has acknowledged a reply, observed effects or
+/// recovered budgets/fences differ, or replay, conflicting identity rejection
+/// and fresh-operation behavior violate the selected seam's expectations.
+///
+/// # Errors
+/// Propagates laboratory/storage setup, worker seam/termination observation,
+/// effect-trace reading, operation construction, reopening and explicit cleanup
+/// failures, including polling deadlines. An unsupported internal case returns
+/// `TestError::Construction`; worker drop cleanup remains best-effort.
 #[test]
 fn process_termination_at_reservation_effect_outcome_and_reply() -> Result<(), TestError> {
     for case in [Case::Reservation, Case::Effect, Case::Outcome, Case::Reply] {
@@ -403,6 +488,16 @@ fn process_termination_at_reservation_effect_outcome_and_reply() -> Result<(), T
 }
 
 /// The healthy child proves a reply; contention is challenged across processes.
+///
+/// # Panics
+/// Panics if the healthy reply marker is absent/incomplete, observed effects
+/// differ from the one expected movement, or reopening fails to replay the
+/// committed operation without adding an effect.
+///
+/// # Errors
+/// Propagates directory/journal setup, child spawn/status/deadline, marker or
+/// trace reading, checked operation/recovery and explicit cleanup failures.
+/// The tracked children are observed before successful directory removal.
 #[test]
 fn healthy_process_reply_and_concurrent_writer_refusal() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
@@ -434,6 +529,16 @@ fn healthy_process_reply_and_concurrent_writer_refusal() -> Result<(), TestError
 }
 
 /// A reached seam plus ordinary child failure must never count as a crash cut.
+///
+/// # Panics
+/// Panics if the durable marker is absent/incomplete, child status is not the
+/// ordinary test-failure code or is classified as forced termination, an
+/// effect is observed, or reopened reservation counts/fencing differ.
+///
+/// # Errors
+/// Propagates laboratory/storage setup, worker spawn/status/deadline, marker
+/// or trace reading, reopening and explicit directory-cleanup failures.
+/// The deliberate child failure is asserted, not treated as a successful cut.
 #[test]
 fn ordinary_child_error_after_durable_marker_is_not_forced_termination() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;

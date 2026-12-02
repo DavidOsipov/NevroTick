@@ -41,6 +41,10 @@ impl Slot {
     }
 
     /// Publish the exact JSON length only after bounded formatting succeeds.
+    ///
+    /// # Errors
+    /// Returns `ReadFailure::Corrupt` if the occupied length cannot be recovered
+    /// or represented by the slot's sixteen-bit length prefix.
     fn finish(mut self) -> Result<Self, ReadFailure> {
         let length: usize = self
             .used
@@ -68,6 +72,10 @@ impl fmt::Write for Slot {
 }
 
 /// Encode a checked header; every persisted limit is explicit and exact.
+///
+/// # Errors
+/// Returns `ReadFailure::Corrupt` if formatting exceeds the fixed slot capacity
+/// or the completed JSON length cannot be encoded in its prefix.
 pub(super) fn encode_header(header: JournalHeader) -> Result<Slot, ReadFailure> {
     let limits: JournalLimits = header.limits();
     let mut slot: Slot = Slot::empty();
@@ -86,6 +94,10 @@ pub(super) fn encode_header(header: JournalHeader) -> Result<Slot, ReadFailure> 
 }
 
 /// Encode the operation's complete content in both reservation and outcome.
+///
+/// # Errors
+/// Returns `ReadFailure::Corrupt` if the complete operation/outcome JSON exceeds
+/// the fixed slot capacity or its length cannot be encoded in the prefix.
 pub(super) fn encode_record(record: JournalRecord) -> Result<Slot, ReadFailure> {
     let (kind, operation, outcome): (u32, ClockOperation, u32) = match record {
         JournalRecord::Reserved(operation) => (1, operation, 0),
@@ -118,6 +130,10 @@ const fn outcome_code(outcome: KnownOutcome) -> u32 {
 }
 
 /// Check a complete physical slot before exposing its bounded JSON document.
+///
+/// # Errors
+/// Returns `ReadFailure::Corrupt` if the declared JSON length exceeds the slot's
+/// document capacity or any byte after the declared document is nonzero.
 pub(super) fn body(slot: &[u8; SLOT_BYTES]) -> Result<Option<&[u8]>, ReadFailure> {
     let [high, low, rest @ ..]: &[u8; SLOT_BYTES] = slot;
     let length: usize = usize::from(u16::from_be_bytes([*high, *low]));
@@ -135,6 +151,12 @@ pub(super) fn body(slot: &[u8; SLOT_BYTES]) -> Result<Option<&[u8]>, ReadFailure
 }
 
 /// Decode an occupied header slot into checked domain values.
+///
+/// # Errors
+/// Returns `ReadFailure::Unsupported` for a different schema version. Returns
+/// `ReadFailure::Corrupt` for empty or malformed framing/JSON, a wrong field set
+/// or integer representation, rejected installation/limits, or a record cap that
+/// disagrees with the checked operation cap.
 pub(super) fn decode_header(slot: &[u8; SLOT_BYTES]) -> Result<JournalHeader, ReadFailure> {
     let document: &[u8] = body(slot)?.ok_or(ReadFailure::Corrupt)?;
     let raw: RawObject = decode(document)?;
@@ -152,6 +174,12 @@ pub(super) fn decode_header(slot: &[u8; SLOT_BYTES]) -> Result<JournalHeader, Re
 }
 
 /// Decode an occupied record; empty storage is handled by the whole-file reader.
+///
+/// # Errors
+/// Returns `ReadFailure::Unsupported` for a different schema version. Returns
+/// `ReadFailure::Corrupt` for empty or malformed framing/JSON, a wrong field set
+/// or integer representation, rejected operation values, or an unsupported
+/// reservation/outcome code combination.
 pub(super) fn decode_record(slot: &[u8; SLOT_BYTES]) -> Result<JournalRecord, ReadFailure> {
     let document: &[u8] = body(slot)?.ok_or(ReadFailure::Corrupt)?;
     let raw: RawObject = decode(document)?;
@@ -229,6 +257,10 @@ struct RawObject {
 
 impl RawObject {
     /// Require the exact schema field set, without defaulting missing values.
+    ///
+    /// # Errors
+    /// Returns `ReadFailure::Corrupt` if any allowlisted field's presence differs
+    /// from the supplied expected positions.
     fn require_fields(&self, expected: &[usize]) -> Result<(), ReadFailure> {
         if self
             .fields
@@ -244,6 +276,10 @@ impl RawObject {
     }
 
     /// Enforce the single explicitly supported schema revision.
+    ///
+    /// # Errors
+    /// Returns `ReadFailure::Corrupt` for an absent or negative version field,
+    /// and `ReadFailure::Unsupported` for an unsigned version other than one.
     fn require_version(&self) -> Result<(), ReadFailure> {
         if self.unsigned(0)? != 1 {
             return Err(ReadFailure::Unsupported);
@@ -252,6 +288,10 @@ impl RawObject {
     }
 
     /// Read an unsigned field without accepting a negative or missing token.
+    ///
+    /// # Errors
+    /// Returns `ReadFailure::Corrupt` if the index is outside the field array or
+    /// selects an absent or signed token.
     fn unsigned(&self, index: usize) -> Result<u64, ReadFailure> {
         match self.fields.get(index) {
             Some(Some(Integer::Unsigned(value))) => Ok(*value),
@@ -260,6 +300,10 @@ impl RawObject {
     }
 
     /// Read an exact signed correction, including checked positive conversion.
+    ///
+    /// # Errors
+    /// Returns `ReadFailure::Corrupt` if the index is outside the field array,
+    /// the token is absent, or an unsigned token exceeds `i64::MAX`.
     fn signed(&self, index: usize) -> Result<i64, ReadFailure> {
         match self.fields.get(index) {
             Some(Some(Integer::Signed(value))) => Ok(*value),
@@ -313,6 +357,11 @@ impl<'de> Visitor<'de> for ObjectVisitor {
 }
 
 /// Parse exactly one bounded map, including complete-input consumption.
+///
+/// # Errors
+/// Returns `ReadFailure::Corrupt` for an empty or oversized document, invalid or
+/// non-map JSON, unknown/duplicate fields, unsupported integer tokens, or any
+/// trailing non-whitespace input after the single object.
 fn decode(document: &[u8]) -> Result<RawObject, ReadFailure> {
     if document.is_empty() || document.len() > MAX_JSON_BYTES {
         return Err(ReadFailure::Corrupt);
