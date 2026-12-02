@@ -4187,6 +4187,87 @@ without resetting earlier attempts or 45/20/5/75 limits. Positive native trust,
 original-age/currentness and receiving/Core suppliers remain held. The separate
 arithmetic/HTML equality checkpoint supplies none of those missing authorities.
 
+**Evidence-preservation re-entry card — 2 December.** A five-minute read-only
+producer-contract map now supplies a changed approach: the owner discards all
+but 2 KiB of its permitted 2 MiB phase output, and `verify.py` deletes temporary
+PE/PDB files before outer cleanup unless its existing `--output-dir` is selected.
+Copying JSON after final root deletion cannot recover either loss. Preserve the
+earlier incomplete attempts, 21m00s source and 4m29s review records unchanged.
+
+The next source child has one **14-minute allocation**, preceded by one
+**four-minute independent plan review** and followed by one **four-minute fresh
+source review**. Its observable exit is a complete bounded retained-evidence
+handoff from actual phase outputs through physical retirement and semantic
+consumption to preserved files, then cleanup. The existing full-row 45/20/5/75
+limits and closed dispatch remain; this card grants no SDK/compiler execution.
+
+| Contract / owner | Concrete next source action and independent controls |
+| --- | --- |
+| Full phase output / shared retirement owner | Retain the complete merged output under the existing 2 MiB ceiling; keep the 2-KiB summary prefix and default four-case/report shape. Overflow refuses and remains visible; original nonzero phase status survives cleanup. |
+| Closed evidence collector / hosted Windows owner | Capture fixed strict/advisory/default- and KE-dependency/resource/SDK/compiler receipts and complete phase logs. Select existing `verify.py --output-dir` before compilation; preserve its complete declared UI/Observe PE/PDB and metadata export. No arbitrary source paths or generic recursive export capability. |
+| Boundaries / shared collector | Fresh coordinator-owned `RUNNER_TEMP/windows-target-evidence`, outside the disposable root and absent from guest bindings; aggregate 1 GiB/128 files. Preserve existing PE 64 MiB/PDB 256 MiB bounds, phase-specific JSON caps up to 16 MiB, the emitted UI entry map's existing 32-MiB bound, and original SDK 2-GiB/65,536-inode quota. Reconcile the advisory producer's 8-MiB receipt with the old 4-MiB consumer explicitly. Excess evidence leaves the attempt incomplete, retaining its original copy. |
+| Ordering and failure / same current owner | Physical init ACK + monitor reap precede semantic consumption and fixed evidence capture; verified destination byte/identity/roster custody precedes next-phase authority and final unmount/deletion. Failed phases retain their first error and available diagnostics without successful consumer authority. Export failure, collision/change or uncertain publication refuses cleanup of the only copy. |
+| Persistence / workflow owner | Admit one immutable official artifact transport before use; fixed evidence path, bounded upload within the existing job ceiling and explicit lifetime. Preserve observations and the selected product export, with `retained_sdk_export:false`; no replayable SDK cache or release/package qualification is implied. Missing/failed publication cannot produce overall qualification. |
+| First controls / contract, fault-recovery, lifecycle QA | Healthy exact readback beside missing receipt, output/aggregate/file-count boundaries, destination collision/change, failed export with the same primary failure, and refused deletion/next-phase transition without retained-evidence acknowledgement. Source/workflow checks, changed-owner four controls, phase failure and topology qualification still precede any full row. |
+
+Only the reviewed source stage can start from this card. Remaining unknowns,
+first failures and consumed work stay in this record; exhaustion stops that
+child incomplete. The source map is retained as
+`receiving-checkpoint-20261202._01ww8z8/windows-receipt-retention-map.json`.
+
+The fresh plan review completed **ready for this source stage** in 2m15s of
+its four-minute ceiling. It requires complete post-retirement pipe-tail capture,
+the full selected compiler export including its entry map, and a distinct
+retained-evidence acknowledgement at both next-ARM and deletion boundaries.
+No executed behavior follows from that review. Source metadata admits the
+immutable `actions/upload-artifact` v7.0.2 candidate
+`cf430e030ddbb5b0abf93d22962f4752f3646cd9` for the scoped transport design;
+Node24 compatibility is documentary, not an observed upload. Its uploader
+follows symlinks and supplies no aggregate file/byte or completeness gate: the
+collector must reject nonregular/link/hardlink entries and seal the fixed tree
+before transport. Retention is seven days, archive on, compression zero,
+overwrite/hidden files off and absent required files an error. The unchanged
+75-minute job includes at most five upload minutes; no throughput guarantee is
+assumed. Root MIT/direct notices and immutable bundle/lock/source hashes are
+retained under `artifact-transport-20261202i.{md,json}`; full transitive notice
+coverage and bundle reproducibility were not independently established. No
+action code was installed or executed, and no product dependency is adopted.
+
+**Initial retention source freeze and causal disposition.** The 14-minute
+allocation froze after 13m25s (including the requested pull pause); four Python
+files passed AST parsing only, and nine new controls remain unexecuted. Fresh
+review consumed 2m54s of four minutes and found two concrete gaps: retention/
+rehash/fsync operations can pass the cleanup deadline before deletion, and the
+final uploaded companion is writable without a retained identity/hash seal.
+That freeze stays incomplete. A separate eight-minute repair, followed by a
+three-minute fresh delta review, addresses only these causes and their controls;
+the original 14-minute allocation is not renewed (capture-source ceiling now
+22 minutes across both allocations). Preserve first patch and all consumed work.
+
+The repair must check the current cleanup deadline around bounded I/O and
+immediately before each destructive effect. It must preserve the final report
+read-only, with a separately bounded immutable hash/identity seal, checked before
+transport and charged to the same 1-GiB/128-file envelope. Failed/expired capture
+keeps the original failure and R; it grants no next-phase or cleanup authority.
+Blocking filesystem calls still require completion observations and cannot be
+described as forcibly interrupted by a Python deadline check. Companion and
+optional-authoring branches need discriminating controls. No SDK/compiler or
+native execution is admitted by this source-only repair.
+
+The causal repair froze after **7m21s**, for **20m46s** total source work.
+Fresh delta review spent 143 seconds and found an undefined deadline in the
+first receipt reader, reachable before the method could start. That candidate
+remains incomplete. A further 23 seconds within the same 22-minute source
+ceiling threads the existing deadline through that reader and its real callers,
+with a healthy/expired receipt control. Total source work is now **21m09s**.
+The same fresh reviewer spent eight of the remaining 37 seconds on the narrow
+wiring and found the cause repaired; total review **151/180 seconds**. This
+admits configured remote Linux source controls only. Every behavioral control,
+physical retirement rerun, minimal-root topology observation and artifact
+transport remains unexecuted. No SDK/compiler or native dispatch has started;
+existing holds remain. The frozen six-file map is retained in
+`windows-evidence-reentry-20261202i.o1lu56yh/deadline-wiring-candidate.json`.
+
 **9 November coordinator correction and renewed owner instruction:** David
 explicitly says, “You may use Windows Sandbox.” The earlier scoped readiness
 permission was carried forward too narrowly as a blanket native stop. Reviewed

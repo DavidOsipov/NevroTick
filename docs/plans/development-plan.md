@@ -1575,8 +1575,14 @@ and requalification before its configured row; no native authority follows.
 
 The operative `W >= 2`, `q <= W` amendment is integrated in the
 [Core arithmetic child](../../tasks/s1.3-source-selection-readiness.md#operative-equality-correction--2-december-2026)
-with fresh source review and guest formatting; configured Rust and current
-90%/95% gates remain open. The
+with fresh source review and guest formatting. The fixed-reference
+[configured Rust readback](../../tasks/s1.3-source-selection-readiness.md#operative-equality-correction--2-december-2026)
+completed in run `46907340124` at exact candidate `2e754ae5`, with default and
+explicit-KE compiler/Clippy, Core ordinary/doctest/optimized rows and both final
+portable summaries passing. The earlier watch and two cancelled main runs stay
+incomplete. Relevant source/configuration bytes are unchanged through `7c5d963`;
+this supports scoped reuse, not whole-current-main acceptance. Current 90%/95%
+metrics, native Windows and positive receiving/Core gates remain open. The
 [offline HTML checkpoint](../../tasks/slint-gui-handoff.md#equality-amendment-source-and-sandbox-checkpoint--2-december-2026)
 passed 26 focused / 258 total ordinary tests, build and structural checks over
 1,626 views in the prepared Windows Sandbox; both generated HTML files are

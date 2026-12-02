@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "purpose": "hosted-windows-target-resource-tools-only",
+  "origin": "https://apt.llvm.org",
+  "apache_license": {
+    "path": "/usr/share/common-licenses/Apache-2.0",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  "packages": [
+    {
+      "name": "llvm-22",
+      "url": "https://apt.llvm.org/noble/pool/main/l/llvm-toolchain-22/llvm-22_22.1.8~++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80_amd64.deb",
+      "bytes": 20799896,
+      "sha256": "402a671415ac47810b4e581c06fa6e29110e51efae697647f7072e0528a1718e",
+      "expanded_bytes": 91856597,
+      "member_count": 246,
+      "members": [
+        {
+          "path": "./usr/lib/llvm-22/bin/llvm-rc",
+          "destination": "bin/llvm-rc",
+          "bytes": 202112,
+          "sha256": "4bc604021aa8f408dfe212ae1de12b785e60d914f19e9ade02333d842135556e"
+        },
+        {
+          "path": "./usr/share/doc/llvm-22/copyright",
+          "destination": "notices/llvm-22-copyright",
+          "bytes": 5990,
+          "sha256": "b2ed2fd344e8ddbf2e0c83113bd40fa1853438be61a0ff20af5acd187c07cbf6"
+        }
+      ]
+    },
+    {
+      "name": "libllvm22",
+      "url": "https://apt.llvm.org/noble/pool/main/l/llvm-toolchain-22/libllvm22_22.1.8~++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80_amd64.deb",
+      "bytes": 32294134,
+      "sha256": "e94d23161316c53ebe8c9e35038468e06a5e47dbdf207a3c54a22ab40e37cbb6",
+      "expanded_bytes": 149401365,
+      "member_count": 15,
+      "members": [
+        {
+          "path": "./usr/lib/x86_64-linux-gnu/libLLVM.so.22.1",
+          "destination": "lib/libLLVM.so.22.1",
+          "bytes": 149344344,
+          "sha256": "3f02d721ee01ce618a2317fe5552ab3bbd44331cd6d65e602dae2876fbf35e2e"
+        },
+        {
+          "path": "./usr/share/doc/libllvm22/copyright",
+          "destination": "notices/libllvm22-copyright",
+          "bytes": 5990,
+          "sha256": "b2ed2fd344e8ddbf2e0c83113bd40fa1853438be61a0ff20af5acd187c07cbf6"
+        }
+      ]
+    }
+  ],
+  "required_host_sonames": [
+    "libffi.so.8", "libedit.so.2", "libm.so.6", "libz3.so.4", "libz.so.1",
+    "libzstd.so.1", "libxml2.so.2", "libstdc++.so.6", "libgcc_s.so.1", "libc.so.6",
+    "ld-linux-x86-64.so.2"
+  ],
+  "execution_qualification": "open-hosted-loader-and-resource-compiler-smoke-unobserved"
+}
