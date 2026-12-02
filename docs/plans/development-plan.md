@@ -1606,8 +1606,9 @@ and product checks are still pending. Earlier source/dispatch failures remain
 retained. The later exact `08844585` default dependency row passed; its first
 Roughtime dependency row refused a Curve25519 AVX-512 advisory. The
 [separately approved crypto cohort](../../tasks/build-optimization.md#curve25519-advisory-remediation--2-december-2026)
-now owns guarded reproduction and qualification; no advisory ignore or current
-product pass follows. This repairs a qualification prerequisite without changing
+has completed guarded reproduction and full raw graph/source readback. Its
+adopted candidate still needs current configured checks; no advisory ignore,
+new Roughtime execution admission or current product pass follows. This repairs a qualification prerequisite without changing
 the receiving/Core order, native prerequisites, 90%/95% gates or any hold.
 
 ### Qualification coordination and evidence reuse — 30 November 2026

@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "scope": "Merged Slint 1.18.1 fixture GUI and controlled-loopback experimental engine measurement cohort; Windows Winit/software/accessibility and Linux public custom-platform tests. Exact local spin_on, accesskit_windows and accesskit_consumer source derivatives remain separately pinned. Adds only the main engine normal local time-domain dependency; all other registry identities, primary grants, archive-file exceptions and non-engine scopes retain their reviewed boundaries. No production sample eligibility, clock authority, Windows/native execution or distribution clearance is established by this policy. Existing pinned Garde0.23.0 derive/defaults-off is now also a direct engine validation edge; registry packages, features, patches and grants remain fixed. Execution qualification is separate. Owner-requested 6 November refresh changes seven transitive patch releases; engine Tokio macros now use the separately reviewed Syn3 host closure while Garde retains Syn2. Existing feature/backend, grant, patch and native holds remain. The local consumer substitution retains its upstream MIT/Apache grants and adds original GPL3 regression tests; no feature or target-role expansion follows. The 7 November shared windows-platform owner adds only a local Garde-backed portable service lifecycle; existing registry packages, external target/host features, patches, grants and all native holds remain unchanged. The 9 November subclass lifetime repair adds only the existing windows dependency owner-thread feature, process-owned callback registration and a std-only inert facade control; it grants no Linux AccessKit backend, native execution or broader accessibility qualification. EP1 adds an explicit default-off Engine KE-association prototype; source/graph admission does not establish native TLS/provider or production acquisition qualification. The Windows observe CLI links the dependency-free native platform resume adapter. The Engine edge is Windows-only. Native callback delivery and timing qualification remain open. Optional Roughtime verification adds only the reviewed Engine verifier graph. Roughtime-only and combined KE/Roughtime selections retain separate target, host and package scopes.",
-  "lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b",
+  "lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
   "manifests_sha256": {
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
     "crates/nevrotick-ui/Cargo.toml": "3548bb4a5793a54c2da94e71aa95eb4336849702b93a455f70262a4bde2819b2",
@@ -583,15 +583,15 @@
     },
     {
       "name": "curve25519-dalek",
-      "version": "5.0.0",
-      "checksum": "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23",
+      "version": "5.1.0",
+      "checksum": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f",
       "license": "BSD-3-Clause",
-      "files_sha256": "ae7f2ada67ca756960106ed0f7b6d13dc71bf0573b6ed24ea5c0774a60ab0c6e",
+      "files_sha256": "ea9cfc7b154a5160ac98b72fdf9bd7bdddb9a3cded820e2c7bbf3fcc1ed870e6",
       "selected_license": "BSD-3-Clause",
       "build_script": true,
       "proc_macro": false,
       "links": null,
-      "upstream_revision": "07bef73ff85998a206cd2cea7f2605c801d0d1c9"
+      "upstream_revision": "d0d2dd7863decd4db8e05d7c575c16cdca94b83b"
     },
     {
       "name": "data-url",
@@ -6301,7 +6301,7 @@
       "reason": "Archived upstream CI coverage runner: records the selected executable and invokes command arguments. No build script or selected library entrypoint invokes it. Completely read exact bytes match the existing laboratory file-only allowance. Presence/scanner exception only; no shell, installer, network, CI or upstream-test execution is admitted."
     },
     {
-      "package": "curve25519-dalek@5.0.0",
+      "package": "curve25519-dalek@5.1.0",
       "path": "tests/build_tests.sh",
       "sha256": "7adcf715a27bb24482a9828be3a44f93a944756f7b80042d032a34fb10565f51",
       "reason": "Retained upstream manual backend-selection test harness; the selected Cargo targets do not invoke it."
@@ -33148,13 +33148,14 @@
       "incompatible_publish_age": "deny"
     },
     "status": "resolved",
-    "baseline_lockfile_sha256": "7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6",
-    "baseline_registry_sha256": "f1b78dac9820da2b8cbb087b81cd73d9993c510159b119b0fd0a5df3b8e88f69",
+    "baseline_lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b",
+    "baseline_registry_sha256": "3efd24dde26aeef0f3a5f33c2c08e51f3d304ee922e95f1d8ca74a96db2a755d",
     "resolution": {
       "scope": "product",
-      "baseline_lockfile_sha256": "7c8b1bd0d043f7866f6c944dcdec97a187dcdb23c1b90a0dc055ccf672a9abb6",
-      "baseline_admission_sha256": "c06cf3e63aabd26793e8fba2ea5067e89432aff24aed6ecd1bc6c6878ae94398",
+      "baseline_lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b",
+      "baseline_admission_sha256": "489b10ac82d59171936df9cb5c012a305e330682a32ed779936343bc529c177c",
       "retained_exception_decisions": [
+        "OD-04-PIN-PROJECT-LITE-20261202",
         "OD-04-URL-20261124"
       ],
       "acquisition_filesystem": {
@@ -33162,16 +33163,16 @@
         "inodes": 16384,
         "device": 50
       },
-      "baseline_registry_sha256": "f1b78dac9820da2b8cbb087b81cd73d9993c510159b119b0fd0a5df3b8e88f69",
-      "candidate_lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b",
-      "candidate_graph_sha256": "944f927c1a53d6001ca8e5081026d7ad4ef19206fbae978c87e4b00a0cb56455",
-      "candidate_registry_sha256": "3efd24dde26aeef0f3a5f33c2c08e51f3d304ee922e95f1d8ca74a96db2a755d",
+      "baseline_registry_sha256": "3efd24dde26aeef0f3a5f33c2c08e51f3d304ee922e95f1d8ca74a96db2a755d",
+      "candidate_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+      "candidate_graph_sha256": "6d64b3ec5dc25291f14bf4b5b0fcb3503fcc039af7fb3a6b1406fb33862c4ceb",
+      "candidate_registry_sha256": "dd7b718f15f4c573a99c22c77778e3f064c5a10e1e422210f48170e473c8d060",
       "operation": "precise",
-      "package": "pin-project-lite@0.2.17",
-      "version": "0.2.19",
-      "started_utc": "2026-12-02T18:21:12Z",
-      "finished_utc": "2026-12-02T18:21:12Z",
-      "cutoff_utc": "2026-11-18T18:21:12Z",
+      "package": "curve25519-dalek@5.0.0",
+      "version": "5.1.0",
+      "started_utc": "2026-12-02T19:22:56Z",
+      "finished_utc": "2026-12-02T19:22:57Z",
+      "cutoff_utc": "2026-11-18T19:22:56Z",
       "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
       "configuration_sha256": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
       "manifests_sha256": {
@@ -33202,46 +33203,133 @@
         "/toolchain/bin/cargo",
         "update",
         "--package",
-        "pin-project-lite@0.2.17",
+        "curve25519-dalek@5.0.0",
         "--precise",
-        "0.2.19"
+        "5.1.0"
       ],
       "exit_code": 0,
       "failure": null,
       "added": [
         {
-          "name": "pin-project-lite",
-          "version": "0.2.19",
+          "name": "curve25519-dalek",
+          "version": "5.1.0",
           "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
+          "checksum": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
         }
       ],
       "removed": [
         {
-          "name": "pin-project-lite",
-          "version": "0.2.17",
+          "name": "curve25519-dalek",
+          "version": "5.0.0",
           "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+          "checksum": "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"
         }
       ],
       "publication": [
         {
           "package": {
-            "name": "pin-project-lite",
-            "version": "0.2.19",
+            "name": "curve25519-dalek",
+            "version": "5.1.0",
             "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
+            "checksum": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
           },
-          "published_utc": "2026-12-02T16:29:14Z",
-          "source_url": "https://index.crates.io/pi/n-/pin-project-lite",
-          "index_record_sha256": "5f6eded62e65df3d24ba201b6c489c0f4f56c7e0487639b29c1c1c07ecbdd282",
+          "published_utc": "2026-11-29T06:38:12Z",
+          "source_url": "https://index.crates.io/cu/rv/curve25519-dalek",
+          "index_record_sha256": "2df3ecf0c8e20619fd00d30b4b368d1dec364b8db8635e9ef51245d349bb08c5",
           "index_record": {
-            "name": "pin-project-lite",
-            "vers": "0.2.19",
+            "name": "curve25519-dalek",
+            "vers": "5.1.0",
             "deps": [
               {
-                "name": "build-context",
+                "name": "cfg-if",
+                "req": "^1",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "cpufeatures",
+                "req": "^0.3",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": "cfg(target_arch = \"x86_64\")",
+                "kind": "normal"
+              },
+              {
+                "name": "criterion",
+                "req": "^0.5",
+                "features": [
+                  "html_reports"
+                ],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "curve25519-dalek-derive",
                 "req": "^0.1",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
+                "kind": "normal"
+              },
+              {
+                "name": "digest",
+                "req": "^0.11",
+                "features": [
+                  "block-api"
+                ],
+                "optional": true,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "ff",
+                "req": "^0.14",
+                "features": [],
+                "optional": true,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "fiat-crypto",
+                "req": "^0.3.0",
+                "features": [],
+                "optional": false,
+                "default_features": false,
+                "target": "cfg(curve25519_dalek_backend = \"fiat\")",
+                "kind": "normal"
+              },
+              {
+                "name": "getrandom",
+                "req": "^0.4",
+                "features": [
+                  "sys_rng"
+                ],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "group",
+                "req": "^0.14",
+                "features": [],
+                "optional": true,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "hex",
+                "req": "^0.4.2",
                 "features": [],
                 "optional": false,
                 "default_features": true,
@@ -33249,46 +33337,152 @@
                 "kind": "dev"
               },
               {
-                "name": "static_assertions",
+                "name": "hex-literal",
                 "req": "^1",
                 "features": [],
                 "optional": false,
                 "default_features": true,
                 "target": null,
                 "kind": "dev"
+              },
+              {
+                "name": "postcard",
+                "req": "^1",
+                "features": [
+                  "alloc"
+                ],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "proptest",
+                "req": "^1",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "rand_core",
+                "req": "^0.10",
+                "features": [],
+                "optional": true,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "rustc_version",
+                "req": "^0.4.0",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "build"
+              },
+              {
+                "name": "serde",
+                "req": "^1.0",
+                "features": [
+                  "derive"
+                ],
+                "optional": true,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "sha2",
+                "req": "^0.11",
+                "features": [],
+                "optional": false,
+                "default_features": false,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "subtle",
+                "req": "^2.6.0",
+                "features": [
+                  "const-generics"
+                ],
+                "optional": false,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "zeroize",
+                "req": "^1",
+                "features": [],
+                "optional": true,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
               }
             ],
-            "cksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
-            "features": {},
+            "cksum": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f",
+            "features": {
+              "legacy_compatibility": [],
+              "precomputed-tables": []
+            },
+            "features2": {
+              "alloc": [
+                "zeroize?/alloc"
+              ],
+              "default": [
+                "alloc",
+                "precomputed-tables",
+                "zeroize"
+              ],
+              "digest": [
+                "dep:digest"
+              ],
+              "group": [
+                "dep:group",
+                "rand_core"
+              ],
+              "lizard": [
+                "digest"
+              ],
+              "rand_core": [
+                "dep:rand_core",
+                "digest/rand_core"
+              ]
+            },
             "yanked": false,
-            "rust_version": "1.37",
-            "pubtime": "2026-12-02T16:29:14Z"
+            "rust_version": "1.85.0",
+            "pubtime": "2026-11-29T06:38:12Z",
+            "v": 2
           }
         }
       ],
       "exception": {
-        "decision_id": "OD-04-PIN-PROJECT-LITE-20261202",
-        "decision_ref": "docs/nevrotick-owner-decisions.md#pin-project-lite-dependency-cooldown-exception--2-december-2026",
-        "decision_sha256": "c73457276d77ed5ed19373e7fa8f78da30b9f5b2cb74b50798c6e10e55659126",
-        "requested_package": "pin-project-lite@0.2.17",
-        "requested_version": "0.2.19",
-        "reason": "Resolve upstream yanks blocking strict graph admission with the individually approved one-crate soundness-fix update.",
+        "decision_id": "OD-04-CURVE25519-DALEK-20261202",
+        "decision_ref": "docs/nevrotick-owner-decisions.md#curve25519-dependency-cooldown-exception--2-december-2026",
+        "decision_sha256": "61df6cfa816a44593eec2805bf267c95359e094e5164f463ec850efdabb59c53",
+        "requested_package": "curve25519-dalek@5.0.0",
+        "requested_version": "5.1.0",
+        "reason": "Resolve the current Roughtime advisory gate through the separately approved fixed upstream release; no current NevroTick AVX512 exposure is claimed.",
         "primary_fix_evidence": [
-          "https://crates.io/api/v1/crates/pin-project-lite/0.2.19",
-          "https://github.com/taiki-e/pin-project-lite/releases/tag/v0.2.19",
-          "https://raw.githubusercontent.com/taiki-e/pin-project-lite/84b4841c36fc562b54b8c4be8f31d741cf20dc83/CHANGELOG.md"
+          "https://rustsec.org/advisories/RUSTSEC-2026-0620.html",
+          "https://crates.io/api/v1/crates/curve25519-dalek/5.1.0",
+          "https://github.com/dalek-cryptography/curve25519-dalek/blob/d0d2dd7863decd4db8e05d7c575c16cdca94b83b/curve25519-dalek/CHANGELOG.md"
         ],
         "targets": [
           "x86_64-unknown-linux-gnu",
           "x86_64-pc-windows-msvc"
         ],
         "features": [],
-        "delta_sha256": "f184e810f00d2bda6ada428e5fb2953de6873483537703d15a3a7f5ca77096a1"
+        "delta_sha256": "cd97fa12f65240bb1a005a074e0dcdf731ce6c54371fe5b3b3d88f9d78a912e2"
       },
-      "metadata_inventory_sha256": "928d1eba13df588102227a46d7e78f7a6f2aa100f050b0378e6d8544d1d6c0de",
-      "result_sha256": "a88a6c3106a988d0faf05e3f49c4958ba2a110b3efd2f30a4dd5d48a7141bcdb",
-      "generated_lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b",
-      "proposed_lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b"
+      "metadata_inventory_sha256": "083543cb853f7cbd6f8d09d5af3f703e3393e3f915d13808e52388fc4d133706",
+      "result_sha256": "3f0800a3332bad7c01d80a322c60956af1d0efd69d6c953aabef16b88b1c274f",
+      "generated_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+      "proposed_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085"
     }
   },
   "engine_roughtime_verification": {
@@ -33474,7 +33668,7 @@
               []
             ]
           },
-          "curve25519-dalek@5.0.0": {
+          "curve25519-dalek@5.1.0": {
             "target": [
               [
                 "digest"
@@ -35495,7 +35689,7 @@
             "default",
             "std"
           ],
-          "curve25519-dalek@5.0.0": [
+          "curve25519-dalek@5.1.0": [
             "digest"
           ],
           "curve25519-dalek-derive@0.1.1": [],
@@ -37021,7 +37215,7 @@
         },
         "allowed_build_scripts": [
           "crc32fast@1.5.4",
-          "curve25519-dalek@5.0.0",
+          "curve25519-dalek@5.1.0",
           "field-offset@0.3.6",
           "getrandom@0.4.3",
           "i-slint-backend-selector@1.18.1",
@@ -39295,7 +39489,7 @@
                   []
                 ]
               },
-              "curve25519-dalek@5.0.0": {
+              "curve25519-dalek@5.1.0": {
                 "target": [
                   [
                     "digest"
@@ -39889,7 +40083,7 @@
               []
             ]
           },
-          "curve25519-dalek@5.0.0": {
+          "curve25519-dalek@5.1.0": {
             "target": [
               [
                 "digest"
@@ -42202,7 +42396,7 @@
             "default",
             "std"
           ],
-          "curve25519-dalek@5.0.0": [
+          "curve25519-dalek@5.1.0": [
             "digest"
           ],
           "curve25519-dalek-derive@0.1.1": [],
@@ -43466,7 +43660,7 @@
         "allowed_build_scripts": [
           "crc32fast@1.5.4",
           "crossbeam-utils@0.8.23",
-          "curve25519-dalek@5.0.0",
+          "curve25519-dalek@5.1.0",
           "field-offset@0.3.6",
           "getrandom@0.4.3",
           "i-slint-backend-selector@1.18.1",
@@ -46157,7 +46351,7 @@
                   []
                 ]
               },
-              "curve25519-dalek@5.0.0": {
+              "curve25519-dalek@5.1.0": {
                 "target": [
                   [
                     "digest"
@@ -46781,7 +46975,7 @@
               []
             ]
           },
-          "curve25519-dalek@5.0.0": {
+          "curve25519-dalek@5.1.0": {
             "target": [
               [
                 "digest"
@@ -48870,7 +49064,7 @@
             "default",
             "std"
           ],
-          "curve25519-dalek@5.0.0": [
+          "curve25519-dalek@5.1.0": [
             "digest"
           ],
           "curve25519-dalek-derive@0.1.1": [],
@@ -50412,7 +50606,7 @@
         },
         "allowed_build_scripts": [
           "crc32fast@1.5.4",
-          "curve25519-dalek@5.0.0",
+          "curve25519-dalek@5.1.0",
           "field-offset@0.3.6",
           "getrandom@0.4.3",
           "i-slint-backend-selector@1.18.1",
@@ -52749,7 +52943,7 @@
                   []
                 ]
               },
-              "curve25519-dalek@5.0.0": {
+              "curve25519-dalek@5.1.0": {
                 "target": [
                   [
                     "digest"
@@ -53457,7 +53651,7 @@
               []
             ]
           },
-          "curve25519-dalek@5.0.0": {
+          "curve25519-dalek@5.1.0": {
             "target": [
               [
                 "digest"
@@ -55979,7 +56173,7 @@
             "default",
             "std"
           ],
-          "curve25519-dalek@5.0.0": [
+          "curve25519-dalek@5.1.0": [
             "digest"
           ],
           "curve25519-dalek-derive@0.1.1": [],
@@ -57325,7 +57519,7 @@
         "allowed_build_scripts": [
           "crc32fast@1.5.4",
           "crossbeam-utils@0.8.23",
-          "curve25519-dalek@5.0.0",
+          "curve25519-dalek@5.1.0",
           "field-offset@0.3.6",
           "generic-array@0.14.9",
           "getrandom@0.4.3",
@@ -60109,7 +60303,7 @@
                   []
                 ]
               },
-              "curve25519-dalek@5.0.0": {
+              "curve25519-dalek@5.1.0": {
                 "target": [
                   [
                     "digest"

@@ -65,7 +65,7 @@ _COOLDOWN_SPEC.loader.exec_module(COOLDOWN)
 
 # Exact private build/test cohort. Source, role and primary-grant evidence is
 # recorded in S0.5; supplemental conveyance obligations remain explicitly open.
-REVIEWED_POLICY_SHA256: str | None = "cdc866489dd236472d1605975cc6c44428d32119f3f210c1ad3c23641a8009a9"
+REVIEWED_POLICY_SHA256: str | None = "9267bda2585eda62c4f03adf16993d9e47f68834cd29c49e78ab02bc053640f5"
 HOST_TARGET = "x86_64-unknown-linux-gnu"
 WINDOWS_TARGET = "x86_64-pc-windows-msvc"
 TARGETS = (HOST_TARGET, WINDOWS_TARGET)
@@ -188,7 +188,7 @@ COMBINED_FIELD = "engine_ke_roughtime_verification"
 RGT_FEATURE = "roughtime-verification"
 RGT_FEATURE_ARGUMENT = "nevrotick-engine/" + RGT_FEATURE
 RGT_PROFILES = (RGT_PROFILE, COMBINED_PROFILE)
-RGT_CURVE_ID = "curve25519-dalek@5.0.0"
+RGT_CURVE_ID = "curve25519-dalek@5.1.0"
 RGT_MACRO_ID = "curve25519-dalek-derive@0.1.1"
 RGT_FIAT_ID = "fiat-crypto@0.3.0"
 RGT_SELECTED_ROLES: dict[str, dict[str, list[list[str]]]] = {

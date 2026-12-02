@@ -110,7 +110,8 @@ class GraphAgeControls(unittest.TestCase):
         self.assertEqual(AGE.accepted_checkpoint(admission_digest), {
             "lockfile_sha256": sha(lock),
             "registry_sha256": AGE.canonical(AGE.registry_records(lock)),
-            "exception_decisions": ["OD-04-PIN-PROJECT-LITE-20261202", "OD-04-URL-20261124"],
+            "exception_decisions": ["OD-04-CURVE25519-DALEK-20261202",
+                                    "OD-04-PIN-PROJECT-LITE-20261202", "OD-04-URL-20261124"],
         })
 
     def test_historical_url_resolution_requires_its_exact_cooldown_exception(self) -> None:
@@ -158,10 +159,19 @@ class GraphAgeControls(unittest.TestCase):
         with self.assertRaisesRegex(AGE.Incomplete, "approved baseline or prior exception scope"):
             AGE.validate_resolution(record, registry)
 
-    def test_current_pin_project_lite_resolution_binds_emitted_receipt_and_url_history(self) -> None:
-        value: dict = policy()
-        AGE.validate_root_admission(ROOT, value)
-        record: dict = value["cooldown_admission"]["resolution"]
+    def test_historical_pin_project_lite_resolution_binds_emitted_receipt_and_url_history(self) -> None:
+        fixture: Path = ROOT / "scripts/tests/fixtures/dependency-age-pin-project-lite-resolution-history.json"
+        raw: bytes = fixture.read_bytes()
+        self.assertEqual(sha(raw), "de4821fc488968e2ea8404f5f68067218b240b8506085f07df986b2b1c46055f")
+        history: dict = json.loads(raw)
+        original: set[tuple[str, str, str, str]] = set(AGE._records(AGE.policy_records(original_policy())))
+        added: set[tuple[str, str, str, str]] = set(AGE._records(history["original_registry_added"]))
+        removed: set[tuple[str, str, str, str]] = set(AGE._records(history["original_registry_removed"]))
+        self.assertTrue(removed <= original)
+        self.assertFalse(added & original)
+        registry: list[dict[str, str]] = AGE._ordered((original - removed) | added)
+        record: dict = history["resolution"]
+        AGE.validate_resolution(record, registry)
         # Actual guarded receipt from run 46938773091, job 143667353454.
         self.assertEqual(AGE.canonical(record), "41a5d0159b1a5003606c2faf7c1ff9ce67fc71cfa78b256910a748aa8313d681")
         self.assertEqual(record["baseline_admission_sha256"],
@@ -184,13 +194,62 @@ class GraphAgeControls(unittest.TestCase):
         }])
         self.assertEqual(record["publication"][0]["published_utc"], "2026-12-02T16:29:14Z")
         self.assertEqual(record["publication"][0]["source_url"], "https://index.crates.io/pi/n-/pin-project-lite")
+        forged: dict = copy.deepcopy(record)
+        forged["exception"] = None
+        with self.assertRaisesRegex(AGE.Incomplete, "insufficient publication age"):
+            AGE.validate_resolution(forged, registry)
+        record["retained_exception_decisions"] = []
+        with self.assertRaisesRegex(AGE.Incomplete, "approved baseline or prior exception scope"):
+            AGE.validate_resolution(record, registry)
+
+    def test_current_curve25519_resolution_binds_emitted_receipt_and_prior_exceptions(self) -> None:
+        value: dict = policy()
+        AGE.validate_root_admission(ROOT, value)
+        record: dict = value["cooldown_admission"]["resolution"]
+        # Actual guarded receipt from run 46951019236, job 143711971210.
+        self.assertEqual(AGE.canonical(record), "f145615d4a915a6262f410977e7294eff05bfbcd5c7c30fa18c65b1d98c74595")
+        self.assertEqual(record["baseline_admission_sha256"],
+                         "489b10ac82d59171936df9cb5c012a305e330682a32ed779936343bc529c177c")
+        self.assertEqual(record["baseline_lockfile_sha256"],
+                         "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b")
+        self.assertEqual(record["candidate_lockfile_sha256"],
+                         "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085")
+        self.assertEqual(record["operation"], "precise")
+        self.assertEqual(record["package"], "curve25519-dalek@5.0.0")
+        self.assertEqual(record["version"], "5.1.0")
+        self.assertEqual(record["command"], ["/toolchain/bin/cargo", "update", "--package",
+                                           "curve25519-dalek@5.0.0", "--precise", "5.1.0"])
+        self.assertEqual(record["retained_exception_decisions"],
+                         ["OD-04-PIN-PROJECT-LITE-20261202", "OD-04-URL-20261124"])
+        self.assertEqual(record["exception"],
+                         json.loads((ROOT / "policy/dependency-age-curve25519-dalek-exception.json").read_text()))
+        self.assertEqual(record["added"], [{
+            "name": "curve25519-dalek", "version": "5.1.0", "source": AGE.REGISTRY,
+            "checksum": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f",
+        }])
+        self.assertEqual(record["removed"], [{
+            "name": "curve25519-dalek", "version": "5.0.0", "source": AGE.REGISTRY,
+            "checksum": "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23",
+        }])
+        self.assertEqual(record["publication"][0]["published_utc"], "2026-11-29T06:38:12Z")
+        self.assertEqual(record["publication"][0]["source_url"], "https://index.crates.io/cu/rv/curve25519-dalek")
+        self.assertEqual(record["publication"][0]["index_record_sha256"],
+                         "2df3ecf0c8e20619fd00d30b4b368d1dec364b8db8635e9ef51245d349bb08c5")
+        self.assertEqual(record["metadata_inventory_sha256"],
+                         "083543cb853f7cbd6f8d09d5af3f703e3393e3f915d13808e52388fc4d133706")
+        self.assertEqual(record["result_sha256"],
+                         "3f0800a3332bad7c01d80a322c60956af1d0efd69d6c953aabef16b88b1c274f")
         forged: dict = copy.deepcopy(value)
         forged["cooldown_admission"]["resolution"]["exception"] = None
         with self.assertRaisesRegex(AGE.Incomplete, "insufficient publication age"):
             AGE.validate_root_admission(ROOT, forged)
-        record["retained_exception_decisions"] = []
-        with self.assertRaisesRegex(AGE.Incomplete, "approved baseline or prior exception scope"):
-            AGE.validate_root_admission(ROOT, value)
+        retained: list[str]
+        for retained in ([], ["OD-04-URL-20261124"], ["OD-04-PIN-PROJECT-LITE-20261202"]):
+            forged = copy.deepcopy(value)
+            forged["cooldown_admission"]["resolution"]["retained_exception_decisions"] = retained
+            with self.subTest(retained=retained), self.assertRaisesRegex(
+                    AGE.Incomplete, "approved baseline or prior exception scope"):
+                AGE.validate_root_admission(ROOT, forged)
 
     def test_relabelled_new_version_or_lock_is_not_grandfathered(self):
         for field in ("version", "checksum", "lock"):

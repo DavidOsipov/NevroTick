@@ -971,7 +971,7 @@ def roughtime_policy_control() -> dict:
     spec.loader.exec_module(base)
     policy: dict = base.prototype_policy()
     records: tuple[tuple[str, str, str, str, list[str], bool, bool], ...] = (
-        ("curve25519-dalek", "5.0.0", "BSD-3-Clause", "target", ["digest"], True, False),
+        ("curve25519-dalek", "5.1.0", "BSD-3-Clause", "target", ["digest"], True, False),
         ("curve25519-dalek-derive", "0.1.1", "MIT", "host", [], False, True),
         ("ed25519", "3.0.0", "MIT", "target", [], False, False),
         ("ed25519-dalek", "3.0.0", "BSD-3-Clause", "target", [], False, False),
@@ -1094,7 +1094,7 @@ class RoughtimeProfileControls(unittest.TestCase):
             "|-- ntp-wire v0.0.0 (/work/fixture/crates/ntp-wire)|\n"
             "|-- time-domain v0.0.0 (/work/fixture/crates/time-domain)|\n"
             "|-- ed25519-dalek v3.0.0|\n"
-            "|   |-- curve25519-dalek v5.0.0|digest\n"
+            "|   |-- curve25519-dalek v5.1.0|digest\n"
             "|   |   |-- curve25519-dalek-derive v0.1.1 (proc-macro)|\n"
             "|   |   |-- digest v0.11.3|block-api,default\n"
             "|   |   `-- subtle v2.6.1|const-generics\n"

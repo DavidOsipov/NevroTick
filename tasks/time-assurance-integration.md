@@ -5096,3 +5096,13 @@ records the failed raw log, primary/backend reviews and David's separate exact
 and normal current-candidate checks remain pending. Existing Roughtime profile
 execution limits, production receiving, 90%/95% metric admission and native
 qualification remain open; the age decision lifts none of them.
+
+
+The subsequent exact guarded run `46951019236` and independent three-file
+readback reproduce only the approved 5.1.0 identity change across all 610 packages.
+The actual archive and 78-file map are reviewed; the coordinated package/profile,
+archive allowance and age-history bindings are integrated. Conditional unselected
+AVX-512 compatibility and upstream documentation observations remain recorded in
+the build child. Final source/current dependency checks are pending. This
+source/graph adoption does not admit Roughtime portable/native execution, select
+new backend flags, complete metrics or establish production clock authority.

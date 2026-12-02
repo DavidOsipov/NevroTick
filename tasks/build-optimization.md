@@ -4855,3 +4855,72 @@ controls and the adapted workflow remain unexecuted. Fresh combined review
 completed in approximately two minutes within its five-minute limit, finding no
 source blocker; configured checks and actual reproduction remain pending. No
 root lock or package-policy adoption.
+
+
+**Guarded result and independent readback.** Source commit `9e65df06` passed
+configured security run `46949921498` (119 selected controls: 118 passed and one
+explicit real-environment skip; 272/10 metadata suites; six workflow checks and
+mandatory scanner/gate success, four CodeQL jobs explicitly deferred). Its full
+95,007-byte source log SHA-256 is
+`df733a9a63c1fb33b0860aabb5ae1defcf7e9ccf2472ca52a067abc525e37f37`.
+Normal fast-forward publication bypassed two expected required branch checks;
+that publication receives no product qualification credit.
+
+The single metadata run
+[46951019236](https://github.com/DavidOsipov/NevroTick/actions/runs/46951019236),
+job `143711971210`, passed 40 graph controls and two real isolated cooldown
+controls. Its actual precise child completed at 19:22:57 UTC with successful
+quota cleanup. Independent readback finished at 19:24:36 UTC, within five minutes:
+all 610 package records and every edge match the approved proposal, with exactly
+one version/checksum change. Source/configuration, pinned Cargo, all 22 manifests,
+actual exception, preceding PPL/URL history and result bindings match. The exact
+three-file artifact ZIP is 169,833 bytes, SHA-256
+`5c6dbcf892db30bb4db5070653e0562e7bf760bf19f3b6aa3293062dcee9aab3`;
+raw log is 65,883 bytes, SHA-256
+`87ce06e2d11914bb1fb43b95f0e72bf3d74cf37bf42d37d9c577c0c35df937de`.
+The complete packet is retained under
+`curve25519-proposal-20261202k/resolution-readback/`.
+
+The subsequent source-admission stage retains the prior completed metadata-source
+allocation (598.315/720 seconds), worker/review consumption and every earlier
+failure. This distinct, prerequisite-enabled stage bounds root source adoption
+to twelve minutes, separate archive and test-source workers to eight each, and
+fresh combined review to five; it starts only after successful generated-output
+readback. No repeated metadata attempt is authorized by that next stage.
+
+**Actual archive and coordinated adoption.** The checksum-bound 5.1.0 archive
+has 78 regular files, 366,637 compressed bytes, 1,564,160 tar bytes and 1,503,804
+payload bytes. Independent source inspection and root rehash of all files bind
+file-map SHA-256
+`ea9cfc7b154a5160ac98b72fdf9bd7bdddb9a3cded820e2c7bbf3fcc1ed870e6`
+and VCS revision `d0d2dd7863decd4db8e05d7c575c16cdca94b83b`. Retain the updated
+BSD-3-Clause copyright, including the Beneficial AI Foundation, with the exact
+published source. `build.rs`, features, runtime/build/target dependency declarations,
+MSRV/edition and existing derive role remain unchanged. The archive's manually
+invoked `tests/build_tests.sh` is byte-identical to the old allowance; its exact
+file hash is retained while only the package identity changes. This scanner
+allowance grants no script execution. Review evidence is retained in
+`curve25519-source-admission-20261202m-jihb99aw/`.
+
+The source review also retains an unexecuted conditional compatibility concern
+for AVX-512 without precomputed tables, and an imprecise upstream `square2`
+postcondition. Neither is represented as a reproduced current v3 defect or as
+qualified outside the selected profile. AVX-512 admission remains excluded by
+current configuration; no new backend/feature is selected or patched locally.
+
+The actual generated lock, package row, 17 qualified identity references,
+`RGT_CURVE_ID`, complete policy anchor and new three-decision age checkpoint are
+integrated together. Old checkpoints and the exact PPL receipt remain as history;
+41 graph tests and unchanged 44 Slint profile tests are prepared, not yet run on
+this adopted candidate. A source-assembly assertion first rejected an auxiliary
+hash computed with the previous outer baseline; it failed before root graph
+writes. Independent recomputation bound the wrapper to the actual emitted
+predecessor and produced accepted-checkpoint digest
+`472c14557b03b2a730e122b091585be1b2d03ebcf4fe438785859ae3e288707e`.
+No guard or raw result was weakened or rewritten. The fresh five-minute source
+review completed at 19:38:18 UTC with no blocking finding. It independently
+reconciled the exact lock, policy, checkpoint, archives, emitted artifact and
+staged operational inputs; no target code ran during that review. Configured
+candidate checks remain pending. Roughtime profiles still admit
+only dependency verification; current compiler/runtime/native/90%/95% and
+production integration qualifications remain open.

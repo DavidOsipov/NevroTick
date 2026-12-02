@@ -38,6 +38,12 @@ APPROVED_EXCEPTIONS: dict[str, str] = {
 # same code review as the existing policy pin. This stores no duplicate graph.
 # Prior concrete exception IDs stay attached to that exact accepted checkpoint.
 APPROVED_BASELINES: dict[str, dict] = {
+    # Preserve Curve25519, PPL and URL decisions after the reviewed crypto fix.
+    "472c14557b03b2a730e122b091585be1b2d03ebcf4fe438785859ae3e288707e": {
+        "lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+        "registry_sha256": "dd7b718f15f4c573a99c22c77778e3f064c5a10e1e422210f48170e473c8d060",
+        "exception_decisions": ["OD-04-CURVE25519-DALEK-20261202", "OD-04-PIN-PROJECT-LITE-20261202", "OD-04-URL-20261124"],
+    },
     # Preserve both exact urgent decisions after the PPL-only repair.
     '489b10ac82d59171936df9cb5c012a305e330682a32ed779936343bc529c177c': {
         "lockfile_sha256": 'bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b',
