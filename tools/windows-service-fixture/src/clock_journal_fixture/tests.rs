@@ -37,6 +37,9 @@ const AUTHORITY_UNAVAILABLE: &[u8] = b"{\"schema_version\":1,\"kind\":2,\"operat
 const BACKEND_REJECTED: &[u8] = b"{\"schema_version\":1,\"kind\":2,\"operation_id\":81,\"installation_id\":41,\"ownership_epoch\":7,\"policy_epoch\":11,\"clock_epoch\":13,\"correction_100ns\":25,\"outcome\":4}";
 
 /// Wrap an independent raw document without calling the production encoder.
+/// # Errors
+/// Return Construction if the document length, framed extent or slot capacity cannot be
+/// represented.
 fn raw_slot(document: &[u8]) -> Result<[u8; SLOT_BYTES], TestError> {
     let mut slot: [u8; SLOT_BYTES] = [0; SLOT_BYTES];
     let length: u16 = u16::try_from(document.len()).map_err(|_| TestError::Construction)?;
@@ -52,6 +55,9 @@ fn raw_slot(document: &[u8]) -> Result<[u8; SLOT_BYTES], TestError> {
 }
 
 /// Inspect all state fields independently of the journal's own equality helpers.
+/// # Panics
+/// Panic if gross charge, operation count or record count differs from the independent
+/// expectation.
 fn assert_status(status: JournalStatus, gross: u64, operations: u32, records: u32) {
     assert_eq!(status.gross_charge_100ns(), gross);
     assert_eq!(status.operation_count(), operations);
@@ -59,6 +65,12 @@ fn assert_status(status: JournalStatus, gross: u64, operations: u32, records: u3
 }
 
 /// Both directions must agree with literal bytes, including complete content.
+/// # Errors
+/// Propagate checked header/operation construction, record encoding or raw-slot framing
+/// failures.
+/// # Panics
+/// Panic if encoded bytes differ from the literals, decoded domain values differ, or large
+/// integers fail to round-trip.
 #[test]
 fn literal_schema_one_records_match_checked_domain_values() -> Result<(), TestError> {
     let request: ClockOperation = operation(81, 25)?;
@@ -115,6 +127,12 @@ fn literal_schema_one_records_match_checked_domain_values() -> Result<(), TestEr
 }
 
 /// Reject positional, duplicate, extended, partial and non-integer objects.
+/// # Errors
+/// Propagate literal UTF-8 conversion, raw-slot framing or healthy header construction
+/// failures.
+/// # Panics
+/// Panic if malformed input is accepted, unsupported versions or redacted errors differ, or
+/// legal trailing whitespace is rejected.
 #[test]
 fn schema_rejects_lossy_and_ambiguous_raw_representations() -> Result<(), TestError> {
     let header_text: &str = std::str::from_utf8(HEADER).map_err(|_| TestError::Construction)?;
@@ -193,6 +211,12 @@ fn schema_rejects_lossy_and_ambiguous_raw_representations() -> Result<(), TestEr
 
 /// A real locked file survives drop/reopen, exact retry and a fresh next operation.
 /// This is explicitly same-process reopening; process termination is separate.
+/// # Errors
+/// Propagate lab creation/cleanup, checked construction, file enrollment/recovery, backend
+/// setup or effect-trace read failures.
+/// # Panics
+/// Panic if commit/replay/conflict handling, retained charges, fresh execution or independently
+/// observed effects differ.
 #[test]
 fn healthy_reopen_exact_retry_conflict_and_fresh_next_are_independent() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
@@ -233,6 +257,12 @@ fn healthy_reopen_exact_retry_conflict_and_fresh_next_are_independent() -> Resul
 }
 
 /// Stale authority after reservation persists no-effect without refunding charge.
+/// # Errors
+/// Propagate lab creation/cleanup, checked operation/header construction, file
+/// enrollment/recovery, backend setup or trace-read failures.
+/// # Panics
+/// Panic if a selected no-effect reason, retained charge, recovered replay or subsequent
+/// independently observed effect differs.
 #[test]
 fn guard_changes_unavailability_and_backend_refusal_keep_charge() -> Result<(), TestError> {
     for (plan, reason) in [
@@ -279,6 +309,12 @@ fn guard_changes_unavailability_and_backend_refusal_keep_charge() -> Result<(), 
 }
 
 /// Current policy, ownership and clock generations remain independent of disk.
+/// # Errors
+/// Propagate checked guard/installation/operation construction, lab and journal I/O, healthy
+/// recovery or backend/trace setup failures.
+/// # Panics
+/// Panic if stale guards or a foreign installation are admitted, refusal changes persisted
+/// bytes or charge, or the healthy neighbor fails.
 #[test]
 fn saved_header_cannot_supply_current_guard_or_installation_authority() -> Result<(), TestError> {
     for (ownership, policy, clock) in [(8, 11, 13), (7, 12, 13), (7, 11, 14)] {
@@ -329,6 +365,12 @@ fn saved_header_cannot_supply_current_guard_or_installation_authority() -> Resul
 }
 
 /// Uncertain backend work remains charged and cannot be reconstructed by oracle.
+/// # Errors
+/// Propagate lab creation/cleanup, checked construction, initial or reopened journal setup, or
+/// independent effect-trace read failures.
+/// # Panics
+/// Panic if uncertain work loses its charge/fence, recovery permits replay or fresh work, or
+/// the recorded effect is repeated or lost.
 #[test]
 fn uncertain_effect_never_uses_the_trace_to_settle_or_repeat() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
@@ -360,6 +402,12 @@ fn uncertain_effect_never_uses_the_trace_to_settle_or_repeat() -> Result<(), Tes
 }
 
 /// A definite reservation failure grants neither effect nor successful result.
+/// # Errors
+/// Propagate lab creation/cleanup, checked construction, file enrollment/recovery, backend
+/// setup or independent trace-read failures.
+/// # Panics
+/// Panic if refused reservation storage allows an effect or charge, or reopening fails to
+/// permit exactly the healthy effect.
 #[test]
 fn unavailable_reservation_storage_cannot_acknowledge_or_apply() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
@@ -386,6 +434,12 @@ fn unavailable_reservation_storage_cannot_acknowledge_or_apply() -> Result<(), T
 }
 
 /// Outcome storage failure preserves uncertainty; recovery re-flushes readable data.
+/// # Errors
+/// Propagate lab creation/cleanup, checked construction, file enrollment/recovery, backend
+/// setup or effect-trace read failures for a fault case.
+/// # Panics
+/// Panic if an uncertain write is acknowledged, charge or unresolved fencing is lost, or
+/// recovery replays/repeats effects contrary to the selected fault.
 #[test]
 fn failed_outcome_and_uncertain_durability_never_create_false_ack() -> Result<(), TestError> {
     for fault in [
@@ -438,6 +492,12 @@ fn failed_outcome_and_uncertain_durability_never_create_false_ack() -> Result<()
 }
 
 /// Readable terminal bytes cannot bypass a failed fresh recovery sync barrier.
+/// # Errors
+/// Propagate lab creation/cleanup, checked construction, healthy file enrollment/recovery,
+/// backend setup, byte reads or trace decoding failures.
+/// # Panics
+/// Panic if failed recovery synchronization exposes an owner or changes bytes, or later healthy
+/// recovery repeats the already observed effect.
 #[test]
 fn recovery_sync_refusal_cannot_publish_readable_terminal_history() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
@@ -472,6 +532,9 @@ fn recovery_sync_refusal_cannot_publish_readable_terminal_history() -> Result<()
 }
 
 /// Deliberately wrong observer classification used only to challenge the adapter.
+/// # Errors
+/// Return NoWrite for every reservation to inject an intentionally incorrect post-sync
+/// classification; outcomes succeed.
 fn observer_claims_no_write(record: JournalRecord) -> Result<(), WriteFailure> {
     match record {
         JournalRecord::Reserved(_) => Err(WriteFailure::NoWrite),
@@ -480,6 +543,12 @@ fn observer_claims_no_write(record: JournalRecord) -> Result<(), WriteFailure> {
 }
 
 /// No post-sync callback error may erase a physically written reservation.
+/// # Errors
+/// Propagate lab creation/cleanup, checked construction, file enrollment/recovery, backend
+/// setup or effect-trace read failures.
+/// # Panics
+/// Panic if the post-sync observer erases reservation charge/uncertainty, permits recovered
+/// replay, or causes a simulated effect.
 #[test]
 fn post_sync_observer_cannot_reclassify_a_write_as_absent() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
@@ -512,6 +581,12 @@ fn post_sync_observer_cannot_reclassify_a_write_as_absent() -> Result<(), TestEr
 }
 
 /// Physical partial records are refused intact, never silently discarded.
+/// # Errors
+/// Propagate lab creation/cleanup, checked construction, initial journal/backend setup or
+/// independent effect-trace read failures.
+/// # Panics
+/// Panic if a partial record is acknowledged or restored, charge is lost, or effects differ
+/// from the selected partial-write seam.
 #[test]
 fn partial_reservation_and_outcome_files_block_restore() -> Result<(), TestError> {
     for fault in [WriteFault::PartialReservation, WriteFault::PartialOutcome] {
@@ -540,6 +615,12 @@ fn partial_reservation_and_outcome_files_block_restore() -> Result<(), TestError
 }
 
 /// The last admitted operation retains its outcome space; saturation is truthful.
+/// # Errors
+/// Propagate lab creation/cleanup, checked construction, file enrollment/recovery, backend
+/// setup, extent conversion/metadata or trace-read failures.
+/// # Panics
+/// Panic if saturation admits extra work, loses charge or terminal replay, changes the fixed
+/// file extent, or repeats an observed effect.
 #[test]
 fn full_store_keeps_terminal_outcome_replay_and_fixed_extent() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
@@ -583,6 +664,12 @@ fn full_store_keeps_terminal_outcome_replay_and_fixed_extent() -> Result<(), Tes
 }
 
 /// Missing state cannot enroll itself, and existing state cannot be overwritten.
+/// # Errors
+/// Propagate lab creation/cleanup, checked header construction or the required healthy
+/// enrollment and unlocked recovery failures.
+/// # Panics
+/// Panic if missing state is enrolled by recovery, existing state is overwritten, a concurrent
+/// writer is admitted, or an absent parent succeeds.
 #[test]
 fn enrollment_restore_and_live_writer_lock_are_distinct() -> Result<(), TestError> {
     let lab: Lab = Lab::new()?;
@@ -610,6 +697,9 @@ fn enrollment_restore_and_live_writer_lock_are_distinct() -> Result<(), TestErro
 }
 
 /// Direct raw mutation creates malformed-file neighbors under harness ownership.
+/// # Errors
+/// Propagate journal open/seek/write/sync failures, or Construction if slot width or the
+/// indexed byte offset cannot be represented.
 fn replace_slot(lab: &Lab, index: u64, slot: &[u8; SLOT_BYTES]) -> Result<(), TestError> {
     let mut file: File = OpenOptions::new()
         .write(true)
@@ -624,6 +714,12 @@ fn replace_slot(lab: &Lab, index: u64, slot: &[u8; SLOT_BYTES]) -> Result<(), Te
 }
 
 /// Refuse truncated, excessive, malformed, gapped and hidden spare-tail bytes.
+/// # Errors
+/// Propagate lab creation/cleanup, header/framing/extent construction, initial enrollment, raw
+/// file mutation/sync or byte-read failures.
+/// # Panics
+/// Panic if malformed extent, framing, gaps or hidden tail bytes restore successfully, or
+/// attempted recovery changes the original bytes.
 #[test]
 fn recovery_checks_entire_extent_and_never_truncates_tail() -> Result<(), TestError> {
     for mode in 0_u8..6 {
@@ -668,6 +764,12 @@ fn recovery_checks_entire_extent_and_never_truncates_tail() -> Result<(), TestEr
 }
 
 /// Correct framing cannot admit wrong outcome content or duplicate reservations.
+/// # Errors
+/// Propagate lab creation/cleanup, checked record construction, physical append/sync, file
+/// recovery, backend setup or effect-trace read failures.
+/// # Panics
+/// Panic if duplicate reservations, orphan outcomes or mismatched outcome content recover as
+/// valid history, or produce an effect.
 #[test]
 fn actual_restore_reader_rejects_inconsistent_record_history() -> Result<(), TestError> {
     for history in [

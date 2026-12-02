@@ -90,6 +90,12 @@ impl LabFile {
     /// Successful creation writes the complete zeroed fixed extent plus header
     /// and synchronizes the same locked handle. Failure can leave a damaged
     /// file; recovery must refuse it instead of re-enrolling automatically.
+    ///
+    /// # Errors
+    /// Returns `StoreError::AlreadyExists` for an occupied enrollment name, or
+    /// `StoreError::Locked` for a contended exclusive lock. `StoreError::Read`
+    /// carries `Unsupported` for excess record capacity, `Corrupt` for header
+    /// encoding failure, or `Unavailable` for other open/lock/write/sync failures.
     pub(super) fn create_new(path: &Path, header: JournalHeader) -> Result<Self, StoreError> {
         validate_profile(header)?;
         let header_slot: Slot = codec::encode_header(header).map_err(StoreError::Read)?;
@@ -128,12 +134,25 @@ impl LabFile {
     /// No absence, partial tail, extra byte, unsupported schema or malformed spare
     /// slot can become an empty journal. The bounded scan precedes the sync barrier
     /// and any successful record or terminal-outcome exposure.
+    ///
+    /// # Errors
+    /// Returns the complete reader's `StoreError`: `Locked` for lock contention;
+    /// `Read(Missing)` for absent storage; `Read(Unsupported)` for an unsupported
+    /// schema/profile; `Read(Corrupt)` for malformed or incompletely read storage;
+    /// or `Read(Unavailable)` for other open/lock/metadata or sync failures.
     pub(super) fn recover(path: &Path) -> Result<Self, StoreError> {
         Self::recover_with_sync(path, RecoverySync::Perform)
     }
 
     /// Reach the actual complete reader with one selected recovery-sync failure.
     /// The injected refusal occurs before any recovered storage owner is exposed.
+    ///
+    /// # Errors
+    /// Returns `StoreError::Locked` for lock contention. `StoreError::Read`
+    /// preserves `Missing` for an absent file, `Unsupported` for schema/profile
+    /// refusal, `Corrupt` for extent/framing/record/order or exact-read failure,
+    /// and `Unavailable` for other open/lock/metadata failures or a refused or
+    /// failed recovery synchronization barrier.
     pub(super) fn recover_with_sync(path: &Path, sync: RecoverySync) -> Result<Self, StoreError> {
         let mut file: File = OpenOptions::new()
             .read(true)
@@ -223,6 +242,13 @@ impl LabFile {
     }
 
     /// Write at the only append frontier; every partial or failed flush fences it.
+    ///
+    /// # Errors
+    /// Returns `WriteFailure::NoWrite` for a fenced/full journal, an injected
+    /// pre-write refusal, or a capacity/encoding/offset/seek failure. After fencing the
+    /// slot, write/sync failures, injected partial or uncertain writes, observer
+    /// refusal, or failure to commit the in-memory frontier return `Uncertain`
+    /// and leave further appends fenced.
     fn append(&mut self, record: JournalRecord) -> Result<(), WriteFailure> {
         let ceiling: usize = usize::try_from(self.header.limits().max_records())
             .map_err(|_| WriteFailure::NoWrite)?;
@@ -308,6 +334,10 @@ impl JournalStorage for LabFile {
 }
 
 /// Enforce a laboratory file ceiling independently of the portable policy cap.
+///
+/// # Errors
+/// Returns `StoreError::Read(ReadFailure::Unsupported)` if the header's record
+/// capacity cannot be represented locally or exceeds `MAX_RECORDS`.
 fn validate_profile(header: JournalHeader) -> Result<(), StoreError> {
     let records: usize = usize::try_from(header.limits().max_records())
         .map_err(|_| StoreError::Read(ReadFailure::Unsupported))?;
@@ -318,6 +348,10 @@ fn validate_profile(header: JournalHeader) -> Result<(), StoreError> {
 }
 
 /// Acquire the nonblocking exclusive lock before any read or write is admitted.
+///
+/// # Errors
+/// Returns `StoreError::Locked` if another owner holds the lock, or
+/// `StoreError::Read(ReadFailure::Unavailable)` for another lock error.
 fn lock(file: &File) -> Result<(), StoreError> {
     file.try_lock().map_err(|error: TryLockError| match error {
         TryLockError::WouldBlock => StoreError::Locked,

@@ -5137,3 +5137,27 @@ its complete raw log SHA-256 is
 The final focused source review confirms the cast-free expectations and staged
 licence acquisition repair. Both earlier job failures remain failed; the next
 combined candidate still requires fresh configured checks before merge.
+
+
+**Fixture documentation checkpoint.** Source `487ce17` passed both formatting
+commands and the platform Clippy gate. The standalone fixture Clippy then
+reported exactly 81 documentation diagnostics (61 error sections and 20 panic
+sections), before behavioral execution. Artifact `15657027711`, SHA-256
+`f247dde39712885174ce7039a046948831bbfc3102b917796d50add2f101fb28`,
+retains all raw outputs and all three exact upstream licence files, with no
+missing notice caches. Independent readback verified every collection pin,
+all 978 source pins, graph binding and successful bookends. The full job log
+SHA-256 is `6b201a38da2d2c096e8f3d5e743835d50511415d204472f2775b80434527c5cc`.
+
+Three bounded parallel authors documented the actual codec/storage, support/
+process and fixture-test failures and assertions. Cross-review and coordinator
+inspection reconciled all 81 diagnostics across five files. All non-documentation
+bytes remain identical; no lint suppression, API, validation or test oracle
+changed. Prepared-Sandbox formatter version/format/check children passed with
+zero exits and confirmed reaping; returned sources were reconciled and owned
+scratch/mapped payloads removed, preserving the prepared guest. No local target
+execution ran in WSL. This further twelve-minute documentation repair began
+at the 21:36:50 UTC budget epoch; earlier source allocations and failed runs
+remain consumed. Source freeze precedes the next configured checkpoint.
+Fresh fixture and portable results remain required before merge; native storage,
+clock authority and the per-file 90%/95% qualification gates remain open.
