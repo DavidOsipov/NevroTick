@@ -5015,3 +5015,28 @@ review five, then configured PR jobs (35-minute portable parent, 45-minute fixtu
 source child) and five-minute terminal readback. Prior source/helper/review/format
 allocations and failures remain; the single source-derived lint repair is retained
 separately. No compiler, behavioral, native, metric or merge pass is claimed here.
+
+
+**First PR workflow admission failure.** Refreshed source `65d4238` preserved
+original authors in three signed commits and matched reviewed tree
+`076b05ca7765e37eb51a2c2310c375eabc577e80`. Its lease-guarded PR refresh bypassed
+the branch's no-force rule; original head `03b937c4` is retained. Subsequent
+updates use ordinary fast-forward pushes. Run `46966015009` failed before any
+job: GitHub reports five unsupported `runner.temp` references in job-level env
+(lines 230–234). There is no build/test result or child cleanup obligation from
+that attempt. Preserve this failure; it is not a failed behavioral test.
+
+The causal repair moves those same five path expressions to the first step's
+supported env context and exports the fixed values through `GITHUB_ENV` for later
+steps. Existing tool, source, namespace, resource and graph guards are unchanged.
+This first observed workflow failure enables one bounded eight-minute source
+repair and three-minute focused review. Prior source/qualification allocations
+remain consumed; the first runtime jobs have not run and retain their original
+limits. Four embedded Python blocks parsed as inert data; configured workflow
+validation and actual target execution remain pending.
+
+The repair also selects the existing fixture-admission unittest module explicitly,
+including the two new direct target-roster controls. Its bounded raw log joins
+the existing collector. The prior draft's real healthy graph did not execute
+those rejection tests. This selection adds no parser, test framework or metric
+campaign and remains within the same first-runtime checkpoint.

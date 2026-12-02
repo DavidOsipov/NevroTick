@@ -226,12 +226,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-    env:
-      FIXTURE_HOME: ${{ runner.temp }}/pr41-fixture-home
-      FIXTURE_EVIDENCE: ${{ runner.temp }}/pr41-fixture-evidence
-      FIXTURE_ARTIFACT: ${{ runner.temp }}/pr41-fixture-artifact
-      FIXTURE_SCRATCH: ${{ runner.temp }}/pr41-fixture-scratch
-      VENDOR_DIR: ${{ runner.temp }}/ui-m0-vendor
     steps:
       - name: Check out the exact candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -239,11 +233,17 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Freeze the exact Git identity and create private output parents
+        env:
+          FIXTURE_HOME: ${{ runner.temp }}/pr41-fixture-home
+          FIXTURE_EVIDENCE: ${{ runner.temp }}/pr41-fixture-evidence
+          FIXTURE_ARTIFACT: ${{ runner.temp }}/pr41-fixture-artifact
+          FIXTURE_SCRATCH: ${{ runner.temp }}/pr41-fixture-scratch
+          VENDOR_DIR: ${{ runner.temp }}/ui-m0-vendor
         run: |
           python3 -B - <<'PYCODE'
           import json, os, subprocess
           from pathlib import Path
-          from typing import Literal, TypedDict
+          from typing import Literal, TextIO, TypedDict
           class SourceEvidence(TypedDict):
               head: str
               github_sha: str
@@ -255,6 +255,10 @@ jobs:
           temp: Path = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
           key: str
           path: Path
+          stream: TextIO
+          with open(os.environ['GITHUB_ENV'], 'a') as stream:
+              for key in ('FIXTURE_HOME', 'FIXTURE_EVIDENCE', 'FIXTURE_ARTIFACT', 'FIXTURE_SCRATCH', 'VENDOR_DIR'):
+                  stream.write(key + '=' + os.environ[key] + '\n')
           for key in ('FIXTURE_HOME', 'FIXTURE_EVIDENCE', 'FIXTURE_SCRATCH'):
               path = Path(os.environ[key])
               if path.parent != temp or path.exists() or path.is_symlink():
@@ -387,6 +391,11 @@ jobs:
           finally:
               Path(os.environ['FIXTURE_EVIDENCE'], 'tool-install.json').write_text(json.dumps(receipt, indent=2) + '\n')
           PYCODE
+      - name: Exercise fixture admission and target controls
+        run: |
+          env -u RUSTUP_TOOLCHAIN HOME="${FIXTURE_HOME}" python3 -X dev -Werror -B -m unittest discover \
+            -s tools/windows-service-fixture -p test_qualification.py -v \
+            > "${FIXTURE_EVIDENCE}/qualification-controls.log" 2>&1
       - name: Acquire the complete currently admitted product vendor without package execution
         run: env -u RUSTUP_TOOLCHAIN HOME="${FIXTURE_HOME}" python3 -B scripts/prepare-product.py --vendor-dir "${VENDOR_DIR}"
       - name: Admit the exact fixture graph before compilation
@@ -440,7 +449,7 @@ jobs:
           paths: dict[str, tuple[Path, int]] = {}
           name: str
           lane: Literal['graph', 'checkpoint']
-          for name in ('source.json', 'tool-install.json', 'graph.log', 'checkpoint.log'):
+          for name in ('source.json', 'tool-install.json', 'qualification-controls.log', 'graph.log', 'checkpoint.log'):
               paths[name] = (evidence / name, 2097152)
           for lane in ('graph', 'checkpoint'):
               paths[lane + '.json'] = (root / 'artifacts/windows-services/recovery-20261107-v1' / (label + '-' + lane + '.json'), 33554432)
