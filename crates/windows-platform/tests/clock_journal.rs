@@ -741,8 +741,11 @@ fn admission_requires_current_installation_epochs_and_readiness() -> Result<(), 
         };
         assert_eq!(owner.execute(request(1, 10, expected)?), Err(refusal));
         assert_eq!(owner.status(), before);
-        assert!(lab.stored.borrow().records.is_empty());
-        assert!(lab.simulated.borrow().attempts.is_empty());
+        assert_eq!(lab.stored.borrow().records, Vec::<JournalRecord>::new());
+        assert_eq!(
+            lab.simulated.borrow().attempts,
+            Vec::<ClockOperation>::new()
+        );
         lab.simulated.borrow_mut().current = Ok(expected);
         assert_eq!(
             owner.execute(request(1, 10, expected)?),
@@ -793,7 +796,10 @@ fn post_reservation_recheck_settles_no_effect_and_retains_gross_charge()
                 Event::OutcomeDurable
             ]
         );
-        assert!(lab.simulated.borrow().attempts.is_empty());
+        assert_eq!(
+            lab.simulated.borrow().attempts,
+            Vec::<ClockOperation>::new()
+        );
         assert_eq!(owner.status().gross_charge_100ns(), 10);
         assert_eq!(owner.status().fence(), None);
         assert_eq!(
@@ -830,8 +836,11 @@ fn proven_reservation_no_write_preserves_prior_state_and_can_retry() -> Result<(
         Err(OperationError::ReservationNotWritten)
     );
     assert_eq!(owner.status(), before);
-    assert!(lab.stored.borrow().records.is_empty());
-    assert!(lab.simulated.borrow().attempts.is_empty());
+    assert_eq!(lab.stored.borrow().records, Vec::<JournalRecord>::new());
+    assert_eq!(
+        lab.simulated.borrow().attempts,
+        Vec::<ClockOperation>::new()
+    );
     assert_eq!(
         owner.execute(operation),
         Ok(Execution::Committed(KnownOutcome::Applied))
@@ -1079,7 +1088,10 @@ fn failed_no_effect_settlement_remains_unknown_despite_private_truth() -> Result
         owner.execute(operation),
         Err(OperationError::OutcomeUncertain)
     );
-    assert!(lab.simulated.borrow().attempts.is_empty());
+    assert_eq!(
+        lab.simulated.borrow().attempts,
+        Vec::<ClockOperation>::new()
+    );
     lab.simulated.borrow_mut().current = Ok(expected);
     assert_eq!(
         owner.execute(request(2, 1, expected)?),
@@ -1096,7 +1108,10 @@ fn failed_no_effect_settlement_remains_unknown_despite_private_truth() -> Result
         recovered.execute(request(2, 1, expected)?),
         Err(OperationError::Fenced(FenceReason::UnresolvedReservation)),
     );
-    assert!(lab.simulated.borrow().attempts.is_empty());
+    assert_eq!(
+        lab.simulated.borrow().attempts,
+        Vec::<ClockOperation>::new()
+    );
     Ok(())
 }
 
@@ -1189,7 +1204,10 @@ fn recovery_refuses_duplicate_reordered_and_conflicting_history() -> Result<(), 
         lab.stored.borrow_mut().records = records;
         assert_eq!(lab.open().err(), Some(RecoveryError::InvalidSequence));
         assert_eq!(lab.simulated.borrow().guard_reads, 0);
-        assert!(lab.simulated.borrow().attempts.is_empty());
+        assert_eq!(
+            lab.simulated.borrow().attempts,
+            Vec::<ClockOperation>::new()
+        );
     }
     let valid: Lab = Lab::new(JournalLimits::new(10, 50, 4)?)?;
     valid.stored.borrow_mut().records = vec![
@@ -1233,7 +1251,7 @@ fn mandatory_state_failures_block_without_an_empty_reset() -> Result<(), Box<dyn
         let lab: Lab = Lab::new(JournalLimits::new(10, 50, 4)?)?;
         lab.stored.borrow_mut().header = Err(failure);
         assert_eq!(lab.open().err(), Some(RecoveryError::Storage(failure)));
-        assert!(lab.stored.borrow().reads.is_empty());
+        assert_eq!(lab.stored.borrow().reads, Vec::<u32>::new());
         assert_eq!(lab.simulated.borrow().guard_reads, 0);
     }
     let wrong: Lab = Lab::new(JournalLimits::new(10, 50, 4)?)?;
@@ -1245,7 +1263,7 @@ fn mandatory_state_failures_block_without_an_empty_reset() -> Result<(), Box<dyn
         wrong.open().err(),
         Some(RecoveryError::InstallationMismatch)
     );
-    assert!(wrong.stored.borrow().reads.is_empty());
+    assert_eq!(wrong.stored.borrow().reads, Vec::<u32>::new());
     let tail: Lab = Lab::new(JournalLimits::new(10, 50, 4)?)?;
     let operation: ClockOperation = request(1, 5, guard(1, 1, 1, 1)?)?;
     tail.stored.borrow_mut().records = vec![
@@ -1261,7 +1279,10 @@ fn mandatory_state_failures_block_without_an_empty_reset() -> Result<(), Box<dyn
         Some(RecoveryError::Storage(ReadFailure::Corrupt))
     );
     assert_eq!(tail.simulated.borrow().guard_reads, 0);
-    assert!(tail.simulated.borrow().attempts.is_empty());
+    assert_eq!(
+        tail.simulated.borrow().attempts,
+        Vec::<ClockOperation>::new()
+    );
     let healthy: Lab = Lab::new(JournalLimits::new(10, 50, 4)?)?;
     let mut owner: JournalOwner<MemoryStorage, Backend> = healthy.open()?;
     assert_eq!(
@@ -1370,6 +1391,9 @@ fn maximum_profile_has_bounded_recovery_and_truthful_saturation() -> Result<(), 
         Err(OperationError::OperationLimit),
     );
     assert_eq!(lab.simulated.borrow().guard_reads, 0);
-    assert!(lab.simulated.borrow().attempts.is_empty());
+    assert_eq!(
+        lab.simulated.borrow().attempts,
+        Vec::<ClockOperation>::new()
+    );
     Ok(())
 }

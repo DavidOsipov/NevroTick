@@ -255,7 +255,7 @@ fn guard_changes_unavailability_and_backend_refusal_keep_charge() -> Result<(), 
             Ok(Execution::Committed(expected))
         );
         assert_status(journal.status(), 25, 1, 2);
-        assert!(observed_effects(&lab.trace())?.is_empty());
+        assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
         drop(journal);
         let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
             LabFile::recover(&lab.journal())?,
@@ -311,7 +311,7 @@ fn saved_header_cannot_supply_current_guard_or_installation_authority() -> Resul
             )
             .is_err()
         );
-        assert!(observed_effects(&lab.trace())?.is_empty());
+        assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
         let mut healthy: JournalOwner<LabFile, SimulatedBackend> = owner(
             LabFile::recover(&lab.journal())?,
             &lab.trace(),
@@ -369,7 +369,7 @@ fn unavailable_reservation_storage_cannot_acknowledge_or_apply() -> Result<(), T
         owner(storage, &lab.trace(), BackendPlan::Stable)?;
     assert!(journal.execute(operation(81, 25)?).is_err());
     assert_status(journal.status(), 0, 0, 0);
-    assert!(observed_effects(&lab.trace())?.is_empty());
+    assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
     drop(journal);
     let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
         LabFile::recover(&lab.journal())?,
@@ -493,7 +493,7 @@ fn post_sync_observer_cannot_reclassify_a_write_as_absent() -> Result<(), TestEr
         journal.status().fence(),
         Some(FenceReason::ReservationUncertain)
     );
-    assert!(observed_effects(&lab.trace())?.is_empty());
+    assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
     drop(journal);
     let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
         LabFile::recover(&lab.journal())?,
@@ -506,7 +506,7 @@ fn post_sync_observer_cannot_reclassify_a_write_as_absent() -> Result<(), TestEr
         Some(FenceReason::UnresolvedReservation)
     );
     assert!(reopened.execute(operation(81, 25)?).is_err());
-    assert!(observed_effects(&lab.trace())?.is_empty());
+    assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
     drop(reopened);
     lab.finish()
 }
@@ -698,7 +698,7 @@ fn actual_restore_reader_rejects_inconsistent_record_history() -> Result<(), Tes
         let backend: SimulatedBackend =
             SimulatedBackend::open(&lab.trace(), current_guard()?, BackendPlan::Stable)?;
         assert!(JournalOwner::recover(storage, backend, installation()?).is_err());
-        assert!(observed_effects(&lab.trace())?.is_empty());
+        assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
         lab.finish()?;
     }
     Ok(())
