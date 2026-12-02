@@ -220,7 +220,6 @@ jobs:
 
   service_fixture:
     name: PR41 inert service source checkpoint
-    needs: portable
     if: ${{ github.repository == 'DavidOsipov/NevroTick' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.number == 41)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45

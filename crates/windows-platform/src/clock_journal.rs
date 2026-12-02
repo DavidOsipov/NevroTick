@@ -201,6 +201,13 @@ impl Correction100ns {
 }
 
 /// Enforce correction representation in mandatory garde construction, without effects.
+///
+/// # Errors
+/// Refuses zero and `i64::MIN`, whose magnitude exceeds the signed bound.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "garde custom validators receive the borrowed field and context"
+)]
 fn valid_correction(ticks: &i64, _context: &()) -> garde::Result {
     if *ticks == 0 || *ticks == i64::MIN {
         Err(garde::Error::new("invalid correction representation"))
@@ -345,7 +352,7 @@ pub struct JournalLimits {
     max_gross_charge_100ns: u64,
     /// Whole-lifetime cap bounding retained values and recovery work.
     #[garde(range(min = 1, max = MAX_OPERATIONS))]
-    max_operations: u32,
+    operation_capacity: u32,
 }
 
 impl JournalLimits {
@@ -362,7 +369,7 @@ impl JournalLimits {
         let candidate: Self = Self {
             max_abs_correction_100ns,
             max_gross_charge_100ns,
-            max_operations,
+            operation_capacity: max_operations,
         };
         candidate
             .validate()
@@ -385,13 +392,13 @@ impl JournalLimits {
     /// Read the explicit operation cap, bounded by the implementation ceiling.
     #[must_use]
     pub const fn max_operations(self) -> u32 {
-        self.max_operations
+        self.operation_capacity
     }
 
     /// Read exact paired-slot cap; checked construction bounds it to 2,048.
     #[must_use]
     pub const fn max_records(self) -> u32 {
-        self.max_operations * 2
+        self.operation_capacity * 2
     }
 }
 
@@ -786,7 +793,7 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         if header.installation != expected_installation {
             return Err(RecoveryError::InstallationMismatch);
         }
-        let capacity: usize = usize::try_from(header.limits.max_operations)
+        let capacity: usize = usize::try_from(header.limits.operation_capacity)
             .map_err(|_| RecoveryError::CapacityExceeded)?;
         let mut entries: Vec<JournalEntry> = Vec::new();
         entries
@@ -982,7 +989,7 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
             .operation_count
             .checked_add(1)
             .ok_or(OperationError::OperationLimit)?;
-        if operations > self.header.limits.max_operations {
+        if operations > self.header.limits.operation_capacity {
             return Err(OperationError::OperationLimit);
         }
         let records: u32 = self
