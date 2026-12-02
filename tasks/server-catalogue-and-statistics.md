@@ -1,5 +1,13 @@
 # Server catalogue and advisory statistics: continuation task
 
+**2 December 2026 owner amendment — operative V1 scope.** Ordinary NTS requires `W >= 2` and `A >= max(q, floor(W/2)+1)` over complete fresh admitted pre-disagreement operator groups. Apply requires `W >= 2`, `q <= W` and existing independent guards; unanimous 3/3 can pass with default q=3. No automatic q reduction, dissent removal, single-source ordinary fallback or physical-assurance/authority bypass.
+
+Five qualified ordinary groups are the planning target for q=3, F=1 faulty and O=1 additional outage, under mutually compatible honest evidence. Provider admission, reference independence, finite reserve activation/retirement and work bounds remain open. Allow authorized lost-quorum acquisition; do not choose membership based on convenient agreement.
+
+Q retains typed SQLite, one serialized blocking writer and one bounded batch per actual terminal cycle, including failure/manual/recovery. Compact recent typed observations have a sliding 48h target; separate fixed disjoint 48h final summaries have exact median of retained admitted population and compatible moments/coverage. Retain existing compatible short cohorts/preliminary views. No median-of-medians or double-counting raw and sealed populations. Stable window identity, bounded late cutoff, seal and required durability before normal retirement; close even during pause. Former 10 MB product quota is superseded by workload-derived hard complete-family B_Q; 100 MB is a candidate within 50–200 MB evaluation. Preserve Q0 historical receipts and limits; charge all simultaneous Q files and reserve. Loss/gaps explicit, valid live acquisition and mandatory obligations independent.
+
+Historical Q0, controlled and review receipts retain their scope; no execution permission or test pass is implied.
+
 **SQLite statistics direction — 29 November 2026:** [OD-04 §6.7](../docs/nevrotick-owner-decisions.md#67-sqlite-advisory-statistics--29-november-2026)
 selects typed relational SQLite storage for advisory Q. Section 3 now prepares
 SQLite qualification with the retained finite workload and independent oracle;
@@ -8,7 +16,7 @@ competition. Applicable data, failure/restart, idempotency, migration, bounds an
 protection obligations remain. Dated reports/receipts below retain their exact
 candidates and results; they do not qualify this decision or an implementation.
 [OD-04 §6.7.1](../docs/nevrotick-owner-decisions.md#671-statistics-size-and-automatic-cleanup--29-november-2026)
-now selects a shared **10 MB = 10,000,000-byte Q-family ceiling** and automatic
+requires a workload-derived hard complete-family B_Q (former 10 MB product target superseded) and automatic
 bounded cleanup under draft §5.4. C/H choices, dependency/settings, quality policy
 and remaining numerical defaults stay open. No storage execution is claimed.
 The [owner-requested schema candidate](../docs/plans/statistics-sqlite-schema.md)
@@ -71,7 +79,7 @@ The original continuation baseline was commit `d6bb2bdcd2145950586407698490b61d9
 | Catalogue/schema, current admission and policy | Existing source/configuration owner; DATA-01–09 and OPEN-CAT-01/02/03. No roster or signature decision here. |
 | Publisher collection, semantic review and deterministic build | Existing catalogue/release owner; R, DATA-01/24 and the binary refinement. The offline Python input stage under `tools/` emits unapproved candidates and diffs. A later approved-input builder remains separate; collection supplies no source approval, signing or release-publication authority. |
 | Attempt facts, compatible aggregation and explanation | Engine/core contracts; DATA-10–20, OPEN-DATA-01/04. Freshness, operator dependence and actual correction effects remain explicit. |
-| Advisory Q/H, publication, cleanup and migration | Storage owner; SQLite Q, its 10 MB complete-family ceiling and automatic cleanup are selected by OD-04 §§6.7–6.7.1. OPEN-DATA-02/03/06 and OPEN-ST-01/02 retain concrete schema, H, settings, component allocations, remaining bounds and enforcement qualification. Existing mandatory stores and protected secrets retain independent authority. |
+| Advisory Q/H, publication, cleanup and migration | Storage owner; SQLite Q, hard complete-family ceiling and automatic cleanup are selected by OD-04 §§6.7–6.7.1. OPEN-DATA-02/03/06 and OPEN-ST-01/02 retain concrete schema, H, settings, component allocations, remaining bounds and enforcement qualification. Existing mandatory stores and protected secrets retain independent authority. |
 | Independent oracle and finite execution | QA/testing owner under [testing CONTRACT](../.agents/skills/testing/CONTRACT.md); §10.3 literal/analytical expectations, paired valid/refusal controls and §10.4 budget. |
 | Conditional conflict/pin/bootstrap policy | Existing [TA-W02/04/06/08 owners](time-assurance-integration.md), DATA-18, OPEN-DATA-05 and OPEN-PIN-01; no future safety record is silently adopted. |
 | Native protected-storage implications | Existing [ST-W01 onward](windows-protected-storage.md). Reuse their frozen contracts where applicable; this task neither duplicates nor completes them. |
@@ -159,7 +167,7 @@ entries and closes no automatic-replacement decision under OPEN-CAT-02/OD-03.
 | --- | --- |
 | DATA-01/24; OMI-R05; TA-C01/02/17 | A documented complementary candidate improves the declared composition; missing, stale, conflicting or fallback-dependent metadata cannot manufacture independence. Multiple risk labels do not create votes. |
 | OMI-R01/05; CHECK-7/8/14/25 | Reordering unselected catalogue entries leaves traffic unchanged. Authorized fresh promotion can restore useful evidence; historical statistics or an unauthorized reserve cannot supply a vote. |
-| Core/Engine; TA-C03/04/08 | Exercise default `q=3` with `W=3,4,5,6`, preserving strict `q<W`, frozen pre-disagreement membership and majority. Unresponsive complementary selections are not reported as responding diversity. |
+| Core/Engine; TA-C03/04/08 | Exercise default `q=3` with `W=3,4,5,6`, preserving `W>=2`, `q<=W`, frozen pre-disagreement membership and majority. Unresponsive complementary selections are not reported as responding diversity. |
 | TA-W02/04/06/08; existing conflict/accounting owners | Preserve dissent, any applicable unresolved conflict, original deadlines, provider backoff, consumed work and outstanding acquisitions through replacement or a new evaluation; include useful recovery under the qualified clearance rule. |
 | Core/TA enclosure owners; CHECK-7/8/14 | Cover a shared fault within the declared budget, faults moving during serial acquisition and broad honest intervals beside narrow wrong ones. Preserve all feasible enclosure components or their conservative hull; characterize failures outside the model instead of claiming universal detection. |
 
@@ -4287,3 +4295,16 @@ the final process result is
 This is Windows execution of the in-memory Python fixture. It does not qualify
 production persistence, supported Windows product profiles, native PRI,
 Engine/Core admission or release.
+
+## V1 source selection, storage and lifecycle qualification — 2 December 2026
+
+**Status:** selected bounded cross-owner V1 verification campaign; preparation only. Existing owners implement and exercise actual consumers at their existing phase/dependency/hold boundaries. No new serial stage, production code change, executed result or hold release. Reuse CHECK/TA/DATA/Q-S and Engine cases rather than duplicate D5-V01–57. Pair useful positive controls with refusals. Record exact candidate, independent expected result, actual result/environment and residual scope.
+
+| Work packet and existing owner | Required bounded V1 evidence |
+| --- | --- |
+| R-04/OPEN-CAT-02, Core/Engine, CHECK-7/8/14/25 | Five-group count arithmetic for responsive/silent fault and another outage; 3/3 positive, 2/3 refusal, 4/4 positive, q=1/W=1 refusal and unanimous two-group control; 3–2 to 3–3 split without dropping dissenters. Actual membership/contact, fair reserve promotion, useful lost-quorum acquisition, stale generations and outstanding work. Provider admission and physical enclosure remain separate. |
+| DATA/Q-S actual writer and admitted file-backed SQLite | Terminal accounting including failure, late facts during pause, original-cohort health, exact window median and compatible moments, no double counting, stable window restart/clock-step handling, seal before retire and crash cuts, commit ambiguity, explicit gaps, full-family quota/refusal and continued live acquisition. Qualify workload, peak family and loss model; no numeric quota or journal mode selected. |
+| Existing S2.3 / Engine / ST / CRYPTO-04 / OPEN-8/R-05 | Successful admitted restored association with fresh request/current trust; refusal for unknown original age, expired/revoked/stale association, wrong selected envelope, missing expected identity, ambiguous cookie use. Crash-cut checkpoint publication, finite recovery and independent mandatory obligations. Controlled S2.2 receipts stay distinct. |
+| Existing TA/RGT-C01 / broker / W11 | Authorized assessment before proof of material error; coarse effect only after complete evidence/current authority; healthy NTS precedence, insufficient evidence, unknown outcome, precision pending after later NTS failure. First resumed send/current trust, cold-cache positive/refusal and qualified actual Windows identity/filesystem/power/recovery. |
+
+Freeze supported profiles, exact workloads/cutoffs and finite case/time/resource limits before dependent execution. Reuse prior evidence only for unchanged candidate and claim. Source/math/in-memory fixtures do not close file-backed/native qualification. Campaign exits remain with existing owners, not an independent release stage or blanket test-count requirement. [Deferred history/quality](../docs/plans/post-v1-source-quality-history.md) owns additional tiers, persistent automatic ranking/cooldowns, broader archive and stronger attestation.

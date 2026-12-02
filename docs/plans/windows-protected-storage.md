@@ -1,5 +1,9 @@
 # Windows protected optional storage: execution and qualification plan
 
+**2 December 2026 owner amendment — operative V1 scope.** V1 selective protected NTS restoration uses existing S2.3; S2.2 controlled memory-only profile unchanged. Preserve original 48h lifetime, 23–24h renewal, max 60s grant, 30s reassessment. Re-admit inactive exact committed purpose-specific authenticated encrypted snapshots only with proven original age, current strict trust/source/algorithm/destination/custody/cookie checks and fresh requests. No old grants/pending requests, unknown age fresh strict KE, RTC not age proof. Freeze cookie-use accounting, key/provider permissions, publication/recovery and budgets. No plaintext/DPAPI or weaker trust fallback; no implied complete rollback resistance. A bounded drift/model prior remains subject to qualified age, uncertainty and applicability; existing storage pause retained.
+
+See [owner decisions](../../docs/nevrotick-owner-decisions.md), [architecture](../../docs/windows-time-architecture.md) and [bounded V1 campaign](../../tasks/server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026). Earlier dated receipts remain historical; no implementation, execution or hold release implied.
+
 **Document:** NV-STORAGE-PLAN-001, revision 1.5<br>
 **Date:** 24 November 2026<br>
 **Owner:** David Osipov<br>

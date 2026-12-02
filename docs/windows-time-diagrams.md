@@ -1,5 +1,9 @@
 # Rust Windows Time Client — Architecture diagrams
 
+**2 December 2026 owner amendment — operative V1 scope.** Prefer admitted restored NTS or fresh full strict NTS-KE. Separately authorized bounded Roughtime assessment may establish whether the clock is materially wrong; proof of material error is not an acquisition precondition. NTSN, TLS date failure or timeout alone is not proof. Coarse effect only after independent complete Roughtime evidence establishes material error, no independently usable strict NTS recovery exists, and current broker predicates pass. After acknowledged coarse correction use fresh strict NTS; if unavailable retain approximate time with precision pending. No ordinary Roughtime vote, certificate bypass or repeated uncertain effect.
+
+Earlier dated receipts retain their exact historical scope. This records design, not runtime/native qualification or a hold release.
+
 **Plan:** RWTC-ARCH-001, revision 1.4, 28 October 2026  
 **Status:** selected design with 29 October owner-decision and 30 October contract amendments; diagrams establish no runtime qualification
 
@@ -152,10 +156,10 @@ flowchart TD
     C -->|"Yes"| P["Request fresh protected NTS samples"]
     C -->|"No or rejected"| K["Attempt strict NTS-KE"]
     K -->|"Valid TLS"| P
-    K -->|"No independent usable NTS"| D{"Material clock error needs recovery?"}
+    K -->|"No independent usable NTS"| D{"Recovery assessment indicated and permitted?"}
     D -->|"No"| H["Holdover or blocked; report cause"]
     D -->|"Yes"| G["Acquire qualified Roughtime enclosure"]
-    G --> J{"Complete evidence and coarse authority pass?"}
+    G --> J{"Material error established, complete evidence and coarse authority pass?"}
     J -->|"No"| H
     J -->|"Yes"| W["Existing broker applies one coarse correction"]
     W -->|"Unknown outcome"| X["Reconcile effect; never replay"]
@@ -169,6 +173,7 @@ flowchart TD
     P --> Q{"Fresh evidence meets source policy?"}
     Q -->|"Yes"| B["Broker checks normal correction authority"]
     Q -->|"No"| L["Retain only qualified state; show cause and retry limits"]
+    L -->|"If separately indicated/permitted and no usable strict NTS recovery"| D
     B -->|"Authorized"| T["Refine and track; preserve ancestry"]
     B -->|"Rejected"| H
 ```

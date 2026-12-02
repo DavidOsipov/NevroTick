@@ -527,6 +527,8 @@ installation requirements, hardware boundaries and execution holds remain.
 
 ### KHR-0 — evaluate independent time cross-checking
 
+**Deferred source quality/history — 2 December 2026:** [Detailed post-V1 plan](docs/plans/post-v1-source-quality-history.md) covers additional aggregation tiers, persistent automatic ranking/cooldowns, wider archive and stronger attestation. Evaluate at relevant existing post-V1 Q/DATA and KHR checkpoints against released V1. No new stage, predecessor, V1 veto or automatic adoption. Selected V1 recent/final 48h Q and protected S2.3 stay in existing work owners.
+
 **Status:** planned research and bounded experiment; later on 3 November 2026
 the owner selected a conditional bootstrap-reserve role. No implementation,
 source roster or recovery envelope is qualified.

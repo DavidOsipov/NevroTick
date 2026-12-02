@@ -1,5 +1,9 @@
 # Roughtime, NTS and Khronos/Ananke coordination
 
+**2 December 2026 owner amendment — operative V1 scope.** Prefer independently usable restored or fresh strict NTS. Separately permitted bounded Roughtime assessment may establish material error; proof of error is not acquisition precondition. NTSN, TLS error or timeout alone proves no clock error. Coarse effect only with material error established, complete independent qualified evidence, no usable strict NTS recovery and current broker predicates. Fresh strict NTS after acknowledged correction; approximate with precision pending if unavailable. No bypass or ordinary Roughtime votes. OD-23 is amended: W>=2 and A>=max(q,floor(W/2)+1) over full admitted pre-disagreement fresh operator groups; Apply W>=2 and q<=W under existing guards. Default unanimous 3/3 can pass counts. No auto-reduction, removal of dissenters, single-source ordinary fallback or authority bypass. RGT-C01 and TA/broker ownership and all holds remain.
+
+See [owner decisions](../../docs/nevrotick-owner-decisions.md), [architecture](../../docs/windows-time-architecture.md) and [bounded V1 campaign](../../tasks/server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026). Earlier dated receipts remain historical; no implementation, execution or hold release implied.
+
 **Document:** NV-TA-001, revision 1.15<br>
 **Evidence reviewed:** 3 November 2026, Asia/Tbilisi<br>
 **Implementation-source review:** 27 November 2026, Asia/Tbilisi; §8.2<br>
@@ -563,7 +567,7 @@ concrete without claiming their implementation or choosing numerical defaults.
 | --- | --- |
 | J-01; TA-W02/04/08, DATA-18, broker | Separate historical authenticated evidence, current scoped inhibition and qualified resolution. Freeze the resolving evidence/authority, applicability and generations, any mandatory-state minimum and missing/uncertain-commit behavior. Preserve history and consumed authority; demonstrate useful recovery after the permitted transition as well as refusal before it. A timeout, proof loss or merely healthy later round is not clearance. |
 | J-03; TA-W02/04/07, R-02/R-04, Core/NTS | Qualify a complete physical enclosure under the declared group-fault model before dependent certificate-time/exceptional-effect use. Architecture §7.2.2's feasible-time set is the conservative reference contract; all components or a conservative hull survive. Freeze exact endpoint, scale, age, width and estimate-relative error semantics. Ordinary quorum and signed-conflict rules remain separate. |
-| J-02; R-04/OPEN-CAT-02, TA-W02/04/06/08 | Qualify roster capacity against faulty responses, faulty silence and additional outages. The `q=3,F=1,O=1` example needs six groups for count feasibility; it admits no preset and guarantees no useful unique interval. Preserve saved quorum and the 16-source limit. |
+| J-02; R-04/OPEN-CAT-02, TA-W02/04/06/08 | Qualify roster capacity against faulty responses, faulty silence and additional outages. The `q=3,F=1,O=1` example needs five groups for count feasibility under the amended gates; it admits no preset and guarantees no useful unique interval. Preserve saved quorum and the 16-source limit. |
 | J-04/J-05; TA-W02/04/06/08, S0.5/D2 | Identify the existing randomized-selector/traversal baseline before any optional comparison. Exercise authorized cadence-only, pause/resume and source-maintenance controls with `W=0`/unknown beside a correctly refused quorum/source Apply; no new acquisition authority or policy guess follows. |
 
 The current controlled Roughtime intersection assumes its participating group

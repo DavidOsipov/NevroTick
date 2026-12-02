@@ -1,5 +1,9 @@
 # Protected optional storage: agent task and evidence record
 
+**2 December 2026 owner amendment — operative V1 scope.** Selective protected restoration is selected for V1 through existing S2.3; S2.2 controlled/in-memory profile remains scoped. Preserve original 48h lifetime, 23–24h jittered renewal, 60s grant and 30s reassessment. Load inactive exact committed authenticated encrypted purpose-specific NTS checkpoints only with proven original-age upper bound, current strict Windows trust/source/algorithm/destination/custody and cookie guards. Never restore old grants or pending work; fresh requests/measurements. Unknown age requires fresh strict KE; RTC not age proof. Freeze key/provider permission, cookie-use reservation/commit, publication/recovery and finite budgets; preserve mandatory restrictions, consumed authority and uncertain effects independently. No plaintext/DPAPI or weaker trust fallback; stronger whole-environment rollback not implied. A qualified bounded drift/model prior needs original age, uncertainty and applicability. Native storage pause remains.
+
+See [owner decisions](../docs/nevrotick-owner-decisions.md), [architecture](../docs/windows-time-architecture.md) and [bounded V1 campaign](server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026). Earlier dated receipts remain historical. No new implementation/test/native result or hold release.
+
 **Date:** 3 November 2026 (Asia/Tbilisi).  
 **Status:** Documentation integration and the bounded ST-W01 documentary card are reviewed; the engineering construction freeze, implementation and native qualification remain open.
 The [24 November custom-enclave planning continuation](#8-custom-enclave-planning--24-november-2026)

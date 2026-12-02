@@ -1,7 +1,11 @@
 # Server catalogue and statistics — storage and format tables
 
+**2 December 2026 owner amendment — operative V1 scope.** V1 Q uses compact typed recent observations (sliding 48h target), compatible existing short cohorts/preliminary views and fixed disjoint 48h final summaries with exact retained-population median, compatible moments and coverage. Terminal-cycle bounded transaction, late cutoff, stable identities, seal/required durability before normal retirement. No median-of-medians or double count of raw and sealed data. Former 10 MB product target superseded by workload-derived hard complete-family B_Q; 100 MB candidate within 50–200 MB evaluation. Historical Q0 limits and receipts unchanged. Charge all Q-owned files including simultaneous journals/staging/retired/held objects and recovery reserve; explicit gaps and independent valid live acquisition. V1 selective protected NTS restoration uses existing S2.3; S2.2 controlled memory-only profile unchanged. Preserve original 48h lifetime, 23–24h renewal, max 60s grant, 30s reassessment. Re-admit inactive exact committed purpose-specific authenticated encrypted snapshots only with proven original age, current strict trust/source/algorithm/destination/custody/cookie checks and fresh requests. No old grants/pending requests, unknown age fresh strict KE, RTC not age proof. Freeze cookie-use accounting, key/provider permissions, publication/recovery and budgets. No plaintext/DPAPI or weaker trust fallback; no implied complete rollback resistance. Five qualified groups are the count-only planning target for q=3, F=1 faulty and O=1 additional unavailable honest group, under compatible-evidence assumptions. Exact admitted roster/fault model and finite reserve activation/retirement remain open. Fair authorized acquisition can continue without current quorum; membership must not depend on convenient agreement. Illustrative old 10 MB sums/no-raw receipts are historical, not current product budgets. Preserve C/E/H/U/R ownership and selected schema extension.
+
+See [owner decisions](../../docs/nevrotick-owner-decisions.md), [architecture](../../docs/windows-time-architecture.md) and [bounded V1 campaign](../../tasks/server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026). Earlier dated receipts remain historical; no implementation, execution or hold release implied.
+
 **Recorded:** 4 November 2026  
-**Status:** product-storage discussion reference; SQLite typed rows are selected for advisory Q by OD-04 §6.7. Q now has a selected 10 MB complete-family ceiling and automatic cleanup under §6.7.1; C/H formats/defaults, exact Q schema/dependency/settings and remaining limits stay open. The separately implemented R input stage is identified below.  
+**Status:** product-storage discussion reference; SQLite typed rows are selected for advisory Q by OD-04 §6.7. Q now has a workload-derived hard complete-family ceiling and automatic cleanup under §6.7.1; C/H formats/defaults, exact Q schema/dependency/settings and remaining limits stay open. The separately implemented R input stage is identified below.  
 **Source baseline:** `3f074edf6b9d4c8cd9fdf37a6e20832233b4946f`
 
 These tables preserve the storage discussion and its format-review refinements.
@@ -53,7 +57,7 @@ their recorded candidates, not qualification of this amendment.
 | **Day-30 volume** | Distinguish retained data on day 30, bytes cumulatively written during 30 days, and peak RAM or temporary disk space. They are not interchangeable. |
 
 **Selected Q ceiling:** [OD-04 §6.7.1](../nevrotick-owner-decisions.md#671-statistics-size-and-automatic-cleanup--29-november-2026)
-sets **10 MB = 10,000,000 bytes for the complete Q family**, including active
+requires a workload-derived hard `B_Q` for the complete Q family (former 10 MB product target superseded), including active
 journals, temporary files and simultaneous migration/retired generations, with
 conservative logical/allocated-byte accounting and automatic bounded cleanup.
 The [draft §5.4](server-catalogue-and-statistics-draft.md#54-retention-physical-bounds-and-interrupted-work)
@@ -62,7 +66,7 @@ quota-aware I/O qualification. The former 32 MiB Q example is superseded.
 External H's **seven qualified days or 64 MiB** remains an unadopted illustration;
 local diagnostic logs keep their independent **10 MiB aggregate** budget.
 Q/H rows share their respective allowance; each row receives no extra allowance.
-H inside Q consumes the same 10 MB. Event Log, user-owned exports, C and mandatory
+H inside Q consumes the same `B_Q`. Event Log, user-owned exports, C and mandatory
 E remain separate; OS metadata, snapshots and external backups are outside Q's
 managed-file accounting. No implementation or enforced quota is claimed.
 
@@ -212,7 +216,7 @@ representations.
 
 | Budget or measurement | Interpretation |
 | --- | --- |
-| Q 10,000,000 bytes + external H 64 MiB + local logs 10 MiB = **87,594,624 bytes** | Arithmetic using the selected Q cap, an unadopted external-H example and the separate log budget. Not an installation maximum or a measured result. |
+| Q 10,000,000 bytes + external H 64 MiB + local logs 10 MiB = **87,594,624 bytes** | Arithmetic using the former Q cap, an unadopted external-H example and the separate log budget. Not an installation maximum or a measured result. |
 | Q 10,000,000 bytes + local logs 10 MiB = **20,485,760 bytes** | Corresponding arithmetic when H is absent or shares Q. A Q-contained archive has no additional independent 64 MiB allowance; this adopts no H default. |
 | Catalogue, E, user data, Event Log, traces/dumps and exports | Separate or unresolved capacity. They cannot be assumed to fit the subtotals above. |
 | 16 active sources and 64 regression samples/source | Count bounds; not a byte cap on the catalogue, retired contexts, pending native work or all RAM. |

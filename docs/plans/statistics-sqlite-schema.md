@@ -1,12 +1,16 @@
 # Advisory statistics: SQLite schema v1 candidate
 
+**2 December 2026 owner amendment — operative V1 scope.** V1 Q retains typed SQLite, one serialized blocking writer, and one bounded transaction per actual terminal round (including failure/manual/recovery). Persist compact typed observations with sliding 48h retention target; retain existing compatible short cohorts/preliminary views and seal separate fixed disjoint 48h final summaries. Exact window median is over the admitted retained population, with counts/mean/M2/extrema, compatible context and explicit coverage; no median-of-medians or double count of raw and sealed representations. Preserve original identities, finite late cutoff and stable window chronology across restart/clock changes; close even during pause. Confirm finalization and required durability barrier before normal raw retirement; pressure/loss is explicit. Former production 10 MB cap is superseded by workload-derived hard complete-family B_Q; 100 MB is only a candidate within 50–200 MB evaluation. Preserve historical Q0 limits and receipts. Include all journals, temporaries, held objects and migration/recovery headroom; Q failure leaves valid live acquisition and mandatory state intact.
+
+Earlier dated receipts retain their exact historical scope. This records design, not runtime/native qualification or a hold release.
+
 **Document:** NV-Q-SCHEMA-001, revision 0.4.
 **Status:** concrete design candidate, updated 30 November 2026; no implemented database,
 stable storage ABI, admitted dependency or executed qualification is claimed.
 **Owner:** the existing engine statistics writer and
 [catalogue/statistics task](../../tasks/server-catalogue-and-statistics.md).
 **Authority:** [OD-04 §6.7/6.7.1](../nevrotick-owner-decisions.md#67-sqlite-advisory-statistics--29-november-2026)
-selects typed SQLite Q and the **10 MB = 10,000,000-byte complete Q-family cap**.
+selects typed SQLite Q and a hard workload-derived complete-family `B_Q` (former 10 MB historical).
 [OD-04 §6.7.2](../nevrotick-owner-decisions.md#672-statistics-schema-planning--29-november-2026)
 records the planning request, not adoption of all candidate details below.
 [OD-04 §6.7.3](../nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
@@ -31,8 +35,7 @@ capture, sample admission and clock-critical work. UI and support consumers use
 bounded engine projections, never direct SQLite connections or arbitrary SQL.
 Q failure preserves ordinary acquisition and separately owned mandatory state.
 
-No routine raw-per-poll, packet, certificate-chain, secret, current-policy or
-clock-authority table is introduced. C remains the release catalogue; E retains
+Compact typed recent per-observation rows are selected; no packet, certificate-chain, secret, current-policy or clock-authority archive. C remains the release catalogue; E retains
 mandatory policy/journals and the separate drift-prior owner; H remains conditional.
 Historical source snapshots explain retained Q and never authorize a connection.
 
@@ -360,7 +363,7 @@ lifecycle; opening corrupt, unsupported or full Q does not automatically reset i
 A cycle is the scheduler's actual bounded synchronization round, including an
 authorized manual or recovery round. It is not one packet, one server attempt,
 one retry, a GUI refresh or a statistics bucket. Reuse the scheduler's round and
-producer identities; this requirement adds no raw-per-cycle archive or new table.
+producer identities; the 2 December extension adds compact typed recent observations, not a packet or general evidence archive.
 
 Maintain current observations and live projections in bounded RAM. At each
 round's terminal outcome, hand the writer one bounded batch of newly accounted
@@ -447,8 +450,7 @@ are distinct observations. Freeze journal/synchronization and restart semantics
 before claiming durability; a transaction per cycle alone does not guarantee a
 one-cycle maximum loss. [SQLite synchronization](https://www.sqlite.org/pragma.html#pragma_synchronous)
 depends on the selected profile and storage assumptions. Mandatory E state keeps
-its independent barriers. The RAM/queue budget is separate from the 10 MB disk
-ceiling; neither is automatically a 10 MB in-memory database copy.
+its independent barriers. RAM/queue budget is separate from complete-family disk quota; no whole-store RAM copy.
 
 ## 5. Numerical and temporal fidelity
 
@@ -527,7 +529,7 @@ metrics or raw/cryptographic replay that was not retained.
 
 Preserve [draft §5.4](server-catalogue-and-statistics-draft.md#54-retention-physical-bounds-and-interrupted-work):
 `main/index allocation + active journal/sidecars + temporary/staging/retired copies
-+ reserved transaction/cleanup/recovery growth <= 10,000,000 bytes` at every
++ reserved transaction/cleanup/recovery growth <= B_Q` at every
 admitted peak, using conservative logical/allocated accounting. Reserve is inside
 the ceiling; files remain charged until actual native release.
 
@@ -566,7 +568,7 @@ size-pressure retirement; resource loss is not a source-quality failure.
 Migrations use the same domain construction as fresh input and preserve exact
 integers, context, coverage and replay exclusion. Added optional fields carry
 explicit unknown meaning; old rows do not acquire fresh evidence. All copies
-share 10 MB. Insufficient peak headroom defers migration or uses an already
+share the final B_Q. Insufficient peak headroom defers migration or uses an already
 authorized optional-data retirement path, never a hidden second database.
 In-place transactions also need bounded journal/recovery peak. Qualify downgrade
 and interrupted recovery. [ALTER TABLE](https://www.sqlite.org/lang_altertable.html),
@@ -602,3 +604,7 @@ Execute only the ready authorized Q0 slice with its unchanged literal ledger,
 two batches, receipt scope and finite envelope. Existing storage/native/fuzz holds
 and Core execution order remain. This document authorizes no new benchmark
 campaign, raw-history feature or production integration.
+
+## 2 December 2026 — selected 48-hour storage extension
+
+Extend the existing logical families with `recent_observation` (original observation/attempt/cohort identity, typed values/absence, context and age) and `aggregation_window` (stable boundaries, frontier, completeness, open/closing/sealed/retired states); physical mapping and DDL remain open. Atomic terminal batches include observations, preliminary summaries, contexts, coverage and receipts; event-driven late facts retain original identity. At close freeze input/cutoff, compute exact retained-population median and moments, validate generation/frontier, seal summary/coverage atomically, reconcile ambiguous commit, then retire eligible detail after required durability. No duplicate raw/aggregate representation. Retain compatible shorter cohorts. Derive B_Q using actual capture rates/retries, contexts, row/index sizes, sidecars, recovery and maintenance; 16 sources every 60s gives 46,080 rows before retries over 48h, not a selected cadence. Freeze finite late allowance, chronology, numeric and even-count convention, loss model, retained-summary horizon, queues and all work bounds under existing Q-S/DATA. Historical Q0 no-raw recipe is unchanged.

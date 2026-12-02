@@ -1,5 +1,15 @@
 # NevroTick development and acceptance plan
 
+**2 December 2026 owner amendment — operative V1 scope.** Ordinary NTS requires `W >= 2` and `A >= max(q, floor(W/2)+1)` over the complete fresh admitted pre-disagreement working operator population. Apply additionally requires `q <= W` and `W >= 2` against the current proposed set. Default q=3 permits unanimous 3/3, not 2/3; q=1/W=1 remains refused. Preserve saved q, unique-component/common-witness, freshness/current trust, separate physical UTC enclosure and broker authority. No automatic downgrade or removal of dissenters.
+
+S2.2 remains initially in-memory; selective protected restoration is selected for V1 through existing S2.3, not a new S2.2 storage subsystem. Preserve original 48h full-authentication lifetime, 23–24h jittered renewal, 60s max trust grant and 30s bounded reassessment. Load inactive encrypted/authenticated purpose-specific NTS checkpoints only with exact committed generation/digest, proven upper bound on original elapsed age, current strict Windows trust/source/algorithm/destination/custody and cookie guards. Old grants, requests and pending work are not restored; use fresh requests and measurements. Unknown age requires fresh strict KE where permitted; RTC alone is not age proof. Retain mandatory restrictions, consumed budgets, uncertain effects independently; cookie-use reservation/commit and exact key/provider/native profiles remain open. No weaker trust or plaintext/DPAPI fallback; full-environment rollback protection is not implied.
+
+V1 Q retains typed SQLite, one serialized blocking writer, and one bounded transaction per actual terminal round (including failure/manual/recovery). Persist compact typed observations with sliding 48h retention target; retain existing compatible short cohorts/preliminary views and seal separate fixed disjoint 48h final summaries. Exact window median is over the admitted retained population, with counts/mean/M2/extrema, compatible context and explicit coverage; no median-of-medians or double count of raw and sealed representations. Preserve original identities, finite late cutoff and stable window chronology across restart/clock changes; close even during pause. Confirm finalization and required durability barrier before normal raw retirement; pressure/loss is explicit. Former production 10 MB cap is superseded by workload-derived hard complete-family B_Q; 100 MB is only a candidate within 50–200 MB evaluation. Preserve historical Q0 limits and receipts. Include all journals, temporaries, held objects and migration/recovery headroom; Q failure leaves valid live acquisition and mandatory state intact.
+
+Use [bounded V1 campaign](../../tasks/server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026) through existing CHECK/TA/DATA/Q-S/Engine/ST/Windows owners. No extra serial phase; §7 and native/fuzz/storage holds remain.
+
+Earlier dated receipts retain their exact historical scope. This records design, not runtime/native qualification or a hold release.
+
 **Mandatory-state direction — 29 November 2026:**
 [OD-04 §6.6](../nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
 accepts bounded mandatory state under the existing formats and writers. The
@@ -887,7 +897,7 @@ owners. Keep sockets/OS clocks outside them.
 | Packet and numeric admission | Raw valid NTP vector is accepted once; malformed/truncated/oversized/duplicate/stale/wrong-correlation/invalid-extension vectors cannot mutate time/history. Checked era/unit/overflow and finite-result boundaries work in release builds. | CHECK-6/25 |
 | Timestamp meaning | In one millisecond coordinate system, T1=0, T2=70, T3=80, T4=110 yields +20 ms offset and 100 ms round-trip delay. These are relative analytic coordinates, not literal zero-valued wire timestamps; packet fixtures need valid timestamp encodings. Derive independent asymmetric-delay, precision, rollover and ambiguous-era cases; do not replace upstream precision handling with a simplistic negative-delay rule. | CHECK-7/25 |
 | Regression | Known offset/drift/noise trajectories meet predeclared error and uncertainty envelopes; sample aging/pruning remains bounded. Applied corrections use actual acknowledgements or a documented stable coordinate system. | CHECK-7/10, AC-19 |
-| Selection | Independently specified survivor/principal/supporter sets and reasons match. Production integration binds [OD-23](../nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)'s configurable `q` (default three), working-group population `W`, strict `q < W` and effective `max(q, floor(W/2)+1)` with unique-component/common-witness refusal. Default three needs at least four working groups. Aliases, lost/rejected/expired observations and old predictors cannot manufacture votes or change saved `q`. Historical fixture minima retain their bounded scope. | CHECK-7/8/14/25, AC-03 |
+| Selection | Independently specified survivor/principal/supporter sets and reasons match. Production integration binds [OD-23](../nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)'s configurable `q` (default three), working-group population `W`, `W >= 2`, `q <= W` and effective `max(q, floor(W/2)+1)` with unique-component/common-witness refusal. Default three needs at least four working groups. Aliases, lost/rejected/expired observations and old predictors cannot manufacture votes or change saved `q`. Historical fixture minima retain their bounded scope. | CHECK-7/8/14/25, AC-03 |
 | Combination/discipline | Preserve different offset/frequency weighting, principal hysteresis and uncertainty. Step/slew/holdover proposals remain pure, bounded and invalidated by modeled generation changes; no feedback from merely requested effects. | CHECK-7/8/10 |
 | Leap knowledge and guard — S1.4 | Apply [NV-LP-001](leap-second-policy.md): separate history/future coverage, admit silent LI=0 sources, preserve complete date/exchange intervals and model guard/reacquisition without synthetic leap effects. Unknown future coverage alone does not prohibit event-free tracking. | CHECK-6/7/8/11/14/25/26 |
 | Contracts/tooling | Real entry points reject construction/transform bypasses; healthy controls succeed. Nonzero tests, lint/SAST failure propagation, source provenance, reviewed security-module/critical-file scope and applicable coverage/mutation gates are established. | CHECK-19/20/25/26 |
@@ -905,8 +915,7 @@ and pure CHECK-25 with declared simulation envelopes; it proves no Windows effec
 48h/24h/60s/30s ordinary policy through the existing
 [crypto issuer](../../tasks/s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
 and [Engine integration](../../tasks/engine-transport-pilot.md#ordinary-s22-lifetime-integration--1-december-2026)
-owners. Initial memory-only lifecycle does not close later S2.3 persistent/resumed
-continuity. Policy acceptance supplies no runtime/native qualification.
+owners. Initial S2.2 remains scoped; selected V1 S2.3 restoration needs independent implementation and qualification. Policy acceptance supplies no runtime/native qualification.
 
 Deliver S2.1 NTP-only observation over real controlled UDP/DNS; S2.2 ordinary
 NTS-KE/packets using admitted dependencies; S2.3 protected association reuse and
@@ -5605,8 +5614,8 @@ gates and authorize no immediate campaign.
 
 Retain the canonical hard configured cap of 16 logical sources, 64 history samples
 per source and separate maximum-two helpers. OD-23 sets default `q = 3` with
-Advanced integer range `1..15`, strict `q < W` and the working-population majority;
-default three requires at least four working groups. Its recommended five-group
+Advanced integer range `1..15`, `W >= 2`, `q <= W` and the working-population majority;
+default three can pass counts with three unanimous groups. Its recommended five-group
 target does not settle OD-03's shipped preset or resource qualification.
 Freeze protocol/IPC/string/cookie/queue/file/error
 limits from their canonical contracts before exposing inputs; test exact accepted
@@ -5726,7 +5735,7 @@ or enabling the dependent production interfaces:
 | S0.2/P3, platform/security | Choose and demonstrate object-owner isolation through runtime creation/replacement, not DACL allow-list inspection alone; CHECK-1/15. |
 | S0.4/P4, broker/storage | Freeze durable reservation/outcome protocol, explicit unknowns, mode/value transitions, slew settlement and boot/Fast Startup epochs. Fault each persistence/effect/acknowledgement seam; CHECK-10/11/12/15. |
 | S0.7/P2, protocol/security | R-05 implements and qualifies §7.4's accepted ordinary 48h/24h/60s/30s lifetime/local trust policy, issuer/input coverage, native bounds and actual consumers before ordinary runtime use. Later S2.3 persistence/resumption/cumulative lineage remains a separate choice and gate; CHECK-8/9/15. |
-| S0.7/P1/P2/P4, core/security | R-02 freezes uncertainty/floor provenance and narrow supersession; bind [OD-23](../nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)'s default/configured `q`, strict `q < W` and working-population majority. Complete remaining production freshness/fault qualification and the S0.5/D2 policy-Apply handoff. Distinguish retained prediction from fresh routine or exceptional agreement; CHECK-7/8/9/14/15/25. Existing pure selection fixtures remain bounded evidence. |
+| S0.7/P1/P2/P4, core/security | R-02 freezes uncertainty/floor provenance and narrow supersession; bind [OD-23](../nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)'s default/configured `q`, `W >= 2`, `q <= W` and working-population majority. Complete remaining production freshness/fault qualification and the S0.5/D2 policy-Apply handoff. Distinguish retained prediction from fresh routine or exceptional agreement; CHECK-7/8/9/14/15/25. Existing pure selection fixtures remain bounded evidence. |
 | S0.6/P6, installer/release | Qualify durable maintenance startup inhibition against queued SCM recovery; wrong-clock/offline signing, key policy and project-specific admission through repair/removal/restoration; CHECK-9/13/18/23. |
 | P1/P7, tooling/QA | Reconcile per-critical-file functions/guards with generated and automatically absent mutants and alternative evidence. Keep the 95% gate and scoped historical receipts; CHECK-19/25. |
 
@@ -5745,7 +5754,7 @@ cover the eight assessed closure areas and the current temporal integration
 dependency. Reuse their canonical contracts and existing owners. This work
 turns remaining decisions into concrete handoffs. The
 [29 November quorum decision](../nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)
-settles default `q = 3`, Advanced configurability and strict `q < W`; the
+settles default `q = 3`, Advanced configurability and `W >= 2`, `q <= W`; the
 [remaining production profile and consumer work](../windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026)
 stays open. No Windows mechanism, TUF implementation, signer or additional service
 is selected by this workstream.
@@ -5754,7 +5763,7 @@ is selected by this workstream.
 | --- | --- |
 | Current S2.1/S2.2/W11-W01/Core | Continue §7's bounded original-receipt receiving source child. Physical-reference qualification is HELD/BLOCKED under the current W11 disposition; qualified mapping/withdrawal and real consume-once Core history remain open. Preserve the settled supplier contract and do not restart equipment inquiries on resumption. A controlled-profile observation need not wait for a shipped default preset. |
 | Parallel S0.2/S0.3/S0.6, W11-W04/W05/W10 | Prepare supported pre-start isolation/admission and independently invocable recovery through the [Windows closure inventory](../../tasks/windows11-integration.md#442-architectural-closure-execution-inventory--26-november-2026). Distinguish evidence already retained from rights, invocation, current authorization and final-profile gaps. Native execution still needs its scoped admission. |
-| Before dependent P1/P2/P4 behavior, R-02/R-04/R-05 and S0.4/S0.7 | Bind configured `q` (default three), current working NTS-group population `W`, strict `q < W` and majority to actual Core/Engine consumers; join [Advanced settings](../../tasks/slint-gui-handoff.md#advanced-nts-quorum-handoff--29-november-2026) through S0.5/D2 before live policy Apply. Complete remaining source/freshness/fault qualification and accepted ordinary NTS lifetime/local trust enforcement. Date/era/floor, later S2.3 reuse and correction/holdover/epoch decisions remain separate; W11 §4.31 owns correction. Preserve observation age, current revisions, expiry and distinct uncertainty claims; source loss changes status, never saved `q`. |
+| Before dependent P1/P2/P4 behavior, R-02/R-04/R-05 and S0.4/S0.7 | Bind configured `q` (default three), current working NTS-group population `W`, `W >= 2`, `q <= W` and majority to actual Core/Engine consumers; join [Advanced settings](../../tasks/slint-gui-handoff.md#advanced-nts-quorum-handoff--29-november-2026) through S0.5/D2 before live policy Apply. Complete remaining source/freshness/fault qualification and accepted ordinary NTS lifetime/local trust enforcement. Date/era/floor, later S2.3 reuse and correction/holdover/epoch decisions remain separate; W11 §4.31 owns correction. Preserve observation age, current revisions, expiry and distinct uncertainty claims; source loss changes status, never saved `q`. |
 | Before each mandatory production writer/reuse path, S3.3 and original state owners | [OD-04 §6.6](../nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026) accepts bounded per-owner state; prepare the [first broker-ledger proof](../../tasks/development-backlog.md#s33-broker-ledger-proof--29-november-2026) with a simulated effect when S3.3 is due. Freeze [§12.1.4's physical lifetime](../windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery), actual schemas/commits/readers/caps/lawful retirement and bounded recovery. Join mandatory Engine restrictions and distinct updater trust/installed/floor classes through their writers. ST-W03 supplies object evidence; native qualification and optional-cache work retain their separate scope. |
 | Before P5/P6 live Apply, maintenance/time/security with W11-W05/W10 | Complete separate UTC-producer, exact client/publisher/process graph, protected-state and supported Windows invocation/profile exits. Trust/time/storage and surviving deployment/recovery must both pass. Preserve one exact-target user intent and actual current admission. |
 | At dependent integration and P6/P7, platform/performance/UI/release | Populate exact supported OS/CPU/protection/caller/registration/update-owner rows and aggregate work/storage/lease/stop allocations. Later selected signing/custody/renewal/offline/absence procedures and useful corrective delivery need actual candidate/operational evidence. |
@@ -6604,7 +6613,7 @@ cold-start, usable-group, resource, history and recovery scenarios to their
 existing owners before dependent work. Any later measurement or implementation
 needs its concrete contract, candidate and existing admission.
 The separate no-raw preparation card now qualifies owner-selected SQLite Q0,
-including the 10 MB complete-family ceiling and bounded automatic cleanup.
+including workload-derived hard complete-family ceiling and bounded cleanup.
 Capacity, cleanup/replay and refusal controls stay inside the existing finite
 preparation; Q-J is historical/reference material and applicable recorded findings
 remain open. The [Q schema candidate](statistics-sqlite-schema.md) supplies

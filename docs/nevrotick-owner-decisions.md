@@ -1,5 +1,9 @@
 # NevroTick — owner decisions and remaining policy choices
 
+**2 December 2026 owner amendment — operative V1 scope.** OD-23, OD-04 §§6.7.5/6.8.1 and OD-02 recovery clarification supersede the former spare-group gate, numerical Q target and blanket RAM-only V1 target. Ordinary NTS requires `W >= 2` and `A >= max(q, floor(W/2)+1)` over the complete fresh admitted pre-disagreement working operator population. Apply additionally requires `q <= W` and `W >= 2` against the current proposed set. Default q=3 permits unanimous 3/3, not 2/3; q=1/W=1 remains refused. Preserve saved q, unique-component/common-witness, freshness/current trust, separate physical UTC enclosure and broker authority. No automatic downgrade or removal of dissenters. Five qualified ordinary groups are the planning target for the worked q=3, F=1 faulty and O=1 additionally unavailable honest group scenario. Count-only bound `n >= max(max(q,2)+F+O, 2*F+O+1)` gives five, including faulty silence. Provider admission and physical fault model remain open. Freeze finite authorized defaults/reserves, fair progressive acquisition, promotion/retirement independent of agreement, useful acquisition at lost quorum, actual-work bounds and preserved obligations. The bounded campaign is required at existing owners; additional history/ranking/archive/attestation deferred.
+
+Earlier dated receipts retain their exact historical scope. This records design, not runtime/native qualification or a hold release.
+
 **Document:** NV-DEC-001, revision 1.43<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
@@ -21,7 +25,7 @@ qualification follows from this documentary decision.
 [OD-04 §6.8](#68-ordinary-nts-authentication-and-trust-lifetime--1-december-2026)
 accepts a 48-hour hard association/full-authentication/key lifetime, proactive
 full renewal by 24 hours, a 60-second local trust grant and 30-second reassessment.
-The initial ordinary profile is memory only. Production issuance, enforcement
+The initial S2.2 implementation is memory only; V1 S2.3 protected selective restoration is selected (§6.8.1). Production issuance, enforcement
 and Windows qualification remain open; the trust grant is not a remote
 revocation-publication or delivery guarantee.
 
@@ -58,8 +62,7 @@ numerical correction/holdover limits and production/native enforcement remain op
 **Production quorum decision — 29 November 2026:**
 [OD-23](#27-od-23--production-quorum-and-evidence-policy), amended in the same
 discussion, accepts default NTS quorum `q=3`, configurable in Advanced mode,
-and strict `q < W` working independent NTS groups. Default three therefore needs
-at least four working groups. Source loss preserves saved `q` and can suspend
+and `W >= 2`, `q <= W` working independent NTS groups. Default three can qualify with unanimous three working groups. Source loss preserves saved `q` and can suspend
 fresh agreement. The profile records the recommended five-group target and open
 freshness, uncertainty, provider and consumer qualification; documentation and
 the offline GUI prototype do not complete item 2.
@@ -157,7 +160,7 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | OD-20 | Defer OneCRL and CRLite integration until after V1; add a roadmap entry and detailed plan, deciding its priority | **Accepted deferral, 14 November 2026; original delegated placement was second; now third under §20.4, still after MATH-C01 and before MT-0** | TRUST-0/TRUST-C01: authenticated updates, accepted-chain checks, coverage/freshness, association invalidation and separate root-policy scope. No implementation or native pass; existing V1 OPEN-8/R-05 requirements remain |
 | OD-21 | Record a detailed restricted local clock-permissions plan and place the feature immediately before Khronos | **Accepted documentation and post-V1 placement, 27 November 2026** | CLK-0/CLK-C01 and NV-CLK-001 follow MT-C01. User acceptance covers planning and order; mechanisms require reassessment, bounded implementation/qualification and an explicit disposition. No automatic host mutation, V1 prerequisite or unrestricted-administrator exclusion is approved |
 | OD-22 | Run routine sanitizer qualification when a coherent module is ready, and complete every applicable sanitizer obligation before V1 release | **Accepted cadence and applicability guidance, 28 November 2026** | Reconcile the five established families and relevant additional mechanisms under hardening §§9.5.3–9.5.4; distinguish required profiles, unsupported native modes and conditional analysis candidates. Preserve separate detector/product evidence, justified reuse and current Windows hardening requirements. Current tool controls supply no product or release pass |
-| OD-23 | Default NTS quorum three, configurable in Advanced mode, strictly below the working independent-group count; update the GUI prototype | **Accepted and amended, 29 November 2026** | Saved `q` survives loss; `q < W` plus majority/ambiguity and separate correction authority. Default three requires four working groups. Five-group target, providers, numerical limits and actual consumers need qualification; item 2 remains partial |
+| OD-23 | Default NTS quorum three, Advanced setting, full-population majority and ordinary minimum two groups | **Accepted and amended, 2 December 2026** | W>=2, A>=max(q,floor(W/2)+1); Apply q<=W with W>=2; unanimous 3/3 may qualify. Five-group planning target, admission open. |
 
 No item here establishes a completed security assessment, provider acceptance, safe numerical bound, verified release, or native Windows result.
 
@@ -395,6 +398,8 @@ qualified coarse-recovery policy admits the effect. A service start, restart,
 ordinary anomaly or TLS failure alone is not authorization. Healthy NTS retains
 precedence; §4.6's runtime checks do not automatically acquire a coarse-step grant.
 
+**2 December clarification:** Prefer admitted restored NTS or fresh full strict NTS-KE. Separately authorized bounded Roughtime assessment may establish whether the clock is materially wrong; proof of material error is not an acquisition precondition. NTSN, TLS date failure or timeout alone is not proof. Coarse effect only after independent complete Roughtime evidence establishes material error, no independently usable strict NTS recovery exists, and current broker predicates pass. After acknowledged coarse correction use fresh strict NTS; if unavailable retain approximate time with precision pending. No ordinary Roughtime vote, certificate bypass or repeated uncertain effect.
+
 **The first effect stands on Roughtime evidence alone.** Admit approved keys and
 independent operators under an explicit fault model; preserve the complete
 feasible UTC set, original observations, delay/elapsed-time uncertainty, age,
@@ -497,7 +502,7 @@ retains items 2–9 with their existing owners and dependencies.
 
 The default quorum of three in item 2 was subsequently accepted and amended in
 [OD-23](#27-od-23--production-quorum-and-evidence-policy), 29 November 2026:
-Advanced configuration and strict `q < W` working independent NTS groups.
+Advanced configuration, W>=2, q<=W and strict majority.
 Item 3's recovery direction and shared GUI cadence are subsequently accepted in
 [OD-02 §4.6](#46-exceptional-recovery-and-shared-synchronization-period--29-november-2026).
 Item 4's brokered coarse-recovery direction is accepted in
@@ -1005,13 +1010,11 @@ benchmark, native or production qualification.
 
 #### 6.7.1 Statistics size and automatic cleanup — 29 November 2026
 
-**Accepted product requirement:** bound the complete advisory Q store to
-**10 MB = 10,000,000 bytes** and automatically retire old eligible statistics.
-This replaces the earlier illustrative 32 MiB Q allowance. The ceiling is shared
+**Accepted product requirement, amended 2 December 2026:** select a workload-derived hard complete-family ceiling `B_Q` before production growth and retire eligible statistics automatically. Former 10 MB product target superseded; historical Q0 limits unchanged. 100 MB remains a candidate, not a selected quota. The ceiling is shared
 by the main database/indexes, rollback/statement journals or WAL/SHM, temporary
 files, staging, retained generations and simultaneous maintenance/migration
 copies. Detail stored inside Q shares it. Separate C/E state, external H, logs,
-RAM and deliberate exports retain their own budgets and choices; the 10 MB
+RAM and deliberate exports retain their own budgets and choices; the complete-family
 ceiling is not an installation-wide limit. Charge each Q-owned file conservatively
 for logical length and allocated space, including allocation rounding. Open or
 delete-pending files remain charged until actual release; directory removal alone
@@ -1065,7 +1068,7 @@ not a new database or execution queue.
 
 The schema is an engineering candidate for the next bounded preparation, not a
 stable on-disk ABI or an accepted production retention/scoring profile. SQLite
-and the complete-family 10 MB ceiling remain accepted. Physical DDL, code-owned
+and a workload-derived hard complete-family ceiling remain required. Physical DDL, code-owned
 enums/ranges, numerical error and window profiles, cardinality/work allocations,
 exact dependency/build/settings, loss tolerance and Windows quota/protection
 qualification remain explicit prerequisites at their respective owners. Initial
@@ -1118,7 +1121,7 @@ state if a named consumer needs that guarantee; an adjacent rollbackable counter
 is insufficient. No immutable audit trail or protection against a compromised
 authorized writer, administrator controlling that writer, or kernel is claimed.
 Q-only crypto metadata, retained failures and simultaneous migration/recovery
-copies share the existing **10,000,000-byte** ceiling. Resource profiles, dependency
+copies share the workload-derived complete-family ceiling. Resource profiles, dependency
 admission, native evidence, current execution order and scoped holds remain open
 at their existing owners; the accepted plan completes none of those gates.
 
@@ -1149,7 +1152,7 @@ and [task §14](../tasks/server-catalogue-and-statistics.md#14-cycle-driven-stat
 own the implementation refinements, bounded queue/failure/shutdown behavior and
 cadence controls. Persistence cannot stall synchronization. Maintenance and
 reconciliation remain separately bounded opportunities, not periodic rewrites.
-The selected 10 MB complete-family ceiling and protection baseline still apply.
+The hard complete-family limit and protection baseline remain required; the final value is open.
 
 This selects neither RAM-only operation as the normal Q mode nor new SQLite
 journal/synchronization settings, loss tolerance or a power-loss guarantee.
@@ -1157,6 +1160,12 @@ Mandatory E/trust/correction records retain their own required persistence
 ordering. SSD cost needs measured write/flush/maintenance volume under the
 supported sync workload; the database size alone proves neither writes per cycle
 nor endurance. Implementation and native qualification remain open.
+
+#### 6.7.5 Recent observations and final statistics — 2 December 2026
+
+V1 Q retains typed SQLite, one serialized blocking writer, and one bounded transaction per actual terminal round (including failure/manual/recovery). Persist compact typed observations with sliding 48h retention target; retain existing compatible short cohorts/preliminary views and seal separate fixed disjoint 48h final summaries. Exact window median is over the admitted retained population, with counts/mean/M2/extrema, compatible context and explicit coverage; no median-of-medians or double count of raw and sealed representations. Preserve original identities, finite late cutoff and stable window chronology across restart/clock changes; close even during pause. Confirm finalization and required durability barrier before normal raw retirement; pressure/loss is explicit. Former production 10 MB cap is superseded by workload-derived hard complete-family B_Q; 100 MB is only a candidate within 50–200 MB evaluation. Preserve historical Q0 limits and receipts. Include all journals, temporaries, held objects and migration/recovery headroom; Q failure leaves valid live acquisition and mandatory state intact.
+
+See [existing V1 campaign](../tasks/server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026) and [deferred quality/history plan](plans/post-v1-source-quality-history.md).
 
 ### 6.8 Ordinary NTS authentication and trust lifetime — 1 December 2026
 
@@ -1179,7 +1188,7 @@ own its bounded implementation and qualification through OPEN-8/R-05.
 | Proactive full renewal: **by 24 hours / 86,400 seconds** | Initially schedule independently jittered renewal in the **23–24-hour** window, once per association. Use a new full strict handshake with resumption and early data disabled. Native admission, provider limits and bounded retry/backoff remain binding; the target is not a guarantee of completed renewal by 24 hours. |
 | Local trust grant: **at most 60 seconds from assessment start** | Clamp it to earlier applicable evidence-validity boundaries and the original association deadline. A late, obsolete or out-of-generation native result cannot mint fresh authority. |
 | Local reassessment: **every 30 seconds**, bounded and coalesced | Relevant detected changes invalidate affected authority promptly. Reassessment is local security maintenance, not a new synchronization/recovery cadence or a required CRL/OCSP download every 30 seconds. |
-| Initial lifecycle: **memory only** | Restart, suspend/resume, unknown age or lost custody continuity retires the association and pending exchanges; require new full strict KE. S2.3 persistence/resumption/lifecycle reuse remains a separate future choice and qualification. |
+| Initial S2.2 lifecycle: **memory only**; V1 S2.3 restoration selected | Retire old grants and pending exchanges. Re-admit inactive restored association under §6.8.1 or require fresh full strict KE. |
 
 The existing Engine issues scoped association/trust authority. A narrow Windows
 adapter owns native observations, handles and cleanup; this decision creates no
@@ -1234,6 +1243,10 @@ Protocol context: [RFC 8915 §§8.2, 8.5](https://www.rfc-editor.org/rfc/rfc8915
 distinguishes compromise exposure from certificate expiry;
 [RFC 8446 §4.6.1](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.6.1)
 addresses cumulative resumption lifetime. Neither selects NevroTick's durations.
+
+#### 6.8.1 Protected selective restoration — 2 December 2026
+
+S2.2 remains initially in-memory; selective protected restoration is selected for V1 through existing S2.3, not a new S2.2 storage subsystem. Preserve original 48h full-authentication lifetime, 23–24h jittered renewal, 60s max trust grant and 30s bounded reassessment. Load inactive encrypted/authenticated purpose-specific NTS checkpoints only with exact committed generation/digest, proven upper bound on original elapsed age, current strict Windows trust/source/algorithm/destination/custody and cookie guards. Old grants, requests and pending work are not restored; use fresh requests and measurements. Unknown age requires fresh strict KE where permitted; RTC alone is not age proof. Retain mandatory restrictions, consumed budgets, uncertain effects independently; cookie-use reservation/commit and exact key/provider/native profiles remain open. No weaker trust or plaintext/DPAPI fallback; full-environment rollback protection is not implied.
 
 ### 6.9 Strict Windows-native certificate trust for V1 — 1 December 2026
 
@@ -2869,32 +2882,12 @@ claim a current product run, completed module, native pass or V1 approval.
 discussion:** after the Chrony, ntpd-rs and NTPsec comparison, David first endorsed
 a quorum of three. He then specified **three by default, configurable in Advanced
 mode**, with the quorum **strictly less than the number of working NTS servers**,
-and requested the GUI prototype and its interaction states be updated. This
-amendment supersedes the earlier fixed-floor wording and the earlier example
-allowing three working groups with two unavailable. Implementation and
+and requested the GUI prototype and its interaction states be updated. That 29 November amendment then superseded the earlier fixed-floor wording and the earlier three-working-group example; the 2 December amendment below removes its spare-group restriction. Implementation and
 qualification remain distinct.
 
-**Accepted requirement:** let `q` be the saved NTS quorum, default **3**, and `W`
-the working independent NTS-group count in the enabled ordinary source list.
-Require **`q < W`** before accepting new agreement. Keep one vote per operator
-group, the existing strict-majority rule and the configured minimum; aliases do
-not add votes. Thus the default needs **at least four working groups**, even if
-three surviving groups agree. A deliberate Advanced-mode edit can change `q`;
-timeouts, statistical rejection, stale evidence or source loss cannot change it
-automatically. Preserve the saved value and report unavailable fresh agreement
-when `W <= q` or current availability is unknown.
+**Accepted requirement, amended 2 December 2026:** Ordinary NTS requires `W >= 2` and `A >= max(q, floor(W/2)+1)` over the complete fresh admitted pre-disagreement working operator population. Apply additionally requires `q <= W` and `W >= 2` against the current proposed set. Default q=3 permits unanimous 3/3, not 2/3; q=1/W=1 remains refused. Preserve saved q, unique-component/common-witness, freshness/current trust, separate physical UTC enclosure and broker authority. No automatic downgrade or removal of dissenters.
 
-**Engineering contract for that requirement:** §7.2.2 defines working as fresh,
-admissible authenticated evidence, counted before cross-group disagreement
-filtering, and uses that same `W` as the majority population. Required agreeing
-witnesses are `max(q, floor(W / 2) + 1)`, additionally gated by `q < W` and the
-existing unique-component/common-witness rules. Ordinary quorum input is a whole
-number from 1 through 15 under the current maximum-16 active-source policy;
-Apply additionally requires `q <= W - 1` against current proposed-source evidence.
-Choosing 1 does not create single-source operation: strict inequality and majority
-still require at least two working, agreeing groups. The separately selected,
-visibly labelled single-source profile remains separate. Plain NTP and Roughtime
-bootstrap evidence supply no ordinary NTS vote.
+Advanced input remains whole number 1..15 under the maximum-16 active-source policy. One vote per operator; plain NTP/Roughtime add no ordinary votes. Separate labelled single-source profile unchanged.
 
 Advanced mode edits a draft through the existing authorized policy-Apply path;
 it does not mutate active policy while typing. Show saved and draft values,
@@ -2934,22 +2927,11 @@ This refines the evidence contract around the retained Chrony-derived estimator;
 it selects no replacement estimator, runtime algorithm, numerical fault budget
 or new clock writer.
 
-Size and qualify the authorized roster against a stated combination of faulty
-responses, faulty silence and other outages. Five groups with `q=3` cannot retain
-new agreement after a faulty silent group and another unavailable group leave
-`W=3`. The architecture's count-feasibility example evaluates six groups for
-that specific one-fault-plus-one-other-outage objective; it is not an admitted
-default roster or a general availability guarantee. R-04/OPEN-CAT-02 retains
-provider admission and any source activation; exhaustion reports insufficient
-evidence under the saved policy.
+Five qualified ordinary groups are the planning target for the worked q=3, F=1 faulty and O=1 additionally unavailable honest group scenario. Count-only bound `n >= max(max(q,2)+F+O, 2*F+O+1)` gives five, including faulty silence. Provider admission and physical fault model remain open. Freeze finite authorized defaults/reserves, fair progressive acquisition, promotion/retirement independent of agreement, useful acquisition at lost quorum, actual-work bounds and preserved obligations.
 
 **Recommendations still requiring profile qualification or a later decision:**
 
-- Target five qualified operator groups, with default quorum three and at least
-  four working groups. Exact membership, provider permission and independence evidence remain
-  R-04/OPEN-CAT-02; five directory names do not qualify five groups. Assess this
-  initial target against the explicit loss budget above before selecting a
-  production profile; a larger count-feasible candidate still needs qualification.
+- Target five qualified groups for the worked count scenario; exact providers, independence, permission, freshness and recovery profile remain R-04/OPEN-CAT-02.
 - Use at most one incorrect group as the initial qualification baseline, with
   outages exercised separately and together. Record common-path/reference limits;
   this is a proposed fault model, not an accepted accuracy or availability guarantee.

@@ -1,5 +1,9 @@
 # Roughtime and Khronos/Ananke coordination task
 
+**2 December 2026 owner amendment — operative V1 scope.** Prefer independently usable restored or fresh strict NTS. Separately authorized bounded Roughtime assessment may itself establish material clock error; proof is not an acquisition precondition. NTSN, TLS date rejection and timeout alone prove no error. Coarse effect requires material error established by complete independent qualified evidence, no usable strict NTS recovery, and current broker authority. Fresh strict NTS after acknowledged effect; retain approximate time with precision pending if unavailable; no repeated uncertain effect or trust bypass. Ordinary NTS requires W>=2, A>=max(q,floor(W/2)+1) over full fresh admitted pre-disagreement operator groups. Apply requires W>=2, q<=W plus existing independent guards. Default unanimous 3/3 can pass counts, not 2/3; q=1/W=1 refused. No auto-decrease, dissent removal or physical-assurance/broker bypass. Existing TA/RGT-C01 and broker evidence ownership remains.
+
+See [owner decisions](../docs/nevrotick-owner-decisions.md), [architecture](../docs/windows-time-architecture.md) and [bounded V1 campaign](server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026). Earlier dated receipts remain historical. No new implementation/test/native result or hold release.
+
 **Date:** 3 November 2026, Asia/Tbilisi<br>
 **Retained leap-policy integration baseline:** `DavidOsipov/NevroTick@7550f83292f959a6d0acbb2d396e964a6bcf4b01`; 4 November 2026, NV-TA-001 revision 1.2. Earlier amendment and receipt identities are retained below.<br>
 **Current design owner:** [NV-TA-001, revision 1.15](../docs/plans/time-assurance-integration.md), retaining the RFC/V1, recovery/shared-period, early Khronos/Ananke and quorum amendments, with selected brokered coarse recovery in §9.6 and bounded correlated-source V1 scope in §6.4.<br>

@@ -1,5 +1,9 @@
 # Slint GUI handoff for the next AI
 
+**2 December 2026 owner amendment — operative V1 scope.** Ordinary NTS requires `W >= 2` and `A >= max(q, floor(W/2)+1)` over the complete fresh admitted pre-disagreement operator population. Apply requires `W >= 2`, `q <= W` and existing independent guards. Default q=3 allows unanimous 3/3. Saved q never auto-decreases. Preserve current trust, unique interval agreement, physical enclosure, broker authority and no ordinary single-source fallback; do not remove dissenters. Actual Apply/live consumers are S0.5/D2 work. Include equality-positive, insufficient-W and stale-revision refusal cases.
+
+See [OD-23](../docs/nevrotick-owner-decisions.md), [architecture](../docs/windows-time-architecture.md) and [bounded V1 campaign](server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026). Earlier dated receipts remain historical; no execution, completed qualification or hold release is implied.
+
 Prepared 6 November 2026. English working notes; keep product copy readable.
 This is a continuation guide, not a second implementation plan. The
 [S0.5 task](s0.5-ui-comparison.md) owns candidate history and evidence.
@@ -18,7 +22,7 @@ adds no GPS/PPS/refclock runtime or UI requirement.
 
 **Advanced NTS quorum — 29 November 2026:** the
 [new policy handoff](#advanced-nts-quorum-handoff--29-november-2026) records default
-three, an Advanced editor and strict `q < W` against current working NTS groups.
+three, an Advanced editor and `W >= 2`, `q <= W` against current working NTS groups.
 The HTML reference is an offline simulation; native Slint and production Apply
 remain future S0.5/D2 work under the existing task order and holds.
 
@@ -162,7 +166,7 @@ or stale observer cannot produce a reassuring countdown.
 
 Present complete time intervals with meaningful uncertainty and separate coarse
 date evidence from precise NTS agreement. Roughtime/plain NTP supply no NTS votes;
-default three, strict `q < W` and the majority rule remain. A qualified independent
+default three, `W >= 2`, `q <= W` and the majority rule remain. A qualified independent
 material contradiction can withhold the proposed exceptional correction under
 the canonical policy. An unavailable/broad/stale optional check is a different
 state and cannot itself veto independent healthy NTS. Do not offer calendar-field
@@ -214,12 +218,12 @@ and parity follow this handoff at its admitted integration stage.
 `W` is the current fresh admissible authenticated independent operator-group
 count among enabled ordinary NTS sources, before disagreement filtering. Aliases,
 stale/authentication-failed/disabled sources, plain NTP and Roughtime add no groups.
-Both Apply and operation require **`q < W`**; effective agreeing membership is
+Both Apply and operation require **`W >= 2`, `q <= W`**; effective agreeing membership is
 `max(q, floor(W/2)+1)` with the existing interval/ambiguity rules. Default three
-requires at least four working groups, even if the only three available agree.
+can pass count gates with three unanimous working groups.
 
 The editor owns a draft only. Show the current working-group count and whether
-its evidence is current, explain the strict inequality and preserve invalid
+its evidence is current, explain the configured minimum and ordinary two-group boundary and preserve invalid
 drafts with a nearby error. Apply is unavailable for unknown/stale counts and
 rechecks policy/evidence revisions and the proposed enabled NTS set at the
 independent receiver. Newly added or enabled sources supply no working vote
@@ -237,13 +241,13 @@ localization owner at that stage; no new runtime state owner is adopted here.
 
 | Planned case | Required future native/consumer observation |
 | --- | --- |
-| Default `q = 3`, `W = 4`, three agreeing groups | Current valid draft can be applied; compatible unambiguous evidence can pass selection. |
-| `q = W`, `q > W`, `W = 0` or unknown/stale `W` | Apply and dependent new selection are unavailable for the specific cause; no fabricated working count. |
+| Default `q = 3`, `W = 3` or `W = 4`, three agreeing groups | Current valid draft can be applied; compatible unambiguous evidence can pass selection. |
+| `q > W`, `W < 2` or unknown/stale `W` | Apply and dependent new selection are unavailable for the specific cause; no fabricated working count. |
 | Zero, negative, fractional, malformed or out-of-range input | Shared typed admission rejects it; the prior saved policy remains. Include `q = 15, W = 16` as the valid upper boundary. |
 | Low configured `q` beside a larger population | Majority still controls; `q = 1, W = 4` requires three agreeing groups. |
 | Duplicate aliases, disabled/plain/Roughtime or expired groups | No extra working count or votes; independently verify group identities. |
 | Source loss, policy revision change or simultaneous disablement between edit and Apply | Receiver re-evaluates the proposed set and evidence; stale UI validation cannot authorize Apply. |
-| Loss after a successful Apply, followed by recovery | Keep saved `q`, report waiting/authorized holdover, then reacquire under current strict inequality and agreement rules. |
+| Loss after a successful Apply, followed by recovery | Keep saved `q`, report waiting/authorized holdover, then reacquire under current count and agreement rules. |
 | Cancel, Reset to default, denied/unknown Apply result and direct programmatic call | Draft/canonical/effective states remain distinct; Reset only edits the draft; the real receiver enforces identical constraints and current authority. |
 
 These are planned AC-03/07 and CHECK-2/3/7/8/14/15/22/25 cases, not executed Slint,

@@ -1,5 +1,9 @@
 # NevroTick — documentation guide
 
+**2 December 2026 owner amendment — operative V1 scope.** OD-23 is amended: W>=2 and A>=max(q,floor(W/2)+1) over full admitted pre-disagreement fresh operator groups; Apply W>=2 and q<=W under existing guards. Default unanimous 3/3 can pass counts. No auto-reduction, removal of dissenters, single-source ordinary fallback or authority bypass. V1 Q uses compact typed recent observations (sliding 48h target), compatible existing short cohorts/preliminary views and fixed disjoint 48h final summaries with exact retained-population median, compatible moments and coverage. Terminal-cycle bounded transaction, late cutoff, stable identities, seal/required durability before normal retirement. No median-of-medians or double count of raw and sealed data. Former 10 MB product target superseded by workload-derived hard complete-family B_Q; 100 MB candidate within 50–200 MB evaluation. Historical Q0 limits and receipts unchanged. Charge all Q-owned files including simultaneous journals/staging/retired/held objects and recovery reserve; explicit gaps and independent valid live acquisition. V1 selective protected NTS restoration uses existing S2.3; S2.2 controlled memory-only profile unchanged. Preserve original 48h lifetime, 23–24h renewal, max 60s grant, 30s reassessment. Re-admit inactive exact committed purpose-specific authenticated encrypted snapshots only with proven original age, current strict trust/source/algorithm/destination/custody/cookie checks and fresh requests. No old grants/pending requests, unknown age fresh strict KE, RTC not age proof. Freeze cookie-use accounting, key/provider permissions, publication/recovery and budgets. No plaintext/DPAPI or weaker trust fallback; no implied complete rollback resistance. Prefer independently usable restored or fresh strict NTS. Separately permitted bounded Roughtime assessment may establish material error; proof of error is not acquisition precondition. NTSN, TLS error or timeout alone proves no clock error. Coarse effect only with material error established, complete independent qualified evidence, no usable strict NTS recovery and current broker predicates. Fresh strict NTS after acknowledged correction; approximate with precision pending if unavailable. No bypass or ordinary Roughtime votes. Use existing task owners and bounded V1 campaign; no new serial phase. [Deferred quality/history](../docs/plans/post-v1-source-quality-history.md) has no V1 gate.
+
+See [owner decisions](../docs/nevrotick-owner-decisions.md), [architecture](../docs/windows-time-architecture.md) and [bounded V1 campaign](../tasks/server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026). Earlier dated receipts remain historical; no implementation, execution or hold release implied.
+
 **Prepared for:** David Osipov  
 **Initial snapshot date:** 29 October 2026; later amendments are dated below
 
@@ -44,7 +48,7 @@ current Core/Engine order, execution holds and GUI sync cadence remain.
 selects typed relational SQLite storage for advisory Q. The [existing task §3](../tasks/server-catalogue-and-statistics.md#3-next-bounded-preparation)
 now prepares SQLite qualification with the retained independent oracle and finite
 no-raw workload; Q-J is historical/reference material. [The size/cleanup follow-up](nevrotick-owner-decisions.md#671-statistics-size-and-automatic-cleanup--29-november-2026)
-selects a shared **10 MB (10,000,000-byte)** complete Q-file-family ceiling and
+requires a workload-derived hard complete Q-file-family ceiling (former 10 MB target superseded) and
 automatic bounded retirement of old eligible statistics. C representation, H defaults,
 quality policy, remaining age/count/work limits, exact dependency/settings and
 implementation/native qualification stay open. Mandatory JSON policy/journals and execution order remain.
@@ -159,7 +163,7 @@ production qualification remain open. The HTML demo timers do not implement it.
 **Production quorum — 29 November 2026:**
 [OD-23](nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)
 accepts default NTS quorum `q=3`, configurable in Advanced mode, with strict
-`q < W` working independent groups. Default three therefore needs four working.
+`W >= 2`, `q <= W` working independent groups. Default three can pass with three unanimous groups.
 [Architecture §7.2.2](windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026)
 owns grouping, retained configured quorum through loss, evidence expiry, witnesses versus
 contributors and uncertainty meaning; [the source comparison](nevrotick-research-handoff.md#item-2-implementation-comparison--29-november-2026)

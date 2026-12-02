@@ -1,5 +1,11 @@
 # Basic features and v1 delivery plan
 
+**2 December 2026 owner amendment — operative V1 scope.** Ordinary NTS requires `W >= 2` and `A >= max(q, floor(W/2)+1)` over the complete fresh admitted pre-disagreement working operator population. Apply additionally requires `q <= W` and `W >= 2` against the current proposed set. Default q=3 permits unanimous 3/3, not 2/3; q=1/W=1 remains refused. Preserve saved q, unique-component/common-witness, freshness/current trust, separate physical UTC enclosure and broker authority. No automatic downgrade or removal of dissenters.
+
+V1 Q retains typed SQLite, one serialized blocking writer, and one bounded transaction per actual terminal round (including failure/manual/recovery). Persist compact typed observations with sliding 48h retention target; retain existing compatible short cohorts/preliminary views and seal separate fixed disjoint 48h final summaries. Exact window median is over the admitted retained population, with counts/mean/M2/extrema, compatible context and explicit coverage; no median-of-medians or double count of raw and sealed representations. Preserve original identities, finite late cutoff and stable window chronology across restart/clock changes; close even during pause. Confirm finalization and required durability barrier before normal raw retirement; pressure/loss is explicit. Former production 10 MB cap is superseded by workload-derived hard complete-family B_Q; 100 MB is only a candidate within 50–200 MB evaluation. Preserve historical Q0 limits and receipts. Include all journals, temporaries, held objects and migration/recovery headroom; Q failure leaves valid live acquisition and mandatory state intact.
+
+Earlier dated receipts retain their exact historical scope. This records design, not runtime/native qualification or a hold release.
+
 **Document:** RWTC-FEATURES-001, revision 1.0  
 **Date:** 28 October 2026  
 **Baseline:** Architecture RWTC-ARCH-001 revision 1.4  
@@ -130,10 +136,8 @@ Do not implement “pick the server with the lowest ping.” Response speed alon
 accepts **default `q = 3`**, editable in **Advanced settings** as an integer
 `1..15` under the current 16-source cap. Count `W` current fresh, admissible,
 authenticated independent operator groups among enabled ordinary NTS sources
-before disagreement filtering. Require **`q < W`** at Apply and operation;
-effective agreement is `max(q, floor(W/2)+1)`. Default three therefore needs at
-least four working groups. This supersedes the earlier fixed-three allowance
-with only three working groups. The recommended roster target is five qualified
+before disagreement filtering. Require **`W >= 2`, `q <= W`** at Apply and operation;
+effective agreement is `max(q, floor(W/2)+1)`. Unanimous three groups can pass default count gates. The recommended roster target is five qualified
 NTS groups; provider membership and qualification remain open. Aliases do not add votes or
 duplicate numerical influence. Require a unique maximum component with a complete
 common witness, and refuse ambiguous maximum regions. The shipped set also needs compatible
@@ -157,7 +161,7 @@ an admitted unsmeared UTC server remains usable when it never announces a leap
 contradictory leap claim excludes that observation while healthy peers retain
 their votes; no automatic smaller quorum or different scale is substituted.
 
-**Acceptance:** controlled agreeing, disagreeing, stale and duplicate sources yield the expected membership and reasons; sufficient qualified contradictory support rejects a fast wrong source. Pair default three agreeing among four working groups with `q = W`/`q > W` refusal. Source loss never edits saved `q`; waiting/authorized holdover retains it until fresh working evidence again satisfies the guards. [Architecture §7; CHECK-7/8/14]
+**Acceptance:** controlled agreeing, disagreeing, stale and duplicate sources yield the expected membership and reasons; sufficient qualified contradictory support rejects a fast wrong source. Pair default three agreeing among four working groups with unanimous `q = W` count admission and `q > W` refusal. Source loss never edits saved `q`; waiting/authorized holdover retains it until fresh working evidence again satisfies the guards. [Architecture §7; CHECK-7/8/14]
 
 Exercise the adopted composition/order with a useful complementary candidate,
 missing or fallback-dependent metadata, unresponsive selected alternatives and a
@@ -300,7 +304,7 @@ majority, or describe a broad interval as precise confirmation. A fresh,
 independently established material contradiction withholds the proposed
 exceptional correction under architecture §8.6. Missing, stale, invalid or
 insufficiently discriminating optional evidence does not itself veto independently
-healthy NTS. Default `q = 3`, strict `q < W` and the majority requirement remain;
+healthy NTS. Default `q = 3`, `W >= 2`, `q <= W` and the majority requirement remain;
 Roughtime/plain-NTP answers cannot replace missing NTS groups. This accepts a
 narrow exceptional-recovery check, not continuous Roughtime supervision or a new
 certificate trust/pinning policy. Provider/consumer qualification remains open.
@@ -532,23 +536,22 @@ The current HTML reference names the detailed mode **Advanced**; older prototype
 and native-source receipts may use **Power user** for that mode.
 Use one bounded whole-number editor, `1..15`; the service independently enforces
 the same typed constraint. Explain that the count is by independent operator
-group and that the current setting must be strictly below the working NTS-group
-count. Show that current count, its freshness/availability and the effective
-majority requirement. The default needs at least four working groups.
+group and that the current setting cannot exceed the fresh working NTS-group count; ordinary mode requires at least two working groups. Show that current count, its freshness/availability and the effective
+majority requirement. The default can qualify with three unanimous working groups.
 
 Editing changes only the draft. Apply requires current policy/evidence revisions,
-`q < W` for the proposed enabled NTS set, and existing authorization/persistence
+`W >= 2`, `q <= W` for the proposed enabled NTS set, and existing authorization/persistence
 guards. Do not count a new endpoint as working merely because it was added or
-enabled. Reject zero, negative, fractional, out-of-range, stale and equal-to-count
+enabled. Reject zero, negative, fractional, out-of-range, stale and above-count
 values with a nearby reason and useful remedy; preserve the draft for correction.
 Keep Apply unavailable when the working count is unknown or stale. The actual
 receiver and later consumer recheck current evidence; the UI's count grants no
 authority. Source disablement, expiry or loss between viewing and Apply must not
 admit a now-invalid setting.
 
-After a valid setting has been saved, a later `W <= q` leaves that setting intact
+After a valid setting has been saved, a later `W < max(q,2)` leaves that setting intact
 and reports waiting or separately authorized holdover. Never clamp or lower it
-automatically. Return to selection only when `q < W`, the majority/interval rules
+automatically. Return to selection only when `W >= 2`, `q <= W`, the majority/interval rules
 and the remaining authority gates hold. Reset to default changes the draft to
 three and uses the same Apply checks.
 
@@ -647,7 +650,7 @@ A blocked or conflicting state can take precedence over a still-usable prior mod
 | Background operation | Services start independently of login | Installer-owned, qualified recovery |
 | Normal trust profile | Existing NTS-only baseline pending OD-03 resolution | Pool preference does not establish an NTS preset or silently authorize a default trust downgrade |
 | Source preset | Recommended target five qualified NTS operator groups; supplied directory is discovery input | R-04/OPEN-CAT-02 retain admission and exact identities. Pool defaults require a vendor zone and an explicit role |
-| Agreement | Default `q = 3`; Advanced integer `1..15`; strict `q < W`; effective agreement `max(q, floor(W/2)+1)` with an unambiguous common witness | OD-23 / architecture §7.2.2; default three needs at least four working NTS groups. Source loss preserves saved `q`. Production profile/consumer and native Apply qualification remain open |
+| Agreement | Default `q = 3`; Advanced integer `1..15`; `W >= 2`, `q <= W`; effective agreement `max(q, floor(W/2)+1)` with an unambiguous common witness | OD-23 / architecture §7.2.2; default three can pass counts with three unanimous working groups. Source loss preserves saved `q`. Production profile/consumer and native Apply qualification remain open |
 | Synchronization and recovery cadence | One GUI-configured effective synchronization-period policy; no separate recovery default | Architecture §8.6 and §3.3.3 here; Automatic uses the scheduler's effective period, Custom the admitted whole-minute setting. Per-peer backoff/exclusions remain binding; unknown policy outcomes require reconciliation |
 | Time-network route | Direct, Automatic interface and Automatic IP mode | Machine policy; qualify current pinned/only-family controls. Proxy support is deferred beyond first delivery to SOCKS-0; unsupported proxy state cannot reset to Direct |
 | Plain NTP | Available by deliberate profile change | Administrator; permanently visible unauthenticated label |
@@ -807,11 +810,11 @@ retaining product ownership never implicitly hands synchronization to Windows.
 | --- | --- | --- | --- |
 | AC-01 | F-01/02/10 | Boot without login, synchronize, open/close/crash UI, then log off. Service behavior continues; default closure leaves no UI process. | CHECK-12/21/23 |
 | AC-02 | F-02/04/07 | Remove all usable sources, age through holdover and expiry, then restore them. No fake freshness or fallback; recovery succeeds without reinstall/reset. | CHECK-9/11/14 |
-| AC-03 | F-03/04/06 | Apply configured `q` (default three) only with current `q < W`; require `max(q, floor(W/2)+1)` agreeing groups. Pair default three agreeing among four working groups with unanimous-three refusal, equality/excess, aliases, stale evidence and 2–2 disagreement. Silent unsmeared LI=0 sources remain usable; contradictory leap observations do not suppress healthy peers. Source loss cannot manufacture votes or rewrite saved `q`. | CHECK-7/8/14/25 |
+| AC-03 | F-03/04/06 | Apply configured `q` (default three) only with current `W >= 2`, `q <= W`; require `max(q, floor(W/2)+1)` agreeing groups. Pair default three agreeing among four working groups with unanimous-three admission and excess refusal, aliases, stale evidence and 2–2 disagreement. Silent unsmeared LI=0 sources remain usable; contradictory leap observations do not suppress healthy peers. Source loss cannot manufacture votes or rewrite saved `q`. | CHECK-7/8/14/25 |
 | AC-04 | F-02/06 | Valid NTS succeeds; wrong identity, invalid signatures/AEAD, forged NAK and outages never select plain NTP. Deliberately authorized NTP mode remains labelled. NTS/LI does not establish unsmeared-scale provenance; incompatible/unknown scales cannot join the UTC population. | CHECK-2/6/9 |
 | AC-05 | F-04 | Old/malformed/incompatible snapshots and failed connections cannot become current Tracking. Source reply, accepted estimate, applied correction and snapshot ages remain distinct. | CHECK-14/25 |
 | AC-06 | F-05 | Ordinary-user refresh succeeds; request storms/direct IPC stay bounded. Refresh carries no destination/target time and cannot override correction authority. | CHECK-2/3/25/27 |
-| AC-07 | F-06 | A valid current revision becomes effective after its qualified activation boundary. Advanced quorum editing admits integers `1..15` only when `q < W` for current evidence and the proposed enabled NTS set; changed policy/evidence, a simultaneous disablement and stale UI counts cannot bypass the receiver. Cancelled UAC, invalid/stale input and proven precommit persistence refusal preserve prior policy. Lost/indeterminate commit results and postcommit activation failure require reconciliation and truthful saved/effective status, without blind retry or old-route resumption; pair with successful Apply. | CHECK-2/3/8/14/15/25; PATH-19 |
+| AC-07 | F-06 | A valid current revision becomes effective after its qualified activation boundary. Advanced quorum editing admits integers `1..15` only when `W >= 2`, `q <= W` for current evidence and the proposed enabled NTS set; changed policy/evidence, a simultaneous disablement and stale UI counts cannot bypass the receiver. Cancelled UAC, invalid/stale input and proven precommit persistence refusal preserve prior policy. Lost/indeterminate commit results and postcommit activation failure require reconciliation and truthful saved/effective status, without blind retry or old-route resumption; pair with successful Apply. | CHECK-2/3/8/14/15/25; PATH-19 |
 | AC-08 | F-06/07 | Startup/restart already configured observe-only makes no product clock write. During active-to-observe transition, valid-owner cleanup precedes completion; lost/ambiguous ownership prevents a blind reset. No implicit Windows Time handback. | CHECK-5/10/12 |
 | AC-09 | F-08 | Eligible cached and healthy strict NTS take precedence. For a materially wrong/unreliable clock with no independently usable NTS, qualified Roughtime supports one existing-broker coarse correction, ordinary strict NTS and later normal refinement. Continuing NTS outage retains justified approximate time with aged uncertainty and precision pending; no automatic rollback, repeated jump or restart budget reset. Retain provenance and invalidate/rebase affected mappings. Plain helper hints still require isolated validation before any resulting correction. Wrong host dates cannot select leap policy; ambiguity withholds dependent effects without circularly blocking acquisition. | CHECK-6/9/10/12/15 |
 | AC-10 | F-08 | Two-helper timeout/disagreement/alias cannot become one-helper mode. Successful one- and two-helper paths preserve discoverable hint provenance after Tracking resumes; wrong-name certificate never enters hint recovery. | CHECK-8/9/14 |

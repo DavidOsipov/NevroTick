@@ -1,5 +1,9 @@
 # Server catalogue: open decisions and expected DNSSEC protection
 
+**2 December 2026 owner amendment — operative V1 scope.** OD-23 is amended: W>=2 and A>=max(q,floor(W/2)+1) over full admitted pre-disagreement fresh operator groups; Apply W>=2 and q<=W under existing guards. Default unanimous 3/3 can pass counts. No auto-reduction, removal of dissenters, single-source ordinary fallback or authority bypass. Five qualified groups are the count-only planning target for q=3, F=1 faulty and O=1 additional unavailable honest group, under compatible-evidence assumptions. Exact admitted roster/fault model and finite reserve activation/retirement remain open. Fair authorized acquisition can continue without current quorum; membership must not depend on convenient agreement. Catalogue descriptions grant no contact or voting permission.
+
+See [owner decisions](../docs/nevrotick-owner-decisions.md), [architecture](../docs/windows-time-architecture.md) and [bounded V1 campaign](../tasks/server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026). Earlier dated receipts remain historical; no implementation, execution or hold release implied.
+
 **Recorded:** 6 November 2026, Asia/Tbilisi.
 
 **Inspected upstream:** `3de77a3f50324d5400042811127c85efe3cd4c5b`.
