@@ -1523,8 +1523,12 @@ record candidate facts, a finite research recommendation and conditional
 capacity cases. Shipping approval, reference/fallback facts and qualified
 shared-event survivor evidence remain open. The independently reviewed
 [original native acceptance receipt contract](../../tasks/s0.1-crypto-feasibility.md#original-native-acceptance-receipt-preparation--2-december-2026)
-is ready for its bounded source child alongside receiving; it supplies no
-ordinary trust grant or native qualification.
+has progressed to an [isolated source checkpoint](../../tasks/s0.1-crypto-feasibility.md#original-native-acceptance-source-checkpoint--2-december-2026)
+alongside receiving: the narrow pointer repair is source-reviewed and the draft
+is guest-formatted. Actual compiler, consumer and native qualification remain
+incomplete. The [Windows compiler-method preparation](../../tasks/windows11-integration.md#windows-target-compiler-method-preparation--2-december-2026)
+owns its next execution prerequisite without changing receiving/Core order.
+Neither source preparation supplies an ordinary trust grant or native acceptance.
 
 ### Qualification coordination and evidence reuse — 30 November 2026
 

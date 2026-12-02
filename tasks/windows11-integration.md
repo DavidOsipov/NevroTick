@@ -3859,6 +3859,112 @@ The requested compiler-lint cohort and existing Core work remain the active work
 
 ### 4.19 Owner-ready Sandbox scope — 3 November 2026
 
+#### Windows-target compiler method preparation — 2 December 2026
+
+The [original acceptance-receipt child](s0.1-crypto-feasibility.md#original-native-acceptance-receipt-preparation--2-december-2026)
+needs the actual Windows-only verifier and Engine consumer compiled. Its current
+source draft is isolated; source review and formatting do not supply that result.
+David's current local execution restriction confines target tools, builds and
+tests to the prepared Sandbox. The guest's refreshed readiness observation has
+no compiler, Cargo or Python on PATH. No WSL or D: target execution substitutes
+for the missing lane.
+
+The existing hosted SDK workflow remains an acquisition/readback experiment.
+The existing portable Rust workflow does not compile the Windows implementation.
+The next bounded method child prepares a separate main-only manual hosted route
+to the unchanged [Windows verifier row](../scripts/verify.py), with its explicit
+KE graph, workspace compiler/Clippy checks, optimized links, resources and static
+artifact readback. A cross-build supplies no native trust, service, runtime or
+release qualification. It does not replace the prepared guest's runtime owner.
+
+Fresh-context independent plan review completed at clean `dc9b4cf`, READY for
+source-method implementation. Its source readback found no simpler already
+qualified hosted row. The reviewed constraints are:
+
+- Reuse the pinned preparation, explicit KE dependency gate, isolated compiler
+  controls and SDK acquisition/readback. Keep the SDK-only workflow unchanged.
+- Project all three selected library trees under the existing acquisition-owner
+  lock from fresh bounded no-follow reads, binding the original acquisition
+  configuration. Preserve the original inventory; publish outside its cache and
+  release the lock before separate readback.
+- Acquire only the exact LLVM resource-tool members into their required sibling
+  `bin`/`lib` layout. Inert readback of the official Noble LLVM 22.1.8 packages
+  matched the verifier's existing executable/library pins. No package installer,
+  maintainer script or tool executable ran during that inspection. Hosted loader
+  compatibility remains unobserved.
+- Preserve the 2-GiB/65,536-inode private noexec SDK ceiling. Executable tools and
+  build scratch stay outside it. Cleanup spans acquisition and compilation,
+  preserves the first failure and refuses recursive removal while mount state
+  is uncertain. Upload no SDK or product binaries.
+- Observe the fixed explicit-MSVC-target healthy/refused compiler pair through
+  the existing strict-fixture mechanism. A setup failure, echoed marker or
+  unrelated diagnostic cannot satisfy the refusal control.
+
+**Finite work and status:** source implementation has one 25-minute method
+allocation plus a disjoint 15-minute strict-control allocation; root owns their
+integration and the guest. Both are source-only, with no local test execution.
+The method author's closeouts report approximately 15 minutes for the first
+draft plus under nine for its causal successor, cumulatively under 24 of 25
+active minutes. That source attempt is now closed incomplete. The strict-control
+closeout records 621 of 900 seconds consumed, leaving 279 seconds; this is its
+original allowance, not a renewed allocation. Independent reviews were separately
+bounded read-only work. No execution allowance has been consumed or reset.
+Before a later admitted hosted attempt, enforce a 45-minute aggregate preparation
+allowance, one 20-minute compiler feasibility window and reserved cleanup within
+a 75-minute job ceiling. These are attempt limits, not a promise that the full
+row will finish. A passed prefix, timeout, failed link or missing readback leaves
+the full row incomplete; preserve the first failure and consumed allowance.
+Independent frozen-source review and actual mechanism controls precede product
+execution. No hosted attempt is admitted or reported by this preparation card.
+Existing native, storage, fuzz, metric and release obligations remain open.
+
+**First source review, not dispatch admission:** the four-file method draft
+froze separately from the main checkout. Independent workflow/lifetime and tool
+data-boundary reviewers completed against patch
+`7cd5758badad12dd9464e9d6da79244ab2e5407a3cab8998bfe67ea628f6ed5b`.
+They require correction of `WTM-LIFE-01` (detached preparation children can
+escape the outer timer), `WTM-TOOL-01` (failed acquisition leaves partial final
+tool output), and `WTM-PIN-01` (the reported policy digest uses a second read).
+The failed preparation path does not reach the compiler; no consumption bypass
+was established. The causal source repair uses the original remaining authoring
+allowance and retains this first draft and its findings. Targeted source
+readback, actual decoder/separate-session cleanup controls and the full configured
+row remain required before their respective acceptance claims.
+
+The disjoint strict-fixture child also received independent review. Its
+`METH-N01` correction now requires the compiler diagnostic's `code` key to be
+present and explicitly null, with a missing-key refusal control. Its successor
+patch is `7a7c9a52d4540a3fd6ae5ca5948c09961d6e56041add7fa6f569086bc758928e`.
+That is a source correction, with actual Cargo output and healthy/refused/restored
+execution still unobserved. No local WSL/D test or compiler fallback occurred.
+
+**Successor source disposition:** the tool-data reviewer accepted the causal
+source repairs for `WTM-TOOL-01` and `WTM-PIN-01` against successor patch
+`455f7a063db3c6994c96dd4b1e0b5848ae3e1be32c308ff0d84ea868e01fb5a8`.
+It prepares privately, publishes complete tools only after validation, retains
+the admitted policy bytes and preserves the first failure during cleanup. Those
+controls remain unexecuted. The workflow/lifetime reviewer retained
+`WTM-LIFE-01`: awaiting the outer bubblewrap monitor is not an explicit
+acknowledgement that namespace init and all children have retired. The delayed
+write control also inherits captured streams, which can extend its wait beyond
+the production continuation boundary. The method remains incomplete and must
+not dispatch. Preserve both drafts and the consumed source allowance. The next
+finite feasibility step must establish a supported retirement acknowledgement
+and a detached-child control with closed/redirected standard streams before
+further implementation or product execution. Existing mount checks continue to
+refuse unsafe recursive removal; no consumption or native exploit was shown.
+
+Coordinator integration separately scopes namespace qualification to the method
+job after its preflight; ordinary security-helper discovery does not silently
+claim that qualification. A selected method with missing Linux/bubblewrap fails
+instead of skipping. The strict source now also rejects duplicate/nonfinite
+compiler JSON and noninteger line coordinates, and annotates the new test
+helpers. Its final isolated patch is
+`bfb87364b229c4f4d4495cf97ee62e4635b97b46468c9d159ea3d0826aeb1b2e`;
+all seven synthetic test methods remain unexecuted. No method or strict-helper
+code has been integrated into the product checkout or published at this
+checkpoint. The original native-receipt draft remains isolated as well.
+
 **9 November coordinator correction and renewed owner instruction:** David
 explicitly says, “You may use Windows Sandbox.” The earlier scoped readiness
 permission was carried forward too narrowly as a blanket native stop. Reviewed
