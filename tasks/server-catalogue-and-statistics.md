@@ -66,7 +66,7 @@ and test scope. No new collector execution is claimed.
 
 ## 1. Scope and current disposition
 
-Prepared: six minimum logical record families, selected SQLite Q qualification and separate conditional catalogue/H comparisons, reproducible input recipes, a literal independent-oracle seed and a bounded first pilot. The later owner direction prefers binary catalogue shipment and requires Roughtime key/profile support in the first schema; §7 records that documentary refinement. §8 adds the concrete offline R collector and semantic diff; C generation and approval remain future work. The 10 MB Q ceiling and automatic cleanup are selected; no final C encoding, runtime dependency, approved provider roster, trust policy, retention time window or automatic server-exclusion rule is adopted.
+Prepared: six minimum logical record families, selected SQLite Q qualification and separate conditional catalogue/H comparisons, reproducible input recipes, a literal independent-oracle seed and a bounded first pilot. The later owner direction prefers binary catalogue shipment and requires Roughtime key/profile support in the first schema; §7 records that documentary refinement. §8 adds the concrete offline R collector and semantic diff; C generation and approval remain future work. The 2 December amendment selects a sliding 48-hour recent-observation target, fixed disjoint 48-hour final windows and automatic cleanup under a workload-derived finite complete-family B_Q. Its final numeric value remains open. No final C encoding, runtime dependency, approved provider roster, remaining trust/profile choice, older-summary horizon or automatic server-exclusion rule is adopted by this inventory.
 
 The original continuation baseline was commit `d6bb2bdcd2145950586407698490b61d9e12ced9`, actual tree `3635c70a72cd32ca0a7f66cc545719c1aae46ece`. Its 28 locally used documentation files were matched to Git blobs; this was not a full source checkout or target-code audit. That checkpoint preserved draft §§1–9; the later binary refinement updates current catalogue passages while preserving the historical raw reports and their candidate scope. The completed continuation review is retained below and does not review the later refinement.
 
@@ -414,7 +414,7 @@ At the original continuation checkpoint, two source/design helpers supplied the 
 
 A read-only availability check in this task's selected Linux x86_64 Python 3.12.14 interpreter reported SQLite 3.53.1 and `zstandard` 0.25.0; `pyarrow`, `cbor2` and `psutil` were absent there. No workload ran and no package was installed. This says nothing about other interpreters, Rust/Windows bindings, an admitted product graph or global tool availability.
 
-For SQLite Q qualification above, remaining work is concrete fixture/schema/adapter artifacts, exact version/wrapper/features/native-build and runner admission, effective journal/synchronization/constraint settings, execution, resource measurements and justified cases. The selected 10 MB cap/cleanup still needs enforceable complete-family accounting and bounded recovery evidence; retention windows/loss tolerance, privacy/export/migration and Windows protection remain with their existing owners. The separate offline R input stage and its host-fixture evidence are in §8. Native/package/security qualification remains open. No CHECK, TA-W or ST-W gate is closed. The existing documentation index already routes to the draft; §10 routes here.
+For SQLite Q qualification above, remaining work is concrete fixture/schema/adapter artifacts, exact version/wrapper/features/native-build and runner admission, effective journal/synchronization/constraint settings, execution, resource measurements and justified cases. The original Q0 pilot retains its historical 10 MB envelope. The selected V1 extension needs a final workload-derived complete-family B_Q, bounded cleanup/recovery and real recent/final-window evidence under the existing campaign below. The two 48-hour durations are selected; finite late cutoff, older-summary retention, loss tolerance, privacy/export/migration and Windows protection remain with their existing owners. The separate offline R input stage and its host-fixture evidence are in §8. Native/package/security qualification remains open. No CHECK, TA-W or ST-W gate is closed. The existing documentation index already routes to the draft; §10 routes here.
 
 ## 5. Review and reconciliation record
 
@@ -4310,3 +4310,16 @@ Engine/Core admission or release.
 Freeze supported profiles, exact workloads/cutoffs and finite case/time/resource limits before dependent execution. Reuse prior evidence only for unchanged candidate and claim. Source/math/in-memory fixtures do not close file-backed/native qualification. Campaign exits remain with existing owners, not an independent release stage or blanket test-count requirement. [Deferred history/quality](../docs/plans/post-v1-source-quality-history.md) owns additional tiers, persistent automatic ranking/cooldowns, broader archive and stronger attestation.
 
 **Count-only documentary cross-check — 2 December 2026.** For the amended roster formula, independently enumerate n=1..16, q=1..15, F>=0, O>=0 and F+O<=n (14,520 parameter tuples). For each tuple enumerate f<=F actual faults, o<=O actual additional outages and s<=f silent faulty groups; use W=n-o-s, A=n-o-f honest compatible witnesses and require W>=2, A>=max(q,floor(W/2)+1). The universal count result matched the closed-form bound for every tuple (zero mismatches). This is a finite arithmetic check of the conditional model, not Core/Engine execution, provider qualification, physical UTC assurance or a new runtime fault policy. The existing campaign still requires actual-consumer useful and refused cases.
+
+**Continuation consistency review — 2 December 2026.** A subsequent independent read-only review of
+`e3538445ffbc44c4182de32dc9bab6082958ac0f` found active quorum acceptance,
+Q-cap and S2.3 handoffs still following superseded decisions. This follow-up
+reconciles those current rows, the related hardening/OPEN-8 owners and the
+accepted cookie-policy QA guidance. Historical Q0 numerical limits, arithmetic
+and execution/review receipts retain their original scope. The existing bounded
+V1 campaign and single deferred plan are retained. This changes documentation
+and tasks only; actual Core behavior, file-backed Q and protected-restoration
+implementation/native qualification remain open.
+The agent guide’s duplicated policy summary is removed; its active quorum rule
+now matches OD-23 within the existing 32,768-byte limit. The canonical owner,
+architecture, campaign and deferred documents continue to supply the full policy.

@@ -48,9 +48,11 @@ consumers, answerable queries, bounded queue/reader/transaction behavior,
 acknowledgement and actual persisted-artifact restart/idempotency recovery,
 configured runner/dependency/build and resource accounting. In particular,
 [OD-04 §6.7.1](../../docs/nevrotick-owner-decisions.md#671-statistics-size-and-automatic-cleanup--29-november-2026)
-requires **10,000,000 bytes across the complete Q file family**, with protected
-transaction/cleanup/recovery reserve and enforcement before growth. This fixture
-provides no cap or cleanup evidence. The future pilot's one SQLite trial, 60-second
+originally selected **10,000,000 bytes across the complete Q file family**; the
+2 December production amendment requires a workload-derived hard B_Q instead.
+The original Q0 recipe retains its historical envelope. Protected transaction/
+cleanup/recovery reserve and enforcement before growth remain required. This
+fixture provides no cap or cleanup evidence. The future pilot's one SQLite trial, 60-second
 trial ceiling, 15-minute total budget, 512-MiB process ceiling and 256-MiB
 output ceiling remain unchanged. Native Windows, package and release holds remain.
 

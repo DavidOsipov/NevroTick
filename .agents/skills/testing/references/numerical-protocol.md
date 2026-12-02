@@ -132,8 +132,11 @@ Exercise many protected exchanges through the actual association owner, includin
 loss, fewer/excess replacements and exhaustion. Bound both cookie count and
 aggregate available/reserved/staged bytes; derive placeholders from the admitted
 unused-inventory deficit and packet budget. Per-datagram bounds cannot cap
-accumulated state. Freeze zero-replacement completion/retry and cookie reuse/privacy
-policy before asserting those outcomes; the existing S2.2 decisions remain open.
+accumulated state. Apply accepted OD-04 §6.1 fresh-on-wire cookie policy and
+§6.2 zero-encrypted-replacement refusal. Return a reserved cookie only when the
+adapter is proven never invoked; invoked or indeterminate sends cannot regain
+unused status. The S2.3 crash-safe durable accounting mechanism still needs
+qualification; do not reopen the selected policy.
 Rejected replies publish no replacement state, and a useful valid neighbor still
 progresses within the admitted budgets (CHECK-6/9/21/27).
 
