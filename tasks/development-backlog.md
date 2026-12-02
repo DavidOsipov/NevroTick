@@ -1525,3 +1525,23 @@ graph/tool bindings before execution. Current ordinary success alone cannot
 satisfy that reader or the 90%/95% gates. Native Windows storage/custody/durability,
 production clock authority and the parent phase remain open. Core/Engine routing,
 all existing holds and the post-V1 formal deferral remain unchanged.
+
+**Post-merge behavior documentation — 3 December 2026:** the
+[implementation guide](../docs/clock-journal-recovery.md) describes the current
+one-shot journal and test-only file/process consumer. Review was pinned to main
+`9d0656e2a5e7d5d767a0fb0fd19f363b1716f3e8`; a fresh independent source reviewer
+found no new material defect in the selected owner, codec/storage and actual
+test callers. The retained fixture artifact and command results were read back,
+and the tested/merged tree identity was checked. Main's ordinary Rust and
+repository-security runs passed; its PR-only fixture job was skipped.
+
+| Stage | Applied skill and concrete evidence | Remaining scope |
+| --- | --- | --- |
+| Post-merge review | `qa-independent-review`: traced reservation/effect/outcome/recovery, strict file admission, callback unwind and replay against current source and the retained checkpoint. | Source/host evidence only; the prior CodeQL disposition remains attributed, with the live aggregate failure confirmed and no fresh complete SARIF review. |
+| Documentation and commit preparation | `qa-pre-commit`: guide and navigation reconciled with the implemented API and existing authority; added links/anchors, changed Markdown and exact candidate content checked. | Documentation-only change; no new product test, metric, native or manual hosted execution. |
+
+The guide preserves missing-outcome uncertainty, original allowances and the
+absence of automatic reset/reconciliation. It adds no policy, API, production
+clock path, new workstream or hold release. The next S3.3 action above and the
+[development queue](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
+remain unchanged.

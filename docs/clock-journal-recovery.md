@@ -1,0 +1,210 @@
+# Clock journal behavior under interruption
+
+**Status as of 3 December 2026:** PR [#41](https://github.com/DavidOsipov/NevroTick/pull/41)
+is merged. The implementation provides a portable owner for one-shot clock
+reservations and historical replay, with a test-only file and process fixture.
+The selected Linux source checkpoint passed. Production Broker integration and
+native Windows power-loss recovery remain open.
+
+This guide describes the implemented behavior. The technical contracts remain
+[architecture §10.2.1](windows-time-architecture.md#1021-durable-authority-reservation-and-uncertain-outcomes)
+and [§12.1.4](windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery).
+The [S3.3 task](../tasks/development-backlog.md#s33-broker-ledger-proof--29-november-2026)
+owns implementation and qualification; its
+[merged checkpoint](../tasks/development-backlog.md#merged-source-checkpoint--3-december-2026)
+and the [build closeout](../tasks/build-optimization.md#pr-41-source-checkpoint-closeout--3-december-2026)
+retain the exact evidence and next work.
+
+## Implemented components
+
+- [`windows_platform::clock_journal`](../crates/windows-platform/src/clock_journal.rs)
+  owns operation identity, current-guard checks, gross allowance accounting,
+  reservation/outcome ordering, recovery and exact replay.
+- The [service fixture](../tools/windows-service-fixture/src/clock_journal_fixture.rs)
+  supplies a strict versioned file adapter and an independently observed simulated
+  effect. Its module is compiled only under `#[cfg(test)]`; normal service
+  executables acquire no clock-setting path.
+- The storage adapter owns exclusive custody and durability acknowledgements.
+  The same trusted backend supplies current authority and performs the effect.
+  Checked request fields and recovered history do not establish operating-system
+  authority.
+
+The current operation is a signed relative correction in **100 ns units**;
+positive values advance the simulated clock. It does not implement a persistent
+rate or active slew.
+
+## Operation and acknowledgement order
+
+For a new operation, the owner:
+
+1. Checks for an existing operation identity. Exact completed content returns its
+   historical outcome; different content under that identity is refused.
+2. Requires an unfenced owner, the correct installation, available paired record
+   capacity, a permitted correction, remaining gross allowance and a matching
+   current backend guard.
+3. Charges the full absolute correction and reserves logical space for both the
+   reservation and its outcome. It records uncertainty before entering storage
+   and requires a successful reservation durability barrier before any effect.
+4. Reads the backend guard again. Changed or unavailable authority produces a
+   known no-effect result that must itself be durably settled.
+5. Hands the backend one noncloneable effect attempt. The backend must serialize
+   mutable authority with the effect and recheck the complete expected guard
+   inside the effect call if facts can change between the preceding check and
+   that call.
+6. Persists the known outcome and completes its durability barrier before
+   returning `Execution::Committed(...)`.
+
+`Committed(Applied)` records a conclusively applied simulated correction.
+`Committed(NoEffect(reason))` records a durable refusal. `Replayed(...)`
+reports the matching historical outcome without another effect. None of these
+results asserts that the computer is currently synchronized or grants permission
+for another correction.
+
+## Failure and restart behavior
+
+The safety path relies on durable records and conservative uncertainty handling.
+It does not require a shutdown callback to run.
+
+| Failure or interruption | Current invocation | Subsequent recovery or retry |
+| --- | --- | --- |
+| Input, installation, capacity or current guard is refused before reservation | No effect or new charge is admitted. | A later valid request can be considered under current guards and remaining limits. |
+| Reservation append proves `NoWrite` | Prior in-memory state and allowance are restored; `ReservationNotWritten` is returned. | Retrying is permitted because no reservation bytes or durability state changed and no effect was attempted. |
+| Reservation append has an uncertain result | No effect is attempted. Full charge is retained and new effects are blocked in that invocation. | Recovery uses the fully admitted file. A retained reservation stays charged and unresolved; a malformed partial record is refused. A proven absent reservation contributes no recovered charge, since no effect was permitted before its acknowledgement. |
+| Process stops after a durable reservation but before a durable outcome | No successful terminal acknowledgement exists. | A trailing reservation returns an owner fenced by `UnresolvedReservation`. Its exact retry returns `UnknownOutcome`; a fresh operation is refused. Recovery does not infer whether an effect happened. |
+| Ownership, policy, clock epoch or readiness changes after reservation | The effect is withheld and a no-effect outcome is settled. | After durable settlement, exact replay returns that refusal. Its gross charge remains consumed. |
+| Backend reports an uncertain effect | `EffectUncertain` is returned; the reservation remains charged and further effects are blocked. | There is no blind repeat or wall-clock-based inference. Persisted unresolved work remains blocked. |
+| Known effect or refusal cannot be durably settled | `OutcomeUncertain` is returned even when the outcome append proves `NoWrite`. In-memory knowledge does not become a successful reply. | A valid complete outcome can become replayable after full recovery admission and a fresh durability barrier. A lone reservation stays unresolved; malformed storage is refused. |
+| Outcome is durable but the reply is lost, or the process stops after replying | The operation already has a terminal record. | An exact retry returns that record without another effect or another charge. |
+| A callback unwinds after reservation has started | Reservation, effect and outcome paths latch conservative state before entering external callbacks. | If the caller catches the unwind, the existing owner cannot reuse that authority. After restart, only admitted persisted records determine the result. |
+| Mandatory storage is missing, malformed, incompatible or cannot be safely recovered | Startup/recovery is refused. | Recovery never creates an empty replacement, truncates a bad tail or substitutes fresh allowances. |
+| Journal capacity or gross allowance is exhausted | New protected work is refused before its effect. | Existing exact terminal replay remains available. Restart does not replenish the stored limits or erase consumption. |
+
+A **fence** blocks fresh effects while preserving the evidence and charged
+allowance. The current API has no reset, retirement, migration or
+uncertainty-clearing operation. Recovery of a valid trailing reservation can
+therefore remain blocked indefinitely pending a separately implemented and
+qualified reconciliation path.
+
+The file fixture also refuses a second cooperating writer while its exclusive
+lock is held. Disk-full or other write failures are classified by what the
+adapter can establish: `NoWrite` requires proof that nothing changed; partial
+writes, failed synchronization and ambiguous completion are uncertain.
+Every observer error after an actual write and synchronization is classified as
+`Uncertain`, even if the observer incorrectly supplies `NoWrite`.
+
+## Identity, authority and retained allowances
+
+An operation identity is unique for the retained journal lifetime. Exact matching
+includes the correction and the entire expected guard: installation, ownership
+epoch, policy epoch and clock epoch. An old identity with changed content returns
+`IdentityConflict`.
+
+The header binds the installation and its original explicit limits. Recovery
+accepts no replacement budget. Each admitted reservation consumes the absolute
+magnitude of its correction; opposite signs do not cancel that charge. This
+first implementation also retains charge for durably known no-effect outcomes.
+Within the current invocation, only the proven no-write reservation refusal
+above restores the prior state.
+
+Exact terminal replay is checked before readiness, fence and capacity admission.
+Consequently, an earlier completed operation can still be reported when current
+authority is unavailable, capacity is exhausted or a later operation is
+unresolved. That is historical reporting, with no new backend effect.
+
+## Storage format and finite bounds
+
+The portable owner is generic over storage. The concrete format below belongs to
+the laboratory adapter and is not a selected production file profile.
+
+| Boundary | Implemented limit or rule |
+| --- | --- |
+| Portable owner | At most 1,024 operations and 2,048 logical records; recovery requests at most 2,049 record positions. Explicit header limits can be smaller. |
+| Record meaning | One reservation followed by its matching known outcome. Both carry the full operation content. Only one operation may remain pending. |
+| Laboratory journal | Exactly 8,704 logical bytes: one 512-byte header slot and sixteen 512-byte record slots; at most eight operations. |
+| Slot framing | Two-byte big-endian JSON length, at most 510 JSON bytes, then zero padding. Unused slots are entirely zero. |
+| Compatibility | Schema v1 writer and v1 reader only. Unsupported versions/profiles are refused; no migration or old-product compatibility is claimed. |
+| Logical case family | Journal, effect trace, marker and reply are bounded to 8,843 bytes per admitted case. Filesystem allocation/metadata and runner outputs are outside this logical bound. |
+
+The [codec](../tools/windows-service-fixture/src/clock_journal_fixture/codec.rs)
+requires complete, bounded, object-only JSON with the exact allowed fields.
+It refuses duplicate keys, including escaped-equivalent keys, unknown or missing
+fields, nulls, non-integer numeric representations, overflow, invalid domain
+values and trailing data. Checked domain construction is mandatory after parsing.
+
+The [file adapter](../tools/windows-service-fixture/src/clock_journal_fixture/storage.rs)
+separates explicit new-file creation from recovery. Recovery opens existing
+storage, acquires the exclusive lock, checks the exact extent and every slot,
+rejects gaps and malformed unused tails, then completes a fresh `sync_all`
+before exposing recovered records. The portable owner separately checks
+installation, record ordering, duplicates, complete outcome matches and original
+allowances. Recovery never asks the simulated effect observer what actually ran.
+
+Pre-sizing the file reserves logical space; it does not guarantee physical disk
+allocation or protection from external disk exhaustion. A cooperating-writer lock
+does not establish protected Windows path custody, ACL enforcement, resistance to
+path substitution or rollback resistance.
+
+## Evidence checked after merge
+
+The reviewed main revision was
+[`9d0656e2`](https://github.com/DavidOsipov/NevroTick/commit/9d0656e2a5e7d5d767a0fb0fd19f363b1716f3e8).
+PR #41's merge `3f3bb803`, final PR head `765ed036` and tested virtual merge
+`c44faca3` share tree `42e92483c25979bc8f2d3e3a87704cdb1855ebfb`.
+The subsequent main revision added documentation only.
+
+The retained [fixture checkpoint](https://github.com/DavidOsipov/NevroTick/actions/runs/46980395014/job/143819725643)
+passed its six graph commands and twelve source commands, covering format,
+Clippy (including the Windows target), Linux debug/release tests, doctests
+and rustdoc. In each debug/release profile, 87 platform cases passed, including
+17 public journal cases; the fixture library passed 223 cases, including
+18 journal parents, plus one external case. Its one ignored internal worker was
+invoked seven times by the parent cases. Platform doctests passed 37, including
+eight journal compile-fail controls and one valid-use neighbor; fixture doctests
+discovered zero.
+
+The process cases exercise four forced-stop boundaries around reservation,
+effect, outcome and reply, a healthy reply, a concurrent writer and an ordinary
+error discriminator. Recovery assertions use persisted records, while a separate
+observer checks effects. Parent execution uses one test thread and the admitted
+outer runner's deadline and cleanup; blocking I/O and fallback reaping still
+depend on that containment. These are process-interruption observations under a
+Linux host persistence model, not physical power-cut or native Windows results.
+
+The post-merge review re-read current source and the retained artifact, including
+its collection hashes and command results. It found no new material defect in
+this slice. It did not rerun the product tests. Main's
+[ordinary Rust run](https://github.com/DavidOsipov/NevroTick/actions/runs/46985480835)
+and [repository security run](https://github.com/DavidOsipov/NevroTick/actions/runs/46985480970)
+passed; the additional PR-only fixture job was skipped on that main push.
+
+**Existing scanner limitation:** the separate
+[CodeQL aggregate check](https://github.com/DavidOsipov/NevroTick/runs/143819896217)
+remains failed with 17 alerts classified high severity. The
+[prior source/SARIF disposition](../tasks/build-optimization.md#pr-41-source-checkpoint-closeout--3-december-2026)
+records no actionable defect within the controlled private test-path contract.
+This review confirmed the live failed check and inspected the relevant source;
+it did not reopen all raw SARIF flows. The alerts remain unsuppressed and
+undismissed. Neither the merge nor this guide claims a clean CodeQL result.
+
+## Remaining work and operational meaning
+
+This implementation prepares the one-shot journal portion of emergency recovery.
+It does not yet provide a deployed power-shortage handler or complete ER-C01.
+Existing owners retain:
+
+- Production Broker integration, trustworthy current epoch/ownership suppliers
+  and real bounded clock actuation.
+- Protected Windows storage and namespace custody, actual write/flush and
+  power-loss durability, and native supported-platform observations.
+- Qualified reconciliation of unknown effects, lawful history retirement and
+  any future migration without renewed authority.
+- Active-slew cleanup and an independently surviving W32Time restoration path.
+- Separate emergency behavior for NTS restoration, acquisition/freshness,
+  statistics-storage failure and the other ER-C scenarios.
+- Current-source metric admission, 90% executable-line coverage and 95% per-file
+  mutation gates, followed by the remaining native, package and release gates.
+
+The [current S3.3 continuation](../tasks/development-backlog.md#merged-source-checkpoint--3-december-2026)
+first admits the journal subjects and parent-only worker accounting into the
+existing metric owners. The [development queue](plans/development-plan.md#7-next-executable-task-for-a-development-agent)
+keeps its existing order and holds.

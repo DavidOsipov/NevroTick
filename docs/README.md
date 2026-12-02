@@ -13,6 +13,14 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Clock journal interruption behavior — 3 December 2026:**
+The [implementation guide](clock-journal-recovery.md) describes the merged S3.3
+reservation/outcome ordering, exact replay, charged uncertainty, bounded storage
+and failure/restart behavior. It distinguishes the passed Linux source checkpoint
+from open production, native power-loss, metric and scanner qualifications;
+[the existing task](../tasks/development-backlog.md#merged-source-checkpoint--3-december-2026)
+retains evidence and the next admitted work.
+
 **Correlated-source V1 scope and deferred clock — 1 December 2026:**
 [OD-23 §27.1](nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
 accepts bounded default/reserve composition under existing quorum, enclosure
