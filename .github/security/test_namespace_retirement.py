@@ -285,6 +285,146 @@ class BindingControls(unittest.TestCase):
                     write.assert_not_called()
 
 
+class DiagnosticControls(unittest.TestCase):
+    def test_guest_control_bind_is_beneath_prior_writable_tmpfs(self) -> None:
+        owner: subject.OwnedCase = subject.OwnedCase(Path('/owned/case'))
+        argv: list[str] = subject._fixed_argv(Path('/bin/bwrap'), Path('/bin/python'), owner, 'healthy')
+        self.assertEqual(argv[argv.index('--ro-bind'):argv.index('--ro-bind') + 3],
+                         ['--ro-bind', '/', '/'])
+        self.assertEqual(argv[argv.index('--tmpfs'):argv.index('--tmpfs') + 2], ['--tmpfs', '/tmp'])
+        self.assertLess(argv.index('--tmpfs'), argv.index('--bind'))
+        self.assertEqual(argv[argv.index('--bind'):argv.index('--bind') + 3],
+                         ['--bind', '/owned/case', '/tmp/nevrotick-control'])
+        self.assertEqual(argv[argv.index('--chdir') + 1], '/tmp/nevrotick-control')
+        self.assertIn("pathlib.Path('/tmp/nevrotick-control')", subject.DRIVER)
+        self.assertNotIn('/control', argv)
+        self.assertEqual(argv.count('--bind'), 1)
+
+    def test_stderr_prefix_cap_probe_and_nonblocking_unfinished_neighbor(self) -> None:
+        controls: tuple[tuple[list[bytes | Exception], bytes, subject.StderrStatus, list[int]], ...] = (
+            ([b'a' * 2049], b'a' * 2048, 'truncated', [2049]),
+            ([b'a' * 2048, BlockingIOError()], b'a' * 2048, 'open', [2049, 1]),
+            ([b'failure\n', b''], b'failure\n', 'eof', [2049, 2041]),
+            ([BlockingIOError()], b'', 'open', [2049]),
+            ([OSError()], b'', 'read-error', [2049]),
+        )
+        for chunks, prefix, status, sizes in controls:
+            with self.subTest(status=status, length=len(prefix)):
+                stream: mock.Mock = mock.Mock()
+                stream.fileno.return_value = 70
+                owner: subject.OwnedCase = subject.OwnedCase(
+                    Path('/inert'), monitor=mock.Mock(stderr=stream))
+                with mock.patch.object(subject.os, 'set_blocking') as nonblocking, \
+                        mock.patch.object(subject.os, 'read', side_effect=chunks) as read:
+                    subject._collect_stderr(owner)
+                    subject._close_stderr(owner)
+                nonblocking.assert_called_once_with(70, False)
+                self.assertEqual(read.call_args_list, [mock.call(70, size) for size in sizes])
+                self.assertEqual(owner.monitor_stderr_prefix, prefix)
+                self.assertEqual(owner.monitor_stderr_status, status)
+                self.assertEqual(owner.monitor_stderr_close_status, 'closed')
+                stream.close.assert_called_once_with()
+                self.assertFalse(owner.cleanup_ack)
+                self.assertFalse(owner.continuation)
+
+    def test_unavailable_setup_error_and_close_error_preserve_first_failure(self) -> None:
+        owner: subject.OwnedCase = subject.OwnedCase(Path('/inert'), first_failure='original')
+        subject._collect_stderr(owner)
+        subject._close_stderr(owner)
+        self.assertEqual(owner.monitor_stderr_status, 'unavailable')
+        stream: mock.Mock = mock.Mock()
+        stream.fileno.return_value = 70
+        stream.close.side_effect = OSError()
+        owner.monitor = mock.Mock(stderr=stream)
+        with mock.patch.object(subject.os, 'set_blocking', side_effect=OSError()), \
+                mock.patch.object(subject.os, 'read') as read:
+            subject._collect_stderr(owner)
+            subject._close_stderr(owner)
+            read.assert_not_called()
+        self.assertEqual(owner.monitor_stderr_status, 'read-error')
+        self.assertEqual(owner.monitor_stderr_close_status, 'close-error')
+        self.assertEqual(owner.first_failure, 'original')
+
+    def test_precleanup_exit_snapshot_is_frozen_before_pinned_kill(self) -> None:
+        returncodes: tuple[int | None, ...] = (17, None)
+        for returncode in returncodes:
+            with self.subTest(returncode=returncode):
+                events: list[str] = []
+                monitor: mock.Mock = mock.Mock(stderr=None)
+                def poll() -> int | None:
+                    events.append('poll')
+                    return returncode
+                monitor.poll.side_effect = poll
+                owner: subject.OwnedCase = subject.OwnedCase(
+                    Path('/inert'), monitor=monitor, monitor_fd=8)
+                with mock.patch.object(subject, '_close'), \
+                        mock.patch.object(subject, '_kill_pinned',
+                            side_effect=lambda _fd: events.append('kill')), \
+                        mock.patch.object(subject, '_reap_monitor'):
+                    subject._cleanup(owner, 1.0)
+                    monitor.returncode = -9
+                    subject._cleanup(owner, 1.0)
+                self.assertEqual(events, ['poll', 'kill', 'kill'])
+                self.assertEqual(owner.monitor_snapshot_status,
+                                 'running' if returncode is None else 'exited')
+                self.assertEqual(owner.monitor_returncode_before_cleanup, returncode)
+                monitor.poll.assert_called_once_with()
+
+    def test_failed_case_keeps_first_error_and_closes_diagnostics_after_cleanup_error(self) -> None:
+        for pin_failed in (False, True):
+            with self.subTest(pin_failed=pin_failed):
+                stream: mock.Mock = mock.Mock()
+                stream.fileno.return_value = 70
+                monitor: mock.Mock = mock.Mock(pid=41, stderr=stream)
+                monitor.poll.return_value = 17
+                stack: ExitStack = ExitStack()
+                with stack:
+                    stack.enter_context(mock.patch.object(subject.tempfile, 'mkdtemp', return_value='/inert'))
+                    stack.enter_context(mock.patch.object(subject.time, 'monotonic', return_value=0.0))
+                    stack.enter_context(mock.patch.object(subject.os, 'pipe2',
+                        side_effect=[(10, 11), (12, 13), (14, 15)]))
+                    popen: mock.Mock = stack.enter_context(mock.patch.object(
+                        subject.subprocess, 'Popen', return_value=monitor))
+                    stack.enter_context(mock.patch.object(subject.os, 'pidfd_open',
+                        side_effect=OSError() if pin_failed else None, return_value=8, create=True))
+                    stack.enter_context(mock.patch.object(subject, '_bind_original_init',
+                        side_effect=subject.Refusal('original')))
+                    stack.enter_context(mock.patch.object(subject, '_close'))
+                    stack.enter_context(mock.patch.object(subject, '_kill_pinned'))
+                    stack.enter_context(mock.patch.object(subject, '_reap_monitor',
+                        side_effect=subject.Refusal('secondary-cleanup-error')))
+                    stack.enter_context(mock.patch.object(subject, '_remove_completed', return_value=False))
+                    stack.enter_context(mock.patch.object(subject.os, 'set_blocking'))
+                    stack.enter_context(mock.patch.object(subject.os, 'read', side_effect=[b'setup', b'']))
+                    result: subject.CaseResult = subject._run_case(
+                        'healthy', Path('/bin/bwrap'), Path('/bin/python'),
+                        subject.ProcStatus(10, 1, (10,), 'S'), 100, 90.0, 120.0)
+                    self.assertEqual(popen.call_args.kwargs['stdout'], subject.subprocess.DEVNULL)
+                    self.assertEqual(popen.call_args.kwargs['stderr'], subject.subprocess.PIPE)
+                self.assertEqual(result.failure, 'mechanism-operation' if pin_failed else 'original')
+                self.assertEqual(result.status, 'INCOMPLETE')
+                self.assertEqual(result.monitor_stderr_prefix_hex, b'setup'.hex())
+                self.assertEqual(result.monitor_stderr_status, 'eof')
+                self.assertEqual(result.monitor_stderr_close_status, 'closed')
+                self.assertEqual(result.monitor_snapshot_status, 'unavailable' if pin_failed else 'exited')
+                self.assertEqual(result.monitor_returncode_before_cleanup, None if pin_failed else 17)
+                stream.close.assert_called_once_with()
+                if pin_failed:
+                    monitor.poll.assert_not_called()
+                self.assertFalse(result.cleanup_ack)
+                self.assertFalse(result.continuation)
+
+    def test_unpinned_monitor_is_never_polled_or_waited(self) -> None:
+        monitor: mock.Mock = mock.Mock(stderr=None)
+        owner: subject.OwnedCase = subject.OwnedCase(Path('/inert'), monitor=monitor)
+        subject._snapshot_monitor_exit(owner)
+        with self.assertRaisesRegex(subject.Refusal, 'missing-monitor-pidfd'):
+            subject._reap_monitor(owner, 1.0)
+        monitor.poll.assert_not_called()
+        monitor.wait.assert_not_called()
+        self.assertEqual(owner.monitor_snapshot_status, 'unavailable')
+
+
 class ReportingControls(unittest.TestCase):
     def test_qualify_stops_at_first_incomplete_without_admitting_next_case(self) -> None:
         incomplete: subject.CaseResult = subject.CaseResult(
@@ -292,7 +432,10 @@ class ReportingControls(unittest.TestCase):
             cleanup_ack=False, consumer_ack=False, monitor_reaped=False,
             detached_observed=False, release_done_observed=False, timeout_observed=False,
             identity_refusal_observed=False, consumer_refusal_observed=False,
-            continuation=False, directory_removed=False, retained_directory='/inert/retained')
+            continuation=False, directory_removed=False, retained_directory='/inert/retained',
+            monitor_snapshot_status='unavailable', monitor_returncode_before_cleanup=None,
+            monitor_stderr_prefix_hex='', monitor_stderr_status='unavailable',
+            monitor_stderr_close_status='unavailable')
         stack: ExitStack = ExitStack()
         with stack:
             stack.enter_context(mock.patch.object(subject.sys, 'platform', 'linux'))

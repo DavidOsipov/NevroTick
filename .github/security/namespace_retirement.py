@@ -24,6 +24,9 @@ import time
 from typing import Literal, Protocol
 
 Case = Literal["healthy", "forced-timeout", "identity-refusal", "withheld-ack"]
+StderrStatus = Literal["unavailable", "open", "eof", "truncated", "read-error"]
+StderrCloseStatus = Literal["unavailable", "closed", "close-error"]
+MonitorSnapshotStatus = Literal["unavailable", "running", "exited", "poll-error"]
 CASES: tuple[Case, ...] = ("healthy", "forced-timeout", "identity-refusal", "withheld-ack")
 ARM_BYTES: bytes = b"NEVROTICK_NAMESPACE_CONTROL_ARM_V1\n"
 READY_BYTES: bytes = b"DETACHED_READY_V1\n"
@@ -38,6 +41,8 @@ NAMESPACE_FIELDS: frozenset[str] = frozenset({
     "cgroup-namespace", "ipc-namespace", "mnt-namespace", "net-namespace",
     "pid-namespace", "uts-namespace",
 })
+STDERR_LIMIT: int = 2048
+GUEST_CONTROL: str = "/tmp/nevrotick-control"
 INFO_LIMIT: int = 4096
 STATUS_LIMIT: int = 16384
 BATCH_SECONDS: float = 120.0
@@ -69,7 +74,7 @@ for fd in (0, 1, 2):
     except OSError:
         pass
 import pathlib, sys, time
-root: pathlib.Path = pathlib.Path('/control')
+root: pathlib.Path = pathlib.Path('/tmp/nevrotick-control')
 fd: int = os.open(root / 'ready', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
 os.write(fd, b'DETACHED_READY_V1\n')
 os.close(fd)
@@ -155,6 +160,12 @@ class OwnedCase:
     identity_refusal_observed: bool = False
     consumer_refusal_observed: bool = False
     first_failure: str | None = None
+    monitor_snapshot_taken: bool = False
+    monitor_snapshot_status: MonitorSnapshotStatus = "unavailable"
+    monitor_returncode_before_cleanup: int | None = None
+    monitor_stderr_prefix: bytes = b""
+    monitor_stderr_status: StderrStatus = "unavailable"
+    monitor_stderr_close_status: StderrCloseStatus = "unavailable"
 
 
 @dataclass(frozen=True)
@@ -173,6 +184,11 @@ class CaseResult:
     continuation: bool
     directory_removed: bool
     retained_directory: str | None
+    monitor_snapshot_status: MonitorSnapshotStatus
+    monitor_returncode_before_cleanup: int | None
+    monitor_stderr_prefix_hex: str
+    monitor_stderr_status: StderrStatus
+    monitor_stderr_close_status: StderrCloseStatus
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -365,8 +381,8 @@ def _fixed_argv(bwrap: Path, python: Path, owner: OwnedCase, case: Case) -> list
     return [str(bwrap), "--unshare-user", "--unshare-pid", "--unshare-net",
             "--unshare-ipc", "--unshare-uts", "--die-with-parent", "--new-session",
             "--cap-drop", "ALL", "--ro-bind", "/", "/", "--proc", "/proc",
-            "--dev", "/dev", "--tmpfs", "/tmp", "--bind", str(owner.root), "/control",
-            "--chdir", "/control", "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
+            "--dev", "/dev", "--tmpfs", "/tmp", "--bind", str(owner.root), GUEST_CONTROL,
+            "--chdir", GUEST_CONTROL, "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
             "--info-fd", str(owner.info_write), "--block-fd", str(owner.block_read),
             "--", str(python), "-I", "-S", "-c", DRIVER, case]
 
@@ -391,9 +407,66 @@ def _bind_original_init(owner: OwnedCase, deadline: float, parent: ProcStatus,
     return fresh, namespace
 
 
+def _snapshot_monitor_exit(owner: OwnedCase) -> None:
+    """Freeze the original direct child's exit observation before the first kill."""
+    if owner.monitor_snapshot_taken:
+        return
+    owner.monitor_snapshot_taken = True
+    if owner.monitor is None or owner.monitor_fd < 0:
+        return
+    try:
+        owner.monitor_returncode_before_cleanup = owner.monitor.poll()
+        owner.monitor_snapshot_status = (
+            "running" if owner.monitor_returncode_before_cleanup is None else "exited")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        owner.monitor_snapshot_status = "poll-error"
+
+
+def _collect_stderr(owner: OwnedCase) -> None:
+    """Read at most 2048 prefix bytes plus one overflow probe, without waiting.
+
+    'open' means no EOF observed, including EAGAIN; it is explicitly incomplete.
+    These bytes/statuses never grant retirement, continuation or a case pass.
+    """
+    if (owner.monitor is None or owner.monitor.stderr is None
+            or owner.monitor_stderr_status in {"eof", "truncated", "read-error"}):
+        return
+    try:
+        fd: int = owner.monitor.stderr.fileno()
+        os.set_blocking(fd, False)
+        owner.monitor_stderr_status = "open"
+        while len(owner.monitor_stderr_prefix) <= STDERR_LIMIT:
+            part: bytes = os.read(fd, STDERR_LIMIT + 1 - len(owner.monitor_stderr_prefix))
+            if not part:
+                owner.monitor_stderr_status = "eof"
+                return
+            raw: bytes = owner.monitor_stderr_prefix + part
+            owner.monitor_stderr_prefix = raw[:STDERR_LIMIT]
+            if len(raw) > STDERR_LIMIT:
+                owner.monitor_stderr_status = "truncated"
+                return
+    except BlockingIOError:
+        return
+    except (OSError, ValueError):
+        owner.monitor_stderr_status = "read-error"
+
+
+def _close_stderr(owner: OwnedCase) -> None:
+    """Always release the owned Popen pipe, independently of diagnostics/ACK."""
+    if owner.monitor is None or owner.monitor.stderr is None:
+        return
+    try:
+        owner.monitor.stderr.close()
+        owner.monitor_stderr_close_status = "closed"
+    except (OSError, ValueError):
+        owner.monitor_stderr_close_status = "close-error"
+
+
 def _reap_monitor(owner: OwnedCase, deadline: float) -> None:
     if owner.monitor is None:
         raise Refusal("missing-monitor")
+    if owner.monitor_fd < 0:
+        raise Refusal("missing-monitor-pidfd")
     try:
         owner.monitor.wait(timeout=max(0.0, deadline - time.monotonic()))
     except subprocess.TimeoutExpired as error:
@@ -403,6 +476,8 @@ def _reap_monitor(owner: OwnedCase, deadline: float) -> None:
 
 def _cleanup(owner: OwnedCase, deadline: float) -> None:
     """Unknown init: close ARM FIRST, kill only pinned monitor, retain tree."""
+    _snapshot_monitor_exit(owner)
+    _collect_stderr(owner)
     if not owner.trusted_init:
         _close(owner, "arm_write")
         _kill_pinned(owner.monitor_fd)
@@ -473,7 +548,7 @@ def _run_case(case: Case, bwrap: Path, python: Path, parent: ProcStatus,
         owner.arm_read, owner.arm_write = os.pipe2(os.O_CLOEXEC)
         owner.monitor = subprocess.Popen(
             _fixed_argv(bwrap, python, owner, case), stdin=owner.arm_read,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
             pass_fds=(owner.info_write, owner.block_read), close_fds=True,
             env={"PATH": "/usr/bin:/bin", "LANG": "C"})
         # Direct UNREAPED child, normal SIGCHLD, no other waiter. No .poll/.wait
@@ -545,9 +620,17 @@ def _run_case(case: Case, bwrap: Path, python: Path, parent: ProcStatus,
         _first(owner, "mechanism-operation")
     finally:
         try:
-            _cleanup(owner, cleanup_deadline)
-        except (OSError, Refusal, subprocess.SubprocessError):
-            _first(owner, "cleanup-operation")
+            try:
+                _cleanup(owner, cleanup_deadline)
+            except (OSError, Refusal, subprocess.SubprocessError):
+                _first(owner, "cleanup-operation")
+        finally:
+            # Cover launch/pin/binding failure and cleanup interruption alike.
+            # No EOF wait or diagnostics error can consume cleanup custody.
+            try:
+                _collect_stderr(owner)
+            finally:
+                _close_stderr(owner)
         try:
             removed = _remove_completed(owner)
         except OSError:
@@ -578,7 +661,10 @@ def _run_case(case: Case, bwrap: Path, python: Path, parent: ProcStatus,
                       owner.detached_observed, owner.release_done_observed,
                       owner.timeout_observed, owner.identity_refusal_observed,
                       owner.consumer_refusal_observed, owner.continuation, removed,
-                      None if removed else str(owner.root))
+                      None if removed else str(owner.root),
+                      owner.monitor_snapshot_status, owner.monitor_returncode_before_cleanup,
+                      owner.monitor_stderr_prefix.hex(), owner.monitor_stderr_status,
+                      owner.monitor_stderr_close_status)
 
 
 def _file_hash(path: Path, maximum: int) -> str:

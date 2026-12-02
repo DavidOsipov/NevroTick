@@ -4024,6 +4024,69 @@ OS/filesystem timing and actual hosted capabilities remain qualification gaps.
 Proceed only through the existing required checks and then the single fixed
 remote batch; uncertainty remains incomplete and grants no renewed repair budget.
 
+**First hosted execution — `2d922204`:** the exact
+[security run 46880239877](https://github.com/DavidOsipov/NevroTick/actions/runs/46880239877)
+passed. Its decoded policy log individually records all 21 methods as `ok`,
+within 73 report/tool-admission tests; the 272 metadata and ten qualification
+controls also passed. All four workflows passed actionlint, ShellCheck and
+pedantic offline zizmor with the existing two healthy and three rejection
+controls. The secret scan and gate succeeded. Root reconciled the 21 actual
+method names with the frozen source rather than inferring them from a total.
+
+The separately dispatched
+[mechanism run 46881883599](https://github.com/DavidOsipov/NevroTick/actions/runs/46881883599),
+attempt 1 / job `143462815966`, then failed in its first `healthy` case with
+`owner-exited-before-release`. The report records 0.011 seconds, init cleanup
+acknowledgement, monitor reaping and owned-directory removal, with no continuation
+and no ready observation. The remaining three cases did not run. The 32,198-byte
+decoded job log has SHA-256
+`bcb916b6b480987531196aa599511d8633bc551154abeb57b1d5fd1876d8d45a`
+and is retained at the existing receiving checkpoint as
+`control-first-attempt-job-143462815966.log`. This is a failed mechanism
+qualification, not a Windows or product failure. The full compiler route remains
+unadmitted; the first source/repair allocation and single batch are closed
+incomplete, with their consumed work retained.
+
+**Bounded diagnosis and changed-method re-entry:** original stderr and the
+pre-cleanup monitor exit were discarded, so the actual early-exit cause remains
+unresolved. An independent escaping allegation was retracted after direct AST
+literal inspection established identical LF bytes in parent and both embedded
+programs; it justifies no byte-protocol change. A separate setup assumption is
+unsupported: the command binds onto `/control` after making `/` read-only.
+Bubblewrap creates missing bind targets in operation order, so a host without
+that directory can fail before its startup block or application executes.
+See the pinned [setup implementation](https://github.com/containers/bubblewrap/blob/8e51677abd7e3338e4952370bf7d902e37d8cbb6/bubblewrap.c#L1174-L1233).
+The original hosted directory state and missing diagnostics cannot establish
+that this was the observed cause.
+
+The justified successor changes that assumption: use a fixed target beneath
+the already private writable `/tmp`, retain bounded nonblocking stderr and an
+optional pre-cleanup monitor exit, and preserve every init/custody/continuation
+guard. Its separate allocation is one eight-minute source pass, one six-minute
+independent review and, only after affected unit/workflow/security prerequisites,
+one 120-second successor batch with the unchanged 30-second cleanup reserve.
+This does not rerun the unchanged failed candidate or restart either closed
+method allocation. Missing diagnostics, another failed control or exhausted work
+remains incomplete; no SDK/product compilation or native authority follows.
+
+**Successor source freeze:** the source pass used 6m17s including handoff;
+the fresh-context independent review used 133 seconds within its six-minute
+allocation and found no material source defect. The final source has SHA-256
+`aa08bfb46e5940fc49504120e8ed4c38c64bc4ca5295076eed19cf3c2fc7e945`
+and the 27-method module has
+`a699c17b57dab7267a8fc9356011f36955445303190961b775bb2a7f82d0ba48`.
+All 21 earlier methods remain, alongside six mocked mount/diagnostic/cleanup
+controls. Root inspected the integrated source and inert AST/whitespace checks;
+all 27 tests and the successor batch remain unexecuted at this freeze.
+
+The bounded stderr prefix is encoded as hex with explicit read/close status;
+an open pipe or diagnostic EOF grants no retirement authority. The snapshot
+records running versus an observed exit before the first cleanup kill, only
+after the original monitor handle is pinned. The detached child's stderr still
+goes to DEVNULL, so these diagnostics do not promise to expose every payload
+failure. Prerequisite execution and the one admitted successor retain their
+own result accounting; this source review does not reopen the full method.
+
 **9 November coordinator correction and renewed owner instruction:** David
 explicitly says, “You may use Windows Sandbox.” The earlier scoped readiness
 permission was carried forward too narrowly as a blanket native stop. Reviewed

@@ -39472,3 +39472,24 @@ completed successfully within its own scope. The monitor stopped on those
 terminal results without rerun. This qualifies the published development rows,
 not the unpublished native consumer/control drafts, current metrics, Windows
 trust acceptance or positive production Core admission.
+
+**Subsequent published candidate — `2d922204`:**
+[Rust run 46880239787](https://github.com/DavidOsipov/NevroTick/actions/runs/46880239787),
+attempt 1 / job `143457029926`, ended **cancelled**. The full decoded log
+records final success for default dependency/portable rows and explicit KE
+dependencies. KE portable format/compiler/Clippy, ordinary tests/doctests and
+optimized domain/exchange rows passed before `The operation was canceled` at
+12:45:01 UTC. Remaining optimized Core/Engine EP1 rows and the final KE lane
+have no completed pass. The cancellation cause/initiator is unknown; runner
+orphan cleanup is not independent descendant-retirement evidence. This candidate
+has no complete current Rust qualification result.
+
+The 277,515-byte, 2,212-line log has SHA-256
+`73bd2b0aa38b01332756a08c5a774dffa50e622ccc107a4554fa0a992e623b6d`
+under `~/.local/share/nevrotick/control-ci-readback-20261202e.5w9r5W/`.
+Exact-candidate repository security and the separate dynamic Push workflow
+succeeded within their own scopes. The independent monitor completed its original
+attempt readback without rerun or cancellation. Its complete raw archives and
+named-control evidence are retained; summary rows supply no per-case EP1 counts.
+The [separate mechanism failure](windows11-integration.md#original-init-retirement-control--2-december-2026)
+does not alter the earlier `a50fc324` receipt or admit private native code.

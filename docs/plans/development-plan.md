@@ -1551,6 +1551,18 @@ required workflow/security checks precede one hosted mechanism batch. Continue
 receiving/Core under the existing gates while those exact prerequisites remain
 open; no native or metric acceptance is inferred from source progress.
 
+**First mechanism observation:** signed `2d922204` passed exact security/unit
+and workflow checks, including all 21 new methods. Its separate Linux control
+failed before the healthy ready observation; the other three cases did not run.
+The [Windows task](../../tasks/windows11-integration.md#original-init-retirement-control--2-december-2026)
+retains the failed batch and bounded changed-method/diagnostic successor. The
+full Windows compiler route remains unadmitted. The
+[current Rust readback](../../tasks/engine-transport-pilot.md#receiving-guard-continuation--2-december-2026)
+also records cancellation during explicit KE qualification, preserving completed
+rows without claiming a complete pass. Continue the same product/source order;
+neither interruption lifts an existing gate or invalidates an unchanged earlier
+receipt beyond its own candidate.
+
 ### Qualification coordination and evidence reuse — 30 November 2026
 
 Apply the existing [execution-efficiency contract](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)
