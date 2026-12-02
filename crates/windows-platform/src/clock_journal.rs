@@ -1,0 +1,1064 @@
+// SPDX-License-Identifier: GPL-2.0-only
+//! Bounded reservation, simulated effect, durable outcome and historical replay.
+//!
+//! This portable S3.3 preparation makes no Windows calls and grants no privilege.
+//! Storage owns protected custody, strict bounded decoding and durability barriers.
+//! One trusted backend owns current readiness/epochs together with the simulated
+//! effect. Recovered records and checked values confer no current authority.
+//!
+//! Every admitted operation reserves two logical slots and its full gross absolute
+//! correction. This initial laboratory slice never refunds charge, including for
+//! known no-effect outcomes. There is no reset, retirement, migration or uncertainty
+//! clearing. Unknown state fences fresh effects; exact terminal replay still works.
+//! Corrections use signed 100 ns units: positive advances the simulated clock.
+//!
+//! Checked fields cannot bypass construction:
+//! ```compile_fail,E0451
+//! use windows_platform::clock_journal::Correction100ns;
+//! let invalid = Correction100ns { ticks: 0 };
+//! ```
+//! Identity fields cannot bypass mandatory nonzero admission:
+//! ```compile_fail,E0451
+//! use windows_platform::clock_journal::OperationId;
+//! let invalid = OperationId { value: 0 };
+//! ```
+//! A context representation cannot bypass epoch admission:
+//! ```compile_fail,E0451
+//! use windows_platform::clock_journal::{CurrentGuard, InstallationId};
+//! pub fn bypass(installation: InstallationId) -> CurrentGuard {
+//!     CurrentGuard { installation, ownership_epoch: 0, policy_epoch: 1, clock_epoch: 1 }
+//! }
+//! ```
+//! Complete operation fields also remain private:
+//! ```compile_fail,E0451
+//! use windows_platform::clock_journal::{ClockOperation, Correction100ns, CurrentGuard, OperationId};
+//! pub fn bypass(id: OperationId, expected_guard: CurrentGuard, correction: Correction100ns)
+//!     -> ClockOperation {
+//!     ClockOperation { id, expected_guard, correction }
+//! }
+//! ```
+//! A checked request cannot manufacture an effect attempt:
+//! ```compile_fail,E0451
+//! use windows_platform::clock_journal::{ClockOperation, EffectAttempt};
+//! pub fn bypass(operation: ClockOperation) -> EffectAttempt {
+//!     EffectAttempt { operation }
+//! }
+//! ```
+//! Even cloneable dependencies cannot duplicate the owner:
+//! ```compile_fail,E0599
+//! use windows_platform::clock_journal::{CurrentAuthority, JournalOwner, JournalStorage};
+//! pub fn duplicate<S: JournalStorage + Clone, B: CurrentAuthority + Clone>(
+//!     owner: JournalOwner<S, B>,
+//! ) -> JournalOwner<S, B> { owner.clone() }
+//! ```
+//! Attempts cannot be cloned:
+//! ```compile_fail,E0599
+//! use windows_platform::clock_journal::EffectAttempt;
+//! pub fn duplicate(attempt: EffectAttempt) -> EffectAttempt { attempt.clone() }
+//! ```
+//! A wrapper cannot silently discard an important historical outcome:
+//! ```compile_fail
+//! #![deny(unused_must_use)]
+//! use windows_platform::clock_journal::{Execution, KnownOutcome};
+//! pub fn wrapper() -> Execution { Execution::Replayed(KnownOutcome::Applied) }
+//! fn main() { wrapper(); }
+//! ```
+//! Legal construction and ownership transfer remain available:
+//! ```
+//! use windows_platform::clock_journal::{
+//!     ClockOperation, Correction100ns, CurrentAuthority, CurrentGuard, EffectAttempt,
+//!     InstallationId, JournalOwner, JournalStorage, OperationId, ValidationError,
+//! };
+//! pub fn request() -> Result<ClockOperation, ValidationError> {
+//!     ClockOperation::new(OperationId::new(1)?,
+//!         CurrentGuard::new(InstallationId::new(1)?, 1, 1, 1)?,
+//!         Correction100ns::new(25)?)
+//! }
+//! pub fn move_owner<S: JournalStorage, B: CurrentAuthority>(
+//!     owner: JournalOwner<S, B>,
+//! ) -> JournalOwner<S, B> { owner }
+//! pub fn inspect_attempt(attempt: EffectAttempt) -> i64 {
+//!     attempt.correction().value()
+//! }
+//! pub fn inspect_reply(result: windows_platform::clock_journal::Execution) -> bool {
+//!     matches!(result, windows_platform::clock_journal::Execution::Committed(
+//!         windows_platform::clock_journal::KnownOutcome::Applied))
+//! }
+//! # fn main() -> Result<(), ValidationError> { request()?; Ok(()) }
+//! ```
+
+use std::{error::Error, fmt};
+
+use garde::Validate;
+
+/// Supported source-preparation ceiling, not a selected production allowance.
+pub const MAX_OPERATIONS: u32 = 1_024;
+
+/// Sole supported record interpretation; decoders must refuse unknown versions.
+pub const SCHEMA_VERSION: u32 = 1;
+
+/// Fixed refusal retaining neither rejected input nor garde reports.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ValidationError;
+
+impl fmt::Display for ValidationError {
+    /// Render a bounded constant without exposing rejected values.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("invalid clock journal value")
+    }
+}
+
+impl Error for ValidationError {}
+
+/// Nonzero provisioned installation identity; structural validity is not custody.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
+pub struct InstallationId {
+    /// Exact opaque identity with no default installation.
+    #[garde(range(min = 1))]
+    value: u64,
+}
+
+impl InstallationId {
+    /// Admit an exact nonzero installation label without granting authority.
+    ///
+    /// # Errors
+    /// Returns `ValidationError` for zero; performs no I/O or state changes.
+    pub fn new(value: u64) -> Result<Self, ValidationError> {
+        let candidate: Self = Self { value };
+        candidate
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(candidate)
+    }
+
+    /// Read the exact opaque value for strict persistence encoding.
+    #[must_use]
+    pub const fn value(self) -> u64 {
+        self.value
+    }
+}
+
+/// Nonzero operation identity, unique for the retained journal lifetime.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
+pub struct OperationId {
+    /// Exact deduplication key; changed content cannot reuse this identity.
+    #[garde(range(min = 1))]
+    value: u64,
+}
+
+impl OperationId {
+    /// Admit an opaque nonzero key; the owner separately enforces uniqueness.
+    ///
+    /// # Errors
+    /// Returns `ValidationError` for zero; reserves or executes nothing.
+    pub fn new(value: u64) -> Result<Self, ValidationError> {
+        let candidate: Self = Self { value };
+        candidate
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(candidate)
+    }
+
+    /// Read the exact key without renewing its spent identity.
+    #[must_use]
+    pub const fn value(self) -> u64 {
+        self.value
+    }
+}
+
+/// Exact nonzero signed correction in 100 ns units; positive means advance.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
+pub struct Correction100ns {
+    /// Excludes zero and the unpaired negative endpoint; policy caps are separate.
+    #[garde(custom(valid_correction))]
+    ticks: i64,
+}
+
+impl Correction100ns {
+    /// Admit a relative correction with representable positive magnitude.
+    ///
+    /// # Errors
+    /// Returns `ValidationError` for zero or `i64::MIN`; performs no effect.
+    pub fn new(ticks: i64) -> Result<Self, ValidationError> {
+        let candidate: Self = Self { ticks };
+        candidate
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(candidate)
+    }
+
+    /// Read signed 100 ns units, preserving direction and exact magnitude.
+    #[must_use]
+    pub const fn value(self) -> i64 {
+        self.ticks
+    }
+
+    /// Read gross absolute charge; checked construction excludes `i64::MIN`.
+    #[must_use]
+    pub const fn magnitude(self) -> u64 {
+        self.ticks.unsigned_abs()
+    }
+}
+
+/// Enforce correction representation in mandatory garde construction, without effects.
+fn valid_correction(ticks: &i64, _context: &()) -> garde::Result {
+    if *ticks == 0 || *ticks == i64::MIN {
+        Err(garde::Error::new("invalid correction representation"))
+    } else {
+        Ok(())
+    }
+}
+
+/// Immutable expected/current identity and epochs, not transferable permission.
+///
+/// `CurrentAuthority::current_guard` must refuse when its backend is unready.
+/// A saved guard never establishes current readiness.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
+pub struct CurrentGuard {
+    /// Installation supplied by the actual backend or expected request context.
+    #[garde(dive)]
+    installation: InstallationId,
+    /// Nonzero ownership incarnation; successors supply their current identity.
+    #[garde(range(min = 1))]
+    ownership_epoch: u64,
+    /// Nonzero policy revision governing the operation.
+    #[garde(range(min = 1))]
+    policy_epoch: u64,
+    /// Nonzero clock/boot validity epoch; unknown epochs cannot be constructed.
+    #[garde(range(min = 1))]
+    clock_epoch: u64,
+}
+
+impl CurrentGuard {
+    /// Admit exact context labels without checking actual current authority.
+    ///
+    /// # Errors
+    /// Returns `ValidationError` for any zero epoch; changes no external state.
+    pub fn new(
+        installation: InstallationId,
+        ownership_epoch: u64,
+        policy_epoch: u64,
+        clock_epoch: u64,
+    ) -> Result<Self, ValidationError> {
+        let candidate: Self = Self {
+            installation,
+            ownership_epoch,
+            policy_epoch,
+            clock_epoch,
+        };
+        candidate
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(candidate)
+    }
+
+    /// Read an installation label, not an operating-system identity proof.
+    #[must_use]
+    pub const fn installation(self) -> InstallationId {
+        self.installation
+    }
+
+    /// Read the expected or observed ownership epoch.
+    #[must_use]
+    pub const fn ownership_epoch(self) -> u64 {
+        self.ownership_epoch
+    }
+
+    /// Read the expected or observed policy epoch.
+    #[must_use]
+    pub const fn policy_epoch(self) -> u64 {
+        self.policy_epoch
+    }
+
+    /// Read the expected or observed clock/boot epoch.
+    #[must_use]
+    pub const fn clock_epoch(self) -> u64 {
+        self.clock_epoch
+    }
+}
+
+/// Complete immutable operation content; equality includes every bound fact.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
+pub struct ClockOperation {
+    /// Lifetime identity for exact replay and conflict refusal.
+    #[garde(dive)]
+    id: OperationId,
+    /// Expected context, rechecked at the actual effect owner.
+    #[garde(dive)]
+    expected_guard: CurrentGuard,
+    /// One relative correction; content is not an effect permit.
+    #[garde(dive)]
+    correction: Correction100ns,
+}
+
+impl ClockOperation {
+    /// Bind checked identity, context and correction through mandatory validation.
+    ///
+    /// # Errors
+    /// Returns `ValidationError` on nested failure; grants no effect permission.
+    pub fn new(
+        id: OperationId,
+        expected_guard: CurrentGuard,
+        correction: Correction100ns,
+    ) -> Result<Self, ValidationError> {
+        let candidate: Self = Self {
+            id,
+            expected_guard,
+            correction,
+        };
+        candidate
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(candidate)
+    }
+
+    /// Read the immutable lifetime replay key.
+    #[must_use]
+    pub const fn id(self) -> OperationId {
+        self.id
+    }
+
+    /// Read expected context; only a fresh backend check establishes authority.
+    #[must_use]
+    pub const fn expected_guard(self) -> CurrentGuard {
+        self.expected_guard
+    }
+
+    /// Read correction content without creating another attempt.
+    #[must_use]
+    pub const fn correction(self) -> Correction100ns {
+        self.correction
+    }
+}
+
+/// Explicit finite laboratory allowances, with no selected production defaults.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
+pub struct JournalLimits {
+    /// Positive per-operation magnitude, bounded by signed representation.
+    #[garde(
+        range(min = 1, max = 9_223_372_036_854_775_807),
+        custom(within_gross(&self.max_gross_charge_100ns))
+    )]
+    max_abs_correction_100ns: u64,
+    /// Cumulative absolute charge; no settlement refunds this allowance.
+    #[garde(range(min = 1))]
+    max_gross_charge_100ns: u64,
+    /// Whole-lifetime cap bounding retained values and recovery work.
+    #[garde(range(min = 1, max = MAX_OPERATIONS))]
+    max_operations: u32,
+}
+
+impl JournalLimits {
+    /// Admit finite caps with two logical record slots per operation.
+    ///
+    /// # Errors
+    /// Refuses zero, absolute cap above gross/signed limits, or an operation cap
+    /// above `MAX_OPERATIONS`. Storage may impose a smaller explicit ceiling.
+    pub fn new(
+        max_abs_correction_100ns: u64,
+        max_gross_charge_100ns: u64,
+        max_operations: u32,
+    ) -> Result<Self, ValidationError> {
+        let candidate: Self = Self {
+            max_abs_correction_100ns,
+            max_gross_charge_100ns,
+            max_operations,
+        };
+        candidate
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(candidate)
+    }
+
+    /// Read provisioned maximum absolute correction in 100 ns units.
+    #[must_use]
+    pub const fn max_abs_correction_100ns(self) -> u64 {
+        self.max_abs_correction_100ns
+    }
+
+    /// Read provisioned lifetime gross charge ceiling in 100 ns units.
+    #[must_use]
+    pub const fn max_gross_charge_100ns(self) -> u64 {
+        self.max_gross_charge_100ns
+    }
+
+    /// Read the explicit operation cap, bounded by the implementation ceiling.
+    #[must_use]
+    pub const fn max_operations(self) -> u32 {
+        self.max_operations
+    }
+
+    /// Read exact paired-slot cap; checked construction bounds it to 2,048.
+    #[must_use]
+    pub const fn max_records(self) -> u32 {
+        self.max_operations * 2
+    }
+}
+
+/// Enforce allowance relationship inside mandatory garde validation, without effects.
+fn within_gross(gross: &u64) -> impl FnOnce(&u64, &()) -> garde::Result + '_ {
+    move |absolute: &u64, _context: &()| {
+        if absolute <= gross {
+            Ok(())
+        } else {
+            Err(garde::Error::new("absolute correction exceeds gross allowance"))
+        }
+    }
+}
+
+/// Provisioned schema-v1 binding of one installation to fixed lifetime allowances.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
+pub struct JournalHeader {
+    /// Protected installation binding, compared with enrollment on recovery.
+    #[garde(dive)]
+    installation: InstallationId,
+    /// Original allowances; reopening never accepts substitute caller limits.
+    #[garde(dive)]
+    limits: JournalLimits,
+}
+
+impl JournalHeader {
+    /// Construct a checked header for explicit provisioning or supported decoding.
+    ///
+    /// # Errors
+    /// Returns `ValidationError` on nested failure. Storage must reject missing,
+    /// corrupt and unsupported persisted state. This authorizes no reset or creation.
+    pub fn new(installation: InstallationId, limits: JournalLimits) -> Result<Self, ValidationError> {
+        let candidate: Self = Self {
+            installation,
+            limits,
+        };
+        candidate
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(candidate)
+    }
+
+    /// Read the sole supported schema interpretation.
+    #[must_use]
+    pub const fn schema_version(self) -> u32 {
+        SCHEMA_VERSION
+    }
+
+    /// Read the provisioned installation binding without granting current rights.
+    #[must_use]
+    pub const fn installation(self) -> InstallationId {
+        self.installation
+    }
+
+    /// Read stored allowances; reopening cannot replace them.
+    #[must_use]
+    pub const fn limits(self) -> JournalLimits {
+        self.limits
+    }
+}
+
+/// Durable explanation that the simulated effect was not performed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum NoEffectReason {
+    /// Current installation or epoch changed after reservation.
+    GuardChanged,
+    /// Current readiness was unavailable after reservation.
+    AuthorityUnavailable,
+    /// The backend conclusively rejected the effect without applying it.
+    BackendRejected,
+}
+
+/// Durably recorded historical result, never a current synchronization claim.
+#[must_use = "inspect whether the recorded operation applied or had no effect"]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum KnownOutcome {
+    /// The exact reserved simulated correction was conclusively applied.
+    Applied,
+    /// Terminal no-effect result; gross charge remains consumed.
+    NoEffect(NoEffectReason),
+}
+
+/// Inert typed record; the owner separately checks ordering and full identity.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum JournalRecord {
+    /// Complete operation durably charged before any effect attempt.
+    Reserved(ClockOperation),
+    /// Result bound to exactly the preceding unresolved reservation.
+    Outcome {
+        /// Complete immutable content, not merely a reused identity.
+        operation: ClockOperation,
+        /// Known result; uncertainty has no fabricated terminal representation.
+        outcome: KnownOutcome,
+    },
+}
+
+/// Bounded read failure; no failure authorizes a new empty journal.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReadFailure {
+    /// Required provisioned storage is missing.
+    Missing,
+    /// Complete protected read or strict representation checks failed.
+    Corrupt,
+    /// Custody, I/O or recovery durability barrier is unavailable.
+    Unavailable,
+    /// Persisted version or adapter profile is unsupported.
+    Unsupported,
+}
+
+/// Whether an unsuccessful append is proven absent or might have persisted.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WriteFailure {
+    /// No bytes or durability state changed; definitely not written.
+    NoWrite,
+    /// Partial write, failed barrier or unknown persistence.
+    Uncertain,
+}
+
+/// Exclusive bounded storage with synchronous durability acknowledgements.
+///
+/// Before exposing any recovered header/record, validate the whole protected
+/// bounded file, establish the complete prefix and absent tail, and complete the
+/// declared recovery durability barrier under exclusive custody. Readable bytes
+/// after a failed flush alone do not establish durable replay. Custody must cover
+/// the owner lifetime and exclude independent/stale writers.
+///
+/// No creation/reset/migration API is provided. Barriers are scoped to the declared
+/// adapter model, not Windows power-loss or hardware rollback qualification.
+pub trait JournalStorage {
+    /// Read the actual provisioned header after complete recovery admission.
+    ///
+    /// # Errors
+    /// Refuse missing/corrupt/unsupported/unavailable state, never substitute limits.
+    fn read_header(&mut self) -> Result<JournalHeader, ReadFailure>;
+
+    /// Read an exact contiguous record or prove the whole remaining tail absent.
+    ///
+    /// # Errors
+    /// Refuse malformed/unreadable/skipped tails. `None` proves every remaining
+    /// slot absent. Recovery calls at most `max_records + 1` bounded indices.
+    fn read_record(&mut self, index: u32) -> Result<Option<JournalRecord>, ReadFailure>;
+
+    /// Append an immutable record and finish the declared durability barrier.
+    ///
+    /// # Errors
+    /// `NoWrite` requires proof nothing changed. Partial writes, failed flush or
+    /// uncertain completion return `Uncertain`. Only durable commit returns `Ok`.
+    fn append_and_sync(&mut self, record: JournalRecord) -> Result<(), WriteFailure>;
+}
+
+/// The backend cannot currently establish every required readiness guard.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AuthorityUnavailable;
+
+/// One-shot handoff created only after durable reservation and current recheck.
+///
+/// No public constructor, `Clone` or `Copy` is provided. The trusted backend must
+/// also preserve actual single-attempt semantics; this type cannot constrain lies.
+#[must_use = "consume the reserved attempt through the actual simulated backend"]
+#[derive(Debug)]
+pub struct EffectAttempt {
+    /// Full operation with charged authority and reserved settlement space.
+    operation: ClockOperation,
+}
+
+impl EffectAttempt {
+    /// Inspect immutable content; this copy creates no new attempt.
+    #[must_use]
+    pub const fn operation(&self) -> ClockOperation {
+        self.operation
+    }
+
+    /// Inspect exact signed correction, with positive values advancing time.
+    #[must_use]
+    pub const fn correction(&self) -> Correction100ns {
+        self.operation.correction
+    }
+}
+
+/// Actual backend result; uncertain effects must not masquerade as no effect.
+#[must_use = "settle a known result durably or retain the charged unknown attempt"]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum EffectResult {
+    /// Exactly the reserved correction was conclusively applied.
+    Applied,
+    /// The backend conclusively made no simulated clock change.
+    NoEffect,
+    /// The effect might have applied; no automatic replay is safe.
+    Uncertain,
+}
+
+/// One trusted current-authority/effect owner, never a recovery oracle.
+///
+/// Serialize readiness and epoch changes with the effect. If facts may change
+/// between `current_guard` and `apply_once`, recheck the attempt's full expected
+/// guard inside `apply_once` before acting. Never defer work, duplicate attempts
+/// or return `NoEffect` while delayed effects remain possible. Rust borrowing
+/// alone proves no external operating-system ownership.
+pub trait CurrentAuthority {
+    /// Freshly establish readiness and every current context label.
+    ///
+    /// # Errors
+    /// Return `AuthorityUnavailable` for unready/unknown facts. Stored snapshots
+    /// are not fresh authority. The owner calls again after durable reservation.
+    fn current_guard(&mut self) -> Result<CurrentGuard, AuthorityUnavailable>;
+
+    /// Consume one attempt and report the actual bounded simulated result.
+    ///
+    /// Unknown/possible effects require `Uncertain`. No native calls are authorized.
+    fn apply_once(&mut self, attempt: EffectAttempt) -> EffectResult;
+}
+
+/// Reason an invocation must refuse additional effects.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FenceReason {
+    /// Durable reservation lacks a durable known outcome, including after restart.
+    UnresolvedReservation,
+    /// Reservation persistence might have changed; no effect was attempted.
+    ReservationUncertain,
+    /// The effect might have occurred; no terminal result is asserted.
+    EffectUncertain,
+    /// Result durability is unknown; no successful acknowledgement is allowed.
+    OutcomeUncertain,
+}
+
+/// Historical acknowledgement distinguishing settlement from exact replay.
+///
+/// `Committed(NoEffect(_))` acknowledges durable refusal, not clock correction.
+/// Neither result asserts current synchronization or authority.
+#[must_use = "inspect the durable historical result before reporting applied state"]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Execution {
+    /// This invocation durably recorded the known result.
+    Committed(KnownOutcome),
+    /// Exact terminal history matched; no effect was attempted.
+    Replayed(KnownOutcome),
+}
+
+/// Bounded startup refusal; no error resets mandatory state.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RecoveryError {
+    /// Storage refused complete protected recovery admission.
+    Storage(ReadFailure),
+    /// Stored installation differs from current enrollment.
+    InstallationMismatch,
+    /// Duplicate, reordered, conflicting or interleaved records exist.
+    InvalidSequence,
+    /// Records exceed original count/correction/aggregate allowances.
+    CapacityExceeded,
+    /// Finite index allocation failed before recovery.
+    AllocationFailed,
+}
+
+impl fmt::Display for RecoveryError {
+    /// Render bounded closed codes without input content or paths.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "clock journal recovery refused: {self:?}")
+    }
+}
+
+impl Error for RecoveryError {}
+
+/// Refusal preserving pre-effect versus uncertain-state semantics.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum OperationError {
+    /// Retained identity has different immutable content.
+    IdentityConflict,
+    /// This operation lacks a durable terminal result.
+    UnknownOutcome,
+    /// Another unresolved operation or storage failure fenced this invocation.
+    Fenced(FenceReason),
+    /// Operation belongs to another installation.
+    InstallationMismatch,
+    /// Current context differs from the request.
+    GuardChanged,
+    /// Readiness/current authority is unavailable before admission.
+    AuthorityUnavailable,
+    /// Per-operation magnitude exceeds its allowance.
+    CorrectionLimit,
+    /// Gross charge overflows or exceeds its lifetime allowance.
+    ChargeLimit,
+    /// Lifetime operation cap is exhausted.
+    OperationLimit,
+    /// No logical space remains for both reservation and outcome.
+    RecordLimit,
+    /// Reservation definitely was not written; no effect/charge was admitted.
+    ReservationNotWritten,
+    /// Reservation is uncertain; no effect and no charge refund.
+    ReservationUncertain,
+    /// Effect may have happened; full charge stays consumed.
+    EffectUncertain,
+    /// Known result lacks a durable barrier; no success acknowledgement.
+    OutcomeUncertain,
+}
+
+impl fmt::Display for OperationError {
+    /// Render bounded closed codes without operation content.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "clock journal operation refused: {self:?}")
+    }
+}
+
+impl Error for OperationError {}
+
+/// Read-only conservative accounting, never fresh authority.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct JournalStatus {
+    /// Full absolute magnitude of durable or possibly persisted reservations.
+    gross_charge_100ns: u64,
+    /// Retained reservations, including uncertain writes in this invocation.
+    operation_count: u32,
+    /// Durable or possibly persisted slots under this invocation's view.
+    record_count: u32,
+    /// New-effect fence; exact terminal replay remains available.
+    fence: Option<FenceReason>,
+}
+
+impl JournalStatus {
+    /// Read consumed absolute units; opposite signs never net this charge.
+    #[must_use]
+    pub const fn gross_charge_100ns(self) -> u64 {
+        self.gross_charge_100ns
+    }
+
+    /// Read retained reservation count for this invocation.
+    #[must_use]
+    pub const fn operation_count(self) -> u32 {
+        self.operation_count
+    }
+
+    /// Read durable or possibly persisted record slots.
+    #[must_use]
+    pub const fn record_count(self) -> u32 {
+        self.record_count
+    }
+
+    /// Read the fence reason without clearing it.
+    #[must_use]
+    pub const fn fence(self) -> Option<FenceReason> {
+        self.fence
+    }
+}
+
+/// Bounded internal index retaining full content and a durable terminal fact.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct JournalEntry {
+    /// Reservation used for conflicts and exact replay.
+    operation: ClockOperation,
+    /// Set only after successful outcome barrier or admitted durable recovery.
+    outcome: Option<KnownOutcome>,
+}
+
+/// Noncloneable serialized owner with no reset or uncertainty-clearing route.
+///
+/// Exclusive mutable methods serialize local transitions. Storage/backend retain
+/// external custody/current-guard duties. Drop never refunds charge or settles work.
+pub struct JournalOwner<S: JournalStorage, B: CurrentAuthority> {
+    /// Sole storage custody through all persistence barriers.
+    storage: S,
+    /// Sole current guard/effect backend, never queried by recovery.
+    backend: B,
+    /// Original immutable recovered header.
+    header: JournalHeader,
+    /// Finite preallocated index, never externally mutable.
+    entries: Vec<JournalEntry>,
+    /// Conservative accounting and latched uncertainty.
+    status: JournalStatus,
+}
+
+impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
+    /// Recover a compatible journal without any backend or effect-oracle query.
+    ///
+    /// Reads at most 2,049 positions and retains at most 1,024 operations; duplicate
+    /// checks are bounded by that finite population. Stored limits only reduce
+    /// these ceilings. A trailing reservation stays fully charged and fenced.
+    ///
+    /// # Errors
+    /// Refuses missing/corrupt/unknown storage, installation mismatch, malformed
+    /// sequences, exceeded original allowances or finite allocation failure.
+    /// No recovery path initializes empty state or performs an effect.
+    pub fn recover(
+        mut storage: S,
+        backend: B,
+        expected_installation: InstallationId,
+    ) -> Result<Self, RecoveryError> {
+        let header: JournalHeader = storage.read_header().map_err(RecoveryError::Storage)?;
+        if header.installation != expected_installation {
+            return Err(RecoveryError::InstallationMismatch);
+        }
+        let capacity: usize = usize::try_from(header.limits.max_operations)
+            .map_err(|_| RecoveryError::CapacityExceeded)?;
+        let mut entries: Vec<JournalEntry> = Vec::new();
+        entries
+            .try_reserve_exact(capacity)
+            .map_err(|_| RecoveryError::AllocationFailed)?;
+        let mut owner: Self = Self {
+            storage,
+            backend,
+            header,
+            entries,
+            status: JournalStatus {
+                gross_charge_100ns: 0,
+                operation_count: 0,
+                record_count: 0,
+                fence: None,
+            },
+        };
+        for index in 0_u32..=header.limits.max_records() {
+            let record: Option<JournalRecord> = owner
+                .storage
+                .read_record(index)
+                .map_err(RecoveryError::Storage)?;
+            match record {
+                Some(value) => owner.recover_record(value)?,
+                None => return Ok(owner),
+            }
+        }
+        Err(RecoveryError::CapacityExceeded)
+    }
+
+    /// Read the original protected header, not fresh effect authority.
+    #[must_use]
+    pub const fn header(&self) -> JournalHeader {
+        self.header
+    }
+
+    /// Read conservative accounting without changing admission or uncertainty.
+    #[must_use]
+    pub const fn status(&self) -> JournalStatus {
+        self.status
+    }
+
+    /// Replay exact terminal history or attempt one currently permitted operation.
+    ///
+    /// New work requires durable reservation, a fresh post-reservation guard, at
+    /// most one consumed backend attempt, then durable known outcome before reply.
+    /// No-effect results are terminal only after that barrier. Exact replay makes
+    /// no effect/current-state assertion and bypasses readiness/capacity checks.
+    ///
+    /// # Errors
+    /// Refuses changed identity content, unresolved/fenced state, stale guards or
+    /// capacity before effects. Uncertain persistence/effect retains full charge
+    /// and fences subsequent effects. This method never automatically retries.
+    pub fn execute(&mut self, operation: ClockOperation) -> Result<Execution, OperationError> {
+        if let Some(result) = self.replay(operation)? {
+            return Ok(result);
+        }
+        if let Some(reason) = self.status.fence {
+            return Err(OperationError::Fenced(reason));
+        }
+        if operation.expected_guard.installation != self.header.installation {
+            return Err(OperationError::InstallationMismatch);
+        }
+        let next_charge: u64 = self.check_capacity(operation)?;
+        let initial_guard: CurrentGuard = self
+            .backend
+            .current_guard()
+            .map_err(|AuthorityUnavailable| OperationError::AuthorityUnavailable)?;
+        if initial_guard != operation.expected_guard {
+            return Err(OperationError::GuardChanged);
+        }
+        self.reserve(operation, next_charge)?;
+        let current_guard: Result<CurrentGuard, AuthorityUnavailable> = self.backend.current_guard();
+        match current_guard {
+            Ok(guard) if guard == operation.expected_guard => {}
+            Ok(_) => return self.settle(
+                operation, KnownOutcome::NoEffect(NoEffectReason::GuardChanged),
+            ),
+            Err(AuthorityUnavailable) => return self.settle(
+                operation, KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable),
+            ),
+        }
+        // Latch before backend entry: unwinding cannot leave reusable authority.
+        self.status.fence = Some(FenceReason::EffectUncertain);
+        let attempt: EffectAttempt = EffectAttempt { operation };
+        let result: EffectResult = self.backend.apply_once(attempt);
+        match result {
+            EffectResult::Applied => self.settle(operation, KnownOutcome::Applied),
+            EffectResult::NoEffect => self.settle(
+                operation, KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
+            ),
+            EffectResult::Uncertain => Err(OperationError::EffectUncertain),
+        }
+    }
+
+    /// Recover one contiguous record without ever querying the backend.
+    ///
+    /// # Errors
+    /// Refuses exceeded allowance, reused identity, mismatched/repeated outcome
+    /// or another reservation following an unresolved reservation.
+    fn recover_record(&mut self, record: JournalRecord) -> Result<(), RecoveryError> {
+        if self.status.record_count >= self.header.limits.max_records() {
+            return Err(RecoveryError::CapacityExceeded);
+        }
+        match record {
+            JournalRecord::Reserved(operation) => {
+                if operation.expected_guard.installation != self.header.installation {
+                    return Err(RecoveryError::InstallationMismatch);
+                }
+                if self.status.fence.is_some()
+                    || self
+                        .entries
+                        .iter()
+                        .any(|entry: &JournalEntry| entry.operation.id == operation.id)
+                {
+                    return Err(RecoveryError::InvalidSequence);
+                }
+                let next_charge: u64 = self
+                    .check_capacity(operation)
+                    .map_err(|_| RecoveryError::CapacityExceeded)?;
+                self.entries.push(JournalEntry {
+                    operation,
+                    outcome: None,
+                });
+                self.status.gross_charge_100ns = next_charge;
+                self.status.operation_count += 1;
+                self.status.fence = Some(FenceReason::UnresolvedReservation);
+            }
+            JournalRecord::Outcome { operation, outcome } => {
+                let entry: &mut JournalEntry = self
+                    .entries
+                    .last_mut()
+                    .ok_or(RecoveryError::InvalidSequence)?;
+                if entry.operation != operation || entry.outcome.is_some() {
+                    return Err(RecoveryError::InvalidSequence);
+                }
+                entry.outcome = Some(outcome);
+                self.status.fence = None;
+            }
+        }
+        self.status.record_count += 1;
+        Ok(())
+    }
+
+    /// Return exact historical terminal state without re-effect or refund.
+    ///
+    /// # Errors
+    /// Refuses changed content under a retained key or unresolved exact replay.
+    fn replay(&self, operation: ClockOperation) -> Result<Option<Execution>, OperationError> {
+        let found: Option<&JournalEntry> = self
+            .entries
+            .iter()
+            .find(|entry: &&JournalEntry| entry.operation.id == operation.id);
+        let Some(entry) = found else {
+            return Ok(None);
+        };
+        if entry.operation != operation {
+            return Err(OperationError::IdentityConflict);
+        }
+        entry
+            .outcome
+            .map(|outcome: KnownOutcome| Some(Execution::Replayed(outcome)))
+            .ok_or(OperationError::UnknownOutcome)
+    }
+
+    /// Calculate gross charge and reserve logical outcome headroom without mutation.
+    ///
+    /// # Errors
+    /// Refuses per-operation, aggregate or paired-count exhaustion.
+    fn check_capacity(&self, operation: ClockOperation) -> Result<u64, OperationError> {
+        let magnitude: u64 = operation.correction.magnitude();
+        if magnitude > self.header.limits.max_abs_correction_100ns {
+            return Err(OperationError::CorrectionLimit);
+        }
+        let charge: u64 = self
+            .status
+            .gross_charge_100ns
+            .checked_add(magnitude)
+            .ok_or(OperationError::ChargeLimit)?;
+        if charge > self.header.limits.max_gross_charge_100ns {
+            return Err(OperationError::ChargeLimit);
+        }
+        let operations: u32 = self
+            .status
+            .operation_count
+            .checked_add(1)
+            .ok_or(OperationError::OperationLimit)?;
+        if operations > self.header.limits.max_operations {
+            return Err(OperationError::OperationLimit);
+        }
+        let records: u32 = self
+            .status
+            .record_count
+            .checked_add(2)
+            .ok_or(OperationError::RecordLimit)?;
+        if records > self.header.limits.max_records() {
+            return Err(OperationError::RecordLimit);
+        }
+        Ok(charge)
+    }
+
+    /// Retain charge/uncertainty before entering reservation persistence.
+    ///
+    /// Requires prior capacity admission and preallocated index space. Only proven
+    /// `NoWrite` restores prior memory state; this method calls no effect backend.
+    ///
+    /// # Errors
+    /// Definite refusal remains retryable. Uncertain reservation fences this
+    /// invocation and retains complete content and full gross charge.
+    fn reserve(&mut self, operation: ClockOperation, next_charge: u64) -> Result<(), OperationError> {
+        let before: JournalStatus = self.status;
+        let before_len: usize = self.entries.len();
+        self.entries.push(JournalEntry {
+            operation,
+            outcome: None,
+        });
+        self.status.gross_charge_100ns = next_charge;
+        self.status.operation_count += 1;
+        self.status.record_count += 1;
+        self.status.fence = Some(FenceReason::ReservationUncertain);
+        match self
+            .storage
+            .append_and_sync(JournalRecord::Reserved(operation))
+        {
+            Ok(()) => {
+                self.status.fence = Some(FenceReason::UnresolvedReservation);
+                Ok(())
+            }
+            Err(WriteFailure::NoWrite) => {
+                self.entries.truncate(before_len);
+                self.status = before;
+                Err(OperationError::ReservationNotWritten)
+            }
+            Err(WriteFailure::Uncertain) => Err(OperationError::ReservationUncertain),
+        }
+    }
+
+    /// Durably settle a known result before publishing any terminal acknowledgement.
+    ///
+    /// Requires the sole pending reservation and pre-reserved outcome slot. Durable
+    /// no-effect releases the fence but never refunds gross authority.
+    ///
+    /// # Errors
+    /// Any absent outcome durability keeps the reservation unresolved and fenced.
+    /// In-memory effect knowledge never becomes a successful historical replay.
+    fn settle(
+        &mut self,
+        operation: ClockOperation,
+        outcome: KnownOutcome,
+    ) -> Result<Execution, OperationError> {
+        self.status.fence = Some(FenceReason::OutcomeUncertain);
+        let before_records: u32 = self.status.record_count;
+        let next_records: u32 = before_records
+            .checked_add(1)
+            .filter(|count: &u32| *count <= self.header.limits.max_records())
+            .ok_or(OperationError::OutcomeUncertain)?;
+        self.status.record_count = next_records;
+        match self
+            .storage
+            .append_and_sync(JournalRecord::Outcome { operation, outcome })
+        {
+            Ok(()) => {}
+            Err(WriteFailure::NoWrite) => {
+                self.status.record_count = before_records;
+                return Err(OperationError::OutcomeUncertain);
+            }
+            Err(WriteFailure::Uncertain) => return Err(OperationError::OutcomeUncertain),
+        }
+        let entry: &mut JournalEntry = self
+            .entries
+            .last_mut()
+            .ok_or(OperationError::OutcomeUncertain)?;
+        if entry.operation != operation || entry.outcome.is_some() {
+            return Err(OperationError::OutcomeUncertain);
+        }
+        entry.outcome = Some(outcome);
+        self.status.fence = None;
+        Ok(Execution::Committed(outcome))
+    }
+}
