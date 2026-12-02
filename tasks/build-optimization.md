@@ -5040,3 +5040,41 @@ including the two new direct target-roster controls. Its bounded raw log joins
 the existing collector. The prior draft's real healthy graph did not execute
 those rejection tests. This selection adds no parser, test framework or metric
 campaign and remains within the same first-runtime checkpoint.
+
+
+**First admitted portable failure.** Corrected head `839b9e5` passed source security
+run `46968357656` (119 selected/118 passing/one real-environment skip, 272/10
+metadata controls, six workflow checks, scanner/final gate and four CodeQL
+ deferrals). Its complete workflow log SHA-256 is
+`35d5ec0bf773ca4af516a9459b46a1cb120e9ec84c579ceb5f0b8351304640ce`.
+Rust run `46968357797`, portable job `143775633653`, passed configured format and
+compiler gates, then failed Clippy at 21:07:37 UTC: one missing error-contract
+section, two borrowed scalar/context diagnostics for the mandatory Garde custom
+validator signature, and one redundant private-field prefix diagnostic.
+The complete raw log SHA-256 is
+`974027d12183bb5984755fa309d5057d3b6ed64951541a5a8fd2b3c869191d80`.
+No behavioral test pass follows; the fixture job was skipped.
+
+The causal repair documents the actual zero/minimum correction refusals, keeps
+Garde's required borrowed signature with a helper-scoped lint expectation and
+reason, and renames only the private operation-capacity field. Public accessors,
+serialized schema, limit values, validation and admission behavior are preserved.
+The two independently admitted source jobs now run in parallel; each retains its
+own source/graph/resource guards and both must pass before merge. This avoids
+withholding useful fixture diagnostics behind the observed fourteen-minute
+portable failure. No gate, threshold or child deadline is reduced.
+
+This first runtime diagnostic enables one bounded ten-minute source/format
+repair and three-minute focused review. All prior allocations and failed work
+remain consumed; any successor run uses changed source, not an unchanged rerun.
+The same 35-/45-minute job limits and five-minute terminal readback apply.
+
+Guest formatter follow-up completed at 21:18:47 UTC in the preserved prepared
+Sandbox: pinned rustfmt 1.11.0-stable version, format and check children all
+exited zero and were reaped; formatting left the repaired source unchanged
+(SHA-256 `82b0b1691845d39f4866f85eda9455f970f42577a9d2b1a969d13d0b77a62cc7`).
+Guest scratch and the owned mapped input/output payloads were removed; the guest
+remains open. Focused independent source review found no blocker in the Garde
+signature, public/wire preservation or independent job admission. These are
+format/source results; successor configured Clippy, tests and fixture gates are
+still required before merge. No local compiler or target tests ran in WSL.
