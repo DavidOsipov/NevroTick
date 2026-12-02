@@ -14,6 +14,9 @@ mod broker_clock_change;
 #[cfg(any(windows, test))]
 #[forbid(unsafe_code)]
 mod broker_endpoint;
+#[cfg(test)]
+#[forbid(unsafe_code)]
+mod clock_journal_fixture;
 #[cfg(any(windows, test))]
 #[forbid(unsafe_code)]
 mod diagnostics;

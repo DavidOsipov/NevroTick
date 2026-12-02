@@ -969,8 +969,9 @@ deliberately elevated recovery must both work. Full services remain deferred.
 
 ### S3.3 broker-ledger proof — 29 November 2026
 
-**Status:** owner-accepted first mandatory-state proof; schema/runner preparation
-and execution pending. [OD-04 §6.6](../docs/nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
+**Status:** owner-accepted first mandatory-state proof; the bounded source
+candidate below is prepared, while production schema/runner integration and
+execution remain pending. [OD-04 §6.6](../docs/nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
 and [architecture §§10.2.1/12.1.4](../docs/windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery)
 govern this existing S3.3 child. It starts when the existing P3 prerequisites and
 [development §7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
@@ -1019,7 +1020,135 @@ retains its independent invocation and restoration gate. Reuse CHECK-9/10/12/13/
 and AC-07. No test pass, numerical production cap, checkpoint algorithm, optional
 cache default, new execution permission or post-V1 formal work is selected here.
 
+#### Emergency recovery source preparation — 2 December 2026
+
+David's request to code the behavior identified by the emergency review starts
+this bounded source-preparation child of S3.3. The starting revision is
+`d2a86afc9b50206809ce22a2580f9618523f4a81`. It does not qualify P3, introduce a
+production Broker or change the existing native execution restrictions.
+
+**Prepared source and owner:** the portable reservation/replay owner is in
+`crates/windows-platform/src/clock_journal.rs`, consumed by a file-backed,
+simulated-effect fixture in `tools/windows-service-fixture`. The shared owner
+enforces ordering and custody; the receiving Broker must eventually supply
+current authorization, a protected storage adapter and the real actuator.
+Existing service entry points remain read-only. No new dependency, daemon,
+production policy default or clock-setting call belongs to this child.
+
+The first schema has an immutable versioned header binding the installation and
+explicit limits, followed by reservation and known-outcome records. A successful
+outcome is historical evidence about that operation, not a new synchronization
+or permission grant. Admission reserves space for both records and charges the
+gross absolute correction; this conservative proof does not refund reservations,
+including known no-effect outcomes. The owner rechecks current installation,
+ownership, policy and clock epochs after durable reservation and before the
+one-shot simulated correction. An uncertain reservation or an unsettled effect
+preserves its charge, prevents a success acknowledgement and fences further
+effects. A proven no-write reservation refusal leaves the prior valid state and
+allowance intact; it permits no effect. Exact
+terminal replay returns its recorded result without another effect; conflicting
+content under the same identity is refused.
+
+**Persistence and compatibility:** v1 writer/v1 reader is the only prepared
+combination. There are no pre-existing product records or migration consumer.
+Unknown versions, malformed/partial/gapped records, missing mandatory state and
+invalid replay order are refused. Explicit new-file creation is separate from
+recovery; a failed recovery never initializes an empty ledger. No retirement,
+migration, uncertainty-clearing operation or replacement of installation limits
+is selected. The laboratory file has a finite, pre-sized frame family and one
+exclusive writer handle; size reservation does not guarantee physical allocation
+or immunity to external disk exhaustion. Successful flushes are meaningful only
+under the declared host persistence model. Protected directory custody, Windows
+namespace/ACL enforcement, power-loss durability and trustworthy epoch provenance
+remain separate ST-W03/native work.
+
+**Finite work and independent controls:** one API/schema freeze, one independent
+plan review and up to two source-review repair iterations. Prepare healthy
+creation/reopen/fresh-operation controls together with reservation/effect/outcome/
+reply interruption, ambiguous persistence, exact/conflicting retry, guard changes,
+exhaustion, malformed startup and concurrent-writer refusal. Recovery reads only
+stored records; an independent effect observer must never tell it whether an
+ambiguous correction happened. These controls cover the one-shot journal seam of
+CHECK-9/10/12/13/15/25/27 and AC-07, not active-slew cleanup or full ER-C01.
+
+| Stage | Applied skill and requirement | Evidence/status |
+| --- | --- | --- |
+| Scope and API | `plan-code-change`, `plan-independent-review`; existing S3.3 ordering and phase boundaries | Fresh-context independent plan review completed: READY for source preparation only. |
+| Owner and persisted contract | `implement-rust`, `implement-rust-contracts`, `evolve-data-contracts`; private mandatory construction, bounded v1 admission and failure atomicity | Portable owner and test-only strict file adapter prepared; no compiler/runtime result. |
+| Failure controls | `qa-fault-recovery`, testing contract; actual caller, independent effect counts and useful recovery neighbor | 16 owner integration tests, eight compile-fail examples and a valid neighbor; 18 ordinary file/process tests plus one parent-only ignored worker prepared. All unexecuted. |
+
+Local Rust tools are unavailable, and the current local target-execution lane is
+restricted to the prepared Windows Sandbox. Source inspection and
+`git diff --check` do not establish compilation, executed tests, per-file
+coverage/mutation or native behavior. Use the existing admitted verifier and
+source-bound qualification lanes for those later results; do not transplant a
+historical service-analysis receipt to this owner.
+
+**Actual caller and bounded run preparation:**
+`crates/windows-platform/tests/clock_journal.rs` consumes the public portable
+owner. `tools/windows-service-fixture/src/clock_journal_fixture.rs` selects the
+strict codec, locked file adapter, independent simulated backend and file/process
+controls only in the fixture library test target. Its normal service executables
+gain no new effect path. The single journal is exactly 8,704 logical bytes,
+including its header and sixteen 512-byte record slots. The external observer,
+marker and reply keep each admitted case's logical file family within 8,843
+bytes; the deliberate oversized-file rejection neighbor is 8,705 journal bytes.
+Filesystem allocation/metadata overhead is not included in that logical bound.
+Recovery scans the whole extent and completes a fresh sync barrier before
+publishing recovered records. No allocation or flush claims immunity to disk-full.
+
+The prepared `clock_journal_fixture::` selection requires one test thread and
+an admitted outer process deadline/cleanup owner. Its parent cases create seven
+children total: four selected termination seams, a healthy reply, a writer-lock
+contender and a normal-error discriminator. Each has a five-second seam/normal
+completion deadline and a two-second requested-exit observation deadline; cut
+workers have a ten-second fallback. Blocking operating-system I/O and fallback
+reaping still rely on the outer runner's containment. Run discovery, the exact
+compiler/target, native forced-exit convention and cleanup must be admitted and
+observed before counting a case. These source cases do not constitute a run.
+
+The existing hosted portable workspace row includes the new `windows-platform`
+owner, tests and doctests. It does not include the separate service-fixture
+manifest. The fixture needs its own current source-bound row. The new core owner
+and file codec/storage are inventoried in `policy/verification-manifest.toml` with
+coverage and per-file mutation qualification still open; no old analysis binding
+or metric receipt was reused.
+
+**Independent plan review:** `journal_plan_review`, fresh context
+(`fork_turns: none`), completed against the starting revision and the explicit
+API/file-model freeze. It inspected the applicable instructions, S3.3,
+architecture, current owners, manifests and official file-lock/durability API
+documentation. No source-blocking finding remained. JPR-01–05 retain the
+implementation obligations for settlement capacity, strict raw JSON, file
+custody/persistence meaning, separation of the effect oracle, and historical
+result versus current authority. Its comprehension paragraphs are preserved
+verbatim:
+
+> The proposed change adds a portable, serialized broker-journal owner under
+> `windows-platform` and a test-only caller in `tools/windows-service-fixture`.
+> That caller will persist strict versioned JSON records in one fixed-capacity
+> file and invoke a simulated, one-shot signed correction measured in 100 ns
+> units. The owner will durably reserve authority, recheck the same backend’s
+> current guards, attempt at most the reserved effect, persist a known outcome,
+> and only then acknowledge success. Recovery will use stored records alone;
+> exact retries return the historical result, conflicting reuse is refused, and
+> unresolved reservations remain charged and block new effects. Creation is
+> explicitly separate from recovery. The proposed slice implements no rate/slew
+> behavior, migration, retirement, native clock calls, or production authority.
+
+> The current repository contains portable lifecycle, SCM, privilege-observation,
+> and diagnostics contracts in `windows-platform`, narrow native observation/service
+> adapters, and two laboratory service hosts outside the product workspace. Those
+> hosts do not constitute a production clock broker, and their existing clock
+> path is observational. The S3.3 child already calls for this
+> reservation/effect/outcome/recovery proof, while production services, final identities, protected
+> filesystem custody, Windows durability, current clock authority, and independent
+> recovery invocation retain later prerequisites. The proposed placement is
+> consistent with that separation provided the module remains a narrow broker-role
+> mechanism and executable composition continues to own actual authority.
+
 ### Shared adapters, errors and diagnostics
+
 
 **Owner:** platform/IPC/diagnostics with protocol/security review; executable
 compositions retain their own sinks. **Status:** deferred interface handoff,

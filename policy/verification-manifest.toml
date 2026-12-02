@@ -5,6 +5,8 @@ status = "eight-member-scope-recorded-qualification-candidate-specific"
 security_module_minimum_executable_line_percent = 90
 critical_file_minimum_mutation_percent = 95
 security_modules = [
+    { name = "broker-clock-journal-ordering", package = "windows-platform", files = ["crates/windows-platform/src/clock_journal.rs"], scope = "S3.3 portable reservation, current-guard recheck, one-shot simulated effect, durable outcome and exact historical replay; source preparation only, compiler/behavioral/90% coverage/95% per-file mutation qualification pending in tasks/development-backlog.md; no production broker, protected filesystem or native clock authority" },
+    { name = "fixture-broker-clock-journal-file", package = "nevrotick-windows-service-fixture", files = ["tools/windows-service-fixture/src/clock_journal_fixture/codec.rs", "tools/windows-service-fixture/src/clock_journal_fixture/storage.rs"], scope = "test-only bounded strict v1 JSON and exclusive fixed-file adapter consumed by the S3.3 simulated-effect caller; source preparation only, compiler/behavioral/per-file qualification pending; no production storage admission, Windows ACL, power-loss durability or rollback-resistance claim" },
     { name = "windows-resume-observation", package = "windows-platform-native", files = ["crates/windows-platform-native/src/resume_slot.rs", "crates/windows-platform-native/src/windows_resume.rs"], scope = "one process registration with one-shot or persistent suspend and automatic-resume delivery; serialize disarm before PowrProf retirement; runtime delivery, calibrated mapping, services and clock authority require separate exact evidence" },
     { name = "windows-adjustment-observation", package = "windows-platform-native", files = ["crates/windows-platform-native/src/windows_adjustment.rs"], scope = "read-only precise Windows adjustment words, mode and original native error for the observe CLI; native, coverage and mutation qualification remain open; no calibration or clock effects" },
     { name = "windows-clock-coordinates", package = "windows-platform-native", files = ["crates/windows-platform-native/src/clock_coordinates.rs", "crates/windows-platform-native/src/windows_clock.rs"], scope = "read-only precise Windows FILETIME enclosed by signed QPC readings and paired with positive boot frequency; raw-only checked sample brackets, staged original errors, and selected broker fixture transfer; calibration, mapping lifecycle and per-file qualification remain separate" },
@@ -108,6 +110,9 @@ security_modules = [
     { name = "fixture-chart-combination-shared-lifecycle", package = "time-core", files = ["crates/time-core/src/combination/lifecycle/chart.rs"], scope = "actual chart decision/batch lifetime, original-versus-target context separation, complete receiving before shared filtering and one validated staged-state commit; S158 portable authoring passed, dependent qualification pending; no installed generation, production eligibility or clock authority" },
 ]
 critical_files = [
+    "crates/windows-platform/src/clock_journal.rs",
+    "tools/windows-service-fixture/src/clock_journal_fixture/codec.rs",
+    "tools/windows-service-fixture/src/clock_journal_fixture/storage.rs",
     "crates/nevrotick-engine/src/ke_preview_target.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs",

@@ -43,6 +43,7 @@
 //! ```
 #![forbid(unsafe_code)]
 
+pub mod clock_journal;
 pub mod diagnostics;
 pub mod privilege_observation;
 pub mod scm;

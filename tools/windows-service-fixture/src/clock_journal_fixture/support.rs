@@ -1,0 +1,294 @@
+// SPDX-License-Identifier: GPL-2.0-only
+//! Bounded laboratory ownership and an independent simulated-effect recorder.
+
+use std::{
+    fs::{self, File, OpenOptions},
+    io::{Read as _, Write as _},
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+use windows_platform::clock_journal::{
+    AuthorityUnavailable, ClockOperation, Correction100ns, CurrentAuthority, CurrentGuard,
+    EffectAttempt, EffectResult, InstallationId, JournalHeader, JournalLimits, JournalOwner,
+    OperationId,
+};
+
+use super::storage::{LabFile, StoreError};
+
+/// Maximum independent simulated effects retained by one bounded case.
+const MAX_EFFECTS: usize = 8;
+/// Exact independent trace width: operation identity and signed 100 ns amount.
+const EFFECT_BYTES: usize = 16;
+/// Each test case owns at most this many effect-observer bytes.
+const TRACE_BYTES: usize = MAX_EFFECTS * EFFECT_BYTES;
+/// Collision-resistant within one process; create-new rejects external collisions.
+static NEXT_LAB: AtomicU64 = AtomicU64::new(1);
+
+/// Redacted harness failures, separate from an observed product refusal.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum TestError {
+    /// The filesystem harness could not create, inspect or release owned files.
+    Io,
+    /// A fixture constant failed the actual domain constructor.
+    Construction,
+    /// File storage refused a required healthy fixture step.
+    Store(StoreError),
+    /// The portable owner refused a required healthy recovery step.
+    Recovery,
+    /// The portable owner refused a required healthy execution step.
+    Execution,
+    /// A child exited before the selected seam or could not be controlled.
+    Child,
+    /// An unexpected child exit retains its observed optional exit code.
+    ChildExited(Option<i32>),
+    /// The finite child seam deadline expired, so the fault was not reached.
+    Deadline,
+    /// Fixture observer bytes differ from their fixed independent format.
+    Trace,
+}
+
+impl From<StoreError> for TestError {
+    fn from(error: StoreError) -> Self {
+        Self::Store(error)
+    }
+}
+
+/// One disposable directory, owned only by this case and its tracked child.
+pub(super) struct Lab {
+    /// Case-specific path under the admitted runner's temporary directory.
+    root: PathBuf,
+    /// Whether successful explicit cleanup already removed the directory.
+    cleaned: bool,
+}
+
+impl Lab {
+    /// Create one unique directory; never reuse or clear an existing name.
+    pub(super) fn new() -> Result<Self, TestError> {
+        let sequence: u64 = NEXT_LAB.fetch_add(1, Ordering::Relaxed);
+        let path: PathBuf = std::env::temp_dir().join(format!(
+            "nevrotick-s33-journal-{}-{sequence}",
+            std::process::id(),
+        ));
+        fs::create_dir(&path).map_err(|_| TestError::Io)?;
+        Ok(Self {
+            root: path,
+            cleaned: false,
+        })
+    }
+
+    /// Borrow the exact owned directory for a tracked worker environment.
+    pub(super) fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// Select the fixed journal filename; no payload controls its destination.
+    pub(super) fn journal(&self) -> PathBuf {
+        self.root.join("journal.bin")
+    }
+
+    /// Select the independent simulated-effect trace filename.
+    pub(super) fn trace(&self) -> PathBuf {
+        self.root.join("effect.trace")
+    }
+
+    /// Remove the case directory after owned journal and child handles are closed.
+    pub(super) fn finish(mut self) -> Result<(), TestError> {
+        fs::remove_dir_all(&self.root).map_err(|_| TestError::Io)?;
+        self.cleaned = true;
+        Ok(())
+    }
+}
+
+impl Drop for Lab {
+    fn drop(&mut self) {
+        // Best-effort fallback after a failing assertion; successful cases call
+        // finish explicitly and observe its result before reporting success.
+        if !self.cleaned && fs::remove_dir_all(&self.root).is_err() {
+            eprintln!("S3.3 fixture directory fallback cleanup failed");
+        }
+    }
+}
+
+/// Fresh authority/effect behavior selected by the laboratory caller.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum BackendPlan {
+    /// All current-guard reads agree, and one admitted effect is observed.
+    Stable,
+    /// The second current-guard read observes a different policy generation.
+    GuardChanges,
+    /// The second current-guard read cannot establish current authority.
+    AuthorityLost,
+    /// A reached backend call establishes that no effect occurred.
+    Reject,
+    /// The trace observes an effect, but the backend reports an unknown outcome.
+    EffectUncertain,
+}
+
+/// Independent effect recorder implementing only the core's effect boundary.
+///
+/// The handle is opened append-only. It cannot read its own trace, and its
+/// `current_guard` never consults that trace. Only the test oracle reads effects.
+#[must_use]
+pub(super) struct SimulatedBackend {
+    /// Append-only independent observation sink, never passed to recovery.
+    trace: File,
+    /// Current authority supplied separately by this invocation's lab owner.
+    guard: CurrentGuard,
+    /// Explicit neighbor used to test a guard change after reservation.
+    changed_guard: CurrentGuard,
+    /// Number of live guard calls in this invocation, with checked increment.
+    reads: u8,
+    /// One finite fixture behavior.
+    plan: BackendPlan,
+    /// Optional process-cut callback after an observed, synchronized effect.
+    after_effect: Option<fn() -> Result<(), TestError>>,
+}
+
+impl SimulatedBackend {
+    /// Create an absent trace or append to an existing trace under case custody.
+    pub(super) fn open(
+        path: &Path,
+        guard: CurrentGuard,
+        plan: BackendPlan,
+    ) -> Result<Self, TestError> {
+        let trace: File = OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(path)
+            .map_err(|_| TestError::Io)?;
+        let policy_epoch: u64 = guard
+            .policy_epoch()
+            .checked_add(1)
+            .ok_or(TestError::Construction)?;
+        let changed_guard: CurrentGuard = CurrentGuard::new(
+            guard.installation(),
+            guard.ownership_epoch(),
+            policy_epoch,
+            guard.clock_epoch(),
+        )
+        .map_err(|_| TestError::Construction)?;
+        Ok(Self {
+            trace,
+            guard,
+            changed_guard,
+            reads: 0,
+            plan,
+            after_effect: None,
+        })
+    }
+
+    /// Pause a tracked child only after the independent effect actually persists.
+    pub(super) fn with_after_effect(mut self, observer: fn() -> Result<(), TestError>) -> Self {
+        self.after_effect = Some(observer);
+        self
+    }
+}
+
+impl CurrentAuthority for SimulatedBackend {
+    fn current_guard(&mut self) -> Result<CurrentGuard, AuthorityUnavailable> {
+        self.reads = self.reads.checked_add(1).ok_or(AuthorityUnavailable)?;
+        match self.plan {
+            BackendPlan::GuardChanges if self.reads >= 2 => Ok(self.changed_guard),
+            BackendPlan::AuthorityLost if self.reads >= 2 => Err(AuthorityUnavailable),
+            _ => Ok(self.guard),
+        }
+    }
+
+    fn apply_once(&mut self, attempt: EffectAttempt) -> EffectResult {
+        if self.plan == BackendPlan::Reject {
+            return EffectResult::NoEffect;
+        }
+        let Ok(metadata) = self.trace.metadata() else {
+            return EffectResult::Uncertain;
+        };
+        let Ok(limit) = u64::try_from(TRACE_BYTES - EFFECT_BYTES) else {
+            return EffectResult::Uncertain;
+        };
+        if metadata.len() > limit {
+            return EffectResult::NoEffect;
+        }
+        let mut bytes: [u8; EFFECT_BYTES] = [0; EFFECT_BYTES];
+        bytes[..8].copy_from_slice(&attempt.operation().id().value().to_le_bytes());
+        bytes[8..].copy_from_slice(&attempt.correction().value().to_le_bytes());
+        if self.trace.write_all(&bytes).is_err() || self.trace.sync_all().is_err() {
+            return EffectResult::Uncertain;
+        }
+        if let Some(observer) = self.after_effect
+            && observer().is_err()
+        {
+            return EffectResult::Uncertain;
+        }
+        if self.plan == BackendPlan::EffectUncertain {
+            EffectResult::Uncertain
+        } else {
+            EffectResult::Applied
+        }
+    }
+}
+
+/// Read the independent raw effect trace only from test assertions.
+///
+/// Expected IDs and signed movements are authored as literal case expectations,
+/// not recomputed by the product journal or by its formatter/recovery reader.
+pub(super) fn observed_effects(path: &Path) -> Result<Vec<(u64, i64)>, TestError> {
+    let mut file: File = File::open(path).map_err(|_| TestError::Io)?;
+    let length: u64 = file.metadata().map_err(|_| TestError::Io)?.len();
+    let maximum: u64 = u64::try_from(TRACE_BYTES).map_err(|_| TestError::Trace)?;
+    if length > maximum || !length.is_multiple_of(16) {
+        return Err(TestError::Trace);
+    }
+    let length: usize = usize::try_from(length).map_err(|_| TestError::Trace)?;
+    let mut bytes: [u8; TRACE_BYTES] = [0; TRACE_BYTES];
+    file.read_exact(&mut bytes[..length]).map_err(|_| TestError::Io)?;
+    let (rows, remainder): (&[[u8; EFFECT_BYTES]], &[u8]) =
+        bytes[..length].as_chunks::<EFFECT_BYTES>();
+    if !remainder.is_empty() {
+        return Err(TestError::Trace);
+    }
+    let mut result: Vec<(u64, i64)> = Vec::with_capacity(MAX_EFFECTS);
+    for row in rows {
+        let (identity, correction): (&[u8], &[u8]) = row.split_at(8);
+        let identity: [u8; 8] = identity.try_into().map_err(|_| TestError::Trace)?;
+        let correction: [u8; 8] = correction.try_into().map_err(|_| TestError::Trace)?;
+        result.push((u64::from_le_bytes(identity), i64::from_le_bytes(correction)));
+    }
+    Ok(result)
+}
+
+/// Independent, explicit laboratory installation identity.
+pub(super) fn installation() -> Result<InstallationId, TestError> {
+    InstallationId::new(41).map_err(|_| TestError::Construction)
+}
+
+/// Independently supplied fresh guards; no field is loaded from the journal.
+pub(super) fn current_guard() -> Result<CurrentGuard, TestError> {
+    CurrentGuard::new(installation()?, 7, 11, 13).map_err(|_| TestError::Construction)
+}
+
+/// Laboratory limits with room for four bounded operations and their outcomes.
+pub(super) fn header(operations: u32) -> Result<JournalHeader, TestError> {
+    let limits: JournalLimits = JournalLimits::new(100, 400, operations)
+        .map_err(|_| TestError::Construction)?;
+    JournalHeader::new(installation()?, limits).map_err(|_| TestError::Construction)
+}
+
+/// Construct the exact requested operation through all production constructors.
+pub(super) fn operation(id: u64, correction: i64) -> Result<ClockOperation, TestError> {
+    ClockOperation::new(
+        OperationId::new(id).map_err(|_| TestError::Construction)?,
+        current_guard()?,
+        Correction100ns::new(correction).map_err(|_| TestError::Construction)?,
+    )
+    .map_err(|_| TestError::Construction)
+}
+
+/// Compose the real file adapter and independent backend through the real owner.
+pub(super) fn owner(
+    storage: LabFile,
+    trace: &Path,
+    plan: BackendPlan,
+) -> Result<JournalOwner<LabFile, SimulatedBackend>, TestError> {
+    let backend: SimulatedBackend = SimulatedBackend::open(trace, current_guard()?, plan)?;
+    JournalOwner::recover(storage, backend, installation()?).map_err(|_| TestError::Recovery)
+}
