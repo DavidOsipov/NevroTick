@@ -1,5 +1,14 @@
 # Server catalogue and advisory statistics: continuation task
 
+**Emergency follow-through — 3 December 2026:** the owner requires every detected
+emergency to be logged and reported through current GUI status and/or a permitted
+local native notification. The [joined emergency plan](../docs/plans/emergency-handling.md)
+and [reporting acceptance refinement](#emergency-reporting-and-recovery-follow-through--3-december-2026)
+route implementation to existing owners. ER-C01–05 remain planned compositions;
+neither the thought review nor the journal source checkpoint completes their
+production/native recovery or reporting evidence. Current execution order and
+scoped holds remain.
+
 **2 December 2026 owner amendment — operative V1 scope.** Ordinary NTS requires `W >= 2` and `A >= max(q, floor(W/2)+1)` over complete fresh admitted pre-disagreement operator groups. Apply requires `W >= 2`, `q <= W` and existing independent guards; unanimous 3/3 can pass with default q=3. No automatic q reduction, dissent removal, single-source ordinary fallback or physical-assurance/authority bypass.
 
 Five qualified ordinary groups are the planning target for q=3, F=1 faulty and O=1 additional outage, under mutually compatible honest evidence. Provider admission, reference independence, finite reserve activation/retirement and work bounds remain open. Allow authorized lost-quorum acquisition; do not choose membership based on convenient agreement.
@@ -4518,6 +4527,61 @@ irrecoverable mandatory state remains an explicit gap or authorized-remedy state
 Preserve [§11's surviving-recovery contract](../docs/windows-time-architecture.md#11-w32time-ownership-and-installation-lifecycle)
 and [W11 §4.44](windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026).
 NTS outage alone still grants no automatic W32Time fallback.
+
+#### Emergency reporting and recovery follow-through — 3 December 2026
+
+**Owner-approved future work; not executed.** Apply
+[architecture §12.3.6](../docs/windows-time-architecture.md#1236-emergency-reporting-and-user-notification)
+and the [emergency plan](../docs/plans/emergency-handling.md) to every ER-C01–05
+composition and every other admitted emergency class. ER-W01–06 are local work
+references in that plan, not new global acceptance IDs or another task queue.
+Existing source, S3.3/S4, TA, DATA/Q-S, W11-W05/W08/W09/W10 and UI owners retain
+their boundaries and development §7 ordering.
+
+For each detected occurrence, material update and confirmed recovery, require a
+bounded structured event and a current GUI incident/status projection. Attempt
+local native presentation through the available permitted UI/tray observer under
+the W11-W09 contract. Record unavailable, suppressed, failed and unknown delivery
+separately from an attempted or OS-accepted notification; none establishes that
+the user saw it. Every emergency class receives a disposition, including those
+below Critical/High; this does not turn expected healthy acquisition or every
+individual rejected packet into an emergency. Repetitions coalesce without
+inventing resolution or dropping the bounded occurrence/update/loss accounting.
+
+Required events bypass optional verbosity. Logging, notification preparation,
+fallback and their loss reporting have finite work and cannot block clock safety,
+actual native completion or mandatory recovery. Challenge full/read-only/unusable
+sinks and bounded fallback/loss visibility without recursive error storms or
+unbounded files. The diagnostic route does not replace mandatory authority state.
+Dismissal, mute and notice expiry do not resolve the underlying incident; old
+notice activation grants no recovery, service or clock authority.
+
+| Existing case / work owner | Reporting and useful-recovery pair required in the same scoped evidence |
+| --- | --- |
+| ER-C01; ER-W02/03, S3.3/S4 and W11 | Expose unknown correction/cleanup pending independently of service Running. Pair Broker death and a live-but-stalled Broker with actual-effect/completion observation, recoverable persistence and current ownership; successor ownership refuses cleanup. Record a second interruption during recovery and useful allowed progress once prerequisites return. |
+| ER-C02; ER-W05, TA/Engine | Distinguish unavailable network/discovery, insufficient evidence, expired trust and precision pending. Report only established facts; TLS failure, no response or unclean restart alone proves neither clock error nor a power cut. Pair cold failure with lawful progress after admitted connectivity/evidence returns. |
+| ER-C03; ER-W05, S2.3/ST | Explain rejected/unknown-age restoration or ambiguous cookie use without exposing secrets. Repeated restart cannot clear the incident or consumed-cookie/authority obligations; a permitted fresh cookie or strict KE supplies the useful neighbor. |
+| ER-C04; ER-W06, DATA/Q-S | Expose local history/storage loss and coverage gaps without assigning server-failure credit. Pair full/corrupt/unavailable Q and failed logger sinks with continuing independently valid acquisition, bounded retained-file accounting and supported Q recovery. A process-fatal failure retains the Engine/Broker recovery route. |
+| ER-C05; ER-W04, W11-W05/W10 | Report failed/unknown startup, partial controller state and pending W32Time restoration. Include a missing, incompatible or protection-blocked component and an unavailable independent recovery invoker; the failed component cannot be assumed to report itself. Preserve later administrator/GPO/successor ownership and demonstrate an actual supported no-login invoker where that claim is made. |
+
+Pair each case with GUI closed/tray running, all permitted observers absent,
+notification permission/Do Not Disturb suppression, and later observer return.
+The next launch/reconnect reconciles a bounded current snapshot and any admitted
+retained incident/loss summary; it does not replay every old event. Preserve
+original age/uncertainty and mark an unobserved interval unknown. No immediate
+alert is promised while power is off or every observation/presentation path is
+unavailable. Freeze the retained-summary owner, bounds, privacy and restart rules
+before implementing catch-up; this adds no resident watcher or second scheduler.
+
+**Prerequisites and exit:** each existing owner freezes its producer, current
+observation, finite recovery/reporting budget, authorized remedy and paired
+healthy/refusal expectation before the reached implementation. Record source,
+host-process, native Windows and hardware-power-loss evidence separately, with
+actual protected effects, incident state, delivery outcome and cleanup observed
+before fixture restoration. A correct blocked state must state its unresolved
+condition; an otherwise recoverable healthy case stuck forever is not a pass.
+Reporting-only success closes no recovery case. These refinements are planned
+acceptance work, with no new runtime, native or release result claimed.
 
 #### Completion and routing
 

@@ -13,6 +13,19 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Emergency handling and mandatory reporting — 3 December 2026:**
+The [owner amendment](nevrotick-owner-decisions.md#emergency-reporting-amendment--3-december-2026)
+and [architecture §12.3.6](windows-time-architecture.md#1236-emergency-reporting-and-user-notification)
+require emergency logs and current GUI and/or local native Windows information.
+The [implementation plan](plans/emergency-handling.md) maps six work packets to
+existing owners: reporting, journal recovery, active-rate cleanup, component/
+W32Time recovery, cold-start/NTS recovery and optional-storage/resource failure.
+[Task routing](../tasks/development-backlog.md#emergency-handling-follow-through--3-december-2026)
+joins the existing ER-C01–05 with startup, observer, sink and notification failure
+cases. The new requirement narrows the unrelated rich-toast deferral; it adds no
+resident observer or native execution permission. Source reasoning and planned
+checks remain separate from implemented/observed recovery and notification delivery.
+
 **Clock journal interruption behavior — 3 December 2026:**
 The [implementation guide](clock-journal-recovery.md) describes the merged S3.3
 reservation/outcome ordering, exact replay, charged uncertainty, bounded storage

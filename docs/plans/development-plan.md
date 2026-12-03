@@ -1,5 +1,19 @@
 # NevroTick development and acceptance plan
 
+**Emergency handling follow-through — 3 December 2026:**
+The [accepted reporting amendment](../nevrotick-owner-decisions.md#emergency-reporting-amendment--3-december-2026)
+requires bounded emergency logs and user-visible GUI/native information under
+[architecture §12.3.6](../windows-time-architecture.md#1236-emergency-reporting-and-user-notification).
+The [emergency implementation plan](emergency-handling.md) and
+[existing task routing](../../tasks/development-backlog.md#emergency-handling-follow-through--3-december-2026)
+assign ER-W01–06 to W11-W08/W09, S3.3/S4, W11-W05/W10, S2.3 and Q/Engine.
+Freeze the shared reporting contract first within that work; join each reached
+producer to required recording, current GUI state and a native-notice disposition,
+with useful recovery and explicit unknown/loss cases. These are existing-phase
+V1 duties, not a new serial campaign or replacement for §7. Preserve the latest
+S3.3 fixture metric-reader continuation, Core/Engine priority and all current holds.
+UI-M0/D1–D3 remain scoped; unrelated rich notification features remain deferred.
+
 **2 December 2026 owner amendment — operative V1 scope.** Ordinary NTS requires `W >= 2` and `A >= max(q, floor(W/2)+1)` over the complete fresh admitted pre-disagreement working operator population. Apply additionally requires `q <= W` and `W >= 2` against the current proposed set. Default q=3 permits unanimous 3/3, not 2/3; q=1/W=1 remains refused. Preserve saved q, unique-component/common-witness, freshness/current trust, separate physical UTC enclosure and broker authority. No automatic downgrade or removal of dissenters.
 
 S2.2 remains initially in-memory; selective protected restoration is selected for V1 through existing S2.3, not a new S2.2 storage subsystem. Preserve original 48h full-authentication lifetime, 23–24h jittered renewal, 60s max trust grant and 30s bounded reassessment. Load inactive encrypted/authenticated purpose-specific NTS checkpoints only with exact committed generation/digest, proven upper bound on original elapsed age, current strict Windows trust/source/algorithm/destination/custody and cookie guards. Old grants, requests and pending work are not restored; use fresh requests and measurements. Unknown age requires fresh strict KE where permitted; RTC alone is not age proof. Retain mandatory restrictions, consumed budgets, uncertain effects independently; cookie-use reservation/commit and exact key/provider/native profiles remain open. No weaker trust or plaintext/DPAPI fallback; full-environment rollback protection is not implied.
@@ -6304,7 +6318,9 @@ lifecycle, future diagnostic Copy exclusions, and precise native ETW status plus
 conditional concurrent-session failure evidence. W11-W08/W09, S0.5 and S5.3/ST-W07
 retain their implementation and acceptance work. Current source protections and
 test-only native evidence are not installed production qualification. Section 7's
-order, UI-M0/D2 boundaries, rich-toast deferral and all execution holds remain.
+order, UI-M0/D2 boundaries and all execution holds remain. The 3 December
+emergency amendment narrows the rich-toast deferral only for required emergency
+reporting; this earlier source receipt does not qualify that production path.
 
 **Service/IPC qualification — 25 November 2026:** the
 [W11-W05 continuation](../../tasks/windows11-integration.md#service-and-ipc-qualification--25-november-2026)
@@ -6511,7 +6527,7 @@ conditional candidates remain open until their own evidence gates are met.
 | DNS-4 shadow → DNS-5 refresh; DNS/resources | W11-W06: bounded power/cost/memory observations influence only eligible optional work. Compare global/interface IP Helper hints with destination-aware COM cost for the actual need; hints prove neither route nor authority. Unknown-cost, differing-interface and stop/callback cases preserve fixed caps and required work. EcoQoS needs suitable thread placement and measured benefit. | DNS-C05/08/11/12/18; new hint cases primarily DNS-C11/12/18, DNS-C08 only if model behavior changes; applicable CHECK-21/27 |
 | DNS-2; DNSSEC/crypto/performance | W11-W07: evaluate CNG SIMD hash batches only for an evidenced workload, with independent result parity and latency/cost comparisons. Provider handles and multicore scheduling retain separate ownership; no implicit graph selection or storage-root qualification. | DNS-C04/12/16; applicable CHECK-20/21/25/26/27 |
 | Affected native phase; diagnostics/QA | W11-W08: correlate bounded redacted WPR/WPA events and record loss. Separate local diagnostic authorization/expiry from aggregate ETW controller interest, provider/session/file access and retained data; test two controllers and each selected dump collector. Admit one exact low-resource profile with healthy/fault controls before use. PerfLib V2 remains optional. | CHECK-1/17/21/27, with CHECK-1 limited to diagnostic access; applicable ST-T14/16 and DNS-C12/14 |
-| P5 after existing D2/D3 triggers; UI/accessibility | [W11-W09](../../tasks/windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage): bind the W11-W08 Critical/High catalogue to real incident eligibility, then qualify the reached portable request and selected native presentation separately. Adopt existing incident design, finite deduplication and safe activation; UIA and toast evidence remain separate. Preserve the rich-toast release deferral; review any new deployment/dependency need before selection. | CHECK-14/17/21/22/25/27 at reached scopes; CHECK-23/26 for deployment/graph; applicable ST-T01/14; UI-M0 D1/D2/D3 remain Deferred |
+| P5 after existing D2/D3 triggers; UI/accessibility | [W11-W09](../../tasks/windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage): bind the W11-W08 catalogue to real incidents and a reporting/native disposition for every emergency severity under [§12.3.6](../windows-time-architecture.md#1236-emergency-reporting-and-user-notification). Qualify required logs, persistent current GUI state, bounded eligibility/deduplication and safe activation; portable, UIA and native presentation evidence remain separate. Required emergency notices are planned here; unrelated richer notifications remain deferred. Review any new deployment/dependency need before selection. | CHECK-14/17/21/22/25/27 at reached scopes; CHECK-23/26 for deployment/graph; applicable ST-T01/14; UI-M0 D1/D2/D3 remain Deferred |
 | S0.6/P6 packaging/security; other reserves conditional | W11-W10: prepare one complete direct MSIX under OD-05 §7.9 and the existing plan; record per-role integrity/mitigation, provisioning and recovery, then qualify local mechanics and actual directly distributed artifacts. OD-05 §7.10 adopts the TUF updater/one-consent design; exact client/signing/trust/hosting/time/state/native qualification remains open, and source preparation continues. Requalify Store-dependent image admission; Store submission/certification is excluded. Native work remains within its existing scope. Job Objects/triggers, LPAC/isolation, identity/WinGet or W32Time-provider changes retain separate need/compatibility gates; [custom-enclave source planning](windows-vbs-enclave.md#7-one-next-stage-and-phased-integration) now has an owned card, with product adoption/build/native/signing still conditional. Strict CET/EHCONT is evaluated within the per-role profile. VBS claim extensions remain prerelease, side-channel fields need a threat/role, UDP batching a bottleneck and VM Generation ID a privilege-compatible design. PPL remains excluded for an ordinary utility. | Existing architecture/storage/package owners; CHECK-1/2/5/12/13/15/16/18/20/23/24/26/27 and §19.4. No new acceptance IDs or signature-based security waiver |
 
 Preserve DoQ-only upstream and leaf/intermediate pinning, the least-privilege
@@ -6876,6 +6892,39 @@ tests, dependency installation or native qualification. Verdict: **ready for
 S0.1/R-01 and S1.1 preparation under the subsequent task instruction**; later
 graph, policy, Windows, UI, package and release gates remain open. Revalidate the
 affected review conclusions if their source, contract, skill or phase scope changes.
+
+#### Emergency handling review — 3 December 2026
+
+The owner's emergency logging and GUI/native-reporting instruction was integrated
+into 13 Markdown files, including [the implementation plan](emergency-handling.md),
+canonical architecture/owner decisions and existing task routing. The fresh-context
+read-only reviewer `emergency_docs_judge` inspected the actual candidate on baseline
+`d5afe9a9b7159534201c8f741d3d0e43955ce213`. It independently reproduced the SHA-256
+`74427810251323634998a5ff868ea1bbb3f6d9643b10b1d0731d64107a24bf04`
+of sorted `{path, sha256}` records serialized as compact JSON with sorted keys.
+That identity covers the substantive candidate before this review receipt.
+
+Attributed comprehension, preserved from `emergency_docs_judge`:
+
+> The proposed change makes emergency reporting an explicit product obligation: each recognized emergency gets a bounded required log attempt, a truthful current GUI incident, and an explicit native-notification route or disposition. Six bounded work packets join reporting to journal reconciliation, active-rate cleanup, component and W32Time recovery, protected NTS restoration, and optional-storage/resource failures. The work remains assigned to existing owners and stages.
+
+> The inspected source currently provides a portable one-shot clock reservation/replay owner, portable service lifecycle and diagnostic-routing primitives, and a Windows notification path restricted to explicit samples. `PreparedTestNotice` rejects non-test contexts, while the journal fences unresolved reservations and does not implement active slew or uncertainty clearance. Production incident integration, surviving recovery, installed notification delivery, and native power-loss qualification remain open; the latest S3.3 metric-reader preparation and existing execution holds remain in force.
+
+**Completed review; no actionable findings within the 13-file change.** Verdict:
+ready for the documentation/planning commit. The reviewer read the complete diff
+and new plan, repository/review/testing instructions, relevant unchanged clock,
+state, diagnostics, UI and recovery contracts, current §7/S3.3 continuation,
+ER-C01–05 and W11 §4.44, and actual journal/service/diagnostics/sample-notification
+source. The two primary Windows references were also checked. Source, policy,
+useful recovery, delivery limits and retained execution gates were assessed;
+historical raw CI evidence and the entire codebase were not re-audited.
+
+The coordinator's static check resolved all 66 added local document/source links
+and heading targets; `git diff --check` was clean, also independently reproduced
+by the reviewer. This receipt changes no product contract. No product test,
+native action, fault injection or release qualification was performed. Neither
+review completion nor publication closes an implementation/recovery case or lifts
+an execution hold. Recheck affected conclusions when their inputs change.
 
 #### Exploit-hardening documentation reconciliation — 28 November 2026
 

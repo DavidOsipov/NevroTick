@@ -1,5 +1,14 @@
 # Windows 11 integration: agent task and evidence record
 
+**Emergency recovery and reporting — 3 December 2026:** the owner requires
+bounded logging and GUI/native reporting for every detected emergency, together
+with the existing recovery improvements. [Section 4.45](#445-emergency-component-recovery-and-reporting--3-december-2026)
+imports the [joined emergency plan](../docs/plans/emergency-handling.md) into
+W11-W05/W08/W09/W10 and the existing Broker/Engine/storage owners. Planned
+emergency native notices are an explicit requirement; the broader rich-toast
+deferral does not exclude them. D1–D3, native prerequisites, current execution
+order and all scoped holds remain. No implementation or new evidence is claimed.
+
 **Mandatory-state intake — 29 November 2026:**
 [OD-04 §6.6](../docs/nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
 accepts bounded per-owner state and the
@@ -2186,12 +2195,16 @@ ST-T14/16 and DNS-C12/14 for affected storage/DNS paths.
 ### W11-W09 Add truthful native notifications at the deferred UI stage
 
 **Owner/stage:** UI/accessibility; P5 after the relevant D2/D3 re-entry gate.
-**Status — 17 November 2026:** production incident notifications remain planned
-and deferred. UIA announcements and local app/toast delivery are separate
-qualification surfaces. Technical D2/D3 readiness does not supersede the
-[rich-toast first-release deferral](../docs/windows-time-features.md#10-defer-from-the-basic-release);
-revisit delivery at its existing reopening trigger. This documentation handoff
-changes no release scope, Core/Engine priority or Windows/fuzz/storage/UI hold.
+**Status — amended 3 December 2026:** production incident notifications remain
+planned and unqualified. The owner's emergency-reporting requirement in
+[architecture §12.3.6](../docs/windows-time-architecture.md#1236-emergency-reporting-and-user-notification)
+explicitly includes permitted local native emergency notices. The
+[rich-toast first-release deferral](../docs/windows-time-features.md#10-defer-from-the-basic-release)
+continues for unrelated rich/update features; it cannot categorically defer the
+emergency requirement. UIA announcements and local app/toast delivery remain
+separate qualification surfaces. Implement through the existing P5/D2/D3/native
+prerequisites and [§4.45](#445-emergency-component-recovery-and-reporting--3-december-2026),
+without changing Core/Engine priority or lifting Windows/fuzz/storage/UI holds.
 
 **Prerequisites:** the admitted Slint/backend/renderer and selected accessibility
 exposure from the [UI migration chain](ui-m0.md#slint-migration-handoff--5-november-2026),
@@ -2226,8 +2239,11 @@ security-initialization and teardown contract; this does not restore D2/D3 early
    to an eligibility table: event ID/version and outcome, operational importance,
    incident identity/scope/generation, authoritative current observation,
    persistence/actionability rule, permitted summary and fixed navigation target.
-   Include actual Critical and High cases with healthy/transient/expected-operation
-   neighbors; retain absent producers as open rather than inventing live incidents.
+   Give every admitted emergency class a logging, current-status and permitted
+   native-delivery disposition, including cases below Critical/High, with
+   healthy/transient/expected-operation neighbors. Retain absent producers as open
+   rather than inventing live incidents. Severity influences presentation and
+   urgency; it cannot silently exclude an emergency from required reporting.
    Technical ERROR/WARN, translated text and historical replay do not classify an
    alert. Name the startup/refusal observation owner: a service that failed to
    start cannot be presumed to supply its normal snapshot. UI disconnection or a
@@ -2254,14 +2270,26 @@ security-initialization and teardown contract; this does not restore D2/D3 early
    alone establish no native or release pass.
 
 **Incident and delivery rules.** Preserve problem notifications On and tray/sign-in
-Off as their existing distinct preferences; this handoff selects no new setting
-or recovery-success notification. First eligible occurrence and material
-escalation are reviewed incident transitions. Repetition, navigation, dismissal,
-cancelled commands and preference changes neither resolve nor renumber an episode.
-Expected acquisition/resume, intentional Stop/Disable, old history and isolated
-trouble with healthy alternatives stay quiet under the adopted policy; soft
-failures require a current authoritative persistent/actionable observation.
-The explicit test keeps separate identity and cannot consume or resolve a problem.
+Off as their existing distinct preferences. Every detected emergency has required
+bounded recording and current GUI/status projection; an available permitted
+presenter attempts its eligible local notice. Occurrence, material update and
+confirmed recovery have explicit structured/current-status transitions; this
+does not require a separate recovery-success toast. Repetition, navigation,
+dismissal, mute, cancelled commands and preference changes neither resolve nor
+renumber an episode. Expected acquisition/resume, intentional Stop/Disable and
+isolated trouble with healthy alternatives are quiet neighbors unless an actual
+emergency predicate holds. Old history creates no current incident; soft failures
+need a current authoritative persistent/actionable observation. The explicit
+test keeps separate identity and cannot consume or resolve a problem.
+
+Required emergency events bypass optional verbosity under W11-W08. Failed,
+full/read-only or unavailable sinks retain bounded fallback/loss reporting;
+logging or delivery must never block safe cancellation, mandatory reconciliation
+or actual native completion. Keep incident truth, recording outcome and delivery
+outcome separate. A failed-to-start component is observed by the qualified
+surviving lifecycle/SCM/UI owner, not an assumed live service snapshot. If all
+observers are absent, later catch-up preserves the observation gap and cannot
+infer a power cut, corruption or compromise solely from absence.
 
 Distinguish refusal before submission, actual attempt, OS acceptance/uncertainty
 and independently observed banner/Notification Center behavior. A still-current
@@ -2324,9 +2352,12 @@ remain separate; retain uncertain cleanup and safe stale-activation checks.
 
 | Acceptance pair at the reached stage | Required independent observation |
 | --- | --- |
-| Real Critical and High cases beside healthy/transient/expected-operation cases | Actual producer/observation reaches the incident owner and bounded request consumer; quiet neighbors stay quiet. Missing real producers remain incomplete, even when labelled synthetic controls pass. |
-| New episode, repeat, escalation, dismissal, cancelled command and fresh resolution | Stable identity prevents duplicate attempts and false recovery; escalation/new current incident remains eligible under policy. Resolution retires only the relevant owned notice. |
+| Every admitted emergency class, including below Critical/High, beside healthy/transient/expected-operation cases | Actual producer/observation reaches required recording, current incident/status and the bounded permitted native request consumer. Quiet neighbors stay quiet; missing real producers remain incomplete even when synthetic controls pass. |
+| New episode, repeat, material update/escalation, dismissal/mute, cancelled command and fresh resolution | Stable identity preserves bounded occurrence/update/recovery accounting without duplicate attempts or false recovery. Resolution retires only the relevant owned notice; dismiss/mute does not repair the incident. |
 | Preference Off, Windows blocked/unknown/suppressed, no presenter, then useful readiness | Status/required records remain; a never-attempted current incident can be reconsidered once, while prior uncertain/accepted attempts are not blindly replayed. Test identity stays separate. |
+| GUI closed/tray running; all observers absent; next launch after repeated interruption | The permitted surviving presenter can report current incidents; absence records no imaginary delivery. Bounded catch-up reconciles original identity/age, current truth and explicit unknown/loss intervals without replay storms or asserting the unobserved cause. |
+| Required sink full/read-only/unavailable and native delivery failure beside healthy recording | Bounded fallback/loss state remains observable; no recursive log storm, blocked safety/recovery, arbitrary privileged write or false delivery success. |
+| Component missing/incompatible/protection-blocked, service startup failure and absent recovery invoker | A qualified surviving observer distinguishes established refusal from unavailable observation; no failed service is assumed to supply a snapshot. The GUI gives the current authorized remedy without bypassing protections or claiming recovery. |
 | Reconnect/restart, stale generation, historical severe event and unknown service observation | Current evidence determines eligibility; no invented service failure, historical problem resurgence or false healthy state. State and replay work stay bounded. |
 | Current activation beside forged/expired/resolved/cross-user input, including clock changes | Only fixed current navigation succeeds; no protected operation or leaked detail. Native expiration or a successful Show cannot grant action authority. |
 | Permitted Windows presentation beside suppression, unsupported optional urgency and native failure | Submission, acceptance/uncertainty and observed display remain distinct. Useful fallback/status survives; native API success is not evidence of user reading. |
@@ -29627,3 +29658,56 @@ custody, bounded native output, MakePRI meaning, package installation and
 release qualification remain open. The review's incomplete historical KE
 digest and broken roadmap anchor were corrected in the preceding commit;
 neither correction requalifies its earlier evidence packet.
+
+### 4.45 Emergency component recovery and reporting — 3 December 2026
+
+**Owner-approved future work; implementation/native qualification open.** The
+[emergency plan](../docs/plans/emergency-handling.md) consolidates the five-role
+review and the owner's required logging/GUI/native-reporting direction.
+[Architecture §12.3.6](../docs/windows-time-architecture.md#1236-emergency-reporting-and-user-notification)
+owns reporting semantics; §§10–12 retain clock, mandatory-state and lifecycle
+authority. ER-W01–06 are local work references, not another architecture, serial
+phase or source of execution permission. Reuse
+[ER-C01–05](server-catalogue-and-statistics.md#compound-emergency-and-recovery-cases--2-december-2026)
+and their [reporting refinement](server-catalogue-and-statistics.md#emergency-reporting-and-recovery-follow-through--3-december-2026)
+in the existing campaign. The current development queue and all scoped holds
+remain; a portable journal/source receipt does not close native recovery.
+
+| Existing owner / plan work | Next bounded deliverable and prerequisites | Paired useful/refusal exit and evidence still required |
+| --- | --- | --- |
+| W11-W08/W09, diagnostics and P5; ER-W01 | Freeze emergency predicates, actual producer/qualified startup observer, current incident/status, bounded event/fallback and local delivery outcome contract. Admit real snapshots and the intended package/token/session before native presentation. Every emergency has a disposition; required recording is independent of verbosity and toast eligibility. | For each reached emergency, observe required bounded recording and truthful GUI state, then a permitted native attempt or explicit unavailable/suppressed/failed/unknown outcome. Pair healthy/non-emergency neighbors, full/read-only sinks, GUI closed with tray present, all observers absent, restart catch-up and stale actions. Portable and native delivery evidence remain separate; OS acceptance proves no visible/read alert. |
+| S3.3/S4 with W11 clock/ST-W03 owners; ER-W02/03 | Complete current-authority journal integration, qualified uncertainty reconciliation/lawful retirement and actual adjustment-mode cleanup. Select the existing owner for detecting no useful Broker progress; SCM Running or a response alone is insufficient. Freeze finite operation/custody and recovery observations without claiming a kernel lease or adopting a new watchdog. | Pair reservation/effect/outcome/reply cuts, missing/corrupt/full mandatory state, live-but-stalled Broker and a second recovery interruption with useful allowed progress. Observe actual mode/value/trajectory and native completion before external restoration. Known successor/ambiguous ownership refuses writes; unresolved effects remain charged. Native Windows durability and physical power loss remain unqualified until separately observed. |
+| W11-W05/W10 and existing lifecycle/helper; ER-W04 | Extend §4.44's selected no-login recovery proof to missing, damaged/incompatible or protection-blocked Broker/Engine/helper and an unavailable independent invoker. Freeze startup/maintenance fencing, trusted compatible repair and retained mandatory-state semantics before mutation. A reporter must remain distinct from a failed component. | Before takeover, unavailable indispensable recovery refuses mutation. After an interruption, demonstrate an actual supported invoker and current-owner restoration, or retain an explicit blocked obligation and authorized remedy. Include delayed SCM restart, repeated interruption, later administrator/GPO/successor state and recovery code unavailable. Manual test-operator launch is no automatic-invocation proof; no protection bypass, budget reset or automatic NTS-outage W32Time fallback. |
+| TA/S2.3/Engine/DATA/Q-S with W11/ST counterparts; ER-W05/06 | Qualify cold/wrong-date recovery and protected restoration under original age/trust/cookie obligations; isolate handled optional-Q/resource failures from independent acquisition. Reuse ER-C02/03/04 and existing Q-P/TA acceptance, with selected complete-family and actual-work bounds. | Pair delayed admitted network return/fresh strict establishment with rejected unknown-age/cookie state; pair Q saturation and diagnostic loss with healthy sources and explicit coverage gaps. Process-fatal/native-stalled work keeps actual resource custody and Engine/Broker recovery. No reduced quorum, weaker trust, new retry scheduler or remote-server blame from local storage failure. |
+
+**Reporting during incomplete startup:** qualify observations available before
+normal service snapshots and preserve their scope. A missing process/SCM row,
+timeout or disconnected pipe means unavailable observation unless additional
+admitted evidence establishes the failure. Report known component identity,
+bounded reason code, current impact and permitted remedy without secret paths or
+unsupported malware/power-loss attribution. A broken helper cannot be assumed to
+repair or report itself. Preserve last-observer limits: if every observer is
+gone, no new incident can be promised at that instant; on the next admitted
+observer launch reconcile current state and retained bounded evidence with the
+gap explicit.
+
+**Delivery and safe progress:** native emergency notices use the permitted
+unelevated UI/tray observer and local-only privacy policy. Respect Windows/user/
+organization suppression; record attempted versus accepted/unknown/failed
+delivery without retrying an unknown attempt as if it never happened. Dismissal,
+mute or notice expiry leaves the actual incident/recovery obligation intact.
+Every selected cancellation/restart/repair still checks current authority at the
+effect. Reporter failure has bounded fallback/loss state and cannot hold a clock
+cleanup or mandatory reconciliation hostage. This selects no resident watcher,
+driver, privileged toast sender or new mandatory persistence store.
+
+**Execution/exit:** the existing owner records one finite source/native slice,
+candidate, supported OS/package/account, prerequisites, independent expected
+effects, elapsed/work/resource limits and restoration responsibility. Observe
+recovery and reporting before fixture cleanup; retain unsuccessful/censored
+cases, actual native completion and missing evidence. Close only the reached
+guarantee: a useful permitted operation after recoverable conditions clear, or
+an accurate blocked state with the qualified remedy when indispensable authority
+cannot be reconstructed. Source tests, a process kill, cross-compilation, a toast
+API return or documentation approval cannot stand in for Windows power-loss,
+no-login invocation, installed-component, accessible GUI or final release proof.

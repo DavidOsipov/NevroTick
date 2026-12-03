@@ -78,6 +78,42 @@ Attestations, independent rebuilds and a public proof bundle add no P6/P7
 activation or release-blocking requirement. Required custody, SBOM/licence,
 package integrity and installed-product checks above keep their existing scope.
 
+## Emergency handling follow-through — 3 December 2026
+
+**Required future work; implementation/qualification open.** The
+[owner amendment](../docs/nevrotick-owner-decisions.md#emergency-reporting-amendment--3-december-2026),
+[canonical reporting contract](../docs/windows-time-architecture.md#1236-emergency-reporting-and-user-notification)
+and [implementation plan](../docs/plans/emergency-handling.md) require every
+emergency to have bounded required logs, current GUI information and an explicit
+native-notice route/disposition. Start with ER-W01's shared catalogue and incident
+contract before each affected producer joins presentation. The references below
+are local work packets within existing parents, not a second development queue.
+
+| Work reference | Existing owner and next bounded obligation |
+| --- | --- |
+| ER-W01 — Emergency reporting | W11-W08/W09, P5/S5.3 and actual decision owners: freeze event-to-incident/GUI/native dispositions, finite retention/loss and startup-failure observation; join real producers with healthy/fault controls. |
+| ER-W02 — Mandatory journal recovery | S3.3/ST-W03: useful reconciliation, lawful bounded retirement and preserved uncertainty; recoverable restoration must permit subsequent authorized work. Retain the latest metric-reader prerequisite. |
+| ER-W03 — Active-rate cleanup | S3.3/S4 and Windows clock/runtime: actual crash/hang/suspend cleanup, current-owner checks, native completion and truthful residual-rate uncertainty; SCM restart delay supplies no lease. |
+| ER-W04 — Component and W32Time recovery | W11-W05/W10 and lifecycle/package: missing/damaged/incompatible/load-refused components, failed helper/successor, surviving independent invocation, repeated interruption and authorized prior-state restoration. |
+| ER-W05 — Cold-start/NTS recovery | S2.3/Engine, CRYPTO-04/OPEN-8 and TA/RGT-C01: strict protected restoration, original-age/cookie accounting and useful qualified recovery without weaker trust or renewed authority. |
+| ER-W06 — Q/resource/retry failures | DATA/Q-S and Engine/runtime: complete-family bounds, explicit data/reporting loss, finite eligible retries and valid acquisition independent of optional-store failure. |
+
+[ER-C01–05 reporting pairs](server-catalogue-and-statistics.md#emergency-reporting-and-recovery-follow-through--3-december-2026),
+[W11 §4.45](windows11-integration.md#445-emergency-component-recovery-and-reporting--3-december-2026)
+and the [GUI handoff](slint-gui-handoff.md#emergency-reporting-and-component-failure-handoff--3-december-2026)
+own the concrete prerequisites, useful/refused outcomes and remaining evidence.
+Include GUI closed/tray alive, no observers/next launch, Windows suppression,
+full logs, unavailable startup observation, stalled Broker, repeated failure and
+stale/successor notifications. No acknowledgement or notification acceptance
+proves recovery or that the user saw the information.
+
+Required emergency reporting is included in existing V1/P5 work; the broad
+rich-toast deferral no longer excludes it. Unrelated richer features, UI-M0 D1–D3
+triggers and all execution holds remain. [Development §7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
+and the [latest S3.3 checkpoint](#pr41-follow-up-verification-checkpoint--3-december-2026)
+still govern the next executable child. This entry records no runtime test,
+native completion or newly authorized service/clock operation.
+
 ## Joint production decisions — 28 November 2026
 
 **Correlated-source scope accepted — 1 December 2026:**
@@ -1298,9 +1334,12 @@ AC-23–26 cover consent, independent admission, lifecycle and truthful status;
 AC-15 retains complete-product maintenance/recovery coverage.
 
 [W11-W09](windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage)
-separately owns real Critical/High notification admission and delivery, using the
-W11-W08 catalogue and existing incident design. Its release/stage deferrals remain;
-S5.3 diagnostics/tray/export or explicit sample-toast completion cannot close it.
+separately owns real emergency notification admission and delivery, using the
+W11-W08 catalogue and existing incident design. Every emergency has the required
+recording/current-GUI/native disposition under the 3 December amendment. Its
+D2/D3/native gates remain; the rich-toast deferral now applies only to unrelated
+richer features. S5.3 diagnostics/tray/export or sample-toast completion alone
+cannot close the real incident chain.
 
 For externalized translations, follow [OD-15's catalog design](../docs/plans/ui-localization.md).
 S0.5 records the implemented source/interface profile and exact branch source-control evidence; merged-candidate and semantic approval remain separate. S5.1/S5.2 project stable codes and typed

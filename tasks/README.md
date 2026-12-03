@@ -1,5 +1,16 @@
 # NevroTick task map
 
+**Emergency reporting and recovery — 3 December 2026:**
+The [implementation plan](../docs/plans/emergency-handling.md) and
+[backlog routing](development-backlog.md#emergency-handling-follow-through--3-december-2026)
+assign ER-W01–06 to the existing logging/UI, journal/clock, service/package,
+NTS and Q owners. Every emergency needs required logs and current GUI/native
+information, including an honest disposition when a sink, observer or Windows
+notification is unavailable. [W11 §4.45](windows11-integration.md#445-emergency-component-recovery-and-reporting--3-december-2026)
+and the existing ER-C01–05 pair useful recovery with startup/component and
+reporting failures. These are planned duties; current development order, native
+holds and UI-M0 D1–D3 remain. Unrelated rich notifications remain deferred.
+
 **V1 source selection, storage and lifecycle — 2 December 2026:**
 [Amended OD-23](../docs/nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy), [OD-04 §6.7.5](../docs/nevrotick-owner-decisions.md#675-recent-observations-and-final-statistics--2-december-2026) and [§6.8.1](../docs/nevrotick-owner-decisions.md#681-protected-selective-restoration--2-december-2026) govern current work: unanimous 3/3 may pass counts, Q uses the selected 48h windows and workload-derived `B_Q` (no numeric product quota selected), and selective protected NTS restoration is accepted for V1 in existing S2.3. [Bounded V1 campaign](server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026) routes implementation/qualification to existing Core/Engine, GUI, Q/storage and trust/recovery owners. Historical Q0/HTML evidence remains scoped; TLS resumption is separate and unselected. No new serial stage or execution hold release.
 

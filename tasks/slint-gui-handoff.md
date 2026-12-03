@@ -1,5 +1,14 @@
 # Slint GUI handoff for the next AI
 
+**Emergency reporting — 3 December 2026:** the owner requires every detected
+emergency to be logged and reported through current GUI status and/or permitted
+local Windows notifications. The [emergency handoff](#emergency-reporting-and-component-failure-handoff--3-december-2026)
+imports the [joined plan](../docs/plans/emergency-handling.md) into existing
+S0.5/P5 and W11-W08/W09 owners. Planned native emergency alerts are explicit work;
+unrelated rich/update-toast deferral remains. Current source is not an integrated
+emergency presenter, and this requirement lifts no D1–D3/native hold or current
+Core/Engine priority.
+
 **2 December 2026 owner amendment — operative V1 scope.** Ordinary NTS requires `W >= 2` and `A >= max(q, floor(W/2)+1)` over the complete fresh admitted pre-disagreement operator population. Apply requires `W >= 2`, `q <= W` and existing independent guards. Default q=3 allows unanimous 3/3. Saved q never auto-decreases. Preserve current trust, unique interval agreement, physical enclosure, broker authority and no ordinary single-source fallback; do not remove dissenters. Actual Apply/live consumers are S0.5/D2 work. Include equality-positive, insufficient-W and stale-revision refusal cases.
 
 See [OD-23](../docs/nevrotick-owner-decisions.md), [architecture](../docs/windows-time-architecture.md) and [bounded V1 campaign](server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026). Earlier dated receipts remain historical; no execution, completed qualification or hold release is implied.
@@ -72,6 +81,65 @@ when updating the patch. Native Windows local-date checks still own
 midnight, timezone changes and daylight-saving behavior.
 [OD-13 calendar decision](../docs/nevrotick-owner-decisions.md#slint-calendar-dependency--24-november-2026)
 [Build evidence](build-optimization.md#replace-chrono-in-the-selected-slint-desktop-graph)
+
+## Emergency reporting and component failure handoff — 3 December 2026
+
+**Accepted owner requirement; implementation and native qualification open.**
+[Architecture §12.3.6](../docs/windows-time-architecture.md#1236-emergency-reporting-and-user-notification)
+owns the reporting contract; [the emergency plan](../docs/plans/emergency-handling.md)
+maps ER-W01–06 to existing diagnostic, recovery and UI owners. Import
+[ER-C01–05 with reporting](server-catalogue-and-statistics.md#emergency-reporting-and-recovery-follow-through--3-december-2026)
+and [W11 §4.45](windows11-integration.md#445-emergency-component-recovery-and-reporting--3-december-2026)
+when those actual consumers are reached. These local references do not add a
+second incident authority, task queue, recovery scheduler or resident watcher.
+
+Every detected emergency receives a bounded structured required event and a
+current GUI incident/status projection, with a local native notification attempt
+through an available permitted UI/tray observer or an explicit policy/availability
+disposition. Cover emergencies below the old
+Critical/High-only selection as well; freeze the emergency predicate and healthy
+neighbors instead of turning every failed request into an alert. The service/
+lifecycle owner supplies truth, generations, actual safety impact, recovery state
+and the authorized remedy. A failed-to-start service cannot supply its normal
+snapshot: use the qualified surviving observer and distinguish unknown/unavailable
+observation from established startup refusal or damage. Do not infer a power cut,
+malware or clock error from an absent response alone.
+
+Present occurrence, material update and confirmed recovery as distinct states
+under one bounded incident identity. Coalesce repetitions with bounded counts/
+loss accounting; dismissal, mute and notice expiry do not resolve the condition.
+Required recording bypasses optional verbosity and stays separate from native
+eligibility. Record unavailable/suppressed, preparation failure, attempted,
+accepted, failed and uncertain delivery accurately; OS acceptance proves no
+visible/read notice. No recovery-success toast default is selected by this
+requirement, but actual recovery must update current GUI state and required logs.
+
+| Existing owner / reached work | Prerequisite and paired useful/refusal exit |
+| --- | --- |
+| S0.5/P5, W11-W08/W09; ER-W01 portable incident join | Freeze real typed producers/current snapshots, finite incident/queue/cardinality/rate bounds, user/session ownership and required-event/fallback semantics. Demonstrate each admitted emergency reaching current incident/status and a bounded delivery disposition beside expected acquisition, intentional stop and healthy alternatives. Sample-only constructors and HTML incidents remain narrower evidence. |
+| GUI status and lifecycle observation; ER-W02/03/04 | Distinguish correction unknown, cleanup pending, service unavailable, component missing/incompatible/protection-blocked and independent recovery unavailable. Pair useful current recovery with live-but-stalled Broker, repeated interruption and successor ownership; presentation never invents completion or authorizes a cleanup/repair. Backend effect evidence remains with S3.3/S4/W11. |
+| Engine/TA/Q consumer projections; ER-W05/06 | Show cold-network/trust/evidence refusal, precision pending, rejected restoration and local history gaps as their actual distinct states. Pair valid fresh acquisition and recovered history with lost/corrupt/full optional data; do not blame remote sources or clear mandatory restrictions because telemetry was lost. |
+| W11-W09 selected native route | With admitted package/app identity, intended user/session and local-only privacy policy, pair useful GUI-closed/tray-running delivery with permission Off, Windows/organization suppression, Do Not Disturb, preparation/API failure and uncertain completion. Preserve current fixed navigation, owned cleanup, successor notices and actual callback completion. |
+| UI/tray observation and reconnect | With all observers absent, promise no new immediate alert. On next admitted launch/reconnect, reconcile current status and the bounded retained incident/loss summary using original identity/age and explicit unknown intervals. Pair useful catch-up with stale/forged/resolved actions, repeated restart and already-attempted uncertain notices; no historical replay storm or false causal attribution. |
+| Diagnostics/fallback and shutdown | Pair full/read-only/unavailable logger sinks and native delivery failure with healthy recording/presentation. Required-loss visibility is bounded and redacted; no recursive log storm, unbounded file, safety cleanup wait, mandatory-state reset or lost actual native-work custody is permitted. |
+
+Before retained catch-up is implemented, its existing owner freezes the precise
+summary/custody, retention bounds, privacy, interruption semantics and loss status;
+no new mandatory store is implicitly selected. A log or toast is not clock or
+recovery authority. Notice actions only open the current permitted review/status
+route, rechecking user/session, incident generation and current facts; no direct
+Apply/Retry/Start/Stop/repair or clock action. Keep lock-screen-safe text, local
+mirroring policy and no last-observer guarantee while power is off or every
+permitted presentation path is unavailable.
+
+**Exit/evidence:** the owning finite slice observes real producer-to-current-GUI
+state and required recording/fallback, then separately qualifies native submission,
+display/activation, accessible interaction and owned retirement on the supported
+profile. Preserve failed/unknown delivery and unresolved recovery. Source tests,
+Windows-target compilation, sample toast and observer API returns supply no
+integrated/native pass. Current UI-M0 D1–D3 and native/critical-copy/resource gates
+remain; the broader rich-toast deferral cannot exclude this explicitly planned
+emergency work. Continue the existing development order.
 
 ## Brokered coarse recovery handoff — 29 November 2026
 
@@ -1446,11 +1514,14 @@ receipts retain the old graph and cannot qualify later candidates.
    sign-in registration, persistence or diagnostic collection/export. Current
    fixture ports cannot become production authority through an implementation
    swap; restore D2 contracts and independent receiver authorization first.
-   Real Critical/High notifications continue under the
+   Reporting for every admitted emergency class continues under the
    [W11-W09 incident handoff](windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage),
-   using the W11-W08 catalogue and existing incident design. Preserve the sample-only
-   boundary, rich-toast release deferral and D2/D3/native prerequisites; completing
-   the test notification does not complete that production continuation.
+   using the W11-W08 catalogue and the
+   [3 December emergency refinement](#emergency-reporting-and-component-failure-handoff--3-december-2026).
+   Preserve the sample-only boundary and D2/D3/native prerequisites. Unrelated
+   rich/update-toast features remain deferred; that deferral does not remove
+   required emergency notices. Completing the test notification does not complete
+   the production continuation.
 2. **Native Windows:** the retained 23 November
    [configured release-link checkpoint](#require-the-windows-desktop-image-load-policy-before-slint--23-november-2026)
    and [guarded startup/Close observation](#observe-guarded-slint-startup-and-caption-close--23-november-2026)
@@ -1900,14 +1971,16 @@ current receiving metrics or native Windows compatibility.
 A focused source/plan review at `6701df99fc6a34e0aa21d6f0258d220decf9d2f0`
 retains the existing process-mitigation/token gates and finds the following narrow
 follow-ups. These are planned source/evidence refinements, not runtime changes,
-observed exploits or native qualification. Existing section 7 priorities,
-UI-M0/D1–D3 triggers and the basic-release rich-toast deferral remain.
+observed exploits or native qualification. Existing section 7 priorities and
+UI-M0/D1–D3 triggers remain. The basic-release rich-toast deferral retains its
+unrelated rich/update scope; the [3 December emergency requirement](#emergency-reporting-and-component-failure-handoff--3-december-2026)
+now owns planned emergency delivery without lifting those prerequisites.
 
 | Reached owner / checkpoint | Bounded follow-up and exit |
 | --- | --- |
 | Next applicable tray-source checkpoint; S0.5, CHECK-21/27 | Apply the [TaskbarCreated recovery budget](../docs/nevrotick-gui-native-input-residuals.md#tray-recovery-admission--25-november-2026) before native registration work. Pair legitimate later Explorer recovery with repeated hints and stop/cleanup pressure; downstream wake coalescing alone is insufficient. |
 | [Selected sample notification edit](#keep-the-windows-sample-toast-local) | Establish the [explicit mirroring policy](windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage) before sample submission, preserving no-Show preparation failure and ordinary GUI usability. Carry existing H10's type-level CloseOutcome must-use follow-up through wrappers in the same natural boundary edit; no new history/cold-start adapter is implied. |
-| Production incident/delivery join; W11-W09, P5/package owners | Freeze bounded observer coordination and selected activation entry; qualify exact owned history retirement separately from Hide/callback detachment. Late old-instance cleanup must preserve successor/unrelated notices. Existing rich-toast sequencing remains. |
+| Production incident/delivery join; W11-W09, P5/package owners | Freeze bounded observer coordination and selected activation entry; qualify exact owned history retirement separately from Hide/callback detachment. Late old-instance cleanup must preserve successor/unrelated notices. The 3 December emergency refinement applies through the existing D2/D3/native sequence; unrelated rich/update delivery remains deferred. |
 | Windows logger and future diagnostic Copy; W11-W08/S5.3/ST-W07 | Retain [actual native status and conditional cross-session evidence](windows11-integration.md#native-delivery-refinements--25-november-2026). At the future Copy adapter, establish [history/cloud exclusions](../docs/windows-time-architecture.md#1234-privacy-sinks-and-resource-limits) before redacted text publication and report partial failures honestly. Current diagnostic actions remain unavailable. |
 
 The existing dependency sequence continues below; this amendment starts no held

@@ -4,7 +4,7 @@
 
 Earlier dated receipts retain their exact historical scope. This records design, not runtime/native qualification or a hold release.
 
-**Document:** NV-DEC-001, revision 1.43<br>
+**Document:** NV-DEC-001, revision 1.44<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -12,6 +12,12 @@ Earlier dated receipts retain their exact historical scope. This records design,
 **Research baseline:** [NevroTick at db53dda222739b9b076b1b47a81ace7761b1596b](https://github.com/DavidOsipov/NevroTick/tree/db53dda222739b9b076b1b47a81ace7761b1596b)  
 **Repository integration base:** [77ad8c416db32d5edfdc9e6a538d76637eaf44f0](https://github.com/DavidOsipov/NevroTick/tree/77ad8c416db32d5edfdc9e6a538d76637eaf44f0); later tooling, SBOM and dependency-refresh changes are preserved.  
 **Status:** Records owner instructions, engineering recommendations and unresolved research separately. This is documentation, not implementation or release qualification.
+
+**Emergency reporting — 3 December 2026:** the [OD-13 amendment](#emergency-reporting-amendment--3-december-2026)
+requires emergency information in logs and user-visible GUI and/or native Windows
+notifications. The [implementation plan](plans/emergency-handling.md) makes the
+remaining reporting and recovery work actionable under existing owners; it does
+not establish runtime/native completion or release an execution hold.
 
 **Correlated-source scope — 1 December 2026:**
 [OD-23 §27.1](#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
@@ -2317,6 +2323,33 @@ behavior and package qualification remain open.
 [Calendar candidate, controls and receipts](../tasks/build-optimization.md#replace-chrono-in-the-selected-slint-desktop-graph)
 [URL security update and receipts](../tasks/build-optimization.md#clear-the-url-advisory-under-the-approved-cooldown-exception)
 
+
+### Emergency reporting amendment — 3 December 2026
+
+**Explicit owner instruction:** for any emergency, put information into logs and
+tell the user through the GUI and/or the native Windows notification service.
+David requested documentation, plans and tasks for future AI agents following
+the five-role thought review of power loss, damaged/unstartable components and
+other failures. The review itself is source reasoning, not executed fault evidence.
+
+The [canonical contract](windows-time-architecture.md#1236-emergency-reporting-and-user-notification)
+requires bounded structured emergency recording independently of optional
+verbosity, persistent current GUI incidents and an explicit native-notice
+route/disposition. Importance controls presentation and coalescing; it does not
+exclude a recognized emergency from reporting. User/Windows suppression and
+observer absence remain real delivery limits. Total power loss and a component
+that never starts require the first surviving/restarted qualified owner to report
+observed facts and unresolved state; neither instant emission nor a guessed cause
+is promised. Dismissal, OS acceptance and actual recovery remain separate.
+
+The [six implementation assignments](plans/emergency-handling.md#3-work-packets-in-existing-owners)
+reuse W11-W08/W09, S3.3/S4, S2.3, Q and W11-W05/W10. Required emergency reporting
+is planned within those existing V1 stages; the older broad rich-notification
+deferral does not defer this path. Unrelated richer notification features remain
+deferred. No new resident observer, driver, authority journal or weaker recovery
+policy is selected. Preserve current development order, UI-M0 D1–D3 re-entry and
+all scoped native/fuzz/storage holds. Implementation and useful-recovery/native
+qualification remain open with the named tasks.
 
 ## 18. OD-14 — compact Windows platform scope
 

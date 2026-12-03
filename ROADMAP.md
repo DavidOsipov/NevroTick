@@ -2,7 +2,19 @@
 
 **Distribution decision — 21 November 2026:** NevroTick will not be published in Microsoft Store. [OD-05 §7.9](docs/nevrotick-owner-decisions.md#79-direct-msix-distribution-microsoft-store-rejected--21-november-2026) selects direct distribution of one complete MSIX because David rejects the Store publisher indemnity requirements. Signing is deferred for later resolution; package/source preparation continues without a Store-submission prerequisite.
 
-**Updated:** 1 December 2026 (Asia/Tbilisi)
+**Updated:** 3 December 2026 (Asia/Tbilisi)
+
+**Emergency handling — 3 December 2026:** the
+[owner amendment](docs/nevrotick-owner-decisions.md#emergency-reporting-amendment--3-december-2026)
+requires emergency logs and user-visible GUI and/or local native Windows
+information. The [implementation plan](docs/plans/emergency-handling.md) and
+[existing task owners](tasks/development-backlog.md#emergency-handling-follow-through--3-december-2026)
+cover reporting, useful journal recovery, active-rate cleanup, unstartable/damaged
+components and W32Time, cold-start/NTS restoration and resource/storage failure.
+This is existing V1 work with bounded native emergency notices under P5/W11-W09;
+unrelated richer notifications remain deferred. It adds no resident watcher or
+serial roadmap stage and does not change current execution order or post-V1 order.
+Implementation, native recovery and notification qualification remain open.
 
 **Strict Windows trust for V1 — 1 December 2026:**
 [OD-04 §6.9](docs/nevrotick-owner-decisions.md#69-strict-windows-native-certificate-trust-for-v1--1-december-2026)

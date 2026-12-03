@@ -3466,7 +3466,8 @@ native values. Preserve importance in selected outputs and UI filters without
 changing the underlying outcome or losing required-event attempts. Importance
 alone grants no notification, diagnostic-session, policy or clock authority;
 [W11-W09](../tasks/windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage)
-owns the separate Critical/High incident eligibility and presentation handoff;
+owns the separate incident eligibility and presentation handoff, including every
+emergency's explicit route/disposition under §12.3.6;
 W11-W08 owns event recording. Band names and these contracts are planned behavior,
 not implemented coverage.
 
@@ -3594,6 +3595,82 @@ history/cloud behavior. UI-M0's unavailable actions remain disconnected.
 Extend CHECK-17 with the matrix in [development hardening section 9.8](windows-time-development-hardening.md#98-diagnostics-and-shared-adapter-verification). CHECK-2 covers actual diagnostic-control authorization; CHECK-14 covers partial/stale status; CHECK-27 covers cancellation and native lifetimes; CHECK-21 measures normal/debug overhead; CHECK-26 verifies the selected feature/dependency closure. P0 freezes limits and filter/sink design, P3 proves service control and required events, and P5 implements preview/export. UI-M0 remains fixture-only and gains no live diagnostic control, production IPC or persistence.
 
 This refinement treats diagnostic control as an instance of THR-6/22 (unprivileged or stale authority), output flooding as THR-8, secret exposure as THR-10 and misleading partial collection/status as THR-18. The broker, per-process diagnostic owner and UI retain the corresponding controls across BND-3/4/5/6; shared source changes no Windows privilege boundary. Sink loss and compromised-process records remain explicit residuals. It supplies no additional ASVS conformance or native-evidence claim.
+
+#### 12.3.6 Emergency reporting and user notification
+
+**Accepted owner direction — 3 December 2026:** every emergency must have a
+required diagnostic record attempt and user-visible information through the GUI
+and/or local native Windows notifications. The [owner amendment](nevrotick-owner-decisions.md#emergency-reporting-amendment--3-december-2026)
+and [implementation plan](plans/emergency-handling.md) assign this work to the
+existing decision, diagnostics, lifecycle and UI owners. This is planned product
+behavior; neither current fixture diagnostics nor sample-toast source completes it.
+
+Before connecting an emergency producer, W11-W08 and that decision owner freeze
+one checked catalogue row: stable event/version, component and instance, observed
+outcome and uncertainty, technical level, operational importance, incident scope
+and generation, permitted fields, required recording route, current GUI state,
+native eligibility/disposition and recovery/remedy. Cover power/interruption
+recovery, failed or unstartable required components, lost service observation,
+unresolved clock ownership/effects, mandatory-state failure, unavailable trusted
+time and material optional-storage/resource degradation. Distinguish an observed
+emergency from an isolated fault with healthy alternatives; no remote text or
+untrusted severity chooses the classification. Every recognized emergency gets
+a complete reporting route, including emergencies below Critical/High.
+
+| Reporting surface | Required behavior and honest limit |
+| --- | --- |
+| Required diagnostics | Attempt bounded structured occurrence, material-update and recovery/disposition records independently of optional verbosity. Reuse §12.3's privacy, queue, sink and retention rules. Record actual local refusal/loss/uncertainty; an API return does not prove retained history. |
+| Current GUI | The existing secured status/incident owner preserves the unresolved condition and permitted remedy. Show what failed, its known effect, uncertainty and next action; reconcile on the next observer launch. A disconnected or absent producer cannot publish an invented healthy state. |
+| Local native Windows notification | W11-W09 uses the admitted unelevated per-user UI/tray observer. Classify native eligibility, bounded coalescing and observed attempted/accepted/refused/suppressed/unavailable/uncertain outcomes for each emergency. Appropriate GUI-only presentation has an explicit policy reason; importance alone cannot erase all user-visible reporting. |
+
+Required logging is a bounded attempt, not guaranteed emission while powered off,
+after process death, before a component starts, or through unavailable/full
+storage. The first surviving or restarted qualified lifecycle/state owner reports
+the evidence it can establish: unexpected termination, failed startup, unresolved
+operation or missing history. Do not invent a last-gasp event, exact failure cause
+or successful recovery. An IPC disconnect proves lost observation, not binary
+damage; a missing interval alone proves neither a power failure nor an attack.
+The startup-failure observer cannot depend on the failed component's normal IPC.
+
+Retain or reconstruct unresolved status from admitted current state and bounded
+diagnostics; freeze responsibility, retention and explicit missing-history behavior
+before integration. This adds no parallel authority journal or unbounded incident
+database. Coalescing and finite loss counters must preserve the first useful cause,
+material changes and unresolved consequences without a log or restart storm.
+Logging/notification failure cannot block necessary cleanup, weaken admission or
+turn unknown mandatory authority into defaults. No fallible sink is a prerequisite
+for returning an already-owned clock effect to its permitted safe state.
+
+Keep incident occurrence/update/recovery separate from notice submission, OS
+acceptance, display, dismissal and activation. Windows acceptance is not evidence
+that a banner appeared or was read. DND, notification settings, organization policy
+and unavailable observation have distinct known/unknown outcomes; do not infer a
+suppression cause without evidence or retry merely because visibility is unknown.
+Muting/dismissing notices does not resolve the incident, suppress required records
+or hide current unresolved GUI status. Only current authoritative evidence or a
+specified authorized disposition changes the underlying incident state.
+
+Closing the last permitted observer prevents new local submissions; already
+submitted notices have their own Windows lifetime. A live tray can report while
+the window is closed. With no observer or interactive session, immediate popup
+delivery is not promised; the next observer reconciles current/retained incidents
+and uncertainty with bounded catch-up. Recovery cannot depend on that observer,
+login or notification acknowledgement. This selects no new daemon, driver,
+privileged presenter or always-on watcher, and grants no DND/permission bypass.
+
+Use bounded public-safe notification text and the existing local-only mirroring
+policy. Activation navigates to current Status/Diagnostics after scope/generation
+checks; it does not approve a correction, invoke repair or issue a service command.
+Recovery and observer replacement must not let stale callbacks or owned-history
+cleanup delete a successor's or unrelated notice. Preserve separate native,
+accessibility, resource and installed-identity evidence at P5/W11-W09.
+
+ER-W01–06 in the implementation plan join this reporting contract to the existing
+ER-C01–05 and component-failure cases. The current rich-toast deferral excludes
+this required emergency path; unrelated richer notifications remain deferred.
+UI-M0 D1–D3 triggers, development §7 ordering and native execution holds remain.
+Every owning task must prove a useful healthy/recovered neighbor and a truthful
+failure/reporting outcome; safe refusal alone does not complete recoverable cases.
 
 ---
 
@@ -4522,17 +4599,19 @@ Windows App SDK deployment/Singleton costs need their own graph review.
 These [UI candidates](plans/windows11-integration.md#8-present-live-state-through-native-ui-facilities)
 introduce no live UI-M0 status, dependency or accessibility gate.
 
-The planned Critical/High notification path binds the §12.3.2 catalogue's real
+The planned emergency notification path binds the §12.3.2 catalogue's real
 decision owners to current typed incidents and the unelevated per-user observer.
 The [W11-W09 handoff](../tasks/windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage)
 adopts the existing design's eligibility, suppression, lifecycle and safe-navigation
 rules into production acceptance. Importance or log history alone creates no
 alert; unavailable observation is not proof of service failure. Keep application
 preference, Windows permission, submission and observed presentation distinct.
-UIA announcements and app/toast delivery need separate evidence. The existing
-[rich-toast release deferral](windows-time-features.md#10-defer-from-the-basic-release)
-and last-observer lifetime remain; neither sample-toast source nor D2/D3 readiness
-changes release scope.
+UIA announcements and app/toast delivery need separate evidence. The
+[3 December emergency contract](#1236-emergency-reporting-and-user-notification)
+requires a reporting route/disposition for every emergency severity within the
+existing V1/P5 plan. The [rich-toast deferral](windows-time-features.md#10-defer-from-the-basic-release)
+continues for unrelated richer features. Last-observer lifetime, D2/D3 triggers
+and native qualification remain; sample-toast source is no production completion.
 
 Support Windows contrast themes, system text scaling, at least 200% display scaling without lost content, multi-monitor DPI changes and reduced motion. Use text/icon/shape distinctions in addition to color. Error messages identify the failing action and remedy; they must be associated with the relevant control and reachable without a mouse.
 

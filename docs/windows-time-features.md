@@ -347,6 +347,19 @@ hardware. Neither acquisition success nor UI retry bypasses the broker gate.
 
 Diagnostics starts with the observed problem and a useful remedy. It contains a bounded recent-event timeline, last failure, product/component compatibility, active profile and relevant policy/ownership state. Technical details are expandable; process names, pipe paths and TLS implementation choices are not required knowledge for normal use.
 
+**Emergency reporting — 3 December 2026:** every recognized emergency requires
+bounded structured logging and user-visible information. The
+[canonical contract](windows-time-architecture.md#1236-emergency-reporting-and-user-notification)
+keeps current unresolved incidents in the GUI and assigns a local Windows
+notification route/disposition through the permitted UI/tray observer. Cover
+power/interruption recovery, missing/damaged/incompatible components, failed
+startup, stalled services and storage/resource failures. Show the observed
+problem, known effect, uncertainty and permitted remedy; do not diagnose a power
+failure or corruption solely from missing observation. Required records survive
+changes to optional verbosity; dismissal or notification mute does not resolve
+the problem. The [implementation plan](plans/emergency-handling.md) assigns
+owners, useful recovery and failure controls. Production delivery remains open.
+
 Show and filter the planned **Critical / High / Medium / Low / Info** operational
 importance from [the shared event contract](windows-time-architecture.md#1232-levels-and-required-events).
 Preserve the producer's typed classification and outcome; importance is separate
@@ -416,7 +429,7 @@ only the user observer, preserves tray/sign-in preferences and changes no clock
 owner. New local alerts require an active observer. These are UI contracts for
 the reached tray slice, not new UI-M0/native service execution authority.
 
-The tray is a visibility preference, not an extra clock controller or independent watchdog. Its memory/wakeup budget and actual accessibility must qualify before shipping. Rich notifications and historical charts are deferred.
+The tray is a visibility preference, not an extra clock controller or independent watchdog. Its memory/wakeup budget and actual accessibility must qualify before shipping. Required emergency reporting follows F-09 and §7; unrelated rich notifications and historical charts remain deferred.
 
 **Acceptance:** complete critical journeys using keyboard/Narrator at the supported scaling; default window closure leaves no UI process. Chosen tray mode preserves ordinary-user authority, reflects current/stale status honestly, and stays within its separately measured budget. [Architecture §§16–17; CHECK-21/22]
 
@@ -782,7 +795,7 @@ This tradeoff must be explicit. Default closure leaves **no UI process**. Servic
 
 The optional tray gives a logged-in user ongoing visibility while that observer runs. It can show degraded/unavailable status and open Diagnostics. It is not an independent availability guarantee: if the tray also stops, it cannot display a warning. Critical settings and recovery never depend on finding the tray icon.
 
-A compulsory watcher, an independent watchdog service and always-on notification delivery would be additional architecture/resource decisions. They are outside this v1 plan. Rich Windows toast notifications remain deferred from the basic release, with a concrete [Critical/High continuation under W11-W09](../tasks/windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage). The first release uses clear in-window status, the optional tray indicator and bounded durable diagnostics.
+A compulsory watcher, an independent watchdog service and always-on notification delivery would be additional architecture/resource decisions. They are outside this V1 plan. The [3 December emergency amendment](nevrotick-owner-decisions.md#emergency-reporting-amendment--3-december-2026) includes required emergency logs, current GUI incidents and bounded native emergency notification work under [W11-W09](../tasks/windows11-integration.md#w11-w09-add-truthful-native-notifications-at-the-deferred-ui-stage) in the existing V1/P5 scope. It narrows the earlier broad rich-toast deferral; unrelated richer notifications remain deferred.
 
 That continuation connects real, current, actionable problems to local Windows
 notifications while the permitted UI/tray observer runs. Repeated observations
@@ -790,8 +803,18 @@ of one incident stay coalesced; dismissal does not resolve it. A notification
 opens current details without performing a service or clock operation. The
 existing per-user problem-notification preference remains separate from Windows
 permission and observer availability; disabling presentation leaves the problem
-and required diagnostics visible. Current sample-toast source is groundwork,
-not implemented Critical/High alerting or a native delivery pass.
+and required diagnostics visible. Every emergency severity has an explicit
+reporting route/disposition; appropriate GUI-only or suppressed presentation has
+an honest policy/availability reason. Current sample-toast source is groundwork,
+not implemented emergency alerting or a native delivery pass.
+
+After total power loss or failure before normal startup, the first surviving or
+restarted qualified owner reports observed unresolved state and missing-history
+limits. The next GUI reconciles retained/current incidents without flooding old
+alerts. Full or unavailable logging sinks get bounded admitted fallback/loss
+handling; reporting cannot delay necessary recovery. Windows submission acceptance
+does not prove a banner was displayed or read. These are required implementation
+and qualification cases, not guaranteed delivery through a failed PC or OS.
 
 ## 8. Acceptance scenarios and evidence
 
@@ -874,7 +897,7 @@ The feature scope can be delivered in small integrated slices while preserving t
 | S-2 — Usable observe-only client | Actual admitted NTS/NTP acquisition, secured status and a minimal real read-only window | Network, broker/IPC and UI owners; P2/P3 plus early P5; exact provider/verifier graph qualified | Real acquisition/status, denial cases and ordinary-user behavior; observation makes no global clock writes |
 | S-3 — Safe unattended synchronization | One owned controller corrects time before login and with UI closed | Broker/platform, installer and engine owners; P3/P4 authority/ownership prerequisites | Independent real clock trajectory, stop/restart/ownership cases, bounded native work and installation handover |
 | S-4 — Recovery and administrative workflows | Source editing, wrong-date recovery and single-use correction review work through the same policy | Network/platform/UI owners; P2/P4/P5 with resolved relevant OPEN-5/6/8 decisions | AC-07–14 valid/failure pairs; qualified brokered coarse recovery and truthful precision-pending behavior, with no stale approvals, authentication downgrade or plain-hint-derived clock write |
-| S-5 — Finished basic experience | Main/Sources/Settings/Diagnostics/About, optional tray, support export and the accepted one-consent complete-package update journey are usable | UI, accessibility, packaging and platform owners; P5/P6; lifecycle work began in S-0; updater live-apply join requires qualified trust/time/storage and surviving native deployment/recovery | Keyboard/Narrator/scaling, source/state truthfulness, AC-23–26, resource measurements and interrupted-maintenance cases |
+| S-5 — Finished basic experience | Main/Sources/Settings/Diagnostics/About, required emergency reporting, optional tray, support export and the accepted one-consent complete-package update journey are usable | UI, accessibility, packaging and platform owners; P5/P6; W11-W08/W09 join real emergency producers and current GUI/native dispositions; lifecycle work began in S-0; updater live-apply join requires qualified trust/time/storage and surviving native deployment/recovery | Keyboard/Narrator/scaling, source/state truthfulness, emergency healthy/failure/suppression/observer-loss cases, AC-23–26, resource measurements and interrupted-maintenance cases |
 | S-6 — Exact public release candidate | One complete hardened MSIX qualified as the exact directly distributed artifact before public release | P6/P7; David/release/signing/license owners and independent verifier; signing/trust selection is deferred without blocking source/package preparation | Complete feature/architecture matrix, actual package/publisher trust and installed-file evidence, supported clean-machine lifecycle, approved support/transition record and required [operational rehearsals](release-policy.md#9-qualification-matrix-and-remaining-decisions); no unresolved dependent release blocker |
 
 Do not build the entire settings UI against invented responses and call that S-2. Prototype data must be visibly labelled, and the integrated exit needs actual admitted service data. Similarly, a headless numerical test cannot qualify Windows clock control.
@@ -891,7 +914,7 @@ Before later live status, restore D2 and define/test field ownership, state/prof
 
 | Capability | Why it can wait / reopening condition |
 | --- | --- |
-| Rich toast notifications and an independent watchdog | Additional activation/observer/privacy/availability work; revisit after tray visibility and measured recovery are understood |
+| Unrelated richer notifications and an independent watchdog | Required emergency reporting under F-09/§7 and W11-W08/W09 is included in the existing V1 plan. Rich presentation beyond that path and an additional always-on observer require separate scope/resource decisions; existing identity, privacy, accessibility and native gates still apply to emergency notices |
 | New ordinary witness acquisition, independent retained clock anchors and correction inhibition | The [deferred-clock plan](plans/post-v1-deferred-clock.md) evaluates these with Khronos/Ananke after V1; evidence, uncertainty, lifecycle and authority need separate qualification. Existing bootstrap and exceptional-recovery contracts remain in V1 |
 | Historical charts, long-term statistics and clock overlays | Current status, recent events and export cover the initial diagnosis need |
 | Direct restart/stop/pause-for-a-duration controls | Need precise fixed-service authority, expiry, cleanup and ownership semantics; current Sync now/observe-only/repair paths remain clear |
