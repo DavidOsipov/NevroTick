@@ -1624,10 +1624,14 @@ retains the separate CodeQL disposition and open metric/native gates. S3.3's
 next ready source child admits its exact journal subjects and parent-only-worker
 receipt handling into existing metric owners before any campaign. This does not
 displace the receiving/Core order or lift any hold. The [focused PR41 follow-up](../../tasks/development-backlog.md#pr41-independent-follow-up--3-december-2026)
-adds capacity-boundary and compiler-cause controls before that metric child.
-The compiler role remains source-prepared and unadmitted pending genuine
-stable-core inventory/helper admission; synthetic receiver controls do not close
-that gap. Existing phase order and native prerequisites are unchanged.
+records the passing ordinary/optimized capacity controls, 254 selected Python
+controls (20 new), default/KE portable rows and current repository-security result.
+Its [verification checkpoint](../../tasks/development-backlog.md#pr41-follow-up-verification-checkpoint--3-december-2026)
+keeps authentic compiler cases unadmitted pending genuine stable-core
+inventory/helper admission. The next independent source slice is exact
+parent/worker accounting in the existing fixture metric reader before subject and
+campaign admission; no broad ignored-output exception or metric credit follows.
+Receiving/Core order, native prerequisites, thresholds and holds remain unchanged.
 
 
 

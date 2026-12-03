@@ -1559,8 +1559,8 @@ The later `e00b9c6` adds behavior documentation, without changing those inputs.
 
 | Finding / requirement | Applied skill and source change | Evidence and remaining boundary |
 | --- | --- | --- |
-| CQ02 — exact legal slot capacity | `qa-boundary-edge-cases`, `qa-contract-tests`: one independent literal header padded to 509 and 510 bytes reaches the actual body, decoder and complete-file restore reader; 511 refuses without altering the file. | Final source formatted and checked in the prepared Windows guest; expanded actual-file reader controls still require the configured fixture checkpoint. No decoder guard changed. |
-| CQ01 — intended compiler cause | `qa-contract-tests`, `qa-static-checks`, independent plan review: a closed `journal-contracts` role extends the existing service/COMMON.Session owners, with a concrete legal consumer before eleven independent negative specimens: five privacy, two Clone, one Copy and three type-level must-use checks. | Source preparation only. The policy binding remains null; actual compiler execution is unadmitted. Synthetic harness controls, once executed, qualify only the receiver. |
+| CQ02 — exact legal slot capacity | `qa-boundary-edge-cases`, `qa-contract-tests`: one independent literal header padded to 509 and 510 bytes reaches the actual body, decoder and complete-file restore reader; 511 refuses without altering the file. | Final source formatted/checked in the prepared Windows guest, then passed the configured ordinary/optimized GNU fixture checkpoint. All 978 bound inputs remain unchanged in the repaired candidate. No decoder guard changed. |
+| CQ01 — intended compiler cause | `qa-contract-tests`, `qa-static-checks`, independent plan review: a closed `journal-contracts` role extends the existing service/COMMON.Session owners, with a concrete legal consumer before eleven independent negative specimens: five privacy, two Clone, one Copy and three type-level must-use checks. | Source preparation and 20 synthetic receiver controls are complete within the passing 254-case selected Python suite. The policy binding remains null; the eleven authentic compiler cases remain unadmitted. Receiver success supplies no Rust diagnostic credit. |
 | Exact compiler admission prerequisite | `qa-environment-preflight`, independent source feasibility: stable-core needs no formal payload, but its pinned complete inventory embeds the actual WSL installation/tool paths, and its fixed bootstrap-helper pins are not established by the hosted fixture preparation. | A newly written pointer or an unrelated successful fixture run cannot satisfy this prerequisite. Preserve authentic diagnostic qualification as incomplete until the existing stable-core owner has an independently admitted inventory/helper profile for the actual environment. No runner switch, new tool installation, formal execution or weaker policy is authorized by this preparation. |
 | Finalization / native evidence | `qa-final-qualification`, `qa-sanitizer-qualification`: reconcile the matrix below at the existing completion checkpoint. | No current line/mutation, sanitizer, fuzz, native Windows, installed-package or release pass. All prior thresholds and holds remain. |
 
@@ -1618,3 +1618,61 @@ The deadline control now expects the actual producer's typed exception.
 The first fixture job remains independent and is not cancelled for this
 portable-profile failure. The duplicate PR Rust run had already failed when
 cancellation was requested; no cancellation or pass is claimed for it.
+
+
+##### PR41 follow-up verification checkpoint — 3 December 2026
+
+The reviewed source is `f3d1b44ddeb3dbdf8accce13bafe15390e2cd354`, complete tree
+`81453d3acf7ebe81f3bad69b0511cb604ccafc2f`, in [PR #42](https://github.com/DavidOsipov/NevroTick/pull/42).
+This follows the merged PR #41 source; it changes no product algorithm,
+dependency, clock authority or acceptance threshold. Three fresh specialists and
+a separate judge completed the original source/evidence review; a fresh follow-up
+review and bounded failure-triage review found no remaining material blocker in
+the source-preparation scope. Their actual pins and reports remain in the single
+coordinator packet. No current product bug or vulnerability was demonstrated.
+
+| Requirement / check | Actual observation | Scope and evidence |
+| --- | --- | --- |
+| CQ02 / strict slot and complete-file admission | One new named test covers valid 509/510-byte bodies and 511-byte refusal, with byte-preserving actual-file recovery; it passed in ordinary and optimized profiles. Each profile has 87 platform + 224 fixture-library + 1 external parent passes: **312**, with zero failed parents and one exact internal ignored worker. Platform doctests: **37**; fixture doctests: **0**. | [Fixture job 143877792096](https://github.com/DavidOsipov/NevroTick/actions/runs/46996650981/job/143877792096), original source `307c39e`; all 978 bound source hashes match `f3d1b44`. Six graph and twelve checkpoint commands exit zero, custody/index bookends pass. Intentional nested child failure/101 remains distinct from successful parent results. |
+| CQ01 receiver / role / export controls | **254/254 selected Python tests**, including all **20** new journal controls, pass in the corrected isolated profile. These inspect the actual registry, strict E/lint receivers, closed/null policy, legal-first synthetic dispatch, malformed/foreign/swapped cause rejection, final-custody expiry and retained-byte reconciliation. | [Portable job 143881643866](https://github.com/DavidOsipov/NevroTick/actions/runs/46997741517/job/143881643866). Raw named-result readback confirms every new test once. Synthetic compiler records do not execute or qualify the eleven Rust specimens. |
+| Configured ordinary and explicit KE portable rows | Both complete configured rows pass, including dependency/format/compiler/Clippy/rustdoc, ordinary tests, doctests, discovery, selected optimized tests and the EP1 release test build. | Same portable job; complete decoded log retained. Individual Rust execution totals and private runner JSON/JUnit receipts are not reconstructed from wrapper completion lines. This is GNU/Windows-target source evidence, without a Windows runtime claim. |
+| Current repository security | Required jobs pass: **119** workflow/tool controls with one existing explicit skip, **272** metadata controls, **10** typing controls, six workflow checks (actionlint/ShellCheck/offline pedantic zizmor), source inventory and full-history/tree secret-scan enforcement. | [Security run 46997741347](https://github.com/DavidOsipov/NevroTick/actions/runs/46997741347); all four decoded substantive logs retained with source/size/SHA-256 checks. Four accepted CodeQL skips remain explicit; no SAST pass is inferred. |
+| Authentic journal compiler contracts | **Not executed / unadmitted.** The source-prepared eleven-case role still has a null binding and requires genuine stable-core inventory/helper admission. | Existing closed service frontend only. No forged pointer, alternative runner, failure substitution or qualification flag. This dependent gap does not block independent metric-reader source preparation. |
+| Metrics / module finalization / native / release | **Open.** The required 90% executable-line and 95% per-critical-file mutation gates and applicable sanitizer matrix remain unchanged; fuzz/native/storage/UI holds and post-V1 formal deferral remain. | Earlier source/fixture/hosted results grant no production storage, power-loss, Broker/clock authority, Windows resource/custody, package or release qualification. |
+
+The fixture ZIP is 884,390 bytes, SHA-256
+`0adf769d9dc9b29f8c0d7739d7fc8a822e88d869a1b8504377a1d76b168a1549`;
+all eleven members, CRCs and ten collection pins were physically checked by the
+collector and coordinator. It is [artifact 15666329165](https://github.com/DavidOsipov/NevroTick/actions/runs/46996650981/artifacts/15666329165).
+Its source-candidate digest is
+`06dbbfbddbaf45a4300541afc2e5c6f45a8efde592372e47a081c5d90f666109`.
+The later three-file repair is outside that fixture source map and receives
+separate current Python/workflow evidence. Fixture success does not turn the
+first manual run's failed portable sibling into a whole-run pass.
+
+The successful portable raw log is 365,366 bytes, SHA-256
+`9f6f5d861a488d8adbe0f2519f81facc06ef065124c8b0698e8e233668c39256`.
+The prior failed log is retained beside it with its native failure and repair
+record. The current record is `cq-current-qualification.json`; raw manifests and
+coordinator readbacks are under `cq-f3-portable/`, `cq-first-307-fixture/` and
+`cq-f3-security-readback.json` in the same private packet. Standard GitHub links
+above identify the accessible hosted evidence; missing future access supplies no
+new runtime credit.
+
+**Next independent source child:** continue exact journal parent/worker accounting
+in the existing fixture metric reader and its controls before selecting journal
+subjects/campaigns. The retained transcript exposes a genuine attribution
+ambiguity: a terminated child's pending line can carry its parent's final `ok`.
+Preserve raw bytes, exact parent/worker identity and unexpected-skip/failure
+refusal; do not broadly strip nested output or count the ignored worker as an
+ordinary pass. Keep source/roster/graph/tool re-admission, per-file thresholds,
+finite recipes and independent review before any metric execution. The prepared
+compiler role remains separately gated. Receiving/Core routing remains intact.
+
+This checkpoint's later documentation reconciliation changes only task/plan text;
+its relevant source/tool/graph/recipe/fixture identities are reused explicitly.
+It is not a fresh runtime result for those documentation bytes. GitHub MCP owns
+this PR41-specific publication/merge while signing is unavailable; no local
+signing or hook/configuration change is requested. The prepared guest remains
+owned and open; formatter scratch/shares were retired. No D: work or WSL target
+execution occurred.
