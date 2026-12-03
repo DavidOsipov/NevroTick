@@ -1704,6 +1704,21 @@ qualification remain open. No positive mapping/Core authority or native hold
 lift follows. The original source window and earlier registration budgets stay
 closed; historical 38-case receiver evidence keeps its frozen identity.
 
+The later [Engine Windows test artifact supplier](../../tasks/s0.1-crypto-feasibility.md#engine-windows-test-artifact-supplier--3-december-2026)
+produced the actual default-test-profile Engine KE PE/PDB in isolated WSL, with
+matching symbols, static hardening declarations and input bookends. The two
+closed Garde launcher modes now have strict binary-roster/result readers,
+107 passing Python controls, an actual admission RED/GREEN pair and configured
+diagnostic format/Clippy/link evidence. Read-only Sandbox readiness then refused
+the current Administrators-member guest login; no runtime image was staged and
+neither Windows test ran. The broader product work is paused for publication
+before the requested Windows reinstall. On resumption, reconcile retained
+source/artifact receipts and admit the new host/guest, transport, genuinely
+ordinary token and process custody before obtaining the complete native listing
+or executing the two cases. Old installation observations grant no new readiness.
+Do not use the broad KE/host-native lane or infer current trust/Core authority.
+The owning task records the blocked observation and local-only evidence handoff.
+
 The independent P3 continuation now has a
 [current authority intake](../../tasks/windows11-integration.md#first-protected-p3-status-receiver--bounded-handoff-29-november-2026):
 original-read/reply-binding custody is implemented in the test-gated laboratory

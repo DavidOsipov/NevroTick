@@ -19,6 +19,8 @@ import sys
 import tempfile
 import time
 import tomllib
+from types import MappingProxyType
+from typing import Mapping, TypedDict, cast
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,6 +53,33 @@ FACADE_LARGE_PDB_PAGE_SIZE = 8192
 TEST_ROSTER_NAME = "windows-test-roster.json"
 MAX_TEST_ROSTER_BYTES = 1024 * 1024
 MAX_LAUNCHER_SOURCE_BYTES = 64 * 1024
+ORIGINAL_BRACKET_CASES: Mapping[str, str] = MappingProxyType({
+    "original-bracket-present":
+        "nts_ke_experiment::profile::tests::original_native_bracket_admission_preserves_present_bounds",
+    "original-bracket-missing":
+        "nts_ke_experiment::profile::tests::original_native_bracket_admission_refuses_missing_input",
+})
+
+
+class OriginalBracketRoster(TypedDict):
+    """Inert binary-bound listing; mutable records are re-admitted at consumption."""
+
+    schema_version: int
+    image_basename: str
+    image_sha256: str
+    tests: list[str]
+    raw_listing: str
+
+
+class OriginalBracketResult(TypedDict):
+    """One fixed named success, with its admitted binary's complete denominator."""
+
+    test: str
+    tests_executed: int
+    filtered_tests: int
+    image_sha256: str
+
+
 FACADE_FAULT_SOURCE = "crates/nevrotick-engine/src/nts_ke_experiment/mod.rs"
 FACADE_FAULT_SOURCE_SHA256 = "fda1bb48ac9751bb70a31f9501f7f8cca04de82b4481c1beab9c5e456c173287"
 FACADE_FAULT_OUTCOMES_SHA256 = "cee574bd36df9cbf1b7f2042ea2cf4aafb7f194366a19fe686e5fe94e70d3ca0"
@@ -181,9 +210,10 @@ def engine_test_command(jobs, *, default_cohort=False):
             "--target", TARGET, "--no-run", "--message-format=json"]
 
 
-def mode_profile(mode):
+def mode_profile(mode: object) -> tuple[int, int, str]:
     """Own the finite test topology; requests cannot supply counts, images or arguments."""
-    if type(mode) is str and (mode in DEFAULT_COHORT_CASES or mode in PLACEMENT_COHORT_CASES):
+    if type(mode) is str and (mode in DEFAULT_COHORT_CASES or mode in PLACEMENT_COHORT_CASES
+                             or mode in ORIGINAL_BRACKET_CASES):
         return 4, 2, "engine-tests.exe"
     if type(mode) is str and mode in NESTED_TEST_MODES:
         return 6, 3, "engine-tests.exe"
@@ -732,6 +762,63 @@ def validate_test_listing(output, roster):
             and len(lines) == len(names) + len(summaries),
             "Windows library discovery differs from its exact independent source-bound roster.")
     return names
+
+
+def validate_original_bracket_roster(value: object, image_sha256: str) -> OriginalBracketRoster:
+    """Admit a bounded complete raw listing tied to the current fixed child hash.
+
+    The private controller must obtain the listing from, and lock/observe, that
+    actual image. Checking a supplied hash alone establishes no such provenance.
+    This separate reader does not admit the historical broad KE partition.
+    """
+    keys: set[str] = {"schema_version", "image_basename", "image_sha256", "tests", "raw_listing"}
+    require(type(image_sha256) is str and re.fullmatch(r"[a-f0-9]{64}", image_sha256) is not None,
+            "Original-bracket listing needs the current child image digest.")
+    require(type(value) is dict and len(value) == len(keys) and set(value) == keys,
+            "Original-bracket listing has missing or extra fields.")
+    record: OriginalBracketRoster = cast(OriginalBracketRoster, value)
+    require(type(record["schema_version"]) is int and record["schema_version"] == 1
+            and type(record["image_basename"]) is str and record["image_basename"] == "engine-tests.exe"
+            and type(record["image_sha256"]) is str and record["image_sha256"] == image_sha256,
+            "Original-bracket listing is not bound to the current fixed Engine image.")
+    names: list[str] = record["tests"]
+    require(type(names) is list and 2 <= len(names) <= 4096
+            and all(type(name) is str and 0 < len(name) <= 4096
+                    and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*", name)
+                    for name in names)
+            and names == sorted(set(names))
+            and all(name in names for name in ORIGINAL_BRACKET_CASES.values()),
+            "Original-bracket roster needs both fixed cases and bounded sorted unique identities.")
+    listing: str = record["raw_listing"]
+    require(type(listing) is str and len(listing) <= MAX_TEST_ROSTER_BYTES and listing.isascii(),
+            "Original-bracket raw listing exceeds its bound.")
+    normalized: str = listing.replace("\r\n", "\n")
+    require(normalized.endswith("\n") and "\r" not in normalized,
+            "Original-bracket raw listing needs complete native text lines.")
+    lines: list[str] = normalized[:-1].split("\n")
+    # The fixed list mode uses libtest's terse format, whose discovery writer
+    # emits one line per test and no summary. Completion belongs to its controller.
+    require(len(lines) == len(names) and all(line.endswith(": test") for line in lines),
+            "Original-bracket raw listing needs exactly the complete terse test lines.")
+    validate_test_listing(listing, record)
+    return record
+
+
+def validate_original_bracket_execution(output: str, roster: object, mode: str,
+                                        image_sha256: str) -> OriginalBracketResult:
+    """Re-admit mutable listing evidence, then require one fixed named success."""
+    require(type(mode) is str and mode in ORIGINAL_BRACKET_CASES,
+            "Unadmitted original-bracket case.")
+    admitted: OriginalBracketRoster = validate_original_bracket_roster(roster, image_sha256)
+    name: str = ORIGINAL_BRACKET_CASES[mode]
+    require(type(output) is str and len(output) <= MAX_TEST_ROSTER_BYTES and output.isascii(),
+            "Original-bracket result exceeds its text bound.")
+    lines: list[str] = [line for line in output.splitlines() if line]
+    require(len(lines) == 3 and lines[0] == "running 1 test",
+            "Original-bracket result needs one genuine single-test transcript.")
+    validate_ke_execution(output, {"tests": admitted["tests"], "selected_ke_tests": [name]})
+    return {"test": name, "tests_executed": 1, "filtered_tests": len(admitted["tests"]) - 1,
+            "image_sha256": admitted["image_sha256"]}
 
 
 def validate_ke_execution(output, roster):
@@ -1310,6 +1397,7 @@ NATIVE_JOB_OBSERVER = r"""
             case "default-resume-register-close":
             case "placement-managed-writer":
             case "placement-nominal-writer":
+            case "original-bracket-present": case "original-bracket-missing":
             case "facade-arguments": case "facade-entered-runtime": case "facade-loopback-eof":
             case "facade-managed-protected-eof":
             case "control-healthy": case "control-fail": case "control-wait": return 4;
@@ -1562,6 +1650,7 @@ def native_supervisor():
             'default-policy-receive-chronology',
             'default-resume-register-close',
             'placement-managed-writer','placement-nominal-writer',
+            'original-bracket-present','original-bracket-missing',
             'job-native-foreign','provider-native-once','provider-native-foreign',
             'control-nested-healthy','control-nested-fail','control-nested-wait',
             'facade-arguments','facade-entered-runtime','facade-loopback-eof','facade-managed-protected-eof') -or
@@ -1574,7 +1663,8 @@ def native_supervisor():
             'default-policy-poison','default-policy-reenable','default-session-checkpoints',
             'default-policy-receive-chronology',
             'default-resume-register-close',
-            'placement-managed-writer','placement-nominal-writer')) { 'engine-tests.exe' }
+            'placement-managed-writer','placement-nominal-writer',
+            'original-bracket-present','original-bracket-missing')) { 'engine-tests.exe' }
         elseif ($request.mode -cin @('facade-arguments','facade-entered-runtime','facade-loopback-eof','facade-managed-protected-eof')) { 'engine-facade-consumer.exe' }
         else { 'gate-control.exe' }
     $child = Get-Item -LiteralPath (Join-Path $destination $childName)

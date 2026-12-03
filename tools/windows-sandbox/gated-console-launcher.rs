@@ -142,6 +142,32 @@ impl Failure {
     }
 }
 
+/// Closed original-bracket Garde cases, without network or provider execution.
+enum OriginalBracketCase {
+    /// Preserve the original present native bracket's admitted bounds.
+    Present,
+    /// Refuse the original bracket's missing input through its constructor.
+    Missing,
+}
+
+impl OriginalBracketCase {
+    /// Return exactly one code-owned test identity and serial execution.
+    fn arguments(&self) -> &'static [&'static str] {
+        match self {
+            Self::Present => &[
+                "--exact",
+                "nts_ke_experiment::profile::tests::original_native_bracket_admission_preserves_present_bounds",
+                "--test-threads=1",
+            ],
+            Self::Missing => &[
+                "--exact",
+                "nts_ke_experiment::profile::tests::original_native_bracket_admission_refuses_missing_input",
+                "--test-threads=1",
+            ],
+        }
+    }
+}
+
 /// Closed exact default-profile cases, each independently supervised.
 enum DefaultCase {
     /// Execute only the fixed pilot-stop control.
@@ -293,6 +319,8 @@ enum Mode {
     Ke,
     /// Run one exact default-profile guard in its own flat process observation.
     DefaultCohort(DefaultCase),
+    /// Run one exact original-bracket construction case in a flat observation.
+    OriginalBracket(OriginalBracketCase),
     /// Reach the production facade's missing-argument refusal without provider work.
     FacadeArguments,
     /// Reach its entered-runtime refusal before preparation or provider work.
@@ -328,10 +356,16 @@ impl Mode {
     /// Refuse missing, unknown or extra arguments before child creation.
     fn from_arguments() -> io::Result<Self> {
         let mut arguments = env::args_os().skip(1);
-        let mode = match arguments.next().as_deref() {
+        let mode: Self = match arguments.next().as_deref() {
             Some(value) if value == OsStr::new("cpu") => Self::Cpu,
             Some(value) if value == OsStr::new("list") => Self::List,
             Some(value) if value == OsStr::new("ke") => Self::Ke,
+            Some(value) if value == OsStr::new("original-bracket-present") => {
+                Self::OriginalBracket(OriginalBracketCase::Present)
+            }
+            Some(value) if value == OsStr::new("original-bracket-missing") => {
+                Self::OriginalBracket(OriginalBracketCase::Missing)
+            }
             Some(value) if value == OsStr::new("facade-arguments") => Self::FacadeArguments,
             Some(value) if value == OsStr::new("facade-entered-runtime") => {
                 Self::FacadeEnteredRuntime
@@ -369,6 +403,7 @@ impl Mode {
             Self::Cpu => ("cpu-v3-probe.exe", &[]),
             Self::List => ("engine-tests.exe", &["--list", "--format", "terse"]),
             Self::DefaultCohort(case) => ("engine-tests.exe", case.arguments()),
+            Self::OriginalBracket(case) => ("engine-tests.exe", case.arguments()),
             Self::FacadeArguments => ("engine-facade-consumer.exe", &["arguments"]),
             Self::FacadeEnteredRuntime => ("engine-facade-consumer.exe", &["entered-runtime"]),
             Self::FacadeLoopbackEof => ("engine-facade-consumer.exe", &["loopback-eof"]),

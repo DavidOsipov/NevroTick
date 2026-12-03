@@ -1960,6 +1960,214 @@ class PlacementEngineCohortAdmission(unittest.TestCase):
         self.assertNotIn("-EncodedCommand", supervisor)
 
 
+class OriginalBracketAdmission(unittest.TestCase):
+    """Independent controls for two fixed Garde cases; no Windows execution."""
+
+    CASES: dict[str, str] = {
+        "original-bracket-present":
+            "nts_ke_experiment::profile::tests::original_native_bracket_admission_preserves_present_bounds",
+        "original-bracket-missing":
+            "nts_ke_experiment::profile::tests::original_native_bracket_admission_refuses_missing_input",
+    }
+    NEIGHBOR: str = "nts_ke_experiment::profile::tests::unselected_same_count_neighbor"
+
+    def roster(self) -> NATIVE.OriginalBracketRoster:
+        names: list[str] = sorted([self.NEIGHBOR, *self.CASES.values()])
+        return {"schema_version": 1, "image_basename": "engine-tests.exe", "image_sha256": HASH,
+                "tests": names, "raw_listing": "\n".join(name + ": test" for name in names)
+                + "\n"}
+
+    def output(self, name: str) -> str:
+        return (f"running 1 test\ntest {name} ... ok\n\n"
+                "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; "
+                "2 filtered out; finished in 0.01s\n")
+
+    def healthy_observation(self) -> dict[str, object]:
+        value: dict[str, object] = observation()
+        event: dict[str, object]
+        for event in value["execution"]["job_events"]:
+            if event["kind"] == 6 and event["pid"] == 13:
+                event["basename"] = "engine-tests.exe"
+        return value
+
+    def test_both_closed_modes_keep_exact_argument_vectors_and_flat_profiles(self) -> None:
+        launcher: str = (ROOT / NATIVE.LAUNCHER).read_text()
+        body: str = launcher.split("impl OriginalBracketCase {", 1)[1].split("/// Closed exact default-profile", 1)[0]
+        supervisor: str = NATIVE.native_supervisor()
+        admitted: str = supervisor.split("$request.mode -cnotin @(", 1)[1].split(") -or", 1)[0]
+        images: str = supervisor.split("elseif ($request.mode -cin @(", 1)[1].split(")) { 'engine-tests.exe' }", 1)[0]
+        flat: str = supervisor.split('case "cpu": case "list": case "ke":', 1)[1].split("return 4;", 1)[0]
+        self.assertEqual(dict(NATIVE.ORIGINAL_BRACKET_CASES), self.CASES)
+        mode: str
+        name: str
+        variant: str
+        for (mode, name), variant in zip(self.CASES.items(), ("Present", "Missing"), strict=True):
+            arguments: str = body.split(f"Self::{variant} => &[", 1)[1].split("],", 1)[0]
+            with self.subTest(mode=mode):
+                self.assertEqual(re.findall(r'"([^"\n]*)"', arguments), ["--exact", name, "--test-threads=1"])
+                self.assertIn(f'Some(value) if value == OsStr::new("{mode}")', launcher)
+                self.assertIn(f"Self::OriginalBracket(OriginalBracketCase::{variant})", launcher)
+                self.assertEqual(NATIVE.mode_profile(mode), (4, 2, "engine-tests.exe"))
+                self.assertIn("'" + mode + "'", admitted)
+                self.assertIn("'" + mode + "'", images)
+                self.assertIn('case "' + mode + '":', flat)
+        self.assertIn('Self::OriginalBracket(case) => ("engine-tests.exe", case.arguments())', launcher)
+
+    def test_unknown_extra_and_generic_selections_have_no_fallback(self) -> None:
+        launcher: str = (ROOT / NATIVE.LAUNCHER).read_text()
+        self.assertIn("if arguments.next().is_some()", launcher)
+        self.assertIn('io::Error::other("Extra launcher argument.")', launcher)
+        self.assertIn('Some(value) => Self::DefaultCohort(DefaultCase::from_argument(value)?)', launcher)
+        self.assertIn('_ => Err(io::Error::other("Unadmitted launcher mode."))', launcher)
+        self.assertNotIn("-EncodedCommand", NATIVE.native_supervisor())
+        wrong: object
+        for wrong in ("original-bracket", "original-bracket-unknown", "original-bracket-present --ignored",
+                      "original-bracket-present extra", "engine-tests.exe", True, ["original-bracket-present"]):
+            with self.subTest(mode=wrong), self.assertRaises(NATIVE.Incomplete):
+                NATIVE.mode_profile(wrong)
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_original_bracket_execution(self.output(next(iter(self.CASES.values()))),
+                                                          self.roster(), wrong, HASH)
+
+    def test_both_successes_use_complete_binary_denominator(self) -> None:
+        roster: NATIVE.OriginalBracketRoster = self.roster()
+        self.assertIs(NATIVE.validate_original_bracket_roster(roster, HASH), roster)
+        self.assertEqual(NATIVE.validate_original_bracket_roster(
+            dict(roster, raw_listing=roster["raw_listing"].replace("\n", "\r\n")), HASH)["tests"],
+            roster["tests"])
+        mode: str
+        name: str
+        for mode, name in self.CASES.items():
+            output: str = self.output(name)
+            expected: NATIVE.OriginalBracketResult = {"test": name, "tests_executed": 1,
+                                                     "filtered_tests": 2, "image_sha256": HASH}
+            self.assertEqual(NATIVE.validate_original_bracket_execution(output, roster, mode, HASH), expected)
+            self.assertEqual(NATIVE.validate_original_bracket_execution(output.replace("\n", "\r\n"),
+                                                                        roster, mode, HASH), expected)
+        with self.assertRaises(TypeError):
+            NATIVE.ORIGINAL_BRACKET_CASES["original-bracket-present"] = self.NEIGHBOR
+
+    def test_wrong_named_duplicate_missing_ignored_and_zero_results_refuse(self) -> None:
+        mode: str
+        name: str
+        for mode, name in self.CASES.items():
+            output: str = self.output(name)
+            other: str = next(value for value in self.CASES.values() if value != name)
+            bad: str
+            for bad in (output.replace(name, other), output.replace(name, self.NEIGHBOR),
+                        output.replace(f"test {name} ... ok\n", ""),
+                        output.replace(" ... ok", " ... ignored"), output + output,
+                        output.replace("running 1 test", "running 0 tests"),
+                        output.replace("1 passed", "0 passed"), output.replace("1 passed", "2 passed"),
+                        output.replace("0 failed", "1 failed"), output.replace("0 ignored", "1 ignored"),
+                        output.replace("2 filtered", "1 filtered"), output.replace("2 filtered", "3 filtered"),
+                        output + "unattributed output\n"):
+                with self.subTest(mode=mode, output=bad), self.assertRaises(NATIVE.Incomplete):
+                    NATIVE.validate_original_bracket_execution(bad, self.roster(), mode, HASH)
+
+    def test_malformed_roster_types_fields_and_image_binding_refuse(self) -> None:
+        good: NATIVE.OriginalBracketRoster = self.roster()
+        faults: tuple[dict[str, object], ...] = (
+            {"schema_version": True}, {"image_basename": "foreign.exe"}, {"image_sha256": "b" * 64},
+            {"tests": True}, {"tests": []}, {"tests": tuple(good["tests"])},
+            {"tests": sorted([*good["tests"], True], key=str)}, {"raw_listing": False},
+            {"extra": 1}, {"selected_ke_tests": list(self.CASES.values())},
+        )
+        fault: dict[str, object]
+        for fault in faults:
+            with self.subTest(fault=fault), self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_original_bracket_roster(dict(good, **fault), HASH)
+        missing: dict[str, object] = dict(good)
+        missing.pop("raw_listing")
+        bad: object
+        for bad in (None, [], missing):
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_original_bracket_roster(bad, HASH)
+        digest: object
+        for digest in (True, "", "A" * 64, "b" * 64):
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_original_bracket_roster(good, digest)
+
+    def test_complete_raw_listing_refuses_omission_duplicate_and_format_drift(self) -> None:
+        good: NATIVE.OriginalBracketRoster = self.roster()
+        raw: str = good["raw_listing"]
+        first: str = good["tests"][0]
+        bad: str
+        for bad in (raw.replace(first + ": test\n", ""), raw + first + ": test\n",
+                    raw.replace(first, self.NEIGHBOR), raw + "\n", raw + "3 tests, 0 benchmarks\n",
+                    raw.rstrip("\n"), raw.replace("\n", "\v"), raw.replace("\n", "\r"),
+                    raw.replace(": test", ": benchmark", 1), raw + "extra format\n",
+                    "x" * (NATIVE.MAX_TEST_ROSTER_BYTES + 1), "\ud800"):
+            with self.subTest(listing=bad[:100]), self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_original_bracket_roster(dict(good, raw_listing=bad), HASH)
+        names: list[str]
+        for names in (good["tests"][:-1], [*good["tests"], first], list(reversed(good["tests"])),
+                      sorted([*good["tests"], "bad-name"]), ["foreign::case"],
+                      [*good["tests"], "x" * 4097], ["x"] * 4097):
+            with self.subTest(names=names[:4]), self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_original_bracket_roster(dict(good, tests=names), HASH)
+        absent: str
+        for absent in self.CASES.values():
+            names = [name for name in good["tests"] if name != absent]
+            incomplete: NATIVE.OriginalBracketRoster = dict(good, tests=names,
+                raw_listing="\n".join(name + ": test" for name in names) + "\n")
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_original_bracket_roster(incomplete, HASH)
+
+    def test_mutable_roster_is_readmitted_at_result_consumption(self) -> None:
+        mode: str
+        name: str
+        for mode, name in self.CASES.items():
+            roster: NATIVE.OriginalBracketRoster = self.roster()
+            NATIVE.validate_original_bracket_roster(roster, HASH)
+            roster["tests"].remove(self.NEIGHBOR)
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_original_bracket_execution(self.output(name), roster, mode, HASH)
+            roster = self.roster()
+            roster["image_sha256"] = "b" * 64
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_original_bracket_execution(self.output(name), roster, mode, HASH)
+
+    def test_both_modes_refuse_wrong_child_and_expanded_topology(self) -> None:
+        mode: str
+        for mode in self.CASES:
+            request: dict[str, str] = dict(REQUEST, mode=mode)
+            healthy: dict[str, object] = self.healthy_observation()
+            NATIVE.validate_console(healthy, request, HASH, HASH)
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_console(nested_observation(mode), request, HASH, HASH, expected_processes=3)
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_console(healthy, dict(request, process_limit=6), HASH, HASH)
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_console(observation(), request, HASH, HASH)
+
+    def test_both_modes_keep_token_pregate_lock_and_cleanup_denials(self) -> None:
+        mode: str
+        for mode in self.CASES:
+            request: dict[str, str] = dict(REQUEST, mode=mode)
+            field: str
+            bad: object
+            for field, bad in (("cleanup_complete", False), ("event_reader_joined", False),
+                               ("event_port_closed", False), ("active_processes_after_cleanup", 1),
+                               ("total_processes", True)):
+                value: dict[str, object] = self.healthy_observation()
+                value["execution"][field] = bad
+                with self.subTest(mode=mode, field=field), self.assertRaises(NATIVE.Incomplete):
+                    NATIVE.validate_console(value, request, HASH, HASH)
+            value = self.healthy_observation()
+            value["execution"]["child_token"]["elevated"] = True
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_console(value, request, HASH, HASH)
+            value = self.healthy_observation()
+            value["execution"]["members_before_gate"][1] = member(13, "child", "engine-tests.exe")
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_console(value, request, HASH, HASH)
+            value = self.healthy_observation()
+            value["child_image_sha256_after"] = "b" * 64
+            with self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_console(value, request, HASH, HASH)
+
+
 class ConsoleAdmission(unittest.TestCase):
     """False completion cannot replace custody, identity, token or actual cleanup."""
 
