@@ -104,6 +104,10 @@ SERVICE_SCM_SUBJECTS = (*SERVICE_LIFECYCLE_SUBJECTS, ("scm", "crates/windows-pla
 SERVICE_PRIVILEGE_SUBJECTS = (*SERVICE_SCM_SUBJECTS,
                             ("privilege", "crates/windows-platform/src/privilege_observation.rs"))
 SERVICE_DIAGNOSTICS_SUBJECTS = (("diagnostics", "crates/windows-platform/src/diagnostics.rs"),)
+SERVICE_JOURNAL_POLICY: str = "policy/service-journal-analysis.json"
+SERVICE_JOURNAL_SUBJECTS: tuple[tuple[str, str], ...] = (
+    ("journal", "crates/windows-platform/src/clock_journal.rs"),
+)
 
 FREQUENCY_PRIOR_SUBJECTS = (
     ("frequency_state", "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs"),
@@ -3260,6 +3264,31 @@ def admission_profile(args, scope, policy):
     expected_profile = "full" if codec_fuzz else policy.get("tool_admission_profile", "full")
     if expected_profile != profile:
         raise Incomplete("Analysis admission profile differs from the current policy.")
+    if (scope.policy != "policy/service-journal-contracts.json"
+            and (scope.policy == SERVICE_JOURNAL_POLICY or scope.subjects == SERVICE_JOURNAL_SUBJECTS)):
+        # This additive role has its own policy perimeter. Keep historical
+        # service schemas and the separate eleven-case compiler role intact.
+        facts: dict = {
+            "schema_version": 8, "package": "windows-platform", "subjects": dict(SERVICE_JOURNAL_SUBJECTS),
+            "critical_files": ["crates/windows-platform/src/clock_journal.rs"],
+            "tool_admission_profile": "stable-core", "coverage_minimum_line_percent": 90,
+            "mutation_minimum_viable_killed_percent": 95, "coverage_wall_seconds": 300,
+            "enumeration_wall_seconds": 120, "mutation_wall_seconds": 1200,
+            "mutation_build_seconds": 90, "mutation_test_seconds": 60,
+            "jobs": 6, "test_threads": 1, "coverage_test_threads": 1, "mutation_jobs": 4,
+            "mutation_process_limit": 512, "mutation_message_format": "json", "maximum_mutants": 512,
+            "mutation_equivalences": [],
+        }
+        if (profile != "stable-core" or args.lane not in {"coverage", "mutation", "all"}
+                or type(scope) is not Scope
+                or scope != Scope("windows-platform", SERVICE_JOURNAL_SUBJECTS, SERVICE_JOURNAL_POLICY)
+                or type(policy) is not dict or set(policy) != set(facts) | {"binding", "mutation_inventories"}
+                or any(type(policy.get(key)) is not type(value) or policy[key] != value
+                       for key, value in facts.items())):
+            raise Incomplete("Journal metrics require their exact stable package, files, lanes, gates and budgets.")
+        if type(policy["binding"]) is not dict or not policy["binding"]:
+            raise Incomplete("Journal metrics are not bound to a frozen candidate.")
+        return profile
     if (scope.policy == "policy/service-journal-contracts.json"
             or policy.get("admission_status") == "admitted-service-journal-contracts-only"):
         journal_spec: ModuleSpec | None = importlib.util.spec_from_file_location(

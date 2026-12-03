@@ -3892,6 +3892,23 @@ The requested compiler-lint cohort and existing Core work remain the active work
 
 #### Windows-target compiler method preparation — 2 December 2026
 
+**Prepared-Sandbox closure reconciliation — 3 December 2026:** bounded readback
+of the actual retained task/tool receipts found no admitted Windows-host
+Rust/Cargo/sysroot/linker/SDK closure for current guest compilation. This is a
+result for the inspected references, not a claim that Windows compilation is
+impossible or that no tools exist elsewhere. The genuine archived
+`ui-m0/windows-check-5.json` (SHA-256
+`81c015310a22fa9542de715ee5936807ce0a42231f0d5706fd652dfb554becb2`)
+records Linux-host Windows-target check/Clippy/link lanes and explicitly no native
+Windows execution. Its Windows storage location does not change that scope.
+The current guest formatter admits only Rustfmt plus its matching driver DLL;
+resource/compiler SDK receipts do not complete Cargo/std/linker custody. No tool
+absence probe, acquisition, target execution, dispatch or budget reset occurred.
+Current source/graph/compiler admission remains the next dependent input; the
+closed method history and current Sandbox-only execution scope stay unchanged.
+Independent source/data work continues, including the current unapproved text
+review preparation, without promoting old cross-build or formatter receipts.
+
 The [original acceptance-receipt child](s0.1-crypto-feasibility.md#original-native-acceptance-receipt-preparation--2-december-2026)
 needs the actual Windows-only verifier and Engine consumer compiled. Its current
 source draft is isolated; source review and formatting do not supply that result.
@@ -28897,6 +28914,31 @@ execution or dependent protected effect.
 | **Aggregate resource allocations:** proposed budgets and bounded-work rules exist; production allocation/measurements open. OPEN-13. | Performance/platform and actual service/UI/updater/diagnostic owners at their P0/P4/P5/P6/P7 gates; [architecture §17](../docs/windows-time-architecture.md#17-resource-and-performance-targets) and [§17.1](../docs/windows-time-architecture.md#171-bounded-async-and-native-work). | Freeze one finite allocation per admitted profile across processes/users: jobs including delegated/hidden work, queues and payload bytes, IPC/connection/handle limits, retry/time/stop budgets, ordinary and mandatory storage, staging/migration, logs/channels and selected export/trace limits. Reserve control/recovery progress; record allocations shared with optional stores rather than multiply each allowance. | Pair useful ordinary/saturated progress with slow peers, stalled native jobs, cancellation, repeated failure, full storage and shutdown. Charge permits until actual work retires; no replacement pools or deadline renewal manufacture capacity. Measure the required one-hour baseline and 72-hour fault/reconnect stability at their existing gates, with matching OS/hardware/protections and product cleanup before teardown. A short lab cutoff is no product resource qualification. CHECK-3/12/15/17/21/27. |
 
 #### First protected P3 status receiver — bounded handoff, 29 November 2026
+
+**Current authority intake — 3 December 2026:** independent source and authority
+reviews traced the existing original-read/reply-binding consumer. That v6
+laboratory custody is implemented; the first-reply path remains test-gated and
+the retained fixture client deliberately admits an unpackaged fixture image.
+Reobserving the same issued token checks its retained generation, not current
+OS/directory membership or a Broker-owned product-grant revision. No new causal
+Rust repair was established at this already implemented boundary.
+
+The preceding OPEN-4/11/12 deliverable rows remain the next dependent P0/P3
+authority card. Before production protected-status integration, name the actual
+OS-status authority for each supported actor, finite validity/clock/refresh and
+unknown-status policy, product-grant issuer/revocation owner and installed
+component/release proof. The lifetime and failure policy are material owner
+choices; no request deadline or NTS lifetime supplies their values. Bind the
+selected actual suppliers to this receiver's final guarded submission and
+confirmation, reusing its original-read and exact-frame custody. Another token
+mock or generic grant would not implement that chain. Garde/private checked
+construction must admit new policy/DTO values, but cannot supply current identity
+or authority. Existing public redacted status/argument-free refresh retain their
+separate routes; truthful unavailable status needs no positive Core mapping.
+The prepared Sandbox does not resolve these issuer/policy or installed-identity
+gaps. Native/compiler, 90%/95% and all execution holds remain. Independent P5/P6
+source work continues under its own prerequisites; no production receiver change
+or new implementation/repair allowance was selected by this read-only intake.
 
 **Original-read custody source child — 29 November 2026:** source preparation
 is ready independently of installed identity, positive Core mapping, provisioning

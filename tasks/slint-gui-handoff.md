@@ -1356,6 +1356,79 @@ hashes/private-file custody and all 55 source snapshots against current files.
 The worker's bounded inert-data encoder/decoder and membership readback are
 source preparation, not execution of the application or its generator.
 
+**Contract-6 review preparation — 3 December 2026.** The retained unapproved
+`21599fb` successor below is intact: all 66 payload hashes and 55 source snapshots
+match its historical manifest. Thirteen snapshots now differ, including seven
+recovery meanings; it cannot approve current content. Prepare a distinct current
+successor under the same exact-content workflow, without altering either old
+bundle or production `REVIEWS`. Include all 539 active meanings, 481 critical
+members in ten groups, 87 inactive identities, current action/argument/form
+contracts and the unchanged eight emergency/three engineering strings. Add the
+actual native notification producer/receiver and focused test source omitted
+from the old 55-file context, giving 58 current source snapshots.
+
+This is bounded **inert source/data preparation, 04:00–04:20 UTC**, with at most
+eight minutes of artifact authoring and a four-minute independent readback. Use
+only trusted standard-library data processing; import/execute no repository
+module, generator, compiler, target/native code or historical preparation script.
+No new maintained generator/runner or dependency is selected. Fixed source
+allowlist, strict bounded UTF-8/duplicate-preserving JSON admission, bounded
+CBOR readback against current English data, escaped literal review text, exact
+source bookends and a complete payload manifest own this private artifact's
+custody. Missing/malformed data or an exhausted allowance leaves preparation
+incomplete; retain first outcomes and do not relabel old validation flags.
+
+The exit is a human-readable **UNAPPROVED** whole-English/group/bootstrap review
+packet bound to current working bytes, including a plain seven-meaning change
+summary and the first-attempt notification context. Current canonical-reference
+bytes come from the checked-in test-only CBOR; independent data agreement is not
+execution of `prepare_unapproved_json`, a runtime artifact or a production grant.
+Record those limits explicitly. Human review, later genuine technical admission,
+actual sinks/native observations and release remain separate. No approval,
+signing, publication, target execution or hold lift is selected by preparation.
+
+#### Current unapproved contract-6 review packet — 3 December 2026
+
+**Inert preparation complete; human and runtime gates open.** The first bounded
+artifact build completed at **04:06:09 UTC**, without retry, within the original
+eight-minute authoring and 04:00–04:20 total limits. A separate fresh-context
+reviewer independently verified all **69 payloads plus manifest**, **58 current
+source snapshots**, every one of the **539 active/481 critical** records, all
+**87 inactive identities**, ten group memberships and eleven separate bootstrap
+strings. Full Markdown records read back to the actual current metadata and
+English values. All seven changed recovery meanings/revisions were compared
+against the untouched predecessor, rather than inferred from matching counts.
+The added source snapshots retain the first-attempt notification context.
+
+The private current packet is
+`~/.local/share/nevrotick/p5-text-review-contract6-20261203/`, **70 files and
+3,486,158 bytes**. Its manifest SHA-256 is
+`b777f25087704a315e5b2bc707718599de1e8b2fb8a0bb3c4be721678132d5a2`.
+The independently read-back ZIP beside it is **458,138 bytes**, SHA-256
+`9288aec54b8bf2147bd154ff26274b748a032c897269ddea24a14de8eedb99d2`;
+its CRCs, exact file roster and all decompressed payload bytes match the packet.
+The source basis is uncommitted working bytes over `d5afe9a9`, with exact hashes,
+not a clean-main or signed-candidate claim. The packet and archive are explicitly
+**UNAPPROVED**; production `REVIEWS`, historical packet and source bookends match.
+
+The current 48,940-byte test-only CBOR reference independently decodes to the
+complete English data; the derived fingerprint input matches the current
+companion, contract and catalog. Fresh validation distinguishes these inert
+data/declaration checks from application generation, Rust canonicality/runtime
+artifact creation, compiler/tests, native feedback and semantic approval: none
+of those latter checks ran. Literal-safe review text, private staging and complete
+manifest checks grant no authority. Independent report SHA-256 is
+`65748fd417c05f0f177b9b777b0a1e382140808b8d9288c000a8ccac8991af6f`,
+retained with the private preparation/readback evidence. No project generator,
+target code, Windows command, installation, signing or publication occurred.
+
+Next: an independent human reviews the **whole current catalog and coherent
+groups plus separate bootstrap wording**, recording approval or corrections
+against these exact manifest/reference/source hashes. The seven-key summary is
+navigation only. Later genuine technical and native/package admission remains
+separate. The source-only preparation window is closed; no prior execution or
+repair allowance is renewed and no approval ledger entry is created.
+
 The next semantic action is independent human review of this exact whole catalog,
 coherent critical groups and separate bootstrap wording, bound to manifest and
 canonical hashes. AI preparation grants no semantic approval; preserve the empty
@@ -1507,6 +1580,104 @@ non-engine package scopes retain their reviewed boundaries. The AccessKit
 derivative pins include the range-lock repair below. The earlier GUI41–43
 receipts retain the old graph and cannot qualify later candidates.
 
+### Explain the first consumed test-notification attempt — 3 December 2026
+
+The existing remaining-polish item below has a concrete source gap: the actual
+native Show attempt spends the fixed session identity and disables the test
+button, including an uncertain outcome. The first `Accepted`/`Indeterminate`
+presentation omits the existing session-limit explanation; only a repeated
+programmatic call reaches its coalesced version. The ordinary disabled button
+cannot supply that explanation. The accepted/uncertain distinction and consumed
+identity are already enforced by the native owner and must remain unchanged.
+
+Select a **source-only 03:36–03:56 UTC, twenty-minute** child, including plan and
+final review, at most eight minutes of authoring and one existing guest-format
+batch within 180 seconds. No compiler/Slint test closure is currently admitted
+in the prepared Sandbox; compilation, Clippy, RED/GREEN, actual Show/display,
+native GUI and package qualification remain incomplete. Do not probe unchanged
+missing tools, install a graph or execute target code in WSL/on D:. This new
+presentation guarantee does not reopen journal/native integration allowances.
+
+Reuse the real `Attempt` → checked `UiText::notification_test_feedback` →
+`NotificationFeedback` sink. Every consumed attempt must retain its distinct
+accepted/uncertain meaning and include existing message 505; `None` and
+pre-Show refusal must not acquire consumed-state wording. Keep actual attempt
+variants, root/page/modal guards, disabled-button and duplicate-input admission,
+notice identity and native lifetime/cleanup. Clarify the private composition
+selector as inclusion of the session-limit text, rather than claiming the first
+attempt was coalesced. No new message/catalogue meaning, schema/revision,
+approval, arbitrary string, dependency, domain constructor or native effect is
+selected. Existing private checked text construction owns this closed projection;
+no newly admitted raw structured input needs a new Garde path.
+
+Author discriminating controls through the actual attempt/factory and admitted
+test-only catalogue rendering, with independent full expected text for first
+accepted/uncertain and repeated states plus `None`. Preserve existing factory
+head-only combinations as valid private composition neighbors. Inspect final
+output bounds and state immutability, use explicit new/materially changed local
+types, then guest-format and independently review the frozen source. These are
+authored controls until the genuine configured UI graph/compiler executes them;
+source inspection and formatting cannot close their behavioral gate. Source
+stays unstaged while that dependent checkpoint is incomplete. REQ-6/7,
+CHECK-21/22/27 and existing S0.5/UI-M0 owners apply; D1/D2/D3 and all holds stay.
+
+**Source result; behavioral qualification incomplete.** The three-file delta
+was frozen at **03:42:18 UTC**, under three minutes of the eight-minute authoring
+limit. First accepted/uncertain and repeated attempts now project the existing
+session-limit sentence without changing actual attempt states. The selector is
+named `include_session_limit`; the factory still permits its four closed legal
+compositions. None, pre-Show refusal, root/page/modal/button and native
+submission/activation/retirement paths are unchanged. No catalogue, contract,
+fixture bytes, versions, approval or graph changed. Message ID **505** retains
+catalogue ordinal **593**; there is no positional lookup.
+
+One new control reaches actual `Attempt::text`, checked `UiText` composition and
+the real test-only catalogue snapshot/render path. Its independent full literals
+cover four consumed states plus None; existing coalescing and head-only factory
+neighbors remain. All these Rust controls are **authored and unexecuted**.
+Fresh independent source review found no material issue, including mandatory
+existing construction, bounds and explicit types. No new raw structured input
+or authority was introduced; adding an empty Garde wrapper would not validate
+a new invariant. The existing catalogue/notice constructors retain their rules.
+
+The admitted guest Rustfmt version, format and check each exited zero and were
+reaped. The only output delta wraps one closure argument and adds its trailing
+comma; the other two files are byte-identical to their reviewed inputs. The
+reviewer confirmed this exact final-byte delta. Guest work took **2.641 seconds**,
+and staging/readback/owned-transport retirement consumed **81.107 seconds** of
+the one 180-second batch. Scratch and temporary C: transport files were removed;
+the prepared guest was preserved. No compiler, Slint test, native Show or product
+code ran. Final source SHA-256 values are
+`656cc09430f8d1be02de0b2ab6b9098b20031d6e9491d75f0a69062aee0d41ec`
+for the workflow,
+`3aecabcf5ce5d6e8777eb30f69b1242714a827d77c710f4ff98389593c2ad204`
+for presentation and
+`33496adc2fa690f5163b91dd05ebb30a3a6ec584b6400ae0df98556a8f8d0e57`
+for localization tests. Raw logs, exact diffs, source/tool pins and review are in
+the existing `privatepacket/p5-first-attempt/`; `format-readback.json` SHA-256 is
+`a69ac1a91e394838dfa48a9e13844086e3ab80358b6908e1b95fee8a2a64aa76`.
+Genuine configured UI graph/compiler/Clippy, discovered execution, actual visible
+feedback and existing native/resource/metric/package gates remain incomplete.
+The source stays unstaged, without a commit, publication or hold lift.
+
+**Later portable-route update — 3 December 2026.** The owner subsequently
+permitted isolated WSL with WSL-only writable scratch. The
+[build-task checkpoint](build-optimization.md#isolated-wsl-readiness-and-journal-checkpoint--3-december-2026)
+records genuine environment/source-policy controls and reproduced dependency
+sources. The initial space/linker failures remain recorded. The later
+[final source checkpoint](build-optimization.md#final-source-checkpoint-reconciliation--3-december-2026)
+completed both portable profiles and both Windows cross rows, with independently
+read-back receipts and precise reuse after Windows-only lint and checker-type
+repairs. Each portable profile executed 248 UI cases, including
+`native_notification_feedback_keeps_closed_sticky_meanings` and
+`consumed_attempt_feedback_renders_session_limit_without_changing_state`.
+The earlier authored/unexecuted status above is historical. Configured
+compiler/Clippy and these fixture-render controls now have execution evidence;
+actual native Show, activation/retirement, resource, semantic approval and package
+gates retain their own prerequisites. The three UI source files enter the separately curated publication candidate
+below; the native adapter remains excluded until its selected behavioral checks
+complete. These source checks lift no native or package hold.
+
 ## Not implemented or not qualified
 
 1. **Production backend:** no secured production UI IPC, coherent live status,
@@ -1559,9 +1730,11 @@ receipts retain the old graph and cannot qualify later candidates.
    catalog and bootstrap bytes through the existing exact-content workflow,
    including the updater meanings. No current approval bundle or human approval
    is established by this handoff.
-5. **Remaining polish/provenance:** scope the service administrator badge to
-   changes rather than read-only inspection; explain the consumed session test
-   identity after the first notification attempt. PR #10 review reconciled
+5. **Remaining polish/provenance:** the first-attempt session-limit explanation
+   has passed its configured portable source checks above; native feedback
+   qualification remains open. The current Service layout already places its administrator badge after
+   read-only inspection with the changes block; no badge source repair is selected.
+   PR #10 review reconciled
    Unicode `derivation.json` to the current `repertoire.rs` hash after independently
    rederiving all 81 hard ranges and checking retained source identities and the
    English positive set. No Rust policy bytes or historical generator claims

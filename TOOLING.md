@@ -380,6 +380,39 @@ and no detector fixtures ran. The private evidence directory
 and the `admission.json` receipt (SHA-256
 `45f7655ac043a560949870459f7000502752f7cfa0c8be9ff5aa4db40577764b`).
 
+### Local WSL bootstrap helper refresh — 3 December 2026
+
+The owner authorized isolated portable WSL checks with WSL-only scratch; native
+Windows work remains in the prepared Sandbox. The first environment admission
+refused the changed `prlimit` hash before any fixture ran. The installed
+`prlimit` and Python ELFs exactly match members of Ubuntu Noble packages
+`util-linux 2.39.3-9ubuntu6.7` and `python3.12-minimal 3.12.3-1ubuntu0.18`.
+Their complete package hashes match both retained updates/security indexes;
+the indexes match signed InRelease records verified against the existing Ubuntu
+archive keyring. Only the two bootstrap helper SHA-256 fields changed. Paths,
+version requirements, other tool pins and execution limits remain unchanged.
+
+The subsequent configured `check-environment.py --smoke` passed boundary,
+format, Clippy, two unit tests, one doctest, Windows-target compilation, intended
+unsafe-code rejection and restored healthy control. This admits the fixed
+bootstrap fixture, with per-process resource limits; it is neither an aggregate
+cgroup quota nor application/native Windows qualification.
+
+The same existing namespace/process owners then ran 59 selected current journal
+receiver and Linux custody controls against a complete read-only source snapshot.
+The result includes real file-lock exclusion and bounded Python child retirement;
+compiler/analyzer workloads and resource-floor collaborators in those controls
+remain substituted. Those controls executed no Rust product or metric campaign.
+[The build task](tasks/build-optimization.md#isolated-wsl-readiness-and-journal-checkpoint--3-december-2026)
+retains exact candidate, command, result and provenance identities, including
+the initial incomplete Rust rows. Its
+[final source reconciliation](tasks/build-optimization.md#final-source-checkpoint-reconciliation--3-december-2026)
+records completed default/explicit-KE portable and Windows cross checks, the
+four-CPU/private-scratch environment, causal repairs and precise evidence reuse.
+Native Windows execution, current advisory freshness and metric/release gates
+remain separate. Earlier whole-manifest or campaign bindings remain historical
+and require their own current admission; this refresh does not repin them.
+
 ### UI preview source report
 
 `python3 -B scripts/check-strict.py --preview-contract` checks the private
@@ -2383,8 +2416,10 @@ executes no native command and changes no raw receipt. The 64 MiB cap covers the
 current admitted schema/cohorts and must be reassessed if their shape grows.
 
 The ordinary and optimized portable `time-core` nextest rows compile with six
-build jobs after a retained twelve-job linker thread-resource failure. Other
-portable build rows keep twelve jobs, and test execution keeps twelve workers.
+build jobs after a retained twelve-job linker thread-resource failure. The
+current workspace compiler/Clippy/rustdoc rows also use six jobs after the
+3 December cold-output resource controls. Other per-owner settings and twelve
+runtime test workers are unchanged.
 The focused verifier regression passes 75 controls. This changes no shipping
 compiler flags, target baseline or toolchain. Mutation profiles retain their
 admitted 512-task envelope and must account for both implicit Cargo slots and
@@ -2872,14 +2907,14 @@ Windows TLS exchange or native cleanup. Those retain their separate task gates.
 Use an explicit matching `--vendor-dir`; a historical local pointer is not
 admission for this expanded lockfile. Current results belong to the existing task.
 
-Build worker settings match the pre-upgrade `a25696b8` baseline. Default
-workspace checks, host Engine builds and Windows release builds use twelve
-Cargo jobs. UI, wire, time-domain and Core tests keep their original six build
+Workspace compiler, Clippy and rustdoc use six Cargo jobs after the
+[3 December WSL resource diagnosis](tasks/build-optimization.md#final-rust-verification-after-wsl-cleanup--3-december-2026).
+Host Engine builds and default Windows release builds retain twelve Cargo jobs. UI, wire, time-domain and Core tests keep their original six build
 jobs; default Engine tests use twelve. The explicit KE workspace/Engine profile
 keeps six jobs. Test execution uses twelve workers and mutation scheduling keeps
 ten workers. Windows allocation library builds use twelve jobs. Historical
 lower-worker Rust 1.100 passes retain their recorded
-scope; they do not qualify the restored higher-worker commands. The
+scope; they do not qualify another candidate or scheduling context. The
 [build qualification task](tasks/build-optimization.md#qualification-retry--13-november-2026)
 retains the observed worker failures and actual execution receipts.
 

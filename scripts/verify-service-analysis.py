@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -49,6 +50,15 @@ DIAGNOSTICS_COMPILER_SOURCES = {
     "windows_platform": (DIAGNOSTICS_SOURCE, DIAGNOSTICS_UNIT_SOURCE),
     "diagnostics": (DIAGNOSTICS_TEST_SOURCE,),
 }
+JOURNAL_METRIC_POLICY: str = "policy/service-journal-analysis.json"
+JOURNAL_METRIC_SOURCE: str = "crates/windows-platform/src/clock_journal.rs"
+JOURNAL_METRIC_TEST_SOURCE: str = "crates/windows-platform/tests/clock_journal.rs"
+JOURNAL_METRIC_SUBJECTS: dict[str, str] = {"journal": JOURNAL_METRIC_SOURCE}
+JOURNAL_METRIC_ATTRIBUTED_SOURCES: tuple[str, ...] = (JOURNAL_METRIC_SOURCE, JOURNAL_METRIC_TEST_SOURCE)
+JOURNAL_METRIC_COMPILER_SOURCES: dict[str, tuple[str, ...]] = {
+    "windows_platform": (JOURNAL_METRIC_SOURCE,),
+    "clock_journal": (JOURNAL_METRIC_TEST_SOURCE,),
+}
 ATTRIBUTED_SOURCES = (*LEGACY_ATTRIBUTED_SOURCES, DIAGNOSTICS_SOURCE,
                       DIAGNOSTICS_UNIT_SOURCE, DIAGNOSTICS_TEST_SOURCE)
 LEGACY_COMPILER_TARGETS = {"windows_platform", "service", "scm", "privilege_observation", "privilege_observation_contracts"}
@@ -87,6 +97,23 @@ CODEC_INPUTS = (
     "policy/dependency-notices/libfuzzer-sys-0.4.13-LLVM-LICENSE.txt",
 )
 CODEC_BOUND_INPUTS = (*BOUND_INPUTS, *CODEC_INPUTS)
+JOURNAL_METRIC_BOUND_INPUTS: tuple[str, ...] = (
+    "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml", "clippy.toml",
+    ".cargo/config.toml", ".cargo/mutants.toml", "policy/rust-workspace.toml",
+    "crates/windows-platform/Cargo.toml", "crates/windows-platform/src/lib.rs",
+    JOURNAL_METRIC_SOURCE, JOURNAL_METRIC_TEST_SOURCE, WRAPPER, CONTROLS,
+    "scripts/run-service-analysis.py", "scripts/portable-analysis.py", "scripts/tests/test_portable_analysis.py",
+    "scripts/analysis-runtime.py", "scripts/check-analysis.py", "scripts/analysis-controls.py",
+    "scripts/check-environment.py", "scripts/check-strict.py", "scripts/dependency_cooldown.py",
+    "scripts/slint_linux_sdk.py", "scripts/advisory_snapshot.py", "scripts/tests/test_service_journal_metrics.py",
+    "scripts/prepare-product.py", "scripts/verify.py", "scripts/slint_dependency_profile.py",
+    "policy/verification-manifest.toml", "policy/analysis-tools.json", "policy/tool-manifest.json",
+    "policy/ui-m0-dependencies.json",
+)
+JOURNAL_METRIC_FIXED_POLICY: dict = {
+    **FIXED_POLICY, "schema_version": 8, "subjects": JOURNAL_METRIC_SUBJECTS,
+    "critical_files": [JOURNAL_METRIC_SOURCE],
+}
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 REMAINING_QUALIFICATION = [
     "Independent source/function/guard reconciliation against the complete generated descriptor inventory, including omitted functions.",
@@ -180,24 +207,37 @@ def execute_journal(args: argparse.Namespace, report: dict) -> None:
 def selected_subjects(policy: dict) -> dict[str, str]:
     """Choose only an exact current or retained historical wrapper role."""
     schema = policy.get("schema_version")
-    if type(schema) is not int or schema not in {5, 6, 7}:
+    if type(schema) is not int or schema not in {5, 6, 7, 8}:
         raise Incomplete("Unknown exact service wrapper schema.")
-    return SUBJECTS if schema == 5 else DIAGNOSTICS_SUBJECTS
+    return JOURNAL_METRIC_SUBJECTS if schema == 8 else SUBJECTS if schema == 5 else DIAGNOSTICS_SUBJECTS
+
+
+def policy_path(role: str = "current") -> str:
+    """Select one closed metric policy without changing historical global state."""
+    if type(role) is not str or role not in {"current", "journal-metrics"}:
+        raise Incomplete("Unknown exact service metric role.")
+    return JOURNAL_METRIC_POLICY if role == "journal-metrics" else POLICY
 
 
 def bound_inputs(policy: dict) -> tuple[str, ...]:
     """Keep the historical freeze intact and bind all new shared controls."""
     selected_subjects(policy)
-    return (LEGACY_BOUND_INPUTS if policy["schema_version"] == 5 else
+    return (JOURNAL_METRIC_BOUND_INPUTS if policy["schema_version"] == 8 else
+            LEGACY_BOUND_INPUTS if policy["schema_version"] == 5 else
             CODEC_BOUND_INPUTS if policy["schema_version"] == 7 else BOUND_INPUTS)
 
 
-def validate_policy(policy: dict, *, require_binding: bool = True, campaign: bool = False) -> dict:
+def validate_policy(policy: dict, *, require_binding: bool = True, campaign: bool = False,
+                    role: str = "current") -> dict:
     """Reject arbitrary subjects, weakened gates, exceptions and incomplete freezes."""
     if type(policy) is not dict:
         raise Incomplete("Service analysis requires an exact policy object.")
+    selected_policy: str = policy_path(role)
     subjects = selected_subjects(policy)
-    fixed = (FIXED_POLICY if policy["schema_version"] == 5 else
+    if (policy["schema_version"] == 8) != (selected_policy == JOURNAL_METRIC_POLICY):
+        raise Incomplete("Service metric policy differs from its exact selected role.")
+    fixed: dict = (JOURNAL_METRIC_FIXED_POLICY if policy["schema_version"] == 8 else
+             FIXED_POLICY if policy["schema_version"] == 5 else
              CODEC_FIXED_POLICY if policy["schema_version"] == 7 else DIAGNOSTICS_FIXED_POLICY)
     extra = {"coverage_guided_fuzzing", "external_contracts"} if policy["schema_version"] == 7 else set()
     if policy["schema_version"] == 7:
@@ -241,13 +281,14 @@ def validate_policy(policy: dict, *, require_binding: bool = True, campaign: boo
     return policy
 
 
-def read_policy(root: Path, *, campaign: bool) -> dict:
+def read_policy(root: Path, *, campaign: bool, role: str = "current") -> dict:
     """Bind the actual full product and protected helper bytes before any Session."""
     if any(name in {"RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTDOCFLAGS", "CARGO_ENCODED_RUSTDOCFLAGS"}
            or (name.startswith("CARGO_TARGET_") and name.endswith(("_RUSTFLAGS", "_RUSTDOCFLAGS")))
            for name in os.environ):
         raise Incomplete("Service analysis forbids ambient compiler flag overrides.")
-    policy = validate_policy(COMMON.read_analysis_json(root / POLICY), campaign=campaign)
+    selected_policy: str = policy_path(role)
+    policy: dict = validate_policy(COMMON.read_analysis_json(root / selected_policy), campaign=campaign, role=role)
     binding = policy["binding"]
     _, identity = COMMON.PRODUCT.admit_product(root)
     if (len(identity) != binding["source_file_count"]
@@ -302,7 +343,8 @@ def owned_span(value: str, sources: tuple[str, ...]) -> bool:
 def selected_span(value: str, policy: dict | None = None) -> bool:
     """Recognize only the selected role's source/test paths in owned output."""
     schema = None if policy is None else policy.get("schema_version")
-    sources = (LEGACY_ATTRIBUTED_SOURCES if schema == 5 else
+    sources: tuple[str, ...] = (LEGACY_ATTRIBUTED_SOURCES if schema == 5 else
+               JOURNAL_METRIC_ATTRIBUTED_SOURCES if schema == 8 else
                DIAGNOSTICS_ATTRIBUTED_SOURCES if schema in {6, 7} else ATTRIBUTED_SOURCES)
     return owned_span(value, sources)
 
@@ -321,7 +363,8 @@ def validate_causes(directory: Path, outcomes: dict, policy: dict, *,
     if subject not in subjects:
         raise Incomplete("Service mutation causes require one exact portable subject.")
     expected_file = subjects[subject]
-    compiler_targets = (LEGACY_COMPILER_TARGETS if policy["schema_version"] == 5
+    compiler_targets: set[str] = (LEGACY_COMPILER_TARGETS if policy["schema_version"] == 5
+                        else set(JOURNAL_METRIC_COMPILER_SOURCES) if policy["schema_version"] == 8
                         else set(DIAGNOSTICS_COMPILER_SOURCES))
     rows = outcomes.get("outcomes")
     if type(rows) is not list or not 1 <= len(rows) <= 513 or any(type(row) is not dict for row in rows):
@@ -341,7 +384,8 @@ def validate_causes(directory: Path, outcomes: dict, policy: dict, *,
         data = owned_log(directory, row.get("log_path", ""))
         text = data.decode("utf-8")
         if require_fresh_build and summary in {"CaughtMutant", "MissedMutant"}:
-            validate_diagnostics_build_artifacts(mutant["name"], row["phase_results"], text)
+            validate_diagnostics_build_artifacts(mutant["name"], row["phase_results"], text,
+                                                 journal=policy["schema_version"] == 8)
         if summary == "MissedMutant":
             continue
         if re.search(r"HARNESS_INCOMPLETE|Cannot allocate memory|memory allocation of [^\n]*failed|"
@@ -369,7 +413,8 @@ def validate_causes(directory: Path, outcomes: dict, policy: dict, *,
                 message = item["message"]
                 primary = [span for span in message["spans"] if span.get("is_primary") is True]
                 target = item["target"].get("name")
-                compiler_sources = (DIAGNOSTICS_COMPILER_SOURCES.get(target, ())
+                compiler_sources: tuple[str, ...] = (JOURNAL_METRIC_COMPILER_SOURCES.get(target, ())
+                                    if policy["schema_version"] == 8 else DIAGNOSTICS_COMPILER_SOURCES.get(target, ())
                                     if policy["schema_version"] in {6, 7} else LEGACY_ATTRIBUTED_SOURCES)
                 if (item["target"].get("name") not in compiler_targets
                         or any(not owned_span(span.get("file_name"), compiler_sources) for span in primary)):
@@ -412,8 +457,8 @@ def validate_causes(directory: Path, outcomes: dict, policy: dict, *,
     return {"failures": checked, "compiler_or_harness_kill_credit": 0}
 
 
-def validate_diagnostics_build_artifacts(mutant: str, phases: list[dict], text: str) -> None:
-    """Require all three exact schema 7 subject targets to rebuild for this overlay."""
+def validate_diagnostics_build_artifacts(mutant: str, phases: list[dict], text: str, *, journal: bool = False) -> None:
+    """Require all three exact selected subject targets to rebuild for this overlay."""
     lines = text.splitlines()
     build, test = ("*** " + " ".join(phase["argv"]) for phase in phases)
     if lines.count(build) != 1 or lines.count(test) != 1:
@@ -427,7 +472,8 @@ def validate_diagnostics_build_artifacts(mutant: str, phases: list[dict], text: 
     roles = {
         ("windows_platform", ("lib",), False): "src/lib.rs",
         ("windows_platform", ("lib",), True): "src/lib.rs",
-        ("diagnostics", ("test",), True): "tests/diagnostics.rs",
+        ("clock_journal" if journal else "diagnostics", ("test",), True):
+            "tests/clock_journal.rs" if journal else "tests/diagnostics.rs",
     }
     observed = {}
     manifests = set()
@@ -483,14 +529,23 @@ def validate_baseline(work: Path, policy: dict, *, subject: str = "lifecycle") -
     return {**validate_execution(data.decode("utf-8"), policy, doctests=True),
             "log_sha256": hashlib.sha256(data).hexdigest(),
             "causes": validate_causes(directory, outcomes, policy, subject=subject,
-                                      require_fresh_build=policy["schema_version"] == 7)}
+                                      require_fresh_build=policy["schema_version"] in {7, 8})}
 
 
 def execute(args, report: dict) -> None:
     """Run only the fixed lane through unchanged source/tool/namespace custody."""
     if args.lane not in {"enumerate", "coverage", "mutation", "all", "contracts", "fuzz"}:
         raise Incomplete("Unknown service analysis lane.")
-    policy = read_policy(ROOT, campaign=args.lane in {"mutation", "all"})
+    role: str = getattr(args, "role", "current")
+    selected_policy: str = policy_path(role)
+    deadline: float | None = getattr(args, "deadline_monotonic", None)
+    if role == "journal-metrics":
+        if args.lane in {"contracts", "fuzz"}:
+            raise Incomplete("Journal metrics permit only enumeration, coverage and mutation lanes.")
+        if (type(deadline) is not float or not math.isfinite(deadline)
+                or not 0 < deadline - time.monotonic() <= 1800):
+            raise Incomplete("Journal metrics require the original remaining 1800-second deadline.")
+    policy: dict = read_policy(ROOT, campaign=args.lane in {"mutation", "all"}, role=role)
     if args.lane in {"contracts", "fuzz"}:
         if policy["schema_version"] != 7:
             raise Incomplete("Codec lanes require the exact schema7 diagnostics role.")
@@ -501,7 +556,7 @@ def execute(args, report: dict) -> None:
             raise Incomplete("Codec deadline exceeds the original one-hour QA budget.")
         codec_module().remaining(deadline, 1)
     subjects = selected_subjects(policy)
-    scope = COMMON.Scope("windows-platform", tuple(subjects.items()), POLICY)
+    scope: COMMON.Scope = COMMON.Scope("windows-platform", tuple(subjects.items()), selected_policy)
     session_args = argparse.Namespace(**vars(args))
     session_args.tool_admission_profile = "full" if args.lane == "fuzz" else "stable-core"
     if args.lane == "enumerate":
@@ -512,8 +567,12 @@ def execute(args, report: dict) -> None:
                   remaining_independent_qualification=list(REMAINING_QUALIFICATION),
                   generation_gap_controls="Function/guard and Garde-derived coverage require separate source/inventory reconciliation.")
 
-    def run(label, command, timeout, **options):
+    def run(label: str, command: list[str], timeout: int, **options: object) -> str:
         """Retain exact observed execution and real failure causes before scoring."""
+        if role == "journal-metrics":
+            if deadline is None:
+                raise Incomplete("Journal metrics lost the original execution deadline.")
+            timeout = COMMON.remaining_timeout(deadline, timeout)
         result = session.run(label, command, timeout, **options)
         if label == "coverage":
             report["coverage_execution"] = validate_execution(result, policy, doctests=False)
@@ -528,15 +587,18 @@ def execute(args, report: dict) -> None:
         if (len(session.product_identity) != binding["source_file_count"]
                 or COMMON.canonical_sha256(session.product_identity) != binding["candidate_sha256"]
                 or any(COMMON.PRODUCT.sha256(session.source / name) != digest for name, digest in binding["inputs_sha256"].items())
-                or COMMON.read_analysis_json(session.source / POLICY) != policy):
+                or COMMON.read_analysis_json(session.source / selected_policy) != policy):
             raise Incomplete("Captured service candidate or protected helpers differ from the frozen policy.")
         if args.lane == "contracts":
             codec_module().contracts(session, policy["external_contracts"], report, args.deadline_monotonic)
         elif args.lane == "fuzz":
             codec_module().fuzz(session, policy["coverage_guided_fuzzing"], report, args.deadline_monotonic)
         elif args.lane == "enumerate":
+            enumeration_deadline: float = time.monotonic() + policy["enumeration_wall_seconds"]
+            if role == "journal-metrics" and deadline is not None:
+                enumeration_deadline = min(enumeration_deadline, deadline)
             listing = COMMON.enumerate_mutation_inventories(scope, subjects, policy, session.tools, run, report,
-                deadline=time.monotonic() + policy["enumeration_wall_seconds"], maximum_per_file=512, maximum_total=512)
+                deadline=enumeration_deadline, maximum_per_file=512, maximum_total=512)
             if set(listing.inventories) != set(subjects):
                 raise Incomplete("Service enumeration omitted an exact portable subject.")
             report["listed_inventories"] = listing.inventories
@@ -558,6 +620,8 @@ def execute(args, report: dict) -> None:
                 raise
             report["secondary_failure"] = {
                 "stage": "session.finish", "type": type(error).__name__, "error": str(error)}
+    if role == "journal-metrics" and (deadline is None or time.monotonic() > deadline):
+        raise Incomplete("Journal metrics deadline exhausted during final custody checks.")
     if args.lane in {"coverage", "mutation", "all"}:
         report["metrics_passed"] = True
 
@@ -566,7 +630,7 @@ def main(argv=None) -> int:
     """Report incomplete preparation honestly and retain owned execution receipts."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lane", choices=("enumerate", "coverage", "mutation", "all", "contracts", "fuzz"), required=True)
-    parser.add_argument("--role", choices=("current", "journal-contracts"), default="current")
+    parser.add_argument("--role", choices=("current", "journal-contracts", "journal-metrics"), default="current")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--vendor-dir", type=Path)
     parser.add_argument("--deadline-monotonic", type=float)

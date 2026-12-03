@@ -101,6 +101,46 @@ class CompileResourceControls(unittest.TestCase):
             return VERIFY.sandbox(Path("/toolchain"), Path("/work"), Path("/source"), Path("/vendor"),
                                   command, None, **context)
 
+    def test_workspace_compilation_uses_six_jobs_with_original_guards(self) -> None:
+        """Limit compiler scheduling without changing selected work or ceilings."""
+        cargo: list[str] = ["cargo", "--config", 'source.crates-io.replace-with="reviewed"',
+                            "--config", 'source.reviewed.directory="/vendor"']
+        expected: dict[str, dict[str, list[str]]] = {
+            "portable": {
+                "compiler": [*cargo, "check", "--workspace", "--frozen", "--jobs", "6", "--all-targets"],
+                "clippy": [*cargo, "clippy", "--workspace", "--frozen", "--jobs", "6", "--all-targets",
+                           "--", "-D", "warnings"],
+                "rustdoc": [*cargo, "doc", "--workspace", "--frozen", "--jobs", "6", "--lib", "--no-deps"],
+            },
+            "windows": {
+                "windows-compiler": [*cargo, "check", "--workspace", "--frozen", "--jobs", "6",
+                                     "--target", "x86_64-pc-windows-msvc", "--all-targets"],
+                "windows-clippy": [*cargo, "clippy", "--workspace", "--frozen", "--jobs", "6",
+                                   "--target", "x86_64-pc-windows-msvc", "--all-targets", "--", "-D", "warnings"],
+            },
+        }
+        for schema in (2, 3):
+            for lane, selected in expected.items():
+                rows: dict[str, list[str]] = dict(VERIFY.commands(lane, schema_version=schema))
+                for label, command in selected.items():
+                    with self.subTest(schema=schema, lane=lane, label=label):
+                        self.assertEqual(rows[label], command)
+                        self.assertEqual(VERIFY.command_resources(lane, label, command),
+                                         {"name": "bootstrap", "cpu_seconds": 90, "wall_seconds": 300})
+                        invocation: list[str] = self.assembled(command, lane=lane, label=label)
+                        separator: int = invocation.index("--")
+                        self.assertEqual(invocation[separator + 1:], [
+                            "/usr/bin/prlimit", "--as=4294967296", "--cpu=90", "--nproc=128",
+                            "--nofile=256", "--fsize=268435456", "--", *command,
+                        ])
+                        for guard in ("--unshare-all", "--die-with-parent", "--cap-drop", "--clearenv"):
+                            self.assertIn(guard, invocation)
+                        runtime_index: int = invocation.index("RUST_TEST_THREADS")
+                        self.assertEqual(invocation[runtime_index - 1:runtime_index + 2],
+                                         ["--setenv", "RUST_TEST_THREADS", "12"])
+                        self.assertNotIn("RUSTFLAGS", invocation)
+                        self.assertNotIn("CARGO_ENCODED_RUSTFLAGS", invocation)
+
     def test_observe_resource_argument_keeps_the_exact_engine_release_boundary(self):
         for profile in ("default", "engine-ke-association"):
             with self.subTest(profile=profile):
@@ -688,8 +728,9 @@ class ProductAdmissionTests(unittest.TestCase):
         self.age_admission.assert_called_once_with(self.root, self.policy)
 
     def test_restored_build_workers_match_original_per_owner_counts(self):
-        bounded = {"product-tests:nevrotick-ui", "product-tests:time-core", "optimized-tests:time-core",
-                   "product-tests:ntp-wire", "product-tests:time-domain", "optimized-tests:time-domain"}
+        bounded: set[str] = {"product-tests:nevrotick-ui", "product-tests:time-core", "optimized-tests:time-core",
+                             "product-tests:ntp-wire", "product-tests:time-domain", "optimized-tests:time-domain",
+                             "compiler", "clippy", "rustdoc", "windows-compiler", "windows-clippy"}
         for schema in (2, 3):
             for lane in ("portable", "windows"):
                 for label, command in VERIFY.commands(lane, schema_version=schema):

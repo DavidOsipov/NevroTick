@@ -68,6 +68,9 @@ BUILD_SCRIPTS = {"getrandom@0.4.3", "libc@0.2.191", "proc-macro2@1.0.107",
                  "quote@1.0.47", "rustversion@1.0.23"}
 # Bound concurrent LLVM test-binary links within the ordinary128-task sandbox.
 # Test execution and ten-worker mutation scheduling have separate policies.
+# Cargo jobs overlap with each compiler/linker's own worker pool. The cold
+# six-job control completed inside the unchanged 128-task namespace budget.
+WORKSPACE_BUILD_JOBS: int = 6
 TEST_BUILD_JOBS = 6
 BOUNDED_TEST_BUILD_PACKAGES = {"nevrotick-ui", "time-core", "ntp-wire", "time-domain"}
 # Pin the selected row before replacing its Cargo build with explicit reuse.
@@ -1479,7 +1482,7 @@ def commands(lane: str, *, schema_version: int = 2,
             return "time-core@0.0.0"
         return package
 
-    base = ["--workspace", "--frozen", "--jobs", "12"]
+    base: list[str] = ["--workspace", "--frozen", "--jobs", str(WORKSPACE_BUILD_JOBS)]
     if schema_version == 3:
         targets = (HOST_TARGET, ENV.WINDOWS_TARGET) if lane == "dependencies" else (
             (HOST_TARGET,) if lane == "portable" else (ENV.WINDOWS_TARGET,) if lane == "windows" else ())

@@ -815,6 +815,41 @@ receipt or the ordinary fixture test result from the full checked
 `privilege-checkpoint`. `metrics.py coverage` selects host, error, diagnostics,
 the private Engine worker and the portable threaded writer. The writer's unit
 controls live in a separate source file so they have no writer line credit.
+The metric reader's `metric_test_output.py` separately accounts for the exact
+serial journal process parents, their seven nested worker observations and the
+one source-owned ignored worker. Only successful ordinary tests, including the
+completed parents, enter the roster. An interrupted transcript does not independently prove a
+kill; parent assertions retain exit-status and cleanup ownership. The intentional
+child error supplies no ordinary failure or mutation kill. Source receipts must
+also bind the captured serial environment; other roles, skips, filters, unknown
+histories and incomplete parents refuse. Complete unrelated outer assertions have
+separate buffered/nocapture admission and attribution, with child regions excluded
+from the attribution view while the received evidence digest is retained.
+The dedicated `llvm-cov-target` path family preserves the same library role and
+hash checks. Receiving controls do not qualify a genuine instrumented launch,
+Linux custody/limits, coverage or mutation campaign; exact current producer and
+source/roster/graph/tool admission remain prerequisites. No journal subject or
+campaign is selected by this reader preparation.
+The prepared registration adds `journal-coverage`, `journal-codec-*` and
+`journal-storage-*` only for the two private fixture files. The pure journal
+belongs to the separate workspace `journal-metrics` service role and null-bound
+`policy/service-journal-analysis.json`; it cannot borrow fixture or diagnostics
+scores. Registration is not currently runtime-qualified: the final shared-role
+compatibility correction remains unexecuted. A distinct receiving child now
+prepares completed nocapture parent assertions after source-reachable child
+prefixes. Checked passed/failed outcomes, exact two-heading failure tails,
+command-selected Cargo101 footers, actual failed-name/source ownership and the
+source receipt's separate library partition are required. The raw digest is
+retained while child regions are excluded from attribution. One-heading authored
+nocapture fixtures are corrected to the pinned formatter's two headings; they
+were never genuine failed-parent observations. Buffered parent failures,
+incomplete output and teardown warnings refuse. No OS termination, Rust mutation
+kill or campaign result follows from authored receiving controls. Follow the
+owning backlog checkpoints and their separate incomplete statuses before admission.
+The new failed-parent receiving seam passed 38 selected Windows-Python controls
+on its frozen sources, including nineteen new methods. This supplies no genuine
+Rust-parent failure or current campaign result and does not requalify the earlier
+registration correction; combined working files remain unstaged.
 `enumerate`/`mutation` retain the existing
 three native cargo-mutants owners. Native execution uses the pinned supported
 `--in-place` mode in a complete private derivative, with one mutation thread

@@ -691,9 +691,9 @@ fn runtime_version_and_missing_text_failures_preserve_prior() -> Result<(), Erro
 /// Fails if a repeated test loses its prior certainty or introduces arbitrary text.
 #[test]
 fn native_notification_feedback_keeps_closed_sticky_meanings() -> Result<(), Error> {
-    let store = synthetic_prior()?;
-    let snapshot = store.snapshot();
-    for (accepted, coalesced, expected) in [
+    let store: CatalogStore = synthetic_prior()?;
+    let snapshot: Snapshot<'_> = store.snapshot();
+    let cases: [(bool, bool, &'static str); 4] = [
         (
             true,
             false,
@@ -714,9 +714,10 @@ fn native_notification_feedback_keeps_closed_sticky_meanings() -> Result<(), Err
             true,
             "The test request outcome is unconfirmed. A banner or reading is not confirmed. This test will not be submitted again during this app session.",
         ),
-    ] {
+    ];
+    for (accepted, include_session_limit, expected) in cases {
         assert_eq!(
-            UiText::notification_test_feedback(accepted, coalesced)?
+            UiText::notification_test_feedback(accepted, include_session_limit)?
                 .render(&snapshot)?
                 .as_str(),
             expected

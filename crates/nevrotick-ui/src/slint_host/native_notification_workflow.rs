@@ -137,26 +137,17 @@ impl Attempt {
         }
     }
 
-    /// Return closed factory selectors and exact corresponding fixture wording.
+    /// Return certainty and the session limit for every consumed test identity.
+    /// Projection preserves the actual attempt state, including duplicate meaning.
     const fn text(self) -> Option<(bool, bool, &'static str)> {
         match self {
             Self::None => None,
-            Self::Accepted => Some((
-                true,
-                false,
-                "Windows accepted the test request. A banner or reading is not confirmed.",
-            )),
-            Self::Indeterminate => Some((
-                false,
-                false,
-                "The test request outcome is unconfirmed. A banner or reading is not confirmed.",
-            )),
-            Self::CoalescedAccepted => Some((
+            Self::Accepted | Self::CoalescedAccepted => Some((
                 true,
                 true,
                 "Windows accepted the test request. A banner or reading is not confirmed. This test will not be submitted again during this app session.",
             )),
-            Self::CoalescedIndeterminate => Some((
+            Self::Indeterminate | Self::CoalescedIndeterminate => Some((
                 false,
                 true,
                 "The test request outcome is unconfirmed. A banner or reading is not confirmed. This test will not be submitted again during this app session.",
@@ -513,11 +504,14 @@ fn no_new_attempt(window: &AppWindow, state: &RefCell<BindingState>, block: Noti
 /// Keep one typed sticky meaning so catalog replay never reads displayed words.
 #[cfg(windows)]
 fn attempt_feedback(window: &AppWindow, state: &RefCell<BindingState>) {
-    let Some((accepted, coalesced, fixture)) = state.borrow().notifications.platform.attempt.text()
+    let Some((accepted, include_session_limit, fixture)): Option<(bool, bool, &'static str)> =
+        state.borrow().notifications.platform.attempt.text()
     else {
         return;
     };
-    let Ok(message) = UiText::notification_test_feedback(accepted, coalesced) else {
+    let Ok(message): Result<UiText, crate::localization::Error> =
+        UiText::notification_test_feedback(accepted, include_session_limit)
+    else {
         super::catalog_workflow::invariant_failed(window, state);
         return;
     };
@@ -640,6 +634,7 @@ mod tests {
     //! Portable admission controls execute no native code or environment effect.
 
     use super::{Attempt, Lifetime, NoticeContent, ReceiverFacts, choose_prepared, exit_ready};
+    use crate::localization::{CatalogStore, Snapshot, UiText};
     use crate::notifications_ui::native_delivery::{NoticeError, PreparedTestNotice};
     use crate::notifications_ui::{FixtureNotice, FixtureNoticeContext};
     use slint::Model;
@@ -942,13 +937,13 @@ mod tests {
         assert!(Attempt::None.text().is_none());
         assert_eq!(
             Attempt::Accepted.text().map(|value| (value.0, value.1)),
-            Some((true, false))
+            Some((true, true))
         );
         assert_eq!(
             Attempt::Indeterminate
                 .text()
                 .map(|value| (value.0, value.1)),
-            Some((false, false))
+            Some((false, true))
         );
         assert_eq!(
             Attempt::CoalescedAccepted
@@ -962,6 +957,63 @@ mod tests {
                 .map(|value| (value.0, value.1)),
             Some((false, true))
         );
+    }
+
+    /// Actual attempt projection and checked rendering explain the first consumed ID.
+    ///
+    /// # Errors
+    /// Propagates exact fixture admission, a missing consumed projection or rendering refusal.
+    /// # Panics
+    /// Fails if certainty/session meaning changes, an unsubmitted ID produces text,
+    /// or projecting feedback changes the retained attempt state.
+    #[test]
+    fn consumed_attempt_feedback_renders_session_limit_without_changing_state()
+    -> Result<(), crate::localization::Error> {
+        let store: CatalogStore = crate::localization::test_only_projection_fixture()?;
+        let snapshot: Snapshot<'_> = store.snapshot();
+        let cases: [(Attempt, &'static str); 4] = [
+            (
+                Attempt::Accepted,
+                "Windows accepted the test request. A banner or reading is not confirmed. This test will not be submitted again during this app session.",
+            ),
+            (
+                Attempt::Indeterminate,
+                "The test request outcome is unconfirmed. A banner or reading is not confirmed. This test will not be submitted again during this app session.",
+            ),
+            (
+                Attempt::CoalescedAccepted,
+                "Windows accepted the test request. A banner or reading is not confirmed. This test will not be submitted again during this app session.",
+            ),
+            (
+                Attempt::CoalescedIndeterminate,
+                "The test request outcome is unconfirmed. A banner or reading is not confirmed. This test will not be submitted again during this app session.",
+            ),
+        ];
+        for (attempt, expected) in cases {
+            let retained: Attempt = attempt;
+            let (accepted, include_session_limit, fixture): (bool, bool, &'static str) = attempt
+                .text()
+                .ok_or(crate::localization::Error::Arguments)?;
+            assert!(include_session_limit);
+            let message: UiText =
+                UiText::notification_test_feedback(accepted, include_session_limit)?;
+            assert_eq!(message.render(&snapshot)?.as_str(), expected);
+            assert_eq!(fixture, expected);
+            assert_eq!(attempt, retained);
+        }
+
+        let unsubmitted: Attempt = Attempt::None;
+        let request: Option<UiText> = unsubmitted
+            .text()
+            .map(
+                |(accepted, include_session_limit, _): (bool, bool, &'static str)| {
+                    UiText::notification_test_feedback(accepted, include_session_limit)
+                },
+            )
+            .transpose()?;
+        assert!(request.is_none());
+        assert_eq!(unsubmitted, Attempt::None);
+        Ok(())
     }
 
     /// A partial/running native owner cannot be treated as a successful exit.

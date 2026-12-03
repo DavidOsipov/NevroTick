@@ -5,11 +5,11 @@ import copy
 import hashlib
 import importlib.util
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 SPEC = importlib.util.spec_from_file_location("fixture_metrics_control", Path(__file__).with_name("metrics.py"))
 M = importlib.util.module_from_spec(SPEC)
@@ -36,6 +36,37 @@ def execution(names=("healthy_owner", "failed_cleanup")):
     """Native test identities and zero-skipped summaries with independent facts."""
     return "".join(f"test {name} ... ok\n" for name in names) + (
         f"test result: ok. {len(names)} passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n")
+
+
+def journal_execution(extra: tuple[str, ...] = ("healthy_owner",)) -> str:
+    """Independent literal serial history; child observations are not passes."""
+    prefix: str = "clock_journal_fixture::tests::process::"
+    worker: str = prefix + "journal_child_worker"
+    healthy: str = prefix + "healthy_process_reply_and_concurrent_writer_refusal"
+    failure: str = prefix + "ordinary_child_error_after_durable_marker_is_not_forced_termination"
+    cut: str = prefix + "process_termination_at_reservation_effect_outcome_and_reply"
+    total: int = 4 + len(extra)
+    child_success: str = (f"running 1 test\ntest {worker} ... ok\n\n"
+                          f"test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; {total - 1} filtered out; finished in 0.00s\n\n")
+    child_failure: str = (f"running 1 test\ntest {worker} ... Error: Deadline\nFAILED\n\n"
+                          f"failures:\n\nfailures:\n    {worker}\n\n"
+                          f"test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; {total - 1} filtered out; finished in 0.00s\n\n")
+    cuts: str = "".join(f"running 1 test\ntest {worker} ... " + ("ok\n" if index == 3 else "\n")
+                        for index in range(4))
+    return (f"\nrunning {total} tests\n"
+            f"test {healthy} ... \n{child_success}{child_success}ok\n"
+            f"test {worker} ... ignored, internal child worker; parent supplies exact case and owned directory\n"
+            f"test {failure} ... \n{child_failure}ok\n"
+            f"test {cut} ... \n{cuts}"
+            + "".join(f"test {name} ... ok\n" for name in extra)
+            + f"\ntest result: ok. {total - 1} passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s\n")
+
+
+def journal_launch(*, profile: str = "debug", verbose: bool = False) -> str:
+    """Literal GNU fixture library role; no parser-owned role table is reused."""
+    path: str = (f"/work/target/{profile}/build/nevrotick-windows-service-fixture/12345678abcdef00/"
+                 "out/nevrotick_windows_service_fixture-12345678abcdef00")
+    return f"     Running `{path}`\n" if verbose else f"     Running unittests src/lib.rs ({path})\n"
 
 
 def phases(summary):
@@ -1854,6 +1885,492 @@ class FixtureMetricControls(unittest.TestCase):
                 self.assertIs(record["qualification_passed"], False)
                 self.assertEqual(sum(text.startswith("GNU libtest excludes Windows-only ")
                                      for text in record["remaining_qualification"]), gap_count)
+
+
+class JournalMetricControls(unittest.TestCase):
+    """Exercise real receipt/runtime consumers without launching any analyzer."""
+
+    @staticmethod
+    def names(extra: tuple[str, ...] = ("healthy_owner",)) -> list[str]:
+        prefix: str = "clock_journal_fixture::tests::process::"
+        return sorted([prefix + "healthy_process_reply_and_concurrent_writer_refusal",
+                       prefix + "ordinary_child_error_after_durable_marker_is_not_forced_termination",
+                       prefix + "process_termination_at_reservation_effect_outcome_and_reply", *extra])
+
+    @staticmethod
+    def receipt(lane: str) -> dict:
+        record: dict = FixtureMetricControls._ordinary_receipt(lane)
+        for row in record["commands"]:
+            command: list[str] = row["argv"]
+            if command[1] != "test" or "--manifest-path" not in command or "--doc" in command:
+                continue
+            launch, remainder = row["output"].split("\n", 1)
+            _, later = remainder.split("     Running", 1)
+            row["output"] = launch + "\n" + journal_execution() + "     Running" + later
+            separator: int = row["command"].index("--")
+            row["command"][separator:separator] = ["--clearenv", "--setenv", "RUST_TEST_THREADS", "1"]
+        return record
+
+    def test_complete_parents_exclude_ignored_and_nested_workers(self) -> None:
+        observation: M.J.CompleteJournalRun = M.J.parse_journal_library(journal_execution())
+        self.assertEqual(sorted(observation.ordinary_names), self.names())
+        self.assertEqual(observation.outer_summary_count, 4)
+        self.assertEqual(observation.ignored_workers,
+                         ("clock_journal_fixture::tests::process::journal_child_worker",))
+        self.assertEqual(len(observation.children), 7)
+        self.assertEqual(sorted(child.kind.value for child in observation.children),
+                         ["intentional_failure", *(["interrupted_output"] * 4), "successful", "successful"])
+        self.assertNotIn(observation.ignored_workers[0], observation.ordinary_names)
+
+    def test_debug_and_optimized_source_receipts_have_only_ordinary_passes(self) -> None:
+        for lane in ("fixture-test", "privilege-checkpoint"):
+            record: dict = self.receipt(lane)
+            before: dict = copy.deepcopy(record)
+            with self.subTest(lane=lane):
+                self.assertEqual(FixtureMetricControls._receive_ordinary(record),
+                                 sorted([*self.names(), "failed_cleanup"]))
+                self.assertEqual(record, before)
+
+    def test_wrong_environment_profile_or_incomplete_source_receipt_refuses(self) -> None:
+        original: dict = self.receipt("fixture-test")
+        for case in ("ambient", "concurrent", "duplicate-env", "nocapture", "profile", "exit", "timeout"):
+            record: dict = copy.deepcopy(original)
+            row: dict = record["commands"][0]
+            wrapper: list[str] = row["command"]
+            if case == "ambient":
+                wrapper.remove("--clearenv")
+            elif case == "concurrent":
+                wrapper[wrapper.index("RUST_TEST_THREADS") + 1] = "2"
+            elif case == "duplicate-env":
+                wrapper[1:1] = ["--setenv", "RUST_TEST_THREADS", "1"]
+            elif case == "nocapture":
+                wrapper[1:1] = ["--setenv", "RUST_TEST_NOCAPTURE", "1"]
+            elif case == "profile":
+                row["output"] = row["output"].replace("/debug/", "/release/")
+            elif case == "exit":
+                row["exit_code"] = 101
+            else:
+                row["failure"] = "wall timeout"
+            with self.subTest(case=case), self.assertRaises(M.Incomplete):
+                FixtureMetricControls._receive_ordinary(record)
+
+    def test_bare_or_foreign_role_worker_output_never_grants_an_exception(self) -> None:
+        body: str = journal_execution()
+        for output in (body, journal_launch().replace("unittests src/lib.rs", "tests/entrypoints.rs") + body,
+                       journal_launch().replace("nevrotick_windows_service_fixture-", "entrypoints-") + body,
+                       "   Doc-tests nevrotick_windows_service_fixture\n" + body):
+            with self.subTest(prefix=output[:90]), self.assertRaises(M.Incomplete):
+                M.executed_tests(output)
+        for verbose in (False, True):
+            self.assertEqual(M.executed_tests(journal_launch(verbose=verbose) + body), self.names())
+        for prefix in ("/foreign/target/", "/work/target/foreign-target/", "/work/target/llvm-cov-target/foreign/"):
+            with self.subTest(prefix=prefix), self.assertRaises(M.Incomplete):
+                M.executed_tests(journal_launch().replace("/work/target/", prefix) + body)
+
+    def test_parent_worker_and_summary_faults_refuse_without_mutating_prior_observation(self) -> None:
+        body: str = journal_execution()
+        worker: str = "clock_journal_fixture::tests::process::journal_child_worker"
+        healthy: M.J.CompleteJournalRun = M.J.parse_journal_library(body)
+        cases: dict[str, str] = {
+            "foreign-worker": body.replace(worker, worker + "_foreign", 1),
+            "extra-ignore": body.replace("1 ignored; 0 measured; 0 filtered", "2 ignored; 0 measured; 0 filtered"),
+            "wrong-reason": body.replace("internal child worker;", "unrelated worker;"),
+            "missing-cut": body.replace(f"running 1 test\ntest {worker} ... \n", "", 1),
+            "wrong-intentional-failure": body.replace("Error: Deadline", "Error: Construction"),
+            "child-filter-count": body.replace("4 filtered out", "3 filtered out", 1),
+            "outer-count": body.replace("4 passed; 0 failed; 1 ignored", "5 passed; 0 failed; 1 ignored"),
+            "missing-parent-completion": body.replace("\n\nok\n", "\n\n", 1),
+            "duplicate-worker": body + f"test {worker} ... ok\n",
+            "truncated": body.rsplit("test result: ok.", 1)[0],
+        }
+        for case, output in cases.items():
+            with self.subTest(case=case), self.assertRaises(M.J.ReceiptError):
+                M.J.parse_journal_library(output)
+        self.assertEqual(sorted(healthy.ordinary_names), self.names())
+        self.assertEqual(len(healthy.children), 7)
+
+    def test_unrelated_counts_and_crlf_are_not_fixed_to_the_historical_roster_size(self) -> None:
+        for count in range(1, 9):
+            extra: tuple[str, ...] = tuple(f"ordinary_{index}" for index in range(count))
+            output: str = journal_execution(extra)
+            for newline in (output, output.replace("\n", "\r\n")):
+                with self.subTest(count=count, crlf="\r" in newline):
+                    result: M.J.CompleteJournalRun = M.J.parse_journal_library(newline)
+                    self.assertEqual(sorted(result.ordinary_names), self.names(extra))
+                    self.assertEqual(result.outer_summary_count, 3 + count)
+
+    def test_invalid_representation_and_structural_control_characters_refuse(self) -> None:
+        body: str = journal_execution()
+        for output in (None, True, 5, b"not text", body.replace("4 filtered", "٤ filtered", 1),
+                       body.replace("running 5", "running 999999999999999999999999"),
+                       body.replace("healthy_owner", "healthy_owner\x00"),
+                       body.replace("healthy_owner", "healthy_owner\x1b"),
+                       body.replace("\n", "\r", 1), body.replace("\n", "\u2028", 1)):
+            with self.subTest(shape=type(output).__name__), self.assertRaises(M.J.ReceiptError):
+                M.J.parse_journal_library(output)
+
+    def test_checked_observation_construction_and_name_boundaries(self) -> None:
+        healthy: M.J.CompleteJournalRun = M.J.parse_journal_library(journal_execution())
+        for count in (True, 3, 5):
+            with self.subTest(count=count), self.assertRaises(M.J.ReceiptError):
+                M.J.CompleteJournalRun(healthy.ordinary_names, healthy.ignored_workers,
+                                       healthy.children, count)
+        with self.assertRaises(M.J.ReceiptError):
+            M.J.CompleteJournalRun(healthy.ordinary_names, (), healthy.children, 4)
+        with self.assertRaises(AttributeError):
+            healthy.outer_summary_count = 99
+        for length in (4095, 4096, 4097):
+            name: str = "x" * length
+            if length <= 4096:
+                self.assertIn(name, M.J.parse_journal_library(journal_execution((name,))).ordinary_names)
+            else:
+                with self.assertRaises(M.J.ReceiptError):
+                    M.J.parse_journal_library(journal_execution((name,)))
+
+    def test_complete_build_test_and_native_baseline_preserve_parent_roster(self) -> None:
+        build: dict = {"exit_code": 0, "failure": None, "output": direct_build()}
+        test: dict = {"exit_code": 0, "failure": None,
+                      "output": fixture_test_output(journal_execution(), complete=True)}
+        outcome: dict = M.replay_outcome(build, test, self.names())
+        self.assertEqual(outcome["kind"], "survived")
+        self.assertEqual(outcome["kill_credit"], 0)
+        self.assertEqual(outcome["tests"], self.names())
+        baseline: dict = outcomes()["outcomes"][0]
+        raw: str = native_log(baseline, journal_execution())
+        phases: dict[str, str] = M.native_log_phases(baseline, raw)
+        self.assertEqual(M.executed_tests(phases["Test"], self.names()), self.names())
+
+    def test_intentional_child_error_or_child_assertion_cannot_earn_a_mutation_kill(self) -> None:
+        worker: str = "clock_journal_fixture::tests::process::journal_child_worker"
+        for output in (journal_launch() + journal_execution(),
+                       f"test {worker} ... FAILED\n---- {worker} stdout ----\n"
+                       f"thread '{worker}' panicked at src/engine_worker_tests.rs:9:5:\nassertion failed\n"):
+            with self.subTest(output=output[:70]), self.assertRaises(M.Incomplete):
+                M.classify_cause(output, self.names(), allow_legacy_assertions=True)
+        genuine: str = ("test healthy_owner ... FAILED\n---- healthy_owner stdout ----\n"
+                        "thread 'healthy_owner' panicked at src/engine_worker_tests.rs:9:5:\nassertion failed\n")
+        self.assertEqual(M.classify_cause(genuine, ["healthy_owner"], allow_legacy_assertions=True)["kind"],
+                         "behavioral-assertion")
+
+    def test_genuine_outer_assertion_is_distinct_from_intentional_child_failure(self) -> None:
+        body: str = journal_execution().replace("test healthy_owner ... ok", "test healthy_owner ... FAILED")
+        body = body.replace("\ntest result: ok. 4 passed; 0 failed; 1 ignored", (
+            "\nfailures:\n\n---- healthy_owner stdout ----\n"
+            "thread 'healthy_owner' panicked at src/engine_worker_tests.rs:9:5:\nassertion failed\n\n"
+            "failures:\n    healthy_owner\n\ntest result: FAILED. 3 passed; 1 failed; 1 ignored"))
+        failed: M.J.FailedJournalRun = M.J.parse_failed_journal_library(body)
+        self.assertEqual(failed.failed_names, ("healthy_owner",))
+        self.assertEqual(sorted(failed.ordinary_names), self.names(()))
+        self.assertEqual(len(failed.children), 7)
+        build: dict = {"exit_code": 0, "failure": None, "output": direct_build()}
+        raw: str = fixture_test_output(body) + "\nerror: test failed, to rerun pass `--lib`\n"
+        test: dict = {"exit_code": 101, "failure": None, "output": raw}
+        outcome: dict = M.replay_outcome(build, test, self.names())
+        self.assertEqual(outcome["kind"], "killed")
+        self.assertEqual(outcome["kill_credit"], 1)
+        self.assertEqual(outcome["cause"]["causes"],
+                         [{"test": "healthy_owner", "source": "src/engine_worker_tests.rs", "line": 9}])
+        # Existing Build/Test selection returns joined splitlines, without its
+        # terminal newline. Child filtering must not change that received hash.
+        runtime: str = raw[raw.index("     Running"):].rstrip("\n")
+        self.assertEqual(outcome["cause"]["log_sha256"], hashlib.sha256(runtime.encode()).hexdigest())
+
+    def test_coverage_receiving_path_uses_full_parent_roster_before_publication(self) -> None:
+        required: tuple[str, ...] = tuple(sorted(set(M.CLOCK_ASSERTIONS[M.CHANGE_DIRECT])
+                                                | set(M.CLOCK_ASSERTIONS[M.CONTINUITY_DIRECT])))
+        # cargo-llvm-cov's dedicated target tree must retain exact library role
+        # and hash pairing. This is a receiving control, not an analyzer run.
+        launch: str = journal_launch().replace("/work/target/", "/work/target/llvm-cov-target/")
+        body: str = launch + journal_execution(required)
+        expected: list[str] = self.names(required)
+        report: dict = {"data": [{"files": [
+            {"filename": "/work/source/tools/windows-service-fixture/src/" + name + ".rs",
+             "summary": {"lines": {"count": 100, "covered": 90}}}
+            for name in ("broker_clock_change", "broker_clock_continuity")]}]}
+        session: SimpleNamespace = SimpleNamespace(
+            args=SimpleNamespace(lane="broker-clock-coverage"), work=Path("/fixture-component"),
+            tests=expected, record={}, admitted={"extensions": {"cargo-llvm-cov": Path("/selected/cov")}})
+        with patch.object(session, "run", create=True, return_value={"output": body}) as run, \
+                patch.object(M.C, "read_analysis_json", return_value=report) as read:
+            M.execute(session)
+            self.assertEqual(session.record["coverage_tests"], expected)
+            self.assertTrue(session.record["metrics_passed"])
+            self.assertEqual(run.call_args.args[1][-2:], ["--", "--test-threads=1"])
+            read.assert_called_once_with(session.work / "coverage.json")
+        session.record = {}
+        with patch.object(session, "run", create=True, return_value={"output": body[:-100]}), \
+                patch.object(M.C, "read_analysis_json", return_value=report) as read:
+            with self.assertRaises(M.Incomplete):
+                M.execute(session)
+            read.assert_not_called()
+            self.assertNotIn("metrics_passed", session.record)
+
+    def test_selected_nocapture_assertion_reaches_replay_with_children_excluded(self) -> None:
+        body: str = journal_execution().replace("test healthy_owner ... ok", (
+            "test healthy_owner ... \nthread 'healthy_owner' (12345) panicked at "
+            "src/engine_worker_tests.rs:9:5:\nassertion `left == right` failed\n"
+            "  left: 1\n right: 2\nFAILED"))
+        body = body.replace("\ntest result: ok. 4 passed; 0 failed; 1 ignored", (
+            "\nfailures:\n\nfailures:\n    healthy_owner\n\ntest result: FAILED. 3 passed; 1 failed; 1 ignored"))
+        build: dict = {"exit_code": 0, "failure": None, "output": direct_build()}
+        for output in (body, body.replace(" ... \nthread 'healthy_owner'", " ... thread 'healthy_owner'")):
+            test: dict = {"exit_code": 101, "failure": None,
+                          "output": fixture_test_output(output) + "\nerror: test failed, to rerun pass `--lib`\n"}
+            checked: dict = M.replay_outcome(build, test, self.names())
+            self.assertEqual(checked["kill_credit"], 1)
+            self.assertEqual(checked["cause"]["causes"], [{"test": "healthy_owner",
+                             "source": "src/engine_worker_tests.rs", "line": 9,
+                             "kind": "unbuffered-semantic-assertion"}])
+        for output in (body.replace("thread 'healthy_owner'", "thread 'foreign_worker'"),
+                       body.replace("assertion `left == right` failed", "arbitrary panic"),
+                       body.replace("right: 2\nFAILED", "right: 2\n"),
+                       body.replace("healthy_owner", "clock_journal_fixture::tests::process::journal_child_worker")):
+            test = {"exit_code": 101, "failure": None,
+                    "output": fixture_test_output(output) + "\nerror: test failed, to rerun pass `--lib`\n"}
+            with self.assertRaises(M.Incomplete):
+                M.replay_outcome(build, test, self.names())
+
+
+class JournalOwnerMetricControls(unittest.TestCase):
+    """Source-registration controls; no producer or metric campaign is executed."""
+
+    @staticmethod
+    def ordinary_tests() -> list[str]:
+        """Independent source roster, with no ignored internal worker."""
+        names: tuple[str, ...] = (
+            "literal_schema_one_records_match_checked_domain_values",
+            "schema_rejects_lossy_and_ambiguous_raw_representations",
+            "json_body_capacity_accepts_valid_neighbors_and_refuses_one_over",
+            "healthy_reopen_exact_retry_conflict_and_fresh_next_are_independent",
+            "guard_changes_unavailability_and_backend_refusal_keep_charge",
+            "saved_header_cannot_supply_current_guard_or_installation_authority",
+            "uncertain_effect_never_uses_the_trace_to_settle_or_repeat",
+            "unavailable_reservation_storage_cannot_acknowledge_or_apply",
+            "failed_outcome_and_uncertain_durability_never_create_false_ack",
+            "recovery_sync_refusal_cannot_publish_readable_terminal_history",
+            "post_sync_observer_cannot_reclassify_a_write_as_absent",
+            "partial_reservation_and_outcome_files_block_restore",
+            "full_store_keeps_terminal_outcome_replay_and_fixed_extent",
+            "enrollment_restore_and_live_writer_lock_are_distinct",
+            "recovery_checks_entire_extent_and_never_truncates_tail",
+            "actual_restore_reader_rejects_inconsistent_record_history",
+        )
+        return JournalMetricControls.names(tuple("clock_journal_fixture::tests::" + name for name in names))
+
+    @staticmethod
+    def coverage_report(codec: int = 90, storage: int = 90) -> dict[str, object]:
+        """Independent exact-file counts; unrelated zero coverage has no credit."""
+        return {"data": [{"files": [
+            {"filename": "/work/source/tools/windows-service-fixture/src/clock_journal_fixture/codec.rs",
+             "summary": {"lines": {"count": 100, "covered": codec}}},
+            {"filename": "/work/source/tools/windows-service-fixture/src/clock_journal_fixture/storage.rs",
+             "summary": {"lines": {"count": 100, "covered": storage}}},
+            {"filename": "/work/source/tools/windows-service-fixture/src/host.rs",
+             "summary": {"lines": {"count": 100, "covered": 0}}},
+        ]}]}
+
+    def test_journal_selectors_bind_two_exact_private_files(self) -> None:
+        cases: tuple[tuple[M.DirectOwner, str, str, str, str], ...] = (
+            (M.JOURNAL_CODEC_DIRECT, "journal-codec", "journal_codec",
+             "src/clock_journal_fixture/codec.rs", "fixture-journal-codec-direct-replay-v1"),
+            (M.JOURNAL_STORAGE_DIRECT, "journal-storage", "journal_storage",
+             "src/clock_journal_fixture/storage.rs", "fixture-journal-storage-direct-replay-v1"),
+        )
+        owner: M.DirectOwner
+        prefix: str
+        subject: str
+        filename: str
+        schema: str
+        suffix: str
+        for owner, prefix, subject, filename, schema in cases:
+            with self.subTest(subject=subject):
+                self.assertEqual((owner.prefix, owner.subject, owner.file, owner.path, owner.schema),
+                                 (prefix, subject, filename, "tools/windows-service-fixture/" + filename, schema))
+                self.assertNotIn(subject, M.NATIVE_SUBJECTS)
+                for suffix in ("enumerate", "replay-pilot", "replay"):
+                    self.assertEqual(M.DIRECT_LANES[prefix + "-" + suffix], owner)
+        self.assertEqual(M.COVERAGE_LANES["journal-coverage"], {
+            "journal_codec": "src/clock_journal_fixture/codec.rs",
+            "journal_storage": "src/clock_journal_fixture/storage.rs"})
+        lane: str
+        for lane in ("journal-enumerate", "journal-codec-mutation", "journal-storage-coverage", "core-journal-enumerate"):
+            with self.subTest(lane=lane):
+                self.assertNotIn(lane, M.METRIC_LANES)
+                with self.assertRaisesRegex(M.Incomplete, "Unknown fixture metric lane"):
+                    M.execute(SimpleNamespace(args=SimpleNamespace(lane=lane), record={}))
+
+    def test_journal_direct_inventory_keeps_the_nested_owner_and_schema(self) -> None:
+        source: bytes
+        row: dict[str, object]
+        source, row = FixtureMetricControls._direct_owner_specimen("codec.rs")
+        admitted: dict[str, dict[str, object]] = M.direct_inventory(json.dumps([row]), source, owner=M.JOURNAL_CODEC_DIRECT)
+        self.assertEqual(M.direct_summary(admitted, owner=M.JOURNAL_CODEC_DIRECT)["schema"],
+                         "fixture-journal-codec-direct-replay-v1")
+        self.assertEqual(admitted["codec.rs:2:5: replace guard -> bool with false"]["source"],
+                         b"fn guard() -> bool {\n    false /* ~ changed by cargo-mutants ~ */\n}\n")
+        with self.assertRaises(M.Incomplete):
+            M.direct_inventory(json.dumps([row]), source, owner=M.JOURNAL_STORAGE_DIRECT)
+        with self.assertRaises(M.Incomplete):
+            M.direct_inventory(json.dumps([row]), source, owner=M.WRITER_DIRECT)
+
+    def test_journal_dispatch_refuses_missing_rosters_before_generation(self) -> None:
+        owner: M.DirectOwner
+        for owner in (M.JOURNAL_CODEC_DIRECT, M.JOURNAL_STORAGE_DIRECT):
+            source: bytes
+            row: dict[str, object]
+            source, row = FixtureMetricControls._direct_owner_specimen(owner.leaf)
+            directory: Path = Path("/fixture-direct-owner")
+            with self.subTest(owner=owner.subject), \
+                    patch.object(M.C, "read_analysis_bytes", return_value=source) as read:
+                calls: list[tuple[str, list[str], int]] = []
+
+                def enumerate_once(label: str, command: list[str], seconds: int) -> dict[str, object]:
+                    calls.append((label, command, seconds))
+                    return {"exit_code": 0, "failure": None, "output": json.dumps([row])}
+
+                session: SimpleNamespace = SimpleNamespace(
+                    args=SimpleNamespace(lane=owner.prefix + "-enumerate"),
+                    record={"candidate_sha256": "a" * 64}, source=directory,
+                    tests=["unrelated_ordinary_test"], binding={"exact": "journal-graph"},
+                    admitted={"extensions": {"cargo-mutants": PurePosixPath("/selected/mutants")}}, run=enumerate_once)
+                with self.assertRaisesRegex(M.Incomplete, "omits a journal control"):
+                    M.execute(session)
+                self.assertEqual(calls, [])
+                read.assert_not_called()
+                session.tests = self.ordinary_tests()
+                M.execute(session)
+                read.assert_called_once_with(directory / owner.path, maximum=256 * 1024)
+                self.assertEqual(calls, [(owner.prefix + "-direct-generated",
+                    ["/selected/mutants", "mutants", "--Zmutate-file", owner.file, "--json"], 120)])
+                self.assertEqual(session.record["direct_schema"], owner.schema)
+                self.assertNotIn("metrics_passed", session.record)
+                with self.assertRaisesRegex(M.Incomplete, "differs from its configured source owner"):
+                    M.execute_direct(session, M.WRITER_DIRECT)
+
+    def test_journal_parent_sources_are_the_exact_two_file_contract(self) -> None:
+        parents: tuple[str, ...] = (
+            "clock_journal_fixture::tests::process::healthy_process_reply_and_concurrent_writer_refusal",
+            "clock_journal_fixture::tests::process::ordinary_child_error_after_durable_marker_is_not_forced_termination",
+            "clock_journal_fixture::tests::process::process_termination_at_reservation_effect_outcome_and_reply",
+        )
+        files: tuple[str, ...] = ("src/clock_journal_fixture/tests.rs", "src/clock_journal_fixture/tests/process.rs")
+        parent: str
+        filename: str
+        for parent in parents:
+            self.assertEqual(M.assertion_source_files(parent, M.JOURNAL_STORAGE_ASSERTIONS[parent]), files)
+            for filename in files:
+                self.assertTrue(M.selected_span(filename, files=M.assertion_source_files(parent, files)))
+            with self.assertRaises(M.Incomplete):
+                M.assertion_source_files(parent, (*files, "src/host_tests.rs"))
+        for parent in ("clock_journal_fixture::tests::process::journal_child_worker", "foreign_test"):
+            with self.assertRaises(M.Incomplete):
+                M.assertion_source_files(parent, files)
+        self.assertEqual(M.assertion_source_files("healthy_owner", "src/host_tests.rs"), ("src/host_tests.rs",))
+
+    def test_journal_replay_uses_actual_nonparent_semantic_assertions(self) -> None:
+        cases: tuple[tuple[M.DirectOwner, str], ...] = (
+            (M.JOURNAL_CODEC_DIRECT, "clock_journal_fixture::tests::literal_schema_one_records_match_checked_domain_values"),
+            (M.JOURNAL_STORAGE_DIRECT, "clock_journal_fixture::tests::enrollment_restore_and_live_writer_lock_are_distinct"),
+        )
+        build: dict[str, object] = {"exit_code": 0, "failure": None, "output": direct_build()}
+        owner: M.DirectOwner
+        name: str
+        for owner, name in cases:
+            body: str = journal_execution((name,)).replace(f"test {name} ... ok", (
+                f"test {name} ... \nthread '{name}' (12345) panicked at "
+                "src/clock_journal_fixture/tests.rs:9:5:\nassertion `left == right` failed\n"
+                "  left: 1\n right: 2\nFAILED"))
+            body = body.replace("\ntest result: ok. 4 passed; 0 failed; 1 ignored", (
+                f"\nfailures:\n\nfailures:\n    {name}\n\ntest result: FAILED. 3 passed; 1 failed; 1 ignored"))
+            expected: list[str] = JournalMetricControls.names((name,))
+            test: dict[str, object] = {"exit_code": 101, "failure": None,
+                "output": fixture_test_output(body) + "\nerror: test failed, to rerun pass `--lib`\n"}
+            with self.subTest(owner=owner.subject):
+                outcome: dict[str, object] = M.replay_outcome(build, test, expected, owner=owner)
+                self.assertEqual((outcome["kind"], outcome["kill_credit"]), ("killed", 1))
+                bad_output: str
+                for bad_output in (body.replace("src/clock_journal_fixture/tests.rs", "src/host_tests.rs"),
+                                   body.replace("src/clock_journal_fixture/tests.rs", "src/clock_journal_fixture/tests/process.rs"),
+                                   body.replace("src/clock_journal_fixture/tests.rs", "../src/clock_journal_fixture/tests.rs"),
+                                   body.replace(f"thread '{name}'", "thread 'foreign_thread'"),
+                                   body.replace(name, "unselected_journal_test"),
+                                   body.replace("assertion `left == right` failed", "arbitrary panic")):
+                    with self.assertRaises(M.Incomplete):
+                        M.replay_outcome(build, {**test, "output": fixture_test_output(bad_output)
+                            + "\nerror: test failed, to rerun pass `--lib`\n"}, expected, owner=owner)
+                with self.assertRaises(M.Incomplete):
+                    M.replay_outcome(build, test, expected, owner=M.WRITER_DIRECT)
+                with self.assertRaises(M.Incomplete):
+                    M.classify_cause(journal_launch() + body, expected)
+                survived: dict[str, object] = {"exit_code": 0, "failure": None,
+                    "output": fixture_test_output(journal_execution((name,)), complete=True)}
+                self.assertEqual(M.replay_outcome(build, survived, expected, owner=owner)["kill_credit"], 0)
+
+    def test_journal_compiler_unviable_keeps_exact_owner_and_library_role(self) -> None:
+        target: dict[str, object] = fixture_artifacts("/work/source/tools/windows-service-fixture")[0]
+        diagnostic: dict[str, object] = {"reason": "compiler-message", "target": target["target"],
+            "package_id": target["package_id"], "manifest_path": target["manifest_path"],
+            "message": {"level": "error", "message": "mismatched types",
+                        "spans": [{"is_primary": True, "file_name": "src/clock_journal_fixture/codec.rs"}]}}
+        refused: dict[str, object] = {"exit_code": 101, "failure": None, "output": json.dumps(diagnostic) + "\n"}
+        result: dict[str, object] = M.replay_outcome(refused, None, [], owner=M.JOURNAL_CODEC_DIRECT)
+        self.assertEqual((result["kind"], result["kill_credit"]), ("compiler-unviable", 0))
+        with self.assertRaises(M.Incomplete):
+            M.replay_outcome(refused, None, [], owner=M.JOURNAL_STORAGE_DIRECT)
+        binary: dict[str, object] = fixture_artifacts("/work/source/tools/windows-service-fixture")[2]
+        forged: dict[str, object] = {**diagnostic, "target": binary["target"]}
+        with self.assertRaises(M.Incomplete):
+            M.replay_outcome({**refused, "output": json.dumps(forged) + "\n"}, None, [], owner=M.JOURNAL_CODEC_DIRECT)
+
+    def test_journal_coverage_requires_each_individual_ninety_percent_gate(self) -> None:
+        codec: int
+        storage: int
+        for codec, storage in ((90, 90), (91, 90), (90, 91)):
+            with self.subTest(codec=codec, storage=storage):
+                self.assertEqual(M.metric_coverage(self.coverage_report(codec, storage), "journal-coverage")
+                                 ["journal_codec"]["line_percent"], codec)
+        for codec, storage in ((89, 100), (100, 89)):
+            with self.subTest(codec=codec, storage=storage), self.assertRaises(M.Incomplete):
+                M.metric_coverage(self.coverage_report(codec, storage), "journal-coverage")
+        with self.assertRaises(M.Incomplete):
+            M.metric_coverage(self.coverage_report(), "journal-storage-coverage")
+
+    def test_journal_coverage_dispatch_requires_its_roster_and_complete_runtime(self) -> None:
+        tests: list[str] = self.ordinary_tests()
+        extras: tuple[str, ...] = tuple(name for name in tests if "::tests::process::" not in name)
+        output: str = journal_launch().replace("/work/target/", "/work/target/llvm-cov-target/") + journal_execution(extras)
+        session: SimpleNamespace = SimpleNamespace(
+            args=SimpleNamespace(lane="journal-coverage"), work=Path("/fixture-component"),
+            tests=tests[1:], record={}, admitted={"extensions": {"cargo-llvm-cov": Path("/selected/cov")}})
+        run: MagicMock
+        with patch.object(session, "run", create=True, return_value={"output": output}) as run, \
+                patch.object(M.C, "read_analysis_json", return_value=self.coverage_report()):
+            with self.assertRaisesRegex(M.Incomplete, "omits a journal control"):
+                M.execute(session)
+            run.assert_not_called()
+            session.tests = tests
+            M.execute(session)
+            self.assertEqual(session.record["coverage_tests"], tests)
+            self.assertTrue(session.record["metrics_passed"])
+            self.assertEqual(run.call_args.args[1][-2:], ["--", "--test-threads=1"])
+        session.record = {}
+        read: MagicMock
+        with patch.object(session, "run", create=True, return_value={"output": output[:-100]}), \
+                patch.object(M.C, "read_analysis_json", return_value=self.coverage_report()) as read:
+            with self.assertRaises(M.Incomplete):
+                M.execute(session)
+            read.assert_not_called()
+            self.assertNotIn("metrics_passed", session.record)
+
+    def test_journal_remaining_reports_preserve_native_and_macro_gaps(self) -> None:
+        codec: str = "Journal codec metrics do not qualify derived Garde validation or production/native storage admission."
+        storage: str = "GNU journal storage metrics do not qualify Windows object custody, locking, power-loss durability or production clock authority."
+        self.assertEqual(M.metric_native_gaps({"journal_codec": "src/clock_journal_fixture/codec.rs"}), [codec])
+        self.assertEqual(M.metric_native_gaps({"journal_storage": "src/clock_journal_fixture/storage.rs"}), [storage])
+        self.assertEqual(M.metric_native_gaps({"journal_codec": "src/clock_journal_fixture/codec.rs",
+                                             "journal_storage": "src/clock_journal_fixture/storage.rs"}), [codec, storage])
+        with self.assertRaises(M.Incomplete):
+            M.metric_native_gaps({"journal_storage": "crates/windows-platform/src/clock_journal.rs"})
 
 
 if __name__ == "__main__":

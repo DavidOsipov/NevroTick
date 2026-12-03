@@ -1,0 +1,28 @@
+{
+  "schema_version": 8,
+  "package": "windows-platform",
+  "subjects": {
+    "journal": "crates/windows-platform/src/clock_journal.rs"
+  },
+  "critical_files": [
+    "crates/windows-platform/src/clock_journal.rs"
+  ],
+  "tool_admission_profile": "stable-core",
+  "coverage_minimum_line_percent": 90,
+  "mutation_minimum_viable_killed_percent": 95,
+  "coverage_wall_seconds": 300,
+  "enumeration_wall_seconds": 120,
+  "mutation_wall_seconds": 1200,
+  "mutation_build_seconds": 90,
+  "mutation_test_seconds": 60,
+  "jobs": 6,
+  "test_threads": 1,
+  "coverage_test_threads": 1,
+  "mutation_jobs": 4,
+  "mutation_process_limit": 512,
+  "mutation_message_format": "json",
+  "maximum_mutants": 512,
+  "mutation_equivalences": [],
+  "binding": null,
+  "mutation_inventories": {}
+}

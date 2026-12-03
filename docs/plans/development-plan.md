@@ -1647,7 +1647,106 @@ parent/worker accounting in the existing fixture metric reader before subject an
 campaign admission; no broad ignored-output exception or metric credit follows.
 Receiving/Core order, native prerequisites, thresholds and holds remain unchanged.
 
+The [3 December metric-receipt checkpoint](../../tasks/development-backlog.md#metric-receipt-receiving-checkpoint--3-december-2026)
+now records source preparation and 18 selected Windows receiving controls, with
+both original fixture transcripts reconciled to parent-only ordinary rosters.
+The ignored worker and seven nested observations supply no ordinary pass or
+mutation kill. Next S3.3 source work maps exact journal subjects, roster/helpers
+and the bounded recipe before campaign admission. Genuine GNU/static and
+instrumented execution, current 90%/95% metrics and the authentic compiler role
+remain separately unadmitted; Windows collaborator checks do not replace them.
+Receiving/Core order and all existing native/fuzz/storage/UI holds remain.
 
+The [journal registration source checkpoint](../../tasks/development-backlog.md#journal-registration-source-checkpoint--3-december-2026)
+prepares the separate workspace and fixture metric owners. Its 38-control
+Windows run predates a final shared-dispatch correction preserving the existing
+compiler role. That precise new regression remains unexecuted after the finite
+two-run limit. Keep the registration unstaged and qualification open; the earlier
+reader's eighteen-case result retains its historical identity. No current binding or campaign is
+admitted, and no integrated Core/native/release result follows.
+
+The distinct [completed journal-parent failure receiving child](../../tasks/development-backlog.md#completed-journal-parent-failure-receiving--3-december-2026)
+now prepares source-reachable parent assertions, a separately admitted library
+roster and exact failed-command tails. It preserves the earlier registration's
+exhausted allowance and incomplete status. Authoring/receiving controls do not
+admit a GNU mutation campaign, supply native termination evidence or complete
+S3.3; current source/graph/tool and per-file metric admission remain prerequisites.
+Its [bounded receiving checkpoint](../../tasks/development-backlog.md#completed-parent-failure-receiving-checkpoint--3-december-2026)
+passed 38 selected Windows-Python controls on the frozen receiving sources,
+including nineteen new methods. The old registration correction was not tested
+by this run; keep its status and the historical reader snapshot separate. Genuine
+compiler/metric admission and the receiving/Core production supplier order remain
+the next dependent frontiers, with all existing holds unchanged.
+Readiness reassessment found the earlier staged reader also carries the known
+formatter/footer limitations. Its exact `83ea` index patch/tree/blobs were
+archived and only root's six paths unstaged, with every working file preserved.
+There is currently no commit-ready staged candidate; finish the proper remaining
+checkpoint before staging the coherent combined source.
+
+The independent P3 continuation now has a
+[current authority intake](../../tasks/windows11-integration.md#first-protected-p3-status-receiver--bounded-handoff-29-november-2026):
+original-read/reply-binding custody is implemented in the test-gated laboratory
+path. Production protected status still needs concrete OPEN-4 OS-status
+lifetime/failure policy, actual product-grant and installed-release suppliers.
+Do not promote the fixture or invent a grant to fill them. Public redacted
+status remains distinct, and truthful unavailable status needs no positive Core
+mapping. Existing independent P5/P6 source work retains its own prerequisites.
+
+The [first consumed test-notification feedback child](../../tasks/slint-gui-handoff.md#explain-the-first-consumed-test-notification-attempt--3-december-2026)
+now supplies the existing no-repeat explanation after the first accepted or
+uncertain attempt. It preserves native consumption/state/guards and catalogue
+meaning. Focused render controls are authored but unexecuted; fresh source review
+and exact guest-format readback completed. Compiler, behavioral/native feedback
+and package qualification remain open, with source unstaged. The finite child
+closes its source-only exit without reopening earlier exhausted allowances.
+
+The [prepared-Sandbox compiler-closure reconciliation](../../tasks/windows11-integration.md#windows-target-compiler-method-preparation--2-december-2026)
+found no admitted Windows-host closure in the examined retained receipts. The
+genuine old Windows-target receipt is Linux cross-compilation, and the formatter
+scope is unchanged; neither closes current compiler/behavioral gates. The
+[contract-6 review preparation](../../tasks/slint-gui-handoff.md#current-text-identity-and-approval-routing--28-november-2026)
+continues independently as inert, explicitly unapproved human-review material.
+No old execution allowance, current approval or product qualification follows.
+
+The [current contract-6 human-review packet](../../tasks/slint-gui-handoff.md#current-unapproved-contract-6-review-packet--3-december-2026)
+is now prepared and independently read back: complete 539-message content,
+coherent critical groups, separate bootstrap wording and 58 exact current source
+snapshots. Its private ZIP remains **UNAPPROVED**. Independent human semantic
+review is the next content action; no AI preparation, data agreement or archive
+check supplies it. Compiler/runtime/native/package gates keep their own owners.
+
+
+
+**Isolated WSL receiving checkpoint — 3 December 2026.** David subsequently
+authorized portable checks in isolated WSL with WSL-only scratch; native Windows
+work remains in the prepared Sandbox. The [existing build-task checkpoint](../../tasks/build-optimization.md#isolated-wsl-readiness-and-journal-checkpoint--3-december-2026)
+records the real bootstrap pass, 59 journal/Linux-custody and 98 source-policy
+controls, a deliberate exact verifier-source policy rebind, and all 595 approved
+registry source archives. The initial space/linker failures and exhausted
+allocations remain retained. The
+[final source checkpoint](../../tasks/build-optimization.md#final-source-checkpoint-reconciliation--3-december-2026)
+subsequently completed default/explicit-KE portable and Windows cross rows after
+bounded scheduling/capacity and Windows-only lint repairs. Both portable profiles
+executed the 248 UI cases, including the first-attempt feedback controls.
+Exact source/checker changes and qualified reuse are reconciled in that task;
+this is working-tree source evidence, not native Windows or full-index execution.
+Do not repeat unchanged expensive rows. Native Garde/handshake/verifier controls,
+actual Show/package behavior, current metric/advisory admission and independent
+human semantic approval keep their existing prerequisites and holds.
+
+**Verified source publication — 3 December 2026.** The later WSL controls
+supersede the earlier journal-dispatch and first-attempt source-only statuses:
+59 journal/Linux controls exercise the final dispatcher, 98 additional shared
+consumer controls pass, and both portable profiles execute the 248 UI cases.
+The [journal publication entry](../../tasks/development-backlog.md#journal-source-publication-readiness--3-december-2026)
+retains exact identities, first outcomes and the closed metric policy. Curate
+these verified source changes with the runner/bootstrap fixes; keep the separate
+native-acceptance adapter and derivative pins unpublished until their selected
+behavioral controls complete. The new emergency-reporting plan and S3.3/Core
+order are preserved; sample-notification feedback is not a production emergency
+route or observed native display. The complete curated index has fresh source/format and 398 focused controls;
+its UI Rust reuse is independently bound to identical role inputs. The failed
+collector remains incomplete, and no renewed full-workspace/native run is claimed.
 
 ### Qualification coordination and evidence reuse — 30 November 2026
 

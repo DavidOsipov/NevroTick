@@ -5218,3 +5218,457 @@ The owner asked to stop further checks; this closeout changes documentation only
 and reuses the exact tested code without another local or manual hosted run.
 The three journal owners' metric admission/90%/95% gates and native, production,
 package and release obligations remain open in the existing S3.3 task.
+
+
+#### Isolated WSL readiness and journal checkpoint — 3 December 2026
+
+David explicitly authorized isolated WSL portable work after the earlier
+Sandbox-only execution constraint, then offered Docker if useful. This checkpoint
+uses the existing `bubblewrap` namespace and bounded process owner, rather than a
+new distro or container. Writable source-test scratch and retained evidence are
+under `~/.local/share/nevrotick/wsl-qualification-20261203.j2m4j74m/`.
+No D: work, Windows operation, package installation, signing, commit or push ran.
+Native Windows, vendor-provider, fuzz, storage and formal holds are unchanged.
+
+The first configured environment check exited 1, before smoke, because installed
+`prlimit` differed from its bootstrap pin. A separately labelled admitted
+`bwrap` + OS `true` probe returned 0 and established namespace creation only.
+Both installed changed helpers match exact official package members:
+
+| Helper / installed package | Official package SHA-256 | Installed/member SHA-256 |
+| --- | --- | --- |
+| `prlimit`; `util-linux 2.39.3-9ubuntu6.7` | `87935e6e31f3619836c2976dfd3febf4c0f9a4a5b9c63a40adc77934f2ad5086` | `126ce96f87d718eb0660fc3772de85ff21381a418512bd0bce78d0087cb0d12f` |
+| `python3.12`; `python3.12-minimal 3.12.3-1ubuntu0.18` | `b39f263f2d9e91a82b118b24d3ff16ddd4d1739b9c885972d52ca01185c21d2d` | `6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410` |
+
+A separate agent acquired 3,466,110 bytes of package archives without installing
+or executing their payloads. Root independently verified complete package/member/
+installed-byte equality, both complete Packages indexes against their signed
+InRelease records, the selected exact package/version/architecture records and
+`gpgv` signatures under the existing Ubuntu Archive 2018 trust anchor
+`F6ECB3762474EDA9D21B7022871920D1991BC93C`. A second independent source/data review
+confirmed that only the two helper hashes changed. No criteria, path, compiler,
+version requirement or resource limit was relaxed. The new tool-manifest digest
+is `8e549bf8bd15cf431729008ab37bfad71dba9e57b6e5d3ffbc784fd7e00a88ba`.
+
+With `TMPDIR` explicitly set to the owned WSL scratch directory, the existing
+`python3 -B scripts/check-environment.py --smoke --json <fresh receipt>` then
+passed all eight lanes: boundary controls, format, Clippy, two unit tests, one
+doctest, Windows-target check, intended unsafe diagnostic (exit 101), and restored
+positive control (exit 0). No product graph or native execution receives credit.
+The unchanged wrapper clears ambient environment, unshares namespaces, mounts
+only admitted inputs, and applies its existing 4 GiB address-space, 90-second CPU,
+128-task, 256-FD and 256 MiB/file limits. Address-space, CPU, FD and file-size limits apply per process; NPROC limits
+the namespaced UID. They do not form an aggregate cgroup resource guarantee.
+
+A separate 180-second bounded checkpoint used those existing namespace/process
+owners, the existing product boundary observer and a complete read-only snapshot
+of all 2,605 regular tracked/untracked source inputs (106,585,958 bytes). Each
+selected Python invocation used `-I -X dev -Werror -B`, a private writable HOME,
+a maximum 45-second wall limit and the unchanged resource wrapper. The boundary
+observer ran without HOME and checked host credentials/network exclusion,
+read-only source and owned output. Each requested case name was reconciled with
+its actual verbose result; source and snapshot bookends matched.
+
+| Existing selection | Actual passed cases |
+| --- | ---: |
+| `test_service_journal_metrics.py`: `JournalMetricArchiveControls` | 7 |
+| `test_verify_service_analysis.py`: `JournalMetricAnalysisControls` | 9 |
+| `test_metrics.py`: `JournalMetricControls`, `JournalOwnerMetricControls` | 22 |
+| `test_journal_parent_failures.py`: `JournalParentFailureControls` | 19 |
+| `test_durable_metrics.py`: exact stage-lock method | 1 |
+| `test_durable_metrics.py`: exact process-deadline method | 1 |
+| **Total; no skips, failures or errors** | **59** |
+
+The checkpoint completed in 5.708 seconds, including source snapshot/admission.
+The archive selection includes the actual shared-dispatch regression preserving
+the original compiler-contract policy. Reader expectations use synthetic
+source-derived records; they do not establish genuine Rust failure transcripts,
+compiler diagnostics or metric scores. The lock control uses actual Linux flock
+exclusion but substitutes disk/core-policy collaborators. The process control
+uses real owned Python children, deadline/interrupt retirement and refusal of a
+later dispatch; Cargo and expensive workload admission are substituted. This is
+new Linux-specific final-source receiver evidence, not a reset or third run of
+the earlier two-run Windows registration allocation.
+
+| Retained file relative to the checkpoint root | SHA-256 |
+| --- | --- |
+| `environment-smoke.json` — original refusal | `e5a2667e302aa05d69168c88a94a60a61aea03eea7b466c287f02234e85a05c9` |
+| `environment-smoke-2.json` — configured bootstrap pass | `cf5c890e1663b5a22ec7608fee7a39b3e1a9cc4564c44ab663e70ed4ae0e339b` |
+| `package-provenance/provenance.json` | `744f8067387d00356fb088507d16650e0ccbd3e67290fedbe69d456caa040a86` |
+| `journal-source.json` — complete tested source map | `39671257a27a27dbb093e8d033f20cd3cc9c1706f9cc63fc06ef33236f19f7c6` |
+| `journal-results.json` — commands/results/exact case names | `5f4158adae2f9ceb499d78bf4de9e2d0c4788c47177afe0e2ba9d89e71085d06` |
+| `run-journal-regressions.py` — one-off use of existing owners | `f96f656e90e774cb1283dd537c49e9bdd4c69c574a8b5b5c10e8a006b8f403af` |
+
+Relevant skills applied: environment preflight/configured tooling (real admission
+and smoke); regression selection (changed receiving seams and genuine Linux
+custody neighbors); independent review (package/pin and raw-result readback).
+The existing failure-triage and testing contracts preserve the first refusal,
+exact changed prerequisite and narrower scope of each pass. Current metrics,
+Windows-only Engine/Garde/vendor tests, native acceptance and package/release
+qualification remain open. Existing old whole-manifest/campaign bindings retain
+their original candidates and are not bulk repinned. At this first checkpoint no current complete vendor store was available;
+the stale default pointer supplied none. The later acquisition and incomplete
+compiler checkpoints below supersede that prerequisite status. Shared pointers
+remain unchanged; all commands use explicit WSL paths.
+
+
+##### Source-policy admission, acquisition and incomplete Rust rows
+
+The first existing `prepare-product.py` invocation refused in 0.258 seconds,
+before network I/O or publication: the verifier derivative source pins had been
+updated in the working tree while `REVIEWED_POLICY_SHA256` still matched HEAD.
+Root and an independent reviewer reconciled all 58 derivative files, all six
+modified pins, eight preserved pins, all 50 original upstream files and unchanged
+licences/manifests. Only six verifier source-hash fields differ in the policy;
+all registry packages, roles, features, grants, lock and cooldown evidence remain
+unchanged. The deliberate code-owned anchor now matches canonical policy digest
+`dcc2a062e038aef62b3f36a3cc18cb59a186282ff6bf1926d75de8cb6265c74f`.
+This pending source-policy repair is separate from the staged bootstrap refresh.
+
+The isolated actual product source reader admitted 846 inputs. A well-shaped
+altered policy reached the intended code-pin refusal, and restored input passed.
+Existing source-policy/acquisition suites passed **44 Slint + 24 KE-profile + 30
+archive controls = 98**, with exact case names reconciled and no skips/errors.
+Independent raw readback confirmed the result. The stage consumed 127.073 of its
+original 150 seconds, including preparation/triage. Its first probe was a harness
+setup failure: compiler-row CARGO overrides were inappropriate for pure-source
+admission. Removing those three variables from that data probe retained isolation
+and limits. A later collector initially counted 42 of 44 Slint results because
+two printed multiline output; corrected raw readback recovered the actual 44
+passing records without rerunning tests. `policy-results-2.json`'s `seconds`
+field measures only the continuation; aggregate timing is recorded separately.
+
+One changed-prerequisite acquisition retry completed in **205.171/300 seconds**.
+All **595 selected and metadata-only registry archives** matched their original
+checksums and reviewed complete source maps before publication to the new
+`current-vendor` directory. Source bookends matched. No dependency code or Cargo
+ran during acquisition, no version/edge was selected, and no shared pointer was
+changed. The 610-package lock also includes local/path components; it is not a
+595-package lock. Subsequent configured verification admitted the vendor store.
+
+The subsequent default portable row remains **INCOMPLETE**:
+
+1. Its first run stopped after **235.098 seconds** at the added 512 MiB operational
+   free-space guard. Captured stdout reports successful boundary/text controls,
+   selected dependency trees, spin controls, format, compiler, Clippy, host Engine
+   build and rustdoc. The outer stop prevented a final verifier receipt/bookend;
+   those observations do not qualify the complete candidate. Raw stdout, process
+   outcome and the incomplete source snapshot remain retained.
+2. The cleanup skill retired only this stopped row's generated scratch after
+   checking ownership, mounts, process references and Git state. That reclaimed
+   **2,829,479,936 net filesystem bytes**. The incomplete source and small nextest
+   observations were retained. Root then measured the main ignored Cargo target:
+   5,489,430,528 allocated bytes, including 2,698,412,032 in its inactive incremental
+   cache. The exact cache contained object, depgraph/query, lock and metadata
+   files, with no source/Git/link/foreign-owner entries or active compiler/path
+   references. Removing only `target/debug/incremental` reclaimed another
+   **2,679,717,888 net bytes**, leaving about **5.38 GiB free**. Staged/unstaged
+   diffs and Git status remained identical. Source, tools, vendor, native artifacts,
+   historical evidence and the other generated target directories were preserved.
+3. The one changed-capacity retry kept the original **1,200-second total row and
+   repair deadline**. It ended after **82.386 seconds** with compiler exit **101**:
+   LLVM's linker threw `std::system_error: Resource temporarily unavailable`
+   while linking the `rustversion` build script, then aborted with signal 6.
+   The verifier wrote an explicit incomplete receipt. No behavioral Rust test
+   failure or introduced source defect follows from this compiler observation.
+   The first run's compiler success under the same configured limits is relevant
+   contrary evidence; exact exhaustion of a particular limit is not established.
+
+The allocation is exhausted; no third full run or wider-limit fallback ran.
+Next diagnose linker/compiler worker scheduling against the admitted process and
+memory limits through a bounded targeted observation before selecting a causal
+repair. Preserve the 128-task and other limits, strict configuration, complete
+row, original failures and scoped native/provider holds. No ambient RUSTFLAGS,
+raw Cargo fallback, weaker assertion or clean qualification claim is justified.
+The 157 separately passing Python cases remain scoped to their frozen sources;
+application test execution and native Windows/Garde/vendor tests remain open.
+
+Docker was observed through the read-only `docker system df` command: one active
+container, one active image (277.3 MB), one active volume (10.29 GB), zero reported
+reclaimable space and no build cache. No container/image/volume/daemon operation
+or Docker qualification ran. No C:/D: or native Windows operation occurred.
+
+Additional retained evidence under the same WSL checkpoint root:
+
+| File | SHA-256 |
+| --- | --- |
+| `policy-results-2.json` — 98 controls and actual source admission | `4363921e1bcf900c7626d25c05a05ab7f54e3a99b16815c2903723ec94b71831` |
+| `policy-stage-accounting.json` — aggregate timing and first failures | `f554f201b975f3897471605df24d0dccce273f2350d7022013ea53442fb4568d` |
+| `vendor-acquisition-2.json` | `46bf7f04ca258032972c83ffe784b87621d016ccf5aed6b992f2029e5a1a6796` |
+| `portable-default-owner.json` — first space stop | `40502d181f10a50f2303954dca2a8b680207d2f76ff3346d97abba0e4e4e8b53` |
+| `portable-default-2.json` — configured compiler failure | `d0f3bb04dd677cd92bd1b44be1e42897709bbad44a28184d10c9364ebfb30c50` |
+| `owned-scratch-cleanup.json` | `ad13fdd6dec8e5f81d941475a70396eb3fee21e0da705c6b52bb21d713bc149c` |
+| `incremental-cache-cleanup.json` | `437c8c837d2cee7931c7725cb73f9d20ffc08656dbaaea5d7deb50d706f2eb78` |
+
+
+#### Final Rust verification after WSL cleanup — 3 December 2026
+
+The owner explicitly requests cleanup and completion of the configured Rust
+source checkpoint. Previous failures/exhausted allocations remain recorded.
+Root owns all mutations/execution; parallel agents independently inspect exact
+cleanup boundaries, linker/resource evidence and required profile/target rows.
+Finite follow-up: 900 seconds for diagnosis/causal repair, 300 for focused runner
+controls, then one 1,500-second attempt per selected configured row. Select
+portable default/explicit KE and default/KE Windows cross rows for changed Windows
+source, subject to existing tool/SDK admission. Native execution/provider graphs,
+coverage/mutation and release qualification retain separate prerequisites/holds.
+
+The cleanup skill retired only inactive ignored `target/debug/build` and
+`target/debug/examples`, after checking exact directory identities, ownership,
+tracked membership, links, process references and Git state. Actual net recovery
+was **2,690,777,088 bytes**, leaving about **7.9 GiB free**. The outside
+`target/debug/nevrotick-observe` hardlink bytes remained identical. Sources,
+worktrees, staging, vendors, tools, evidence, Docker and Windows disks were kept.
+No byte-identical reconstruction of the retired historical cache is claimed.
+
+Two compiler-only controls used the same immutable 846-input snapshot/vendor and
+existing namespace/process owners, separate empty output directories, and
+unchanged 4 GiB AS/90 CPU seconds/128 tasks/256 FDs/256 MiB per-file limits.
+A trusted sampler adds one process and one thread. At 12 Cargo jobs the compiler
+failed101 in **3.559 seconds**, with a non-atomic summed task sample of129 near
+the128 limit. At six jobs it passed in **58.032 seconds**, sampled peak67.
+LLD VmPeak was about2.03/2.21GiB, below4GiB. Current cgroup task/memory limits are
+unlimited and recorded limit/OOM counters zero; no syscall trace or exact atomic
+failure attribution is claimed. These paired controls support scheduling pressure
+rather than a need to raise resource limits.
+
+The smallest repair gives the five shared workspace compiler/Clippy/rustdoc rows
+six Cargo jobs. Runtime test workers remain12; other build counts, assertions,
+features, source custody, all resource limits and Windows mitigations are intact.
+The new literal command/wrapper control first failed against12. Historical
+command hashes remain unchanged; the comparison independently requires6 for
+only the five affected fields before restoring12 for historical byte comparison.
+An additional existing per-owner expectation was reconciled to those same five
+rows; other workers retain their exact expectations.
+
+Focused GREEN: **217 verifier +24 KE-profile controls =241**, no skips/failures,
+source bookends matched. The first full helper-test attempt also exposed harness
+setup issues: direct `-I` file invocation hid sibling test modules, and its outer
+4GiB/90CPU hard caps could not host existing4/8GiB,90/240/300CPU kernel probes.
+The trusted unit-test supervisor now uses8GiB/300CPU with read-only source,
+cleared environment/network namespace and the same task/FD/file bounds; unittest
+discovery supplies the read-only sibling directory. This supervisor runs no
+Cargo/package code. Inner product envelopes and actual full-row limits are
+unchanged. The original setup failures and10 stale scheduling subcase failures
+remain retained, not counted as application defects. Exact case names/raw results
+are in `green2-results.json`; initial failures in `green-*`, intended RED in
+`red-*`, cold controls in `compiler-{12,6}.json`.
+
+Source repair/focused-control exit is complete. Freeze the combined candidate
+before full rows; complete row receipts/bookends, selected test discovery,
+ordinary/doctest/optimized results and Windows artifact readback are required.
+No new all-features, raw-Cargo or wider-limit fallback is selected. The new output
+root is `~/.local/share/nevrotick/wsl-rust-final-20261203-r2sepy7u/`.
+
+
+##### Capacity-admitted private scratch follow-up — 3 December 2026
+
+The six-job repair alone did not complete the full row on the 14-CPU host.
+The first complete-row attempt failed after **253.473 seconds** while linking a
+UI test (`EAGAIN`/SIGABRT/Cargo101). Restricting only the owner's process affinity
+to four CPUs passed that earlier point, but its disk-backed attempt stopped after
+**313.840 seconds** at the operational free-space guard. Its generated scratch
+had grown to roughly 7 GiB. Both attempts remain incomplete; raw results are retained.
+No thread-limit increase, ambient compiler flags or weakened tests were used.
+
+Further cleanup preserved active stores, histories, installed tools, all 17 dirty
+worktrees and exact qualification inputs. Two independently checked clean linked
+worktrees were removed through Git; their branches and evidence-parent siblings
+remain. Four old VSIX download files were retired; installed extensions remain.
+The worktrees' earlier allocation was 227,823,616 bytes, but this operation has no
+before/after free-space measurement. Do not report it as an exact net recovery.
+Recorded cleanup-episode deltas total 15,190,843,392 bytes, including failed-build
+scratch created and then removed; that gross sum is not net session improvement.
+An independent post-cleanup observation found about 8.10 GiB available on WSL ext4.
+
+The independently reviewed capacity alternative uses a private 16 GiB capacity
+tmpfs for **all owned verification scratch**, with persistent raw logs/receipts
+on ext4. The outer nonroot namespace exposes only read-only source/vendor/tools,
+clears credentials, has no actual host HOME/network, and is retired after each
+row. It invokes the unchanged configured verifier and its normal inner process
+owners. Root's own four-CPU affinity is inherited; host-wide settings are intact.
+The actual nested preflight checked source/credential/network isolation, all 846
+inputs, effective unchanged 4 GiB AS/90 CPU seconds/128 tasks/256 FDs/256 MiB per-file limits, affinity,
+the 16 GiB filesystem size and an actual separate tiny-filesystem `ENOSPC` control.
+
+Sixteen GiB is a scratch-capacity ceiling, **not reserved RAM or an aggregate
+memory quota**. Sampled operational guards require 512 MiB scratch/evidence free
+space and 4 GiB combined available memory/swap. Finite row/output limits remain.
+Earlier disk-method failures and exhausted allocations are retained; this
+changed-capacity method admits one 1,500-second attempt per selected row.
+No Docker, C:/D: mutation or native Windows operation was used.
+
+The one-off method helpers and exact commands are retained in
+`~/.local/share/nevrotick/wsl-rust-final-20261203-r2sepy7u/`.
+`method-helper-identities.json` pins their preserved bytes under root's sole-writer
+custody; those helper pins were recorded after the default run and do not appear
+in its original owner JSON. This is a documented method-identity limit, not a
+backdated execution observation.
+
+The **default portable row passed**, 51 successful steps in 559.746 seconds:
+**1,648 ordinary tests, 399 doctests and 1,079 optimized tests**, including 248 UI
+cases and both pending notification-feedback controls. All 846 source, 30 checker
+and 13 tool hashes matched the row's frozen candidate at its original bookend;
+later source/checker deltas are reconciled below.
+A separate readback confirmed the counts, exact case names, log identity, owner
+completion and empty host scratch. Receipt `portable-default-ram.json` SHA-256:
+`5bc2ac57430d86f24956756121b1706fe7ef64aa07d4c331b5aabe6f05e755fe`.
+The **explicit KE portable row also passed**, 52 successful steps in 573.578
+seconds: **2,034 ordinary tests, 400 doctests and 1,465 optimized tests**. Engine
+executed 704 ordinary and 704 optimized cases plus 91 doctests; both case sets
+match discovery, all required discriminators ran and no case was skipped.
+The release archive/list/replay preserved its shared deadline and compiled-byte
+custody. The complete source/checker/tool maps equal the default row. Separate
+raw readback confirmed the result. Receipt `portable-ke-ram.json` SHA-256:
+`75236bc048d2f3f235c6f3c69f4f48cd235142b314b9806a275f9fcb45e90112`.
+The first Windows KE cross attempt compiled successfully, then strict Clippy
+refused Windows-only documentation, lifetime and pointer-style errors after
+185.340 seconds. Its incomplete receipt and diagnostics are retained. The causal
+three-file repair adds required documentation, elides one single-input borrow,
+uses typed borrowed destructuring in the test accessor and explicit `from_ref`
+address comparisons. No lint allowance, guard, Garde rule, effect or graph changed.
+The repaired row retains the original 1,500-second allocation and deadline.
+
+A separate review confirmed all changed executable items are Windows-gated.
+`portable-result-reuse.json` records the exact three old/new source hashes and
+qualified reuse of the costly Linux execution rows. Original portable receipts
+retain their original maps; they are not fresh hash matches to repaired bytes.
+Fresh configured formatting passed on the final 846-input candidate; its first
+check refused one pointer-assertion wrap, which was corrected without other edits.
+The final map SHA-256 is
+`435f5ed5488b87392ed3a35428ede952ada268f7410625ac771f7801ff8e8e88`.
+The **repaired Windows KE cross row passed**, all 35 steps in 452.233 seconds,
+inside that original allocation. Compiler, strict all-target Clippy, UI/Observe
+release links, VERSIONINFO, static imports and static MSIX-input inspection
+completed; all source/tool/vendor/SDK bookends passed. Its 860-source closure is
+the common final 846 inputs plus 14 Windows metadata/checker inputs, rather than
+a conflicting portable map. The first root collector expected equal map lengths;
+readback identified those additional inputs without rerunning any product check.
+Both EXE/PDB pairs were retained under `windows-ke-lint-repair-export/`.
+Receipt SHA-256:
+`3684f27d633b15faad24d925ec085982e75d28803079b56e5763df1de61a28bb`.
+The **default Windows cross row also passed**, all 35 steps in 453.524 seconds.
+Its source closure equals the repaired KE row. Both actual EXE/PDB pairs, version
+resources, static imports and UI execution manifest were independently read back.
+Receipt SHA-256:
+`fceec61add26ecaaedbabf30876c914ad93dfc90d2b612a605e7c611a2c7f2ba`.
+This completes the four selected configured source rows; no native execution ran.
+
+This is configured source qualification in the recorded Linux environment,
+not native Windows execution, a reproduced hosted pass, storage durability or
+release qualification. The two Windows-only Garde controls, five manual native
+TLS/KE controls and eight verifier-unit controls remain separately unexecuted.
+The verifier's dev-only AWS-LC graph remains unadmitted. Current advisory freshness,
+per-critical-file coverage/mutation and existing native/package gates are not
+closed by these rows. No signing, commit or push occurred.
+
+
+##### Final source checkpoint reconciliation — 3 December 2026
+
+| Configured row | Result | Ordinary | Doctests | Optimized | Seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Portable default | Passed; qualified reuse below | 1,648 | 399 | 1,079 | 559.746 |
+| Portable explicit KE | Passed; qualified reuse below | 2,034 | 400 | 1,465 | 573.578 |
+| Windows default cross | Passed; qualified reuse below | Not executed | Not executed | Not executed | 453.524 |
+| Windows explicit KE cross, repaired | Passed; qualified reuse below | Not executed | Not executed | Not executed | 452.233 |
+
+Counts overlap across configurations; they are not a unique-test grand total.
+Both Windows receipts contain 35 successful configured steps and explicitly
+record native execution as not performed. Their static MSIX-input inspection
+retains `assembly_ready=false`, incomplete roles and no admitted package identity.
+
+Final review also identified missing explicit local/return types in the two
+materially changed KE runner-test methods. The bounded annotation-only repair
+preserves the complete Python AST after stripping annotations. No expectation,
+assertion, command or production verifier behavior changed. Fresh execution of
+the existing isolated focused suites passed **217 verifier + 24 KE-profile = 241**
+cases in **63.781 seconds**, with no skips/failures and matching source bookends.
+The existing trusted unit-test supervisor and inner product limits retain their
+separate envelopes described above; this follow-up ran no Cargo/package code.
+
+That helper belongs to both the source and checker inventories. Its new hash
+therefore differs from each original raw Rust receipt; the portable receipts
+also retain the three earlier Windows-only lint preimages. The exact deltas,
+annotation equivalence, actual source readmission and independent cfg review
+justify reuse; no receipt was rewritten or relabeled as a new execution.
+All other current input hashes reconcile. Current actual product admission has
+846 inputs; the Windows closure has 860 including its 14 additional inputs.
+
+Retained final records under the same WSL root:
+
+| File | SHA-256 |
+| --- | --- |
+| `green3-results.json` — fresh 241 controls | `b60bb5a29f6a7897830df4bcbedcc3ed156e5f5edb25fada911490a5bbaf6538` |
+| `final-source-readmission.json` — current source/checker maps | `284e4961db07908c7cb079332008d524a0b9385945495e5d9400c67f3659613c` |
+
+`final-checker-annotation-readmission.json` records all four receipt identities
+and the precise reuse relationship. All four raw row receipts, first failures,
+source snapshots, exact commands, method helpers, output logs and both Windows
+artifact exports remain retained. Independent readback verified each result and
+both EXE/PDB GUID/age pairs in each export. No owned Rust/test process or private
+scratch mount remains after successful owner completion.
+
+This checkpoint qualifies the selected **working-tree source candidate**, based
+on HEAD `d5afe9a9b7159534201c8f741d3d0e43955ce213` plus the recorded input maps.
+It is not a full-index execution receipt. The narrow bootstrap/runner/docs cohort
+can be staged for review; original native, journal and UI workstreams retain their
+own coherent candidate/staging obligations. No signature, commit, push, new
+provider-dev graph admission, native hold lift or release approval is supplied.
+The next dependent work remains the existing native/provider and per-file metric
+prerequisites, not repetition of these unchanged expensive source rows.
+
+
+##### Curated source publication — 3 December 2026
+
+Publication starts from remote `e32ac681a5125193eda483add4512c0805850ba6`, a
+documentation-only successor of the tested `d5afe9a9` base. Its emergency-reporting
+contracts are preserved without implementing or claiming their future native
+journey. An isolated Git worktree retains the complete candidate while the main
+checkout's unpublished work remains intact.
+
+The selected changes are the six reviewed runner/bootstrap files, three checked
+UI feedback files, ten journal receiver/registration files, their fixture README
+and matching task/plan updates. The native-acceptance adapter, its new unit/manual
+controls, derivative source maps and paired Slint policy/anchor remain excluded.
+The earlier Rust receipts therefore retain their working-tree scope: reuse for
+the unchanged UI source/role graph and runner guarantees needs explicit current
+candidate admission. They are not automatically whole-index passes.
+
+The journal's later 59-case Linux checkpoint includes the final shared-dispatch
+regression, and 98 additional shared-consumer controls now pass. The journal
+source-publication entry records the exact counts, collection repair, source
+bookends and remaining campaign/native limitations. Six source-visible local
+types were clarified without changing runtime behavior. Freeze and admit the
+complete curated index, run its applicable focused controls/format check, and
+retain candidate-specific reconciliation before committing. No signing or
+publication result is asserted by this preparation paragraph.
+
+
+**Curated-index result.** The complete 2,602-file candidate passed **398 focused
+Python cases** (217 verifier, 24 KE-profile and 157 journal/compatibility/custody),
+configured formatting, actual 842-input source/tool/vendor admission, and fresh
+host-default Cargo metadata/UI-tree validation. Index and source bookends matched.
+No package versions, feature declarations, target flags, gates or holds changed.
+
+An external readback collector then incorrectly assumed the UI root appears in
+the policy's dependency-only feature inventory. Its attempted fresh-call breadth
+remains **incomplete**, and its original 300-second execution allocation is
+exhausted; no further target execution was performed. This was a collector
+failure after successful underlying checks, not a failing application test.
+
+Independent data-only adjudication establishes scoped UI reuse: all relevant
+Cargo/lock/build declarations, all four UI target/profile graphs and selected
+local patches remain identical. The actual metadata identifies the UI root
+separately from dependency feature records. All 279 GNU and 325 MSVC local
+UI/dependency source inputs match the retained Rust receipts; the unpublished
+Engine/CNG/verifier inputs are outside those UI graphs. Therefore those existing
+UI compiler/Clippy/test/doc and cross-artifact observations remain valid for the
+selected source delta. They are not eight fresh Cargo steps, a renewed complete
+workspace run, an Observe-artifact qualification or native/package acceptance.
+
+The capsule's `candidate-evidence-adjudication.json` retains exact prior/current
+identities and the independent reuse decision, SHA-256
+`43ceb58c178450a73a3dc2e4b0d72e7fa7a2ac856a693b02e5e142f726f0c267`.
+The failed collector and original receipts remain intact. This final task-text
+reconciliation changes no bound source or executable input; the final index and
+all source/checker bytes are re-read before signing.

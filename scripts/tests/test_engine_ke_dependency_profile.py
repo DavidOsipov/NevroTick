@@ -117,9 +117,10 @@ class EngineKeProfileControls(unittest.TestCase):
             with self.subTest(lane=lane), self.assertRaises(VERIFY.ENV.Incomplete):
                 VERIFY.commands(lane, schema_version=2, profile="engine-ke-association")
 
-    def test_default_commands_preserve_pre_extension_bytes(self):
-        # Frozen command-list identities before extending EP1 beyond dependencies.
-        expected = {
+    def test_default_commands_preserve_historical_bytes_except_workspace_build_budget(self) -> None:
+        # Retain frozen identities, allowing only the independently asserted
+        # six-job workspace compilation change after the observed linker failure.
+        expected: dict[tuple[int, tuple[str, ...], str], str] = {
             (2, (), "dependencies"): "d97186f0130fa1c3df2db5d91f23863b244ce1612b888b481f98171c3cb19520",
             (2, (), "portable"): "6bae25fcc559a08fafdc923002d89c8ed3190342b80d79f1fd65db6363b4efaf",
             (2, (), "windows"): "eefebb2d44d144667cbb1699c09cdca8faf2f9731bb9d28b6a4410dd86c0d554",
@@ -134,12 +135,21 @@ class EngineKeProfileControls(unittest.TestCase):
                 "a3c3252e7da60d3ed1a4a7d2217cd4ce11d6910cc7eab43fc966a38ae3818a8b",
         }
         for (schema, patches, lane), digest in expected.items():
-            rows = VERIFY.commands(lane, schema_version=schema, patched_packages=patches)
+            rows: list[tuple[str, list[str]]] = VERIFY.commands(lane, schema_version=schema, patched_packages=patches)
             with self.subTest(schema=schema, patches=patches, lane=lane):
-                compared = without_native_lanes(self, rows, lane) if schema == 3 else rows
+                compared: list[tuple[str, list[str]]] = without_native_lanes(self, rows, lane) if schema == 3 else rows
                 # Remove only the separately checked exact adapter lanes;
-                # every retained historical byte and its order must match.
-                actual = hashlib.sha256(json.dumps(compared, separators=(",", ":")).encode()).hexdigest()
+                # restore only the five named scheduling values for comparison.
+                # All other historical bytes and their order must still match.
+                compared = [(label, command.copy()) for label, command in compared]
+                workspace_rows: set[str] = {"compiler", "clippy", "rustdoc",
+                                            "windows-compiler", "windows-clippy"}
+                for label, command in compared:
+                    if label in workspace_rows:
+                        job_index: int = command.index("--jobs") + 1
+                        self.assertEqual(command[job_index], "6")
+                        command[job_index] = "12"
+                actual: str = hashlib.sha256(json.dumps(compared, separators=(",", ":")).encode()).hexdigest()
                 self.assertEqual(actual, digest)
                 self.assertEqual(rows, VERIFY.commands(lane, schema_version=schema,
                     patched_packages=patches, profile="default"))
@@ -180,12 +190,12 @@ class EngineKeProfileControls(unittest.TestCase):
                 self.assertNotIn("--all-features", command)
             self.assertEqual(actual, required)
 
-    def test_feature_build_concurrency_is_six_without_other_argument_changes(self):
+    def test_feature_build_concurrency_is_six_without_other_argument_changes(self) -> None:
         """Bound concurrent LLVM jobs after the actual 128-task setup failure."""
-        patches = ("spin_on", "accesskit_windows", "accesskit_consumer",
+        patches: tuple[str, ...] = ("spin_on", "accesskit_windows", "accesskit_consumer",
                    "rustls-cng-crypto", "rustls-platform-verifier")
         for lane in ("portable", "windows"):
-            ordinary = dict(VERIFY.commands(lane, schema_version=3, patched_packages=patches))
+            ordinary: dict[str, list[str]] = dict(VERIFY.commands(lane, schema_version=3, patched_packages=patches))
             for label, command in VERIFY.commands(lane, schema_version=3,
                                                  patched_packages=patches, profile="engine-ke-association"):
                 if label.startswith("dependency-"):
@@ -194,21 +204,23 @@ class EngineKeProfileControls(unittest.TestCase):
                     self.assertEqual(command, ordinary[label])
                     continue
                 with self.subTest(lane=lane, label=label):
-                    job_flag = "--build-jobs" if "--build-jobs" in command else "--jobs"
+                    job_flag: str = "--build-jobs" if "--build-jobs" in command else "--jobs"
                     self.assertEqual(command[command.index(job_flag) + 1], "6")
-                    # The pre-upgrade default rows use twelve; only the
-                    # selected KE workspace/Engine rows explicitly use six.
-                    default_jobs = "12"
+                    # Shared workspace compilation now uses six in both
+                    # profiles. Other default Engine/build rows retain twelve.
+                    default_jobs: str = "6" if label in {
+                        "compiler", "clippy", "rustdoc", "windows-compiler", "windows-clippy",
+                    } else "12"
                     self.assertEqual(ordinary[label][ordinary[label].index(job_flag) + 1], default_jobs)
                     self.assertIn("--frozen", command)
-                    original = command.copy()
+                    original: list[str] = command.copy()
                     original[original.index(job_flag) + 1] = default_jobs
-                    index = original.index("--features")
+                    index: int = original.index("--features")
                     del original[index:index + 2]
                     self.assertEqual(original, ordinary[label])
-        graph = VERIFY.commands("dependencies", schema_version=3,
+        graph: list[tuple[str, list[str]]] = VERIFY.commands("dependencies", schema_version=3,
                                 patched_packages=patches, profile="engine-ke-association")
-        compared = without_native_lanes(self, graph, "dependencies")
+        compared: list[tuple[str, list[str]]] = without_native_lanes(self, graph, "dependencies")
         self.assertEqual(hashlib.sha256(json.dumps(compared, separators=(",", ":")).encode()).hexdigest(),
                          "ed0422b68a97aa87d8641d270fa370feb013c47ebdf8fc63984018b8e6010fa0")
 

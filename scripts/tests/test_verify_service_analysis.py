@@ -788,6 +788,365 @@ class ServiceAnalysisControls(unittest.TestCase):
 
 
 
+
+def journal_metric_policy_fixture() -> dict:
+    """Synthetic non-null freeze exercises receivers and grants no execution credit."""
+    policy: dict = json.loads((ROOT / "policy/service-journal-analysis.json").read_text())
+    policy["binding"] = {
+        "source_file_count": 1, "candidate_sha256": "a" * 64,
+        "inputs_sha256": {name: "b" * 64 for name in MODULE.JOURNAL_METRIC_BOUND_INPUTS},
+        "ordinary_tests": ["checked_values_reject_unknown_identity_and_unbounded_profiles",
+                           "useful_commit_replays_across_restart_then_a_fresh_operation_succeeds"],
+        "doctests": ["crates/windows-platform/src/clock_journal.rs - clock_journal (line 15)"],
+    }
+    return policy
+
+
+class JournalMetricAnalysisControls(unittest.TestCase):
+    """Source/admission controls only; no real compiler, producer or metric result."""
+
+    def test_journal_policy_is_separate_closed_and_unbound(self) -> None:
+        policy: dict = json.loads((ROOT / "policy/service-journal-analysis.json").read_text())
+        self.assertEqual(policy["schema_version"], 8)
+        self.assertEqual(policy["package"], "windows-platform")
+        self.assertEqual(policy["subjects"], {"journal": "crates/windows-platform/src/clock_journal.rs"})
+        self.assertEqual(policy["critical_files"], ["crates/windows-platform/src/clock_journal.rs"])
+        self.assertIsNone(policy["binding"])
+        self.assertEqual(policy["mutation_inventories"], {})
+        self.assertEqual(MODULE.policy_path("journal-metrics"), "policy/service-journal-analysis.json")
+        self.assertEqual(MODULE.policy_path(), "policy/service-analysis.json")
+        with patch.object(MODULE, "codec_module", side_effect=AssertionError("unbound codec load")):
+            MODULE.validate_policy(policy, require_binding=False, role="journal-metrics")
+        with self.assertRaisesRegex(MODULE.Incomplete, "not bound"):
+            MODULE.validate_policy(policy, role="journal-metrics")
+        role: object
+        for role in ("current", "journal-contracts", "unknown", None, True):
+            with self.subTest(role=role), self.assertRaises(MODULE.Incomplete):
+                MODULE.validate_policy(policy, require_binding=False, role=role)
+        with self.assertRaisesRegex(MODULE.Incomplete, "selected role"):
+            MODULE.validate_policy(policy_fixture(), role="journal-metrics")
+        self.assertEqual(MODULE.POLICY, "policy/service-analysis.json")
+
+    def test_journal_exact_whole_file_gates_types_budgets_and_required_fields(self) -> None:
+        healthy: dict = journal_metric_policy_fixture()
+        MODULE.validate_policy(healthy, role="journal-metrics")
+        key: str
+        value: object
+        for key, value in (
+                ("schema_version", True), ("schema_version", 8.0), ("schema_version", 7),
+                ("package", "nevrotick-windows-service-fixture"),
+                ("subjects", {"journal": "tools/windows-service-fixture/src/clock_journal_fixture.rs"}),
+                ("subjects", {**healthy["subjects"], "diagnostics": MODULE.DIAGNOSTICS_SOURCE}),
+                ("critical_files", []), ("critical_files", [MODULE.DIAGNOSTICS_SOURCE]),
+                ("coverage_minimum_line_percent", 89), ("mutation_minimum_viable_killed_percent", 94),
+                ("tool_admission_profile", "full"), ("jobs", True), ("test_threads", True),
+                ("coverage_test_threads", True), ("mutation_jobs", True), ("mutation_jobs", 1),
+                ("mutation_process_limit", 128), ("coverage_wall_seconds", 301),
+                ("enumeration_wall_seconds", 121), ("mutation_wall_seconds", 1201),
+                ("mutation_build_seconds", 91), ("mutation_test_seconds", 61), ("maximum_mutants", 513),
+                ("mutation_equivalences", [{"excluded": True}]), ("external_contracts", {}),
+                ("coverage_guided_fuzzing", {})):
+            with self.subTest(key=key, value=value), self.assertRaises(MODULE.Incomplete):
+                MODULE.validate_policy({**healthy, key: value}, role="journal-metrics")
+        for key in healthy:
+            with self.subTest(missing=key), self.assertRaises(MODULE.Incomplete):
+                MODULE.validate_policy({name: value for name, value in healthy.items() if name != key},
+                                       role="journal-metrics")
+
+    def test_journal_freeze_requires_source_helpers_rosters_and_reviewed_inventory(self) -> None:
+        healthy: dict = journal_metric_policy_fixture()
+        required: tuple[str, ...] = (
+            "crates/windows-platform/src/clock_journal.rs", "crates/windows-platform/tests/clock_journal.rs",
+            "scripts/verify-service-analysis.py", "scripts/tests/test_verify_service_analysis.py",
+            "scripts/run-service-analysis.py", "scripts/portable-analysis.py", "scripts/tests/test_portable_analysis.py",
+            "scripts/analysis-runtime.py", "policy/verification-manifest.toml", "policy/analysis-tools.json",
+            "rust-toolchain.toml", ".cargo/mutants.toml")
+        self.assertEqual(MODULE.selected_subjects(healthy), {"journal": required[0]})
+        self.assertEqual(len(MODULE.bound_inputs(healthy)), len(set(MODULE.bound_inputs(healthy))))
+        self.assertFalse(any("formal" in name or name == "scripts/service_journal_contracts.py"
+                             for name in MODULE.bound_inputs(healthy)))
+        name: str
+        for name in required:
+            self.assertIn(name, MODULE.bound_inputs(healthy))
+            changed: dict = copy.deepcopy(healthy)
+            changed["binding"]["inputs_sha256"].pop(name)
+            with self.subTest(missing=name), self.assertRaises(MODULE.Incomplete):
+                MODULE.validate_policy(changed, role="journal-metrics")
+        kind: str
+        names: list[str] | list[bool]
+        for kind in ("ordinary_tests", "doctests"):
+            for names in ([], ["same", "same"], [True]):
+                changed = copy.deepcopy(healthy)
+                changed["binding"][kind] = names
+                with self.subTest(kind=kind, names=names), self.assertRaises(MODULE.Incomplete):
+                    MODULE.validate_policy(changed, role="journal-metrics")
+        with self.assertRaisesRegex(MODULE.Incomplete, "reviewed and bound"):
+            MODULE.validate_policy(healthy, campaign=True, role="journal-metrics")
+        healthy["mutation_inventories"] = {"journal": {"count": 1, "sha256": "c" * 64}}
+        MODULE.validate_policy(healthy, campaign=True, role="journal-metrics")
+        inventories: dict
+        for inventories in ({"journal": {"count": True, "sha256": "c" * 64}},
+                            {"journal": {"count": 0, "sha256": "c" * 64}},
+                            {"journal": {"count": 513, "sha256": "c" * 64}},
+                            {"journal": {"count": 1, "sha256": "bad"}},
+                            {"diagnostics": {"count": 1, "sha256": "c" * 64}}):
+            with self.subTest(inventories=inventories), self.assertRaises(MODULE.Incomplete):
+                MODULE.validate_policy({**healthy, "mutation_inventories": inventories},
+                                       campaign=True, role="journal-metrics")
+
+    def test_journal_null_wrong_roles_lanes_and_deadlines_refuse_before_session(self) -> None:
+        with patch.dict(os.environ, {}, clear=True), patch.object(MODULE.COMMON, "Session") as session, \
+                patch.object(MODULE.time, "monotonic", return_value=100.0):
+            with self.assertRaisesRegex(MODULE.Incomplete, "not bound"):
+                MODULE.execute(SimpleNamespace(role="journal-metrics", lane="coverage", deadline_monotonic=200.0), {})
+            role: object
+            lane: str
+            deadline: object
+            for role, lane, deadline in (
+                    ("journal-contracts", "coverage", 200.0), ("unknown", "coverage", 200.0),
+                    (True, "coverage", 200.0), ("journal-metrics", "contracts", 200.0),
+                    ("journal-metrics", "fuzz", 200.0), ("journal-metrics", "coverage", None),
+                    ("journal-metrics", "coverage", True), ("journal-metrics", "coverage", 200),
+                    ("journal-metrics", "coverage", float("nan")), ("journal-metrics", "coverage", float("inf")),
+                    ("journal-metrics", "coverage", 100.0), ("journal-metrics", "coverage", 1900.001)):
+                with self.subTest(role=role, lane=lane, deadline=deadline), self.assertRaises(MODULE.Incomplete):
+                    MODULE.execute(SimpleNamespace(role=role, lane=lane, deadline_monotonic=deadline), {})
+            session.assert_not_called()
+
+    def test_journal_read_policy_uses_selected_path_and_exact_registration(self) -> None:
+        policy: dict = journal_metric_policy_fixture()
+        identity: dict[str, str] = {"one": "b" * 64}
+        policy["binding"]["candidate_sha256"] = MODULE.COMMON.canonical_sha256(identity)
+        manifest_text: str = ('critical_files=["crates/windows-platform/src/clock_journal.rs"]\n'
+                              'security_modules=[{package="windows-platform",'
+                              'files=["crates/windows-platform/src/clock_journal.rs"]}]\n')
+        with tempfile.TemporaryDirectory() as temporary:
+            root: Path = Path(temporary)
+            (root / "policy").mkdir()
+            (root / "policy/service-journal-analysis.json").write_text(json.dumps(policy))
+            (root / "policy/service-analysis.json").write_text(json.dumps(policy_fixture()))
+            manifest: Path = root / "policy/verification-manifest.toml"
+            manifest.write_text(manifest_text)
+            with patch.object(MODULE.COMMON.PRODUCT, "admit_product", return_value=({}, identity)), \
+                    patch.object(MODULE.COMMON.PRODUCT, "sha256", return_value="b" * 64), \
+                    patch.dict(os.environ, {}, clear=True):
+                self.assertEqual(MODULE.read_policy(root, campaign=False, role="journal-metrics"), policy)
+                (root / "policy/service-analysis.json").write_text("invalid unrelated policy")
+                MODULE.read_policy(root, campaign=False, role="journal-metrics")
+                text: str
+                for text in (manifest_text.replace('"windows-platform"', '"nevrotick-windows-service-fixture"'),
+                             manifest_text.replace('critical_files=["crates/windows-platform/src/clock_journal.rs"]',
+                                                   'critical_files=[]')):
+                    manifest.write_text(text)
+                    with self.subTest(manifest=text), self.assertRaisesRegex(MODULE.Incomplete, "registration"):
+                        MODULE.read_policy(root, campaign=False, role="journal-metrics")
+                manifest.write_text(manifest_text)
+                with patch.object(MODULE.COMMON.PRODUCT, "sha256", return_value="c" * 64), \
+                        self.assertRaisesRegex(MODULE.Incomplete, "changed after freezing"):
+                    MODULE.read_policy(root, campaign=False, role="journal-metrics")
+                (root / "policy/service-journal-analysis.json").write_text(json.dumps(policy_fixture()))
+                with self.assertRaisesRegex(MODULE.Incomplete, "selected role"):
+                    MODULE.read_policy(root, campaign=False, role="journal-metrics")
+
+    def test_journal_captured_policy_scope_cleanup_and_original_deadline_are_bound(self) -> None:
+        policy: dict = journal_metric_policy_fixture()
+        identity: dict[str, str] = {"one": "b" * 64}
+        policy["binding"]["candidate_sha256"] = MODULE.COMMON.canonical_sha256(identity)
+        state: SimpleNamespace = SimpleNamespace(finished=0, now=100.0, expire=False)
+
+        class Session:
+            def __init__(self, root: Path, args: SimpleNamespace, report: dict,
+                         scope: MODULE.COMMON.Scope, selected_policy: dict, inputs: tuple[str, ...]) -> None:
+                state.scope, state.inputs, state.lane = scope, inputs, args.lane
+                self.product_identity: dict[str, str] = identity
+                self.work: Path = Path("/owned/work")
+                self.source: Path = Path("/owned/source")
+                self.tools: Path = Path("/owned/tools")
+                def refuse_child(*args: object, **kwargs: object) -> str:
+                    raise AssertionError("no child execution")
+                self.run = refuse_child
+
+            def finish(self) -> None:
+                state.finished += 1
+                if state.expire:
+                    state.now = 201.0
+
+        args: SimpleNamespace = SimpleNamespace(role="journal-metrics", lane="enumerate", deadline_monotonic=200.0)
+        listing: SimpleNamespace = SimpleNamespace(inventories={"journal": {"fault": {"name": "fault"}}})
+        with patch.object(MODULE, "read_policy", return_value=policy), patch.object(MODULE.COMMON, "Session", Session), \
+                patch.object(MODULE.COMMON.PRODUCT, "sha256", return_value="b" * 64), \
+                patch.object(MODULE.COMMON, "read_analysis_json", return_value=policy) as captured, \
+                patch.object(MODULE.COMMON, "enumerate_mutation_inventories", return_value=listing) as listing_call, \
+                patch.object(MODULE.COMMON, "run_analysis_lanes") as campaigns, \
+                patch.object(MODULE.time, "monotonic", side_effect=lambda: state.now):
+            report: dict = {}
+            MODULE.execute(args, report)
+            self.assertEqual(state.scope.package, "windows-platform")
+            self.assertEqual(state.scope.policy, "policy/service-journal-analysis.json")
+            self.assertEqual(state.scope.subjects, (("journal", "crates/windows-platform/src/clock_journal.rs"),))
+            self.assertEqual(state.inputs, MODULE.JOURNAL_METRIC_BOUND_INPUTS)
+            self.assertEqual(state.lane, "mutation")
+            captured.assert_called_once_with(Path("/owned/source/policy/service-journal-analysis.json"))
+            self.assertFalse(report["metrics_passed"])
+            self.assertFalse(report["campaign_admission"])
+            self.assertFalse(report["qualification_passed"])
+            campaigns.assert_not_called()
+            listing_call.reset_mock()
+            captured.return_value = policy_fixture()
+            with self.assertRaisesRegex(MODULE.Incomplete, "Captured service candidate"):
+                MODULE.execute(args, {})
+            listing_call.assert_not_called()
+            self.assertEqual(state.finished, 2)
+            captured.return_value = policy
+            state.expire = True
+            args.lane = "coverage"
+            report = {}
+            with self.assertRaisesRegex(MODULE.Incomplete, "deadline exhausted"):
+                MODULE.execute(args, report)
+            self.assertFalse(report["metrics_passed"])
+            self.assertEqual(state.finished, 3)
+
+    def test_journal_direct_children_share_the_original_remaining_deadline(self) -> None:
+        policy: dict = journal_metric_policy_fixture()
+        identity: dict[str, str] = {"one": "b" * 64}
+        policy["binding"]["candidate_sha256"] = MODULE.COMMON.canonical_sha256(identity)
+        state: SimpleNamespace = SimpleNamespace(now=100.0, expire=False, finished=0)
+        calls: list[tuple[str, int]] = []
+
+        class Session:
+            def __init__(self, *args: object) -> None:
+                self.product_identity: dict[str, str] = identity
+                self.work: Path = Path("/owned/work")
+                self.source: Path = Path("/owned/source")
+                self.tools: Path = Path("/owned/tools")
+
+            def run(self, label: str, command: list[str], timeout: int, **options: object) -> str:
+                calls.append((label, timeout))
+                return "observed child output"
+
+            def finish(self) -> None:
+                state.finished += 1
+
+        def listing(*args: object, **options: object) -> SimpleNamespace:
+            self.assertEqual(options["deadline"], 101.0)
+            if state.expire:
+                state.now = 101.0
+            run: object = args[4]
+            if not callable(run):
+                raise AssertionError("actual producer callback is unavailable")
+            self.assertEqual(run("enumeration-probe", ["fixed-command"], 120), "observed child output")
+            return SimpleNamespace(inventories={"journal": {"fault": {"name": "fault"}}})
+
+        args: SimpleNamespace = SimpleNamespace(role="journal-metrics", lane="enumerate", deadline_monotonic=101.0)
+        with patch.object(MODULE, "read_policy", return_value=policy), patch.object(MODULE.COMMON, "Session", Session), \
+                patch.object(MODULE.COMMON.PRODUCT, "sha256", return_value="b" * 64), \
+                patch.object(MODULE.COMMON, "read_analysis_json", return_value=policy), \
+                patch.object(MODULE.COMMON, "enumerate_mutation_inventories", side_effect=listing), \
+                patch.object(MODULE.time, "monotonic", side_effect=lambda: state.now):
+            MODULE.execute(args, {})
+            self.assertEqual(calls, [("enumeration-probe", 1)])
+            self.assertEqual(state.finished, 1)
+            state.expire = True
+            with self.assertRaisesRegex(MODULE.Incomplete, "wall-time budget is exhausted"):
+                MODULE.execute(args, {})
+            self.assertEqual(calls, [("enumeration-probe", 1)])
+            self.assertEqual(state.finished, 2)
+
+    def test_journal_assertions_and_compiler_causes_never_borrow_other_owners(self) -> None:
+        policy: dict = journal_metric_policy_fixture()
+        name: str = "checked_values_reject_unknown_identity_and_unbounded_profiles"
+        row: dict = outcome("CaughtMutant")
+        row["scenario"]["Mutant"].update(name="journal_guard", file=MODULE.JOURNAL_METRIC_SOURCE)
+        with tempfile.TemporaryDirectory() as temporary:
+            directory: Path = Path(temporary)
+            path: Path = directory / "cause.log"
+            source: str
+            for source in MODULE.JOURNAL_METRIC_ATTRIBUTED_SOURCES:
+                path.write_text(f"test {name} ... FAILED\n---- {name} stdout ----\n"
+                                f"thread '{name}' panicked at {source}:80:5:\nassertion `left == right` failed\nfailures:\n")
+                result: dict = MODULE.validate_causes(directory, {"outcomes": [row]}, policy, subject="journal")
+                self.assertEqual(result["failures"]["journal_guard"]["kind"], "behavioral")
+            for source in (MODULE.DIAGNOSTICS_SOURCE, MODULE.SOURCE,
+                           "tools/windows-service-fixture/src/clock_journal_fixture/tests.rs"):
+                path.write_text(f"test {name} ... FAILED\n---- {name} stdout ----\n"
+                                f"thread '{name}' panicked at {source}:80:5:\nassertion failed\nfailures:\n")
+                with self.subTest(source=source), self.assertRaisesRegex(MODULE.Incomplete, "behavioral test cause"):
+                    MODULE.validate_causes(directory, {"outcomes": [row]}, policy, subject="journal")
+            row["summary"], row["phase_results"] = "Unviable", phases("Unviable")
+            target: str
+            for target, source in (("windows_platform", MODULE.JOURNAL_METRIC_SOURCE),
+                                   ("clock_journal", MODULE.JOURNAL_METRIC_TEST_SOURCE)):
+                diagnostic: dict = {"reason": "compiler-message", "target": {"name": target},
+                                    "message": {"level": "error", "spans": [
+                                        {"is_primary": True, "file_name": source}]}}
+                path.write_text(json.dumps(diagnostic))
+                result = MODULE.validate_causes(directory, {"outcomes": [row]}, policy, subject="journal")
+                self.assertEqual(result["failures"]["journal_guard"]["kill_credit"], 0)
+                diagnostic["message"]["spans"][0]["file_name"] = (
+                    MODULE.JOURNAL_METRIC_TEST_SOURCE if target == "windows_platform" else MODULE.JOURNAL_METRIC_SOURCE)
+                path.write_text(json.dumps(diagnostic))
+                with self.assertRaisesRegex(MODULE.Incomplete, "foreign compiler"):
+                    MODULE.validate_causes(directory, {"outcomes": [row]}, policy, subject="journal")
+                diagnostic["message"]["spans"][0]["file_name"] = source
+                diagnostic["target"]["name"] = "nevrotick_windows_service_fixture"
+                path.write_text(json.dumps(diagnostic))
+                with self.assertRaisesRegex(MODULE.Incomplete, "foreign compiler"):
+                    MODULE.validate_causes(directory, {"outcomes": [row]}, policy, subject="journal")
+
+    def test_journal_baseline_requires_full_roster_and_fresh_actual_targets(self) -> None:
+        policy: dict = journal_metric_policy_fixture()
+        name: str = "checked_values_reject_unknown_identity_and_unbounded_profiles"
+        names: list[str] = [*policy["binding"]["ordinary_tests"], *policy["binding"]["doctests"]]
+        completed: str = "".join(f"test {item} ... ok\n" for item in names)
+        completed += "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        row: dict = outcome("CaughtMutant")
+        row["scenario"]["Mutant"].update(name="journal_guard", file=MODULE.JOURNAL_METRIC_SOURCE)
+        baseline: dict = {"scenario": "Baseline", "summary": "Success", "phase_results": phases("Success"),
+                          "log_path": "baseline.log"}
+        root: str = "/work/tmp/cargo-mutants-journal.tmp/crates/windows-platform"
+        artifacts: list[dict] = [{"reason": "compiler-artifact", "package_id": f"path+file://{root}#0.0.0",
+                                 "manifest_path": f"{root}/Cargo.toml", "target": {
+                                     "name": target, "kind": [kind], "src_path": f"{root}/{source}"},
+                                 "profile": {"test": profile}, "fresh": False}
+                                for target, kind, source, profile in (
+                                    ("windows_platform", "lib", "src/lib.rs", False),
+                                    ("windows_platform", "lib", "src/lib.rs", True),
+                                    ("clock_journal", "test", "tests/clock_journal.rs", True))]
+        build: str
+        test: str
+        build, test = ("*** " + " ".join(phase["argv"]) for phase in row["phase_results"])
+        assertion: str = (f"test {name} ... FAILED\n---- {name} stdout ----\n"
+                          f"thread '{name}' panicked at crates/windows-platform/tests/clock_journal.rs:80:5:\n"
+                          "assertion `left == right` failed\nfailures:\n")
+        with tempfile.TemporaryDirectory() as temporary:
+            work: Path = Path(temporary)
+            directory: Path = work / "mutation/journal/mutants.out"
+            directory.mkdir(parents=True)
+            (directory / "outcomes.json").write_text(json.dumps({"outcomes": [baseline, row]}))
+            (directory / "baseline.log").write_text(completed)
+            path: Path = directory / "cause.log"
+            path.write_text("\n".join([build, *(json.dumps(item) for item in artifacts),
+                                       "*** result: Success", test, assertion]))
+            result: dict = MODULE.validate_baseline(work, policy, subject="journal")
+            self.assertEqual(result["tests_executed"], 3)
+            self.assertEqual(result["causes"]["failures"]["journal_guard"]["kind"], "behavioral")
+            omitted: str
+            for omitted in names:
+                (directory / "baseline.log").write_text(completed.replace(f"test {omitted} ... ok\n", ""))
+                with self.subTest(omitted=omitted), self.assertRaisesRegex(MODULE.Incomplete, "complete bound"):
+                    MODULE.validate_baseline(work, policy, subject="journal")
+            (directory / "baseline.log").write_text(completed)
+            changed: list[dict]
+            for changed in (artifacts[:2], [*artifacts, artifacts[2]],
+                            [artifacts[0], {**artifacts[1], "fresh": True}, artifacts[2]],
+                            [*artifacts[:2], {**artifacts[2], "target": {
+                                "name": "diagnostics", "kind": ["test"], "src_path": f"{root}/tests/diagnostics.rs"}}]):
+                path.write_text("\n".join([build, *(json.dumps(item) for item in changed),
+                                           "*** result: Success", test, assertion]))
+                with self.subTest(changed=changed), self.assertRaisesRegex(MODULE.Incomplete, "Build artifacts"):
+                    MODULE.validate_baseline(work, policy, subject="journal")
+
+
 class CodecAnalysisControls(unittest.TestCase):
     def setUp(self):
         MODULE.codec_module()

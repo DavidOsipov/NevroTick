@@ -197,7 +197,7 @@
     },
     "prlimit": {
       "path": "/usr/bin/prlimit",
-      "sha256": "17064f67e650d6152a6902b013aab496b54c87587c8eea6f5023aafee6154069",
+      "sha256": "126ce96f87d718eb0660fc3772de85ff21381a418512bd0bce78d0087cb0d12f",
       "version": "prlimit from util-linux 2.39.3"
     },
     "cc": {
@@ -212,7 +212,7 @@
     },
     "python3": {
       "path": "/usr/bin/python3.12",
-      "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410",
       "version": "Python 3.12.3"
     }
   },

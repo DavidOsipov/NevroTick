@@ -1708,6 +1708,325 @@ ordinary pass. Keep source/roster/graph/tool re-admission, per-file thresholds,
 finite recipes and independent review before any metric execution. The prepared
 compiler role remains separately gated. Receiving/Core routing remains intact.
 
+##### Metric-receipt admission preparation — 3 December 2026
+
+The next S3.3 slice starts from merged source `d5afe9a`. Its acceptance target is
+one complete ordinary-test roster at the actual source-receipt, coverage and
+mutation-baseline consumers. The exact journal parent tests may observe nested
+worker success, an intentional worker error or interrupted worker output; those
+observations must never become additional ordinary passes or mutation kills.
+The exact ignored worker is not an ordinary executed test. Other ignored,
+filtered, missing, duplicated or wrong-role results must continue to refuse.
+
+| Stage / guarantee | Applied owners | Action and present status |
+| --- | --- | --- |
+| Producer-to-consumer contract and compatibility | `plan-code-change`, `evolve-data-contracts`, `implement-rust-contracts`, `qa-contract-tests` | Source trace covers fixed serial commands, launch roles, ordinary roster, runtime phases, cause attribution and publication. Checked immutable observations must preserve parent/worker distinctions; Python annotations supply no runtime admission. Unchanged Rust private Garde constructors retain their own enforcement and earlier evidence. |
+| Independent feasibility challenge | `plan-independent-review`, `qa-subagent-dispatch` | Three separate source packets assessed transcript sufficiency, precise result types and verification feasibility. A fresh reviewer returned ready for source-bound reader preparation: no allowed ambiguity survived the full producer/serial/source-custody contract. Named producer frames alone would add no stronger assertion guarantee. This source conclusion supplies no executed test or diagnostic. |
+| Selected receiving controls | `qa-test-planning`, `qa-regression-selection`, `qa-component-tests`, `qa-state-concurrency-lifecycle`, `qa-negative-paths`, `qa-positive-paths` | Controls must cover healthy exact histories, wrong role/shape/multiplicity, incomplete completion, genuine outer failure and intentional child failure without kill credit. Preserve existing nonjournal controls and exercise actual metrics consumers, rather than a copied parser. |
+| Environment and bounded execution | `qa-environment-preflight`, `manage-windows-sandbox` | Root retains the prepared guest and sole effects ownership. One import smoke may test the actual Python closure with deny-only Unix-availability sentinels; no native operation may be emulated as successful. Selected guest parsing controls supply no Linux custody/limit, analyzer, native storage or campaign qualification. WSL target execution and D: work remain excluded. |
+| Current qualification and publication | `qa-final-qualification`, `qa-pre-commit` | No new runtime result yet. New unrelated work remains staged only after scoped verification; no local signing or publication while David is unavailable. Authentic compiler-role admission and current 90%/95% campaigns remain open. |
+
+Finite preparation: three complementary read-only feasibility packets plus one
+fresh challenge; one serial import smoke (20 seconds), then at most two selected
+receiving runs (60 seconds each), within one 180-second guest-operation budget.
+Source implementation and focused controls have a 30-minute aggregate authoring
+and repair budget from method selection, followed by one bounded independent
+review. Import/setup failure is neither RED nor GREEN. An unavailable prerequisite
+stops only dependent execution; do not weaken Unix custody, reinterpret failed
+receipts or reset the same attempt's budget. No campaign selector, inventory or
+qualification flag is admitted by this slice.
+
+##### Metric-receipt receiving checkpoint — 3 December 2026
+
+The bounded reader child is implemented and selected component checks passed in
+the prepared Windows guest. `metric_test_output.py` constructs checked frozen
+complete/failed observations and seven distinct child observations. The actual
+source-receipt, Build/Test, baseline, replay-cause and coverage receiving paths
+use this grammar. Source records additionally require the actual cleared,
+single-threaded captured environment. Worker output contributes no ordinary
+pass, and intentional child failure contributes no semantic mutation cause.
+Unrelated completed ordinary failures retain separate buffered and selected
+nocapture admission. Child regions are removed only from an attribution view;
+the digest still covers the received runtime evidence, before child filtering.
+The existing Build/Test view joins split lines and omits the terminal newline;
+it is distinct from the separately retained complete Cargo output.
+
+| Requirement / evidence layer | Actual result and limitation |
+| --- | --- |
+| Exact import prerequisite | Admitted Windows x64 Python **3.15.2**, `-I -B`, assertions enabled. The actual original 17-file helper closure imported with zero deny-only `fcntl`/`resource` native accesses and zero prohibited audited effects. **Zero tests** in this preflight; no Unix compatibility operation was supplied. |
+| First selected receiving run | **17 executed, 16 passed, 1 failed**. The new digest oracle retained a terminal LF that the existing Build/Test view omits. The original failure is retained; this was an expectation repair, not a changed digest or attribution algorithm. Child reaped, guest scratch removed; result remained incomplete. |
+| Independent review and causal repairs | Fresh contract/type and evidence/resource reviewers inspected source and callers. Review found a real test/producer mismatch: buffered failure was tested while replay selects nocapture. The parser and a genuine replay-neighbor control now accept same-name immediate assertions plus actual completion/listing, rejecting foreign threads, generic panics, missing completion and worker identities. A dedicated coverage-path control now retains exact role/hash checks under `llvm-cov-target`; unknown path families refuse. Both source deltas were independently reviewed. One review initially inspected an older ZIP; its correction names both artifact identities and preserves the distinction. |
+| Final selected receiving run | **18/18 passed**, no errors or skips, in **0.069 seconds** of unittest time; **3.500 seconds** for the owned guest operation including copies/bookends/cleanup. Thirteen new controls plus five existing strict/receipt controls exercised real receiving functions. The 19-file executed-source closure includes the current helper, actual immediate imports and an exact original-reader control. Zero native sentinel accesses, zero prohibited audited effects; all input/work bookends matched and the child was physically reaped before scratch removal. |
+| Genuine retained transcript controls | Both unmodified ordinary/release fixture command outputs from ZIP SHA-256 `0adf769d9dc9b29f8c0d7739d7fc8a822e88d869a1b8504377a1d76b168a1549` reach the current source-test receiver with **225 ordinary passes = 224 library + 1 external**, plus one ignored worker and seven separate child observations per profile. The original reader refuses these exact rows and still accepts its ordinary healthy neighbor. These are current parser observations on historical raw input, not a rerun of the Rust fixture or current source/graph qualification. |
+| Type/contract and bounded state checks | Runtime constructor refusal, immutable results, exact integer/count/name/role checks, malformed representations, Unicode/control rejection, 4095/4096/4097 name boundaries and varied roster sizes/CRLF are covered. Deterministic histories and semantic replay controls are not fuzzing, a generated mutation campaign, exhaustive proof or a static-checker pass. No Rust/Garde implementation changed. |
+| Remaining qualification | **Open:** configured full GNU helper suite and custody/locks/limits; admitted strict static diagnostics for this new helper/import interface; actual instrumented producer launch; exact source/roster/graph/tool re-admission; genuine line/mutation campaigns and all native journal/storage/clock/package/release evidence. Fatal aborts without complete outer journal output, failed journal parents and unrecognized Cargo trailers remain fail-closed, without kill credit. The authentic eleven-case compiler role remains separately unadmitted. |
+
+Coordinator physically reconciled all 18 named successes, explicit selection,
+the two retained output hashes, current source pins, actual guest exit 0,
+cleanup and unchanged inputs. Raw failures, final logs, drivers, manifests and
+three compressed source capsules are retained under
+`~/.local/share/nevrotick/pr41-tests-patch-20261202l/privatepacket/metric-smoke-prep/`.
+The final `coordinator-readback.json` SHA-256 is
+`14503bf41d7b4783b1fe7c241e966f16b5f24f4527d7fbea21d7d5577b709153`.
+The three guest operations consumed **9.624 seconds** of the original
+180-second execution budget; no budget reset, WSL target execution, D: work,
+installation, Rust/compiler/analyzer/fuzz campaign or local signing occurred.
+Later documentation reconciliation reuses the exact tested Python source pins;
+it is not a fresh full-tree runtime result.
+
+Next S3.3 work is the exact journal subject/roster/helper mapping and bounded
+recipe/source freeze before campaign admission. Actual GNU/static/metric
+execution remains dependent on its genuine admitted environment and inputs;
+do not weaken that prerequisite or substitute these Windows collaborator checks.
+The 90% executable-line and 95% per-critical-file mutation requirements and all
+existing holds remain. Receiving/Core routing continues independently under its
+existing real-supplier prerequisites. This checkpoint is staged source preparation,
+not completed S3.3, product or release qualification.
+
+##### Journal metric-owner registration slice — 3 December 2026
+
+Independent source maps and a fresh feasibility challenge select one bounded
+registration child. The three critical files have two package perimeters:
+`clock_journal.rs` belongs to `windows-platform` and its existing service/Common
+receiver; private fixture `codec.rs` and `storage.rs` belong to standalone fixture
+coverage/direct replay. Do not combine them under an incorrect package or claim
+one aggregate gate. The retained source map matches all three Rust owners and
+their tests, but the new reader/helper bytes require fresh admission.
+
+Source exit: a closed journal-only workspace role, two exact fixture direct
+owners and a separate fixture coverage lane, with exact tests/assertion-source
+maps, helper/input closure and a finite receiving recipe. Preserve historical
+roles, 90% per-file lines and 95% per-critical-file viable mutation, null workspace
+binding and empty inventories. Parent assertions may live in either their exact
+process source or the shared `assert_status` test helper; neither a child worker
+nor a module-wide assertion allowlist is authority.
+
+`plan-code-change`, `plan-independent-review`, `evolve-data-contracts`,
+`qa-subagent-dispatch`, `qa-mutation-testing`, `qa-contract-tests`,
+`qa-regression-selection` and the existing Python typing/runtime obligations own
+this slice. Two workers own disjoint workspace and fixture source registrations;
+root owns archive integration, shared decisions, docs, guest effects and combined
+receiving readback. Authoring/repair budget: **01:15–01:50 UTC, 35 minutes**;
+each implementation worker has at most 15 minutes inside that aggregate. One
+fresh combined source review and at most two serial selected Python receiving
+runs, each 60 seconds within a 180-second guest-operation total, follow the source
+freeze. Preserve first failures; missing imports/setup are not RED/GREEN.
+
+The feasibility result is **ready for source registration**, **blocked for actual
+compiler/metric execution**: genuine stable-core inventory/helper and current
+source/roster/graph/tool admission remain unavailable. Do not repeat unchanged
+probes, install tools, broaden Unix emulation or relax custody. Existing direct
+receiving code still refuses nonfixture mapping; no current ordinary-trust issuer
+or ready production alternative was established. Hold only those dependent
+actions. No new Rust source, native/clock action, campaign, fuzzing, signing or
+publication is selected. This registration prepares the existing S3.3 guarantee;
+it does not complete the module or displace receiving/Core work.
+
+##### Journal registration source checkpoint — 3 December 2026
+
+The source registration is prepared across the two actual package perimeters.
+The workspace frontend, Common profile matcher and archive frontend have a
+separate schema8 `journal-metrics` role and policy. Its binding remains **null**,
+with empty inventories. Fixture `journal_codec` and `journal_storage` have exact
+direct-replay owners and `journal-coverage`; native owner selection is unchanged.
+Nineteen fixture ordinary controls and exact assertion-source maps are retained;
+the three process parents can name only their process file and shared test helper.
+Failed process parents still receive no mutation credit under the earlier reader.
+The workspace file retains its separate per-file gates and seventeen public
+journal tests, without claiming a complete current package roster or denominator.
+
+Two fresh source reviews examined contracts/types, ownership, criteria and QA.
+Review found a direct-producer deadline gap: the archive already enforced the
+outer cutoff, while direct calls could forward a longer child timeout. Each new
+role child and enumeration now share the original remaining cutoff; cleanup and
+final expiry refusal remain. The corresponding actual callback control has a
+timely one-second child and a refused expired neighbor.
+
+**Executed evidence, with final-source limitation:** the first selected guest run
+executed 38 methods and recorded two subcase failures in one method: a fake GNU
+tool alias used platform-dependent `Path`. Its collaborator now uses
+`PurePosixPath`, preserving the exact literal command expectation. The second run
+passed **38/38**, no errors or skips, in **0.127 seconds** of unittest time and
+**4.714 seconds** for the guest operation. It included the previous eighteen
+reader controls, nine fixture registrations, five pure workspace controls and six
+archive/Common controls. Both unmodified retained fixture rows still yield 225
+ordinary passes. All twenty-two executed source files were pinned, with zero
+native sentinel accesses/prohibited audited effects, matching input/work
+bookends, actual exit 0, child reaping and scratch removal. Four workspace
+file/custody/baseline controls remain GNU-only and unexecuted.
+
+After that run, coordinator review found that the two journal roles share the
+same subject and the new Common branch intercepted the existing compiler policy.
+The final correction excludes `service-journal-contracts.json` from the new metric
+branch, restoring the unchanged compiler registry and its intended null-freeze
+refusal. Independent delta review confirms the old route and unchanged predicates
+for the metric/foreign policies exercised earlier. A precise registry/refusal
+regression is prepared but **unexecuted**. The two-run allowance is consumed;
+there is no third run or fresh runtime pass for the final complete candidate.
+`portable-analysis.py` and its new archive-control file consequently differ from
+the passing capsule. Keep this registration work **unstaged** pending verification
+of that final correction; preserve the preceding six verified staged files.
+
+Raw first/final logs, exact drivers and compressed source capsules are retained
+under `~/.local/share/nevrotick/pr41-tests-patch-20261202l/privatepacket/journal-registration-prep/`.
+The readback SHA-256 is
+`c49cf7dac8450363f05c50d2f1ab407f5373e139d0bbb0046041ad993f13fa0d`.
+The two guest operations consumed **8.569 seconds** of the original 180-second
+aggregate ceiling; the separate two-run limit remains exhausted. Preserve both
+limits rather than renaming another attempt. No Rust, analyzer, fuzz or native
+storage/clock work ran; no tool installation, WSL target execution, D: work,
+signing or publication occurred. The current GNU/static/instrumented, exact
+source/graph/tool, 90%/95%, authentic compiler and product/package/release gates
+remain open. Source mapping/generation gaps, including derived Garde and generic
+functions, are not generated kills. This source checkpoint is incomplete for
+current runtime verification and S3.3 remains open.
+
+##### Completed journal-parent failure receiving — 3 December 2026
+
+A separate feasibility/contract review identifies a distinct prerequisite for
+future journal metric receiving: the reader currently requires all three process
+parents to pass, so it cannot attribute their own completed assertion failures.
+This child changes that receiving contract; it does not reopen the exhausted
+registration run or qualify its final shared-dispatch correction.
+
+Source exit: checked immutable passed/failed parent observations; source-reachable
+child prefixes (healthy two, deliberate-error one, cut one through four); exact
+outer failure counts/listing and two formatter headings; own-parent assertion and
+actual failed-name membership; child-region exclusion with the raw digest kept;
+command-selected Cargo failure footer; and a separately admitted library roster.
+Initially only the configured serial nocapture parent-assertion family is
+supported. Partial output, worker errors, arbitrary panics, absent roster/custody
+and unsupported capture forms refuse. No termination or successful teardown is
+inferred from a pending child line. Successful seven-child admission is retained.
+
+The existing parser, metric receiver and bounded independent controls own this
+source change. Root owns consumer integration, source-receipt roster projection,
+docs and guest effects; disjoint workers own parser and independent controls.
+Authoring/repair is bounded to **02:09:24–02:34:24 UTC, 25 minutes**, with a fresh
+five-minute combined review. After freeze, at most two selected Windows-Python
+receiving invocations, each at most 60 seconds within a 180-second operation
+total, may check this new guarantee. The earlier registration budget and
+incomplete status remain unchanged; no registration-only retry is selected.
+Retain first failures, stop on unsupported grammar, and report unfinished work.
+
+Pinned Rust/Cargo source supplies the authored formatter expectations. Genuine
+failed-parent GNU output and current instrumented/tool admission are unavailable;
+authored text is receiving evidence, not an executed Rust failure or mutation
+kill. No Rust producer change, compiler, campaign, fuzzing, tool installation,
+WSL target execution, D: work, signing or publication is admitted by this child.
+The current source/graph/tools, 90%/95%, native, storage, clock, package and release
+obligations remain open.
+
+The receiving literals use the pinned [Rust 1.100.0 pretty formatter](https://github.com/rust-lang/rust/blob/6b503e798d0cc01ca1052eeefaccee43893b0ff6/library/test/src/formatters/pretty.rs)
+and its [Cargo submodule failure reporting](https://github.com/rust-lang/cargo/blob/3acc79c0c841844675bc53a605922dbfc441e750/src/ops/cargo_test.rs).
+The formatter emits both failure headings even with nocapture. The direct
+manifest-selected command ends with the exact `--lib` rerun footer; the explicitly
+package-selected native command names that package before `--lib`. These primary
+sources establish the authored grammar, not current GNU runtime identity. An
+absent/wrong/duplicate footer or abnormal process tail remains incomplete.
+
+##### Completed parent-failure receiving checkpoint — 3 December 2026
+
+The distinct source child passed its first selected receiving invocation in the
+prepared Windows Sandbox, using admitted x64 Python **3.15.2**, `-I -B`, without
+optimization. **38/38 methods passed**, no errors or skips: eighteen preceding
+receiving controls, one directly affected nonparent-assertion control, and
+nineteen new independent parent-failure methods. The six source-reachable
+parent-failure shapes pass through the actual direct-replay receiver. Exact
+source/owner/thread, library partition, count/listing, constructor, incomplete
+command and footer refusals retain healthy neighbors. These are source-derived
+synthetic failed-parent inputs, not recordings of executed Rust failures.
+
+Fresh source review caught two receiving gaps before the invocation. Checking
+only the terminal footer allowed an extra Cargo error between tests; all error
+records must now be exactly the single selected terminal footer. Line splitting
+could also erase invalid CR endings before validation; the actual runtime seam
+now validates the failed library's original raw slice before producing its
+existing joined attribution view. Mid-body duplicate/alternate errors and bare
+CR endings are challenged through replay. Exact child regions are excluded;
+the received runtime digest is preserved. Original command/phase bytes remain
+separately retained under their existing custody owners.
+
+All twenty compiled/executed project sources matched their captured inventories,
+with zero denied-native sentinel accesses or prohibited audited effects. Raw
+debug and optimized source rows still yield **225 ordinary passes each**; the
+one ignored worker and nested observations add no passes or kills. Unittest time
+was **0.208 seconds**, the guest operation **3.971 seconds**, and the measured
+copy/launch/readback/retirement interval **62.428 seconds** of the 180-second
+aggregate allowance. The actual control and Python child exited zero; the child
+was reaped, guest scratch removed, and narrowly owned C: transport copies retired.
+The prepared guest remains available. No second invocation is needed or selected.
+
+Frozen source/control capsules, exact driver/selection, raw logs and byte/pin
+readback are retained under
+`~/.local/share/nevrotick/pr41-tests-patch-20261202l/privatepacket/parent-failure-prep/`.
+The coordinator readback SHA-256 is
+`e02415e5ebde703cd8e77704be15fab6dd4447897c1332e680f448a242a13f4a`.
+Operational source froze at **02:24:08 UTC**, before the original **02:34:24 UTC**
+source cutoff. Documentation reconciliation does not change those tested bytes.
+
+This selected pass qualifies the declared Python receiving seam only. It does
+not supply a static-checker result, a Garde/Rust result, genuine failed-parent
+GNU execution, OS termination, teardown success, durability, current coverage or
+mutation scores. The earlier Common-dispatch regression was **not executed**;
+its exhausted registration allowance/status remains unchanged. The combined
+working files contain that unfinished registration, so they remain **unstaged**.
+A subsequent readiness challenge also established that the earlier six-file
+index `83ea07c9f98015e4b5ed401f866168937fe5a96c` contains the now-known
+formatter/footer limitations; its historical authored pass does not make it
+commit-ready. Its exact binary patch, tree, blob IDs and source bytes were
+archived, then only those six root-owned paths were unstaged. All working-file
+bookends matched, no unrelated staging was touched, and the index now matches
+HEAD. The archive pin is
+`0388cf3b1b2ce5a190ffc5ab669afbdec1668cbdef6c40a075a778a3cf42d593`;
+the binary patch pin is
+`82a22f645f4072544e30c2f35dd5fb1ef3d2b96dba42a0ec1f83750a41921ad6`.
+Both are retained with `historical-index-readiness.json` in the same private
+packet. There was no signing, commit or push.
+
+Next dependent S3.3 work still requires genuine complete current source/helper,
+graph, tool and roster admission before compiler or metric execution. Retain the
+unexecuted shared-dispatch regression for that proper checkpoint; do not turn
+this new behavior's pass or spare allowance into another old registration retry.
+All 90%/95%, GNU/static/instrumented, native, production storage/clock, package,
+release and accepted hold/deferral obligations remain open. This closes the
+bounded receiving child, not S3.3 or the integrated V1 goal.
+
+
+##### Journal source publication readiness — 3 December 2026
+
+The later owner-authorized isolated WSL checkpoint supersedes the dated
+unexecuted shared-dispatch status above: its 59 selected controls execute
+`test_existing_compiler_contract_policy_is_not_intercepted_by_metric_subjects`
+on the final shared-dispatch source. All ten journal source/test/policy inputs
+match that frozen snapshot before the annotation-only cleanup below. The earlier
+Windows attempts and exhausted allowances keep their original identities; this
+is not a third guest retry.
+
+Before publication, a separate bounded 180-second compatibility checkpoint
+passed **98 existing cases**: 58 fixture metrics, 31 service analysis, six codec
+analysis, one codec/contract dispatcher and two codec-admission controls.
+The first collector missed multiline/stdout verbose results although all 58
+fixture cases passed; raw readback recovered those identities without rerunning
+them. The other four selections completed within the original deadline.
+Overall elapsed time including collection repair was **131.149 seconds**;
+all source bookends matched. Raw capsule:
+`~/.local/share/nevrotick/publish-verified-20261203.1ezg5bat/`;
+`journal-results.json` SHA-256:
+`0bbd6008a2192a494fb30cd7e5a3b99fe8cbba7c206b39a83d7329f9bd15e7b0`.
+
+Final source review found no new runtime/contract defect in the changed seams.
+Six local bindings in the two changed readers receive explicit existing types;
+this annotation-only cleanup changes no assertion, classifier or accepted input.
+The complete curated candidate then passed current source admission, formatting
+and 398 focused controls, including the 157 journal/compatibility/custody cases.
+This closes the missing shared-consumer compatibility question for source
+curation. The new metric policy retains its null binding, closed campaign
+admission and unchanged 90%/95% thresholds. No Rust producer, GNU/static,
+instrumented metric campaign, forced-termination, native durability or
+production authority result follows. The original-native-acceptance adapter and
+its dependent pins are excluded from this publication.
+
 This checkpoint's later documentation reconciliation changes only task/plan text;
 its relevant source/tool/graph/recipe/fixture identities are reused explicitly.
 It is not a fresh runtime result for those documentation bytes. GitHub MCP owns

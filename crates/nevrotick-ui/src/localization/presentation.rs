@@ -64,7 +64,7 @@ impl UiText {
         request
     }
 
-    /// Retain only the closed sticky native-test meaning and optional repeat tail.
+    /// Retain the closed native-test certainty and optional session-limit tail.
     ///
     /// These booleans are selected from the private attempt enum, never from text.
     /// No contributed key, route or arbitrary tail can enter this constructor.
@@ -74,9 +74,9 @@ impl UiText {
     #[cfg(any(windows, test))]
     pub(crate) fn notification_test_feedback(
         accepted: bool,
-        coalesced: bool,
+        include_session_limit: bool,
     ) -> Result<Self, Error> {
-        let id = if accepted {
+        let id: MessageId = if accepted {
             MessageId::NATIVE_NOTIFICATION_TEST_ACCEPTED
         } else {
             MessageId::NATIVE_NOTIFICATION_TEST_INDETERMINATE
@@ -84,9 +84,9 @@ impl UiText {
         if id.spec()?.kind != super::contract::Kind::Text {
             return Err(Error::Arguments);
         }
-        let mut request = Self::text(id);
-        if coalesced {
-            let tail = MessageId::NATIVE_NOTIFICATION_TEST_COALESCED;
+        let mut request: Self = Self::text(id);
+        if include_session_limit {
+            let tail: MessageId = MessageId::NATIVE_NOTIFICATION_TEST_COALESCED;
             if tail.spec()?.kind != super::contract::Kind::Text {
                 return Err(Error::Arguments);
             }

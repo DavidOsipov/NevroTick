@@ -47,6 +47,14 @@ CODEC_BOUND_FILES = (*BOUND_FILES,
                "policy/service-diagnostics-fuzz.lock", "policy/service-diagnostics-fuzz-target.rs",
                "scripts/tests/test_verify_service_analysis.py", "scripts/tests/test_portable_analysis.py",
                "policy/dependency-notices/libfuzzer-sys-0.4.13-LLVM-LICENSE.txt")
+JOURNAL_METRIC_BOUND_FILES: tuple[str, ...] = (
+    *BOUND_FILES, "policy/service-journal-analysis.json",
+    "crates/windows-platform/src/clock_journal.rs",
+    "crates/windows-platform/tests/clock_journal.rs",
+    "scripts/tests/test_verify_service_analysis.py",
+    "scripts/tests/test_service_journal_metrics.py",
+    "policy/verification-manifest.toml",
+)
 RULES = {
     "retain": ["work/target/llvm-cov-target/**", "**/*.profdata", "**/*.profraw",
                "all other regular producer files except the literal caches below"],
@@ -233,6 +241,8 @@ def bindings(common: ModuleType, role: str = "current") -> dict[str, str]:
     if role == "journal-contracts":
         helper: ModuleType = journal_module(common)
         names: tuple[str, ...] = (helper.POLICY, *helper.BOUND_INPUTS)
+    elif role == "journal-metrics":
+        names = JOURNAL_METRIC_BOUND_FILES
     elif role == "current":
         policy = common.read_analysis_json(ROOT / "policy/service-analysis.json")
         names = CODEC_BOUND_FILES if policy.get("schema_version") == 7 else BOUND_FILES
@@ -240,6 +250,29 @@ def bindings(common: ModuleType, role: str = "current") -> dict[str, str]:
         raise ValueError("Unknown service export role.")
     return {name: hashlib.sha256(common.read_analysis_bytes(ROOT / name, maximum=16 * 1024 * 1024)).hexdigest()
             for name in names}
+
+
+def validate_role(role: str, lane: str, deadline: object, now: float) -> None:
+    """Reject crossed roles or unbounded new recipes before archive effects.
+
+    The original producer and Common own admission, per-stage/child limits and
+    final custody. This check neither creates a binding nor admits execution.
+    """
+    require(type(role) is str and role in {"current", "journal-contracts", "journal-metrics"}
+            and type(lane) is str and lane in LANES and type(now) is float,
+            "Unknown service archive role or lane.")
+    if role == "journal-contracts":
+        require(lane == "contracts", "Journal role permits only compiler contracts.")
+        require(type(deadline) is float and 0 < deadline - now <= 300,
+                "Journal contracts retain the original remaining 300-second deadline.")
+    elif role == "journal-metrics":
+        require(lane in {"enumerate", "coverage", "mutation", "all"},
+                "Journal metric role cannot borrow compiler or fuzz lanes.")
+        require(type(deadline) is float and 0 < deadline - now <= 1800,
+                "Journal metrics require the original remaining 1800-second deadline.")
+    if lane in {"contracts", "fuzz"}:
+        require(type(deadline) is float and 1 < deadline - now <= 3600,
+                "Codec lanes require the original remaining shared wall deadline, at most one hour.")
 
 
 def validate_journal_export(common: ModuleType, report: dict, exported: dict[str, dict]) -> None:
@@ -266,19 +299,12 @@ def main(argv=None):
     """Invoke only the unchanged literal producer and archive successful or failed runs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lane", required=True, choices=LANES)
-    parser.add_argument("--role", choices=("current", "journal-contracts"), default="current")
+    parser.add_argument("--role", choices=("current", "journal-contracts", "journal-metrics"), default="current")
     parser.add_argument("--label", required=True)
     parser.add_argument("--vendor-dir", required=True, type=Path)
     parser.add_argument("--deadline-monotonic", type=float)
     args = parser.parse_args(argv)
-    if args.role == "journal-contracts":
-        require(args.lane == "contracts", "Journal role permits only compiler contracts.")
-        require(type(args.deadline_monotonic) is float
-                and 0 < args.deadline_monotonic - time.monotonic() <= 300,
-                "Journal contracts retain the original remaining 300-second deadline.")
-    if args.lane in {"contracts", "fuzz"}:
-        require(args.deadline_monotonic is not None and 1 < args.deadline_monotonic - time.monotonic() <= 3600,
-                "Codec lanes require the original remaining shared wall deadline, at most one hour.")
+    validate_role(args.role, args.lane, args.deadline_monotonic, time.monotonic())
     require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", args.label), "Invalid fresh record label.")
     require(not any(key in {"RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTDOCFLAGS", "CARGO_ENCODED_RUSTDOCFLAGS"}
                     or (key.startswith("CARGO_TARGET_") and key.endswith(("_RUSTFLAGS", "_RUSTDOCFLAGS")))

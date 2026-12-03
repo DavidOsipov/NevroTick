@@ -14,6 +14,7 @@ if sys.flags.optimize:
 sys.dont_write_bytecode = True
 
 import argparse
+from collections.abc import Mapping
 from contextlib import contextmanager
 import fcntl
 import hashlib
@@ -28,7 +29,7 @@ import shutil
 import signal
 import stat
 import time
-from typing import NamedTuple
+from typing import Literal, NamedTuple, TypeAlias
 
 HERE = Path(__file__).resolve().parent
 
@@ -44,6 +45,7 @@ def load(name, path):
 Q = load("fixture_metric_qualification", HERE / "qualification.py")
 C = Q.C
 E = load("fixture_metric_export", Q.ROOT / "scripts/run-service-analysis.py")
+J = load("fixture_metric_test_output", HERE / "metric_test_output.py")
 Incomplete = C.Incomplete
 PACKAGE = "nevrotick-windows-service-fixture"
 LIBRARY = "nevrotick_windows_service_fixture"
@@ -55,8 +57,13 @@ SUBJECTS = {**NATIVE_SUBJECTS, "engine_worker": "src/engine_worker.rs",
             "diagnostics_thread": "src/diagnostics_thread.rs"}
 CLOCK_SUBJECTS = {"broker_clock_change": "src/broker_clock_change.rs",
                   "broker_clock_continuity": "src/broker_clock_continuity.rs"}
-DIRECT_SUBJECTS = SUBJECTS | CLOCK_SUBJECTS
-COVERAGE_LANES = {"coverage": SUBJECTS, "broker-clock-coverage": CLOCK_SUBJECTS}
+JOURNAL_SUBJECTS: dict[str, str] = {
+    "journal_codec": "src/clock_journal_fixture/codec.rs",
+    "journal_storage": "src/clock_journal_fixture/storage.rs",
+}
+DIRECT_SUBJECTS = SUBJECTS | CLOCK_SUBJECTS | JOURNAL_SUBJECTS
+COVERAGE_LANES = {"coverage": SUBJECTS, "broker-clock-coverage": CLOCK_SUBJECTS,
+                  "journal-coverage": JOURNAL_SUBJECTS}
 SCOPE = C.Scope(PACKAGE, tuple(NATIVE_SUBJECTS.items()), "fixture-local")
 
 
@@ -86,8 +93,13 @@ CHANGE_DIRECT = DirectOwner("broker-clock-change", "broker_clock_change",
                             "fixture-broker-clock-change-direct-replay-v1")
 CONTINUITY_DIRECT = DirectOwner("broker-clock-continuity", "broker_clock_continuity",
                                 "fixture-broker-clock-continuity-direct-replay-v1")
+JOURNAL_CODEC_DIRECT: DirectOwner = DirectOwner(
+    "journal-codec", "journal_codec", "fixture-journal-codec-direct-replay-v1")
+JOURNAL_STORAGE_DIRECT: DirectOwner = DirectOwner(
+    "journal-storage", "journal_storage", "fixture-journal-storage-direct-replay-v1")
 DIRECT_LANES = {f"{owner.prefix}-{suffix}": owner
-                for owner in (WORKER_DIRECT, WRITER_DIRECT, CHANGE_DIRECT, CONTINUITY_DIRECT)
+                for owner in (WORKER_DIRECT, WRITER_DIRECT, CHANGE_DIRECT, CONTINUITY_DIRECT,
+                              JOURNAL_CODEC_DIRECT, JOURNAL_STORAGE_DIRECT)
                 for suffix in ("enumerate", "replay-pilot", "replay")}
 METRIC_LANES = (*COVERAGE_LANES, "enumerate", "mutation", *DIRECT_LANES)
 WORKER_ROUND_ASSERTIONS = {
@@ -147,7 +159,60 @@ CLOCK_ASSERTIONS = {
                         "signed_tick_and_unsigned_wall_extremes_remain_exact")},
     },
 }
-DIRECT_ASSERTIONS = {WORKER_DIRECT: WORKER_ROUND_ASSERTIONS, WRITER_DIRECT: WRITER_ASSERTIONS, **CLOCK_ASSERTIONS}
+AssertionSources: TypeAlias = str | tuple[str, ...]
+JOURNAL_CODEC_ASSERTIONS: dict[str, AssertionSources] = {
+    "clock_journal_fixture::tests::literal_schema_one_records_match_checked_domain_values":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::schema_rejects_lossy_and_ambiguous_raw_representations":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::json_body_capacity_accepts_valid_neighbors_and_refuses_one_over":
+        "src/clock_journal_fixture/tests.rs",
+}
+JOURNAL_PROCESS_ASSERTIONS: dict[str, tuple[str, ...]] = {
+    "clock_journal_fixture::tests::process::healthy_process_reply_and_concurrent_writer_refusal":
+        ("src/clock_journal_fixture/tests.rs", "src/clock_journal_fixture/tests/process.rs"),
+    "clock_journal_fixture::tests::process::ordinary_child_error_after_durable_marker_is_not_forced_termination":
+        ("src/clock_journal_fixture/tests.rs", "src/clock_journal_fixture/tests/process.rs"),
+    "clock_journal_fixture::tests::process::process_termination_at_reservation_effect_outcome_and_reply":
+        ("src/clock_journal_fixture/tests.rs", "src/clock_journal_fixture/tests/process.rs"),
+}
+JOURNAL_STORAGE_ASSERTIONS: dict[str, AssertionSources] = {
+    "clock_journal_fixture::tests::json_body_capacity_accepts_valid_neighbors_and_refuses_one_over":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::healthy_reopen_exact_retry_conflict_and_fresh_next_are_independent":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::guard_changes_unavailability_and_backend_refusal_keep_charge":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::saved_header_cannot_supply_current_guard_or_installation_authority":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::uncertain_effect_never_uses_the_trace_to_settle_or_repeat":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::unavailable_reservation_storage_cannot_acknowledge_or_apply":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::failed_outcome_and_uncertain_durability_never_create_false_ack":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::recovery_sync_refusal_cannot_publish_readable_terminal_history":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::post_sync_observer_cannot_reclassify_a_write_as_absent":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::partial_reservation_and_outcome_files_block_restore":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::full_store_keeps_terminal_outcome_replay_and_fixed_extent":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::enrollment_restore_and_live_writer_lock_are_distinct":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::recovery_checks_entire_extent_and_never_truncates_tail":
+        "src/clock_journal_fixture/tests.rs",
+    "clock_journal_fixture::tests::actual_restore_reader_rejects_inconsistent_record_history":
+        "src/clock_journal_fixture/tests.rs",
+    **JOURNAL_PROCESS_ASSERTIONS,
+}
+JOURNAL_ASSERTIONS: dict[DirectOwner, dict[str, AssertionSources]] = {
+    JOURNAL_CODEC_DIRECT: JOURNAL_CODEC_ASSERTIONS,
+    JOURNAL_STORAGE_DIRECT: JOURNAL_STORAGE_ASSERTIONS,
+}
+DIRECT_ASSERTIONS = {WORKER_DIRECT: WORKER_ROUND_ASSERTIONS, WRITER_DIRECT: WRITER_ASSERTIONS,
+                     **CLOCK_ASSERTIONS, **JOURNAL_ASSERTIONS}
 # These private test modules are registered by host_tests.rs. Require their
 # admitted libtest names as well as the source file supplying the assertion.
 HOST_ASSERTION_MODULES: dict[str, str] = {
@@ -158,6 +223,10 @@ HOST_ASSERTION_MODULES: dict[str, str] = {
 CLOCK_NATIVE_GAPS = {
     "broker_clock_change": "GNU libtest excludes Windows-only native sampling attachment and reader construction.",
     "broker_clock_continuity": "GNU libtest excludes Windows-only raw sample getters and native sample projection.",
+}
+JOURNAL_NATIVE_GAPS: dict[str, str] = {
+    "journal_codec": "Journal codec metrics do not qualify derived Garde validation or production/native storage admission.",
+    "journal_storage": "GNU journal storage metrics do not qualify Windows object custody, locking, power-loss durability or production clock authority.",
 }
 COVERAGE_SCOPES = {lane: C.Scope(PACKAGE, tuple((owner, Q.TOOL + "/" + path) for owner, path in subjects.items()),
                                 "fixture-local")
@@ -214,13 +283,15 @@ def decode_record(data):
     return value
 
 
-def executed_tests(text, expected=None, *, allow_doctests=False, allow_empty=False):
-    """Require named successful tests and exact zero-skipped native summaries."""
+def _strict_executed_tests(text: str, *, allow_empty: bool) -> list[str]:
+    """Keep the nonjournal zero-failure/skip/filter receiving contract."""
     require(type(text) is str, "Test output must be actual text.")
-    names, summaries = [], []
+    names: list[str] = []
+    summaries: list[int] = []
     for line in text.splitlines():
         if line.startswith("test result:"):
-            match = re.fullmatch(r"test result: ok\. (\d+) passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;.*", line)
+            match: re.Match[str] | None = re.fullmatch(
+                r"test result: ok\. ([0-9]{1,7}) passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;.*", line)
             require(match is not None, "Test execution failed, skipped or filtered cases.")
             summaries.append(int(match[1]))
         elif line.startswith("test "):
@@ -229,8 +300,121 @@ def executed_tests(text, expected=None, *, allow_doctests=False, allow_empty=Fal
             names.append(match[1])
     require(summaries and (names or allow_empty) and sum(summaries) == len(names) and len(set(names)) == len(names),
             "Test execution is empty, duplicated or inconsistent.")
+    return names
+
+
+def _journal_marker(text: str) -> bool:
+    """Select only the source-owned process module, never receipt allowlists."""
+    return "clock_journal_fixture::tests::process::" in text
+
+
+def _journal_library_launch(line: str) -> bool:
+    """Require the actual GNU fixture-library role before contextual parsing.
+
+    Source receipt and Build/Test consumers separately bind command, selected
+    source, artifacts and serial execution. This is no free-standing authority
+    to reinterpret arbitrary logs or permit ignored tests in other roles.
+    """
+    path: str = (r"/work/target/(?:llvm-cov-target/)?(?:debug|release)/build/nevrotick-windows-service-fixture/"
+                 r"([0-9a-f]{16})/out/nevrotick_windows_service_fixture-\1")
+    grammar: str = (r"     Running (?:unittests src/lib\.rs \(" + path
+                    + r"\)|`" + path.replace("\\1", "\\2") + r"`)")
+    return re.fullmatch(grammar, line) is not None
+
+
+JournalFooterMode: TypeAlias = Literal["direct", "native"]
+
+
+def _journal_failure_body(body: str, mode: JournalFooterMode | None) -> str:
+    """Separate the exact admitted Cargo101 footer from its libtest region.
+
+    None selects explicitly libtest-only receiving. A Cargo caller must select
+    its command's mode; absence, duplication or additional tail diagnostics
+    refuse. The caller retains the unmodified raw observation and its digest.
+    """
+    require(type(body) is str and len(body) <= J.MAX_TEXT_BYTES,
+            "Failed journal output exceeds its representation bound.")
+    if mode is None:
+        return body
+    require(type(mode) is str and mode in ("direct", "native"),
+            "Failed journal Cargo mode is unknown.")
+    expected: str = ("error: test failed, to rerun pass `--lib`" if mode == "direct"
+                     else "error: test failed, to rerun pass `-p " + PACKAGE + " --lib`")
+    lines: list[str] = body.splitlines(keepends=True)
+    require(len(lines) <= J.MAX_LINES, "Failed journal output exceeds its line bound.")
+    endings: tuple[str, ...] = (expected, expected + "\n", expected + "\r\n")
+    cargo_errors: list[str] = [line for line in lines if line.startswith("error:")]
+    require(len(cargo_errors) == 1 and cargo_errors[0] in endings,
+            "Failed journal Cargo completion has an extra or misplaced error record.")
+    terminal: int = len(lines) - 1
+    while terminal >= 0 and lines[terminal] in ("\n", "\r\n"):
+        terminal -= 1
+    require(terminal >= 0 and lines[terminal] in endings,
+            "Failed journal Cargo completion lacks its exact command footer.")
+    return "".join(lines[:terminal])
+
+
+def _failed_journal_observation(text: str, *,
+        footer_mode: JournalFooterMode | None = None) -> tuple[J.FailedJournalRun, str]:
+    """Admit completed outer failures; return a separate attribution view.
+
+    The raw retained log and its digest remain unchanged. Blank child regions in
+    this derived view cannot lend their diagnostics or summaries to an ordinary
+    semantic assertion. Parent assertions require additional source-roster and
+    command context at the attribution boundary; this parse grants no kill.
+    """
+    runs: list[re.Match[str]] = list(re.finditer(r"^     Running .+$", text, re.M))
+    require(len(runs) == 1 and _journal_library_launch(runs[0][0].removesuffix("\r")),
+            "Failed journal output lacks its exact fixture-library role.")
+    body: str = _journal_failure_body(text[runs[0].end():], footer_mode)
+    try:
+        observation: J.FailedJournalRun = J.parse_failed_journal_library(body)
+    except J.ReceiptError as error:
+        raise Incomplete("Failed journal output lacks complete parent outcomes and outer failure attribution.") from error
+    lines: list[str] = body.splitlines()
+    for child in observation.children:
+        lines[child.start_line - 1:child.end_line] = [""] * (child.end_line - child.start_line + 1)
+    return observation, "\n".join(lines)
+
+
+def executed_tests(text: str, expected: list[str] | None = None, *,
+                   allow_doctests: bool = False, allow_empty: bool = False) -> list[str]:
+    """Receive ordinary passes; nested journal workers never enter the roster.
+
+    Contextual journal admission is confined to a launched fixture library and
+    the exact serial parent grammar. Raw text stays intact for retained evidence.
+    A generic bare worker transcript, ignored test or incomplete parent refuses.
+    """
+    require(type(text) is str and type(allow_doctests) is bool and type(allow_empty) is bool,
+            "Test output and receiving options have invalid representations.")
+    require(len(text) <= 64 * 1024 * 1024, "Test output exceeds the receipt limit.")
+    names: list[str] = []
+    if _journal_marker(text):
+        runs: list[re.Match[str]] = list(re.finditer(r"^     Running .+$", text, re.M))
+        require(bool(runs) and not any(line.startswith("test ") for line in text[:runs[0].start()].splitlines()),
+                "Journal test observations lack their fixture-library launch.")
+        journal_runs: int = 0
+        for run, end in zip(runs, [item.start() for item in runs[1:]] + [len(text)], strict=True):
+            block: str = text[run.end():end]
+            if _journal_marker(block):
+                require(_journal_library_launch(run[0]), "Journal worker output has the wrong executable role.")
+                journal_runs += 1
+                require(journal_runs == 1, "Journal library output is duplicated.")
+                try:
+                    observation: J.CompleteJournalRun = J.parse_journal_library(block)
+                except J.ReceiptError as error:
+                    raise Incomplete("Journal ordinary-test observation is incomplete or inconsistent.") from error
+                names.extend(observation.ordinary_names)
+            else:
+                names.extend(_strict_executed_tests(block, allow_empty=True))
+        require(journal_runs == 1 and names and len(set(names)) == len(names),
+                "Journal ordinary-test roster is empty, duplicated or missing.")
+    else:
+        names = _strict_executed_tests(text, allow_empty=allow_empty)
     if expected is not None:
-        actual = [name for name in names if not (allow_doctests and " - (line " in name)]
+        require(type(expected) is list and all(type(name) is str for name in expected),
+                "Expected ordinary roster has an invalid representation.")
+        actual: list[str] = [name for name in names if not (allow_doctests and " - (line " in name)]
         require(sorted(actual) == sorted(expected), "Test execution omits or adds ordinary cases.")
     return sorted(names)
 
@@ -282,6 +466,14 @@ def source_command_custody(row, argv, receipt, binding):
             and any(options[i:i + 3] == ["--ro-bind", work + "/source", "/work/source"]
                     for i in range(len(options))),
             "Source receipt process differs from the admitted Cargo cwd, source or command.")
+    if _journal_marker(row["output"]):
+        environment: list[list[str]] = [options[index + 1:index + 3]
+                                       for index, option in enumerate(options) if option == "--setenv"]
+        require(options.count("--clearenv") == 1 and "--unsetenv" not in options
+                and [item for item in environment if item[:1] == ["RUST_TEST_THREADS"]]
+                == [["RUST_TEST_THREADS", "1"]]
+                and not any(item[:1] == ["RUST_TEST_NOCAPTURE"] for item in environment),
+                "Journal source receipt lacks the fixed serial captured environment.")
 
 
 def source_test_roster(output, argv):
@@ -319,8 +511,8 @@ def source_test_roster(output, argv):
             "Source test output lacks the selected executable roles.")
     require_launch_before_results(runs[0])
     for current, end in zip(runs, [run.start() for run in runs[1:]] + [len(output)], strict=True):
-        block = output[current.end():end]
-        require(sum(line.startswith("test result:") for line in block.splitlines()) == 1,
+        block: str = output[current.start():end]
+        require(_journal_marker(block) or sum(line.startswith("test result:") for line in block.splitlines()) == 1,
                 "Source test executable lacks its own result.")
         executed_tests(block, allow_empty=True)
     return executed_tests(output)
@@ -353,11 +545,60 @@ def ordinary_fixture_tests(receipt, binding, source, graph_path, graph_digest):
     return rosters[tuple(ordinary)]
 
 
+def ordinary_fixture_library_tests(receipt: dict[str, object], binding: dict[str, object], source: dict[str, str],
+        graph_path: str, graph_digest: str) -> tuple[str, ...] | None:
+    """Project the journal library partition from a fully admitted source receipt.
+
+    Reuse the same captured receipt and complete source-command admission. The
+    package roster includes later executables; it is never used to infer this
+    partition by test-name prefixes. No project command or filesystem read runs.
+    None denotes an admitted older receipt without the journal process family.
+    """
+    merged: list[str] = ordinary_fixture_tests(receipt, binding, source, graph_path, graph_digest)
+    ordinary: list[str]
+    ordinary, = Q.lane_commands("fixture-test", "/toolchain/bin/cargo")
+    rows: list[dict[str, object]] = [row for row in receipt["commands"] if row["argv"] == ordinary]
+    require(len(rows) == 1, "Source receipt lacks its unique ordinary fixture command.")
+    output: str = rows[0]["output"]
+    launches: list[re.Match[str]] = list(re.finditer(r"^     Running .+$", output, re.M))
+    require(bool(launches) and _journal_library_launch(launches[0][0]),
+            "Source library partition lacks its admitted first executable.")
+    end: int = launches[1].start() if len(launches) > 1 else len(output)
+    body: str = output[launches[0].end():end]
+    if not _journal_marker(body):
+        return None
+    try:
+        observation: J.CompleteJournalRun = J.parse_journal_library(body)
+    except J.ReceiptError as error:
+        raise Incomplete("Admitted source library partition is inconsistent.") from error
+    require(set(observation.ordinary_names) <= set(merged),
+            "Source library partition disagrees with its package roster.")
+    return observation.ordinary_names
+
+
 def metric_coverage(report, lane: str = "coverage"):
     """Score exact owner files independently, preserving all other raw line data."""
     require(lane in COVERAGE_LANES, "Unknown fixture coverage lane.")
     return {name: C.coverage_counts(COVERAGE_SCOPES[lane], report, "/work/source/" + Q.TOOL + "/" + filename)
             for name, filename in COVERAGE_LANES[lane].items()}
+
+
+def metric_native_gaps(subjects: Mapping[str, str]) -> list[str]:
+    """Retain selected native omissions without accepting a different owner path."""
+    require(bool(subjects) and all(DIRECT_SUBJECTS.get(name) == path for name, path in subjects.items()),
+            "Metric qualification gaps require exact selected fixture owners.")
+    gaps: dict[str, str] = {**CLOCK_NATIVE_GAPS, **JOURNAL_NATIVE_GAPS}
+    return [gaps[name] for name in subjects if name in gaps]
+
+
+def assertion_source_files(test_name: str, sources: AssertionSources) -> tuple[str, ...]:
+    """Keep existing single paths and only the three reviewed cross-file parents."""
+    if isinstance(sources, str):
+        require(type(sources) is str, "Assertion source has an invalid representation.")
+        return (sources,)
+    require(type(sources) is tuple and sources == JOURNAL_PROCESS_ASSERTIONS.get(test_name),
+            "Assertion source tuple is outside the exact journal parent contract.")
+    return sources
 
 
 def inventory_listing(text, subject):
@@ -612,7 +853,7 @@ def mutation_causes(directory, outcomes, expected_tests, equivalences=()):
             cause = classify_cause(sections["Build"], expected_tests, compiler=True, native_subject=row["scenario"]["Mutant"]["file"])
         else:
             require(row["summary"] == "CaughtMutant", "Unclassified native mutation evidence.")
-            cause = classify_cause(sections["Test"], expected_tests)
+            cause: dict = classify_cause(sections["Test"], expected_tests, journal_footer_mode="native")
         causes[name] = {**cause, "log_sha256": hashlib.sha256(data).hexdigest()}
     return causes
 
@@ -622,14 +863,17 @@ def reject_infrastructure_failure(text: str) -> None:
     require(not re.search(r"HARNESS_INCOMPLETE|Cannot allocate memory|memory allocation of [^\n]*failed|"
                           r"No space left on device|No such file or directory|Permission denied|"
                           r"failed to (?:run custom build command|execute process)|could not execute process|"
-                          r"internal compiler error", text),
+                          r"internal compiler error|"
+                          r"S3\.3 fixture child (?:termination|exit observation) fallback failed", text),
             "Mutation failure has an infrastructure cause.")
 
 
 def classify_cause(text: str, expected_tests: list[str], *, compiler: bool = False,
                    required_source: str | None = None, native_subject: str | None = None,
-                   assertion_files: dict[str, str] | None = None,
-                   allow_legacy_assertions: bool = False) -> dict:
+                   assertion_files: Mapping[str, AssertionSources] | None = None,
+                   allow_legacy_assertions: bool = False,
+                   journal_library_names: tuple[str, ...] | None = None,
+                   journal_footer_mode: JournalFooterMode | None = None) -> dict:
     """Attribute actual failures; shared by native results and tagged direct replay."""
     reject_infrastructure_failure(text)
     diagnostics = []
@@ -644,6 +888,22 @@ def classify_cause(text: str, expected_tests: list[str], *, compiler: bool = Fal
             if item["message"].get("level") == "error":
                 diagnostics.append(item)
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    journal_observation: J.FailedJournalRun | None = None
+    if not compiler and _journal_marker(text):
+        observation: J.FailedJournalRun
+        attribution: str
+        observation, attribution = _failed_journal_observation(text, footer_mode=journal_footer_mode)
+        require(set(observation.ordinary_names + observation.failed_names) <= set(expected_tests),
+                "Failed journal output adds ordinary cases outside the admitted source roster.")
+        journal_observation = observation
+        if any(type(parent) is J.FailedJournalParent for parent in observation.parent_outcomes):
+            require(journal_footer_mode in ("direct", "native")
+                    and type(journal_library_names) is tuple
+                    and all(type(name) is str for name in journal_library_names)
+                    and tuple(sorted(set(journal_library_names))) == journal_library_names
+                    and tuple(sorted(observation.ordinary_names + observation.failed_names)) == journal_library_names,
+                    "Failed journal parent lacks its complete admitted library partition and command context.")
+        text = attribution
     if compiler:
         root = ("/work/native-source/" if native_subject is not None else "/work/source/") + Q.TOOL
         # On GNU these private modules and their callers compile only into the fixture libtest.
@@ -704,21 +964,34 @@ def classify_cause(text: str, expected_tests: list[str], *, compiler: bool = Fal
     def admitted_assertion(name: str, path: str) -> bool:
         if name not in expected_tests:
             return False
+        if journal_observation is not None and name not in journal_observation.failed_names:
+            return False
         if assertion_files is not None:
             if name in assertion_files:
-                return selected_span(path, files=(assertion_files[name],))
+                return selected_span(path, files=assertion_source_files(name, assertion_files[name]))
             return allow_legacy_assertions and selected_span(path)
         if selected_span(path):
             return True
-        for owners in DIRECT_ASSERTIONS.values():
+        for owners in (WORKER_ROUND_ASSERTIONS, WRITER_ASSERTIONS, *CLOCK_ASSERTIONS.values()):
             if name in owners:
-                return selected_span(path, files=(owners[name],))
+                return selected_span(path, files=assertion_source_files(name, owners[name]))
         for module, source in HOST_ASSERTION_MODULES.items():
             if name.startswith(module):
                 return selected_span(path, files=(source,))
         return False
 
-    assertions = []
+    assertions: list[dict[str, object]] = []
+    if journal_observation is not None:
+        for parent in journal_observation.parent_outcomes:
+            if type(parent) is J.PassedJournalParent:
+                continue
+            require(type(parent) is J.FailedJournalParent,
+                    "Failed journal run has an unknown parent outcome.")
+            require(parent.parent_name in journal_observation.failed_names
+                    and admitted_assertion(parent.parent_name, parent.assertion_source),
+                    "Failed journal parent assertion belongs to an unselected test or source owner.")
+            assertions.append({"test": parent.parent_name, "source": parent.assertion_source,
+                               "line": parent.assertion_line, "kind": "unbuffered-semantic-assertion"})
     for match in re.finditer(r"^---- ([^\r\n]+) stdout ----\n(.*?)(?=^---- |^failures:|\Z)", text, re.M | re.S):
         name, body = match.groups()
         if f"test {name} ... FAILED" not in text:
@@ -916,7 +1189,11 @@ def fixture_test_runtime(output: str, root: str, built: dict, *, complete: bool,
         display = f"`{path}`" if verbose else f"{source} ({path})"
         programs["     Running " + display] = name
 
-    lines = output[boundary:].splitlines()
+    # Keep raw line terminators until the failed journal grammar has admitted
+    # them. The older joined runtime view is retained only after that check;
+    # splitlines alone would erase malformed CR endings before refusal.
+    raw_lines: list[str] = output[boundary:].splitlines(keepends=True)
+    lines: list[str] = output[boundary:].splitlines()
     launches = []
     for index, line in enumerate(lines):
         if line.startswith("     Running "):
@@ -935,14 +1212,19 @@ def fixture_test_runtime(output: str, root: str, built: dict, *, complete: bool,
     blocks = ["\n".join(lines[start:end]) for (start, _), end in
               zip(launches, [index for index, _ in launches[1:]] + [len(lines)], strict=True)]
     for block in (blocks if complete else blocks[:-1]):
-        require(sum(line.startswith("test result:") for line in block.splitlines()) == 1,
+        require(_journal_marker(block) or sum(line.startswith("test result:") for line in block.splitlines()) == 1,
                 "An earlier or successful fixture program lacks its own result.")
         executed_tests(block, allow_empty=True)
     if complete:
         return "\n".join(blocks)
-    require((subject == "src/error.rs" or roles[-1] == library)
-            and not re.search(r"^test result: ok\.", blocks[-1], re.M),
+    require(subject == "src/error.rs" or roles[-1] == library,
             "Failed fixture Test does not identify an affected failing program.")
+    if _journal_marker(blocks[-1]):
+        raw_failed_block: str = "".join(raw_lines[launches[-1][0]:])
+        _failed_journal_observation(raw_failed_block, footer_mode="native" if verbose else "direct")
+    else:
+        require(not re.search(r"^test result: ok\.", blocks[-1], re.M),
+                "Failed fixture Test contains a successful outer result.")
     return blocks[-1]
 
 
@@ -975,7 +1257,8 @@ def replay_commands() -> list[list[str]]:
 
 
 def replay_outcome(build: dict, test: dict | None, expected: list[str], *,
-                   owner: DirectOwner = WORKER_DIRECT) -> dict:
+                   owner: DirectOwner = WORKER_DIRECT,
+                   journal_library_names: tuple[str, ...] | None = None) -> dict:
     """Classify actual direct Build/Test observations without native outcome translation."""
     for result in (build, test):
         if result is None:
@@ -995,7 +1278,9 @@ def replay_outcome(build: dict, test: dict | None, expected: list[str], *,
     if test["exit_code"] == 0:
         return {"kind": "survived", "tests": executed_tests(runtime, expected), "kill_credit": 0}
     return {"kind": "killed", "cause": classify_cause(runtime, expected, assertion_files=DIRECT_ASSERTIONS[owner],
-                                                    allow_legacy_assertions=owner == WORKER_DIRECT),
+                                                    allow_legacy_assertions=owner == WORKER_DIRECT,
+                                                    journal_library_names=journal_library_names,
+                                                    journal_footer_mode="direct"),
             "kill_credit": 1}
 
 
@@ -1100,7 +1385,8 @@ def retire_variant(session, derivative: Path, identity: dict, number: int, row: 
             and row.get("variant_sha256") == Q.canonical(identity),
             "Retirement lacks its admitted raw descriptor and exact variant identity.")
     successful(row.get("Clean"))
-    classified = replay_outcome(row.get("Build"), row.get("Test"), session.tests, owner=owner)
+    classified: dict = replay_outcome(row.get("Build"), row.get("Test"), session.tests, owner=owner,
+                               journal_library_names=getattr(session, "journal_library_tests", None))
     observed = {key: row.get(key) for key in classified}
     require(observed == classified and Q.canonical(observed) == Q.canonical(classified),
             "Retirement requires an actual completed classified replay.")
@@ -1157,6 +1443,9 @@ def execute_direct(session, owner: DirectOwner) -> None:
         require(WRITER_ASSERTIONS.keys() <= set(session.tests), "Admitted test roster omits a writer control.")
     if owner in CLOCK_ASSERTIONS:
         require(CLOCK_ASSERTIONS[owner].keys() <= set(session.tests), "Admitted test roster omits a broker clock control.")
+    if owner in JOURNAL_ASSERTIONS:
+        require(JOURNAL_ASSERTIONS[owner].keys() <= set(session.tests),
+                "Admitted test roster omits a journal control.")
     result = session.run(f"{prefix}-direct-generated", [str(session.admitted["extensions"]["cargo-mutants"]),
                           "mutants", "--Zmutate-file", owner.file, "--json"], 120)
     source = C.read_analysis_bytes(session.source / owner.path, maximum=256 * 1024)
@@ -1179,6 +1468,10 @@ def execute_direct(session, owner: DirectOwner) -> None:
         require(previous.get("candidate_sha256") == record["candidate_sha256"]
                 and previous.get("source_sha256") == session.identity,
                 "Broker clock enumeration differs from the complete current source.")
+    if owner in JOURNAL_ASSERTIONS:
+        require(previous.get("candidate_sha256") == record["candidate_sha256"]
+                and previous.get("source_sha256") == session.identity,
+                "Journal enumeration differs from the complete current source.")
     review = session.receipt(args.reviewed_inventory)
     require(type(review) is dict and set(review) == {"schema", "candidate_sha256", "summary", "reviewer", "reconciliation"}
             and review.get("schema") == owner.schema and review.get("candidate_sha256") == record["candidate_sha256"]
@@ -1239,7 +1532,8 @@ def execute_direct(session, owner: DirectOwner) -> None:
             row = {"raw": inventory[name]["raw"], "variant_sha256": Q.canonical(identity),
                    "source_sha256": inventory[name]["source_sha256"], "Clean": clean, "Build": build, "Test": test}
             rows[name] = row
-            row.update(replay_outcome(build, test, session.tests, owner=owner))
+            row.update(replay_outcome(build, test, session.tests, owner=owner,
+                                     journal_library_names=getattr(session, "journal_library_tests", None)))
             check_variant(session, derivative, identity)
             retire_variant(session, derivative, identity, number, row, owner=owner)
     except Exception as error:
@@ -1375,9 +1669,13 @@ class Session:
         require_source_receipt(graph, self.binding, self.identity)
         Q.receive_graph(graph, self.binding, self.policy, "/toolchain/bin/cargo")
         graph_path = str(args.graph_receipt)
-        self.tests = ordinary_fixture_tests(self.receipt(args.test_receipt), self.binding, self.identity,
-                                            graph_path, self.receipts[graph_path])
+        test_receipt: dict = self.receipt(args.test_receipt)
+        self.tests: list[str] = ordinary_fixture_tests(test_receipt, self.binding, self.identity,
+                                                      graph_path, self.receipts[graph_path])
+        self.journal_library_tests: tuple[str, ...] | None = ordinary_fixture_library_tests(
+            test_receipt, self.binding, self.identity, graph_path, self.receipts[graph_path])
         record["ordinary_tests"] = self.tests
+        record["journal_library_tests"] = self.journal_library_tests
         self.check()
 
     def receipt(self, path):
@@ -1443,6 +1741,7 @@ def enumerate_owners(session):
 def execute(session):
     """Run one fixed finite metric lane after ordinary test and graph admission."""
     record, args = session.record, session.args
+    require(args.lane in METRIC_LANES, "Unknown fixture metric lane.")
     owner = DIRECT_LANES.get(args.lane)
     if owner is not None:
         execute_direct(session, owner)
@@ -1450,9 +1749,13 @@ def execute(session):
     if args.lane in COVERAGE_LANES:
         if args.lane == "coverage":
             require(WRITER_ASSERTIONS.keys() <= set(session.tests), "Admitted test roster omits a writer control.")
-        else:
+        elif args.lane == "broker-clock-coverage":
             require(all(assertions.keys() <= set(session.tests) for assertions in CLOCK_ASSERTIONS.values()),
                     "Admitted test roster omits a broker clock control.")
+        else:
+            require(args.lane == "journal-coverage"
+                    and all(assertions.keys() <= set(session.tests) for assertions in JOURNAL_ASSERTIONS.values()),
+                    "Admitted test roster omits a journal control.")
         command = [str(session.admitted["extensions"]["cargo-llvm-cov"]), "llvm-cov", "--package", PACKAGE,
                    "--frozen", "--offline", "--jobs", "1", "--lib", "--tests", "--json",
                    "--output-path", "/work/coverage.json", "--failure-mode", "any", "--", "--test-threads=1"]
@@ -1658,8 +1961,7 @@ def run(args):
                   "native_execution": False, "formal_execution": False,
                   "remaining_qualification": ["Independent function/guard, derive/macro and unsafe/cfg omission reconciliation.",
                                               "Windows-native service and memory/lifecycle evidence remain separate."]}
-        record["remaining_qualification"].extend(CLOCK_NATIVE_GAPS[subject]
-                                                 for subject in selected if subject in CLOCK_NATIVE_GAPS)
+        record["remaining_qualification"].extend(metric_native_gaps(selected))
         if durable is not None:
             record.update(durable_roots=durable, deadline_monotonic=deadline, durable_stage=stage)
         errors = []
