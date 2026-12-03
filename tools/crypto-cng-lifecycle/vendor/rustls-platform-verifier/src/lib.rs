@@ -8,10 +8,14 @@ use std::sync::Arc;
 use rustls::crypto::CryptoProvider;
 #[cfg(feature = "dbg")]
 use rustls::pki_types::CertificateDer;
-use rustls::{client::WantsClientCert, ClientConfig, ConfigBuilder, WantsVerifier};
+use rustls::{ClientConfig, ConfigBuilder, WantsVerifier, client::WantsClientCert};
 
 mod verification;
 pub use verification::Verifier;
+#[cfg(windows)]
+pub use verification::{
+    NativeAcceptance, NativeObservation, ObservationHandle, ObservationUnavailable,
+};
 
 // Build the Android module when generating docs so that
 // the Android-specific functions are included regardless of

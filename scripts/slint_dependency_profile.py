@@ -65,7 +65,7 @@ _COOLDOWN_SPEC.loader.exec_module(COOLDOWN)
 
 # Exact private build/test cohort. Source, role and primary-grant evidence is
 # recorded in S0.5; supplemental conveyance obligations remain explicitly open.
-REVIEWED_POLICY_SHA256: str | None = "9267bda2585eda62c4f03adf16993d9e47f68834cd29c49e78ab02bc053640f5"
+REVIEWED_POLICY_SHA256: str | None = "dcc2a062e038aef62b3f36a3cc18cb59a186282ff6bf1926d75de8cb6265c74f"
 HOST_TARGET = "x86_64-unknown-linux-gnu"
 WINDOWS_TARGET = "x86_64-pc-windows-msvc"
 TARGETS = (HOST_TARGET, WINDOWS_TARGET)
@@ -226,15 +226,34 @@ EP1_PATCH_UPSTREAM = {
 }
 EP1_PATCH_NAMES = tuple(EP1_PATCH_UPSTREAM)
 EP1_PATCH_IDS = {value["name"] + "@" + value["version"] for value in EP1_PATCH_UPSTREAM.values()}
-EP1_MODIFIED_FILES = {
-    "rustls-cng-crypto": {"Cargo.toml", "NOTICE", "src/alg.rs", "src/alg/probe.rs", "src/lib.rs",
-                          "src/kx.rs", "src/tls12.rs", "src/tls12/tests.rs"},
-    "rustls-platform-verifier": {"Cargo.toml", "NOTICE", "src/verification/windows.rs"},
-}
+EP1_MODIFIED_FILES: dict[str, set[str]] = {'rustls-cng-crypto': {'Cargo.toml',
+                       'NOTICE',
+                       'src/alg.rs',
+                       'src/alg/probe.rs',
+                       'src/kx.rs',
+                       'src/lib.rs',
+                       'src/tls12.rs',
+                       'src/tls12/tests.rs'},
+ 'rustls-platform-verifier': {'Cargo.toml',
+                              'NOTICE',
+                              'src/lib.rs',
+                              'src/verification/mod.rs',
+                              'src/verification/windows.rs',
+                              'src/verification/windows/observation.rs'}}
 PATCH_NAME_SETS += tuple(names + EP1_PATCH_NAMES for names in PATCH_NAME_SETS)
 
 
-EP1_PRESERVED_FILES = {'rustls-cng-crypto': {'LICENSE': 'ad0ccf0668024f6ce1b6b285448a0b5dd67f018cef4182993e35397bee610a03', 'Cargo.toml.orig': '5d3bed81aba799934fd31c8f02f62658331b9d1da5c9fb851c7a2fb2745e4398', 'Cargo.toml.upstream': 'd3f483fa1c97701f12ead96172e3579c03d5bc3ef50013df2c243193e202f899'}, 'rustls-platform-verifier': {'LICENSE-MIT': '1c7cf76689c837a68ed8d704994e52a0f2940c087958f860d17f3186afbdcc0c', 'LICENSE-APACHE': 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4', 'Cargo.toml.orig': '2fbc1a26005be62a4c49ac02a01ea69bba3a5d5a91c16d3506a6efd8cd9d38bb', 'upstream/Cargo.toml': 'e3cc8a4ba76111e7c153d31ff28988117442c8f6b522b3f3b1efde9fba4509f2', 'upstream/windows.rs': '6b277079bdd38ddc7d13a813aaeeb0f290905c01e90639f6381d6c96d89f28a2', 'UPSTREAM-SOURCE.json': 'ff89853f61899776d5a6158fae203d495f3904e8338ea73ac225d13497796bd6'}}
+EP1_PRESERVED_FILES: dict[str, dict[str, str]] = {'rustls-cng-crypto': {'Cargo.toml.orig': '5d3bed81aba799934fd31c8f02f62658331b9d1da5c9fb851c7a2fb2745e4398',
+                       'Cargo.toml.upstream': 'd3f483fa1c97701f12ead96172e3579c03d5bc3ef50013df2c243193e202f899',
+                       'LICENSE': 'ad0ccf0668024f6ce1b6b285448a0b5dd67f018cef4182993e35397bee610a03'},
+ 'rustls-platform-verifier': {'Cargo.toml.orig': '2fbc1a26005be62a4c49ac02a01ea69bba3a5d5a91c16d3506a6efd8cd9d38bb',
+                              'LICENSE-APACHE': 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4',
+                              'LICENSE-MIT': '1c7cf76689c837a68ed8d704994e52a0f2940c087958f860d17f3186afbdcc0c',
+                              'UPSTREAM-SOURCE.json': 'f3a9590596cf65d9f557048621bc6fe5ada793f94100976c5af4436305fed033',
+                              'upstream/Cargo.toml': 'e3cc8a4ba76111e7c153d31ff28988117442c8f6b522b3f3b1efde9fba4509f2',
+                              'upstream/lib.rs': 'cb63f0781eb232fb16dfaeacde94cbfe256c71c064bef09b58ca43625e7d605d',
+                              'upstream/verification-mod.rs': '7bca5f8cc5b80164b52a8290d250f32e5c5e470459d137eec850555efe9a215e',
+                              'upstream/windows.rs': '6b277079bdd38ddc7d13a813aaeeb0f290905c01e90639f6381d6c96d89f28a2'}}
 
 
 def patch_names(policy: dict) -> tuple[str, ...]:

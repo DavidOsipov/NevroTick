@@ -9,7 +9,7 @@ use std::time::Instant;
 #[cfg(windows)]
 use super::Failure;
 #[cfg(windows)]
-use super::transport::ConfiguredCertificateTime;
+use super::transport::CompletedConfiguredConnection;
 
 /// One of the three explicitly offered TLS-1.3 CNG suites.
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -84,6 +84,81 @@ impl FullAuthenticationBracket {
     }
 }
 
+/// Original history plus a valid original full-authentication bracket.
+/// This private non-Clone receipt supplies no current trust or ordinary grant.
+#[cfg(windows)]
+#[must_use = "retain or explicitly discard the original native acceptance receipt"]
+struct OriginalNativeReceipt {
+    /// Complete owned original native context; private retained history only.
+    _native: rustls_platform_verifier::NativeAcceptance,
+    /// Checked original full-authentication window; not a current trust deadline.
+    _bracket: FullAuthenticationBracket,
+}
+
+/// Required bracket input; chronology is already owned by its private type.
+/// No native payload is skipped: its established opaque invariant is reused.
+#[cfg(windows)]
+#[derive(garde::Validate)]
+struct OriginalNativeReceiptInput {
+    /// The original optional observation, before any presence-based branching.
+    #[garde(required)]
+    bracket: Option<FullAuthenticationBracket>,
+}
+
+/// Admit the original bracket through the sole shared presence rule.
+/// Garde establishes presence; the bracket's constructor owns its chronology.
+/// This performs no I/O and grants no current trust or send authority.
+/// # Errors
+/// Return bounded `Closed` for an absent original bracket, without retaining
+/// the Garde report or changing the already completed native TLS decision.
+#[cfg(windows)]
+fn checked_original_bracket(
+    bracket: Option<FullAuthenticationBracket>,
+) -> Result<FullAuthenticationBracket, rustls_platform_verifier::ObservationUnavailable> {
+    let input: OriginalNativeReceiptInput = OriginalNativeReceiptInput { bracket };
+    garde::Validate::validate(&input)
+        .map_err(|_: garde::Report| rustls_platform_verifier::ObservationUnavailable::Closed)?;
+    input
+        .bracket
+        .ok_or(rustls_platform_verifier::ObservationUnavailable::Closed)
+}
+
+#[cfg(windows)]
+impl OriginalNativeReceipt {
+    /// Move complete opaque history only after mandatory original-bracket admission.
+    /// The native capture owner already established immutable payload bounds,
+    /// same-leaf/name binding and terminal consuming observation custody.
+    /// No clone, raw getter, diagnostic formatter or current grant is introduced.
+    /// # Errors
+    /// Return `Closed` for missing original bracket; destroy the moved historical
+    /// native payload on refusal without changing the native TLS result.
+    fn new(
+        native: rustls_platform_verifier::NativeAcceptance,
+        bracket: Option<FullAuthenticationBracket>,
+    ) -> Result<Self, rustls_platform_verifier::ObservationUnavailable> {
+        let bracket: FullAuthenticationBracket = checked_original_bracket(bracket)?;
+        Ok(Self {
+            _native: native,
+            _bracket: bracket,
+        })
+    }
+}
+
+/// Receipt incompleteness never changes existing native TLS acceptance.
+#[cfg(windows)]
+enum OriginalNativeObservation {
+    /// Own the complete history without granting any current authorization API.
+    Complete {
+        /// Exact owned history retained without a current authorization getter.
+        _receipt: OriginalNativeReceipt,
+    },
+    /// Retain the bounded historical reason; no current grant consumer exists yet.
+    Unavailable {
+        /// Bounded original observation failure, with no native payload.
+        _reason: rustls_platform_verifier::ObservationUnavailable,
+    },
+}
+
 /// Actual negotiated profile retained beside the same-connection material.
 pub(super) struct StrictProfile {
     /// Exact TLS-1.3 suite, captured from the completed connection.
@@ -94,6 +169,9 @@ pub(super) struct StrictProfile {
     certificate_time_provenance: CertificateTimeProvenance,
     /// Original checked process-local bracket, when its chronological bounds hold.
     full_authentication_bracket: Option<FullAuthenticationBracket>,
+    /// Moved historical receipt, unavailable rather than partially complete.
+    #[cfg(windows)]
+    _original_native: OriginalNativeObservation,
 }
 
 impl StrictProfile {
@@ -102,20 +180,24 @@ impl StrictProfile {
     /// this exact connection and any checked observations from its initial handshake.
     /// # Errors
     /// Refuse absent/unsupported metadata, resumption, wrong ALPN or protocol.
+    /// Consuming the completed handoff closes its observation on every exit.
+    /// Complete history plus a present checked original bracket is retained as
+    /// `OriginalNativeReceipt`; missing history/bracket remains unavailable without
+    /// introducing a new TLS refusal. This performs no current-trust assessment.
     #[cfg(windows)]
     pub(super) fn capture(
-        connection: &rustls::ClientConnection,
-        certificate_time: ConfiguredCertificateTime,
+        completed: CompletedConfiguredConnection<'_, '_>,
         full_authentication_bracket: Option<FullAuthenticationBracket>,
     ) -> Result<Self, Failure> {
         use rustls::{CipherSuite, HandshakeKind, ProtocolVersion};
+        let connection: &rustls::ClientConnection = completed.connection();
         if connection.is_handshaking()
             || connection.protocol_version() != Some(ProtocolVersion::TLSv1_3)
             || connection.alpn_protocol() != Some(b"ntske/1".as_slice())
         {
             return Err(Failure::TlsProfile);
         }
-        let suite = match connection
+        let suite: Suite = match connection
             .negotiated_cipher_suite()
             .map(|value| value.suite())
         {
@@ -124,16 +206,32 @@ impl StrictProfile {
             Some(CipherSuite::TLS13_CHACHA20_POLY1305_SHA256) => Suite::ChaCha,
             _ => return Err(Failure::TlsProfile),
         };
-        let handshake = match connection.handshake_kind() {
+        let handshake: FullHandshake = match connection.handshake_kind() {
             Some(HandshakeKind::Full) => FullHandshake::Full,
             Some(HandshakeKind::FullWithHelloRetryRequest) => FullHandshake::HelloRetry,
             _ => return Err(Failure::TlsProfile),
         };
+        let (certificate_time_provenance, observation): (
+            CertificateTimeProvenance,
+            rustls_platform_verifier::NativeObservation,
+        ) = completed.observe();
+        let original_native: OriginalNativeObservation = match observation {
+            rustls_platform_verifier::NativeObservation::Complete(native) => {
+                match OriginalNativeReceipt::new(native, full_authentication_bracket) {
+                    Ok(receipt) => OriginalNativeObservation::Complete { _receipt: receipt },
+                    Err(reason) => OriginalNativeObservation::Unavailable { _reason: reason },
+                }
+            }
+            rustls_platform_verifier::NativeObservation::Unavailable(reason) => {
+                OriginalNativeObservation::Unavailable { _reason: reason }
+            }
+        };
         Ok(Self {
             _suite: suite,
             _handshake: handshake,
-            certificate_time_provenance: certificate_time.into_provenance(),
+            certificate_time_provenance,
             full_authentication_bracket,
+            _original_native: original_native,
         })
     }
 
@@ -145,6 +243,10 @@ impl StrictProfile {
             _handshake: FullHandshake::Full,
             certificate_time_provenance: CertificateTimeProvenance::Component,
             full_authentication_bracket: None,
+            #[cfg(windows)]
+            _original_native: OriginalNativeObservation::Unavailable {
+                _reason: rustls_platform_verifier::ObservationUnavailable::Closed,
+            },
         }
     }
 
@@ -168,6 +270,30 @@ impl StrictProfile {
     pub(super) const fn full_authentication_bracket(&self) -> Option<FullAuthenticationBracket> {
         self.full_authentication_bracket
     }
+
+    /// Inspect only receipt presence and its original bounds in native controls.
+    /// This test-only projection exposes no native payload or authority constructor.
+    /// # Errors
+    /// Return the retained bounded reason when original history is unavailable.
+    #[cfg(all(test, windows))]
+    pub(super) fn original_native_control_status(
+        &self,
+    ) -> Result<[Instant; 2], rustls_platform_verifier::ObservationUnavailable> {
+        let Self {
+            _original_native: original_native,
+            ..
+        }: &Self = self;
+        match original_native {
+            OriginalNativeObservation::Complete { _receipt: receipt } => {
+                let OriginalNativeReceipt {
+                    _native: _,
+                    _bracket: bracket,
+                }: &OriginalNativeReceipt = receipt;
+                Ok(bracket.bounds())
+            }
+            OriginalNativeObservation::Unavailable { _reason: reason } => Err(*reason),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -177,6 +303,53 @@ mod tests {
     use super::{
         CertificateTimeProvenance, FullAuthenticationBracket, FullHandshake, StrictProfile, Suite,
     };
+    #[cfg(windows)]
+    use super::{OriginalNativeObservation, OriginalNativeReceiptInput, checked_original_bracket};
+
+    /// A present chronological bracket survives the actual shared Garde admission.
+    /// # Errors
+    /// Refuse unrepresentable fixture readings or unexpected presence rejection.
+    /// # Panics
+    /// Fail if mandatory admission changes the retained original bounds.
+    #[cfg(windows)]
+    #[test]
+    fn original_native_bracket_admission_preserves_present_bounds() -> Result<(), &'static str> {
+        let origin: Instant = Instant::now();
+        let unit: Duration = Duration::from_millis(1);
+        let started: Instant = origin.checked_add(unit).ok_or("start")?;
+        let completed: Instant = started.checked_add(unit).ok_or("completion")?;
+        let deadline: Instant = completed.checked_add(unit).ok_or("deadline")?;
+        let bracket: FullAuthenticationBracket =
+            FullAuthenticationBracket::within(started, completed, origin, deadline)
+                .ok_or("checked original bracket")?;
+        let input: OriginalNativeReceiptInput = OriginalNativeReceiptInput {
+            bracket: Some(bracket),
+        };
+        assert!(garde::Validate::validate(&input).is_ok());
+        let admitted: FullAuthenticationBracket = checked_original_bracket(Some(bracket)).map_err(
+            |_: rustls_platform_verifier::ObservationUnavailable| "original bracket admission",
+        )?;
+        assert_eq!(admitted.bounds(), [started, completed]);
+        Ok(())
+    }
+
+    /// Missing original history cannot become a complete receipt through the helper.
+    /// # Panics
+    /// Fail if the shared Garde presence rule or its bounded refusal is bypassed.
+    #[cfg(windows)]
+    #[test]
+    fn original_native_bracket_admission_refuses_missing_input() {
+        let input: OriginalNativeReceiptInput = OriginalNativeReceiptInput { bracket: None };
+        assert!(garde::Validate::validate(&input).is_err());
+        let admitted: Result<
+            FullAuthenticationBracket,
+            rustls_platform_verifier::ObservationUnavailable,
+        > = checked_original_bracket(None);
+        assert!(matches!(
+            admitted,
+            Err(rustls_platform_verifier::ObservationUnavailable::Closed)
+        ));
+    }
 
     /// Observe exact boundaries of the original handshake window.
     ///
@@ -246,17 +419,23 @@ mod tests {
     fn selected_profile_metadata_is_retained() {
         for suite in [Suite::Aes128, Suite::Aes256, Suite::ChaCha] {
             for handshake in [FullHandshake::Full, FullHandshake::HelloRetry] {
-                let profile = StrictProfile {
+                let profile: StrictProfile = StrictProfile {
                     _suite: suite,
                     _handshake: handshake,
                     certificate_time_provenance: CertificateTimeProvenance::Component,
                     full_authentication_bracket: None,
+                    #[cfg(windows)]
+                    _original_native: OriginalNativeObservation::Unavailable {
+                        _reason: rustls_platform_verifier::ObservationUnavailable::Closed,
+                    },
                 };
                 let StrictProfile {
                     _suite: retained_suite,
                     _handshake: retained_handshake,
                     certificate_time_provenance,
                     full_authentication_bracket,
+                    #[cfg(windows)]
+                        _original_native: _,
                 } = profile;
                 assert!(full_authentication_bracket.is_none());
                 assert!(matches!(

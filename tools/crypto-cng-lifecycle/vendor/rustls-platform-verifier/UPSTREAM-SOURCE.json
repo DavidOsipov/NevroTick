@@ -255,6 +255,73 @@
   },
   "license_expression": "MIT OR Apache-2.0",
   "mode_scope": "Published archive file modes (0644), restored after private preparation used 0600; not a claim that Git preserves non-executable read/write permission bits.",
+  "original_acceptance_observation_source": {
+    "base_commit": "3552a12",
+    "caps": {
+      "attributes_values_usages_each": 64,
+      "certificate_bytes_each": 65536,
+      "certificate_der_bytes_aggregate": 262144,
+      "certificates_aggregate": 16,
+      "connected_chains": 8,
+      "copied_reserved_bytes_aggregate": 1048576,
+      "ctl_links": 8,
+      "name_bytes": 253,
+      "traversal_work_units": 4096
+    },
+    "causal_repair": {
+      "budget_lineage": "Original source authoring 20-minute allocation consumed; one separate 15-minute causal repair allocation, not a reset.",
+      "execution": "No formatter, compiler, Clippy, target tests or native operation executed; source/Git inspection only.",
+      "parent_patch_sha256": "5d02f3e01d87f01568209d59c96952ec3e3820f40edba82ad47602fa18060ec7",
+      "primary_contract": "https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/ns-wincrypt-cert_revocation_info",
+      "reserved_revocation_members": "Both pszRevocationOid and pvOidSpecificInfo must be null; unsupported nonnull values are refused before dereferencing or nested CRL capture.",
+      "retained_field_design": "Private underscored historical payload fields are intentional retention, not qualified consumers. No dead_code allow/expect or inspection API is added."
+    },
+    "context_basis": "Null/default current-user chain engine requested; no claim about effective service identity, loaded profile or stores.",
+    "formatting": {
+      "readback_sha256": "5ae67bd1213f5b00391ea6ab460ad4334e2b277234034f5f1812105c2561dace",
+      "result": "Native guest format/check exited zero, actual child completion and guest scratch retirement observed",
+      "scope": "Formatting only; no compiler, dependency graph or native trust acceptance",
+      "style_edition": "2024",
+      "toolchain": "Rust 1.100.0; rustfmt 1.11.0-stable",
+      "vendor_parser_edition": "2021"
+    },
+    "known_limits": [
+      "Tiny fixed-size observation Arc bookkeeping remains infallible standard allocation; every variable capture Vec uses try_reserve_exact.",
+      "Native revocation freshness is historical age, not evidence expiry.",
+      "No current trust issuer, ordinary grant, renewal/reuse or watcher is implemented."
+    ],
+    "native_scope": "Complete connected accepted context, excluding lower-quality alternatives; unsupported opaque information yields Unavailable without changing native TLS acceptance.",
+    "owned_files": {
+      "src/lib.rs": {
+        "bytes": 3228,
+        "sha256": "f6f9934e6b35adb4aa4bd972b622630379dd8bee988b7032a9f5f448e4bc2891"
+      },
+      "src/verification/mod.rs": {
+        "bytes": 2728,
+        "sha256": "57d549c68a7f866fd4e883e62ae60454e16af0345d63f9fcd1a7ca8fe3d8a380"
+      },
+      "src/verification/windows.rs": {
+        "bytes": 37432,
+        "sha256": "c215607def24b7f965a956a88be2ef4aa17a86939df3a7da1f6370bd32554d9f"
+      },
+      "src/verification/windows/observation.rs": {
+        "bytes": 51815,
+        "sha256": "51fe1c8c03c253e37ecdc70510c56a346ea9a7fa2edc07c0d8cd8f1bc6f30567"
+      }
+    },
+    "status": "Source-reviewed causal successor and native guest-formatted candidate; compiler, Clippy, behavioral, privacy and native trust qualification remain incomplete",
+    "unexecuted_controls": [
+      "single-and-CTL-connected-contexts",
+      "same-leaf-distinct-connected-context",
+      "consuming-leaf-and-name-binding",
+      "duplicate-failed-late-missing-attempts",
+      "missing-and-over-capacity-context",
+      "byte-and-work-boundaries-and-unavailable-allocation-result",
+      "capture_refuses_reserved_revocation_oid_without_dereference",
+      "capture_refuses_oid_specific_revocation_pointer_without_dereference"
+    ],
+    "work_units": "One per connected chain/certificate, inspected CTL entry, attribute/value/usage, and native string code unit; bulk payload copying separately bounded by byte caps."
+  },
   "package": "rustls-platform-verifier",
   "preserved_modified_inputs": [
     {
@@ -266,6 +333,16 @@
       "published_path": "Cargo.toml",
       "retained_path": "upstream/Cargo.toml",
       "sha256": "e3cc8a4ba76111e7c153d31ff28988117442c8f6b522b3f3b1efde9fba4509f2"
+    },
+    {
+      "published_path": "src/lib.rs",
+      "retained_path": "upstream/lib.rs",
+      "sha256": "cb63f0781eb232fb16dfaeacde94cbfe256c71c064bef09b58ca43625e7d605d"
+    },
+    {
+      "published_path": "src/verification/mod.rs",
+      "retained_path": "upstream/verification-mod.rs",
+      "sha256": "7bca5f8cc5b80164b52a8290d250f32e5c5e470459d137eec850555efe9a215e"
     }
   ],
   "published_file_bytes": 195524,

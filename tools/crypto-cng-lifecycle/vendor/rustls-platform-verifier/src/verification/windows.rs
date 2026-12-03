@@ -32,7 +32,7 @@ use std::{
 };
 
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerifier};
-use rustls::crypto::{verify_tls12_signature, verify_tls13_signature, CryptoProvider};
+use rustls::crypto::{CryptoProvider, verify_tls12_signature, verify_tls13_signature};
 use rustls::pki_types;
 use rustls::{
     CertificateError, DigitallySignedStruct, Error as TlsError, Error::InvalidCertificate,
@@ -45,22 +45,27 @@ use windows_sys::Win32::{
         CRYPT_E_REVOKED, FILETIME, TRUE,
     },
     Security::Cryptography::{
-        CertAddEncodedCertificateToStore, CertCloseStore, CertCreateCertificateChainEngine,
-        CertFreeCertificateChain, CertFreeCertificateChainEngine, CertFreeCertificateContext,
-        CertGetCertificateChain, CertOpenStore, CertSetCertificateContextProperty,
-        CertVerifyCertificateChainPolicy, HTTPSPolicyCallbackData, AUTHTYPE_SERVER,
-        CERT_CHAIN_CACHE_END_CERT, CERT_CHAIN_CACHE_ONLY_URL_RETRIEVAL, CERT_CHAIN_CONTEXT,
-        CERT_CHAIN_POLICY_PARA, CERT_CHAIN_POLICY_SSL, CERT_CHAIN_POLICY_STATUS,
-        CERT_CHAIN_REVOCATION_ACCUMULATIVE_TIMEOUT, CERT_CHAIN_REVOCATION_CHECK_CACHE_ONLY,
-        CERT_CHAIN_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT, CERT_CONTEXT, CERT_OCSP_RESPONSE_PROP_ID,
-        CERT_SET_PROPERTY_IGNORE_PERSIST_ERROR_FLAG, CERT_STORE_ADD_ALWAYS,
-        CERT_STORE_DEFER_CLOSE_UNTIL_LAST_FREE_FLAG, CERT_STORE_PROV_MEMORY, CERT_STRONG_SIGN_PARA,
-        CERT_TRUST_IS_PARTIAL_CHAIN, CERT_TRUST_IS_UNTRUSTED_ROOT, CERT_USAGE_MATCH,
-        CRYPT_INTEGER_BLOB, CTL_USAGE, HCERTSTORE, USAGE_MATCH_TYPE_AND, X509_ASN_ENCODING,
+        AUTHTYPE_SERVER, CERT_CHAIN_CACHE_END_CERT, CERT_CHAIN_CACHE_ONLY_URL_RETRIEVAL,
+        CERT_CHAIN_CONTEXT, CERT_CHAIN_POLICY_PARA, CERT_CHAIN_POLICY_SSL,
+        CERT_CHAIN_POLICY_STATUS, CERT_CHAIN_REVOCATION_ACCUMULATIVE_TIMEOUT,
+        CERT_CHAIN_REVOCATION_CHECK_CACHE_ONLY, CERT_CHAIN_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT,
+        CERT_CONTEXT, CERT_OCSP_RESPONSE_PROP_ID, CERT_SET_PROPERTY_IGNORE_PERSIST_ERROR_FLAG,
+        CERT_STORE_ADD_ALWAYS, CERT_STORE_DEFER_CLOSE_UNTIL_LAST_FREE_FLAG, CERT_STORE_PROV_MEMORY,
+        CERT_STRONG_SIGN_PARA, CERT_TRUST_IS_PARTIAL_CHAIN, CERT_TRUST_IS_UNTRUSTED_ROOT,
+        CERT_USAGE_MATCH, CRYPT_INTEGER_BLOB, CTL_USAGE, CertAddEncodedCertificateToStore,
+        CertCloseStore, CertCreateCertificateChainEngine, CertFreeCertificateChain,
+        CertFreeCertificateChainEngine, CertFreeCertificateContext, CertGetCertificateChain,
+        CertOpenStore, CertSetCertificateContextProperty, CertVerifyCertificateChainPolicy,
+        HCERTSTORE, HTTPSPolicyCallbackData, USAGE_MATCH_TYPE_AND, X509_ASN_ENCODING,
     },
 };
 
-use super::{log_server_cert, ALLOWED_EKUS};
+use super::{ALLOWED_EKUS, log_server_cert};
+
+mod observation;
+pub use observation::{
+    NativeAcceptance, NativeObservation, ObservationHandle, ObservationUnavailable,
+};
 
 /// Laboratory-only chain policy; the two cache controls have different scopes.
 const LABORATORY_CHAIN_FLAGS: u32 = CERT_CHAIN_CACHE_ONLY_URL_RETRIEVAL
@@ -246,25 +251,30 @@ struct CertChain {
 }
 
 impl CertChain {
+    /// Evaluate SSL policy using the caller-owned, terminated UTF-16 name.
+    /// The exclusive name slice and this chain remain alive for the native call;
+    /// the returned status is owned scalar output and retains neither pointer.
+    /// Callers inspect `dwError` separately: successful API execution is not
+    /// certificate acceptance. Native execution failure returns a TLS error.
     fn verify_chain_policy(
         &self,
-        mut server_null_terminated: Vec<u16>,
+        server_null_terminated: &mut [u16],
     ) -> Result<CERT_CHAIN_POLICY_STATUS, TlsError> {
-        let mut extra_params = HTTPSPolicyCallbackData::zeroed_with_size();
+        let mut extra_params: HTTPSPolicyCallbackData = HTTPSPolicyCallbackData::zeroed_with_size();
         extra_params.dwAuthType = AUTHTYPE_SERVER;
         // `server_null_terminated` outlives `extra_params`.
         extra_params.pwszServerName = server_null_terminated.as_mut_ptr();
 
-        let mut params = CERT_CHAIN_POLICY_PARA::zeroed_with_size();
+        let mut params: CERT_CHAIN_POLICY_PARA = CERT_CHAIN_POLICY_PARA::zeroed_with_size();
         // The laboratory profile refuses unknown/offline revocation status.
         params.dwFlags = LABORATORY_POLICY_FLAGS;
         // `extra_params` outlives `params`.
         params.pvExtraPolicyPara = NonNull::from(&mut extra_params).cast::<c_void>().as_ptr();
 
-        let mut status = laboratory_policy_status()?;
+        let mut status: CERT_CHAIN_POLICY_STATUS = laboratory_policy_status()?;
 
         // SAFETY: The certificate chain is non-null, `params` is valid for reads, and its valid to write to `status`.
-        let res = unsafe {
+        let res: i32 = unsafe {
             CertVerifyCertificateChainPolicy(
                 CERT_CHAIN_POLICY_SSL,
                 self.inner.as_ptr(),
@@ -611,6 +621,8 @@ pub struct Verifier {
     /// Extra trust anchors to add to the verifier above and beyond those provided by
     /// the system-provided trust stores.
     extra_roots: Option<CertEngine>,
+    /// Optional one-attempt historical observation; never changes TLS policy.
+    observation: Option<Arc<observation::Slot>>,
 }
 
 impl Verifier {
@@ -623,7 +635,26 @@ impl Verifier {
             test_only_root_ca_override: None,
             crypto_provider,
             extra_roots: None,
+            observation: None,
         })
+    }
+
+    /// Configure one historical observation handle for one private connection.
+    /// Existing constructors and all native/signature acceptance rules are unchanged.
+    /// Each handle consumes its staged result once; duplicate callbacks and
+    /// failed verification close staging. The bounded copy can be unavailable
+    /// without changing native acceptance. Fixed slot ownership uses ordinary
+    /// `Arc` allocation; it is not an all-allocation-fallible API.
+    ///
+    /// # Errors
+    /// Preserve the ordinary verifier constructor's TLS error.
+    pub fn new_with_observation(
+        crypto_provider: Arc<CryptoProvider>,
+    ) -> Result<(Self, ObservationHandle), TlsError> {
+        let mut verifier: Self = Self::new(crypto_provider)?;
+        let (slot, handle): (Arc<observation::Slot>, ObservationHandle) = ObservationHandle::new();
+        verifier.observation = Some(slot);
+        Ok((verifier, handle))
     }
 
     /// Creates a new instance of a TLS certificate verifier that utilizes the
@@ -639,6 +670,7 @@ impl Verifier {
             test_only_root_ca_override: None,
             crypto_provider,
             extra_roots: Some(cert_engine),
+            observation: None,
         })
     }
 
@@ -652,6 +684,7 @@ impl Verifier {
             test_only_root_ca_override: Some(root),
             crypto_provider,
             extra_roots: None,
+            observation: None,
         }
     }
 
@@ -666,8 +699,39 @@ impl Verifier {
         ocsp_data: Option<&[u8]>,
         now: pki_types::UnixTime,
     ) -> Result<(), TlsError> {
+        self.verify_certificate_observed(
+            primary_cert,
+            intermediate_certs,
+            server,
+            ocsp_data,
+            now,
+            None,
+        )
+    }
+
+    /// Apply the unchanged native decision and optionally stage owned history.
+    /// `server` is the existing normalized byte name supplied to SSL policy;
+    /// the optional pair retains the original typed name and its text before
+    /// normalization. Only the verifier callback supplies that pair.
+    ///
+    /// Successful chain construction and zero SSL-policy status precede copying.
+    /// The chain/store owners outlive capture; no native pointer escapes.
+    /// Incomplete copying stages `Unavailable` and preserves TLS acceptance.
+    ///
+    /// # Errors
+    /// Preserve certificate/store/date/native-policy errors. The caller closes
+    /// observation staging on refusal; no failed policy stages accepted history.
+    fn verify_certificate_observed(
+        &self,
+        primary_cert: &[u8],
+        intermediate_certs: &[&[u8]],
+        server: &[u8],
+        ocsp_data: Option<&[u8]>,
+        now: pki_types::UnixTime,
+        requested_name: Option<(&pki_types::ServerName<'_>, &[u8])>,
+    ) -> Result<(), TlsError> {
         #[cfg(any(test, feature = "ffi-testing", feature = "dbg"))]
-        let mut store = match self.test_only_root_ca_override.as_ref() {
+        let mut store: CertificateStore = match self.test_only_root_ca_override.as_ref() {
             Some(test_only_root_ca_override) => {
                 CertificateStore::new_with_fake_root(test_only_root_ca_override)?
             }
@@ -675,9 +739,9 @@ impl Verifier {
         };
 
         #[cfg(not(any(test, feature = "ffi-testing", feature = "dbg")))]
-        let mut store = CertificateStore::new()?;
+        let mut store: CertificateStore = CertificateStore::new()?;
 
-        let mut primary_cert = store.add_cert(primary_cert)?;
+        let mut primary_cert: Certificate = store.add_cert(primary_cert)?;
 
         for cert in intermediate_certs.iter().copied() {
             store.add_cert(cert)?;
@@ -685,7 +749,7 @@ impl Verifier {
 
         if let Some(ocsp_data) = ocsp_data {
             #[allow(clippy::as_conversions)]
-            let data = CRYPT_INTEGER_BLOB {
+            let data: CRYPT_INTEGER_BLOB = CRYPT_INTEGER_BLOB {
                 cbData: ocsp_data.len().try_into().map_err(|_| {
                     invalid_certificate("Malformed OCSP response stapled to server certificate")
                 })?,
@@ -702,27 +766,28 @@ impl Verifier {
         }
 
         // Encode UTF-16, null-terminated
-        let server: Vec<u16> = server
+        let mut server: Vec<u16> = server
             .iter()
             .map(|c| u16::from(*c))
             .chain(Some(0))
             .collect();
 
-        let mut cert_chain = store.new_chain_in(&primary_cert, now, store.engine.as_ref())?;
+        let mut cert_chain: CertChain =
+            store.new_chain_in(&primary_cert, now, store.engine.as_ref())?;
 
         // We only use `TrustStatus` here because it hasn't had verification performed on it.
         // SAFETY: The pointer is guaranteed to be non-null.
-        let cert_error_status = unsafe { *cert_chain.inner.as_ptr() }
+        let cert_error_status: u32 = unsafe { *cert_chain.inner.as_ptr() }
             .TrustStatus
             .dwErrorStatus;
 
-        let extra_roots_may_needed =
+        let extra_roots_may_needed: bool =
             (cert_error_status & (CERT_TRUST_IS_PARTIAL_CHAIN | CERT_TRUST_IS_UNTRUSTED_ROOT)) != 0;
 
         // If we have extra roots and building the chain gave us an error, we try to build a
         // new one with the extra roots.
         if extra_roots_may_needed && self.extra_roots.is_some() {
-            let mut store = CertificateStore::new()?;
+            let mut store: CertificateStore = CertificateStore::new()?;
 
             for cert in intermediate_certs.iter().copied() {
                 store.add_cert(cert)?;
@@ -731,8 +796,18 @@ impl Verifier {
             cert_chain = store.new_chain_in(&primary_cert, now, self.extra_roots.as_ref())?;
         }
 
-        let status: CERT_CHAIN_POLICY_STATUS = cert_chain.verify_chain_policy(server)?;
-        laboratory_policy_result(status.dwError)
+        let status: CERT_CHAIN_POLICY_STATUS = cert_chain.verify_chain_policy(&mut server)?;
+        laboratory_policy_result(status.dwError)?;
+        if let (Some(slot), Some((typed_name, requested))) = (&self.observation, requested_name) {
+            slot.stage(observation::capture(
+                &cert_chain,
+                requested,
+                typed_name,
+                &server,
+                now.as_secs(),
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -748,31 +823,48 @@ impl ServerCertVerifier for Verifier {
     ) -> Result<rustls::client::danger::ServerCertVerified, TlsError> {
         log_server_cert(end_entity);
 
-        let name = server_name.to_str();
+        let capture_requested: bool = self.observation.as_ref().is_some_and(|slot| slot.begin());
+        let requested_name: std::borrow::Cow<'_, str> = server_name.to_str();
+        let name: &str = &requested_name;
         // Trim trailing `.` labels to remove compatibility hazards with the Windows verifier.
         // It performs exact quality comparisions in most cases (see https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/ns-wincrypt-httpspolicycallbackdata)
         // which causes problems with hostnames that are considered equivalent for security purposes in other verifier and TLS implementations.
         //
         // Ref: https://github.com/rustls/rustls-platform-verifier/issues/240
-        let name = name.strip_suffix('.').unwrap_or(&name);
+        let name: &str = name.strip_suffix('.').unwrap_or(name);
 
         let intermediate_certs: Vec<&[u8]> = intermediates.iter().map(|c| c.as_ref()).collect();
 
-        let ocsp_data = if !ocsp_response.is_empty() {
+        let ocsp_data: Option<&[u8]> = if !ocsp_response.is_empty() {
             Some(ocsp_response)
         } else {
             None
         };
 
-        match self.verify_certificate(
-            end_entity.as_ref(),
-            &intermediate_certs,
-            name.as_bytes(),
-            ocsp_data,
-            now,
-        ) {
+        let verification: Result<(), TlsError> = if capture_requested {
+            self.verify_certificate_observed(
+                end_entity.as_ref(),
+                &intermediate_certs,
+                name.as_bytes(),
+                ocsp_data,
+                now,
+                Some((server_name, requested_name.as_bytes())),
+            )
+        } else {
+            self.verify_certificate(
+                end_entity.as_ref(),
+                &intermediate_certs,
+                name.as_bytes(),
+                ocsp_data,
+                now,
+            )
+        };
+        match verification {
             Ok(()) => Ok(rustls::client::danger::ServerCertVerified::assertion()),
             Err(e) => {
+                if let Some(slot) = &self.observation {
+                    slot.close();
+                }
                 // SAFETY:
                 // Errors are our own custom errors, WinAPI errors, or static strings.
                 log::error!("failed to verify TLS certificate: {}", e);
@@ -787,12 +879,18 @@ impl ServerCertVerifier for Verifier {
         cert: &pki_types::CertificateDer<'_>,
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, TlsError> {
-        verify_tls12_signature(
+        let result: Result<HandshakeSignatureValid, TlsError> = verify_tls12_signature(
             message,
             cert,
             dss,
             &self.crypto_provider.signature_verification_algorithms,
-        )
+        );
+        if result.is_err() {
+            if let Some(slot) = &self.observation {
+                slot.close();
+            }
+        }
+        result
     }
 
     fn verify_tls13_signature(
@@ -801,12 +899,18 @@ impl ServerCertVerifier for Verifier {
         cert: &pki_types::CertificateDer<'_>,
         dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, TlsError> {
-        verify_tls13_signature(
+        let result: Result<HandshakeSignatureValid, TlsError> = verify_tls13_signature(
             message,
             cert,
             dss,
             &self.crypto_provider.signature_verification_algorithms,
-        )
+        );
+        if result.is_err() {
+            if let Some(slot) = &self.observation {
+                slot.close();
+            }
+        }
+        result
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {

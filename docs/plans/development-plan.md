@@ -1680,8 +1680,29 @@ the next dependent frontiers, with all existing holds unchanged.
 Readiness reassessment found the earlier staged reader also carries the known
 formatter/footer limitations. Its exact `83ea` index patch/tree/blobs were
 archived and only root's six paths unstaged, with every working file preserved.
-There is currently no commit-ready staged candidate; finish the proper remaining
-checkpoint before staging the coherent combined source.
+At that earlier checkpoint there was no commit-ready staged candidate; the
+remaining checkpoint was required before staging the coherent combined source.
+
+The [3 December original-native-acceptance integration](../../tasks/s0.1-crypto-feasibility.md#original-native-acceptance-integration--3-december-2026)
+now connects the prepared historical observation through actual verifier and
+Engine callers in the working source, with unavoidable bracket-only Garde
+construction and explicit unavailable outcomes. The later
+[configured source checkpoint](../../tasks/s0.1-crypto-feasibility.md#original-native-acceptance-configured-source-checkpoint--3-december-2026)
+records passing default/KE Windows-target compiler and Clippy rows, including
+all-target type checking of seven Engine controls, plus final formatting and
+exact source/checker readmission. Those seven controls remain unexecuted; the
+eight verifier unit controls remain uncompiled and unexecuted because their
+separate development graph is unadmitted. Linux results retain their original
+receipts with explicit Windows-only-source and annotation-only-checker reuse.
+The
+[native verification inventory intake](../../tasks/s0.1-crypto-feasibility.md#native-verifier-verification-inventory-intake--3-december-2026)
+records separate whole-file verifier/copier owners in their actual dependency
+package, preserving 90%/95% gates. This supports a source-publication checkpoint;
+native acceptance, current peer/revocation evidence, privacy consumers, current
+trust, memory/lifetime, native-specific inventory enforcement and metric
+qualification remain open. No positive mapping/Core authority or native hold
+lift follows. The original source window and earlier registration budgets stay
+closed; historical 38-case receiver evidence keeps its frozen identity.
 
 The independent P3 continuation now has a
 [current authority intake](../../tasks/windows11-integration.md#first-protected-p3-status-receiver--bounded-handoff-29-november-2026):

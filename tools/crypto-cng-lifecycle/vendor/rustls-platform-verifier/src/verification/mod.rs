@@ -31,7 +31,9 @@ pub use android::Verifier;
 mod windows;
 
 #[cfg(windows)]
-pub use windows::Verifier;
+pub use windows::{
+    NativeAcceptance, NativeObservation, ObservationHandle, ObservationUnavailable, Verifier,
+};
 
 /// An EKU was invalid for the use case of verifying a server certificate.
 ///

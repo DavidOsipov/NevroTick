@@ -178,16 +178,21 @@ impl TimeProvider for LocalWallTime {
 }
 
 /// Configure explicit CNG/TLS13 and the ordinary OS verifier, with no extra roots.
+/// Return its consuming observation handle beside the exact configuration;
+/// connection construction keeps them in one private owner. Certificate callback
+/// success stages historical evidence and does not complete TLS authentication.
 ///
 /// # Errors
 /// Return `Failure::TlsSetup` if the provider suite set, ordinary verifier or TLS
 /// builder refuses. Return `Failure::Allocation` if a bounded application-owned
 /// ALPN allocation fails.
-fn client_config(wall_time: LocalWallTime) -> Result<ClientConfig, Failure> {
+fn client_config(
+    wall_time: LocalWallTime,
+) -> Result<(ClientConfig, rustls_platform_verifier::ObservationHandle), Failure> {
     let mut provider: rustls::crypto::CryptoProvider = rustls_cng_crypto::default_provider();
     provider
         .cipher_suites
-        .sort_unstable_by_key(|suite| suite_priority(suite.suite()));
+        .sort_unstable_by_key(|suite: &SupportedCipherSuite| suite_priority(suite.suite()));
     if !provider
         .cipher_suites
         .iter()
@@ -201,9 +206,11 @@ fn client_config(wall_time: LocalWallTime) -> Result<ClientConfig, Failure> {
         return Err(Failure::TlsSetup(SetupStage::ProviderSuites));
     }
     let provider: Arc<rustls::crypto::CryptoProvider> = Arc::new(provider);
-    let verifier: rustls_platform_verifier::Verifier =
-        rustls_platform_verifier::Verifier::new(Arc::clone(&provider))
-            .map_err(|_| Failure::TlsSetup(SetupStage::Verifier))?;
+    let (verifier, observation): (
+        rustls_platform_verifier::Verifier,
+        rustls_platform_verifier::ObservationHandle,
+    ) = rustls_platform_verifier::Verifier::new_with_observation(Arc::clone(&provider))
+        .map_err(|_| Failure::TlsSetup(SetupStage::Verifier))?;
     let mut tls: ClientConfig = ClientConfig::builder_with_details(provider, Arc::new(wall_time))
         .with_protocol_versions(&[&rustls::version::TLS13])
         .map_err(|_| Failure::TlsSetup(SetupStage::ProtocolVersions))?
@@ -219,19 +226,85 @@ fn client_config(wall_time: LocalWallTime) -> Result<ClientConfig, Failure> {
     tls.alpn_protocols.push(alpn);
     tls.resumption = rustls::client::Resumption::disabled();
     tls.enable_early_data = false;
-    Ok(tls)
+    Ok((tls, observation))
 }
 
 /// The selected verifier's wall input, issued only with its configured connection.
-pub(super) struct ConfiguredCertificateTime {
+struct ConfiguredCertificateTime<'a> {
     /// Code-owned classification of the installed provider, without its timestamp.
     provenance: CertificateTimeProvenance,
+    /// Consuming receiver from the verifier installed on this exact connection.
+    observation: rustls_platform_verifier::ObservationHandle,
+    /// Original typed TLS name, before the verifier's one-dot normalization.
+    requested_name: &'a rustls_pki_types::ServerName<'static>,
 }
 
-impl ConfiguredCertificateTime {
-    /// Transfer the original configuration into the completed strict profile.
-    pub(super) const fn into_provenance(self) -> CertificateTimeProvenance {
+impl ConfiguredCertificateTime<'_> {
+    /// Inspect the configured time classification and close its unused test attempt.
+    #[cfg(test)]
+    fn into_provenance(self) -> CertificateTimeProvenance {
         self.provenance
+    }
+
+    /// Consume this configured attempt after full TLS/profile admission.
+    /// An absent peer leaf or unavailable/mismatched observation returns an
+    /// explicit unavailable history; dropping the handle closes the attempt.
+    /// This does not issue current trust or change the underlying TLS decision.
+    fn observe(
+        self,
+        connection: &ClientConnection,
+    ) -> (
+        CertificateTimeProvenance,
+        rustls_platform_verifier::NativeObservation,
+    ) {
+        let Self {
+            provenance,
+            observation,
+            requested_name,
+        }: Self = self;
+        let observed: rustls_platform_verifier::NativeObservation =
+            match connection.peer_certificates().and_then(
+                |certificates: &[rustls_pki_types::CertificateDer<'static>]| certificates.first(),
+            ) {
+                Some(leaf) => observation.take(leaf.as_ref(), requested_name),
+                None => rustls_platform_verifier::NativeObservation::Unavailable(
+                    rustls_platform_verifier::ObservationUnavailable::Binding,
+                ),
+            };
+        (provenance, observed)
+    }
+}
+
+/// Sole private owner of the TLS client and its consuming native observation.
+/// No receiver can be rebound through a public constructor or cloned authority.
+struct ConfiguredConnection<'a> {
+    /// Actual TLS owner configured with the verifier that issued this receiver.
+    connection: ClientConnection,
+    /// Original name, time classification and single-use observation receiver.
+    certificate_time: ConfiguredCertificateTime<'a>,
+}
+
+/// Only transport can construct this exact-connection completion handoff.
+/// The profile consumer cannot substitute a receiver or a different connection.
+pub(super) struct CompletedConfiguredConnection<'connection, 'config> {
+    /// Exact completed connection borrowed by the private transport producer.
+    connection: &'connection ClientConnection,
+    /// Consumed original receiver; the profile cannot construct or replace it.
+    certificate_time: ConfiguredCertificateTime<'config>,
+}
+impl CompletedConfiguredConnection<'_, '_> {
+    /// Borrow the exact TLS owner for full-handshake metadata admission.
+    pub(super) const fn connection(&self) -> &ClientConnection {
+        self.connection
+    }
+    /// Consume the receiver with that same TLS owner's actual leaf.
+    pub(super) fn observe(
+        self,
+    ) -> (
+        CertificateTimeProvenance,
+        rustls_platform_verifier::NativeObservation,
+    ) {
+        self.certificate_time.observe(self.connection)
     }
 }
 
@@ -243,7 +316,7 @@ impl ConfiguredCertificateTime {
 fn connection(
     config: &Config,
     wall_time: LocalWallTime,
-) -> Result<(ClientConnection, ConfiguredCertificateTime), Failure> {
+) -> Result<ConfiguredConnection<'_>, Failure> {
     #[cfg(not(test))]
     let provenance: CertificateTimeProvenance =
         CertificateTimeProvenance::WindowsLaboratoryLocalWall;
@@ -253,13 +326,21 @@ fn connection(
     } else {
         CertificateTimeProvenance::WindowsLaboratoryLocalWall
     };
-    let tls: ClientConfig = client_config(wall_time)?;
+    let (tls, observation): (ClientConfig, rustls_platform_verifier::ObservationHandle) =
+        client_config(wall_time)?;
     let mut connection: ClientConnection =
         ClientConnection::new(Arc::new(tls), config.server_name.clone())
             .map_err(|_| Failure::TlsSetup(SetupStage::ClientConnection))?;
     // This caps Rustls outgoing application buffering, not all TLS allocations.
     connection.set_buffer_limit(Some(SCRATCH_LIMIT));
-    Ok((connection, ConfiguredCertificateTime { provenance }))
+    Ok(ConfiguredConnection {
+        connection,
+        certificate_time: ConfiguredCertificateTime {
+            provenance,
+            observation,
+            requested_name: &config.server_name,
+        },
+    })
 }
 
 /// Reject only already-buffered post-EOM plaintext; never initiate a socket read.
@@ -290,10 +371,32 @@ fn reject_buffered(connection: &mut ClientConnection) -> Result<(), Failure> {
 fn prepare<'a>(
     stream: &mut StreamOwned<ClientConnection, DeadlineStream<'a>>,
     peer: SocketAddr,
-    certificate_time: ConfiguredCertificateTime,
+    certificate_time: ConfiguredCertificateTime<'a>,
 ) -> Result<InternalCandidate<'a>, Failure> {
-    let config: &'a Config = stream.sock.admission.config();
-    let control: &'a Control = stream.sock.admission.control();
+    let (completed, authentication): (
+        CompletedConfiguredConnection<'_, 'a>,
+        Option<FullAuthenticationBracket>,
+    ) = complete_handshake(stream, certificate_time)?;
+    let profile: StrictProfile = StrictProfile::capture(completed, authentication)?;
+    prepare_authenticated(stream, peer, profile)
+}
+
+/// Complete the actual configured TLS owner before issuing its consuming handoff.
+/// The original readings and fresh admission checks precede every return.
+/// The sole production caller passes the receiver issued with this exact stream.
+/// # Errors
+/// Preserve the original handshake, transport and currentness refusals.
+fn complete_handshake<'connection, 'config>(
+    stream: &'connection mut StreamOwned<ClientConnection, DeadlineStream<'config>>,
+    certificate_time: ConfiguredCertificateTime<'config>,
+) -> Result<
+    (
+        CompletedConfiguredConnection<'connection, 'config>,
+        Option<FullAuthenticationBracket>,
+    ),
+    Failure,
+> {
+    let control: &'config Control = stream.sock.admission.control();
     let started_at: Instant = Instant::now();
     let handshake: io::Result<(usize, usize)> = stream.conn.complete_io(&mut stream.sock);
     let completed_by: Instant = Instant::now();
@@ -310,18 +413,38 @@ fn prepare<'a>(
         control.origin,
         control.handshake_deadline,
     );
-    let profile: StrictProfile =
-        StrictProfile::capture(&stream.conn, certificate_time, authentication)?;
+    Ok((
+        CompletedConfiguredConnection {
+            connection: &stream.conn,
+            certificate_time,
+        },
+        authentication,
+    ))
+}
+
+/// Finish the original KE exchange using only the real completed TLS profile.
+/// Keys and cookies remain owned by the same stream and private candidate.
+/// The sole production caller consumes this stream's completed handoff immediately
+/// before passing its profile here; no other production profile issuer is added.
+/// # Errors
+/// Preserve request, response, exporter and fresh-currentness refusal.
+fn prepare_authenticated<'a>(
+    stream: &mut StreamOwned<ClientConnection, DeadlineStream<'a>>,
+    peer: SocketAddr,
+    profile: StrictProfile,
+) -> Result<InternalCandidate<'a>, Failure> {
+    let config: &'a Config = stream.sock.admission.config();
+    let control: &'a Control = stream.sock.admission.control();
     stream.sock.admission.begin_exchange();
-    let mut storage = [0_u8; 16];
-    let offer = encode_offer(&mut storage)?;
-    let request = stream
+    let mut storage: [u8; 16] = [0_u8; 16];
+    let offer: ntp_wire::NtsKeNtpv4Offer<'_> = encode_offer(&mut storage)?;
+    let request: Result<(), Failure> = stream
         .write_all(offer.request_bytes())
         .and_then(|()| stream.flush())
-        .map_err(|error| transport_fault::project_io(TlsIoStage::Request, &error));
+        .map_err(|error: io::Error| transport_fault::project_io(TlsIoStage::Request, &error));
     stream.sock.admission.resolve(request, Failure::Request)?;
-    let response = read_response(stream, config, &offer);
-    let reply = stream.sock.admission.resolve(response, Failure::Response)?;
+    let response: Result<super::Reply, Failure> = read_response(stream, config, &offer);
+    let reply: super::Reply = stream.sock.admission.resolve(response, Failure::Response)?;
     stream.sock.admission.current(Failure::Response)?;
     reject_buffered(&mut stream.conn)?;
     if reply.c2s_context.context_bytes() != &[0, 0, 0, 15, 0]
@@ -329,9 +452,9 @@ fn prepare<'a>(
     {
         return Err(Failure::Exporter);
     }
-    let [_, _, aead_high, aead_low, _] = *reply.c2s_context.context_bytes();
-    let aead = u16::from_be_bytes([aead_high, aead_low]);
-    let c2s_key = stream
+    let [_, _, aead_high, aead_low, _]: [u8; 5] = *reply.c2s_context.context_bytes();
+    let aead: u16 = u16::from_be_bytes([aead_high, aead_low]);
+    let c2s_key: Zeroizing<[u8; 32]> = stream
         .conn
         .export_keying_material(
             Zeroizing::new([0_u8; 32]),
@@ -339,7 +462,7 @@ fn prepare<'a>(
             Some(reply.c2s_context.context_bytes()),
         )
         .map_err(|_| Failure::Exporter)?;
-    let s2c_key = stream
+    let s2c_key: Zeroizing<[u8; 32]> = stream
         .conn
         .export_keying_material(
             Zeroizing::new([0_u8; 32]),
@@ -419,16 +542,18 @@ fn establish_with_time<'a>(
     let socket: TcpStream = admission.connect(|peer: SocketAddr, timeout: Duration| {
         TcpStream::connect_timeout(&peer, timeout)
     })?;
-    let peer = socket
+    let peer: SocketAddr = socket
         .peer_addr()
-        .map_err(|error| Failure::Connect(error.kind()))?;
+        .map_err(|error: io::Error| Failure::Connect(error.kind()))?;
     if peer != config.peer {
         return Err(Failure::Peer.into());
     }
     admission.current(Failure::Handshake)?;
     let socket: DeadlineStream<'_> = DeadlineStream { socket, admission };
-    let (connection, certificate_time): (ClientConnection, ConfiguredCertificateTime) =
-        connection(config, wall_time)?;
+    let ConfiguredConnection {
+        connection,
+        certificate_time,
+    }: ConfiguredConnection<'_> = connection(config, wall_time)?;
     let mut stream: StreamOwned<ClientConnection, DeadlineStream<'_>> =
         StreamOwned::new(connection, socket);
     let candidate: Result<InternalCandidate<'a>, Failure> =
@@ -460,10 +585,10 @@ fn establish_with_time<'a>(
 #[cfg(test)]
 mod tests {
     use super::{
-        CertificateTimeProvenance, Config, ConfiguredCertificateTime, Failure, LocalWallTime,
+        CertificateTimeProvenance, Config, ConfiguredConnection, Failure, LocalWallTime,
         client_config, connection,
     };
-    use rustls::{ClientConfig, ClientConnection};
+    use rustls::ClientConfig;
     use rustls_pki_types::UnixTime;
     use std::ffi::OsString;
     use std::time::{Duration, SystemTime};
@@ -497,8 +622,10 @@ mod tests {
             ),
         ];
         for (wall_time, expected) in cases {
-            let (client, configured_time): (ClientConnection, ConfiguredCertificateTime) =
-                connection(&config, wall_time)?;
+            let ConfiguredConnection {
+                connection: client,
+                certificate_time: configured_time,
+            }: ConfiguredConnection<'_> = connection(&config, wall_time)?;
             assert!(client.is_handshaking());
             assert_eq!(configured_time.into_provenance(), expected);
         }
@@ -522,7 +649,10 @@ mod tests {
             (epoch + Duration::new(1, 100), Some(1)),
         ];
         for (observed, expected_seconds) in cases {
-            let config: ClientConfig = client_config(LocalWallTime {
+            let (config, _observation): (
+                ClientConfig,
+                rustls_platform_verifier::ObservationHandle,
+            ) = client_config(LocalWallTime {
                 fixture_time: Some(observed),
             })?;
             let actual_seconds: Option<u64> = config
@@ -538,6 +668,9 @@ mod tests {
 
 #[cfg(test)]
 mod managed_close_fixture;
+
+#[cfg(test)]
+mod native_acceptance_fixture;
 
 #[cfg(test)]
 mod certificate_time_fixture {

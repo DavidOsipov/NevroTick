@@ -6101,13 +6101,16 @@
     },
     {
       "build_script": false,
-      "files_sha256": "1c6548bd26562c47a44a588ad266ebbe48ef2204b2264f708c9011c2315e91bb",
+      "files_sha256": "d473e4b39440ad2d367b3c6cf4d34a371bed268f72233f443c589d085866e578",
       "license": "MIT OR Apache-2.0",
       "links": null,
       "modified_files_sha256": {
         "Cargo.toml": "f97cadbade2e2833889bfb8421737c9a4fe3a0d10adf72f6002867efe32be5e5",
-        "NOTICE": "ef4a42307d42c6c52275c4fc5b7c71929651743f7797bb52523d00e76c33dc2a",
-        "src/verification/windows.rs": "5926e5f83ff56f3d2b841834ecad848115d049fc43aaf15c6fa48a1b5f4cf92c"
+        "NOTICE": "7ea0269062d509d4c764d1c5d971109ad5c44fd3c1fa2ee1c2a516a12b5f481f",
+        "src/lib.rs": "f6f9934e6b35adb4aa4bd972b622630379dd8bee988b7032a9f5f448e4bc2891",
+        "src/verification/mod.rs": "57d549c68a7f866fd4e883e62ae60454e16af0345d63f9fcd1a7ca8fe3d8a380",
+        "src/verification/windows.rs": "c215607def24b7f965a956a88be2ef4aa17a86939df3a7da1f6370bd32554d9f",
+        "src/verification/windows/observation.rs": "51fe1c8c03c253e37ecdc70510c56a346ea9a7fa2edc07c0d8cd8f1bc6f30567"
       },
       "name": "rustls-platform-verifier",
       "path": "tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier",

@@ -18,12 +18,14 @@ laboratory behavior below. It is not a shipping/service trust policy, a bootstra
 profile, a product dependency adoption or a native verification result. Other
 platform implementations are unchanged and supply no substitute Windows evidence.
 
-The published Windows module and normalized Cargo manifest are changed; all other
-published files retain their original bytes. The Windows module original SHA256 is
+The published Windows module, normalized Cargo manifest and Windows-only
+re-exports in src/lib.rs and src/verification/mod.rs are changed; other published
+files retain their original bytes. Additional original re-export sources are
+preserved in upstream/lib.rs and upstream/verification-mod.rs. The Windows module original SHA256 is
 6b277079bdd38ddc7d13a813aaeeb0f290905c01e90639f6381d6c96d89f28a2;
 upstream/windows.rs preserves those exact original bytes separately. The owned
 Windows source SHA256 is
-5926e5f83ff56f3d2b841834ecad848115d049fc43aaf15c6fa48a1b5f4cf92c.
+c215607def24b7f965a956a88be2ef4aa17a86939df3a7da1f6370bd32554d9f.
 
 Dependency binding: the owned normalized manifest narrows the Windows windows-sys
 requirement from >=0.52.0,<0.62.0 to exactly 0.61.2. Actual offline resolution otherwise
@@ -93,3 +95,81 @@ genuine Windows cached-evidence healthy/refusal, direct retrieval and native
 lifetime/completion observations; ordinary NTS-KE integration and publication
 currentness. This source slice implements no worker, TLS connection, NTS-KE
 exchange, successful authentication producer, packet AEAD or product readiness.
+
+
+Original native acceptance observation source child — 2 December 2026
+
+The optional Windows-only Verifier::new_with_observation returns a fresh verifier
+and one consuming ObservationHandle. Existing constructors, native chain/SSL
+policy decisions and Rustls signature verification remain their original owners.
+A successful certificate callback stages bounded historical evidence only. A
+failed signature, duplicate callback, dropped/consumed handle or failed policy
+closes that attempt. Observation unavailability never changes TLS acceptance.
+
+The owned source copies every connected simple chain and certificate, native
+trust/freshness fields, original certificate validity, reported revocation and
+available CRL evidence, plus applicable encoded CTL/content, selected-entry index,
+subject and attributes. It excludes lower-quality alternative contexts. It uses
+no single-chain/no-CTL acceptance restriction. Unsupported opaque revocation
+extensions, missing fields and exceeded bounds yield Unavailable with no partial
+complete payload. No raw pointer escapes and no certificate/name payload derives
+Debug. The original typed name class and bytes, actual Windows UTF-16 name after
+the existing one-trailing-dot normalization, and actual peer leaf are bound by the
+consuming handle and Engine's private completed-connection handoff.
+
+Laboratory copy envelope: 8 connected chains; 16 aggregate certificates; 65536
+bytes per certificate and 262144 certificate DER bytes total; 253-byte names;
+8 CTL links; 64 attributes/values/usages per collection; 1048576 aggregate reserved
+payload/collection bytes; 4096 traversal work units. One work unit is charged per
+chain/certificate, inspected CTL-entry search element, attribute/value/usage and
+inspected native string code unit. Bulk copy cost is bounded separately by byte
+caps. These capacities do not bound Windows' preceding internal work. Variable
+capture vectors reserve fallibly; the tiny fixed-size shared slot uses standard
+infallible Arc allocation, like existing verifier/configuration bookkeeping.
+
+The Engine consumes the handle only after full TLS/profile/current-control
+admission, and constructs its private original receipt only with a valid original
+full-authentication bracket. It moves that receipt with the private profile and
+candidate. A missing bracket, leaf/name mismatch or unavailable observation
+cannot construct that receipt and does not create a new TLS-shape refusal.
+Null-engine/default-current-user is recorded as a request only; effective service
+identity and complete stores/policy remain unqualified. Freshness ages and original
+validity remain historical facts, not future evidence expiry or association age.
+
+At the initial source-draft checkpoint, the added synthetic structural/slot
+controls were unexecuted and the candidate was not formatted, compiled or linted.
+The current successor's formatting status is recorded separately in
+UPSTREAM-SOURCE.json; no compiler, behavioral or native qualification follows.
+Synthetic contexts do not establish Windows trust,
+CertificateVerify/Finished rejection or native lifetime behavior. Exact source,
+graph, re-export, source-policy and consumer bindings require fresh admission.
+No ordinary issuer, grant, reassessment, 48-hour policy, reuse or new PKI mechanism
+is added. All existing native/service/retrieval/resource holds remain.
+
+
+Causal source repair — 2 December 2026
+
+Microsoft's CERT_REVOCATION_INFO contract documents pszRevocationOid and
+pvOidSpecificInfo as unused and NULL; it supplies no readable-pointee contract
+for either reserved member. The copy helper now returns Unavailable(Unsupported)
+when either value is nonnull, before any reserved-pointer dereference or nested
+CRL copying. The unused OID payload field is removed. Native chain/SSL policy and
+TLS signature decisions retain their existing owners and behavior. Primary source:
+https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/ns-wincrypt-cert_revocation_info
+
+Two additional source controls invoke the actual complete-context capture with
+each reserved member separately set to a deliberately non-dereferenceable pointer
+value. Each retains null-positive and restored Complete neighbors. No control was
+executed. Existing controls remain unexecuted. Broad dead_code allowances are
+removed: private underscored fields explicitly retain original historical facts
+without adding a getter, Debug/Clone, authority API or fabricated consumer. The
+future qualified consumer remains unimplemented. Functions, retained fields and
+unsafe native-copy contracts are documented; these comments establish no ABI,
+compiler, memory-safety or runtime qualification.
+
+At the causal-repair checkpoint, this successor was still an unformatted,
+uncompiled and unexecuted source draft. Later formatting does not execute these
+controls or close the remaining qualification obligations.
+The original authoring budget was consumed and is not reset by this causal repair.
+The separate finite repair allocation grants no target/native execution or release
+authority. Original upstream sources, Cargo graph and licences remain unchanged.
