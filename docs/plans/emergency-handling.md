@@ -217,10 +217,11 @@ fence is deliberate; do not clear it through a reset, wall-clock inference or
 missing acknowledgement. Unknown effects remain charged.
 
 The [4 December source child](../../tasks/development-backlog.md#same-owner-known-outcome-persistence-retry--4-december-2026)
-retains a same-owner known-outcome persistence retry outside Main. Its selected
-source checks pass, but two unresolved guard mutations keep its metric gate
-incomplete; no useful-reconciliation or native acceptance follows. The qualified
-Main checkpoint remains the conservative one-shot owner described above.
+now provides a bounded same-owner persistence retry after conclusive outcome
+`NoWrite`. Selected source/compiler/metric gates pass after the recorded
+guard-specific correction. It repeats no effect, refunds no charge and recreates
+no knowledge after restart. General unknown-effect reconciliation, retirement,
+production authority/storage and native acceptance remain open.
 
 **Exit:** recoverable storage/authority restoration permits useful reconciliation
 and a subsequent allowed operation; exact replay never repeats a relative effect.

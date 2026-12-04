@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! Private settlement controls with checked values and normally reserved entries.
 //!
-//! Fixed two-record storage models successful durability without native I/O.
+//! Fixed two-record storage models durability and one proven no-write refusal.
 //! The backend refuses authority and effects; neither settlement nor recovery
 //! may consult it. Tests inspect private entries but never construct or mutate them.
+//! Deliberate private bookkeeping faults exercise defensive guards; they do not
+//! claim those states are reachable through the checked public API.
 
 use std::error::Error;
 
@@ -20,6 +22,10 @@ struct TwoRecordStorage {
     header: JournalHeader,
     /// Contiguous retained prefix, with every later slot absent.
     records: [Option<JournalRecord>; 2],
+    /// Saturating count includes refused appends, independently of retained bytes.
+    append_attempts: u32,
+    /// Refuse exactly the next outcome append without retaining any record.
+    refuse_next_outcome: bool,
 }
 
 impl JournalStorage for TwoRecordStorage {
@@ -40,8 +46,13 @@ impl JournalStorage for TwoRecordStorage {
     /// Retain the next record before acknowledging the modeled durable barrier.
     ///
     /// # Errors
-    /// A full two-slot journal returns `NoWrite` without changing either slot.
+    /// A selected outcome or full journal returns `NoWrite` without changing slots.
     fn append_and_sync(&mut self, record: JournalRecord) -> Result<(), WriteFailure> {
+        self.append_attempts = self.append_attempts.saturating_add(1);
+        if matches!(record, JournalRecord::Outcome { .. }) && self.refuse_next_outcome {
+            self.refuse_next_outcome = false;
+            return Err(WriteFailure::NoWrite);
+        }
         let slot: &mut Option<JournalRecord> = self
             .records
             .iter_mut()
@@ -95,6 +106,8 @@ fn pending_owner(
         TwoRecordStorage {
             header,
             records: [None; 2],
+            append_attempts: 0,
+            refuse_next_outcome: false,
         },
         RefusingBackend {
             guard_reads: 0,
@@ -159,7 +172,7 @@ fn settlement_requires_the_pending_operation_and_preserves_charged_uncertainty()
     );
     assert_eq!(mismatched.status().gross_charge_100ns(), 15);
     assert_eq!(mismatched.status().operation_count(), 1);
-    assert_eq!(mismatched.status().record_count(), 2);
+    assert_eq!(mismatched.status().record_count(), 1);
     assert_eq!(
         mismatched.status().fence(),
         Some(FenceReason::OutcomeUncertain)
@@ -174,13 +187,7 @@ fn settlement_requires_the_pending_operation_and_preserves_charged_uncertainty()
     );
     assert_eq!(
         mismatched.storage.records,
-        [
-            Some(JournalRecord::Reserved(reserved)),
-            Some(JournalRecord::Outcome {
-                operation: other,
-                outcome: no_effect,
-            }),
-        ]
+        [Some(JournalRecord::Reserved(reserved)), None,]
     );
     assert_eq!(
         mismatched.replay(reserved),
@@ -189,6 +196,7 @@ fn settlement_requires_the_pending_operation_and_preserves_charged_uncertainty()
     assert_eq!(mismatched.replay(other), Ok(None));
     assert_eq!(mismatched.backend.guard_reads, 0);
     assert_eq!(mismatched.backend.effect_attempts, 0);
+    assert_eq!(mismatched.storage.append_attempts, 1);
 
     let matching_setup: std::thread::Result<Result<Owner, Box<dyn Error>>> =
         std::panic::catch_unwind(move || pending_owner(header, reserved));
@@ -221,5 +229,201 @@ fn settlement_requires_the_pending_operation_and_preserves_charged_uncertainty()
     );
     assert_eq!(matching.backend.guard_reads, 0);
     assert_eq!(matching.backend.effect_attempts, 0);
+    assert_eq!(matching.storage.append_attempts, 2);
+    Ok(())
+}
+
+/// Admit a real reservation, making setup refusal or unwind an explicit failure.
+///
+/// # Errors
+/// Propagates checked construction or ordinary admission failure after asserting it.
+/// # Panics
+/// Fails if valid checked construction or reservation cannot reach the control.
+fn admitted_pending_control() -> Result<(Owner, ClockOperation), Box<dyn Error>> {
+    let inputs: Result<(JournalHeader, ClockOperation, ClockOperation), Box<dyn Error>> =
+        settlement_inputs();
+    assert!(inputs.is_ok());
+    let (header, reserved, _other): (JournalHeader, ClockOperation, ClockOperation) = inputs?;
+    let setup: std::thread::Result<Result<Owner, Box<dyn Error>>> =
+        std::panic::catch_unwind(move || pending_owner(header, reserved));
+    assert!(setup.is_ok());
+    let setup: Result<Owner, Box<dyn Error>> = setup.map_err(|_| "pending-owner setup unwound")?;
+    assert!(setup.is_ok());
+    let owner: Owner = setup?;
+    assert_eq!(owner.header().limits().max_operations(), 1);
+    assert_eq!(owner.header().limits().max_records(), 2);
+    assert_eq!(owner.status().gross_charge_100ns(), 15);
+    assert_eq!(owner.status().operation_count(), 1);
+    assert_eq!(owner.status().record_count(), 1);
+    assert_eq!(owner.storage.append_attempts, 1);
+    assert_eq!(
+        owner.status().fence(),
+        Some(FenceReason::UnresolvedReservation)
+    );
+    Ok((owner, reserved))
+}
+
+/// Obtain retry knowledge only from actual settlement with a proven no-write.
+///
+/// # Errors
+/// Propagates unexpected setup failure after asserting successful ordinary admission.
+/// # Panics
+/// Fails unless the real producer retains exact volatile knowledge without a record.
+fn known_no_write_control() -> Result<(Owner, ClockOperation, KnownOutcome), Box<dyn Error>> {
+    let (mut owner, reserved): (Owner, ClockOperation) = admitted_pending_control()?;
+    let outcome: KnownOutcome = KnownOutcome::NoEffect(NoEffectReason::BackendRejected);
+    owner.storage.refuse_next_outcome = true;
+    let setup: std::thread::Result<(Owner, Result<Execution, OperationError>)> =
+        std::panic::catch_unwind(move || {
+            let result: Result<Execution, OperationError> = owner.settle(reserved, outcome);
+            (owner, result)
+        });
+    assert!(setup.is_ok());
+    let (owner, result): (Owner, Result<Execution, OperationError>) =
+        setup.map_err(|_| "known-outcome setup unwound")?;
+    assert_eq!(result, Err(OperationError::OutcomeUncertain));
+    assert!(owner.known_settlement.is_some());
+    assert_eq!(owner.status().record_count(), 1);
+    assert_eq!(owner.status().fence(), Some(FenceReason::OutcomeUncertain));
+    assert_eq!(owner.storage.append_attempts, 2);
+    assert_eq!(
+        owner.storage.records,
+        [Some(JournalRecord::Reserved(reserved)), None]
+    );
+    assert!(!owner.storage.refuse_next_outcome);
+    assert_eq!(owner.backend.guard_reads, 0);
+    assert_eq!(owner.backend.effect_attempts, 0);
+    Ok((owner, reserved, outcome))
+}
+
+/// Either ineligible fence or consumed slot must independently consume retry knowledge.
+///
+/// # Errors
+/// Propagates unexpected checked fixture admission failure.
+/// # Panics
+/// Fails on any append, backend access, refund, terminal replay or renewed eligibility
+/// after refusal; the healthy neighbor must append its original outcome exactly once.
+#[test]
+fn retry_requires_both_outcome_fence_and_unused_slot() -> Result<(), Box<dyn Error>> {
+    let faults: [(FenceReason, u32); 2] = [
+        (FenceReason::EffectUncertain, 1),
+        (FenceReason::OutcomeUncertain, 2),
+    ];
+    for (fence, records) in faults {
+        let (mut owner, reserved, _outcome): (Owner, ClockOperation, KnownOutcome) =
+            known_no_write_control()?;
+        // Fault only private bookkeeping after the real producer retained knowledge.
+        // The first fault retains the exact tail/slot; the second retains the fence.
+        owner.status.fence = Some(fence);
+        owner.status.record_count = records;
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert!(owner.known_settlement.is_none());
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert_eq!(owner.status().gross_charge_100ns(), 15);
+        assert_eq!(owner.status().operation_count(), 1);
+        assert_eq!(owner.status().record_count(), records);
+        assert_eq!(owner.status().fence(), Some(fence));
+        assert_eq!(owner.entries.len(), 1);
+        assert_eq!(
+            owner
+                .entries
+                .first()
+                .map(|entry: &JournalEntry| (entry.operation, entry.outcome)),
+            Some((reserved, None))
+        );
+        assert_eq!(
+            owner.storage.records,
+            [Some(JournalRecord::Reserved(reserved)), None]
+        );
+        assert_eq!(owner.storage.append_attempts, 2);
+        assert_eq!(owner.replay(reserved), Err(OperationError::UnknownOutcome));
+        assert_eq!(owner.backend.guard_reads, 0);
+        assert_eq!(owner.backend.effect_attempts, 0);
+    }
+    let (mut owner, reserved, outcome): (Owner, ClockOperation, KnownOutcome) =
+        known_no_write_control()?;
+    assert_eq!(
+        owner.retry_known_outcome(),
+        Ok(Execution::Committed(outcome))
+    );
+    assert_eq!(
+        owner.retry_known_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert!(owner.known_settlement.is_none());
+    assert_eq!(owner.status().gross_charge_100ns(), 15);
+    assert_eq!(owner.status().operation_count(), 1);
+    assert_eq!(owner.status().record_count(), 2);
+    assert_eq!(owner.status().fence(), None);
+    assert_eq!(owner.storage.append_attempts, 3);
+    assert_eq!(
+        owner.storage.records,
+        [
+            Some(JournalRecord::Reserved(reserved)),
+            Some(JournalRecord::Outcome {
+                operation: reserved,
+                outcome,
+            }),
+        ]
+    );
+    assert_eq!(
+        owner.replay(reserved),
+        Ok(Some(Execution::Replayed(outcome)))
+    );
+    assert_eq!(owner.backend.guard_reads, 0);
+    assert_eq!(owner.backend.effect_attempts, 0);
+    Ok(())
+}
+
+/// Exact slot accounting and the immutable ceiling each independently reject settlement.
+///
+/// # Errors
+/// Propagates unexpected checked fixture admission failure.
+/// # Panics
+/// Fails if either fault appends, changes charged/pending content or reports terminal
+/// history. The earlier matching control exercises the legitimate exact-limit case.
+#[test]
+fn settlement_requires_exact_reserved_count_and_original_ceiling() -> Result<(), Box<dyn Error>> {
+    let faults: [(u32, u32); 2] = [(1, 0), (2, 3)];
+    for (operations, records) in faults {
+        let (mut owner, reserved): (Owner, ClockOperation) = admitted_pending_control()?;
+        let outcome: KnownOutcome = KnownOutcome::NoEffect(NoEffectReason::BackendRejected);
+        // Isolated private count corruption: next=1 differs from reserved=2 but is
+        // within max=2; next=4 equals reserved=4 but exceeds the original max=2.
+        // The checked header/operation and the normally reserved entry stay intact.
+        owner.status.operation_count = operations;
+        owner.status.record_count = records;
+        assert_eq!(
+            owner.settle(reserved, outcome),
+            Err(OperationError::OutcomeUncertain)
+        );
+        assert_eq!(owner.status().gross_charge_100ns(), 15);
+        assert_eq!(owner.status().operation_count(), operations);
+        assert_eq!(owner.status().record_count(), records);
+        assert_eq!(owner.status().fence(), Some(FenceReason::OutcomeUncertain));
+        assert_eq!(owner.entries.len(), 1);
+        assert_eq!(
+            owner
+                .entries
+                .first()
+                .map(|entry: &JournalEntry| (entry.operation, entry.outcome)),
+            Some((reserved, None))
+        );
+        assert_eq!(
+            owner.storage.records,
+            [Some(JournalRecord::Reserved(reserved)), None]
+        );
+        assert_eq!(owner.storage.append_attempts, 1);
+        assert!(owner.known_settlement.is_none());
+        assert_eq!(owner.replay(reserved), Err(OperationError::UnknownOutcome));
+        assert_eq!(owner.backend.guard_reads, 0);
+        assert_eq!(owner.backend.effect_attempts, 0);
+    }
     Ok(())
 }

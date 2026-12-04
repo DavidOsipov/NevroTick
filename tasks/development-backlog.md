@@ -1225,6 +1225,116 @@ unqualified retry implementation. Re-admit the complete final index through the
 configured secret controls/history/tree scan before signing. This publication
 gate supplies no new Rust, metric, native or release acceptance.
 
+##### Guard-specific corrective continuation — 4 December 2026
+
+The previous turn published the verified baseline as signed commit
+`cf6f3ac67a40596daf3bc324b87cf3dc39a21b6b`; remote Main matched and its worktree
+was clean. Final exact-index secret controls/history/tree scanning passed for
+tree `2c5ac05a0f55b306a363bfcd1f9592718786cb14`. The retry source stayed separate.
+Its 82,195,115-byte evidence archive was read back against 6,850 original files,
+SHA-256 `a5abd2ee2060c983086643b48bb2e76041e15de75b26d044631fc06cb033f03f`;
+the retained complete recovery patch keeps its recorded base and digest.
+
+On continuation, two fresh-context causal reviewers independently trace the
+surviving guards. Both identify missing defensive-domain observations, without
+establishing a public-path defect or approving equivalence. Existing unavailable
+retry cases often stop before the guard because knowledge is absent. New controls
+must first produce real retained knowledge through returned `NoWrite`, then fault
+only the named private fence/accounting. Independently challenge the required
+fence, exact reserved-slot equality and maximum, beside useful exact-limit
+settlement. Observe precise errors, attempted appends, unchanged original records,
+pending identity, charge, knowledge consumption and zero backend re-entry.
+Deliberate private accounting faults are not publicly admitted histories.
+
+Select one **additional 1,800-second** causal tests-only correction/qualification
+window, retaining the earlier 4,500-second allowance and failures under a
+**6,300-second cumulative selected source-work allowance**. This changes the
+test observations rather than rerunning the same candidate. One author owns the
+cfg(test) private control file in a new owned WSL worktree based on `cf6f3ac`;
+Root owns all execution, binding and integration. No production guard, domain
+constructor, schema, dependency, threshold or equivalent-mutant rationale changes.
+One test correction and one final qualified campaign are allowed; preserve a
+failure or exhausted exit as incomplete rather than extending again.
+
+Stage/skill ownership: `plan-code-change` and `qa-subagent-dispatch` select the
+bounded causal repair and independent review; `implement-rust-contracts`,
+`qa-unit-tests`, `qa-contract-tests`, `qa-negative-paths` and
+`qa-boundary-edge-cases` own the actual-method refusal/useful-neighbor controls.
+`qa-regression-selection` selects affected configured source/checkpoint execution;
+`qa-mutation-testing` owns fresh assertion-backed outcomes and unchanged per-file
+denominators. Current source/roster/policy admission precedes the full metric gate.
+Unchanged non-test compiler-contract inputs require explicit qualified reuse,
+not a relabeled receipt. `qa-pre-commit` and final qualification reconcile the
+combined candidate and documentation before any later authorized publication.
+Existing native, fuzz, sanitizer, storage, package and positive Core/Engine
+obligations retain their owning prerequisites/holds; formal work remains post-V1.
+
+**Corrective result — selected scope passed.** Fresh independent source review
+found the two controls ready for qualification. The unchanged production owner
+remains `20541e49…834a94`; its new private tests are
+`7c9af8476de8bbb88504d0552b3f94ec6dae176148f98a9e721f0216063a2e13`.
+Two initial setup refusals preceded tool/Cargo dispatch: the configured record
+directory was missing, then the owned scratch parent needed 0700 permissions.
+Their 0.280/0.297-second receipts remain retained; the exact-directory repair
+changed no source or admission rule and reset no allowance.
+
+The configured six-command graph passed in **29.838 seconds**; the twelve-command
+source checkpoint passed in **237.110 seconds**, including format, portable and
+Windows-target Clippy, platform debug/release **99** ordinary tests each,
+fixture debug/release **226** ordinary parent tests each and **37** platform
+doctests. Fixture doctests remain explicitly empty. Actual receipt receiving
+reconciles all twelve commands/rosters, **847** product inputs, and the **35**
+metric/**28** compiler pins. **261** Python receiving/metric controls pass.
+Current product candidate:
+`a000e36f0a8ec988befda0913d24cbc2c4488c5d8f3b4f0494dd46140f244238`.
+
+`analysis-journal-guards-final-l0jo2xhy` passes in **131.501 seconds**:
+**439/447 lines (98.210291%)**, 99 coverage tests, all **114** mutants executed,
+**80** assertion-backed catches, **32** compiler-unviable variants, and only
+**2** actual misses matching the existing reviewed exclusions. Raw score is
+**80/82 (97.560976%)**; adjusted score **80/80 (100%)**, with zero unresolved
+survivors/timeouts. No new exclusion or kill credit is granted. Independent
+readback rehashes all **1,350** exported files and verifies both new guard catches
+reach their intended assertions after successful builds/setup. Raw outcome hash:
+`0fe8e08559d7be0709f0bc1f1ac4d45c3f8e8ead7400571ac4a1c64c82e8b16e`;
+coverage hash:
+`228e4ce926cd4251e6bace24632a65542fd33244b63c585b9a9fc9680a439231`.
+The older failed candidate retains its scores. Branch evidence, omitted
+functions/guards, Garde-derived behavior and overall qualification remain separate.
+
+Exact compiler reuse was not established from differently represented historical
+tool inventories, so one fresh current-bound role runs under the same allowance.
+It passes in **49.749 seconds**. Independent readback checks all **14 commands**,
+the executed legal consumer, five E0451/two E0599/one E0277 intended line-3
+diagnostics, three exact wrapper `unused_must_use` line-5 diagnostics and all
+**907** exports. Source/input/index/tool-admission bookends agree; the reviewer
+does not independently rehash the installed complete compiler payload. The source
+candidate is integrated only after all 847 Main product bytes and protected pins
+match. General unknown-effect reconciliation, production suppliers/reporting,
+native Windows, sanitizer, package and positive Core/Engine gates remain open.
+No native clock, service, fuzz or formal execution occurred.
+
+**QA-T01 from the supplied historical audit — repaired.** The old `c63554b`
+report's null journal bindings are superseded by these authentic checkpoints.
+Its broad dependency negative-test catch still existed at `cf6f3ac` and is fixed
+in `scripts/tests/test_dependency_graph_admission.py`. Fourteen fault expectations
+now require the exact exception owner, intended cause and metadata-call count.
+The environment module is cached so its distinct exception type is preserved;
+unrelated setup `OSError` escapes. Both healthy producers remain. New bindings
+and the helper signature have explicit types.
+
+A real before-fix witness fails with `OSError not raised`: the original helper
+swallowed an unrelated injected resolver setup error. The repaired complete
+dependency-graph suite passes **45/45**, including that regression and all seven
+fixture subcases, in **2.653 seconds**. It uses the configured isolated Python
+selection with the existing admitted compiler mapped read-only for identity
+inspection. No compiler is installed/executed; Cargo/quota seams remain controlled.
+No dependency policy, cooldown exception, graph or lockfile changes. Exact file:
+`d0ee9319ef2f0ad5c5835651d14a00cac2bbc44888873e8986ab009312abf5e1`.
+Evidence remains in the same `guard-correction/` packet. Final candidate security,
+signing and publication remain separately recorded; these tests close neither
+native TLS/history nor full-product qualification.
+
 #### Journal authentic compiler-contract checkpoint — 4 December 2026
 
 The next independent S3.3 evidence child selects the existing

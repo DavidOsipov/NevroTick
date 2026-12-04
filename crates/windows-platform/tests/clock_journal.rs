@@ -364,6 +364,10 @@ fn callback_unwinds_latch_before_entry_and_recover_only_persisted_records()
         assert_eq!(owner.status().operation_count(), 2);
         assert_eq!(owner.status().record_count(), memory_records);
         assert_eq!(owner.status().fence(), Some(fence));
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
         assert_eq!(owner.execute(pending), Err(OperationError::UnknownOutcome));
         assert_eq!(owner.execute(fresh), Err(OperationError::Fenced(fence)));
         assert_eq!(
@@ -648,7 +652,7 @@ fn public_error_displays_match_independent_literal_diagnostics() {
         ]
     );
 
-    let operation_errors: [OperationError; 17] = [
+    let operation_errors: [OperationError; 19] = [
         OperationError::IdentityConflict,
         OperationError::UnknownOutcome,
         OperationError::Fenced(FenceReason::UnresolvedReservation),
@@ -666,8 +670,10 @@ fn public_error_displays_match_independent_literal_diagnostics() {
         OperationError::ReservationUncertain,
         OperationError::EffectUncertain,
         OperationError::OutcomeUncertain,
+        OperationError::SettlementUnavailable,
+        OperationError::OutcomeNotWritten,
     ];
-    let operation_messages: [String; 17] =
+    let operation_messages: [String; 19] =
         operation_errors.map(|error: OperationError| error.to_string());
     assert_eq!(
         operation_messages,
@@ -689,6 +695,8 @@ fn public_error_displays_match_independent_literal_diagnostics() {
             "clock journal operation refused: ReservationUncertain",
             "clock journal operation refused: EffectUncertain",
             "clock journal operation refused: OutcomeUncertain",
+            "clock journal operation refused: SettlementUnavailable",
+            "clock journal operation refused: OutcomeNotWritten",
         ]
     );
 }
@@ -1080,6 +1088,10 @@ fn uncertain_reservation_fences_but_preserves_exact_historical_replay() -> Resul
             owner.execute(pending),
             Err(OperationError::ReservationUncertain)
         );
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
         assert_eq!(owner.status().gross_charge_100ns(), 15);
         assert_eq!(
             owner.status().fence(),
@@ -1139,6 +1151,10 @@ fn recovery_never_uses_an_effect_oracle_to_clear_unknown_work() -> Result<(), Bo
         assert_eq!(
             owner.execute(operation),
             Err(OperationError::EffectUncertain)
+        );
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
         );
         assert_eq!(owner.status().gross_charge_100ns(), 10);
         assert_eq!(owner.status().fence(), Some(FenceReason::EffectUncertain));
@@ -1669,5 +1685,349 @@ fn maximum_profile_has_bounded_recovery_and_truthful_saturation() -> Result<(), 
         lab.simulated.borrow().attempts,
         Vec::<ClockOperation>::new()
     );
+    Ok(())
+}
+
+/// Script known results and repeated proven no-write refusals independently.
+///
+/// # Errors
+/// Propagates checked fixture construction failures.
+fn known_outcome_retry_lab(
+    outcome: KnownOutcome,
+    expected: CurrentGuard,
+    changed: CurrentGuard,
+) -> Result<Lab, ValidationError> {
+    let lab: Lab = Lab::new(JournalLimits::new(20, 50, 3)?)?;
+    lab.stored.borrow_mut().writes = VecDeque::from([
+        WriteMode::Durable,
+        WriteMode::NoWrite,
+        WriteMode::NoWrite,
+        WriteMode::Durable,
+    ]);
+    match outcome {
+        KnownOutcome::Applied => {}
+        KnownOutcome::NoEffect(NoEffectReason::GuardChanged) => {
+            lab.simulated.borrow_mut().guards = VecDeque::from([Ok(expected), Ok(changed)]);
+        }
+        KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable) => {
+            lab.simulated.borrow_mut().guards =
+                VecDeque::from([Ok(expected), Err(AuthorityUnavailable)]);
+        }
+        KnownOutcome::NoEffect(NoEffectReason::BackendRejected) => {
+            lab.simulated
+                .borrow_mut()
+                .effects
+                .push_back(EffectMode::NoEffect);
+        }
+    }
+    Ok(lab)
+}
+
+/// Retry preserves the original result, including each conclusively known refusal.
+///
+/// # Errors
+/// Propagates checked fixture construction and recovery failures.
+/// # Panics
+/// Fails for another callback/effect/charge, premature replay or changed result.
+#[test]
+fn known_outcome_retry_is_one_append_without_authority_or_effect_callbacks()
+-> Result<(), Box<dyn Error>> {
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    let changed: CurrentGuard = guard(1, 1, 2, 1)?;
+    for outcome in [
+        KnownOutcome::Applied,
+        KnownOutcome::NoEffect(NoEffectReason::GuardChanged),
+        KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable),
+        KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
+    ] {
+        let lab: Lab = known_outcome_retry_lab(outcome, expected, changed)?;
+        let operation: ClockOperation = request(1, 10, expected)?;
+        let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            owner.execute(operation),
+            Err(OperationError::OutcomeUncertain)
+        );
+        let guard_reads: u32 = lab.simulated.borrow().guard_reads;
+        let attempts: Vec<ClockOperation> = lab.simulated.borrow().attempts.clone();
+        let applied: u32 = lab.simulated.borrow().applied;
+        lab.simulated.borrow_mut().current = Err(AuthorityUnavailable);
+        lab.trace.borrow_mut().clear();
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::OutcomeNotWritten)
+        );
+        assert_eq!(owner.status().gross_charge_100ns(), 10);
+        assert_eq!(owner.status().operation_count(), 1);
+        assert_eq!(owner.status().record_count(), 1);
+        assert_eq!(owner.status().fence(), Some(FenceReason::OutcomeUncertain));
+        assert_eq!(
+            owner.execute(operation),
+            Err(OperationError::UnknownOutcome)
+        );
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Ok(Execution::Committed(outcome))
+        );
+        assert_eq!(owner.status().gross_charge_100ns(), 10);
+        assert_eq!(owner.status().operation_count(), 1);
+        assert_eq!(owner.status().record_count(), 2);
+        assert_eq!(owner.status().fence(), None);
+        assert_eq!(owner.execute(operation), Ok(Execution::Replayed(outcome)));
+        assert_eq!(
+            owner.execute(request(1, -10, expected)?),
+            Err(OperationError::IdentityConflict)
+        );
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert_eq!(lab.simulated.borrow().guard_reads, guard_reads);
+        assert_eq!(lab.simulated.borrow().attempts, attempts);
+        assert_eq!(lab.simulated.borrow().applied, applied);
+        assert_eq!(
+            *lab.trace.borrow(),
+            vec![
+                Event::OutcomeAttempt,
+                Event::OutcomeAttempt,
+                Event::OutcomeDurable
+            ]
+        );
+        assert_eq!(
+            lab.stored.borrow().records,
+            vec![
+                JournalRecord::Reserved(operation),
+                JournalRecord::Outcome { operation, outcome },
+            ]
+        );
+    }
+    Ok(())
+}
+
+/// Historical settlement never substitutes for fresh authorization of later work.
+///
+/// # Errors
+/// Propagates checked fixture construction and recovery failures.
+/// # Panics
+/// Fails if settlement authorizes a stale/unready operation or blocks valid new work.
+#[test]
+fn settled_known_outcome_requires_new_current_authority_for_next_operation()
+-> Result<(), Box<dyn Error>> {
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    let changed: CurrentGuard = guard(1, 1, 2, 1)?;
+    let lab: Lab = Lab::new(JournalLimits::new(20, 50, 3)?)?;
+    lab.stored.borrow_mut().writes = VecDeque::from([WriteMode::Durable, WriteMode::NoWrite]);
+    let operation: ClockOperation = request(1, 10, expected)?;
+    let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+    assert_eq!(
+        owner.execute(operation),
+        Err(OperationError::OutcomeUncertain)
+    );
+    lab.simulated.borrow_mut().current = Err(AuthorityUnavailable);
+    assert_eq!(
+        owner.retry_known_outcome(),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    assert_eq!(lab.simulated.borrow().guard_reads, 2);
+    assert_eq!(
+        owner.execute(request(2, 5, expected)?),
+        Err(OperationError::AuthorityUnavailable)
+    );
+    lab.simulated.borrow_mut().current = Ok(changed);
+    assert_eq!(
+        owner.execute(request(2, 5, expected)?),
+        Err(OperationError::GuardChanged)
+    );
+    assert_eq!(
+        owner.execute(request(2, 5, changed)?),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    assert_eq!(owner.status().gross_charge_100ns(), 15);
+    assert_eq!(owner.status().operation_count(), 2);
+    assert_eq!(owner.status().record_count(), 4);
+    assert_eq!(lab.simulated.borrow().applied, 2);
+    assert_eq!(
+        lab.simulated.borrow().attempts,
+        vec![operation, request(2, 5, changed)?]
+    );
+    Ok(())
+}
+
+/// Settlement uses the last pre-reserved slot even at exact charge/operation limits.
+///
+/// # Errors
+/// Propagates checked fixture construction and recovery failures.
+/// # Panics
+/// Fails if settlement recharges or admits another operation beyond original limits.
+#[test]
+fn known_outcome_retry_uses_reserved_capacity_at_exact_limits() -> Result<(), Box<dyn Error>> {
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    for (limits, refusal) in [
+        (JournalLimits::new(10, 10, 2)?, OperationError::ChargeLimit),
+        (
+            JournalLimits::new(10, 20, 1)?,
+            OperationError::OperationLimit,
+        ),
+    ] {
+        let lab: Lab = Lab::new(limits)?;
+        lab.stored.borrow_mut().writes = VecDeque::from([WriteMode::Durable, WriteMode::NoWrite]);
+        let operation: ClockOperation = request(1, -10, expected)?;
+        let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            owner.execute(operation),
+            Err(OperationError::OutcomeUncertain)
+        );
+        assert_eq!(owner.status().record_count(), 1);
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Ok(Execution::Committed(KnownOutcome::Applied))
+        );
+        assert_eq!(owner.status().gross_charge_100ns(), 10);
+        assert_eq!(owner.status().operation_count(), 1);
+        assert_eq!(owner.status().record_count(), 2);
+        assert_eq!(owner.status().fence(), None);
+        assert_eq!(owner.execute(request(2, 1, expected)?), Err(refusal));
+        assert_eq!(lab.simulated.borrow().applied, 1);
+        assert_eq!(lab.simulated.borrow().clock_100ns, -10);
+        assert_eq!(lab.stored.borrow().records.len(), 2);
+    }
+    Ok(())
+}
+
+/// An uncertain or unwinding retry consumes eligibility before storage entry.
+///
+/// # Errors
+/// Propagates checked fixture construction and recovery failures.
+/// # Panics
+/// Fails if another append or effect is possible after uncertain completion.
+#[test]
+fn known_outcome_retry_uncertainty_and_unwind_never_duplicate_append() -> Result<(), Box<dyn Error>>
+{
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    for mode in [
+        WriteMode::UncertainAbsent,
+        WriteMode::UncertainPresent,
+        WriteMode::PanicAbsent,
+        WriteMode::PanicDurable,
+    ] {
+        let lab: Lab = Lab::new(JournalLimits::new(20, 50, 3)?)?;
+        lab.stored.borrow_mut().writes =
+            VecDeque::from([WriteMode::Durable, WriteMode::NoWrite, mode]);
+        let operation: ClockOperation = request(1, 10, expected)?;
+        let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            owner.execute(operation),
+            Err(OperationError::OutcomeUncertain)
+        );
+        lab.trace.borrow_mut().clear();
+        let mut unwind_owner: std::panic::AssertUnwindSafe<
+            &mut JournalOwner<MemoryStorage, Backend>,
+        > = std::panic::AssertUnwindSafe(&mut owner);
+        let result: std::thread::Result<Result<Execution, OperationError>> =
+            std::panic::catch_unwind(move || unwind_owner.retry_known_outcome());
+        if matches!(mode, WriteMode::PanicAbsent | WriteMode::PanicDurable) {
+            let marker: Option<&&str> = match &result {
+                Err(payload) => payload.downcast_ref::<&str>(),
+                Ok(_) => None,
+            };
+            assert_eq!(marker, Some(&"CLOCK_JOURNAL_UNWIND_CONTROL"));
+        } else {
+            assert!(matches!(result, Ok(Err(OperationError::OutcomeUncertain))));
+        }
+        drop(result);
+        let trace: Vec<Event> = lab.trace.borrow().clone();
+        let expected_trace: Vec<Event> = if mode == WriteMode::PanicDurable {
+            vec![Event::OutcomeAttempt, Event::OutcomeDurable]
+        } else {
+            vec![Event::OutcomeAttempt]
+        };
+        assert_eq!(trace, expected_trace);
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert_eq!(*lab.trace.borrow(), trace);
+        assert_eq!(owner.status().gross_charge_100ns(), 10);
+        assert_eq!(owner.status().operation_count(), 1);
+        assert_eq!(owner.status().record_count(), 2);
+        assert_eq!(owner.status().fence(), Some(FenceReason::OutcomeUncertain));
+        assert_eq!(
+            owner.execute(operation),
+            Err(OperationError::UnknownOutcome)
+        );
+        assert_eq!(
+            owner.execute(request(2, 1, expected)?),
+            Err(OperationError::Fenced(FenceReason::OutcomeUncertain))
+        );
+        assert_eq!(lab.simulated.borrow().guard_reads, 2);
+        assert_eq!(lab.simulated.borrow().applied, 1);
+        assert_eq!(lab.simulated.borrow().attempts, vec![operation]);
+        drop(owner);
+        let mut recovered: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            recovered.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        if matches!(mode, WriteMode::UncertainPresent | WriteMode::PanicDurable) {
+            assert_eq!(
+                recovered.execute(operation),
+                Ok(Execution::Replayed(KnownOutcome::Applied))
+            );
+        } else {
+            assert_eq!(
+                recovered.execute(operation),
+                Err(OperationError::UnknownOutcome)
+            );
+        }
+        assert_eq!(*lab.trace.borrow(), trace);
+    }
+    Ok(())
+}
+
+/// Neither fresh/recovered state nor a merely uncertain result supplies knowledge.
+///
+/// # Errors
+/// Propagates checked fixture construction and recovery failures.
+/// # Panics
+/// Fails if unavailable settlement calls storage/backend or restart retains eligibility.
+#[test]
+fn known_outcome_retry_is_unavailable_without_live_proven_no_write() -> Result<(), Box<dyn Error>> {
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    for mode in [
+        WriteMode::NoWrite,
+        WriteMode::UncertainAbsent,
+        WriteMode::UncertainPresent,
+    ] {
+        let lab: Lab = Lab::new(JournalLimits::new(20, 50, 3)?)?;
+        let operation: ClockOperation = request(1, 10, expected)?;
+        let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert!(lab.trace.borrow().is_empty());
+        lab.stored.borrow_mut().writes = VecDeque::from([WriteMode::Durable, mode]);
+        assert_eq!(
+            owner.execute(operation),
+            Err(OperationError::OutcomeUncertain)
+        );
+        let trace: Vec<Event> = lab.trace.borrow().clone();
+        if mode != WriteMode::NoWrite {
+            assert_eq!(
+                owner.retry_known_outcome(),
+                Err(OperationError::SettlementUnavailable)
+            );
+            assert_eq!(*lab.trace.borrow(), trace);
+        }
+        drop(owner);
+        let mut recovered: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            recovered.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert_eq!(*lab.trace.borrow(), trace);
+        assert_eq!(recovered.status().gross_charge_100ns(), 10);
+        assert_eq!(recovered.status().operation_count(), 1);
+        assert_eq!(lab.simulated.borrow().applied, 1);
+    }
     Ok(())
 }

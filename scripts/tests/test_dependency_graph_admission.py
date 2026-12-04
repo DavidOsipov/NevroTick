@@ -660,9 +660,30 @@ class ChildBoundaryControls(unittest.TestCase):
 class ResolutionProducerControls(unittest.TestCase):
     """Exercise real owned source/export plumbing with only Cargo/quota seams."""
 
-    def exercise(self, fault=None, *, service_fixture: bool = False) -> None:
+    def exercise(self, fault: str | None = None, *, service_fixture: bool = False) -> None:
         snapshot = AGE._load("producer_snapshot_control", ROOT / "scripts/advisory_snapshot.py")
+        environment_owner: ModuleType = AGE._load("producer_environment_control", ROOT / "scripts/check-environment.py")
         original_load = AGE._load
+        # Bind each fault to its receiving owner and required acquisition stage.
+        # Setup failures (including a missing toolchain) must escape as errors.
+        rejections: dict[str, tuple[type[Exception], str, int]] = {
+            "young": (AGE.Incomplete, "New registry version has unverified or insufficient publication age", 1),
+            "import-edge": (AGE.Incomplete, "Imported lock does not reproduce the complete accepted-baseline graph/edges", 1),
+            "source-drift": (AGE.Incomplete, "Resolution input baseline/source changed during acquisition", 1),
+            "context-drift": (environment_owner.Incomplete, "Unreviewed ancestor/home/legacy Cargo configuration", 1),
+            "tool": (AGE.Incomplete, "Resolution executable digest differs from the admitted compiler cohort", 0),
+            "config": (environment_owner.Incomplete, "Cargo configuration differs from the admitted CPU budget, 14-day cooldown and Windows flags", 0),
+            "age-env": (environment_owner.Incomplete, "Unreviewed build overrides are set (names only): CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE", 0),
+            "home-config": (environment_owner.Incomplete, "Unreviewed ancestor/home/legacy Cargo configuration", 0),
+            "baseline-lock": (AGE.Incomplete, "Service fixture requires its exact retained nested baseline lock/manifest", 0),
+            "nested-lock": (AGE.Incomplete, "Service fixture requires its exact retained nested baseline lock/manifest", 0),
+            "scope-neighbor": (AGE.Incomplete, "Cooldown exception belongs to another resolution scope", 0),
+            "root-receipt": (AGE.Incomplete, "Cooldown exception belongs to another resolution scope", 0),
+            "root-lock": (AGE.Incomplete, "Resolution changed inputs outside its owned lockfile", 1),
+            "missing-exception": (AGE.Incomplete, "New registry version has unverified or insufficient publication age", 1),
+        }
+        if fault is not None:
+            self.assertIn(fault, rejections, "Every injected fault needs an explicit rejection oracle")
         tool = json.loads((ROOT / "policy/tool-manifest.json").read_text())["rust"]
         rustup_home: Path = Path(os.environ.get("RUSTUP_HOME", str(Path.home() / ".rustup")))
         toolchain: Path = rustup_home / "toolchains" / (tool["channel"] + "-" + tool["host"])
@@ -734,8 +755,8 @@ class ResolutionProducerControls(unittest.TestCase):
                 args.exception = ROOT / ("policy/dependency-age-pin-project-lite-exception.json" if fault == "root-receipt"
                     else "policy/dependency-age-service-fixture-pin-project-lite-exception.json")
                 if fault == "missing-exception": args.exception = None
-            entered = []
-            def cargo_metadata(argv, *, cwd, environment):
+            entered: list[list[str]] = []
+            def cargo_metadata(argv: list[str], *, cwd: Path, environment: dict[str, str]) -> dict[str, object]:
                 entered.append(argv)
                 self.assertEqual(argv[-2:], ["--manifest-path", "/work/project/tools/windows-service-fixture/Cargo.toml"]
                                  if service_fixture else ["/toolchain/bin/cargo", "generate-lockfile"])
@@ -771,20 +792,27 @@ class ResolutionProducerControls(unittest.TestCase):
                     (home / "config.toml").write_text('[registry]\nglobal-min-publish-age="0 days"\n')
                     os.environ["CARGO_HOME"] = str(home)
                 return {"command": argv, "exit_code": 0, "failure": None, "output": "Controlled metadata-only resolution"}
-            def loader(name, path):
-                return snapshot if name == "cooldown_snapshot" else original_load(name, path)
+            def loader(name: str, path: Path) -> ModuleType:
+                if name == "cooldown_snapshot":
+                    return snapshot
+                if name == "cooldown_environment":
+                    return environment_owner
+                return original_load(name, path)
             with patch.dict(os.environ, parent_environment, clear=True), patch.object(AGE, "_load", side_effect=loader), \
                     patch.object(snapshot, "quota_root", return_value={"bytes": 536870912, "inodes": 16384, "device": quota.stat().st_dev}), \
                     patch.object(snapshot, "run", side_effect=cargo_metadata):
-                if fault:
-                    with self.assertRaises((AGE.Incomplete, RuntimeError, OSError)) as rejection:
+                if fault is not None:
+                    expected_exception: type[Exception]
+                    expected_cause: str
+                    expected_child_calls: int
+                    expected_exception, expected_cause, expected_child_calls = rejections[fault]
+                    with self.assertRaises(expected_exception) as rejection:
                         AGE.resolve(args)
-                    if fault == "tool":
-                        self.assertIsInstance(rejection.exception, AGE.Incomplete)
-                        self.assertIn("Resolution executable digest differs", str(rejection.exception))
+                    self.assertIs(type(rejection.exception), expected_exception)
+                    self.assertIn(expected_cause, str(rejection.exception))
+                    self.assertEqual(len(entered), expected_child_calls,
+                                     "Rejection must reach its intended metadata acquisition stage")
                     self.assertFalse(output.exists(), "Refused graph must not publish a lock/age receipt")
-                    if fault in ("config", "tool", "age-env", "home-config", "baseline-lock", "nested-lock", "scope-neighbor", "root-receipt"):
-                        self.assertEqual(entered, [])
                 else:
                     result = AGE.resolve(args)
                     retained = json.loads((output / "cooldown-resolution.json").read_text())
@@ -817,6 +845,11 @@ class ResolutionProducerControls(unittest.TestCase):
                     self.assertEqual((candidate / "src/lib.rs").read_text(), "pub fn inert() {}\n")
                     self.assertEqual(len(entered), 1)
             self.assertEqual(list(quota.iterdir()), [], "Owned resolution scratch must be removed on every exit")
+
+    def test_unrelated_setup_oserror_escapes_the_negative_helper(self) -> None:
+        with patch.object(AGE, "resolve", side_effect=OSError("controlled resolver setup failure")):
+            with self.assertRaisesRegex(OSError, "controlled resolver setup failure"):
+                self.exercise("source-drift")
 
     def test_service_fixture_selects_nested_adapter_and_preserves_root_context(self) -> None:
         self.exercise(service_fixture=True)

@@ -9,7 +9,9 @@
 //! Every admitted operation reserves two logical slots and its full gross absolute
 //! correction. This initial laboratory slice never refunds charge, including for
 //! known no-effect outcomes. There is no reset, retirement, migration or uncertainty
-//! clearing. Unknown state fences fresh effects; exact terminal replay still works.
+//! clearing of unknown effects. A live owner may retry only a conclusively known
+//! result whose append was proven unwritten. Unknown state fences fresh effects;
+//! exact terminal replay still works.
 //! Corrections use signed 100 ns units: positive advances the simulated clock.
 //!
 //! Checked fields cannot bypass construction:
@@ -697,6 +699,10 @@ pub enum OperationError {
     EffectUncertain,
     /// Known result lacks a durable barrier; no success acknowledgement.
     OutcomeUncertain,
+    /// This owner retains no conclusively known, proven-unwritten settlement.
+    SettlementUnavailable,
+    /// Explicit settlement retry definitely wrote nothing; eligibility remains.
+    OutcomeNotWritten,
 }
 
 impl fmt::Display for OperationError {
@@ -756,7 +762,29 @@ struct JournalEntry {
     outcome: Option<KnownOutcome>,
 }
 
-/// Noncloneable serialized owner with no reset or uncertainty-clearing route.
+/// Volatile exact knowledge, retained only after a proven no-write outcome refusal.
+///
+/// Consuming this noncloneable value before storage entry prevents uncertain or
+/// unwinding persistence from leaving another permitted append attempt.
+struct KnownSettlement {
+    /// Exact trailing charged reservation, never a new operation.
+    operation: ClockOperation,
+    /// Conclusive original result; this is not yet a durable terminal fact.
+    outcome: KnownOutcome,
+}
+
+impl KnownSettlement {
+    /// Consume this witness into its exact immutable outcome record.
+    #[must_use]
+    fn into_record(self) -> JournalRecord {
+        JournalRecord::Outcome {
+            operation: self.operation,
+            outcome: self.outcome,
+        }
+    }
+}
+
+/// Noncloneable serialized owner with no reset or unknown-effect-clearing route.
 ///
 /// Exclusive mutable methods serialize local transitions. Storage/backend retain
 /// external custody/current-guard duties. Drop never refunds charge or settles work.
@@ -771,6 +799,8 @@ pub struct JournalOwner<S: JournalStorage, B: CurrentAuthority> {
     entries: Vec<JournalEntry>,
     /// Conservative accounting and latched uncertainty.
     status: JournalStatus,
+    /// At most one retryable known result, never reconstructed from storage.
+    known_settlement: Option<KnownSettlement>,
 }
 
 impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
@@ -804,6 +834,7 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
             backend,
             header,
             entries,
+            known_settlement: None,
             status: JournalStatus {
                 gross_charge_100ns: 0,
                 operation_count: 0,
@@ -895,6 +926,31 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
             ),
             EffectResult::Uncertain => Err(OperationError::EffectUncertain),
         }
+    }
+
+    /// Persist one retained known result without attempting or authorizing an effect.
+    ///
+    /// Only this live owner's conclusively known result after a proven `NoWrite`
+    /// is eligible. One call attempts at most one append into the already reserved
+    /// slot, without another charge, operation, current-guard read or refund.
+    /// Successful settlement acknowledges only the original historical result.
+    ///
+    /// # Errors
+    /// Returns `SettlementUnavailable` without storage/backend calls when no exact
+    /// eligible trailing reservation remains. `OutcomeNotWritten` retains
+    /// eligibility only after a returned proven `NoWrite`. Uncertain completion
+    /// returns `OutcomeUncertain`; uncertainty, unwind and restart cannot retry.
+    pub fn retry_known_outcome(&mut self) -> Result<Execution, OperationError> {
+        let settlement: KnownSettlement = self
+            .known_settlement
+            .take()
+            .ok_or(OperationError::SettlementUnavailable)?;
+        if self.status.fence != Some(FenceReason::OutcomeUncertain)
+            || self.settlement_record_count(settlement.operation).is_none()
+        {
+            return Err(OperationError::SettlementUnavailable);
+        }
+        self.persist_known_outcome(settlement)
     }
 
     /// Recover one contiguous record without ever querying the backend.
@@ -1056,21 +1112,64 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         operation: ClockOperation,
         outcome: KnownOutcome,
     ) -> Result<Execution, OperationError> {
+        // Preserve execute's existing failure meaning, even for proven NoWrite.
+        self.persist_known_outcome(KnownSettlement { operation, outcome })
+            .map_err(|error: OperationError| match error {
+                OperationError::OutcomeNotWritten => OperationError::OutcomeUncertain,
+                other => other,
+            })
+    }
+
+    /// Check the exact pending tail and its one remaining pre-reserved slot.
+    ///
+    /// No new operation or charge is admitted. Absence refuses malformed internal
+    /// settlement state before any storage call, including a mismatched identity.
+    fn settlement_record_count(&self, operation: ClockOperation) -> Option<u32> {
+        let entry: &JournalEntry = self.entries.last()?;
+        if entry.operation != operation || entry.outcome.is_some() {
+            return None;
+        }
+        if !matches!(
+            self.status.fence,
+            Some(
+                FenceReason::UnresolvedReservation
+                    | FenceReason::EffectUncertain
+                    | FenceReason::OutcomeUncertain
+            )
+        ) {
+            return None;
+        }
+        let reserved_records: u32 = self.status.operation_count.checked_mul(2)?;
+        let next_records: u32 = self.status.record_count.checked_add(1)?;
+        if next_records != reserved_records || next_records > self.header.limits.max_records() {
+            return None;
+        }
+        Some(next_records)
+    }
+
+    /// Consume exact volatile knowledge before entering the single append attempt.
+    ///
+    /// # Errors
+    /// Only returned proven `NoWrite` restores that knowledge and the unused slot.
+    /// Every uncertain or unwinding call retains the charge and possible slot,
+    /// with no retry eligibility or successful acknowledgement.
+    fn persist_known_outcome(
+        &mut self,
+        settlement: KnownSettlement,
+    ) -> Result<Execution, OperationError> {
+        let next_records: Option<u32> = self.settlement_record_count(settlement.operation);
         self.status.fence = Some(FenceReason::OutcomeUncertain);
         let before_records: u32 = self.status.record_count;
-        let next_records: u32 = before_records
-            .checked_add(1)
-            .filter(|count: &u32| *count <= self.header.limits.max_records())
-            .ok_or(OperationError::OutcomeUncertain)?;
+        let next_records: u32 = next_records.ok_or(OperationError::OutcomeUncertain)?;
+        let operation: ClockOperation = settlement.operation;
+        let outcome: KnownOutcome = settlement.outcome;
         self.status.record_count = next_records;
-        match self
-            .storage
-            .append_and_sync(JournalRecord::Outcome { operation, outcome })
-        {
+        match self.storage.append_and_sync(settlement.into_record()) {
             Ok(()) => {}
             Err(WriteFailure::NoWrite) => {
                 self.status.record_count = before_records;
-                return Err(OperationError::OutcomeUncertain);
+                self.known_settlement = Some(KnownSettlement { operation, outcome });
+                return Err(OperationError::OutcomeNotWritten);
             }
             Err(WriteFailure::Uncertain) => return Err(OperationError::OutcomeUncertain),
         }

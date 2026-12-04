@@ -80,8 +80,8 @@ It does not require a shutdown callback to run.
 | Journal capacity or gross allowance is exhausted | New protected work is refused before its effect. | Existing exact terminal replay remains available. Restart does not replenish the stored limits or erase consumption. |
 
 A **fence** blocks fresh effects while preserving the evidence and charged
-allowance. The current API has no reset, retirement, migration or
-uncertainty-clearing operation. Recovery of a valid trailing reservation can
+allowance. The current API has no arbitrary reset, retirement, migration or
+unknown-effect reconciliation operation. Recovery of a valid trailing reservation can
 therefore remain blocked indefinitely pending a separately implemented and
 qualified reconciliation path.
 
@@ -91,6 +91,23 @@ adapter can establish: `NoWrite` requires proof that nothing changed; partial
 writes, failed synchronization and ambiguous completion are uncertain.
 Every observer error after an actual write and synchronization is classified as
 `Uncertain`, even if the observer incorrectly supplies `NoWrite`.
+
+### Same-owner known-outcome persistence retry
+
+A conclusive backend result followed by proven outcome `NoWrite` retains one
+exact, private, volatile settlement witness. `execute` still returns
+`OutcomeUncertain`, without acknowledging durability. An explicit
+`retry_known_outcome()` attempts that exact append once while the same owner
+retains the required fence, unresolved reservation and reserved slot. It reads
+no current authority, repeats no effect, creates no operation and neither charges
+again nor refunds consumption. Success reports the original historical result;
+later fresh work still needs normal current-guard admission.
+
+Eligibility is consumed before storage. Proven `NoWrite` restores it and returns
+`OutcomeNotWritten`; uncertainty or unwind does not. Absent knowledge or invalid
+bookkeeping returns `SettlementUnavailable` without storage/backend calls.
+Restart recreates no volatile witness. Unknown effects and possibly durable
+writes remain separately unresolved.
 
 ## Identity, authority and retained allowances
 
@@ -204,17 +221,21 @@ Existing owners retain:
 - Current-source metric admission, 90% executable-line coverage and 95% per-file
   mutation gates, followed by the remaining native, package and release gates.
 
-**Selected portable checkpoint — 4 December 2026.** The Main journal checkpoint
+**Earlier portable checkpoint — 4 December 2026.** The baseline journal checkpoint
 now has configured subject/worker admission, 391/398 executable lines, 72
 assertion-backed mutation kills, 26 compiler-unviable variants, one reviewed
 exact-source equivalence and no unresolved survivors. Its selected compiler
 contracts and exact-index secret scan have their recorded scope. Production
 storage, Windows durability and complete emergency recovery remain open.
 
-A separate same-owner known-outcome persistence retry is retained in an owned
-WSL worktree and **excluded from this Main implementation**: two unresolved
-mutations keep its metric gate incomplete. Conclusive `NoWrite` knowledge must
-not be confused with unknown effects or restart evidence. The
+The current source candidate includes the same-owner retry above. Its initial
+metric failure remains historical. Two discriminating private bookkeeping
+controls now produce a passed configured metric gate: **439/447 executable
+lines**, **80 assertion-backed catches**, 32 compiler-unviable variants and only
+the two reviewed equivalent misses. Raw score is 80/82; adjusted score is 80/80,
+with zero unresolved survivors/timeouts. Current compiler contracts also pass.
+These portable results qualify no production storage, Windows durability,
+complete function/guard semantics or integrated clock authority. The
 [current S3.3 continuation](../tasks/development-backlog.md#same-owner-known-outcome-persistence-retry--4-december-2026)
 retains that patch, failed checkpoint and next controls. The
 [development queue](plans/development-plan.md#7-next-executable-task-for-a-development-agent)

@@ -100,8 +100,8 @@ REVIEWED_INPUTS: dict[str, str] = {
     ".cargo/mutants.toml": "af0e3b1d7774464fb6d3b8566b61472a853ce2e6b0ba26a1c4fbe82f676b5f5b",
     "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
     "crates/windows-platform/src/lib.rs": "7eb26e9d5dd4bed232483ff5b443bf6a77ed9ea695136a3a05ec3cf58b9f9b80",
-    JOURNAL_SOURCE: "89cd5a6d37bdd11ebab5bc761c2032c0cbe046907d235df49227095d88446c9a",
-    JOURNAL_PROOF: "ad84eb2c5207e42442e652e9aee3605d67f608d6d81786f60bb3c9efd658a61a",
+    JOURNAL_SOURCE: "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94",
+    JOURNAL_PROOF: "ac5b9fdd070d76cfd0911375534388d7f32736f719c39f7742958f93401384da",
 }
 
 
@@ -249,7 +249,7 @@ class JournalMetricArchiveControls(unittest.TestCase):
 
 
 class JournalMetricEquivalenceControls(unittest.TestCase):
-    """Actual receiving operations retain the closed schema-only review boundary."""
+    """Actual receiving operations retain the closed exact current-source review boundary."""
 
     def setUp(self) -> None:
         self.scope: COMMON.Scope = COMMON.Scope("windows-platform", (("journal", JOURNAL_SOURCE),),
@@ -259,32 +259,58 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
         self.identity: dict[str, str] = dict(REVIEWED_INPUTS)
         candidate: str = hashlib.sha256(json.dumps(
             self.identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        self.entries: list[JournalEquivalence] = [
-            {
-                "id": "JOURNAL-E-SCHEMA-ONE", "candidate_sha256": candidate,
-                "source_sha256": REVIEWED_INPUTS[JOURNAL_SOURCE],
-                # Literal cargo-mutants 27.1.0 descriptor from the actual missed outcome.
-                "mutant": {
-                    "name": JOURNAL_SOURCE + ":452:9: replace JournalHeader::schema_version -> u32 with 1",
-                    "package": "windows-platform", "file": JOURNAL_SOURCE,
-                    "function": {"function_name": "JournalHeader::schema_version", "return_type": "-> u32",
-                                 "span": {"start": {"line": 449, "column": 5},
-                                          "end": {"line": 453, "column": 6}}},
-                    "span": {"start": {"line": 452, "column": 9}, "end": {"line": 452, "column": 23}},
-                    "replacement": "1", "genre": "FnValue",
-                },
-                "requirement": "S3.3 / CHECK-25",
-                "rationale": (
-                    "The getter directly returns the immutable u32 constant SCHEMA_VERSION, currently 1, "
-                    "and reads no header field. Literal 1 returns the same value for every admitted call "
-                    "without allocation, failure, state or external effect. This exact-source review "
-                    "approves no other schema or replacement and gives zero additional kills."
-                ),
-                "proof": {"path": JOURNAL_PROOF, "sha256": REVIEWED_INPUTS[JOURNAL_PROOF],
-                          "section": "JOURNAL-E-SCHEMA-ONE", "reviewer": "journal_survivor_catalog_design",
-                          "verdict": "independently-justified-equivalent"},
-            },
-        ]
+        self.entries: list[JournalEquivalence] = [{'id': 'JOURNAL-E-SCHEMA-ONE',
+          'candidate_sha256': candidate,
+          'source_sha256': '20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94',
+          'mutant': {'file': 'crates/windows-platform/src/clock_journal.rs',
+                     'function': {'function_name': 'JournalHeader::schema_version',
+                                  'return_type': '-> u32',
+                                  'span': {'end': {'column': 6, 'line': 455},
+                                           'start': {'column': 5, 'line': 451}}},
+                     'genre': 'FnValue',
+                     'name': 'crates/windows-platform/src/clock_journal.rs:454:9: replace '
+                             'JournalHeader::schema_version -> u32 with 1',
+                     'package': 'windows-platform',
+                     'replacement': '1',
+                     'span': {'end': {'column': 23, 'line': 454}, 'start': {'column': 9, 'line': 454}}},
+          'requirement': 'S3.3 / CHECK-25',
+          'rationale': 'The getter directly returns the immutable u32 constant SCHEMA_VERSION, currently '
+                       '1, and reads no header field. Literal 1 returns the same value for every admitted '
+                       'call without allocation, failure, state or external effect. This exact-source '
+                       'review approves no other schema or replacement and gives zero additional kills.',
+          'proof': {'path': 'tasks/clock-journal-mutation-equivalences.md',
+                    'sha256': 'ac5b9fdd070d76cfd0911375534388d7f32736f719c39f7742958f93401384da',
+                    'section': 'JOURNAL-E-SCHEMA-ONE',
+                    'reviewer': 'journal_known_persistence_plan_review',
+                    'verdict': 'independently-justified-equivalent'}},
+         {'id': 'JOURNAL-E-POSTWRITE-SETTLE',
+          'candidate_sha256': candidate,
+          'source_sha256': '20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94',
+          'mutant': {'file': 'crates/windows-platform/src/clock_journal.rs',
+                     'function': {'function_name': 'JournalOwner<S, B>::persist_known_outcome',
+                                  'return_type': '-> Result<Execution, OperationError>',
+                                  'span': {'end': {'column': 6, 'line': 1186},
+                                           'start': {'column': 5, 'line': 1150}}},
+                     'genre': 'BinaryOperator',
+                     'name': 'crates/windows-platform/src/clock_journal.rs:1180:41: replace || with && in '
+                             'JournalOwner<S, B>::persist_known_outcome',
+                     'package': 'windows-platform',
+                     'replacement': '&&',
+                     'span': {'end': {'column': 43, 'line': 1180}, 'start': {'column': 41, 'line': 1180}}},
+          'requirement': 'S3.3 / CHECK-25',
+          'rationale': 'The exact post-write predicate is reached only after settlement_record_count '
+                       'enforced the matching unresolved trailing operation and one reserved slot, and '
+                       'append_and_sync returned Ok. Exclusive owner borrowing and the private entries '
+                       'representation prevent admitted storage callbacks from changing that entry. Both '
+                       'pure operands are false, so OR and AND return the same result with identical '
+                       'state, errors and effects. Failed admission, NoWrite, uncertainty and unwind do '
+                       'not reach this predicate. This covers no pre-write guard, historical settle '
+                       'predicate or other replacement and gives zero additional kills.',
+          'proof': {'path': 'tasks/clock-journal-mutation-equivalences.md',
+                    'sha256': 'ac5b9fdd070d76cfd0911375534388d7f32736f719c39f7742958f93401384da',
+                    'section': 'JOURNAL-E-POSTWRITE-SETTLE',
+                    'reviewer': 'journal_known_persistence_plan_review',
+                    'verdict': 'independently-justified-equivalent'}}]
         self.settlement: JournalMutant = {
             "name": JOURNAL_SOURCE + ":1081:41: replace || with && in JournalOwner<S, B>::settle",
             "package": "windows-platform", "file": JOURNAL_SOURCE,
@@ -299,10 +325,10 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
         self.policy["binding"] = {"source_file_count": len(self.identity), "candidate_sha256": candidate,
                                   "inputs_sha256": dict(REVIEWED_INPUTS)}
         self.policy["mutation_inventories"] = {"journal": {
-            "count": 99, "sha256": "5803322bd18a9c54156b4625b29b1f2db350cd2e5e84d1662ea966d3a2cbd347"}}
+            "count": 114, "sha256": "51300a007c8b3f5b13c8dd099391d11bc0320faf8af2dbd59fd8bdee71583ac3"}}
         self.policy["mutation_equivalences"] = self.entries
 
-    def test_empty_and_exact_single_schema_record_reach_the_actual_equivalence_receiver(self) -> None:
+    def test_empty_and_exact_reviewed_records_reach_the_actual_equivalence_receiver(self) -> None:
         for entries in ([], self.entries):
             policy: dict[str, object] = {**self.policy, "mutation_equivalences": entries}
             with self.subTest(entries=len(entries)):
@@ -344,6 +370,27 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
                         COMMON.admit_mutation_equivalences(ROOT, self.scope, policy)
                     product.assert_not_called()
 
+    def test_prewrite_guard_cannot_borrow_the_postwrite_equivalence(self) -> None:
+        """The exact enforced pre-write predicate remains outside the catalog."""
+        prewrite: JournalMutant = {'file': 'crates/windows-platform/src/clock_journal.rs',
+         'function': {'function_name': 'JournalOwner<S, B>::settlement_record_count',
+                      'return_type': '-> Option<u32>',
+                      'span': {'end': {'column': 6, 'line': 1148}, 'start': {'column': 5, 'line': 1123}}},
+         'genre': 'BinaryOperator',
+         'name': 'crates/windows-platform/src/clock_journal.rs:1129:41: replace || with && in '
+                 'JournalOwner<S, B>::settlement_record_count',
+         'package': 'windows-platform',
+         'replacement': '&&',
+         'span': {'end': {'column': 43, 'line': 1129}, 'start': {'column': 41, 'line': 1129}}}
+        entries: list[JournalEquivalence] = copy.deepcopy(self.entries)
+        entries[1]["mutant"] = prewrite
+        policy: dict[str, object] = {**self.policy, "mutation_equivalences": entries}
+        self.assertFalse(COMMON.journal_metric_equivalences_valid(policy))
+        with patch.object(COMMON.PRODUCT, "admit_product") as product:
+            with self.assertRaises(COMMON.Incomplete):
+                COMMON.admit_mutation_equivalences(ROOT, self.scope, policy)
+            product.assert_not_called()
+
     def test_record_candidate_source_configuration_proof_and_span_neighbors_are_refused(self) -> None:
         changes: tuple[tuple[tuple[str | int, ...], object], ...] = (
             (("mutation_equivalences", 0, "id"), "JOURNAL-E-UNKNOWN"),
@@ -356,8 +403,8 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
             (("mutation_equivalences", 0, "mutant", "replacement"), "0"),
             (("mutation_equivalences", 0, "mutant", "file"), "crates/windows-platform/src/service.rs"),
             (("mutation_equivalences", 0, "mutant", "function", "return_type"), None),
-            (("mutation_equivalences", 0, "mutant", "function", "span", "start", "line"), 449.0),
-            (("mutation_equivalences", 0, "mutant", "span", "start", "line"), 452.0),
+            (("mutation_equivalences", 0, "mutant", "function", "span", "start", "line"), 451.0),
+            (("mutation_equivalences", 0, "mutant", "span", "start", "line"), 454.0),
             (("mutation_equivalences", 0, "mutant", "span", "end", "column"), True),
             (("mutation_equivalences", 0, "mutant", "span", "start", "column"), 10),
             (("mutation_equivalences", 0, "proof", "path"), "tasks/foreign.md"),
@@ -369,7 +416,7 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
             (("binding", "inputs_sha256", JOURNAL_SOURCE), "a" * 64),
             (("binding", "inputs_sha256", JOURNAL_PROOF), "a" * 64),
             (("binding", "inputs_sha256", ".cargo/config.toml"), "a" * 64),
-            (("mutation_inventories", "journal", "count"), 99.0),
+            (("mutation_inventories", "journal", "count"), 114.0),
             (("mutation_inventories", "journal", "count"), True),
         )
         for path, value in changes:
@@ -434,7 +481,7 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
                 COMMON.admit_mutation_equivalences(ROOT, self.scope, self.policy)
             product.assert_called_once_with(ROOT)
 
-    def test_journal_review_uses_one_bounded_observation_for_hash_text_and_unique_section(self) -> None:
+    def test_journal_review_uses_one_bounded_observation_per_record_for_hash_text_and_section(self) -> None:
         reader: AnalysisByteReader = COMMON.read_analysis_bytes
         original_digest: Callable[[Path], str] = COMMON.PRODUCT.sha256
         original_text: Callable[..., str] = Path.read_text
@@ -491,14 +538,15 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(COMMON.Incomplete, "Journal review"):
                         COMMON.admit_mutation_equivalences(ROOT, self.scope, policy)
-                self.assertEqual(limits.count(65536), 1)
+                self.assertEqual(limits.count(65536), 2 if mode == "valid" else 1)
 
     def test_synthetic_counts_exclude_only_exact_actual_misses_and_preserve_raw_results(self) -> None:
-        # Three synthetic outcomes exercise accounting only, not the reviewed
-        # complete 99-descriptor inventory or any observed campaign score.
+        # Four synthetic outcomes exercise accounting only, not the reviewed
+        # complete 114-descriptor inventory or any observed campaign score.
         neighbor: JournalMutant = copy.deepcopy(self.entries[0]["mutant"])
         neighbor.update(name="synthetic-caught-neighbor", replacement="0")
-        mutants: tuple[JournalMutant, ...] = (neighbor, self.entries[0]["mutant"], self.settlement)
+        mutants: tuple[JournalMutant, ...] = (neighbor, self.entries[0]["mutant"],
+                                                     self.entries[1]["mutant"], self.settlement)
         expected: dict[str, JournalMutant] = {mutant["name"]: mutant for mutant in mutants}
 
         def report_for(summaries: tuple[str, ...]) -> dict[str, object]:
@@ -513,23 +561,26 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
                                    "process_status": {"Failure": 101} if failed else "Success"})
                 scenario: str | dict[str, JournalMutant] = "Baseline" if index == 0 else {"Mutant": mutants[index - 1]}
                 outcomes.append({"scenario": scenario, "summary": summary, "phase_results": phases})
-            return {"cargo_mutants_version": "27.1.0", "total_mutants": 3, "outcomes": outcomes,
+            return {"cargo_mutants_version": "27.1.0", "total_mutants": 4, "outcomes": outcomes,
                     "caught": summaries.count("CaughtMutant"), "missed": summaries.count("MissedMutant"),
                     "unviable": summaries.count("Unviable"), "timeout": summaries.count("Timeout"), "success": 0}
 
-        report: dict[str, object] = report_for(("CaughtMutant", "MissedMutant", "CaughtMutant"))
+        report: dict[str, object] = report_for(("CaughtMutant", "MissedMutant", "MissedMutant", "CaughtMutant"))
         result: dict[str, object] = COMMON.mutation_counts(self.scope, report, expected, JOURNAL_SOURCE,
                                                          native_exit_code=2, equivalences=self.entries)
-        self.assertEqual((result["killed"], result["survived"], result["excluded"]), (2, 1, 1))
-        self.assertEqual((result["raw_denominator"], result["adjusted_denominator"], result["native_exit_code"]), (3, 2, 2))
-        self.assertEqual(result["raw_viable_killed_percent"], 200 / 3)
+        self.assertEqual((result["killed"], result["survived"], result["excluded"]), (2, 2, 2))
+        self.assertEqual((result["raw_denominator"], result["adjusted_denominator"], result["native_exit_code"]), (4, 2, 2))
+        self.assertEqual(result["raw_viable_killed_percent"], 50)
         self.assertEqual(result["adjusted_viable_killed_percent"], 100)
         self.assertTrue(result["gate_passed"])
-        for summary in ("CaughtMutant", "Unviable", "Timeout"):
-            changed: dict[str, object] = report_for(("CaughtMutant", summary, "MissedMutant"))
-            with self.subTest(summary=summary), self.assertRaises(COMMON.Incomplete):
-                COMMON.mutation_counts(self.scope, changed, expected, JOURNAL_SOURCE,
-                                       native_exit_code=2, equivalences=self.entries)
+        for reviewed_index in (1, 2):
+            for summary in ("CaughtMutant", "Unviable", "Timeout"):
+                summaries: list[str] = ["CaughtMutant", "MissedMutant", "MissedMutant", "CaughtMutant"]
+                summaries[reviewed_index] = summary
+                changed: dict[str, object] = report_for(tuple(summaries))
+                with self.subTest(reviewed_index=reviewed_index, summary=summary), self.assertRaises(COMMON.Incomplete):
+                    COMMON.mutation_counts(self.scope, changed, expected, JOURNAL_SOURCE,
+                                           native_exit_code=2, equivalences=self.entries)
         for entries in (self.entries + self.entries, [{**self.entries[0], "mutant": neighbor}]):
             with self.subTest(entries=entries), self.assertRaises(COMMON.Incomplete):
                 COMMON.mutation_counts(self.scope, report, expected, JOURNAL_SOURCE,
@@ -537,10 +588,10 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
         with self.assertRaises(COMMON.Incomplete):
             COMMON.mutation_counts(self.scope, report, expected, JOURNAL_SOURCE,
                                    native_exit_code=0, equivalences=self.entries)
-        unresolved: dict[str, object] = report_for(("CaughtMutant", "MissedMutant", "MissedMutant"))
+        unresolved: dict[str, object] = report_for(("CaughtMutant", "MissedMutant", "MissedMutant", "MissedMutant"))
         remaining: dict[str, object] = COMMON.mutation_counts(self.scope, unresolved, expected, JOURNAL_SOURCE,
             native_exit_code=2, equivalences=self.entries, defer_gate=True)
-        self.assertEqual((remaining["survived"], remaining["excluded"], remaining["adjusted_denominator"]), (2, 1, 2))
+        self.assertEqual((remaining["survived"], remaining["excluded"], remaining["adjusted_denominator"]), (3, 2, 2))
         self.assertEqual(remaining["unresolved_survivors"], [self.settlement["name"]])
         self.assertFalse(remaining["gate_passed"])
         with self.assertRaises(COMMON.Incomplete):

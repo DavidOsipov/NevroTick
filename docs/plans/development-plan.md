@@ -1888,13 +1888,18 @@ authorized normal signed commit and push. Final documentation changes require
 their own exact-index security closeout before publication.
 
 The subsequent [same-owner known-outcome persistence child](../../tasks/development-backlog.md#same-owner-known-outcome-persistence-retry--4-december-2026)
-passed selected source/compiler controls, but its changed-source metric gate is
-**incomplete**: two unresolved mutations survive despite 97.762864% line coverage
-and 97.5% adjusted mutation score. Its source, policies and raw results remain
-separately retained and excluded from this qualified Main checkpoint. Continue
-with bounded causal analysis and discriminating guard controls, not an unchanged
-campaign rerun. Native journal, production storage/backend and positive
-Core/Engine integration retain their separate prerequisites and existing holds.
+initially failed its metric gate with two unresolved survivors. The
+[guard-specific correction](../../tasks/development-backlog.md#guard-specific-corrective-continuation--4-december-2026)
+now supplies actual-method controls with real retained knowledge and explicitly
+private bookkeeping faults. Current source/compiler checks and the full metric
+gate pass: **439/447 lines**, 80 assertion-backed kills, 32 compiler-unviable
+variants, two reviewed equivalent misses and zero unresolved survivors. Raw
+score is 80/82; adjusted score is 80/80. The current source candidate includes
+that useful persistence-only retry. The same continuation fixes QA-T01's
+dependency-test rejection oracles, with an observed before-fix failure and 45
+passing controls; no dependency policy changes. Continue production suppliers,
+unknown-effect reconciliation and reporting under their existing prerequisites.
+Native journal and positive Core/Engine integration retain their holds.
 
 ### Qualification coordination and evidence reuse — 30 November 2026
 

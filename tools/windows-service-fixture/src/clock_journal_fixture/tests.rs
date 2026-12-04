@@ -9,7 +9,7 @@ use std::{
 use windows_platform::clock_journal::{
     ClockOperation, CurrentGuard, Execution, FenceReason, InstallationId, JournalHeader,
     JournalOwner, JournalRecord, JournalStatus, JournalStorage, KnownOutcome, NoEffectReason,
-    ReadFailure, WriteFailure,
+    OperationError, ReadFailure, WriteFailure,
 };
 
 use super::{
@@ -312,6 +312,93 @@ fn healthy_reopen_exact_retry_conflict_and_fresh_next_are_independent() -> Resul
     assert_eq!(
         reopened.execute(operation(82, -15)?),
         Ok(Execution::Committed(KnownOutcome::Applied)),
+    );
+    assert_status(reopened.status(), 40, 2, 4);
+    assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25), (82, -15)]);
+    drop(reopened);
+    lab.finish()
+}
+
+/// The same locked file owner can settle a proven-unwritten outcome exactly once.
+///
+/// # Errors
+/// Propagates checked construction, owned file I/O, recovery and trace failures.
+/// # Panics
+/// Fails for duplicate effects, changed history, refunded charge or a repeated append.
+#[test]
+fn same_owner_known_outcome_retry_persists_original_file_record() -> Result<(), TestError> {
+    let lab: Lab = Lab::new()?;
+    let request: ClockOperation = operation(81, 25)?;
+    let storage: LabFile =
+        LabFile::create_new(&lab.journal(), header(4)?)?.with_fault(WriteFault::RefuseOutcomeOnce);
+    let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+        owner(storage, &lab.trace(), BackendPlan::Stable)?;
+    assert_eq!(
+        journal.execute(request),
+        Err(OperationError::OutcomeUncertain)
+    );
+    assert_status(journal.status(), 25, 1, 1);
+    assert_eq!(
+        journal.status().fence(),
+        Some(FenceReason::OutcomeUncertain)
+    );
+    assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
+    assert!(matches!(
+        LabFile::recover(&lab.journal()),
+        Err(StoreError::Locked)
+    ));
+    assert_eq!(
+        journal.execute(request),
+        Err(OperationError::UnknownOutcome)
+    );
+    assert_eq!(
+        journal.execute(operation(81, 26)?),
+        Err(OperationError::IdentityConflict)
+    );
+    assert_eq!(
+        journal.retry_known_outcome(),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    assert_status(journal.status(), 25, 1, 2);
+    assert_eq!(journal.status().fence(), None);
+    assert_eq!(
+        journal.retry_known_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        journal.execute(request),
+        Ok(Execution::Replayed(KnownOutcome::Applied))
+    );
+    assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
+    assert_eq!(
+        journal.execute(operation(82, -15)?),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    assert_status(journal.status(), 40, 2, 4);
+    assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25), (82, -15)]);
+    drop(journal);
+
+    // Inspect actual bytes against an independent literal after same-owner success.
+    let bytes: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
+    assert_eq!(bytes.len(), FILE_BYTES);
+    let outcome_slot: &[u8; SLOT_BYTES] = bytes
+        .get(2 * SLOT_BYTES..3 * SLOT_BYTES)
+        .ok_or(TestError::Construction)?
+        .try_into()
+        .map_err(|_| TestError::Construction)?;
+    assert_eq!(codec::body(outcome_slot), Ok(Some(APPLIED)));
+    let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
+    )?;
+    assert_eq!(
+        reopened.retry_known_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        reopened.execute(request),
+        Ok(Execution::Replayed(KnownOutcome::Applied))
     );
     assert_status(reopened.status(), 40, 2, 4);
     assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25), (82, -15)]);

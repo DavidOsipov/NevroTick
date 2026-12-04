@@ -43,6 +43,8 @@ pub(super) enum WriteFault {
     RefuseReservation,
     /// Refuse the known outcome before touching its reserved slot.
     RefuseOutcome,
+    /// Refuse exactly the first outcome, then permit the same owner's retry.
+    RefuseOutcomeOnce,
     /// Leave a nonempty partial reservation slot and report uncertainty.
     PartialReservation,
     /// Leave a nonempty partial outcome slot and report uncertainty.
@@ -256,6 +258,10 @@ impl LabFile {
             return Err(WriteFailure::NoWrite);
         }
         let reservation: bool = matches!(record, JournalRecord::Reserved(_));
+        if self.fault == WriteFault::RefuseOutcomeOnce && !reservation {
+            self.fault = WriteFault::None;
+            return Err(WriteFailure::NoWrite);
+        }
         if matches!(
             (self.fault, reservation),
             (WriteFault::RefuseReservation, true) | (WriteFault::RefuseOutcome, false)

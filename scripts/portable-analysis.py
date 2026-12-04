@@ -109,14 +109,14 @@ SERVICE_JOURNAL_SUBJECTS: tuple[tuple[str, str], ...] = (
     ("journal", "crates/windows-platform/src/clock_journal.rs"),
 )
 JOURNAL_EQUIVALENCE_SOURCE: str = "crates/windows-platform/src/clock_journal.rs"
-JOURNAL_EQUIVALENCE_SOURCE_SHA256: str = "89cd5a6d37bdd11ebab5bc761c2032c0cbe046907d235df49227095d88446c9a"
+JOURNAL_EQUIVALENCE_SOURCE_SHA256: str = "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94"
 JOURNAL_EQUIVALENCE_PROOF: str = "tasks/clock-journal-mutation-equivalences.md"
-JOURNAL_EQUIVALENCE_PROOF_SHA256: str = "ad84eb2c5207e42442e652e9aee3605d67f608d6d81786f60bb3c9efd658a61a"
+JOURNAL_EQUIVALENCE_PROOF_SHA256: str = "ac5b9fdd070d76cfd0911375534388d7f32736f719c39f7742958f93401384da"
 JOURNAL_EQUIVALENCE_REQUIREMENT: str = "S3.3 / CHECK-25"
-JOURNAL_EQUIVALENCE_REVIEWER: str = "journal_survivor_catalog_design"
+JOURNAL_EQUIVALENCE_REVIEWER: str = "journal_known_persistence_plan_review"
 JOURNAL_EQUIVALENCE_INVENTORY: dict[str, object] = {
-    "count": 99,
-    "sha256": "5803322bd18a9c54156b4625b29b1f2db350cd2e5e84d1662ea966d3a2cbd347",
+    "count": 114,
+    "sha256": "51300a007c8b3f5b13c8dd099391d11bc0320faf8af2dbd59fd8bdee71583ac3"
 }
 JOURNAL_EQUIVALENCE_DEPENDENCIES: dict[str, str] = {
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
@@ -140,16 +140,17 @@ class JournalEquivalenceReview(TypedDict):
 
 JOURNAL_EQUIVALENCE_REVIEWS: dict[str, JournalEquivalenceReview] = {
     "JOURNAL-E-SCHEMA-ONE": {
-        "source_sha256": JOURNAL_EQUIVALENCE_SOURCE_SHA256,
-        "descriptor_sha256": "9182b1fa2567e7100e25facf1e32cf03e3c0f71851e8792b01a625b8de47066f",
-        "diff_sha256": "700ff4b1a04f8e99f9cf1989cff781b18c8ad4080d9e0812c0eda8cbddd2a723",
-        "rationale": (
-            "The getter directly returns the immutable u32 constant SCHEMA_VERSION, currently 1, "
-            "and reads no header field. Literal 1 returns the same value for every admitted call "
-            "without allocation, failure, state or external effect. This exact-source review "
-            "approves no other schema or replacement and gives zero additional kills."
-        ),
+        "source_sha256": "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94",
+        "descriptor_sha256": "1d9f897da806956f0a73772fb6394b696a89e3b7786d6ba7ddf0e49318e216ec",
+        "diff_sha256": "cb3c041be8d3217ec38d4a93dde35e7528b2f97622a0bc9a16f508f7ce775389",
+        "rationale": "The getter directly returns the immutable u32 constant SCHEMA_VERSION, currently 1, and reads no header field. Literal 1 returns the same value for every admitted call without allocation, failure, state or external effect. This exact-source review approves no other schema or replacement and gives zero additional kills."
     },
+    "JOURNAL-E-POSTWRITE-SETTLE": {
+        "source_sha256": "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94",
+        "descriptor_sha256": "a115ada0eb55fc276b9444027013ec75b8db00ceac04f9900d43579ec5c5bc3f",
+        "diff_sha256": "6df7cfcad73f321398925d8fce8bcd4ee80cd40ef11df0d27cd06099a3628942",
+        "rationale": "The exact post-write predicate is reached only after settlement_record_count enforced the matching unresolved trailing operation and one reserved slot, and append_and_sync returned Ok. Exclusive owner borrowing and the private entries representation prevent admitted storage callbacks from changing that entry. Both pure operands are false, so OR and AND return the same result with identical state, errors and effects. Failed admission, NoWrite, uncertainty and unwind do not reach this predicate. This covers no pre-write guard, historical settle predicate or other replacement and gives zero additional kills."
+    }
 }
 JOURNAL_EQUIVALENCE_IDS: frozenset[str] = frozenset(JOURNAL_EQUIVALENCE_REVIEWS)
 JOURNAL_METRIC_POLICY_FACTS: dict[str, object] = {
@@ -394,7 +395,7 @@ class Scope(NamedTuple):
 
 
 def journal_metric_equivalences_valid(policy: dict) -> bool:
-    """Allow no E, or the one exact constant-getter current-source review.
+    """Allow no E, or the exact independently reviewed current-source catalog.
 
     The full candidate is supplied by the current binding rather than pinned to
     obsolete reader/test bytes. Semantic inputs, descriptors, diffs and review

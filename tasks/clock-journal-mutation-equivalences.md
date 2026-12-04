@@ -69,3 +69,61 @@ unchecked state fabrication or a narrower precondition invented for the score.
 The schema-only catalog must reject settlement both alone and beside the schema
 record. The original survivor remains visible until a newly qualified campaign
 observes its disposition.
+
+
+## Current-source review: same-owner persistence retry — 4 December 2026
+
+**Independent exact-source catalog review approved.** The historical review, old descriptors,
+rejection and campaign limitations above remain historical and unchanged. This
+appendix binds two exact current-source records reviewed by
+`journal_known_persistence_plan_review`; only a subsequent exact actual miss
+can receive exclusion and neither record grants kill or execution credit.
+
+Current Rust SHA-256: `20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94`. Actual enumeration:
+`analysis-journal-known-listing-c17qy8kd/raw/verification.json`, 114 descriptors,
+canonical descriptor-map SHA-256
+`51300a007c8b3f5b13c8dd099391d11bc0320faf8af2dbd59fd8bdee71583ac3`.
+Enumeration supplies identities, not a mutation campaign or actual misses. Only
+a subsequently observed exact `MissedMutant` may receive an approved equivalent
+disposition; neither record adds kills or excuses another unresolved variant.
+
+The current schema proposal retains JOURNAL-E-SCHEMA-ONE and its constant-return
+argument above. Its new exact descriptor and diff pins are:
+
+- Descriptor: `1d9f897da806956f0a73772fb6394b696a89e3b7786d6ba7ddf0e49318e216ec`.
+- Diff: `cb3c041be8d3217ec38d4a93dde35e7528b2f97622a0bc9a16f508f7ce775389`.
+- Name: `crates/windows-platform/src/clock_journal.rs:454:9: replace JournalHeader::schema_version -> u32 with 1`.
+
+## JOURNAL-E-POSTWRITE-SETTLE
+
+**Reviewed boundary and domain.** This is solely the post-storage-success
+predicate in `persist_known_outcome`, not the pre-write operation/outcome guard
+in `settlement_record_count` and not the rejected historical `settle` predicate.
+The receiving helper now enforces the matching unresolved tail and reserved-slot
+relationship before calling storage, even for mismatched checked private inputs.
+That enforcement is part of this helper itself, rather than an inferred caller
+precondition.
+
+Exact name: `crates/windows-platform/src/clock_journal.rs:1180:41: replace || with && in JournalOwner<S, B>::persist_known_outcome`.
+Descriptor SHA-256: `a115ada0eb55fc276b9444027013ec75b8db00ceac04f9900d43579ec5c5bc3f`.
+Rendered diff SHA-256: `6df7cfcad73f321398925d8fce8bcd4ee80cd40ef11df0d27cd06099a3628942`.
+
+**Argument and counterexample search.** Mismatched checked A/B and an already
+terminal entry are refused before writing. Reservation/fence/slot failures exit
+before storage. Returned NoWrite, uncertainty and unwind never reach this
+post-write predicate. On returned Ok, synchronous exclusive owner borrowing and
+private entries prevent any admitted, defined storage callback from changing
+the checked entry. Both operands are consequently false. Comparisons and
+Option::is_some are total and pure; evaluating the second operand under AND or
+OR changes no error, return, state, effect, authority, charge or lifecycle fact.
+A storage implementation lying about durability violates its declared contract
+and is no admitted counterexample; separate storage qualification remains open.
+
+**Invalidation.** Reconcile any change to the pre-write enforcement, entry
+visibility/mutation paths, borrow/callback contract, storage result semantics,
+operand purity, source, exact descriptor/diff or dependency/configuration pins.
+The current pre-write OR-to-AND at 1129:41 is deliberately outside this proposal;
+its mismatched-operation witness remains non-equivalent. The historical 1081:41
+rejection is not revoked. The exact source/descriptors/diffs were independently approved by
+`journal_known_persistence_plan_review`. No current campaign result, metric
+score or native qualification is claimed by this catalog review.

@@ -817,7 +817,7 @@ class JournalMetricAnalysisControls(unittest.TestCase):
         self.assertEqual((policy["coverage_minimum_line_percent"],
                           policy["mutation_minimum_viable_killed_percent"]), (90, 95))
         expected_inventory: dict[str, dict[str, int | str]] = {"journal": {
-            "count": 99, "sha256": "5803322bd18a9c54156b4625b29b1f2db350cd2e5e84d1662ea966d3a2cbd347"}}
+            "count": 114, "sha256": "51300a007c8b3f5b13c8dd099391d11bc0320faf8af2dbd59fd8bdee71583ac3"}}
         self.assertEqual(policy["mutation_inventories"], expected_inventory)
         self.assertEqual(MODULE.policy_path("journal-metrics"), "policy/service-journal-analysis.json")
         self.assertEqual(MODULE.policy_path(), "policy/service-analysis.json")
