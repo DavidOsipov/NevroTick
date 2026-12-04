@@ -1455,6 +1455,25 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**5 December Core continuation:** the [controlled automatic selector implementation](../../tasks/s1.3-source-selection-readiness.md#automatic-selector-implementation-checkpoint--5-december-2026)
+now has a passing selected GNU checkpoint: 657 ordinary cases, 657 optimized
+cases and 118 doctests. Explicit opt-in preserves the manual profile and separates
+finite correction intent, current conditional physical prediction and chart debt.
+The receipt-span repair was reproduced through the actual owner and independently
+read back. This supersedes the preparation-only next action below. Continue with
+current source/helper/roster and compiler/metric admission under the existing
+Phase/Step owner; historical seven-owner metrics do not qualify the two new
+critical files. The recorded repair-count overrun and all failed attempts remain
+visible. Native/production receiving, sanitizer/module qualification, P1/P2,
+package and release gates remain open; no new campaign or hold lift follows.
+
+**Latest published hosted readback:** exact `1cd8ac2` passed Rust run
+[47413070769](https://github.com/DavidOsipov/NevroTick/actions/runs/47413070769),
+including the explicit KE optimized build/execution, and Repository security
+[47413070269](https://github.com/DavidOsipov/NevroTick/actions/runs/47413070269).
+The PR41-only row was skipped. That observation excludes the later uncommitted
+Core implementation and supplies no new native/package qualification.
+
 **4 December hosted closure:** exact Main `4098430` passes the complete default
 and explicit KE portable rows in [Rust run 47404206233](https://github.com/DavidOsipov/NevroTick/actions/runs/47404206233),
 including optimized Engine test compilation/execution; Repository security also

@@ -19,16 +19,19 @@ pub use frequency_prior::{
 };
 
 pub use phase_plan::{
-    FixtureAdaptiveHorizonError, FixtureAdaptiveHorizonProfile, FixtureBaselineCompletion,
-    FixtureBaselineError, FixtureBaselineFeedback, FixtureBaselineProposal,
-    FixtureBaselineRetirement, FixtureBaselineSettlement, FixtureControllerClockMap,
-    FixtureControllerClockMapInput, FixturePhaseBaseline, FixturePhaseBlocked,
-    FixturePhaseConstructionRejected, FixturePhaseError, FixturePhaseNow, FixturePhasePlanOwner,
-    FixturePhaseProfile, FixturePhaseProposal, FixturePhaseProvenance,
-    FixturePhaseReferenceAdmission, FixturePhaseResidualPermission, FixturePhaseRetirement,
-    FixturePhaseRetirementReason, FixturePhaseSettlement, FixtureStepCompletion,
-    FixtureStepDirections, FixtureStepError, FixtureStepFeedback, FixtureStepLimits,
-    FixtureStepProposal, FixtureStepRetirement, FixtureStepSettlement,
+    FixtureAdaptiveHorizonError, FixtureAdaptiveHorizonProfile, FixtureAutomaticCorrectionProfile,
+    FixtureAutomaticError, FixtureAutomaticPhaseProposal, FixtureAutomaticProposal,
+    FixtureAutomaticReferenceAdmission, FixtureAutomaticSelection, FixtureAutomaticStatus,
+    FixtureAutomaticStepProposal, FixtureBaselineCompletion, FixtureBaselineError,
+    FixtureBaselineFeedback, FixtureBaselineProposal, FixtureBaselineRetirement,
+    FixtureBaselineSettlement, FixtureControllerClockMap, FixtureControllerClockMapInput,
+    FixturePhaseBaseline, FixturePhaseBlocked, FixturePhaseConstructionRejected, FixturePhaseError,
+    FixturePhaseNow, FixturePhasePlanOwner, FixturePhaseProfile, FixturePhaseProposal,
+    FixturePhaseProvenance, FixturePhaseReferenceAdmission, FixturePhaseResidualPermission,
+    FixturePhaseRetirement, FixturePhaseRetirementReason, FixturePhaseSettlement,
+    FixtureStepCompletion, FixtureStepDirections, FixtureStepError, FixtureStepFeedback,
+    FixtureStepLimits, FixtureStepProposal, FixtureStepRetirement, FixtureStepSettlement,
+    FixtureStepUpdateWindow,
 };
 
 use std::{fmt, num::NonZeroU64};

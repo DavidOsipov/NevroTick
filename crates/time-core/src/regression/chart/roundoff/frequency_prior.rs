@@ -1917,8 +1917,7 @@ impl BaselineMapNumbers {
     pub(crate) const fn phase(&self) -> f64 {
         self.phase
     }
-    /// Copy its carried absolute error for component checks.
-    #[cfg(test)]
+    /// Copy the carried absolute error for checked prediction and component checks.
     #[must_use]
     pub(crate) const fn phase_error(&self) -> f64 {
         self.phase_error

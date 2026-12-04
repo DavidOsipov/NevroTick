@@ -79,8 +79,10 @@ pub use chart::{
 };
 
 pub(crate) use chart::{
-    BaselineMapNumbers, BaselineOperands, BaselineRequest, FrequencyAnchor, FrequencyPrediction,
-    FrequencyPrior, PhaseDebt, PhaseRates, check_active_ratio_span,
+    AutomaticCompletionInput, AutomaticPhysicalPrediction, AutomaticPrediction,
+    AutomaticPredictionInput, BaselineMapNumbers, BaselineOperands, BaselineRequest,
+    FrequencyAnchor, FrequencyPrediction, FrequencyPrior, PhaseDebt, PhaseRates,
+    check_active_ratio_span,
 };
 
 pub use history::{FixtureHistory, FixtureHistoryReport, HistoryError};

@@ -76,8 +76,10 @@ use super::{
 mod roundoff;
 
 pub(crate) use roundoff::{
-    BaselineMapNumbers, BaselineOperands, BaselineRequest, FrequencyAnchor, FrequencyPrediction,
-    FrequencyPrior, PhaseDebt, PhaseRates, check_active_ratio_span,
+    AutomaticCompletionInput, AutomaticPhysicalPrediction, AutomaticPrediction,
+    AutomaticPredictionInput, BaselineMapNumbers, BaselineOperands, BaselineRequest,
+    FrequencyAnchor, FrequencyPrediction, FrequencyPrior, PhaseDebt, PhaseRates,
+    check_active_ratio_span,
 };
 pub use roundoff::{
     FixtureFrequencyNumericError, FixtureFrequencyNumericField, FixtureFrequencyNumericIssue,

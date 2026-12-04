@@ -23,7 +23,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //!
 //! This is the pure request/actual-feedback boundary of the Chrony-derived
 //! controller, with positive displacement meaning local time is behind. It does
-//! not adopt upstream automatic threshold/update-count policy or failure fallback.
+//! not itself select upstream automatic threshold/update-count policy or failure fallback.
 //! A known actual aggregate interval and constant step share one cursor commit;
 //! neither the requested step nor a boolean driver result acknowledges delivery.
 //! Constant charts reexpress retained evidence over its unchanged domain, not the
@@ -31,7 +31,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //! David Osipov with AI assistance, 13 November 2026: this is a modified Rust
 //! fixture adaptation of the pinned Chrony 4.9 REF_SetReference -> local-clock
 //! acknowledgement chain, with explicit actual-effect custody rather than its
-//! boolean driver interface. Upstream threshold/count/fallback are not ported.
+//! boolean driver interface. The neighboring opt-in selector owns the bounded threshold/update window;
+//! failed-step-to-slew fallback remains unadopted.
 
 use std::{fmt, num::NonZeroU64};
 
@@ -40,12 +41,12 @@ use time_domain::{ActiveAwakeNs, MonotonicNs};
 
 use super::super::{FixtureRateSettlementCompletion, FixtureSettledRateInterval};
 use super::{
-    FixtureAffineChart, FixtureChartError, FixtureChartFrames, FixtureFrequencyHistory,
-    FixturePhaseBaseline, FixturePhaseBlocked, FixturePhaseError, FixturePhaseNow,
-    FixturePhasePlanOwner, FixturePhaseProvenance, FixturePhaseResidualPermission,
+    FixtureAffineChart, FixtureAutomaticStatus, FixtureChartError, FixtureChartFrames,
+    FixtureFrequencyHistory, FixturePhaseBaseline, FixturePhaseBlocked, FixturePhaseError,
+    FixturePhaseNow, FixturePhasePlanOwner, FixturePhaseProvenance, FixturePhaseResidualPermission,
     FixturePhaseRetirement, FixtureRateClockContext, FixtureRateSettlement,
-    FixtureRateSettlementCursor, PendingOperation, PhaseDebt, check_now, cursor_mapping,
-    settled_debt,
+    FixtureRateSettlementCursor, PendingOperation, PhaseDebt, automatic::CorrectionDebt, check_now,
+    cursor_mapping, settled_debt,
 };
 
 /// Explicit allowed sign of one modeled step; no production policy is implied.
@@ -221,21 +222,21 @@ impl fmt::Debug for FixtureStepLimits {
 #[derive(Clone, Copy)]
 pub(super) struct StepIssued {
     /// Existing persistent cursor ordinal; a request creates no second cursor.
-    ordinal: NonZeroU64,
+    pub(super) ordinal: NonZeroU64,
     /// Exact start readings to which the known full aggregate interval must bind.
-    started: FixturePhaseNow,
+    pub(super) started: FixturePhaseNow,
     /// Requested current debt point/error, independently of actual delivery.
-    requested: PhaseDebt,
+    pub(super) requested: PhaseDebt,
     /// Explicit per-operation cap and direction, without new global policy.
-    limits: FixtureStepLimits,
+    pub(super) limits: FixtureStepLimits,
     /// Original unchanged active cutoff of the accepted finite obligation.
-    active_deadline: ActiveAwakeNs,
+    pub(super) active_deadline: ActiveAwakeNs,
     /// Original unchanged independent monotonic expiry.
-    monotonic_deadline: MonotonicNs,
+    pub(super) monotonic_deadline: MonotonicNs,
     /// Known effective aggregate baseline at request issuance.
-    baseline: FixturePhaseBaseline,
+    pub(super) baseline: FixturePhaseBaseline,
     /// Original real accepted emission, never reconstructed from caller labels.
-    provenance: FixturePhaseProvenance,
+    pub(super) provenance: FixturePhaseProvenance,
 }
 
 /// One complete already checked debt/limits group at the actual issue boundary.
@@ -492,6 +493,24 @@ impl FixturePhasePlanOwner<'_, '_> {
         permission: FixturePhaseResidualPermission,
         limits: FixtureStepLimits,
     ) -> Result<FixtureStepProposal<'_>, FixtureStepError> {
+        if self.automatic.is_some() {
+            return Err(phase_error(FixturePhaseError::AutomaticInputsRequired));
+        }
+        self.prepare_step(now, permission, limits, CorrectionDebt::Chart)?;
+        self.step_proposal()
+            .ok_or_else(|| phase_error(FixturePhaseError::ValidationInvariant))
+    }
+
+    /// Prepare one checked correction role through the existing shared slot.
+    /// # Errors
+    /// Preserve original authority, clock, permission, request and cursor refusals.
+    pub(super) fn prepare_step(
+        &mut self,
+        now: FixturePhaseNow,
+        permission: FixturePhaseResidualPermission,
+        limits: FixtureStepLimits,
+        role: CorrectionDebt,
+    ) -> Result<(), FixtureStepError> {
         self.authority_ready().map_err(phase_error)?;
         if self.issued.is_some() {
             return Err(phase_error(FixturePhaseError::OutstandingOperation));
@@ -499,7 +518,7 @@ impl FixturePhasePlanOwner<'_, '_> {
         cursor_mapping(&self.cursor, self.chart()).map_err(phase_error)?;
         check_now(self.last_now, &self.cursor, now).map_err(phase_error)?;
         self.last_now = now;
-        let old = self
+        let old: &mut super::Obligation = self
             .obligation
             .as_mut()
             .ok_or_else(|| phase_error(FixturePhaseError::NoReference))?;
@@ -513,24 +532,25 @@ impl FixturePhasePlanOwner<'_, '_> {
         if old.residual && permission != FixturePhaseResidualPermission::Allow {
             return Err(phase_error(FixturePhaseError::ResidualPermission));
         }
-        let raw = RawStepRequest {
+        let requested: PhaseDebt = role.resolve(old.debt);
+        let raw: RawStepRequest = RawStepRequest {
             value: StepRequest {
-                debt: old.debt,
+                debt: requested,
                 limits,
                 phase_cap: self.profile.phase_cap,
             },
         };
-        let validated = raw.validate();
+        let validated: Result<(), garde::Report> = raw.validate();
         request_rule(&raw.value)?;
         validated.map_err(|_| phase_error(FixturePhaseError::ValidationInvariant))?;
-        let ordinal = self
+        let ordinal: NonZeroU64 = self
             .cursor
             .next_ordinal()
             .ok_or_else(|| phase_error(FixturePhaseError::CursorUnavailable))?;
         self.issued = Some(PendingOperation::Step(StepIssued {
             ordinal,
             started: now,
-            requested: old.debt,
+            requested,
             limits,
             active_deadline: old.active_deadline,
             monotonic_deadline: old.monotonic_deadline,
@@ -539,14 +559,16 @@ impl FixturePhasePlanOwner<'_, '_> {
                 .provenance
                 .ok_or_else(|| phase_error(FixturePhaseError::ValidationInvariant))?,
         }));
-        self.step_proposal()
-            .ok_or_else(|| phase_error(FixturePhaseError::ValidationInvariant))
+        Ok(())
     }
 
     /// Borrow the existing step request without another ordinal, emission or clock read.
     #[must_use]
     pub fn step_proposal(&self) -> Option<FixtureStepProposal<'_>> {
-        if self.authority.is_some() || self.obligation.is_some_and(|old| old.expired) {
+        if self.automatic.is_some()
+            || self.authority.is_some()
+            || self.obligation.is_some_and(|old| old.expired)
+        {
             return None;
         }
         match self.issued.as_ref()? {
@@ -749,12 +771,18 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
                 error: phase_error(FixturePhaseError::NoOutstandingOperation),
             };
         };
-        let preflight = check_now(self.last_now, &self.cursor, now)
-            .map_err(phase_error)
-            .and_then(|()| check_terminal(StepTerminal { issued, event, now }));
-        if let Err(error) = preflight {
-            return FixtureStepSettlement::OuterRejected { owner: self, error };
-        }
+        let preflight: Result<Option<super::ControllerClockRelation>, FixtureStepError> =
+            check_now(self.last_now, &self.cursor, now)
+                .map_err(phase_error)
+                .and_then(|()| check_terminal(StepTerminal { issued, event, now }))
+                .and_then(|()| {
+                    self.check_automatic_terminal(event.terminal(), now)
+                        .map_err(phase_error)
+                });
+        let relation: Option<super::ControllerClockRelation> = match preflight {
+            Ok(value) => value,
+            Err(error) => return FixtureStepSettlement::OuterRejected { owner: self, error },
+        };
         let predecessor = self.readiness.chart;
         let terminal = event.terminal();
         let consumed = match event {
@@ -777,10 +805,14 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
                 };
             }
         };
+        self.clock_relation = relation;
         self.last_now = now;
         self.issued = None;
         match event {
             FixtureStepFeedback::ProvenNoEffect { .. } => {
+                if let Some(state) = self.automatic.as_mut() {
+                    state.pending = None;
+                }
                 if let Some(old) = self.obligation.as_mut() {
                     old.residual = true;
                     old.expired |= now.active >= old.active_deadline
@@ -789,6 +821,9 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
                 FixtureStepSettlement::ProvenNoEffect(self)
             }
             FixtureStepFeedback::Unknown { .. } => {
+                if let Some(state) = self.automatic.as_mut() {
+                    state.invalidate();
+                }
                 self.frequency.unknown();
                 let provenance = self.provenance;
                 let historical_debt = self.historical_debt;
@@ -843,7 +878,20 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
             ),
             Err(error) => (None, Err(error)),
         };
-        let operation_refusal = operation_refusal(&self, issued, receipt, &debt, now);
+        let intent_debt: Option<Result<PhaseDebt, FixturePhaseError>> =
+            self.complete_automatic(terminal, Some(issued.baseline), now, Some(receipt.achieved));
+        let operation_refusal = operation_refusal(
+            &self,
+            issued,
+            receipt,
+            intent_debt.as_ref().unwrap_or(&debt),
+            now,
+        );
+        // A post-Step chart requires a genuinely new reference decision, while
+        // known intent/prediction diagnostics and consumed window remain retained.
+        if let Some(state) = self.automatic.as_mut() {
+            state.invalidate();
+        }
         let original = self.obligation;
         let provenance = self.provenance;
         if let Ok(next) = &debt {
@@ -856,7 +904,9 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         // The old absolute map belongs to the old full chart basis and cannot
         // match the newly targeted replacement; no map is silently rebound here.
         let frequency_history = self.frequency.history();
+        let automatic_history: Option<FixtureAutomaticStatus> = self.automatic_status();
         let inner = FixturePhaseRetirement {
+            automatic_history,
             frequency_history,
             continuation: Some(self.into_continuation()),
             event: terminal,
@@ -879,6 +929,12 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
 }
 
 impl<'producer> FixtureStepRetirement<'producer> {
+    /// Inspect known automatic history without reconstructing a useful decision.
+    #[must_use]
+    pub fn automatic_status(&self) -> Option<FixtureAutomaticStatus> {
+        self.inner.automatic_status()
+    }
+
     /// Original consumed shared identity remains inspectable after sole transfer.
     #[must_use]
     pub const fn ordinal(&self) -> NonZeroU64 {

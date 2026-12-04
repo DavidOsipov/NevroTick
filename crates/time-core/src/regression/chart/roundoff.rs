@@ -12,8 +12,13 @@
 
 use time_domain::{ActiveAwakeDurationNs, MonotonicNs};
 
+mod automatic;
 /// Baseline-relative finite phase debt and its separately bounded rate requests.
 mod phase_plan;
+pub(crate) use automatic::{
+    AutomaticCompletionInput, AutomaticPhysicalPrediction, AutomaticPrediction,
+    AutomaticPredictionInput,
+};
 
 /// Conditional retained frequency moments and monotonic prediction enclosures.
 mod frequency_prior;

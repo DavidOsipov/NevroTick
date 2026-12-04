@@ -26,6 +26,8 @@ use crate::regression::{
 pub enum FixturePhaseNumericField {
     /// Carried baseline-relative phase obligation, in displacement seconds.
     Debt,
+    /// Positive explicit threshold of the opt-in automatic profile.
+    AutomaticThreshold,
     /// Nonnegative absolute numerical error on the carried phase obligation.
     DebtRoundoff,
     /// Known aggregate applied rate, in displacement seconds per active second.

@@ -16,21 +16,23 @@
 mod rate_delivery;
 
 pub use rate_delivery::{
-    FixtureAdaptiveHorizonError, FixtureAdaptiveHorizonProfile, FixtureBaselineCompletion,
-    FixtureBaselineError, FixtureBaselineFeedback, FixtureBaselineProposal,
-    FixtureBaselineRetirement, FixtureBaselineSettlement, FixtureControllerClockMap,
-    FixtureControllerClockMapInput, FixtureFrequencyAdmission, FixtureFrequencyClockAssociation,
-    FixtureFrequencyError, FixtureFrequencyHistory, FixtureFrequencyProfile,
-    FixtureFrequencyProjection, FixturePhaseBaseline, FixturePhaseBlocked,
-    FixturePhaseConstructionRejected, FixturePhaseError, FixturePhaseNow, FixturePhasePlanOwner,
-    FixturePhaseProfile, FixturePhaseProposal, FixturePhaseProvenance,
-    FixturePhaseReferenceAdmission, FixturePhaseResidualPermission, FixturePhaseRetirement,
-    FixturePhaseRetirementReason, FixturePhaseSettlement, FixtureRateClock,
+    FixtureAdaptiveHorizonError, FixtureAdaptiveHorizonProfile, FixtureAutomaticCorrectionProfile,
+    FixtureAutomaticError, FixtureAutomaticPhaseProposal, FixtureAutomaticProposal,
+    FixtureAutomaticReferenceAdmission, FixtureAutomaticSelection, FixtureAutomaticStatus,
+    FixtureAutomaticStepProposal, FixtureBaselineCompletion, FixtureBaselineError,
+    FixtureBaselineFeedback, FixtureBaselineProposal, FixtureBaselineRetirement,
+    FixtureBaselineSettlement, FixtureControllerClockMap, FixtureControllerClockMapInput,
+    FixtureFrequencyAdmission, FixtureFrequencyClockAssociation, FixtureFrequencyError,
+    FixtureFrequencyHistory, FixtureFrequencyProfile, FixtureFrequencyProjection,
+    FixturePhaseBaseline, FixturePhaseBlocked, FixturePhaseConstructionRejected, FixturePhaseError,
+    FixturePhaseNow, FixturePhasePlanOwner, FixturePhaseProfile, FixturePhaseProposal,
+    FixturePhaseProvenance, FixturePhaseReferenceAdmission, FixturePhaseResidualPermission,
+    FixturePhaseRetirement, FixturePhaseRetirementReason, FixturePhaseSettlement, FixtureRateClock,
     FixtureRateClockContext, FixtureRateCursorStatus, FixtureRateDeliveryError,
     FixtureRateSettlement, FixtureRateSettlementCompletion, FixtureRateSettlementCursor,
     FixtureRateSettlementKind, FixtureRateSpan, FixtureSettledRateInterval, FixtureStepCompletion,
     FixtureStepDirections, FixtureStepError, FixtureStepFeedback, FixtureStepLimits,
-    FixtureStepProposal, FixtureStepRetirement, FixtureStepSettlement,
+    FixtureStepProposal, FixtureStepRetirement, FixtureStepSettlement, FixtureStepUpdateWindow,
 };
 
 use std::{fmt, num::NonZeroU64, ptr};

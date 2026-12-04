@@ -1117,3 +1117,37 @@ upstream parity, dependency, native or release qualification. The existing S1.2
 task owns actual RED/GREEN and subsequent per-file coverage/mutation evidence.
 Genuine observation/history admission remains held on its separate production
 contract. Formal work remains post-V1.
+
+## Controlled automatic correction selection — 5 December 2026
+
+The opt-in owner in `src/reference_input/rate_delivery/phase_plan/automatic.rs`
+extends the same Chrony-derived finite controller. Its source is Chrony 4.9,
+revision `8df4f1263e206585e6c4e61352d042c2dd12916a`,
+[`reference.c`535–542](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/reference.c#L535)
+and the actual reference-update caller930–1000. The complete `reference.c`
+SHA-256 remains
+`e9a9cb678413366c51d42e5e3dd13f8a4104a3006a538987f66bc3a2a4da803f`.
+The complete file and caller were re-read during the existing S1.3 contract
+intake; this is a source-derived adaptation, not a clean-room or upstream-parity
+claim. Existing copyright notices, GPLv2 grant/disclaimer and corresponding-source
+obligations remain. The Rust modifications and separate numerical-bound leaf
+are David Osipov with AI assistance, 5 December 2026.
+
+The upstream positive update limit is eligible before its decrement, including
+its last update. Ordinary below-threshold eligible updates also consume that
+window. The Rust owner names disabled, finite and unlimited profiles explicitly;
+it selects no shipping threshold or default. A genuinely new eligible source
+update consumes the window once; projection, retry and known feedback cannot
+refill it. The controlled contract keeps numerical correction intent, current
+model-predicted physical phase and historical chart debt separate, retains the
+original fitted gradient and accepted chart, and uses declared nonunit clock
+maps. Threshold overlap refuses rather than silently selecting an alternative.
+Known actual effects retain the existing ordered arithmetic and cursor custody.
+Failed-Step-to-slew fallback, production physical calibration, source eligibility,
+broker authority and durable recovery remain outside this adaptation.
+
+The controlling equations and first/refined review outcomes are in the existing
+S1.3 task's “Automatic selector contract candidate — 5 December 2026” checkpoint.
+Source authoring supplies no compiler, metric, native or phase qualification;
+results must name their actual candidate and environment. Formal work remains
+post-V1.
