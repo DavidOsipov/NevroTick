@@ -39606,3 +39606,30 @@ qualification attempt is selected after publication, with no manual rerun or
 further automatic deadline extension. A passing exact-candidate hosted result
 remains required; 45-minute sufficiency is unproven until execution completes.
 Existing native, metric, package, physical-reference and release gates remain.
+
+**CI-DUR-01 source-control follow-up.** The subsequent exact `f43a4cc` run
+`47396104361` passed both complete portable rows and Repository security passed
+run `47396104329`. The first 45-minute candidate, `ed0bbe6`, then failed at
+preflight in job `145281194206`, before compiler acquisition or Rust execution.
+One of its 266 controls expected final-custody refusal but hit the earlier
+300-second admission guard. This result does not qualify that candidate.
+
+The inherited test sampled real host monotonic time and then froze that value.
+A deterministic ambient-clock witness, `nextafter(512.0, -infinity)`, makes its
+intended `(started + 300) - started` equal `300.00000000000006`. The original
+test then fails with the same wrong-stage refusal. Its actual runner timestamp
+was not retained. An independently reviewed test-only repair uses exactly
+representable synthetic origin `1000.0`, preserving the existing `1300.0`
+deadline and advancing to `1301.0` only after `Session.finish()`. Production's
+strict deadline check, final-custody refusal and success-publication rules are
+unchanged; no tolerance or further timeout increase is introduced.
+
+The witness passes after this correction. The full 266-control selection and
+the 68-skill root check pass in isolated WSL. Local harness import/summary-reader
+mistakes and their first outputs remain retained; setup errors receive no test
+credit. All prior successful results retain their original source identities.
+The source-work continuation records the original 1,800 seconds and one
+900-second cause-based corrective allowance cumulatively, without resetting
+consumed work. The failed preflight is retained; the next changed-source push
+needs its own hosted result. No manual rerun, Rust campaign, native operation
+or additional workflow-deadline extension is selected.

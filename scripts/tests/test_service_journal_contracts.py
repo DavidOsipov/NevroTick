@@ -663,7 +663,9 @@ class JournalDispatchControls(unittest.TestCase):
             dependencies: Path = session.work / "contract-deps"
             dependencies.mkdir()
             (dependencies / "libwindows_platform.rlib").write_bytes(b"synthetic dependency")
-            started: float = time.monotonic()
+            # Exact synthetic seconds keep this final-custody case independent
+            # of rounding when adding 300 seconds to the host's clock origin.
+            started: float = 1000.0
             args: SimpleNamespace = SimpleNamespace(lane="contracts", deadline_monotonic=started + 300.0)
             with patch.object(producer, "ROOT", session.source), patch.object(producer, "COMMON", COMMON), \
                     patch.object(producer, "journal_module", return_value=JOURNAL), \
