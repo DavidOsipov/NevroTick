@@ -189,7 +189,7 @@ class WorkflowAcquisitionControls(unittest.TestCase):
                         "--json", str(base / "strict-fixtures.json"),
                     ])
 
-    def test_profile_admission_controls_run_without_expanding_hosted_authority(self):
+    def test_profile_admission_controls_run_without_expanding_hosted_authority(self) -> None:
         with tempfile.TemporaryDirectory(prefix="profile-admission-shell-") as name:
             base = Path(name)
             probe = base / "python3"
@@ -222,8 +222,8 @@ class WorkflowAcquisitionControls(unittest.TestCase):
             self.assertEqual(refused.returncode, 29, refused.stderr.decode())
             failed_calls = [json.loads(line) for line in (base / "calls.jsonl").read_text().splitlines()]
             self.assertEqual(failed_calls, calls[:calls.index(preview) + 1])
-        workflow = (ROOT / ".github/workflows/rust.yml").read_text()
-        self.assertIn("    name: UI-M0 portable model\n    runs-on: ubuntu-24.04\n    timeout-minutes: 35\n"
+        workflow: str = (ROOT / ".github/workflows/rust.yml").read_text()
+        self.assertIn("    name: UI-M0 portable model\n    runs-on: ubuntu-24.04\n    timeout-minutes: 45\n"
                       "    permissions:\n      contents: read\n", workflow)
         self.assertNotIn("--all-features", workflow)
         self.assertNotIn("--lane windows", workflow)

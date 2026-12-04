@@ -39565,3 +39565,44 @@ compiler/Clippy results after independent source review and source freeze.
 Current 90%/95% metrics, native trust/cleanup, positive production Core,
 package/signature and release gates remain open under their existing owners;
 all execution holds remain.
+
+### Hosted portable collection deadline — 4 December 2026
+
+**CI-DUR-01** is an orchestration timeout, not an observed compiler or behavioral
+failure. Exact `fc8e67c` run `47389640593`, job `145239223819`, ran from
+17:41:08 to 18:16:26 UTC. Its actual GitHub check annotation states that the job
+exceeded its **35m0s** limit. Default portable verification and the explicit KE
+dependency graph passed; the KE row passed compiler, Clippy, ordinary tests,
+doctests and optimized Core before cancellation. The optimized Engine archive
+and final row completion were not observed. The complete run remains cancelled.
+
+The successful `d62bc0d` comparison took 24m14s. The cancelled run spent 23m52s
+before starting its final KE row, versus 15m44s for that comparison. Broadly
+slower completed operations and different runner placement do not establish a
+hardware cause or a source-performance regression. The scheduler annotation
+does establish why this invocation stopped.
+
+The narrow source correction gives the same two complete profiles a bounded
+**45-minute outer collection window**. The existing helper's exact expected
+workflow block is updated accordingly. Required job identity, all commands,
+profiles, tests, per-command resource/deadline limits, sandbox, permissions,
+action pins, dependency policies and the separate service-fixture cap are
+unchanged. No check is removed or cancelled-to-pass conversion introduced.
+The initial stale 35-minute helper expectation produced its intended assertion
+failure before its correction. The changed source then passed **21** isolated
+security/acquisition/gate controls and actual pinned actionlint, ShellCheck and
+pedantic offline zizmor over **six workflows**, with two healthy and three
+rejection controls. No online audit or Python-lint-helper result is claimed.
+
+Evidence is retained in
+`~/.local/share/nevrotick/hosted-rust-duration-20261204.ziwuzs7k/`.
+`fc8-annotations.json` hashes to
+`b0804c8f0ae7460db185e2d59a1434f1a6371cbd7c3a03bec17cda49b1caa0e7`;
+`green-checks.json` hashes to
+`d48c3227569cb31f78b81e854220a3589eab149a0224d3de9e32fb36faa925c6`.
+The fixed F43 run retains its original 35-minute allowance and its own outcome;
+the source change does not alter that running job. One corrected-source hosted
+qualification attempt is selected after publication, with no manual rerun or
+further automatic deadline extension. A passing exact-candidate hosted result
+remains required; 45-minute sufficiency is unproven until execution completes.
+Existing native, metric, package, physical-reference and release gates remain.

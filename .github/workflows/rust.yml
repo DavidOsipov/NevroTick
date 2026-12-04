@@ -17,11 +17,13 @@ defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
 
+# The complete default and KE profiles share this collection window.
+# Individual command and resource limits remain in scripts/verify.py.
 jobs:
   portable:
     name: UI-M0 portable model
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
