@@ -350,16 +350,27 @@ class SyntheticSession:
     """Model dispatch/custody hooks only; no command in this control is executed."""
 
     def __init__(self, work: Path, *, mode: str = "healthy") -> None:
-        self.work: Path = work
+        self.root: Path = ROOT
+        self.work: Path = work / "work"
+        self.work.mkdir(mode=0o700)
         self.stable: Path = work / "stable"
-        self.source: Path = work / "source"
+        self.source: Path = self.work / "source"
         self.vendor: Path = work / "vendor"
-        self.source.mkdir()
-        self.vendor.mkdir()
+        self.tools: Path = work / "tools"
+        self.config: Path = self.work / "cargo-home/config.toml"
+        self.payload_readonly: list[Path] = [self.stable / name for name in ("bin", "etc", "lib", "libexec", "share")]
+        self.protected_islands: dict[Path, object] = {}
+        for path in [self.source, self.vendor, self.tools, *self.payload_readonly,
+                     *(self.work / name for name in ("home", "tmp", "cargo-home", "target"))]:
+            path.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.config.write_text('[source.crates-io]\nreplace-with="reviewed"\n[source.reviewed]\ndirectory='
+                               + json.dumps(str(self.vendor)) + '\n', encoding="utf-8")
         self.mode: str = mode
         self.events: list[str] = []
         self.finished: bool = False
-        self.report: dict[str, object] = {"lanes": []}
+        self.report: dict[str, object] = {"lanes": [], "work": str(self.work),
+            "analysis_admission": {"profile": "stable-core",
+                                   "readonly_roots": [str(path) for path in self.payload_readonly]}}
         self.product_identity: dict[str, str] = {"synthetic-fixture": "d" * 64}
         self.policy: dict[str, object] = JOURNAL.policy_template()
         inputs: dict[str, str] = {}
@@ -379,6 +390,7 @@ class SyntheticSession:
         """Require a real control directory, without claiming namespace protection."""
         if not path.is_dir():
             raise AssertionError("Synthetic protection requires an existing directory")
+        self.protected_islands[path] = {}
 
     def finish(self) -> None:
         """Expose final custody to the independent clock control."""
@@ -422,23 +434,50 @@ class SyntheticSession:
                 elif self.mode == "later-infrastructure":
                     raw["failure"] = "timeout"
             output = raw["output"]
+        if label == "journal-contract-library":
+            output = "\n " + output + " \n"
+        elif label.startswith("journal-contract-journal_"):
+            output += "\n"
         raw["output"] = output
-        self.report["lanes"].append({"lane": label, "command": command, **raw})
-        return output
+        islands: list[Path] = [self.source, self.config]
+        for path in [*self.protected_islands, *options.get("sealed", ())]:
+            if path not in islands:
+                islands.append(path)
+        wrapped: list[str] = COMMON.RUNTIME.sandbox_command(self.root, self.work, command,
+            readonly=[*self.payload_readonly, self.vendor, self.tools], sealed=islands,
+            path_dirs=[self.stable / "bin", self.tools], cwd=self.source,
+            environment={"RUSTC": str(self.stable / "bin/rustc"),
+                         "RUSTDOC": str(self.stable / "bin/rustdoc"), "RUST_TEST_THREADS": "6"},
+            mode="ordinary", cpu_seconds=min(timeout, 600), build_jobs=6)
+        if self.mode == "wrong-wrapper":
+            wrapped[wrapped.index("--unshare-all")] = "--unshare-user"
+        self.report["lanes"].append({"lane": label, "command": wrapped, **raw})
+        returned: str = output if options.get("expected_error") or options.get("negative") else output.strip()
+        if self.mode == "wrong-return":
+            returned += "foreign"
+        elif self.mode == "normalized-negative" and label.startswith("journal-contract-journal_"):
+            returned = output.strip()
+        return returned
 
 
 class JournalDispatchControls(unittest.TestCase):
     """Observe positive-first order, raw-cause refusal and preserved partial progress."""
 
+    def setUp(self) -> None:
+        self.helpers = patch.object(COMMON.RUNTIME, "_helpers", return_value={
+            "bwrap": "/usr/bin/bwrap", "prlimit": "/usr/bin/prlimit"})
+        self.helpers.start()
+        self.addCleanup(self.helpers.stop)
+
     def run_control(self, temporary: str, mode: str) -> tuple[SyntheticSession, dict[str, object]]:
         """Dispatch the real helper with a finite synthetic captured candidate."""
         work: Path = Path(temporary)
         session: SyntheticSession = SyntheticSession(work, mode=mode)
-        dependencies: Path = work / "contract-deps"
+        dependencies: Path = session.work / "contract-deps"
         dependencies.mkdir()
         (dependencies / "libwindows_platform.rlib").write_bytes(b"synthetic dependency")
         report: dict[str, object] = session.report
-        with patch.object(COMMON, "copy_cargo_contract_dependencies", return_value=dependencies):
+        with patch.object(COMMON, "copy_cargo_contract_dependencies", side_effect=lambda *_args: (session.protect(dependencies), dependencies)[1]):
             JOURNAL.contracts(session, session.policy, report, time.monotonic() + 300.0)
         return session, report
 
@@ -464,9 +503,9 @@ class JournalDispatchControls(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
                 work: Path = Path(temporary)
                 session: SyntheticSession = SyntheticSession(work, mode=mode)
-                dependencies: Path = work / "contract-deps"
+                dependencies: Path = session.work / "contract-deps"
                 dependencies.mkdir()
-                with patch.object(COMMON, "copy_cargo_contract_dependencies", return_value=dependencies):
+                with patch.object(COMMON, "copy_cargo_contract_dependencies", side_effect=lambda *_args: (session.protect(dependencies), dependencies)[1]):
                     with self.assertRaises(COMMON.Incomplete):
                         JOURNAL.contracts(session, session.policy, session.report, time.monotonic() + 300.0)
                 self.assertFalse(set(session.events) & {f"journal-contract-{name}" for name in EXPECTED})
@@ -476,10 +515,10 @@ class JournalDispatchControls(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
                 work: Path = Path(temporary)
                 session: SyntheticSession = SyntheticSession(work, mode=mode)
-                dependencies: Path = work / "contract-deps"
+                dependencies: Path = session.work / "contract-deps"
                 dependencies.mkdir()
                 report: dict[str, object] = session.report
-                with patch.object(COMMON, "copy_cargo_contract_dependencies", return_value=dependencies):
+                with patch.object(COMMON, "copy_cargo_contract_dependencies", side_effect=lambda *_args: (session.protect(dependencies), dependencies)[1]):
                     with self.assertRaises(COMMON.Incomplete):
                         JOURNAL.contracts(session, session.policy, report, time.monotonic() + 300.0)
                 self.assertIn("journal-contract-journal_correction_literal", session.events)
@@ -512,6 +551,83 @@ class JournalDispatchControls(unittest.TestCase):
             for wrong in variants:
                 with self.subTest(count=wrong["journal_contracts"]["negative_count"]), self.assertRaises(COMMON.Incomplete):
                     JOURNAL.validate_result(wrong)
+
+    def test_wrapped_dispatch_rejects_changed_wrapper_or_return_text(self) -> None:
+        for mode in ("wrong-wrapper", "wrong-return", "normalized-negative"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as temporary:
+                with self.assertRaises(COMMON.Incomplete):
+                    self.run_control(temporary, mode)
+        with tempfile.TemporaryDirectory() as temporary:
+            session, report = self.run_control(temporary, "healthy")
+            self.assertTrue(report["lanes"][0]["output"].startswith("\n "))
+            self.assertTrue(report["lanes"][3]["output"].endswith("\n"))
+            self.assertEqual(report["lanes"][0]["command"][0], "/usr/bin/bwrap")
+            JOURNAL.validate_result(report)
+
+    def test_receiver_checks_entire_wrapper_and_precise_inner_payload(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            session, report = self.run_control(temporary, "healthy")
+            variants: list[dict[str, object]] = []
+            for token, replacement in (("--unshare-all", "--unshare-user"),
+                    ("--as=8589934592", "--as=17179869184"),
+                    ("--nproc=128", "--nproc=512"), ("--nofile=256", "--nofile=4096"),
+                    ("--cpu=120", "--cpu=121"), ("--clearenv", "--new-session")):
+                wrong: dict[str, object] = copy.deepcopy(report)
+                command: list[str] = wrong["lanes"][0]["command"]
+                command[command.index(token)] = replacement
+                variants.append(wrong)
+            for token in ("RUST_TEST_THREADS", "RUSTC", "CARGO_BUILD_JOBS", "PATH"):
+                wrong = copy.deepcopy(report)
+                command = wrong["lanes"][0]["command"]
+                command[command.index(token) + 1] += "foreign"
+                variants.append(wrong)
+            for lane_index, token in ((0, str(session.vendor)), (1, str(session.work / "contract-inputs")),
+                                      (2, str(session.work / "contracts-legal")),
+                                      (3, "/work/contract-inputs/journal_correction_literal.rs")):
+                wrong = copy.deepcopy(report)
+                command = wrong["lanes"][lane_index]["command"]
+                command[command.index(token)] += "foreign"
+                variants.append(wrong)
+            wrong = copy.deepcopy(report)
+            wrong["lanes"][2]["command"] = ["/work/contracts-legal/journal_legal"]
+            variants.append(wrong)
+            for wrong in variants:
+                with self.subTest(command=wrong["lanes"][0]["command"]), self.assertRaises(COMMON.Incomplete):
+                    JOURNAL.validate_result(wrong)
+            JOURNAL.validate_result(report)
+
+    def test_receiver_rejects_missing_crossed_and_malformed_context_and_accepts_lower_cap(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            session, report = self.run_control(temporary, "healthy")
+            variants: list[dict[str, object]] = []
+            for key, value in (("root", str(session.work)), ("work", str(session.source)),
+                               ("stable", str(session.vendor)), ("vendor", str(session.stable)),
+                               ("foreign", "ignored"), ("child_cpu_seconds", [])):
+                wrong: dict[str, object] = copy.deepcopy(report)
+                wrong["journal_runtime_context"][key] = value
+                variants.append(wrong)
+            for value in (True, 0, 121, "120"):
+                wrong = copy.deepcopy(report)
+                wrong["journal_runtime_context"]["child_cpu_seconds"]["journal-contract-library"] = value
+                variants.append(wrong)
+            wrong = copy.deepcopy(report)
+            del wrong["journal_runtime_context"]
+            variants.append(wrong)
+            wrong = copy.deepcopy(report)
+            del wrong["journal_runtime_context"]["child_cpu_seconds"]["journal-contract-legal-build"]
+            variants.append(wrong)
+            for wrong in variants:
+                with self.subTest(context=wrong.get("journal_runtime_context")), self.assertRaises(COMMON.Incomplete):
+                    JOURNAL.validate_result(wrong)
+            lower: dict[str, object] = copy.deepcopy(report)
+            lower["journal_runtime_context"]["child_cpu_seconds"]["journal-contract-library"] = 1
+            command: list[str] = lower["lanes"][0]["command"]
+            command[command.index("--cpu=120")] = "--cpu=1"
+            JOURNAL.validate_result(lower)
+            (session.work / "target").rmdir()
+            with self.assertRaises(COMMON.Incomplete):
+                JOURNAL.validate_result(report)
+            self.assertFalse((session.work / "target").exists())
 
     def test_export_requires_final_custody_and_matching_archived_inputs_and_binary(self) -> None:
         exporter: ModuleType = load_module("journal_control_export", "scripts/run-service-analysis.py")
@@ -553,7 +669,7 @@ class JournalDispatchControls(unittest.TestCase):
                     patch.object(producer, "journal_module", return_value=JOURNAL), \
                     patch.object(COMMON.PRODUCT, "admit_product", return_value=({}, session.product_identity)), \
                     patch.object(COMMON, "Session", return_value=session), \
-                    patch.object(COMMON, "copy_cargo_contract_dependencies", return_value=dependencies), \
+                    patch.object(COMMON, "copy_cargo_contract_dependencies", side_effect=lambda *_args: (session.protect(dependencies), dependencies)[1]), \
                     patch.object(time, "monotonic", side_effect=lambda: started + 301.0 if session.finished else started):
                 with self.assertRaisesRegex(producer.Incomplete, "final custody"):
                     producer.execute_journal(args, session.report)

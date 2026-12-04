@@ -753,7 +753,7 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
             raise ENV.Incomplete("Engine helper source is stale or not bounded immutable bytes.")
     script: bytes = source_snapshot["scripts/verify-engine-native.py"]
     if hashlib.sha256(script).hexdigest() != (
-        "306cbbbb6656f13fa0aaa3de6ca786bf535f79b3611e3ef197fd449a66ea0087"
+        "618b4aecb0ec12cddaaa1fd84ba855fe41f4f171d7a34d70f22dfa47dbf0a19c"
     ):
         raise ENV.Incomplete("Engine helper producer source changed; re-review its closed role binding.")
     try:
@@ -794,8 +794,8 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
     recipe_spans: dict[str, str] = {
         "build": "bd5c37f8310cf0e0d0b452e5b043f602605dc804635b50cc579a5e7e12d19f13",
         "export_build_artifacts": "ceb690f05846d41341f6d43a05fa0e45746bd9909c116230f52a4c118a2d9f09",
-        "mode_profile": "c8bc14eefaa9d228622b15a70f44c5efbdd35ab35f5481fba999c26e76440e12",
-        "native_supervisor": "be7184d70b31c3456c878caf31bcf648096f019d0cd637824551bf46751938bf",
+        "mode_profile": "74c3bf10e6af7de1f861e5595fac7118225c03340cd054df1534b712d6e0758b",
+        "native_supervisor": "6f1f8742d723142db7f7f62145f3f690f757043ed96ef2b1ffb907a9ffc3b27a",
         "native": "fe94cc836ae5b7e6df8195a54c230e4201dbf2df4b19a5637866d462cbf14304",
     }
     lines: list[bytes] = script.splitlines(keepends=True)

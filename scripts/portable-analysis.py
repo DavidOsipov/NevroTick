@@ -108,6 +108,59 @@ SERVICE_JOURNAL_POLICY: str = "policy/service-journal-analysis.json"
 SERVICE_JOURNAL_SUBJECTS: tuple[tuple[str, str], ...] = (
     ("journal", "crates/windows-platform/src/clock_journal.rs"),
 )
+JOURNAL_EQUIVALENCE_SOURCE: str = "crates/windows-platform/src/clock_journal.rs"
+JOURNAL_EQUIVALENCE_SOURCE_SHA256: str = "89cd5a6d37bdd11ebab5bc761c2032c0cbe046907d235df49227095d88446c9a"
+JOURNAL_EQUIVALENCE_PROOF: str = "tasks/clock-journal-mutation-equivalences.md"
+JOURNAL_EQUIVALENCE_PROOF_SHA256: str = "ad84eb2c5207e42442e652e9aee3605d67f608d6d81786f60bb3c9efd658a61a"
+JOURNAL_EQUIVALENCE_REQUIREMENT: str = "S3.3 / CHECK-25"
+JOURNAL_EQUIVALENCE_REVIEWER: str = "journal_survivor_catalog_design"
+JOURNAL_EQUIVALENCE_INVENTORY: dict[str, object] = {
+    "count": 99,
+    "sha256": "5803322bd18a9c54156b4625b29b1f2db350cd2e5e84d1662ea966d3a2cbd347",
+}
+JOURNAL_EQUIVALENCE_DEPENDENCIES: dict[str, str] = {
+    "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
+    "Cargo.lock": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+    "rust-toolchain.toml": "6cd2b242c217bc0d383324c0a05a2f3f7dbf7608083afd4950f37a5eba561ca9",
+    ".cargo/config.toml": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
+    ".cargo/mutants.toml": "af0e3b1d7774464fb6d3b8566b61472a853ce2e6b0ba26a1c4fbe82f676b5f5b",
+    "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
+    "crates/windows-platform/src/lib.rs": "7eb26e9d5dd4bed232483ff5b443bf6a77ed9ea695136a3a05ec3cf58b9f9b80",
+}
+
+
+class JournalEquivalenceReview(TypedDict):
+    """Code-owned identities and argument for one actual reviewed journal fault."""
+
+    source_sha256: str
+    descriptor_sha256: str
+    diff_sha256: str
+    rationale: str
+
+
+JOURNAL_EQUIVALENCE_REVIEWS: dict[str, JournalEquivalenceReview] = {
+    "JOURNAL-E-SCHEMA-ONE": {
+        "source_sha256": JOURNAL_EQUIVALENCE_SOURCE_SHA256,
+        "descriptor_sha256": "9182b1fa2567e7100e25facf1e32cf03e3c0f71851e8792b01a625b8de47066f",
+        "diff_sha256": "700ff4b1a04f8e99f9cf1989cff781b18c8ad4080d9e0812c0eda8cbddd2a723",
+        "rationale": (
+            "The getter directly returns the immutable u32 constant SCHEMA_VERSION, currently 1, "
+            "and reads no header field. Literal 1 returns the same value for every admitted call "
+            "without allocation, failure, state or external effect. This exact-source review "
+            "approves no other schema or replacement and gives zero additional kills."
+        ),
+    },
+}
+JOURNAL_EQUIVALENCE_IDS: frozenset[str] = frozenset(JOURNAL_EQUIVALENCE_REVIEWS)
+JOURNAL_METRIC_POLICY_FACTS: dict[str, object] = {
+    "schema_version": 8, "package": "windows-platform", "subjects": dict(SERVICE_JOURNAL_SUBJECTS),
+    "critical_files": [JOURNAL_EQUIVALENCE_SOURCE], "tool_admission_profile": "stable-core",
+    "coverage_minimum_line_percent": 90, "mutation_minimum_viable_killed_percent": 95,
+    "coverage_wall_seconds": 300, "enumeration_wall_seconds": 120,
+    "mutation_wall_seconds": 1200, "mutation_build_seconds": 90, "mutation_test_seconds": 60,
+    "jobs": 6, "test_threads": 1, "coverage_test_threads": 1, "mutation_jobs": 4,
+    "mutation_process_limit": 512, "mutation_message_format": "json", "maximum_mutants": 512,
+}
 
 FREQUENCY_PRIOR_SUBJECTS = (
     ("frequency_state", "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs"),
@@ -338,6 +391,123 @@ class Scope(NamedTuple):
             raise Incomplete("Analysis identifies an unreviewed source file.")
         return relative
 
+
+
+def journal_metric_equivalences_valid(policy: dict) -> bool:
+    """Allow no E, or the one exact constant-getter current-source review.
+
+    The full candidate is supplied by the current binding rather than pinned to
+    obsolete reader/test bytes. Semantic inputs, descriptors, diffs and review
+    authority remain code-owned; live bytes are checked by receiving admission.
+    """
+    if type(policy) is not dict or type(policy.get("mutation_equivalences")) is not list:
+        return False
+    entries: list[object] = policy["mutation_equivalences"]
+    if not entries:
+        return True
+    binding: object = policy.get("binding")
+    if (type(binding) is not dict or len(entries) != len(JOURNAL_EQUIVALENCE_IDS)
+            or set(JOURNAL_EQUIVALENCE_REVIEWS) != JOURNAL_EQUIVALENCE_IDS):
+        return False
+    candidate: object = binding.get("candidate_sha256")
+    pins: object = binding.get("inputs_sha256")
+    inventories: object = policy.get("mutation_inventories")
+    if (type(candidate) is not str or re.fullmatch(r"[a-f0-9]{64}", candidate) is None
+            or type(pins) is not dict
+            or pins.get(JOURNAL_EQUIVALENCE_SOURCE) != JOURNAL_EQUIVALENCE_SOURCE_SHA256
+            or pins.get(JOURNAL_EQUIVALENCE_PROOF) != JOURNAL_EQUIVALENCE_PROOF_SHA256
+            or any(pins.get(name) != digest for name, digest in JOURNAL_EQUIVALENCE_DEPENDENCIES.items())
+            or type(inventories) is not dict or set(inventories) != {"journal"}
+            or type(inventories["journal"]) is not dict
+            or type(inventories["journal"].get("count")) is not int
+            or inventories["journal"] != JOURNAL_EQUIVALENCE_INVENTORY):
+        return False
+    fields: set[str] = {"id", "candidate_sha256", "source_sha256", "mutant", "requirement", "rationale", "proof"}
+    seen: set[str] = set()
+    for entry in entries:
+        if type(entry) is not dict or set(entry) != fields:
+            return False
+        identifier: object = entry["id"]
+        if type(identifier) is not str or identifier not in JOURNAL_EQUIVALENCE_REVIEWS or identifier in seen:
+            return False
+        review: JournalEquivalenceReview = JOURNAL_EQUIVALENCE_REVIEWS[identifier]
+        mutant: object = entry["mutant"]
+        if (entry["candidate_sha256"] != candidate or entry["source_sha256"] != review["source_sha256"]
+                or entry["requirement"] != JOURNAL_EQUIVALENCE_REQUIREMENT
+                or entry["rationale"] != review["rationale"] or type(mutant) is not dict):
+            return False
+        try:
+            if canonical_sha256(mutant) != review["descriptor_sha256"]:
+                return False
+        except (TypeError, ValueError):
+            return False
+        proof: dict[str, str] = {
+            "path": JOURNAL_EQUIVALENCE_PROOF, "sha256": JOURNAL_EQUIVALENCE_PROOF_SHA256,
+            "section": identifier, "reviewer": JOURNAL_EQUIVALENCE_REVIEWER,
+            "verdict": "independently-justified-equivalent",
+        }
+        if entry["proof"] != proof:
+            return False
+        seen.add(identifier)
+    return seen == JOURNAL_EQUIVALENCE_IDS
+
+
+def _journal_metric_equivalence_role(scope: Scope, policy: dict) -> bool:
+    """Recognize journal references before aliases can evade their receiver."""
+    scope_policy: object = getattr(scope, "policy", None)
+    scope_subjects: object = getattr(scope, "subjects", None)
+    selected_owner: bool = (type(scope_subjects) is tuple and any(
+        type(row) is tuple and len(row) == 2 and row[1] == JOURNAL_EQUIVALENCE_SOURCE
+        for row in scope_subjects))
+    entries: object = policy.get("mutation_equivalences") if type(policy) is dict else None
+    policy_subjects: object = policy.get("subjects") if type(policy) is dict else None
+    policy_owner: bool = (type(policy_subjects) is dict
+                          and JOURNAL_EQUIVALENCE_SOURCE in policy_subjects.values())
+    referenced_review: bool = (type(entries) is list and any(
+        type(entry) is dict and (
+            (type(entry.get("id")) is str and entry["id"] in JOURNAL_EQUIVALENCE_IDS)
+            or (type(entry.get("mutant")) is dict
+                and entry["mutant"].get("file") == JOURNAL_EQUIVALENCE_SOURCE))
+        for entry in entries))
+    if (scope_policy not in (SERVICE_JOURNAL_POLICY, "policy/service-journal-contracts.json")
+            and not selected_owner and not policy_owner and not referenced_review):
+        return False
+    compiler_scope: Scope = Scope("windows-platform", SERVICE_JOURNAL_SUBJECTS,
+                                  "policy/service-journal-contracts.json")
+    if (type(scope) is Scope and scope == compiler_scope and type(policy) is dict
+            and policy.get("admission_status") == "admitted-service-journal-contracts-only"):
+        if type(entries) is not list or entries:
+            raise Incomplete("Journal compiler contracts admit no mutation equivalences.")
+        return False
+    return True
+
+
+def require_journal_metric_role(scope: Scope, policy: dict, *, root: Path | None = None) -> None:
+    """Require exact journal metrics and, for E, current reviewed semantic bytes."""
+    extra: set[str] = {"binding", "mutation_inventories", "mutation_equivalences"}
+    if (type(scope) is not Scope
+            or scope != Scope("windows-platform", SERVICE_JOURNAL_SUBJECTS, SERVICE_JOURNAL_POLICY)
+            or type(policy) is not dict or set(policy) != set(JOURNAL_METRIC_POLICY_FACTS) | extra
+            or any(type(policy.get(key)) is not type(value) or policy[key] != value
+                   for key, value in JOURNAL_METRIC_POLICY_FACTS.items())):
+        raise Incomplete("Journal metrics require their exact scope, gates and closed current-source equivalences.")
+    if type(policy["binding"]) is not dict or not policy["binding"]:
+        raise Incomplete("Journal metrics are not bound to a frozen candidate.")
+    if not journal_metric_equivalences_valid(policy):
+        raise Incomplete("Journal metrics require their closed current-source equivalence catalog or no exclusions.")
+    if root is None or not policy["mutation_equivalences"]:
+        return
+    canonical_root: Path = root.resolve(strict=True)
+    expected_inputs: dict[str, str] = {
+        **JOURNAL_EQUIVALENCE_DEPENDENCIES,
+        JOURNAL_EQUIVALENCE_SOURCE: JOURNAL_EQUIVALENCE_SOURCE_SHA256,
+        JOURNAL_EQUIVALENCE_PROOF: JOURNAL_EQUIVALENCE_PROOF_SHA256,
+    }
+    for name, expected in expected_inputs.items():
+        path: Path = canonical_root / name
+        data: bytes = read_analysis_bytes(path, maximum=ANALYSIS_JSON_MAX_BYTES)
+        if path.resolve(strict=True) != path or hashlib.sha256(data).hexdigest() != expected:
+            raise Incomplete("Journal equivalence input differs from its exact reviewed bytes.")
 
 
 ENGINE_KE_POLICY = "policy/engine-ke-association-analysis.json"
@@ -935,11 +1105,22 @@ def equivalence_source_inputs(dependency_policy: dict, equivalences: list[dict])
     """Capture prerequisites for re-admitting reviewed equivalences from a copy."""
     if not equivalences:
         return ()
-    resolution = dependency_policy.get("cooldown_admission", {}).get("resolution")
+    resolution: dict | None = dependency_policy.get("cooldown_admission", {}).get("resolution")
     # Product admission reads the complete approved manifest context, including
     # standalone manifests outside the product source identity.
-    manifests = resolution["manifests_sha256"] if resolution is not None else ()
-    return (*manifests, *(entry["proof"]["path"] for entry in equivalences))
+    manifests: tuple[str, ...] = tuple(resolution["manifests_sha256"]) if resolution is not None else ()
+    # Strict configuration admission also consumes fixed launch-role sources
+    # outside the product inventory. Capture those same code-owned rosters so
+    # copied-source re-admission and Session.check bookend their exact bytes.
+    role_sources: tuple[str, ...] = (
+        *PRODUCT.STRICT.WINDOWS_RELEASE_ROLE_SOURCES,
+        *PRODUCT.STRICT.WINDOWS_CNG_ROLE_SOURCES,
+        *PRODUCT.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
+        *PRODUCT.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
+        *PRODUCT.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
+    )
+    return tuple(dict.fromkeys((*manifests, *role_sources,
+                                *(entry["proof"]["path"] for entry in equivalences))))
 
 
 class CoverageObservation(TypedDict):
@@ -1057,6 +1238,9 @@ def admit_reviewed_mutation_inventories(scope: Scope, policy: dict, inventories:
     """
     if _engine_source_policy_role(scope, policy):
         require_engine_source_policy_role(scope, policy)
+    journal_metric: bool = _journal_metric_equivalence_role(scope, policy)
+    if journal_metric:
+        require_journal_metric_role(scope, policy)
     if "mutation_inventories" not in policy:
         return None
     phase_step = _phase_step_scope(scope)
@@ -1087,6 +1271,15 @@ def admit_reviewed_mutation_inventories(scope: Scope, policy: dict, inventories:
         actual = {"count": len(normalized), "sha256": canonical_sha256(normalized)}
         if actual != reviewed[name]:
             raise Incomplete("Observed mutation inventory differs from its reviewed count or hash.")
+        if journal_metric and policy["mutation_equivalences"]:
+            if actual != JOURNAL_EQUIVALENCE_INVENTORY:
+                raise Incomplete("Journal equivalences require their complete exact reviewed descriptor inventory.")
+            for entry in policy["mutation_equivalences"]:
+                journal_item: object = inventory.get(entry["mutant"]["name"])
+                journal_review: JournalEquivalenceReview = JOURNAL_EQUIVALENCE_REVIEWS[entry["id"]]
+                if (type(journal_item) is not dict or type(journal_item.get("diff")) is not str
+                        or hashlib.sha256(journal_item["diff"].encode()).hexdigest() != journal_review["diff_sha256"]):
+                    raise Incomplete("Journal equivalence differs from its exact rendered inventory diff.")
         if phase_step:
             if any(item.get("file") != scope.select("all")[name] for item in inventory.values()):
                 raise Incomplete("Phase-step inventory contains a foreign owner file.")
@@ -1157,6 +1350,9 @@ def admit_mutation_equivalences(root: Path, scope: Scope, policy: dict) -> list[
     substance of a proof. Independent review remains a coordinator obligation.
     Empty E is the default; no pattern, function skip or inferred approval exists.
     """
+    journal: bool = _journal_metric_equivalence_role(scope, policy)
+    if journal:
+        require_journal_metric_role(scope, policy, root=root)
     # The exact new family is checked here too, including renamed/partial scopes.
     source_policy = _engine_source_policy_equivalence_role(scope, policy)
     if source_policy:
@@ -1266,6 +1462,16 @@ def admit_mutation_equivalences(root: Path, scope: Scope, policy: dict) -> list[
                     or len(re.findall(r"^#### " + re.escape(identifier) + r"(?:\s|$)",
                                       data.decode("utf-8"), re.MULTILINE)) != 1):
                 raise Incomplete("Phase-step review bytes or unique exact section differ.")
+        elif journal and proof["path"] == JOURNAL_EQUIVALENCE_PROOF:
+            journal_data: bytes = read_analysis_bytes(artifact, maximum=65536)
+            try:
+                journal_text: str = journal_data.decode("utf-8")
+            except UnicodeDecodeError as error:
+                raise Incomplete("Journal review is not bounded UTF-8 text.") from error
+            if (hashlib.sha256(journal_data).hexdigest() != proof["sha256"]
+                    or len(re.findall(r"^## " + re.escape(identifier) + r"(?:\s|$)",
+                                      journal_text, re.MULTILINE)) != 1):
+                raise Incomplete("Journal review bytes or unique exact section differ.")
         elif (artifact.resolve(strict=True) != artifact or artifact.stat().st_size > 65536
                 or PRODUCT.sha256(artifact) != proof["sha256"]
                 or not re.search(r"^## " + re.escape(identifier) + r"(?:\s|$)", artifact.read_text(), re.MULTILINE)):
@@ -3264,30 +3470,12 @@ def admission_profile(args, scope, policy):
     expected_profile = "full" if codec_fuzz else policy.get("tool_admission_profile", "full")
     if expected_profile != profile:
         raise Incomplete("Analysis admission profile differs from the current policy.")
-    if (scope.policy != "policy/service-journal-contracts.json"
-            and (scope.policy == SERVICE_JOURNAL_POLICY or scope.subjects == SERVICE_JOURNAL_SUBJECTS)):
+    if _journal_metric_equivalence_role(scope, policy):
         # This additive role has its own policy perimeter. Keep historical
         # service schemas and the separate eleven-case compiler role intact.
-        facts: dict = {
-            "schema_version": 8, "package": "windows-platform", "subjects": dict(SERVICE_JOURNAL_SUBJECTS),
-            "critical_files": ["crates/windows-platform/src/clock_journal.rs"],
-            "tool_admission_profile": "stable-core", "coverage_minimum_line_percent": 90,
-            "mutation_minimum_viable_killed_percent": 95, "coverage_wall_seconds": 300,
-            "enumeration_wall_seconds": 120, "mutation_wall_seconds": 1200,
-            "mutation_build_seconds": 90, "mutation_test_seconds": 60,
-            "jobs": 6, "test_threads": 1, "coverage_test_threads": 1, "mutation_jobs": 4,
-            "mutation_process_limit": 512, "mutation_message_format": "json", "maximum_mutants": 512,
-            "mutation_equivalences": [],
-        }
-        if (profile != "stable-core" or args.lane not in {"coverage", "mutation", "all"}
-                or type(scope) is not Scope
-                or scope != Scope("windows-platform", SERVICE_JOURNAL_SUBJECTS, SERVICE_JOURNAL_POLICY)
-                or type(policy) is not dict or set(policy) != set(facts) | {"binding", "mutation_inventories"}
-                or any(type(policy.get(key)) is not type(value) or policy[key] != value
-                       for key, value in facts.items())):
+        require_journal_metric_role(scope, policy)
+        if profile != "stable-core" or args.lane not in {"coverage", "mutation", "all"}:
             raise Incomplete("Journal metrics require their exact stable package, files, lanes, gates and budgets.")
-        if type(policy["binding"]) is not dict or not policy["binding"]:
-            raise Incomplete("Journal metrics are not bound to a frozen candidate.")
         return profile
     if (scope.policy == "policy/service-journal-contracts.json"
             or policy.get("admission_status") == "admitted-service-journal-contracts-only"):

@@ -570,6 +570,129 @@ fn request(id: u64, ticks: i64, expected: CurrentGuard) -> Result<ClockOperation
     )
 }
 
+/// Checked nonzero identities, distinct epochs and finite caps retain exact input.
+///
+/// Getters preserve every bound field, signed 100 ns correction and schema-v1
+/// interpretation; seven admitted operations require exactly fourteen record slots.
+/// These inert values grant no current authority or effect permission.
+///
+/// # Panics
+/// Fails if a projection substitutes, swaps, truncates or changes an admitted value.
+///
+/// # Errors
+/// Propagate unexpected rejection of the independently chosen valid inputs.
+#[test]
+fn checked_public_projections_preserve_exact_context_and_provisioned_limits()
+-> Result<(), Box<dyn Error>> {
+    let installation: InstallationId = InstallationId::new(0x2345_6789_abcd_ef01_u64)?;
+    let operation_id: OperationId = OperationId::new(0x3456_789a_bcde_f012_u64)?;
+    let expected_guard: CurrentGuard = CurrentGuard::new(installation, 31, 79, 127)?;
+    let correction: Correction100ns = Correction100ns::new(-19_307)?;
+    let operation: ClockOperation = ClockOperation::new(operation_id, expected_guard, correction)?;
+    let limits: JournalLimits = JournalLimits::new(43_211, 178_901, 7)?;
+    let header: JournalHeader = JournalHeader::new(installation, limits)?;
+
+    assert_eq!(installation.value(), 0x2345_6789_abcd_ef01_u64);
+    assert_eq!(operation_id.value(), 0x3456_789a_bcde_f012_u64);
+    assert_eq!(expected_guard.installation(), installation);
+    assert_eq!(expected_guard.ownership_epoch(), 31);
+    assert_eq!(expected_guard.policy_epoch(), 79);
+    assert_eq!(expected_guard.clock_epoch(), 127);
+    assert_eq!(operation.id(), operation_id);
+    assert_eq!(operation.expected_guard(), expected_guard);
+    assert_eq!(operation.correction(), correction);
+    assert_eq!(operation.correction().value(), -19_307);
+    assert_eq!(limits.max_abs_correction_100ns(), 43_211);
+    assert_eq!(limits.max_gross_charge_100ns(), 178_901);
+    assert_eq!(limits.max_operations(), 7);
+    assert_eq!(limits.max_records(), 14);
+    assert_eq!(header.schema_version(), 1);
+    assert_eq!(header.installation(), installation);
+    assert_eq!(header.limits(), limits);
+    Ok(())
+}
+
+/// Every closed error input renders its exact permitted full diagnostic string.
+///
+/// Literal expectations cover all storage failures and fence reasons without
+/// retaining rejected values, operation content or paths; formatting changes no state.
+///
+/// # Panics
+/// Fails if any public error projection omits, changes or adds diagnostic content.
+#[test]
+fn public_error_displays_match_independent_literal_diagnostics() {
+    assert_eq!(ValidationError.to_string(), "invalid clock journal value");
+    let recovery_errors: [RecoveryError; 8] = [
+        RecoveryError::Storage(ReadFailure::Missing),
+        RecoveryError::Storage(ReadFailure::Corrupt),
+        RecoveryError::Storage(ReadFailure::Unavailable),
+        RecoveryError::Storage(ReadFailure::Unsupported),
+        RecoveryError::InstallationMismatch,
+        RecoveryError::InvalidSequence,
+        RecoveryError::CapacityExceeded,
+        RecoveryError::AllocationFailed,
+    ];
+    let recovery_messages: [String; 8] =
+        recovery_errors.map(|error: RecoveryError| error.to_string());
+    assert_eq!(
+        recovery_messages,
+        [
+            "clock journal recovery refused: Storage(Missing)",
+            "clock journal recovery refused: Storage(Corrupt)",
+            "clock journal recovery refused: Storage(Unavailable)",
+            "clock journal recovery refused: Storage(Unsupported)",
+            "clock journal recovery refused: InstallationMismatch",
+            "clock journal recovery refused: InvalidSequence",
+            "clock journal recovery refused: CapacityExceeded",
+            "clock journal recovery refused: AllocationFailed",
+        ]
+    );
+
+    let operation_errors: [OperationError; 17] = [
+        OperationError::IdentityConflict,
+        OperationError::UnknownOutcome,
+        OperationError::Fenced(FenceReason::UnresolvedReservation),
+        OperationError::Fenced(FenceReason::ReservationUncertain),
+        OperationError::Fenced(FenceReason::EffectUncertain),
+        OperationError::Fenced(FenceReason::OutcomeUncertain),
+        OperationError::InstallationMismatch,
+        OperationError::GuardChanged,
+        OperationError::AuthorityUnavailable,
+        OperationError::CorrectionLimit,
+        OperationError::ChargeLimit,
+        OperationError::OperationLimit,
+        OperationError::RecordLimit,
+        OperationError::ReservationNotWritten,
+        OperationError::ReservationUncertain,
+        OperationError::EffectUncertain,
+        OperationError::OutcomeUncertain,
+    ];
+    let operation_messages: [String; 17] =
+        operation_errors.map(|error: OperationError| error.to_string());
+    assert_eq!(
+        operation_messages,
+        [
+            "clock journal operation refused: IdentityConflict",
+            "clock journal operation refused: UnknownOutcome",
+            "clock journal operation refused: Fenced(UnresolvedReservation)",
+            "clock journal operation refused: Fenced(ReservationUncertain)",
+            "clock journal operation refused: Fenced(EffectUncertain)",
+            "clock journal operation refused: Fenced(OutcomeUncertain)",
+            "clock journal operation refused: InstallationMismatch",
+            "clock journal operation refused: GuardChanged",
+            "clock journal operation refused: AuthorityUnavailable",
+            "clock journal operation refused: CorrectionLimit",
+            "clock journal operation refused: ChargeLimit",
+            "clock journal operation refused: OperationLimit",
+            "clock journal operation refused: RecordLimit",
+            "clock journal operation refused: ReservationNotWritten",
+            "clock journal operation refused: ReservationUncertain",
+            "clock journal operation refused: EffectUncertain",
+            "clock journal operation refused: OutcomeUncertain",
+        ]
+    );
+}
+
 /// Challenge raw field/range admission and nearby legitimate maximum values.
 ///
 /// # Panics
@@ -618,7 +741,8 @@ fn checked_values_reject_unknown_identity_and_unbounded_profiles() -> Result<(),
 /// Verify independent order, terminal replay, compatible restart and useful fresh work.
 ///
 /// # Panics
-/// Fails for early acknowledgement, repeated effect, refunded charge or blocked healthy work.
+/// Fails for an unexpected unwind, early acknowledgement, repeated effect,
+/// refunded charge or blocked healthy work.
 ///
 /// # Errors
 /// Propagate unexpected valid construction/recovery failures.
@@ -629,10 +753,18 @@ fn useful_commit_replays_across_restart_then_a_fresh_operation_succeeds()
     let expected: CurrentGuard = guard(1, 1, 1, 1)?;
     let first: ClockOperation = request(1, 15, expected)?;
     let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
-    assert_eq!(
-        owner.execute(first),
-        Ok(Execution::Committed(KnownOutcome::Applied))
-    );
+    // Only this owner borrow is asserted unwind-safe, with ordinary callbacks.
+    // A failed assertion ends the test before the possibly changed owner is reused.
+    let first_execution: std::thread::Result<Result<Execution, OperationError>> = {
+        let mut unwind_owner: std::panic::AssertUnwindSafe<
+            &mut JournalOwner<MemoryStorage, Backend>,
+        > = std::panic::AssertUnwindSafe(&mut owner);
+        std::panic::catch_unwind(move || unwind_owner.execute(first))
+    };
+    assert!(first_execution.is_ok());
+    if let Ok(result) = first_execution {
+        assert_eq!(result, Ok(Execution::Committed(KnownOutcome::Applied)));
+    }
     assert_eq!(
         *lab.trace.borrow(),
         vec![
@@ -654,22 +786,31 @@ fn useful_commit_replays_across_restart_then_a_fresh_operation_succeeds()
     drop(owner);
     lab.simulated.borrow_mut().current = Err(AuthorityUnavailable);
     let reads_before: u32 = lab.simulated.borrow().guard_reads;
-    let mut recovered: JournalOwner<MemoryStorage, Backend> = lab.open()?;
-    assert_eq!(lab.simulated.borrow().guard_reads, reads_before);
-    assert_eq!(
-        recovered.execute(first),
-        Ok(Execution::Replayed(KnownOutcome::Applied))
-    );
-    lab.simulated.borrow_mut().current = Ok(expected);
-    assert_eq!(
-        recovered.execute(request(2, -7, expected)?),
-        Ok(Execution::Committed(KnownOutcome::Applied)),
-    );
-    assert_eq!(recovered.status().gross_charge_100ns(), 22);
-    assert_eq!(recovered.status().operation_count(), 2);
-    assert_eq!(recovered.status().record_count(), 4);
-    assert_eq!(lab.simulated.borrow().applied, 2);
-    assert_eq!(lab.simulated.borrow().clock_100ns, 8);
+    // Recovery may inspect this concrete fixture, but must not unwind or query
+    // effect authority. A caught failure ends the test without reopening it.
+    let recovery: std::thread::Result<Result<JournalOwner<MemoryStorage, Backend>, RecoveryError>> = {
+        let unwind_lab: std::panic::AssertUnwindSafe<&Lab> = std::panic::AssertUnwindSafe(&lab);
+        std::panic::catch_unwind(move || unwind_lab.open())
+    };
+    assert!(recovery.is_ok());
+    if let Ok(result) = recovery {
+        let mut recovered: JournalOwner<MemoryStorage, Backend> = result?;
+        assert_eq!(lab.simulated.borrow().guard_reads, reads_before);
+        assert_eq!(
+            recovered.execute(first),
+            Ok(Execution::Replayed(KnownOutcome::Applied))
+        );
+        lab.simulated.borrow_mut().current = Ok(expected);
+        assert_eq!(
+            recovered.execute(request(2, -7, expected)?),
+            Ok(Execution::Committed(KnownOutcome::Applied)),
+        );
+        assert_eq!(recovered.status().gross_charge_100ns(), 22);
+        assert_eq!(recovered.status().operation_count(), 2);
+        assert_eq!(recovered.status().record_count(), 4);
+        assert_eq!(lab.simulated.borrow().applied, 2);
+        assert_eq!(lab.simulated.borrow().clock_100ns, 8);
+    }
     Ok(())
 }
 
@@ -752,6 +893,71 @@ fn admission_requires_current_installation_epochs_and_readiness() -> Result<(), 
             Ok(Execution::Committed(KnownOutcome::Applied)),
         );
     }
+    Ok(())
+}
+
+/// Reject a fresh foreign installation before callbacks, preserving its unspent ID.
+///
+/// The empty journal belongs to installation one; the backend deliberately matches
+/// the foreign request so a later guard mismatch cannot mask missing admission.
+/// A current-installation neighbor with the same ID must still commit exactly once.
+///
+/// # Panics
+/// Fails if rejection reads authority, writes storage, charges work or consumes the ID.
+///
+/// # Errors
+/// Propagate unexpected checked fixture construction or recovery failures.
+#[test]
+fn fresh_foreign_installation_is_rejected_before_callbacks_without_spending_id()
+-> Result<(), Box<dyn Error>> {
+    let lab: Lab = Lab::new(JournalLimits::new(20, 50, 3)?)?;
+    let current: CurrentGuard = guard(1, 1, 1, 1)?;
+    let foreign: CurrentGuard = guard(2, 1, 1, 1)?;
+    let foreign_operation: ClockOperation = request(1, 10, foreign)?;
+    let current_operation: ClockOperation = request(1, 10, current)?;
+    lab.simulated.borrow_mut().current = Ok(foreign);
+    let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+    let before: JournalStatus = owner.status();
+    let header_before: JournalHeader = owner.header();
+    assert_eq!(
+        owner.execute(foreign_operation),
+        Err(OperationError::InstallationMismatch)
+    );
+    assert_eq!(owner.status(), before);
+    assert_eq!(owner.header(), header_before);
+    assert_eq!(*lab.trace.borrow(), Vec::<Event>::new());
+    assert_eq!(lab.stored.borrow().records, Vec::<JournalRecord>::new());
+    assert_eq!(lab.stored.borrow().reads, vec![0]);
+    assert_eq!(lab.simulated.borrow().guard_reads, 0);
+    assert_eq!(
+        lab.simulated.borrow().attempts,
+        Vec::<ClockOperation>::new()
+    );
+    assert_eq!(lab.simulated.borrow().applied, 0);
+    assert_eq!(lab.simulated.borrow().clock_100ns, 0);
+    lab.simulated.borrow_mut().current = Ok(current);
+    assert_eq!(
+        owner.execute(current_operation),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    assert_eq!(owner.status().gross_charge_100ns(), 10);
+    assert_eq!(owner.status().operation_count(), 1);
+    assert_eq!(owner.status().record_count(), 2);
+    assert_eq!(owner.status().fence(), None);
+    assert_eq!(
+        lab.stored.borrow().records,
+        vec![
+            JournalRecord::Reserved(current_operation),
+            JournalRecord::Outcome {
+                operation: current_operation,
+                outcome: KnownOutcome::Applied,
+            },
+        ]
+    );
+    assert_eq!(lab.simulated.borrow().guard_reads, 2);
+    assert_eq!(lab.simulated.borrow().attempts, vec![current_operation]);
+    assert_eq!(lab.simulated.borrow().applied, 1);
+    assert_eq!(lab.simulated.borrow().clock_100ns, 10);
     Ok(())
 }
 
@@ -1230,6 +1436,74 @@ fn recovery_refuses_duplicate_reordered_and_conflicting_history() -> Result<(), 
         Ok(Execution::Committed(KnownOutcome::Applied)),
     );
     assert_eq!(valid.simulated.borrow().applied, 1);
+    Ok(())
+}
+
+/// A correct header cannot admit a foreign reservation or rewrite it on refusal.
+///
+/// Recovery sees one structurally valid reservation under the enrolled header.
+/// The current-installation neighbor must recover fully charged and pending,
+/// without asking the backend or writing a fabricated terminal outcome.
+///
+/// # Panics
+/// Fails if recovery ignores record identity, changes storage or consults the backend.
+///
+/// # Errors
+/// Propagate unexpected checked fixture construction or valid recovery failures.
+#[test]
+fn recovery_rejects_foreign_reservation_under_current_installation_header()
+-> Result<(), Box<dyn Error>> {
+    let limits: JournalLimits = JournalLimits::new(20, 50, 3)?;
+    let current: CurrentGuard = guard(1, 1, 1, 1)?;
+    let header: JournalHeader = JournalHeader::new(current.installation(), limits)?;
+    let foreign_operation: ClockOperation = request(1, 10, guard(2, 1, 1, 1)?)?;
+    let foreign: Lab = Lab::new(limits)?;
+    foreign.stored.borrow_mut().records = vec![JournalRecord::Reserved(foreign_operation)];
+    assert_eq!(foreign.stored.borrow().header, Ok(header));
+    assert_eq!(
+        foreign.open().err(),
+        Some(RecoveryError::InstallationMismatch)
+    );
+    assert_eq!(foreign.stored.borrow().header, Ok(header));
+    assert_eq!(
+        foreign.stored.borrow().records,
+        vec![JournalRecord::Reserved(foreign_operation)]
+    );
+    assert_eq!(foreign.stored.borrow().reads, vec![0]);
+    assert_eq!(*foreign.trace.borrow(), Vec::<Event>::new());
+    assert_eq!(foreign.simulated.borrow().guard_reads, 0);
+    assert_eq!(
+        foreign.simulated.borrow().attempts,
+        Vec::<ClockOperation>::new()
+    );
+    assert_eq!(foreign.simulated.borrow().applied, 0);
+    assert_eq!(foreign.simulated.borrow().clock_100ns, 0);
+    let current_operation: ClockOperation = request(1, 10, current)?;
+    let healthy: Lab = Lab::new(limits)?;
+    healthy.stored.borrow_mut().records = vec![JournalRecord::Reserved(current_operation)];
+    let recovered: JournalOwner<MemoryStorage, Backend> = healthy.open()?;
+    assert_eq!(recovered.header(), header);
+    assert_eq!(recovered.status().gross_charge_100ns(), 10);
+    assert_eq!(recovered.status().operation_count(), 1);
+    assert_eq!(recovered.status().record_count(), 1);
+    assert_eq!(
+        recovered.status().fence(),
+        Some(FenceReason::UnresolvedReservation)
+    );
+    assert_eq!(healthy.stored.borrow().header, Ok(header));
+    assert_eq!(
+        healthy.stored.borrow().records,
+        vec![JournalRecord::Reserved(current_operation)]
+    );
+    assert_eq!(healthy.stored.borrow().reads, vec![0, 1]);
+    assert_eq!(*healthy.trace.borrow(), Vec::<Event>::new());
+    assert_eq!(healthy.simulated.borrow().guard_reads, 0);
+    assert_eq!(
+        healthy.simulated.borrow().attempts,
+        Vec::<ClockOperation>::new()
+    );
+    assert_eq!(healthy.simulated.borrow().applied, 0);
+    assert_eq!(healthy.simulated.borrow().clock_100ns, 0);
     Ok(())
 }
 

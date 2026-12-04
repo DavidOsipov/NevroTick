@@ -2967,23 +2967,40 @@ class EvidenceTests(unittest.TestCase):
                 config.write_text("fixed"); (dependency / "lib.rlib").write_text("changed")
                 with self.assertRaises(MODULE.Incomplete): session.check()
 
-    def test_equivalence_session_copies_complete_resolution_context(self):
+    def test_equivalence_session_copies_complete_resolution_context(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            base = Path(directory)
-            root, vendor = base / "checkout", base / "vendor"
+            base: Path = Path(directory)
+            root: Path = base / "checkout"
+            vendor: Path = base / "vendor"
             vendor.mkdir()
-            proof = "tasks/review.md"
-            contexts = ("tools/peer/Cargo.toml", "tools/service/Cargo.toml")
-            manifests = ("Cargo.toml", *contexts)
-            for name in (*manifests, proof, SCOPE.policy, "scripts/portable-analysis.py",
+            proof: str = "tasks/review.md"
+            contexts: tuple[str, str] = ("tools/peer/Cargo.toml", "tools/service/Cargo.toml")
+            manifests: tuple[str, ...] = ("Cargo.toml", *contexts)
+            role_sources: tuple[str, ...] = (
+                "crates/nevrotick-ui/Cargo.toml", "crates/nevrotick-ui/src/main.rs",
+                "crates/nevrotick-engine/Cargo.toml", "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
+                "tools/crypto-cng-lifecycle/Cargo.toml", "tools/crypto-cng-lifecycle/src/main.rs",
+                "tools/crypto-cng-lifecycle/src/bin/init-probe.rs",
+                "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs",
+                "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs",
+                "tools/windows-sandbox/cng-lab-launch.ps1", "scripts/verify-engine-native.py",
+                "tools/windows-sandbox/gated-console-launcher.rs",
+                "tools/windows-sandbox/cpu-os-v3-admission.rs",
+                "policy/time-domain-windows-allocation-observer.rs",
+                "scripts/verify-time-domain-windows-allocation.py", "metadata/build_event_resource.py",
+                "metadata/event_resource_pe.py", "metadata/product.toml",
+                "tools/windows-service-fixture/msix/prepare_payload.py",
+                "tools/windows-service-fixture/msix/check_package.py",
+            )
+            for name in (*manifests, *role_sources, proof, SCOPE.policy, "scripts/portable-analysis.py",
                          "scripts/prepare-product.py", "scripts/analysis-runtime.py", "scripts/check-analysis.py",
                          "policy/analysis-tools.json", "policy/verification-manifest.toml", ".cargo/mutants.toml"):
-                path = root / name
+                path: Path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('additional_cargo_args = ["--frozen"]\ncap_lints = false\n'
                                 if name == ".cargo/mutants.toml" else f"# {name}\n")
-            product = {name: MODULE.PRODUCT.sha256(root / name) for name in ("Cargo.toml", ".cargo/mutants.toml")}
-            dependencies = {"cooldown_admission": {"resolution": {"manifests_sha256": {
+            product: dict[str, str] = {name: MODULE.PRODUCT.sha256(root / name) for name in ("Cargo.toml", ".cargo/mutants.toml")}
+            dependencies: dict = {"cooldown_admission": {"resolution": {"manifests_sha256": {
                 name: MODULE.PRODUCT.sha256(root / name) for name in manifests}}}}
             for entries in ([], [{"proof": {"path": proof}}]):
                 with (
@@ -2994,12 +3011,12 @@ class EvidenceTests(unittest.TestCase):
                     patch.object(MODULE.ANALYSIS, "admit", return_value={
                         "base": base, "stable": base, "inventories": {}, "policy_sha256": "a" * 64}),
                 ):
-                    args = SimpleNamespace(lane="contracts", output_dir=base / str(bool(entries)), vendor_dir=vendor)
-                    report = {}
-                    session = MODULE.Session(root, args, report, SCOPE, {}, ())
+                    args: SimpleNamespace = SimpleNamespace(lane="contracts", output_dir=base / str(bool(entries)), vendor_dir=vendor)
+                    report: dict = {}
+                    session: MODULE.Session = MODULE.Session(root, args, report, SCOPE, {}, ())
                     self.assertEqual(session.product_identity, product)
-                    for relative in (*contexts, proof):
-                        copied = session.source / relative
+                    for relative in (*contexts, *role_sources, proof):
+                        copied: Path = session.source / relative
                         if entries:
                             self.assertEqual(copied.read_bytes(), (root / relative).read_bytes())
                             self.assertEqual(report["source_sha256"][relative], MODULE.PRODUCT.sha256(copied))
@@ -3008,8 +3025,18 @@ class EvidenceTests(unittest.TestCase):
                             self.assertNotIn(relative, report["source_sha256"])
                     session.check()
                     if entries:
-                        (session.source / contexts[1]).write_text("# Changed copied manifest\n")
-                        with self.assertRaisesRegex(MODULE.Incomplete, "Copied source inventory changed"):
+                        for relative in (contexts[1], *role_sources):
+                            copied_input: Path = session.source / relative
+                            original: bytes = copied_input.read_bytes()
+                            copied_input.write_text("# Changed copied role input\n")
+                            with self.assertRaisesRegex(MODULE.Incomplete, "Copied source inventory changed"):
+                                session.check()
+                            copied_input.write_bytes(original)
+                            live: Path = root / relative
+                            live.write_text("# Changed live role input\n")
+                            with self.assertRaisesRegex(MODULE.Incomplete, "input changed"):
+                                session.check()
+                            live.write_bytes(original)
                             session.check()
 
     def test_shared_lane_orchestration_retains_five_separate_denominators(self):
@@ -5353,14 +5380,21 @@ class EngineSourcePolicyEquivalenceTests(unittest.TestCase):
                     with self.subTest(owner=owner, fault=fault), self.assertRaises(MODULE.Incomplete):
                         MODULE.admit_reviewed_mutation_inventories(self.scope, policy, {owner: broken})
 
-    def test_session_keeps_new_proof_in_actual_frozen_identity(self):
+    def test_session_keeps_new_proof_in_actual_frozen_identity(self) -> None:
         for relative in (self.POLICY, "scripts/portable-analysis.py", "scripts/prepare-product.py",
-                         "scripts/analysis-runtime.py", "scripts/check-analysis.py"):
-            path = self.root / relative
+                         "scripts/analysis-runtime.py", "scripts/check-analysis.py",
+                         *MODULE.PRODUCT.STRICT.WINDOWS_RELEASE_ROLE_SOURCES,
+                         *MODULE.PRODUCT.STRICT.WINDOWS_CNG_ROLE_SOURCES,
+                         *MODULE.PRODUCT.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
+                         *MODULE.PRODUCT.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
+                         *MODULE.PRODUCT.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES):
+            path: Path = self.root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("Synthetic helper, not executed.\n")
-        args = SimpleNamespace(lane="mutation", tool_admission_profile="stable-core", output_dir=self.base / "output")
-        session = MODULE.Session.__new__(MODULE.Session)
+            # Keep the reviewed manifest bytes already installed by setUp.
+            if not path.exists():
+                path.write_text("Synthetic helper, not executed.\n")
+        args: SimpleNamespace = SimpleNamespace(lane="mutation", tool_admission_profile="stable-core", output_dir=self.base / "output")
+        session: MODULE.Session = MODULE.Session.__new__(MODULE.Session)
         with self.reviewed(), patch.object(MODULE.ANALYSIS, "admit",
                 side_effect=[self.admitted_tools, MODULE.Incomplete("later tool admission")]), \
                 self.assertRaisesRegex(MODULE.Incomplete, "later tool admission"):

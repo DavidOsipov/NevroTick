@@ -790,8 +790,10 @@ class ServiceAnalysisControls(unittest.TestCase):
 
 
 def journal_metric_policy_fixture() -> dict:
-    """Synthetic non-null freeze exercises receivers and grants no execution credit."""
+    """Synthetic unreviewed freeze exercises receivers and grants no execution credit."""
     policy: dict = json.loads((ROOT / "policy/service-journal-analysis.json").read_text())
+    policy["mutation_inventories"] = {}
+    policy["mutation_equivalences"] = []
     policy["binding"] = {
         "source_file_count": 1, "candidate_sha256": "a" * 64,
         "inputs_sha256": {name: "b" * 64 for name in MODULE.JOURNAL_METRIC_BOUND_INPUTS},
@@ -805,20 +807,30 @@ def journal_metric_policy_fixture() -> dict:
 class JournalMetricAnalysisControls(unittest.TestCase):
     """Source/admission controls only; no real compiler, producer or metric result."""
 
-    def test_journal_policy_is_separate_closed_and_unbound(self) -> None:
+    def test_journal_policy_is_separate_closed_and_bound_with_reviewed_descriptors(self) -> None:
         policy: dict = json.loads((ROOT / "policy/service-journal-analysis.json").read_text())
         self.assertEqual(policy["schema_version"], 8)
         self.assertEqual(policy["package"], "windows-platform")
         self.assertEqual(policy["subjects"], {"journal": "crates/windows-platform/src/clock_journal.rs"})
         self.assertEqual(policy["critical_files"], ["crates/windows-platform/src/clock_journal.rs"])
-        self.assertIsNone(policy["binding"])
-        self.assertEqual(policy["mutation_inventories"], {})
+        self.assertIsNotNone(policy["binding"])
+        self.assertEqual((policy["coverage_minimum_line_percent"],
+                          policy["mutation_minimum_viable_killed_percent"]), (90, 95))
+        expected_inventory: dict[str, dict[str, int | str]] = {"journal": {
+            "count": 99, "sha256": "5803322bd18a9c54156b4625b29b1f2db350cd2e5e84d1662ea966d3a2cbd347"}}
+        self.assertEqual(policy["mutation_inventories"], expected_inventory)
         self.assertEqual(MODULE.policy_path("journal-metrics"), "policy/service-journal-analysis.json")
         self.assertEqual(MODULE.policy_path(), "policy/service-analysis.json")
-        with patch.object(MODULE, "codec_module", side_effect=AssertionError("unbound codec load")):
-            MODULE.validate_policy(policy, require_binding=False, role="journal-metrics")
+        with patch.object(MODULE, "codec_module", side_effect=AssertionError("journal codec load")):
+            self.assertIs(MODULE.validate_policy(policy, role="journal-metrics"), policy)
+        self.assertIs(MODULE.validate_policy(policy, campaign=True, role="journal-metrics"), policy)
+        unreviewed: dict = {**policy, "mutation_inventories": {}}
+        with self.assertRaisesRegex(MODULE.Incomplete, "reviewed and bound"):
+            MODULE.validate_policy(unreviewed, campaign=True, role="journal-metrics")
+        null_policy: dict = {**policy, "binding": None, "mutation_equivalences": []}
+        MODULE.validate_policy(null_policy, require_binding=False, role="journal-metrics")
         with self.assertRaisesRegex(MODULE.Incomplete, "not bound"):
-            MODULE.validate_policy(policy, role="journal-metrics")
+            MODULE.validate_policy(null_policy, role="journal-metrics")
         role: object
         for role in ("current", "journal-contracts", "unknown", None, True):
             with self.subTest(role=role), self.assertRaises(MODULE.Incomplete):
@@ -895,7 +907,10 @@ class JournalMetricAnalysisControls(unittest.TestCase):
                                        campaign=True, role="journal-metrics")
 
     def test_journal_null_wrong_roles_lanes_and_deadlines_refuse_before_session(self) -> None:
+        policy: dict = json.loads((ROOT / "policy/service-journal-analysis.json").read_text())
+        null_policy: dict = {**policy, "binding": None}
         with patch.dict(os.environ, {}, clear=True), patch.object(MODULE.COMMON, "Session") as session, \
+                patch.object(MODULE.COMMON, "read_analysis_json", return_value=null_policy), \
                 patch.object(MODULE.time, "monotonic", return_value=100.0):
             with self.assertRaisesRegex(MODULE.Incomplete, "not bound"):
                 MODULE.execute(SimpleNamespace(role="journal-metrics", lane="coverage", deadline_monotonic=200.0), {})

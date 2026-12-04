@@ -2,7 +2,8 @@
 """Measure the exact frozen portable service role through the existing custodian.
 
 GPL-2.0-only. No acquisition, host Cargo fallback, native Windows execution,
-formal work, error substitutions or mutation exclusions are admitted here.
+formal work or error substitutions. Only the closed schema-8 journal review
+can admit exact source-bound mutation equivalences.
 """
 from __future__ import annotations
 
@@ -53,10 +54,13 @@ DIAGNOSTICS_COMPILER_SOURCES = {
 JOURNAL_METRIC_POLICY: str = "policy/service-journal-analysis.json"
 JOURNAL_METRIC_SOURCE: str = "crates/windows-platform/src/clock_journal.rs"
 JOURNAL_METRIC_TEST_SOURCE: str = "crates/windows-platform/tests/clock_journal.rs"
+JOURNAL_METRIC_PRIVATE_TEST_SOURCE: str = "crates/windows-platform/src/clock_journal/tests/private_cases.rs"
 JOURNAL_METRIC_SUBJECTS: dict[str, str] = {"journal": JOURNAL_METRIC_SOURCE}
-JOURNAL_METRIC_ATTRIBUTED_SOURCES: tuple[str, ...] = (JOURNAL_METRIC_SOURCE, JOURNAL_METRIC_TEST_SOURCE)
+JOURNAL_METRIC_ATTRIBUTED_SOURCES: tuple[str, ...] = (
+    JOURNAL_METRIC_SOURCE, JOURNAL_METRIC_TEST_SOURCE, JOURNAL_METRIC_PRIVATE_TEST_SOURCE,
+)
 JOURNAL_METRIC_COMPILER_SOURCES: dict[str, tuple[str, ...]] = {
-    "windows_platform": (JOURNAL_METRIC_SOURCE,),
+    "windows_platform": (JOURNAL_METRIC_SOURCE, JOURNAL_METRIC_PRIVATE_TEST_SOURCE),
     "clock_journal": (JOURNAL_METRIC_TEST_SOURCE,),
 }
 ATTRIBUTED_SOURCES = (*LEGACY_ATTRIBUTED_SOURCES, DIAGNOSTICS_SOURCE,
@@ -101,14 +105,14 @@ JOURNAL_METRIC_BOUND_INPUTS: tuple[str, ...] = (
     "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml", "clippy.toml",
     ".cargo/config.toml", ".cargo/mutants.toml", "policy/rust-workspace.toml",
     "crates/windows-platform/Cargo.toml", "crates/windows-platform/src/lib.rs",
-    JOURNAL_METRIC_SOURCE, JOURNAL_METRIC_TEST_SOURCE, WRAPPER, CONTROLS,
+    JOURNAL_METRIC_SOURCE, JOURNAL_METRIC_TEST_SOURCE, JOURNAL_METRIC_PRIVATE_TEST_SOURCE, WRAPPER, CONTROLS,
     "scripts/run-service-analysis.py", "scripts/portable-analysis.py", "scripts/tests/test_portable_analysis.py",
     "scripts/analysis-runtime.py", "scripts/check-analysis.py", "scripts/analysis-controls.py",
     "scripts/check-environment.py", "scripts/check-strict.py", "scripts/dependency_cooldown.py",
     "scripts/slint_linux_sdk.py", "scripts/advisory_snapshot.py", "scripts/tests/test_service_journal_metrics.py",
     "scripts/prepare-product.py", "scripts/verify.py", "scripts/slint_dependency_profile.py",
     "policy/verification-manifest.toml", "policy/analysis-tools.json", "policy/tool-manifest.json",
-    "policy/ui-m0-dependencies.json",
+    "policy/ui-m0-dependencies.json", COMMON.JOURNAL_EQUIVALENCE_PROOF,
 )
 JOURNAL_METRIC_FIXED_POLICY: dict = {
     **FIXED_POLICY, "schema_version": 8, "subjects": JOURNAL_METRIC_SUBJECTS,
@@ -243,7 +247,9 @@ def validate_policy(policy: dict, *, require_binding: bool = True, campaign: boo
     if policy["schema_version"] == 7:
         codec_module().require_specs(policy)
     if (set(policy) != set(fixed) | {"binding", "mutation_inventories"} | extra
-            or any(type(policy.get(k)) is not type(v) or policy[k] != v for k, v in fixed.items())):
+            or any(type(policy.get(k)) is not type(v) or policy[k] != v
+                   for k, v in fixed.items()
+                   if policy["schema_version"] != 8 or k != "mutation_equivalences")):
         raise Incomplete("Service analysis requires its exact source-only scope, gates and budgets.")
     binding = policy["binding"]
     if binding is None:
@@ -278,6 +284,8 @@ def validate_policy(policy: dict, *, require_binding: bool = True, campaign: boo
             raise Incomplete("Service reviewed descriptors exceed the combined 512-variant budget.")
     if campaign and (binding is None or not inventories):
         raise Incomplete("Service mutation requires reviewed and bound actual descriptors first.")
+    if policy["schema_version"] == 8 and not COMMON.journal_metric_equivalences_valid(policy):
+        raise Incomplete("Journal metrics require their closed current-source equivalence catalog or no exclusions.")
     return policy
 
 

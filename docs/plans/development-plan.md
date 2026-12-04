@@ -1718,6 +1718,15 @@ ordinary token and process custody before obtaining the complete native listing
 or executing the two cases. Old installation observations grant no new readiness.
 Do not use the broad KE/host-native lane or infer current trust/Core authority.
 The owning task records the blocked observation and local-only evidence handoff.
+The subsequently resumed goal first follows the
+[diagnostic-role admission repair](../../tasks/s0.1-crypto-feasibility.md#resume-diagnostic-role-admission--3-december-2026):
+the published producer's stale whole-file/two-span pins stopped the configured
+admission/accounting tests before compilation. Preserve that failed receipt,
+reviewed closed roles now have restored exact checker binding and 99 passing
+isolated role/strict-policy controls. The broader accounting selection remains
+incomplete after an import setup refusal and a bounded timeout; obtain successful
+configured hosted evidence before claiming acceptance. This source repair does
+not admit native execution or reorder Core.
 
 The independent P3 continuation now has a
 [current authority intake](../../tasks/windows11-integration.md#first-protected-p3-status-receiver--bounded-handoff-29-november-2026):
@@ -1783,6 +1792,109 @@ order are preserved; sample-notification feedback is not a production emergency
 route or observed native display. The complete curated index has fresh source/format and 398 focused controls;
 its UI Rust reuse is independently bound to identical role inputs. The failed
 collector remains incomplete, and no renewed full-workspace/native run is claimed.
+
+**Journal source intake — 4 December 2026.** The later
+[S3.3 owning task](../../tasks/development-backlog.md#current-journal-source-and-roster-intake--4-december-2026)
+records fresh current WSL compiler/vendor/source admission, six selected GNU/MSVC
+graph commands, 87 platform and 225 fixture ordinary passes, 37 platform
+doctests and the explicitly empty fixture doctest roster. The one ignored
+worker and seven nested child observations retain their separate accounting.
+The subsequent [workspace binding result](../../tasks/development-backlog.md#workspace-journal-binding-result--4-december-2026)
+first admitted the actual 846-input product identity, 33 protected inputs and
+87/37 roster. The subsequent
+[direct installation-control result](../../tasks/development-backlog.md#direct-installation-control-result--4-december-2026)
+closes both named guard controls with final format/Clippy, 89 ordinary and 37
+doctest passes, a refreshed 89/37 binding and 54 passing receiving controls.
+The [actual descriptor inventory review](../../tasks/development-backlog.md#journal-descriptor-inventory-result--4-december-2026)
+then received 99 descriptors across 38 functions and accounted for seven omitted
+constructors and generated/trait scope. Its
+[getter/formatter control result](../../tasks/development-backlog.md#projectionformatter-control-result--4-december-2026)
+now passes final format/Clippy, 91 ordinary tests, 37 doctests and 54 receiving
+controls with a refreshed 91/37 binding. The independently reviewed
+[coverage-only child](../../tasks/development-backlog.md#journal-line-coverage-result--4-december-2026)
+now passes 91 ordinary tests and **391/398 executable journal lines (98.241206%)**
+through the configured, freshly admitted lane. Original LLVM targets/profiles and
+raw receipts are retained. The subsequent
+[mutation execution](../../tasks/development-backlog.md#journal-mutation-execution-and-causal-admission-result--4-december-2026)
+admits all 99 reviewed descriptors and passes a fresh 128-test baseline, but
+qualification remains **incomplete**: four caught arithmetic-trap variants lack
+the reader's admitted assertion cause, and two prospective equivalences survive.
+No exclusion or passing score was applied. Next close the causal-admission gaps
+and review the actual survivors before selecting a corrective campaign; then
+bind the distinct legal-first compiler-contract role. Native, mutation and
+complete product qualification remain open under their existing owners.
+
+The subsequent [corrective-source checkpoint](../../tasks/development-backlog.md#journal-corrective-source-verification--4-december-2026)
+now passes format/Clippy, **92 ordinary tests, 37 doctests and 260 Python controls**
+with a genuine 847/35-input binding. It adds explicit no-unwind and private
+mismatched-settlement assertions, rejects that settlement exclusion, and binds
+only the schema getter review through a bounded snapshot reader. The final new
+coverage/mutation run was refused before dispatch when its finite window lacked
+remaining time. That current metric checkpoint is **incomplete**; preserve the
+recorded source results and first failures when reconciling the remaining work.
+
+The later [qualification-only attempt and source-capture repair](../../tasks/development-backlog.md#journal-final-metric-admission-result--4-december-2026)
+measures **391/398 lines with 92 tests**, but stops before mutation on 15 missing
+strict role inputs in the copied source. The five canonical input rosters now
+enter the existing source hashes/bookends; actual copied-product/equivalence
+admission and 196 shared Python controls pass. The other 64 focused Python
+controls and unchanged Rust source checks have explicit evidence-reuse records.
+Keep the failed 600-second attempt closed and **mutation qualification
+incomplete**. Continue from the repaired capture boundary and remaining actual
+mutation/compiler-role gates; preserve the separate native and product holds.
+
+The [authentic journal compiler-contract checkpoint](../../tasks/development-backlog.md#journal-authentic-compiler-contract-checkpoint--4-december-2026)
+now has a genuine 847/28-input binding and actual stable-core admission. Its
+first job built the library, then stopped on a shared-result receiver mismatch;
+the legal consumer and eleven intended diagnostics remain unexecuted. The
+two-file adapter/receiver repair now passes **23 registry + 47 wrapper controls**
+and independent source review, preserving complete namespace/resource/raw-output
+custody. Both exhausted first-attempt allocations remain incomplete; no second
+authentic compiler or mutation job is claimed. The ordinary trust issuer still
+needs its existing OPEN-8/R-05 service/store/evidence/retrieval profile; do not
+invent a grant or repeat unchanged native readiness to fill that supplier.
+
+The later [corrected authentic compiler result](../../tasks/development-backlog.md#journal-authentic-compiler-contract-checkpoint--4-december-2026)
+now executes the legal consumer and all eleven intended diagnostics, with
+independent complete 14-command/raw/export readback. This closes that selected
+GNU/debug compiler-contract gap; the original failed attempt remains retained.
+The full-file mutation gate, native journal and positive Core/Engine integration
+still need their own evidence. No release or signing authority follows.
+
+The next corrected full metric job executed all 99 variants but still refused
+qualification: 17 raw caught rows lacked a selected assertion witness. Its
+baseline passed 92 ordinary plus 37 doctests and reached 391/398 lines; no score
+was admitted. The subsequent [assertion-source continuation](../../tasks/development-backlog.md#journal-final-metric-admission-result--4-december-2026)
+now qualifies the two test-only setup/no-unwind corrections through fresh graph,
+format, Clippy, 92 ordinary/37 doctest and 260 receiving controls. The refreshed
+847-input candidate retains all thresholds and the single exact schema-getter
+equivalence. The final metric job then completes within that same
+900-second continuation deadline: 391/398 lines and 72 assertion-backed kills,
+26 compiler-unviable variants, one exact reviewed equivalence, zero timeouts or
+unresolved survivors. Independent full export/input/cause readback passes.
+Raw mutation score is 72/73 (98.630137%); adjusted score is 72/72 (100%).
+This closes the selected generated-file metric checkpoint; omitted-function,
+guard/Garde semantic and real storage/backend obligations remain separate. The compiler
+role's earlier eleven diagnostics retain their original candidate, with relevant
+unchanged-input reuse assessed separately. Native and integrated S3.3/Core
+acceptance remain open; do not substitute this portable journal evidence.
+
+The resulting twenty-path checkpoint passed the isolated exact-index secret
+controls, retained-history and complete 2,608-file tree scan at tree
+`056e77e734170f314269fc3ead1de9f24565c42b`. The earlier insufficient-time refusal
+and 4 GiB detector-allocation failure remain recorded; the same-input 8 GiB
+corrected execution passed without changing detection rules. David later
+authorized normal signed commit and push. Final documentation changes require
+their own exact-index security closeout before publication.
+
+The subsequent [same-owner known-outcome persistence child](../../tasks/development-backlog.md#same-owner-known-outcome-persistence-retry--4-december-2026)
+passed selected source/compiler controls, but its changed-source metric gate is
+**incomplete**: two unresolved mutations survive despite 97.762864% line coverage
+and 97.5% adjusted mutation score. Its source, policies and raw results remain
+separately retained and excluded from this qualified Main checkpoint. Continue
+with bounded causal analysis and discriminating guard controls, not an unchanged
+campaign rerun. Native journal, production storage/backend and positive
+Core/Engine integration retain their separate prerequisites and existing holds.
 
 ### Qualification coordination and evidence reuse — 30 November 2026
 

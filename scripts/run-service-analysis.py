@@ -51,9 +51,11 @@ JOURNAL_METRIC_BOUND_FILES: tuple[str, ...] = (
     *BOUND_FILES, "policy/service-journal-analysis.json",
     "crates/windows-platform/src/clock_journal.rs",
     "crates/windows-platform/tests/clock_journal.rs",
+    "crates/windows-platform/src/clock_journal/tests/private_cases.rs",
     "scripts/tests/test_verify_service_analysis.py",
     "scripts/tests/test_service_journal_metrics.py",
     "policy/verification-manifest.toml",
+    "tasks/clock-journal-mutation-equivalences.md",
 )
 RULES = {
     "retain": ["work/target/llvm-cov-target/**", "**/*.profdata", "**/*.profraw",

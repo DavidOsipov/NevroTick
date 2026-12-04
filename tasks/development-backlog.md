@@ -89,6 +89,1316 @@ native-notice route/disposition. Start with ER-W01's shared catalogue and incide
 contract before each affected producer joins presentation. The references below
 are local work packets within existing parents, not a second development queue.
 
+**4 December source intake:** the
+[shared reporting contract table](../docs/plans/emergency-handling.md#21-shared-reporting-contract-intake--4-december-2026)
+joins every ER row and startup/sink/observer failure to actual decision and
+receiver obligations. Journal recovery success can retain a fence; historical
+replay supplies no current clock state. Laboratory events/status and sample
+notice identities supply no production incident/currentness authority.
+Descriptor/issuer/retention and observer allocations remain explicit prerequisites
+before emitter integration. This intake supplies no runtime/native result; the
+later S3.3 registration/publication checkpoints retain the actual metric frontier.
+
+**Current S3.3 metric continuation:** the later
+[journal source publication checkpoint](#journal-source-publication-readiness--3-december-2026)
+supersedes the merged checkpoint's earlier registration/worker-reader todo.
+The `journal-metrics`, `journal-coverage`, codec/storage registration and strict
+parent/worker accounting already exist. Do not implement them again.
+[The current journal policy](../policy/service-journal-analysis.json) now has a
+[genuine workspace binding](#workspace-journal-binding-result--4-december-2026)
+and empty mutation inventories. The
+[current source/roster intake](#current-journal-source-and-roster-intake--4-december-2026)
+has admitted the workspace/standalone source and helper inputs, graphs/tools
+and ordinary/doc/library rosters. The
+[direct installation controls](#direct-installation-control-result--4-december-2026)
+now pass with refreshed source/roster binding. The
+[actual descriptor review](#journal-descriptor-inventory-result--4-december-2026)
+has completed. Its [direct getter/formatter controls](#projectionformatter-control-result--4-december-2026)
+now pass with a refreshed 91/37 roster. Next review the finite campaign recipe
+and admission; the policy's mutation inventory remains empty meanwhile.
+The admitted roster is not campaign admission; 90% line and 95% per-critical-file
+mutation acceptance remain open.
+
+**Selected journal tool admission — 4 December 2026.** The existing
+`check-analysis.py::admit(profile="stable-core")` verified all 3,975 entries in
+the selected stable inventory. The standalone `admit_service_tools()` and
+`check_service_tools()` admitted/rechecked its 3,975-entry compiler snapshot,
+pinned extensions and five bootstrap helpers. Serial execution took **7.145574
+seconds**, with source bookends on index
+`3d451f8b168f769dd4e6b03b28d48f2351f66313`. The original inventory metadata and
+full raw API results are retained under
+`~/.local/share/nevrotick/journal-current-admission-20261204._d4qskc_/`.
+`admission-results.json` hashes to
+`4f22c44252fab4c4f5df2592a39a5331b8a07eea0065c1bb9540f0477f3fbf46`;
+`owner-result.json` hashes to
+`290047cfde9ce42315f4c175bb16384ab6dc24eda8b340997741a7fdcc03a396`.
+This closes selected tool admission only. Namespace operation, complete current
+source/vendor/graph and roster bindings, descriptor/omission review and metric
+campaigns remain open. No compiler build/test, campaign, formal or Windows
+execution occurred. This later prose retains the original admitted snapshot.
+
+### Current journal source and roster intake — 4 December 2026
+
+The unchanged
+standalone qualifier then admitted the actual WSL source, selected vendor and
+compiler, six GNU/MSVC graph commands, and four ordinary test/doctest lanes.
+The frozen source map contains **985 workspace and standalone fixture inputs**;
+its HEAD is `901fa7c`, and the tested index before this documentary addendum is
+`c74338da7aa15e47dd94c7935fa6b78c14ddeb50`. The source map does not bind
+this task or development-plan prose. GNU ran the tests; the MSVC commands inspect
+dependency graphs only and establish no Windows execution.
+
+| Genuine source lane | Observed result | Canonical receipt SHA-256 |
+| --- | --- | --- |
+| Compiler/source/vendor readiness | Passed; Rust 1.100.0, 985 source inputs, 29,771 vendor files | `254d0d67b11a456673483d2364480b9d82fc79073002705ac26ef4a40b24dc22` |
+| GNU/MSVC selected dependency graphs | Passed; six commands, two graph rows | `e525f0f01f079076b74f680d76903fe722726c6d1a6dc6bbfe5dc7dcfbee63bd` |
+| `windows-platform` ordinary tests | Passed; **87/87**, including 17 journal integration controls | `1ca96c063605b0e0896d257625ffabe179464c44a9131f4724d67369c785bad9` |
+| Standalone service fixture ordinary tests | Passed; **225/225** across the actual library and integration roster | `a49502957dd105a1982d13dab7237e047ac96622dba863d65ccf3b5a98d92fb8` |
+| `windows-platform` doctests | Passed; **37/37** | `707a76f48314704b6831a9133fe3f2c4a17b9bc9e978d7e75556a26032be997a` |
+| Standalone fixture doctests | Passed; **zero discovered**, as explicitly allowed for this package; no behavioral credit | `7c26f8318ec4e37405fa9429aba1a90a2fe19fb07fe4cbd9c99c25e036145991` |
+
+The existing metric reader independently accepted the graph/source/command
+custody and exact rosters. Its fixture-library view contains **224 ordinary
+tests**, **one ignored child worker** and **seven nested child observations**:
+two successful, one intentional failure and four interrupted-output cases.
+The nested observations supply neither ordinary passes nor mutation kills.
+The private receiving record `received-rosters-v2.json` hashes to
+`4d156cb6fb36e08a0c400feabb49e842cb35c190538ab6fd2dc711dde9c4336b`
+under `~/.local/share/nevrotick/journal-source-intake-20261204.53zj8h_r/`;
+the six original receipts remain under the qualifier's fixed
+`artifacts/windows-services/recovery-20261107-v1/` output owner.
+
+The first readiness attempt lacked that fixed output directory; the next
+exposed a private collector-label error, and a third refused the stale shared
+vendor pointer. Each stopped before target execution. The owner retained each
+failure, created only the fixed output directory, repaired the collector outside
+the repository, and explicitly selected an existing vendor directory for fresh
+admission without changing shared configuration. Receiving first produced a
+partial private JSON file because its own serializer did not handle the parsed
+child enum; the source and roster checks had already succeeded. The corrected
+private receiver serialized the enum value into a separate file and reran no
+Rust command. All attempts remain charged to the original finite intake.
+
+This closes **current source, graph, tool and ordinary/doc roster intake**, not
+the `journal-metrics` policy binding or a line/mutation campaign. Its binding
+remains null and its inventories empty. Next bind the **workspace-only** product
+source identity and exact 87/37 roster through the existing policy reader, then
+independently review per-file descriptors, omissions and finite campaign recipe
+before selecting any metric execution. Keep the 90% executable-line and 95%
+per-critical-file viable-mutation requirements, native/storage/clock/package
+and release gates open.
+
+**Workspace binding continuation — 4 December 2026.** The next bounded child
+uses the genuine 87/37 platform roster above, never the combined 985-input
+standalone identity. Root owns the existing schema-8 policy and final integration;
+a separate worker adapts the three preparation-only test assumptions while
+retaining explicit null-binding refusal and missing-descriptor campaign refusal.
+Freeze both control files before hashing all 33 protected inputs, admit the
+actual workspace product identity, and receive the original platform test/doc
+outputs through the existing policy owner. Run focused journal/archive/service
+controls in the configured namespace, then obtain independent readback. This
+has one **1,800-second** aggregate allowance, including at most **240 seconds**
+of selected Python runtime; stop on incomplete admission or controls. Coverage,
+mutation and native execution are outside this binding child. Keep empty
+mutation inventories and all per-file gates. Verified output is staged only
+while David is unavailable for signing.
+
+#### Workspace journal binding result — 4 December 2026
+
+The actual `PRODUCT.admit_product` reader returned **846 workspace inputs**,
+canonical SHA-256
+`ae6dd08259cdf1f710f7e6bf13f77273a8629e0731bacd88a7d276fd0fceedd7`.
+This observed result corrects the preliminary reviewer-derived count of 845;
+the 985-entry combined standalone map is not the workspace policy identity.
+The existing schema-8 reader admits the resulting policy with all **33** exact
+protected input hashes, **87** ordinary names and **37** doctest names. Original
+platform outputs pass its exact execution reader: 87 ordinary and 124 combined
+ordinary/doctest cases. Rust, manifests, locked graph and runtime recipe bytes
+remain identical to the genuine intake. The two modified Python control files
+have their final hashes in the new protected input map. This is qualified reuse
+of those Rust results, not a fresh Rust run for a changed helper snapshot.
+
+All non-binding policy fields are unchanged, including 90% executable-line and
+95% per-critical-file viable-mutation acceptance, finite limits and empty
+inventories. The receiving tests now admit the actual bound policy and construct
+explicit local null snapshots to preserve refusal before Session. The actual
+policy/source reader and **47 service-analysis plus seven journal/archive
+controls** passed in the configured namespace, with zero skips; final source
+bookends matched. Runtime for that selected check was **2.089697 seconds**.
+The policy still refuses a mutation campaign without reviewed descriptors.
+
+Raw sources, commands, failed setup records and results are retained under
+`~/.local/share/nevrotick/journal-binding-20261204.dlam1fy1/`.
+`check-run-result.json` hashes to
+`4b01dee84310955c48e79fbc7e27d4a27aab7606a8722a1252a08b6024a9411b`;
+`work-prepare-v4/binding-observation.json` hashes to
+`f2be472cce38dd5fafb94c0949037820138fcc7274128fd278a974ece5315494`.
+Setup first exposed an omitted ignored bytecode input in the standalone map,
+then Cargo build variables inappropriate for read-only source admission, and
+then the incorrect preliminary 845-count assumption. The exact input was
+included, the metadata-only namespace cleared those three build variables, and
+the actual product reader supplied the fingerprint. Every attempt remains in
+the original allowance; none launched Rust or a metric campaign.
+
+Fresh independent source/proposal review found no blocking defect in the
+three-file policy/control delta. It checked the canonical map digest, proposal
+identity and refusal controls; its original-map comparison was incomplete.
+Coordinator readback then compared every one of the 846 current product bytes
+with the original intake and all 33 protected inputs with the final policy,
+and reconciled both raw rosters and the 54 control results. That completed
+comparison is retained as `combined-readback.json`. No independent runtime or
+native execution is implied by reviewer agreement.
+
+The separate source reviewer identified two direct-control gaps before campaign
+admission: a **fresh** foreign-installation operation must hit `execute`'s
+installation guard (the existing same-ID case stops at `IdentityConflict`), and
+a valid header with a foreign-installation `Reserved` record must hit
+`recover_record`'s installation guard. Retain healthy/current-installation
+neighbors and observe no forbidden backend/storage effect. Subsequent changes
+require new source/roster binding. Descriptor reconciliation must account for
+45 concrete function bodies, seven Garde derives without skips, derived full
+content equality, compiler-enforced privacy/ownership and the five bodyless
+storage/authority obligations. Unreachable defensive branches need explicit
+source reasoning per descriptor; generated scores cannot cover invisible or
+unexecuted behavior. Native custody/durability, compiler-contract execution,
+coverage/mutation campaigns and the integrated S3.3/V1 result remain open.
+
+**Direct installation-control child — 4 December 2026.** Close the two named
+guard gaps through real public owner calls and existing finite in-memory
+collaborators. A fresh foreign request must refuse before any storage/backend
+observation, preserve the complete status, and leave the same identity usable
+for a healthy current request. Recovery must reject a foreign reservation under
+a valid current header while preserving stored input and making no backend call;
+a matching reservation must recover its original charge and unresolved fence.
+One worker owns only the integration test file; root owns execution and policy.
+Use the existing qualifier's fresh graph, platform format/Clippy, ordinary and
+doctest lanes, then refresh the actual roster/product/helper binding and receiving
+controls. The original **2,700-second** allowance includes review, all failures
+and reconciliation; existing per-command/resource limits and disk/memory floors
+remain. Freeze test bytes before these checks; stop on the first incomplete
+result and retry only its changed cause. No production change, new framework,
+native action or line/mutation/fuzz/formal campaign is selected. Stage verified
+changes while David is unavailable for signing.
+
+#### Direct installation-control result — 4 December 2026
+
+The two added integration tests call the actual `JournalOwner` through its
+existing checked domain values. Fresh foreign execution refuses with
+`InstallationMismatch`, preserves the complete `JournalStatus` and retained
+`JournalHeader`, makes no callback/write/effect, and leaves the same ID available
+for a current-installation commit. Its backend deliberately matches the foreign
+request so later readiness cannot mask missing installation admission. Recovery
+under a correct header refuses a foreign reservation after exactly slot zero,
+preserves the stored typed header/record and makes no backend/write call. The
+current-installation neighbor recovers charge 10, one operation/record and the
+unresolved-reservation fence without a fabricated outcome.
+
+Fresh independent review confirmed the intended guards and useful neighbors.
+It first found the missing retained-header comparison; the coordinator added
+the typed snapshot/equality assertion, and independent readback closed that
+finding. Earlier passing graph/format/Clippy receipts remain bound to the
+pre-repair test snapshot. All final lanes were rerun on the repaired snapshot
+within the same original allowance; production `clock_journal.rs` is unchanged.
+
+| Final existing qualifier lane | Result | Canonical receipt SHA-256 |
+| --- | --- | --- |
+| GNU/MSVC selected graph | Passed; six commands, two graph rows | `f522814d517348c157865f877c22affa8bb544aa87826bd7a0a7da82682a0545` |
+| Platform format | Passed | `db148555daf346c762e6896eb3f9d239d5dbe01993bbdad29198fbe9d6ee5008` |
+| Platform Clippy, all targets | Passed, warnings denied | `ae62073a0c1530967db094e599238fb5907f0baca183ff1411e36ed87e1f438a` |
+| Platform ordinary tests | **89/89** passed, including both new controls; no skips | `f3dad966bc97e77501f02cf41fea417e096635ed9f17bfa88ecfa73a8d701130` |
+| Platform doctests | **37/37** passed; no skips | `3524d975e6041e0693a3be4740a587203b44e110d08fce807323f93ad1d9a20b` |
+
+The existing receiving methods checked full source/graph/command custody and
+actual named results. Source bookends and the protected original index stayed
+unchanged throughout Rust collection. Final lane elapsed times were 31.732262,
+22.111968, 26.032584, 28.278319 and 26.668019 seconds respectively. These are
+Linux source results; the MSVC rows are graph observations only. There was no
+native Windows, real clock, coverage, mutation, fuzz or formal execution.
+
+The refreshed workspace policy binds 846 product inputs, canonical SHA-256
+`f9a692f1a49c6087d062f67569dfe9684ca803c64dd5747ca745745eacd8c03a`,
+all 33 protected inputs and the exact **89/37** roster. The only protected-input
+delta from the preceding binding is this integration-test file; the only roster
+delta is the two new ordinary names. All non-binding policy fields and empty
+mutation inventories remain unchanged. The actual policy/source reader and
+**54** service/journal Python controls passed again on the final binding.
+
+Raw canonical receipts and private copies retain their original paths under
+the existing qualifier and
+`~/.local/share/nevrotick/journal-guard-controls-20261204.pl8pmjv5/`.
+`metadata-work-receive/received-binding.json` hashes to
+`1cbbd45f19b1a48b94119737ef790fbe97938425ad63353da923ed631cacfc85`;
+`metadata-check-result.json` hashes to
+`d557b4cd8adc028e7ad36f686ed31a8a44b44b785a83763e05046c0c0da269f7`.
+Next enumerate the exact journal file, independently reconcile generated and
+omitted behaviors, then review a finite campaign recipe before campaign admission.
+The 90%/95% per-file gates, authentic compiler contracts, native/storage/clock,
+integrated S3.3/V1, package and release qualifications remain open. The separate
+fixture's earlier 225-test receipt retains its original snapshot; this child
+claims no fresh standalone fixture run.
+
+Skill application at this child: planning reused the existing guard/metric
+frontier and finite budget; Rust/contracts and unit/contract/negative/positive
+QA selected the actual checked-owner calls and independent refusal/healthy
+expectations. Lifecycle/failure-state observations cover charge, header/status,
+stored representation and callbacks. Static/environment/regression owners used
+the configured graph, format, Clippy, test/doc and receiving controls. Independent
+review supplied and closed the header assertion gap. Final-qualification and
+pre-commit owners retain the exact scoped evidence, updated task/plan and staged
+candidate. This does not declare coherent module completion or replace its
+existing sanitizer, 90% line, 95% mutation, native and release obligations.
+
+**Descriptor inventory child — 4 December 2026.** With the genuine 89/37
+baseline and current workspace binding admitted, run only the existing
+`journal-metrics` enumeration export. Root owns the single cache writer and
+retained source/command/output/index bookends; a separate read-only reviewer
+compares the actual descriptors with the 45 function bodies, contextual guards,
+seven Garde derives and compiler-only privacy/ownership guarantees. The one
+**1,800-second** aggregate allowance includes admission, the fixed at-most-120
+second listing, export, review and reconciliation. Retain the 512-descriptor
+cap and unchanged role/tool/feature/resource policy. Preflight requires 4 GiB
+free; enumeration prepares metadata without a compiler baseline or mutant
+execution. Stop on the first incomplete result. A completed list is neither a
+95% score nor campaign admission; per-file inventory review and a finite
+campaign recipe remain separate. No native, fuzz, formal, signing or publication
+action is selected.
+
+#### Journal descriptor inventory result — 4 December 2026
+
+The configured `run-service-analysis.py --lane enumerate --role journal-metrics`
+completed successfully in **36.382729 seconds**. It freshly admitted the bound
+candidate, protected inputs, selected tools and vendor, ran one source-bound
+`--list --json` command, and exported the original source/tool/output records.
+Source/index bookends and export passed with no errors. Root independently
+checked all **862** exported files and **38,218,753 bytes** against their size/
+SHA-256 records. The existing 4 GiB preflight reserve remained available after
+this metadata-only run. There was no compiler baseline, mutant execution or
+passing score; `metrics_passed`, `campaign_admission` and
+`qualification_passed` are all false.
+
+There are **99** distinct descriptors across **38** of **45** concrete function
+bodies: 56 function-value replacements, 41 binary-operator replacements and two
+match-arm-guard replacements. The seven omitted bodies are
+`InstallationId::new`, `OperationId::new`, `Correction100ns::new`,
+`CurrentGuard::new`, `ClockOperation::new`, `JournalLimits::new` and
+`JournalHeader::new`. Every constructor still calls mandatory shared validation;
+their absence from this actual list is a generation fact, not a killed or
+equivalent mutation. The seven Garde derives, derived equality/Clone and
+compiler-only privacy/ownership/must-use guarantees retain their own controls.
+Five bodyless storage/authority obligations remain outside generation. Modeled
+ordering, replay, uncertainty and accounting cases supply no native custody,
+flush/durability or actual clock-completion evidence.
+
+Fresh independent review reconciled every generated function, all seven omitted
+constructors and the generated/trait scope. It found concrete selected-package
+test gaps: exact identity/ownership/policy projections, allowance getters,
+nontrivial `max_operations`, schema-version projection, selected composite
+projections, and the three bounded error formatters. The preceding standalone
+fixture may exercise some projections; its separate package result is not a
+workspace mutation kill. Add direct legal-construction/literal-oracle controls
+before a campaign, retaining the 89/37 receipt against its original snapshot.
+Any changed tests or helpers require refreshed source/roster binding.
+
+Two descriptors are **prospective** equivalence candidates only: the current
+schema-version getter returning constant one, and `settle`'s `||` to `&&` change
+under its sole matching pending-reservation precondition. Neither receives an
+exclusion without its admitted-domain review. Paired-record comparison mutations
+can reject lawful final-slot states and must not be dismissed as redundant.
+Generated `Default::default()` substitutions for types without `Default` need
+actual compiler disposition, not kill credit. Allocation/private overflow and
+invalid private settlement states retain explicit defensive-scope gaps. The
+dedicated diagnostic-matched compiler role and all 90%/95%, native/package/
+release obligations remain open. No policy exception or inventory was added.
+
+Canonical archive:
+`artifacts/windows-services/recovery-20261107-v1/analysis-journal-inventory-1204-s7t9yr-3/`.
+Private owner/reconciliation packet:
+`~/.local/share/nevrotick/journal-inventory-20261204.s7t9yr_3/`.
+
+| Retained identity | SHA-256 |
+| --- | --- |
+| Canonical 99-descriptor map, excluding only rendered `diff` fields | `5803322bd18a9c54156b4625b29b1f2db350cd2e5e84d1662ea966d3a2cbd347` |
+| Producer `raw/verification.json` | `1c1de00a5a5e310e3e29cc52132ca9b891f25022172a5b3069d8456ad2e95973` |
+| `export-map.json` | `ea529739cd91167f53ef51708dd3a82a001c410280b2c43729c26ce41f5aeca9` |
+| Coordinator `enumeration-readback.json` | `51eb867cdd2e3f356b951fedd67ce878ddd477180249920a2fca6d391713339e` |
+| Function/descriptor/omission `descriptor-reconciliation.json` | `faf6bd3b20509aa3b3315cac6abe6d8a7101c45095f1450126dcdfd0d948eb31` |
+
+This closes the bounded inventory/reconciliation child, with the discovered
+controls and prospective exclusions still open. No unchanged enumeration retry
+is selected. Existing test/static/environment/mutation and independent-review
+owners supplied the recorded evidence; final-qualification/pre-commit owners
+retain source identity, scoped limits and current task/plan routing. The complete
+S3.3 and integrated V1 goals remain incomplete.
+
+**Projection/formatter control child — 4 December 2026.** Close the selected
+package's inventory-review gaps through two direct public API controls. Construct
+checked values with distinct nontrivial identities/epochs, negative correction
+and a multi-operation allowance, then compare public projections with independent
+literal/domain expectations. Compare the three error formatters, including their
+existing nested variants, with authored full strings; deriving expected output
+with the production `Debug`/formatting path is not an oracle. Root owns policy,
+execution and documentation; one worker owns only the integration test file.
+Use the existing fresh graph/format/Clippy/ordinary/doc qualifier and refresh the
+actual binding/receiving controls. The original **2,700-second** allowance includes
+review, all selected attempts and reconciliation; per-command/resource limits,
+4 GiB disk and 1 GiB memory floors remain. Stop at the first incomplete result.
+Production code, graphs/features and the 99-descriptor source identity are not
+changed by this tests-only child. No line/mutation campaign or exclusion is
+selected; native/formal/fuzz/signing actions remain outside scope. Stage verified
+changes while David is unavailable.
+
+#### Projection/formatter control result — 4 December 2026
+
+Two added public-consumer tests cover the **14 gap-marked functions / 22
+descriptors** from the source review: eleven getters and three formatters.
+Checked identities are distinct and exceed `u32::MAX`; epochs differ, correction
+is negative, and seven admitted operations independently require fourteen record
+slots. Literal diagnostics cover `ValidationError`, all **eight current**
+recovery-error cases and **seventeen current** operation-error cases. Expected
+strings do not reuse production `Debug`. Fresh independent source review found
+no blocking issue; manually listed cases do not enforce future-variant coverage.
+Production `clock_journal.rs` remains unchanged.
+
+The existing qualifier freshly admitted the current source/tools/vendor and
+six GNU/MSVC graph commands, then passed platform format, all-target Clippy with
+warnings denied, **91 ordinary tests** and **37 doctests**, with no skips. The
+receiving methods accepted exact source/graph/command custody and both new test
+names. The final workspace binding contains 846 product inputs, 33 protected
+inputs and the **91/37** roster, canonical product SHA-256
+`4483bb55a75ccc49bc55e3701478d027b334458e3e78704b9255ef7dd73e3dcc`.
+Only the protected integration-test hash and two added ordinary names change
+from the preceding binding; all non-binding policy fields remain unchanged.
+The actual policy/source reader and **54** service/journal controls passed again.
+These are Linux source observations; MSVC graph rows establish no native run.
+
+| Final canonical source receipt | SHA-256 |
+| --- | --- |
+| Graph | `46d031acfdbce37c67a70f68750d9fd0894a6244ed991b786ce452eb6fca15bb` |
+| Platform format | `02d44f93edeba39bdc1e692d21a8587d00bdd91235f84c79f72151994eef8b01` |
+| Platform Clippy | `ded5f0c4fa3b06f030508cfc4ad9ed9f97e4fee883674caf2f528645c42bf351` |
+| Platform ordinary tests | `17760fdcc0c4abb8cac7377880834b0ae547e8076b88caa7a6a639760e370be0` |
+| Platform doctests | `f471ed22fc880573b53489e76437820a6c46d1fc6a0096f8f5bca058ca4ef123` |
+
+The final receiving-control invocation first refused before namespace/tests
+because WSL fell below the unchanged 4 GiB reserve. Authorized cleanup retired
+only three completed GNU Cargo target caches: the original fixture-test and
+platform-test targets and the first pre-header-repair guard Clippy target.
+Their source snapshots, raw receipts, vendor/tools and all native/profiling
+inputs remain. Old direct executable replay from those three caches is now
+unavailable; recompilation remains possible. Git HEAD/index/status and staged/
+working diff hashes matched before/after cleanup. Available Linux space rose
+from 4,279,988,224 to 4,708,548,608 bytes: **428,560,384 bytes** recovered. The
+receiving controls then passed within the original allowance. No Windows disk
+or VHDX reclamation was attempted.
+
+Private packet: `~/.local/share/nevrotick/journal-projections-20261204.qfg7tdsy/`.
+`metadata-work-receive/received-binding.json` hashes to
+`81a8e83c3eeb3c978aa4d6bf6608c6eb69623da5c559941832f7b725aba19068`;
+`metadata-check-result.json` hashes to
+`e1b8c67aa8eef30793e6dbdf8259432aa0081a773b392d1edd99849879620ef3`;
+`cleanup-ledger.json` hashes to
+`ea2fba4fc2ced1e3bb54f14d3e62c9166d2be7df012d0da3e4185d1cfb05561a`.
+
+A separate read-only admitted-domain review supports the two prospective
+equivalence arguments on this unchanged production source: schema one for every
+checked header, and both `settle` predicates false for its sole matching pending
+reservation. It explicitly retains counterexamples for arbitrary invalid private
+settlement calls and invalidates the argument on changed construction/callers/
+callbacks/equality. `equivalence-prereview.json` hashes to
+`c74038b23d0f2dce2d3ef82d70023ef66790031286c047ca3bb056e4cafc23a3`.
+No exclusion, executed mutant result or formal-job claim follows. The original
+99-descriptor inventory retains its source/tool/configuration identity and old
+candidate; current campaign admission must revalidate the changed baseline.
+
+This closes the direct API-control child. Next freeze and independently review
+the finite metric recipe and current admission, retaining the seven omitted
+constructors/generated validation, diagnostic-matched compiler contracts,
+defensive internal-state scope and native trait obligations separately. Mutation
+inventories/equivalences remain empty. No coverage, mutation, fuzz, formal or
+native campaign ran; 90% line and 95% viable mutation per critical file, integrated
+S3.3/V1, package and release qualification remain open. Existing Rust/contracts,
+unit/contract/negative/positive/static/environment/regression/lifecycle,
+independent-review and pre-commit owners applied their unchanged contracts to the
+named observations above; cleanup followed the existing WSL cleanup skill.
+
+#### Journal line-coverage result — 4 December 2026
+
+The finite coverage-only child reviewed the configured recipe independently,
+froze index tree `091c9391a1a7a6c1c5c496384b7062715904de28`, and used the
+unchanged 846-product-input / 33-protected-input **91/37** binding above.
+One attempt was allowed within an original 1,800-second parent allowance and
+the unchanged 300-second instrumented command limit; no retry or repair ran.
+The actual `journal-metrics` coverage lane freshly admitted source, frozen
+vendor and the 3,975-entry stable tool inventory, then passed **91/91 ordinary
+tests**, with no failed, ignored, filtered, duplicate or omitted cases.
+Doctests are outside this coverage command; their preceding 37/37 source result
+retains its own receipt.
+
+`clock_journal.rs` measured **391/398 executable lines, 98.241206%**, passing
+the unchanged **90% per-file** gate. The complete configured package command
+also passed the tool's per-file threshold. Independent LLVM readback identifies
+the seven uncovered lines as **318, 445, 797, 801, 824, 1001 and 1082**;
+zero-count regions include
+nested validation-error closures, allocation/conversion refusal and defensive
+capacity/arithmetic/settlement errors. Segment-start counts are not a substitute
+line denominator. Branch and MC/DC evidence are empty; this is no branch,
+all-contract, generated-validation or native execution claim.
+
+The configured wrapper finished in **28.894 seconds**, including admission and
+export. Source/index bookends matched; all **1,091 selected raw files /
+156,452,065 bytes** were retained, including the complete LLVM target and
+profiles. `metrics_passed` is true for this selected lane;
+`qualification_passed` and `campaign_admission` remain false.
+Independent readback reconciled every exported file, the complete plan/progress
+ledger, all 858 archived source hashes and the raw 91-name roster. It retained
+224 LLVM-target files, ten raw profiles and one merged profile, with no export
+exclusions.
+
+Canonical record:
+`artifacts/windows-services/recovery-20261107-v1/analysis-journal-coverage-1204-zci72zaz/`.
+
+| Retained observation | SHA-256 |
+| --- | --- |
+| Frontend `verification.json` | `e0027782840a117d51eaef172412dc4bd9c6f15a2e5aa025047dcfad0dbecb97` |
+| Original producer `raw/verification.json` | `8ea8f1309715fccb31c7fee7842b5141150bd92d042a41c37464abdf3e094c0c` |
+| LLVM `raw/work/coverage.json` | `55d1b9f96d595900a81ca857790c86135000b3f6b3ee1e89d3039f0083c9950a` |
+| Complete `export-map.json` | `75789e37d2f74714c6bac4a28f64bfb674a18dbfe54cc886b1178fb6f8e017dd` |
+
+Before dispatch, authorized WSL cleanup retired only six stopped GNU Cargo
+target caches from the completed header-guard and projection test/Clippy/doc
+checks. Their source snapshots, raw receipts, tools, vendor, native binaries
+and profiling inputs remain; direct executable replay from those six targets
+now requires recompilation. Git state matched before/after. Available space
+rose from 4,596,228,096 to 5,039,693,824 bytes: **443,465,728 bytes** recovered.
+The post-coverage observation was 4,714,463,232 bytes. These are endpoint
+observations, not a continuous peak or aggregate-quota measurement.
+Private plan, cleanup ledger and invocation remain under
+`~/.local/share/nevrotick/journal-coverage-20261204.zci72zaz/`.
+
+This closes only the current journal executable-line child. Next admit the
+reviewed mutation descriptors and finite recipe against the current baseline,
+then require an actual successful baseline before mutant accounting. The
+99-descriptor listing and prospective equivalence reviews supply no executed
+mutant score; policy inventories/equivalences remain empty and **95% viable
+mutation per critical file** remains open. Compiler-contract, omitted/generated
+behavior, sanitizer, native storage/clock, integrated S3.3/V1, package and release
+obligations retain their existing owners and holds. Environment, static/coverage,
+resource, independent-review, final-qualification and pre-commit owners apply
+only to the named scope; no Windows, fuzz or formal work ran.
+
+**Journal mutation child — 4 December 2026.** Admit exactly the independently
+reviewed 99-descriptor map above, retaining an empty equivalence list. Refresh
+the protected receiving-control hash after changing its actual-policy positive
+case, and keep a distinct empty-inventory refusal. The actual product census,
+Rust/proc-macro/graph/tool/configuration inputs and 91/37 roster are unchanged;
+reuse the preceding Rust/coverage observations only within those identities.
+Run the current real policy reader and 54 receiving controls before freeze.
+Then select one configured `journal-metrics` mutation lane with a remaining
+original **1,800-second** parent allowance, **1,200-second** campaign allowance
+including listing, four workers, 90/60-second build/test limits and the existing
+512-process/descriptor bounds. The lane must freshly enumerate and match the
+reviewed map, execute a successful **91 ordinary + 37 doctest** baseline, and
+reconcile every descriptor and causal compiler/assertion result before scoring.
+
+Root alone owns the cache writer, source/index bookends, retained raw results
+and cleanup. Preflight requires 4 GiB free and explicit staging/worker/export
+headroom; preserve LLVM targets/profiles, source/raw records, vendor and native
+inputs. Stop on the first incomplete campaign; no automatic retry, exclusion or
+assertion weakening is selected. The unchanged gate requires **95% viable
+mutation and zero unresolved survivors**: even either prospective equivalence
+surviving leaves this no-exclusions attempt incomplete. Independent mutation,
+contract/static/environment/resource and final-qualification owners retain
+omitted/generated/private-state/compiler/native gaps. No native, fuzz, formal,
+signing or publication action is selected; stage only verified changes.
+
+#### Journal mutation execution and causal-admission result — 4 December 2026
+
+The independently reviewed inventory is now bound at exactly **99 descriptors /
+`5803322bd18a9c54156b4625b29b1f2db350cd2e5e84d1662ea966d3a2cbd347`**,
+with no equivalence exclusions. Only the protected receiving-control hash
+changes; the actual 846-input product fingerprint and Rust 91/37 roster remain
+unchanged. The actual reader admitted this policy. Its first control run passed
+46/47 cases: the synthetic unreviewed fixture had inherited the newly reviewed
+real inventory. Giving that fixture its own explicit empty inventory repaired
+the coupling while preserving the real-policy positive case and malformed/
+unreviewed refusals. The repaired isolated runs passed **47 + 7 controls**.
+First logs, source identities and consumed allowance remain in the private
+packet; no runtime owner, threshold, lint or compiler-cause rule changed.
+
+One configured campaign ran against frozen index
+`24181daff287a462e8e8cb77a36b3c381236b1b7`. It finished in **104.098 seconds**
+within the original allowance, freshly re-enumerated the exact reviewed map,
+and completed a real **128/128 baseline: 91 ordinary tests + 37 doctests**.
+All 99 mutant outcomes were produced. No second campaign or exclusion ran.
+
+| Native tool disposition | Count | Qualification interpretation |
+| --- | ---: | --- |
+| Caught | 71 | 67 have the reader's recognized assertion cause; four remain outside its admitted cause vocabulary. No 71-kill claim. |
+| Compiler-unviable | 26 | Independent readback found owned compiler diagnostics, including strict unused-variable errors. Zero kill credit. |
+| Survived | 2 | Exact schema getter `452:9 → 1` and settlement `1081:41 || → &&`; prospective arguments remain unadmitted. |
+| Timed out / missing | 0 / 0 | Complete native outcome set; not a passing metric. |
+
+The four unmatched catches are `+= → -=` mutations of the operation/record
+counters at **930:45, 945:34, 1026:37 and 1027:34**. Their reached failures are
+owned production-source `attempt to subtract with overflow` panics. The current
+reader requires an actual selected `assertion … failed` source witness, so it
+refuses these causes. Independent non-callback witnesses exclude the deliberate
+callback-unwind marker as their explanation. All 73 native viable rows have the
+three required fresh subject build artifacts, all 26 unviable rows have owned
+compiler causes, and all descriptor metadata matches the reviewed map.
+
+The producer therefore reports **incomplete** before publishing a mutation
+score: `Service caught variant lacks an actual selected behavioral test cause.`
+Native cargo-mutants exit **2** records the two survivors; producer/frontend
+exit **1** records the receiving refusal. `metrics_passed` and
+`qualification_passed` remain false; `campaign_admission` is true for this
+executed, admitted attempt. Source/index bookends and complete raw export
+passed. Root independently hashed all **1,073 exported files / 46,187,656 bytes**;
+the original source, logs, outcomes and compiler records are retained.
+
+Canonical record:
+`artifacts/windows-services/recovery-20261107-v1/analysis-journal-mutation-1204-6765av6n/`.
+
+| Retained observation | SHA-256 |
+| --- | --- |
+| Frontend `verification.json` | `36ef9ebe43fdf02eff1068c0ac1cf15f68a4795c51bed97305754a7370cc35fc` |
+| Producer `raw/verification.json` | `39a40fc286c6f0091e3f035aea878ea8b803ef6c821bd4e1da7cb455289788ff` |
+| Original `outcomes.json` | `7a59e79d243e5d0e4531b508c720eeebb855c0760dd9efbf753fa332b7a90bf7` |
+| Successful baseline log | `f6ffe8b19e6ace311e6dab6d0d990497b41c87bc4feee08e600f2b9c03960156` |
+| Complete `export-map.json` | `579f65d056ebc7ccffe69ba4b521be6cfd19dddf021f0c5c1590fc63e1a928a4` |
+
+Private packet: `~/.local/share/nevrotick/journal-mutation-20261204.6765av6n/`.
+Its cleanup retired only the two completed original GNU doctest target caches,
+recovering **235,347,968 bytes**, with Git state unchanged. Source/raw receipts,
+vendor/tools and all LLVM/native inputs remain; direct executable replay from
+those two caches needs recompilation. The actual mutation preflight had
+4,760,694,784 bytes available and a one-GiB estimated worker/export envelope
+above the configured two-GiB floor. Post-wrapper space was 4,658,814,976 bytes;
+these endpoint observations establish no continuous peak or aggregate quota.
+
+Next close the four causal-admission gaps with reviewed actual-boundary
+no-unwind assertions or narrowly justified causal receiving controls; do not
+accept arbitrary panic text. Reconcile the two actual survivors against their
+source-bound admitted-domain arguments before any exclusion. Preserve this
+first incomplete campaign and use a finite corrective recipe; no unchanged
+retry or passing score is selected here. The existing compiler-contract role
+is the following separate child: its authentic legal-first/eleven-negative
+registry is prepared, but its own policy remains unbound. The seven omitted
+constructors/generated validation, defensive states and five bodyless native
+trait obligations retain their separate evidence. The 90%/95% criteria,
+sanitizer/native/storage/clock, integrated S3.3/V1, package and release gates
+remain open. No Windows, fuzz, formal, signing or publication action ran.
+
+**Journal corrective-source child — 4 December 2026.** The first 99-variant
+campaign above remains incomplete and retained. Independent design review selects
+two explicit no-unwind assertions in the existing ordinary valid commit/recovery
+journey, preserving its complete result/state/effect oracle and 91/37 roster.
+The assertion-only causal reader is unchanged. Fresh review rejected the proposed
+settlement exclusion because its own helper precondition does not explicitly
+exclude a different checked operation. A direct private-boundary control now
+constructs pending A through actual recovery/capacity/reservation, requires B to
+remain charged and fenced, and retains matching A success. Its external test
+child remains outside the production executable-line denominator. Only the empty
+or single schema-getter
+[review record](clock-journal-mutation-equivalences.md) is admitted, with closed
+source/configuration/descriptor/diff/review pins. Generic candidate/source/proof
+custody and actual-MissedMutant matching remain mandatory; historical service
+and compiler roles gain no exceptions.
+
+The finite **3,600-second corrective-source allowance** includes implementation,
+independent source review, focused isolated Python controls, current binding,
+fresh affected Rust graph/format/Clippy/91/37 and coverage observations, and at
+most one new configured full-file campaign after the changed input is frozen.
+That campaign retains the original role's at-most-1,800-second deadline,
+1,200-second mutation allowance, four workers, fixed 90/60-second phases,
+90%/95% and zero-unresolved gates. The earlier 104.098-second campaign and failed
+receiving attempts keep their own consumed-work records; no unchanged retry or
+retroactive assertion credit is selected. Root alone owns executable/cache and
+policy integration; workers have disjoint source files. Preserve all raw,
+LLVM/native/tool/vendor inputs, require current resource headroom before each
+expensive lane, and stop at an incomplete executable result for causal triage
+within the same allowance. No native, fuzz, formal, signing or publication work
+is selected. Stage only verified changes.
+
+#### Journal corrective-source verification — 4 December 2026
+
+The source correction is implemented and development-checked; the final metric
+checkpoint remains **incomplete**. Two explicit no-unwind assertions surround
+ordinary execution/recovery in the existing positive journey, preserving its
+original result/state/effect checks. The causal reader still rejects arbitrary
+panic text. A new private child constructs pending A through actual checked
+recovery/capacity/reservation, then requires settlement with checked B to return
+`OutcomeUncertain`, retain charge **15 / one operation / two records**, preserve
+the pending entry and exact retained records, and perform no backend calls.
+Matching A separately commits and replays. This directly challenges OR-to-AND;
+the settlement exclusion was rejected, not accepted under an inferred precondition.
+
+Production function bodies/descriptor positions are unchanged; an EOF
+`cfg(test)` child declaration makes the test reachable. The child lives under
+`src/clock_journal/tests/`, outside the configured production coverage denominator.
+The schema getter is the **only** approved equivalence candidate. Schema-8
+catalog, direct receiving, inventory/diff and current-candidate checks preserve
+historical roles, 95% and zero-unresolved accounting. Journal review text is now
+decoded, hashed and section-checked from one bounded observation at that boundary;
+the earlier path reopening is gone. A fresh independent reviewer challenged both
+issues and inspected the corrective scope; no formal job ran.
+
+The configured qualifier freshly admitted the current source, frozen vendor and
+stable tool supply, passed six GNU/MSVC graph commands, format and Clippy, then
+**92/92 ordinary tests** and **37/37 doctests**. The new private case is among the
+92 names. Genuine receiving produced **847 product / 35 protected inputs**,
+candidate `84cd33f928d51020427d1b54ab79d232e36d3b424d727e9ffb377fcbcb0df32e`.
+The actual bound policy reader and **260 isolated Python controls** passed:
+47 service, 17 journal/archive and 196 shared portable-analysis cases.
+These source/host observations establish no native Windows result.
+
+| Final source receipt | SHA-256 |
+| --- | --- |
+| Graph, constructor re-entry | `aecc0a7c9ecfe5260087437fd5fa0595250774fc4794185d5b9526b54be95a40` |
+| Format, constructor re-entry | `296c6333a7907f2cd845579b98a7574147fc9fc9c71c6a24bb7e8e5ed7140ca3` |
+| Clippy, constructor re-entry | `6e544dc3bfe21cfb8c0671a715403a923173e397b997a364523d28cafb4eb9f5` |
+| Ordinary tests, capacity re-entry | `0d120009472ec05e92b9f4c5b636eb381241b997d035750c5609193fc024d903` |
+| Doctests | `23bd7b009f9c1b4f6f27000216a0d64a3a1c0feb753b4b843bf07ddf85e0a89b` |
+
+First failures remain distinct: formatter dispatch initially used the host path
+instead of its namespace alias and stopped before formatting; Clippy then found
+two reversed `CurrentGuard`/`Correction100ns` arguments in the new fixture. Both
+calls were corrected against the real signature, with fresh affected checks.
+The first ordinary-test attempt executed no command below the entry disk floor;
+the next was stopped during compilation by the **continuous** four-GiB reserve,
+before behavioral tests. Adequate capacity changed before the successful retry.
+All consumed phase time and the original 3,600-second allowance remain recorded.
+
+Cleanup followed the existing authorized WSL scope. Two terminal Clippy targets
+recovered **92,950,528 bytes**. Two verified historical metadata source copies
+and the resource-stopped ordinary target recovered **277,282,816 bytes**. Their
+raw receipts remain; exact-path replay of those two old metadata copies is now
+unavailable. Canonical Rust/analysis source snapshots, current source work,
+vendor/tools, LLVM profiles/targets and native inputs remain. Finally, two
+completed ordinary-test/doctest target caches recovered **175,910,912 bytes**;
+their direct executable replay needs recompilation. Git/current-source identities
+matched before/after each cleanup. None changed a resource threshold or touched
+Windows disks, tools, conversations or unrelated worktrees.
+
+The planned coverage-plus-mutation invocation was refused **before dispatch**:
+only **12.047 seconds** remained, below its selected 150-second admission minimum.
+No frontend record, execution cache or new owner/result exists for that planned
+label. The allowance was not reset. Thus the earlier 391/398 coverage result and
+first incomplete 99-mutant campaign retain their original candidates; this new
+source has **no new coverage or mutation score**. Private source/receiving,
+failures, resource ledgers and admission stop:
+`~/.local/share/nevrotick/journal-correction-20261204.pvemyq7o/`.
+
+Next reconcile the unexecuted final qualification work against the exhausted
+corrective window and the reusable exact source/roster receipts. Do not repeat
+unchanged source gates or relabel the first campaign. A properly admitted current
+coverage/full-file mutation checkpoint is still required before its metric gate
+can close. The separate legal-first compiler role remains unbound; its existing
+cases and omitted/generated/native obligations remain open. S3.3/V1, package and
+release are incomplete. Only verified source changes are staged; no signing,
+commit, push, native, fuzz or formal action is credited.
+
+**Final journal metric checkpoint — 4 December 2026.** The corrective-source
+window above is closed with its incomplete metric status, consumed work and
+first failures unchanged. Its completed source exit supplies the next
+qualification-only stage: reuse the exact 92/37 and 260-control receipts and
+unchanged 847/35-input candidate, then run the still-unexecuted coverage/full-file
+mutation job once in a **600-second** window. This adds a bounded qualification
+allocation after the recorded 3,600-second source allocation; it does not restart
+source work, erase prior cost, retry the old campaign or change any role limit.
+Fresh runtime/tool/vendor/source admission, current 129-test baseline, full
+99-descriptor/diff/cause accounting, 90% per-file lines, 95% viable mutation and
+zero unresolved outcomes remain required. Root owns the writer and output;
+independent readback must reconcile the actual result. Stop on an incomplete
+attempt and retain it. Native, compiler-role, sanitizer, integration and release
+gates remain separate; no signing or publication is selected.
+
+#### Journal final metric admission result — 4 December 2026
+
+The qualification-only attempt above ran once, with the staged input frozen at
+tree `9851e00d090a32d4499b78404fab36d2ebafa196`. The configured frontend label
+`analysis-journal-final-1204-ujdg229j` completed in **38.927 seconds** with exit 1
+and **incomplete** metric status. Fresh coverage executed the exact **92-test**
+roster and measured **391/398 executable journal lines (98.241206%)**. Mutation
+did **not** reach enumeration or its baseline: re-admitting the captured product
+for the nonempty equivalence review failed with `Windows release role source is
+missing, redirected or unreadable.` This is a captured-input admission failure,
+not a failing mutant or behavioral test. No current mutation score, exclusion,
+129-test mutation baseline or campaign acceptance is established.
+
+Independent readback verified all **1,098 exported files / 166,747,449 bytes**,
+the successful input/index and tool bookends, the exact coverage roster and the
+failure before mutation. Retained evidence is under
+`artifacts/windows-services/recovery-20261107-v1/analysis-journal-final-1204-ujdg229j/`:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Frontend `verification.json` | `5ec9c73aee8e68990dfde1f1a34a59b8ebaaf9738fca00c0bff7e3d1cdd8e24b` |
+| Producer `raw/verification.json` | `6a9858424380e372445f5e4d1ef4752228dcfac47a8812bc9ab578e4810520ea` |
+| LLVM coverage report | `bf13797e7199012f44f721ee055ca602e23aa41a40fa119b73f368765369ae8c` |
+| `export-map.json` | `7b37917bdc551f10414565080827de0486c268910baab0d275e8868c7650fa87` |
+
+**Causal source repair.** Strict product admission now consumes five canonical
+release/CNG/Engine/allocation/event-resource source rosters. The equivalence
+snapshot had omitted **15** of their 20 paths. `equivalence_source_inputs` now
+unions those existing code-owned rosters with its manifests and review input;
+all additions pass through the existing identity, copy, inventory and final
+live/copied-byte checks. The captured set grows from **864 to 879 inputs**.
+Product re-admission remains mandatory; no source, tool, vendor, resource or
+metric guard was removed.
+
+Focused isolated Python checks admitted the actual copied product and its one
+reviewed schema-getter entry. Removing each selected CNG, Engine, allocation or
+event-resource input refused, and restoring it returned to healthy admission.
+The permanent shared control independently lists all 20 paths, challenges live
+and copied changes, restores each and checks the empty-equivalence neighbor.
+The broader suite exposed an older synthetic Engine fixture lacking those role
+files; the first repair then overwrote its reviewed manifest. Both failures are
+retained. The final fixture adds missing files while preserving existing pinned
+bytes, and the full shared suite passes **196/196**. The unchanged journal
+reader/archive suites retain their **47/47 + 17/17** focused passes; the final
+actual receiver independently re-admits the current 35 protected hashes. These
+are **260 Python controls with explicit reuse**, not a new Rust campaign or a
+static type-checker result.
+
+The 847-input product fingerprint remains
+`84cd33f928d51020427d1b54ab79d232e36d3b424d727e9ffb377fcbcb0df32e`.
+The prior graph/format/Clippy/92-test/37-doctest receipts retain their original
+986-input maps unchanged. Independent review found **985 matching inputs** and
+one changed helper, `scripts/portable-analysis.py`; its only AST change is the
+snapshot function, which those source-lane call paths do not invoke. Their Rust
+evidence is reused for source-only staging. This is neither a claim that all
+986 current hashes match nor a newly executed compiler/graph admission.
+
+The private continuation packet is
+`~/.local/share/nevrotick/journal-final-qualification-20261204.ujdg229j/`.
+`closure-preserved-check-result.json` (SHA-256
+`bdbda0b4616b25e1a32e302a94ee833d86bef1e4c1f8ee0f5a656e67979491c7`)
+retains the final real copied-equivalence admission and 196-test execution;
+`closure-check-result.json` retains the two earlier passing suites and initial
+shared-fixture failure. Keep the **600-second attempt closed/incomplete** and
+its consumed work alongside the earlier allocations; no second metric job ran.
+The remaining full-file mutation gate needs actual execution and independent
+outcome readback before any acceptance claim. The distinct compiler-contract
+role remains unbound; native, sanitizer, integration and release gates stay open.
+
+For the final staged-candidate check, authorized WSL cleanup retired six exact
+duplicate source copies only after matching their complete maps to retained
+physical copies, plus one completed historical metadata input. Both original
+Rust source versions, first-failure logs, all native/LLVM evidence, tools, vendor
+inputs and workspace changes remain. Net recovery was **315,908,096 bytes**;
+`duplicate-source-cleanup.json` records exact paths, receipts, consumer checks
+and unchanged Git state. The historical metadata copy's exact-path replay is
+unavailable; its raw receipt and input hashes remain. No Windows/C:/D: cleanup
+or signing/publication was performed.
+
+**Corrected full metric qualification — selected after capture repair.** The
+15 missing role inputs are now included in the protected snapshot, actual
+879-input copied-product admission and its controls passed, all current 35
+protected hashes match, and the separate authentic compiler role has completed
+its legal-first exit. Select one new full-file coverage/mutation execution on
+this corrected candidate. Retain both earlier metric attempts, their costs and
+failed/incomplete outcomes; this is not replay of the unchanged failed capture.
+
+The qualification/readback allocation is **1,200 seconds**, with one original
+aggregate runtime/export deadline of at most **900 seconds** (within the
+frontend's existing role limit). Keep the policy's per-child limits, 90% lines,
+95% per-file viable mutation and zero-unresolved requirements unchanged. Require
+the exact fresh **92 ordinary + 37 doctest** baseline, complete 99-descriptor
+inventory/diffs, original caught/unviable/missed/timeout causes, and independent
+source/tool/vendor/index/export readback. Only the one exact reviewed schema
+getter may exclude an actual missed result; settlement is not equivalent.
+Reconcile ungenerated constructors/macros/traits against independent evidence;
+a generated percentage does not close that scope. Root alone owns runtime/cache;
+read-only agents own outcome and omitted-scope reconciliation. Stop and preserve
+an incomplete attempt; no automatic repair campaign, native/fuzz/formal action,
+signing or publication is selected.
+
+**Corrected full run — still incomplete.** The configured
+`analysis-journal-corrected-metrics-1204-fi71fbkc` job completed in
+**122.996 seconds**, within its original runtime deadline and unchanged staged
+tree `4ba202a99cc7aba98e303e79195d034c3ae588f5`. Fresh baseline **92 ordinary +
+37 doctests** passed. All **99 descriptors/diffs** matched the reviewed map.
+Native results were **72 caught, 26 compiler-unviable, one missed and no
+timeouts**. The sole miss is the exact reviewed schema getter; settlement OR→AND
+now fails a meaningful assertion at private test line 138. Neither result adds
+an invented kill.
+
+Strict causal admission correctly refused: **55** caught rows have selected
+assertion witnesses, while **17** do not. Thirteen terminate during the new
+private unit's Result-returning setup; four retain arithmetic-panic-only causes
+at production lines 930, 945, 1026 and 1027. The library unit failure stops the
+harness before later integration assertions run. **No mutation score is
+admissible.** Do not broaden the receiver to count arbitrary panics or generic
+errors. Genuine LLVM coverage remains **391/398 lines (98.241206%)**.
+
+Independent readback checked all **1,320 exported files / 175,878,148 bytes**,
+all **879 captured inputs**, 35 protected pins, the exact baseline/inventory and
+rendered diffs, three fresh subject artifacts for each of the 73 viable rows,
+and owned compiler causes for all 26 unviable rows (zero kill credit). Input,
+index and tool bookends agree. Retain this complete attempt unchanged:
+
+| Corrected metric artifact | SHA-256 |
+| --- | --- |
+| Frontend `verification.json` | `ade5fdba59848dcbdc74c44f78efa7420ab3431669702f352b3f1440844e1287` |
+| Producer `raw/verification.json` | `99023580ea39b779e3268b40c5bbbbc542f19bc5e00e885236cd58803526c1b1` |
+| Actual `outcomes.json` | `fe28639b886196d5ce7b23da60ef33364955ef0fddc572a150a11230ebd8defe` |
+| Baseline log | `7ae5134139023c6e6133947f670983fdfe7314401b998d2b44d452900fb39ddd` |
+| `export-map.json` | `2bc152d074c733c853bfe27ba1ade1d8380dad8cf20150cc4ad31ca33d987fbe` |
+
+**Same-allocation corrective source work — not qualified.** The private unit
+now explicitly asserts successful checked setup, and checks both no-unwind and
+successful admission around each owned pending-owner setup before extraction.
+All original mismatch/matching state, charge, replay, record and backend
+assertions remain. The exact single-file formatter ran successfully. The fresh
+graph prerequisite then timed out under a **30-second** wrapper allowance;
+the prior successful graph owner took **28.576 seconds**, so that margin was
+insufficient. It produced no final graph receipt and no current compiler,
+Clippy or ordinary-test result. Preserve the timeout and the original
+1,200-second allocation as incomplete; no additional mutant campaign ran.
+The new Rust edit remains **unstaged** pending actual source qualification.
+
+Authorized WSL cleanup recovered **456,445,952 bytes** from four duplicate
+metadata-input copies beneath `journal-binding-20261204.dlam1fy1`. Complete
+file/mode maps plus their sole differing 775-byte policy are retained in
+`journal-corrected-metrics-20261204.fi71fbkc/retired-binding-source-recovery/`,
+with the complete `source-check` base retained. Every original file byte and
+mode is reconstructible; direct exact-path replay requires reconstruction.
+All raw records/work directories, installed tools, vendor, Windows/native and
+LLVM evidence and current source work remain. The dirty historical Git
+worktrees were rejected for deletion. `binding-source-cleanup.json` records
+the object/consumer checks and unchanged workspace. Native, sanitizer,
+integrated S3.3/Core and release obligations remain open.
+
+**Assertion-source qualification continuation.** Independent raw readback also
+identified that two integration no-unwind assertions use custom panic messages
+which lack the strict reader's assertion marker. Those assertions now retain
+the same conditions with default rendering; the receiver is unchanged. A
+separate **900-second source-only allocation** selects one current graph,
+platform test, Clippy, format and doctest lane plus current binding reception.
+This is the concrete two-file test correction, with all earlier failed work and
+the exhausted 1,200-second metric allocation retained. No further mutation job
+is selected by this source check. The existing private packet's
+`source-assertion-qualification/scope.json` owns the deadline and stop bounds;
+stop at its first failure and keep unqualified Rust edits unstaged.
+
+**Assertion-source result.** The source-only continuation now passes its fresh
+six-command GNU/MSVC graph admission, format, Clippy, **92 ordinary tests and
+37 doctests**. The genuine receiving path checks the complete 986-input source
+map and both exact test rosters before producing the refreshed **847-input**
+product identity `7e8f8078f3b571c19e8f492ca94622b3219c6a92a4deeef277210e09b67c2f4b`.
+Both journal policies now bind that candidate; their protected maps remain
+35 metric inputs and 28 compiler inputs. The only equivalence remains the exact
+schema getter, with its unchanged source/proof and newly rebound candidate.
+Current actual-policy admission plus **47 service, 17 metric and 196 shared
+Python controls** pass. The source checks did not run another compiler-probe
+job or supply mutation kills.
+
+| Assertion-source raw receipt | SHA-256 |
+| --- | --- |
+| Graph (six commands) | `3f08863b2cac8e8c0486a513e25278308b1f2432333224dc891f6bd926e7b007` |
+| 92 ordinary tests | `404e224f01f1d5e2d1e0cc390bf23631f86c9ee19504b5882dbf8fdfbdf54249` |
+| Clippy | `681be05f5441088491d803201b405bab594c36abbbd161d66e8b7e15481b93a2` |
+| Format | `590652810641cd381f5efd3072c53734f4ae513f2aa1efb69c99837da06893bb` |
+| 37 doctests | `1588844a1d64dee928e2bece526b9e72152075bbe496c1d1045c473658b6a60c` |
+
+A further **214,114,304 bytes** were recovered from four exact source duplicates,
+with complete file-byte/mode maps and retained source originals. The passed
+ordinary-test GNU target retired separately (**122,126,336 bytes**); its raw
+results and source remain, while direct executable replay needs rebuilding.
+No vendor, tool, native or LLVM input was retired. The private packet records
+both cleanup ledgers and all source/receiver outputs.
+
+**Conditional final metric selection.** With the two test-only assertion owners
+now compiler/lint/test qualified and the original source deadline still live,
+select exactly one full 99-descriptor metric checkpoint within the **remaining
+original 900-second continuation window**, capped at 480 seconds from dispatch.
+The same absolute parent deadline is retained; no earlier failed allocation is
+reset, no automatic retry is selected, and any refusal remains incomplete.
+Baseline, coverage, exact inventory and each native cause require fresh readback
+before a score. Signing and publication remain deferred while David sleeps.
+
+**Final current metric result — passed, scoped.** The configured
+`analysis-journal-assertions-final-1204-fi71fbkc` job completed in
+**102.155 seconds**, within the unchanged original continuation deadline.
+Its tested index was `a96254beeee65ff5b1754ea49a11acb13a3d5919` and product
+candidate remains `7e8f8078f3b571c19e8f492ca94622b3219c6a92a4deeef277210e09b67c2f4b`.
+Fresh baseline **92 ordinary + 37 doctests** passed, with no ignored tests.
+The per-file executable-line result is **391/398 = 98.241206%**.
+
+All **99 reviewed descriptors/diffs** executed: **72 assertion-backed kills,
+26 compiler-unviable, one exact reviewed schema-getter equivalence and zero
+timeouts or unresolved survivors**. Raw score is **72/73 = 98.630137%**;
+reviewed-equivalence-adjusted score is **72/72 = 100%**. The equivalent receives
+no kill credit; native cargo-mutants exit **2** retains its exact one-miss
+meaning and the strict receiver admits only that reviewed case. Every one of
+the 17 prior cause gaps now has a selected assertion witness, including both
+recovery no-unwind checks. Settlement OR→AND remains caught at private line156.
+The reader was not relaxed. Earlier failed runs remain incomplete.
+
+Independent readback verified all **1,320 exported files / 175,973,090 bytes**,
+all **879 copied inputs**, all **35 protected pins**, exact baseline/inventory,
+fresh artifacts for all 73 viable builds, owned compiler causes for all 26
+unviable cases, and source/index/tool bookends. Both frontend and producer
+report the selected metric pass; **overall qualification remains false**.
+
+| Final metric artifact | SHA-256 |
+| --- | --- |
+| Frontend `verification.json` | `66888f911eec1fd7d7917e1c862bc453371ef5309a0bcfbf4a3cc98038f345ca` |
+| Producer `raw/verification.json` | `b3808cb3325c29e4e0d5d9738f30e95a9d374acd9f1146845ce267052f34f37a` |
+| `outcomes.json` | `c8c806d6ccf78c2ceeaa48bcb922b7663c01e5b9e2b2c7c544d8a739ff011507` |
+| Complete export map | `71a6c687b6d3478c429a066aa7907014816a5dce76ee1b621e0679239401d475` |
+
+**Compiler-contract reuse.** Independent readback rehashed all 28 sealed
+compiled dependencies and 12 specimens, and reconciled all eleven intended
+diagnostics plus the once-executed legal control. Primary library, manifests,
+lockfile, helpers and complete 3,975-entry compiler payload are unchanged.
+The original library build used `--lib`, with `profile.test=false`; current
+crate-source differences are confined to the cfg(test) child and integration
+test assertions. This supports reuse only for the unchanged public non-test
+contract. The original compiler receipt retains candidate `84cd33…df32e`;
+the refreshed metadata is not a fresh eleven-probe run.
+
+The final source cleanup recovered **267,157,504 bytes** from five reconstructible
+source copies and two completed ordinary GNU targets. Full file/mode maps and
+the sole changed failed-graph source file are preserved beside the retained
+current graph source. Exact source paths need reconstruction and ordinary
+executables need rebuilding; raw reports and all LLVM/native/tool/vendor inputs
+remain. This does not change the preserved 30-second graph timeout.
+
+The generated-file metric checkpoint is now complete. Continue the existing
+omitted-function/guard and Garde-derived semantic reconciliation, then the real
+journal storage/backend and positive S3.3/Core/Engine supplier work under their
+existing prerequisites. Seven constructors, generated derives and five adapter
+trait obligations are outside this mutation inventory; their ordinary controls
+and missing native/durability evidence remain distinct. No full-product,
+sanitizer, native, package or release acceptance follows. Verified source and
+documentation are staged; no signing, commit or push is attempted while David
+is unavailable.
+
+**Staging closeout.** The final secret-scan owner refused before any candidate
+materialization or detector launch because fewer than its required 70 seconds
+remained in the original continuation window. The dispatch log preserves that
+preflight refusal. No new scanner pass is claimed; the older scan retains its
+original candidate. The source/metric executions and independent raw readback
+above finished within their original deadline, and remain valid for their exact
+bound inputs. No deadline was extended. The verified twenty-path change remains
+staged, but **final commit readiness is incomplete pending the exact-index secret
+scan**. No signing, commit, push or new native work was attempted. Resume that
+bounded final gate on the current full staged tree before any publication.
+
+**Exact-index secret-check continuation.** The previous scanner never launched;
+its insufficient-window refusal remains historical. Select the unexecuted final
+staged-candidate gate now, with a **300-second total** preparation/execution/
+reconciliation allocation. Materialize the complete index, preserving bytes and
+executable modes, in private owned WSL tmpfs to avoid consuming the Rust disk
+reserve. Use the unchanged configured detector controls plus full retained-history
+and candidate-tree scans in the existing isolated namespace. Reconcile the
+actual first result here, then permit one final scan only if those documentation
+changes alter the staged candidate. Stop on the first failure; no extra Rust,
+mutation, native, signing or publication is selected. The existing journal packet's
+`staged-secret-check/scope.json` preserves this gate and the older closed windows.
+
+**Secret scanner resource diagnosis.** The isolated scan reached its harmless
+control, which aborted before scanning repository data: the pinned Gitleaks
+Wasm allocator reserves exactly 4 GiB of virtual address space, exceeding the
+bootstrap wrapper's complete 4 GiB address-space cap. A same-input diagnostic
+preserves that panic and demonstrates exit zero with the existing 8 GiB analysis
+address-space size; namespace, process/CPU/file bounds, pinned executable and all
+detection rules stay unchanged. This is a runtime setup failure, not a secret
+finding or a detector pass. One cause-based **180-second extension** preserves
+all earlier work under a **480-second cumulative cap**, rather than resetting
+the original allocation. Select that corrected isolated scan and, only for final
+documentation reconciliation, one final candidate scan. No further extension or
+Rust/native action is selected. The original and corrective scopes remain separate
+immutable records in `staged-secret-check/`.
+
+#### Same-owner known-outcome persistence retry — 4 December 2026
+
+The prior twenty-path staged checkpoint remains protected at tree
+`056e77e734170f314269fc3ead1de9f24565c42b`. Its corrected isolated secret check
+now passes all configured controls, retained history and 2,608 candidate files;
+`staged-secret-check/closeout.json` binds that exact tree. The 4 GiB setup failure
+and 8 GiB same-input diagnostic remain retained, and no commit/push was attempted.
+
+The next useful S3.3/ER-W02 source child retains a conclusive backend outcome
+privately only after an outcome append explicitly proves `NoWrite`. A no-argument
+same-owner API may retry one persistence attempt for that exact operation/result;
+it never repeats an effect, adds an operation/charge, refunds authority or infers
+an unknown result. Successful durability publishes historical settlement only;
+subsequent new work still enters ordinary current-guard admission. Unknown write,
+callback unwind and restart cannot acquire this volatile retry capability.
+
+Fresh independent plan review (`journal_known_persistence_plan_review`, fresh
+context) inspected the actual owner/callers, OD-04 §6.6, §12.1.4 and ER-W02 and
+returned **READY for this bounded source-only child**, with no new owner choice.
+Retry knowledge is separate from durable `JournalEntry.outcome`; validate its
+exact trailing reservation/fence/headroom, take eligibility before storage entry,
+and restore only after explicit `NoWrite`. In particular, a possibly durable
+retry must never append a duplicate outcome on another call. Recovery recreates
+no lost in-memory evidence. Native storage, clock and reporting suppliers remain
+unavailable under their existing owners.
+
+The one-hour combined source/review/qualification allowance and per-worker/repair
+bounds are in the existing private `journal-known-settlement-20261204.u_hg2v37/`
+packet. Root owns integration and execution; one author owns only its named Rust
+files in a private WSL worktree. No production limits/dependency/schema, native,
+fuzz, formal or publication action is selected. Test first the real same-owner
+positive path beside repeated no-write, uncertain-present/unwind, restart,
+identity, exact ceilings/final slot, replay and independently permitted fresh
+work. Add a one-shot real-file refusal seam and exercise that actual consumer.
+Freeze and review the combined source before configured graph and integrated
+fixture checkpoint execution. Old exact-source metrics remain historical for
+any changed subject; no new passing score is inferred.
+
+**Known-outcome source and first checkpoint.** The five-file implementation
+and independent source review complete on formatted patch
+`f1a0f35f0788d8d382273c17f0f6e3d793e2b3978ee969511ed4e9fc6ac96d0b`.
+The fresh reviewer read actual consumers and uncertainty/restart/guard cases,
+verified file hashes, and returned ready for focused qualification with no
+blocking source defect. The same-owner file control retains the lock, compares
+an independently authored outcome literal, and later recovers history. The
+private mismatch control now requires refusal before any wrong record write;
+charge, unresolved identity and backend prohibitions remain.
+
+The configured six-command GNU/MSVC graph passed in **42.052 seconds**. The
+first integrated checkpoint passed both format checks, then stopped at portable
+Clippy with `needless_pass_by_value` on the purposefully owned witness. It ran
+**30.659 seconds** and produced no ordinary/doctest runtime result. Source/index
+bookends passed; its raw failed receipt is retained unchanged.
+
+The selected single repair keeps the witness noncloneable and passed by value,
+with an explicit consuming `into_record(self)` conversion into its exact typed
+outcome. It introduces no borrowed/copyable witness or suppression. Formatting
+and independent delta review pass for repaired patch
+`e6162847e28ec2c26677fc23718137373dd68a885956a8db4f00d6d528e6e343`.
+The original per-phase and one-hour allowances retain all consumed work while
+fresh graph/checkpoint execution remains due. Main's verified staged tree stays
+unchanged; the new runtime source is in its owned WSL worktree, with both source
+patches retained outside tmpfs.
+
+**Subsequent execution and final disposition.** The repaired graph passed in
+29.304 seconds; the configured twelve-command checkpoint passed in 223.852
+seconds. Portable and Windows-target Clippy/format checks passed. Platform
+debug/release each ran 97 ordinary tests; fixture debug/release each ran 226
+ordinary parent tests. Platform doctests ran 37; fixture doctests had an explicit
+empty roster. Seven nested child observations and the ignored worker add no
+ordinary passes. These are isolated WSL file/process-model observations, not
+native Windows or power-loss qualification. The fresh compiler role passed its
+legal consumer and eleven intended diagnostics, with independent fourteen-command
+readback. Current admission and 261 Python controls passed. Later catalog-data
+changes retain the earlier compiler receipt's original helper identities.
+
+The retry source is SHA-256
+`20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94`;
+its product candidate is
+`37c90d113c890fc65360d529791a66e67e43dc410b943fd05692da16cc3a3116`.
+The first metric owner refused for insufficient time. A later dispatch had only
+35.125 seconds left and timed out without qualification: coordinator scheduling
+failure. One explicit 900-second extension preserved the original 3,600-second
+allocation and failures under a cumulative 4,500-second cap. Its sole full job,
+`analysis-journal-known-final-c17qy8kd`, finished in 132.986 seconds but refused
+qualification. Coverage was **437/447 executable lines (97.762864%)**, from 97
+tests. All **114** mutations executed: **78 caught, 32 compiler-unviable,
+4 survived, zero timeouts**. Two exact independently reviewed equivalent missed
+variants add no kills: raw score **78/82 (95.121951%)**, adjusted **78/80 (97.5%)**.
+The unresolved OR-to-AND variants are `retry_known_outcome:949:13` and
+`settlement_record_count:1144:45`. The no-unresolved-survivor rule remains enforced:
+**metrics_passed and qualification_passed are false**. No further source repair,
+campaign rerun or extension was selected.
+
+The implementation, new catalog and policies remain outside Main in the owned
+WSL worktree. The complete binary Git recovery patch is retained on the WSL
+filesystem at `journal-known-settlement-20261204.u_hg2v37/publication/incomplete-source-full.patch`,
+SHA-256 `e2a51b76742b39ca96bc2285268a159389167e549859b9fb98df94ee91f020d4`.
+Its base is `901fa7cbc2b22e6d3b3b5cfcce9cf1ca5db53028`; it includes the verified
+baseline, so do not apply it blindly after that baseline is committed. Retain
+raw evidence before removing tmpfs. Resume with independent causal analysis and
+discriminating controls for these two guards under a bounded repair checkpoint;
+do not relabel survivors equivalent or substitute the baseline's passing score.
+Native journal, unknown-effect reconciliation, production storage/backend,
+Core/Engine and ER-W01 reporting suppliers remain open.
+
+David subsequently authorized normal commit and push. Publish the verified
+twenty-path baseline plus its current documentation closeout; exclude this
+unqualified retry implementation. Re-admit the complete final index through the
+configured secret controls/history/tree scan before signing. This publication
+gate supplies no new Rust, metric, native or release acceptance.
+
+#### Journal authentic compiler-contract checkpoint — 4 December 2026
+
+The next independent S3.3 evidence child selects the existing
+`journal-contracts` role, not another metric attempt. Its source registry and
+legal consumer exist, but the policy binding is null and no authentic diagnostic
+result is claimed. The actual local installation pointer and pinned stable
+inventory are present; existence is not current payload admission. Use only the
+configured frontend, which freshly admits the real product, stable-core payload,
+vendor and protected inputs before compiler dispatch.
+
+Freeze the actual product map and the registry's exact `BOUND_INPUTS`; preserve
+the original source-lane receipts and their 985/986 reuse distinction. The exit
+is one compiled **and executed** legal consumer followed by all **11** intended
+refusals: five E0451 privacy cases, two E0599 Clone cases, one E0277 Copy case
+and three exact `unused_must_use` wrapper calls. Require the original diagnostics,
+owned source locations, legal-first ordering, immutable dependencies, completed
+source/tool/vendor custody and complete archive. Generic compiler failure or
+synthetic reader controls do not establish this exit.
+
+Use a finite **600-second** source/admission/execution/readback allocation with
+one configured compiler-role job whose original absolute remaining deadline is
+at most **300 seconds**, including export. Preserve its first failure and stop
+on an incomplete job; no automatic retry or lowered limit is selected. This is a
+different, previously unexecuted contract guarantee. The prior 600-second metric
+attempt stays closed/incomplete with all consumed work retained. Compiler
+rejection proves only the attempted restrictions; must-use remains a lint.
+Mutation, native storage/durability, sanitizer, integrated clock authority and
+release qualification remain open. No signing or publication is selected.
+
+**Authentic first result — incomplete.** The isolated current product admission
+bound **847 inputs** and **28 compiler-role inputs**, with **20 registry + 47
+wrapper controls** passing. The configured job
+`analysis-journal-contracts-1204-h92jg6q` admitted the actual stable-core payload
+(3,975 entries), vendor and source, then built the real library successfully.
+It stopped before legal compilation with `Journal raw result differs from the
+actual call`: the helper and result reader expect inner commands, but the shared
+runner retains the complete sandbox command; successful returned text is also
+normalized while its raw output remains unchanged. Exactly **one of 14** command
+results exists. **No legal execution or negative diagnostic is qualified.**
+
+The frontend completed export/bookends with no export errors; independent
+readback checked **866 files / 28,020,037 bytes**, all **859 captured source
+hashes**, all 28 protected hashes and unchanged index
+`b60094ee916e0acbd9ac1319b79638f16dc184b0`. Frontend/owner durations were
+**39.082 / 41.131 seconds**. Keep the original 600-second checkpoint
+closed/incomplete; no automatic compiler retry is selected.
+
+| Original compiler-role artifact | SHA-256 |
+| --- | --- |
+| Frontend `verification.json` | `e39f5116921b2ec4d3df7e46993333ba6f269f18b8422d57c954aa83a7031285` |
+| Producer `raw/verification.json` | `f9b0f0b846465fccfb601c9795553c912fa0bf0e15b32240b229c922394a43f7` |
+| `export-map.json` | `12cb13898431b67608629ed27397649c58a46d2048015e9850fd66c9c1f7244c` |
+
+**Cause-driven source repair.** Adapt the journal helper and complete-result
+receiver to the existing shared execution contract, preserving full raw commands
+and output. Require the exact sandbox/resource/environment/readonly/sealed
+controls and intended inner command; a command-tail match alone is insufficient.
+Add realistic wrapped-result and normalized-success controls alongside malformed
+context, altered controls, unrelated diagnostics and useful healthy neighbors.
+Keep the registry, legal consumer, eleven causes and role limits unchanged.
+This is a bounded **900-second source implementation/control/review allocation**
+after the observed integration failure, with its earlier 600-second cost and
+first result retained. It selects **no additional authentic compiler job** and
+cannot itself supply the missing diagnostic evidence. Root owns runtime/policy
+integration; `journal_call_custody_repair` owns only the registry helper and its
+test module. Native, mutation and release obligations remain separate.
+
+**Source repair exit — completed, authentic role still incomplete.** The two
+assigned files now reconstruct and compare the complete canonical runtime
+command from closed session context. The receiver independently checks the
+same namespace, fixed environment/resources, stage-specific readonly/sealed
+inputs and exact payload. Recorded child CPU limits may shrink with the
+original remaining deadline, but must remain within the closed lane cap.
+Success-return comparison permits the shared runner's `.strip()` normalization;
+negative returns stay exact and downstream checks retain original raw output.
+Missing original runtime directories refuse before reconstruction can create
+anything; archive-only availability is insufficient for this custody check.
+
+Root's isolated actual product/helper admission passed with the unchanged
+847-input product and freshly rebound 28 helper pins. **23 registry controls
+and 47 wrapper controls passed**; the three new methods challenge normalization,
+altered wrappers/context/inputs and lowered CPU limits with healthy neighbors.
+Read-only independent review found no source blocker and verified all 28 hashes.
+Both prior failed-job output and its original source/policy identity remain
+unchanged. These results close the source-repair exit within its original
+900-second allocation; they **do not** establish a legal compiler execution or
+any of the eleven genuine diagnostics. No second authentic job ran. Source-only
+staging remains separate from the still-open compiler, mutation and native gates.
+
+The source-repair packet is
+`~/.local/share/nevrotick/journal-command-custody-repair-20261204.7143x4pm/`.
+Its `preparation-result.json` retains actual isolated admission, the 23/47
+outputs and source bookends. Source execution and independent review were
+observed complete before the 900-second source deadline; final reporting and
+the separate staged-candidate gate retain their own timestamps. Authorized WSL
+cleanup recovered **120,836,096 bytes** by retiring two stopped-source copies
+only after exact comparison with retained original versions, and the completed
+GNU Cargo target's contents. Its canonical target directory remains, while
+binary replay requires rebuilding. The first target preflight refused Cargo's
+two internal hardlinks; the subsequent check proved both links were inside the
+same retired target. Original source/raw results, all Windows/native and LLVM
+evidence, tools and vendor remain. No source workspace or external hardlink
+target was removed. `duplicate-source-and-gnu-cache-cleanup.json` records the
+checks and unchanged Git state.
+
+**Corrected compiler qualification — selected after the source exit.** Current
+readback confirms all 28 protected bytes still match the 70-control receipt and
+the independently reviewed adapter; the vendor directory and 4-GiB entry reserve
+are present. Select one qualification-only attempt on that corrected candidate,
+with fresh configured product/tool/vendor admission and the same legal-first
+14-command/11-diagnostic exit. Its aggregate compiler deadline remains at most
+300 seconds through export, inside a **600-second qualification/readback
+allocation**. The earlier failed 600-second attempt and completed 900-second
+source-repair allocation remain separately retained: cumulative allocation for
+this compiler child is now **2,100 seconds**, without resetting earlier work.
+This attempt is justified by the corrected execution/receiver implementation;
+it reruns no unrelated Rust source lanes or metric campaigns. Stop on an
+incomplete result, retain original diagnostics and require independent final
+readback before credit. No new native, fuzz, formal, signing or publication
+action is selected.
+
+**Corrected authentic result — qualified within the eleven-contract scope.**
+The configured `analysis-journal-corrected-contracts-1204-e8ip6lk` job passed
+on staged tree `de578842cc7145324676cb642ad5daee9c8ecbd2`, retaining all **14
+commands** in order: library build, legal compilation, legal execution, then the
+eleven intended refusals. The legal process exited 0 with exactly one
+`JOURNAL_CONTRACT_LEGAL_PASS`. Actual diagnostics establish **five E0451, two
+E0599 and one E0277** at their owned source line 3, plus **three
+`unused_must_use`** errors at the exact wrapper calls on line 5. Each specimen
+has one code-bearing error with its intended meaning. No synthetic transcript
+or unrelated compiler failure supplies this credit.
+
+Independent readback reconstructed every complete sandbox command, fixed
+environment, readonly/sealed mounts, CPU/resource cap and inner argv. It
+rehashed all **907 exported files / 73,691,962 bytes**, **859 captured source
+hashes**, **28 protected inputs**, **12 specimens**, **28 dependency files** and
+the legal binary. Source/index bookends and the **3,975-entry** stable inventory
+agree; `journal_custody_finished` is true. Owner/frontend durations were
+**63.573 / 61.269 seconds**. The runtime/export completed within its original
+300-second deadline. Final coordinator reporting occurred after the separate
+600-second allocation; retain that overrun rather than claiming a timely full
+coordination window. No additional target execution followed the deadline.
+
+| Corrected compiler-role artifact | SHA-256 |
+| --- | --- |
+| Frontend `verification.json` | `62357c4dcfc9d8e9fa2aa18f7afb50cd07ac1c82ce712fd8cb78bbb10f47245b` |
+| Producer `raw/verification.json` | `b970538b6ddf0076c0015b1906753f2ec7a993842dccd82fa790a44a72f177ad` |
+| `export-map.json` | `837226674249cc9f0786a67ecffd73bcec0ad3d693164f0a96e5fddd6dae6738` |
+| Actual legal binary | `fc527d0bda31d907be73abaa9d7a07e76d9540f7464c7514ce75f027b6330221` |
+| Library dependency | `483d15559ecb74a64f0e35d054ea2a67d4667d77fc0e2ee6ff08344d0a0fd4d3` |
+
+The private owner packet is
+`~/.local/share/nevrotick/journal-corrected-contracts-20261204.e8i_p6lk/`.
+The first failed run and source-repair receipts remain unchanged. This closes
+the selected GNU/debug compiler-contract execution gap; rejection proves only
+the attempted restrictions and must-use remains a lint. It does not qualify
+ungenerated capabilities, full mutation, native storage/durability, integrated
+Core/clock authority, sanitizers, complete MSIX or release. Those obligations
+remain open, and no signing or publication occurred.
+
+For the final staged handoff, authorized WSL cleanup recovered **199,065,600
+bytes**. It retired only the completed GNU target contents (preserving its
+directory and all current immutable dependencies, specimen inputs, legal binary
+and source), an old failed execution's source duplicate after exact archive
+comparison, and a completed historical failed-metadata input copy after full
+hash-map validation. The latter full-copy/exact-path replay is now unavailable;
+its raw failure and source hashes remain. Current qualified execution custody,
+the first failed run's complete archived source/raw result, Windows/native and
+LLVM evidence, installed tools, vendor and source workspace remain. The private
+`cleanup-completed-inputs.json` records exact identities, consumer checks and
+unchanged Git state. No Windows drive was modified.
+
+### Emergency handling work references
+
 | Work reference | Existing owner and next bounded obligation |
 | --- | --- |
 | ER-W01 — Emergency reporting | W11-W08/W09, P5/S5.3 and actual decision owners: freeze event-to-incident/GUI/native dispositions, finite retention/loss and startup-failure observation; join real producers with healthy/fault controls. |

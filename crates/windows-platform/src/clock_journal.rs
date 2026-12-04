@@ -1086,3 +1086,8 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         Ok(Execution::Committed(outcome))
     }
 }
+
+/// Private settlement controls over normally admitted pending reservations.
+#[cfg(test)]
+#[path = "clock_journal/tests/private_cases.rs"]
+mod contract_tests;

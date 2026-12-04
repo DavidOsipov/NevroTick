@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 from pathlib import Path
 import re
@@ -65,15 +66,37 @@ class RawResult(TypedDict):
     exit_code: int | None
     failure: str | None
 
+class RuntimeContext(TypedDict):
+    """Original session coordinates and observed, never reset, child caps."""
+    root: str
+    work: str
+    stable: str
+    vendor: str
+    child_cpu_seconds: dict[str, int]
+
+class RuntimeInterface(Protocol):
+    """Canonical namespace/resource constructor; executes no child."""
+    def sandbox_command(self, root: Path, work: Path, command: list[str], *,
+                        readonly: Sequence[Path], sealed: Sequence[Path],
+                        path_dirs: Sequence[Path], cwd: Path,
+                        environment: dict[str, str], mode: str, cpu_seconds: int,
+                        build_jobs: int) -> list[str]: ...
+
 class Report(TypedDict, total=False):
     """Selected fields of the existing producer report."""
     lanes: list[RawResult]
     journal_contracts: dict[str, object]
     contracts_qualification_passed: bool
+    journal_runtime_context: RuntimeContext
 
 class SessionInterface(Protocol):
     """Existing COMMON.Session owns execution and sealed islands."""
+    root: Path
     stable: Path
+    tools: Path
+    config: Path
+    payload_readonly: Sequence[Path]
+    protected_islands: dict[Path, object]
     work: Path
     source: Path
     vendor: Path
@@ -93,6 +116,7 @@ class CommonInterface(Protocol):
     """Narrow existing artifact, attribution and custody capabilities."""
     Incomplete: type[Exception]
     PRODUCT: ProductInterface
+    RUNTIME: RuntimeInterface
     def canonical_sha256(self, value: dict[str, str]) -> str: ...
     def read_analysis_json(self, path: Path) -> object: ...
     def library_artifact(self, output: str, package: str, manifest: str) -> str: ...
@@ -332,20 +356,96 @@ def _command(session: SessionInterface, name: str) -> list[str]:
             "windows_platform=/work/contract-deps/libwindows_platform.rlib", "-L",
             "dependency=/work/contract-deps", "--out-dir", destination]
 
+def _context(value: object, report: object) -> RuntimeContext:
+    """Admit original stable-core coordinates; replay never recreates work."""
+    raw: dict[str, object] = _object(value, "Journal runtime context")
+    if set(raw) != {"root", "work", "stable", "vendor", "child_cpu_seconds"}:
+        raise Incomplete("Journal runtime context fields differ")
+    paths: dict[str, str] = {}
+    for key in ("root", "work", "stable", "vendor"):
+        item: object = raw[key]
+        if type(item) is not str:
+            raise Incomplete("Journal runtime coordinate is not a path")
+        path: Path = Path(item)
+        try:
+            if not path.is_absolute() or path.resolve(strict=True) != path or not path.is_dir():
+                raise Incomplete("Journal runtime coordinate is missing or redirected")
+        except (OSError, RuntimeError, ValueError) as error:
+            raise Incomplete("Journal runtime coordinate is unavailable") from error
+        paths[key] = item
+    outer: dict[str, object] = _object(report, "Journal report")
+    work: Path = Path(paths["work"])
+    stable: Path = Path(paths["stable"])
+    admission: dict[str, object] = _object(outer.get("analysis_admission"), "Journal analysis admission")
+    readonly: list[str] = [str(stable / name) for name in ("bin", "etc", "lib", "libexec", "share")]
+    if (paths["root"] != str(ROOT) or outer.get("work") != str(work)
+            or admission.get("profile") != "stable-core"
+            or not _exact(admission.get("readonly_roots"), readonly)):
+        raise Incomplete("Journal runtime context differs from its admitted session")
+    # The canonical constructor mkdir's these. Require them before replay so
+    # missing original custody cannot be replaced by newly created directories.
+    for name in ("home", "tmp", "cargo-home", "target", "source"):
+        path = work / name
+        if not path.is_dir() or path.resolve(strict=True) != path:
+            raise Incomplete("Journal original runtime directory is unavailable")
+    config: Path = work / "cargo-home/config.toml"
+    expected_config: str = ('[source.crates-io]\nreplace-with="reviewed"\n[source.reviewed]\ndirectory='
+                            + json.dumps(paths["vendor"]) + '\n')
+    if not config.is_file() or config.resolve(strict=True) != config or config.read_text() != expected_config:
+        raise Incomplete("Journal vendor coordinate differs from its sealed configuration")
+    caps: dict[str, object] = _object(raw["child_cpu_seconds"], "Journal child CPU caps")
+    limits: dict[str, int] = {"journal-contract-library": 120, "journal-contract-legal-build": 30,
+                              "journal-contract-legal-execution": 15,
+                              **{"journal-contract-" + name: 15 for name in contract_examples()}}
+    checked: dict[str, int] = {}
+    for label, cap in caps.items():
+        if label not in limits or type(cap) is not int or not 1 <= cap <= limits[label]:
+            raise Incomplete("Journal child CPU cap is malformed or exceeds its original limit")
+        checked[label] = cap
+    return {"root": paths["root"], "work": paths["work"], "stable": paths["stable"],
+            "vendor": paths["vendor"], "child_cpu_seconds": checked}
+
+def _wrapped(context: RuntimeContext, label: str, command: list[str]) -> list[str]:
+    """Reconstruct every canonical wrapper byte, including fixed sealed inputs."""
+    work: Path = Path(context["work"])
+    stable: Path = Path(context["stable"])
+    islands: list[Path] = [work / "source", work / "cargo-home/config.toml"]
+    if label != "journal-contract-library":
+        islands.extend([work / "contract-deps", work / "contract-inputs"])
+    if label not in ("journal-contract-library", "journal-contract-legal-build"):
+        islands.append(work / "contracts-legal")
+    tools: Path = work.parent / "tools"
+    return COMMON.RUNTIME.sandbox_command(Path(context["root"]), work, command,
+        readonly=[*(stable / name for name in ("bin", "etc", "lib", "libexec", "share")),
+                  Path(context["vendor"]), tools], sealed=islands,
+        path_dirs=[stable / "bin", tools], cwd=work / "source",
+        environment={"RUSTC": str(stable / "bin/rustc"), "RUSTDOC": str(stable / "bin/rustdoc"),
+                     "RUST_TEST_THREADS": "6"}, mode="ordinary",
+        cpu_seconds=context["child_cpu_seconds"][label], build_jobs=6)
+
 def _run(session: SessionInterface, deadline: float, label: str, command: list[str], cap: int,
          *, sealed: Sequence[Path] = (), expected_error: str | None = None,
          negative: str | None = None) -> tuple[str, RawResult]:
-    """Bind returned text to exactly one actual raw result just appended."""
+    """Bind the full actual wrapper and unmodified raw text to the precise call."""
     before: int = len(session.report.get("lanes", []))
-    text: str = session.run(label, command, _seconds(deadline, cap), sealed=sealed,
+    seconds: int = _seconds(deadline, cap)
+    context: RuntimeContext = session.report["journal_runtime_context"]
+    if label in context["child_cpu_seconds"]:
+        raise Incomplete("Journal child budget was already consumed")
+    context["child_cpu_seconds"][label] = seconds
+    text: str = session.run(label, command, seconds, sealed=sealed,
                             expected_error=expected_error, negative=negative)
+    checked: RuntimeContext = _context(context, session.report)
     lanes: list[RawResult] = session.report.get("lanes", [])
     if len(lanes) != before + 1:
         raise Incomplete("Journal command lacks one retained raw result")
     raw: RawResult = lanes[-1]
-    if raw.get("lane") != label or raw.get("command") != command or raw.get("output") != text:
+    output: object = raw.get("output")
+    if (raw.get("lane") != label or not _exact(raw.get("command"), _wrapped(checked, label, command))
+            or type(output) is not str or type(text) is not str
+            or text != (output if expected_error is not None or negative is not None else output.strip())):
         raise Incomplete("Journal raw result differs from the actual call")
-    return text, raw
+    return output, raw
 
 def contracts(session: SessionInterface, selected: dict[str, object], report: Report, deadline: float) -> None:
     """Execute the concrete legal consumer first, then attribute all11 refusals.
@@ -353,6 +453,13 @@ def contracts(session: SessionInterface, selected: dict[str, object], report: Re
     Caller owns Session.finish and promotes success only after final custody.
     """
     report["contracts_qualification_passed"] = False
+    if (session.root != ROOT or session.source != session.work / "source"
+            or session.config != session.work / "cargo-home/config.toml"
+            or session.tools != session.work.parent / "tools" or session.protected_islands
+            or list(session.payload_readonly) != [session.stable / name for name in ("bin", "etc", "lib", "libexec", "share")]):
+        raise Incomplete("Journal execution requires its exact original session controls")
+    report["journal_runtime_context"] = {"root": str(session.root), "work": str(session.work),
+        "stable": str(session.stable), "vendor": str(session.vendor), "child_cpu_seconds": {}}
     policy: dict[str, object] = validate_policy(selected)
     binding: Binding = _binding(policy["binding"])
     if len(session.product_identity) != binding["source_file_count"] or COMMON.canonical_sha256(session.product_identity) != binding["candidate_sha256"]:
@@ -431,6 +538,7 @@ def validate_result(report: object) -> None:
     library: object = summary["library_artifact"]
     if type(library) is not str or not library.startswith("/work/target/debug/") or not library.endswith(".rlib") or ".." in Path(library).parts:
         raise Incomplete("Journal result has a foreign library artifact")
+    context: RuntimeContext = _context(outer.get("journal_runtime_context"), outer)
     registry: dict[str, Specimen] = contract_examples()
     negative: dict[str, object] = _object(summary["negative"], "Journal refused cases")
     if set(negative) != set(registry):
@@ -476,10 +584,13 @@ def validate_result(report: object) -> None:
     legal_output: object = lanes[2].get("output")
     if type(legal_output) is not str or legal_output.splitlines() != [LEGAL_MARKER]:
         raise Incomplete("Journal raw legal output lacks its exact unique marker")
-    build: object = lanes[0].get("command")
-    if not isinstance(build, list) or len(build) != 9 or type(build[0]) is not str or not Path(build[0]).is_absolute() or build[1:] != ["build", "--package", "windows-platform", "--frozen", "--jobs", "6", "--lib", "--message-format=json"]:
+    if set(context["child_cpu_seconds"]) != set(order):
+        raise Incomplete("Journal runtime context omits an exact child budget")
+    build: list[str] = [str(Path(context["stable"]) / "bin/cargo"), "build", "--package",
+        "windows-platform", "--frozen", "--jobs", "6", "--lib", "--message-format=json"]
+    if not _exact(lanes[0].get("command"), _wrapped(context, order[0], build)):
         raise Incomplete("Journal library command is not its exact admitted host build")
-    compiler: str = str(Path(build[0]).parent / "rustc")
+    compiler: str = str(Path(context["stable"]) / "bin/rustc")
     for index, name in enumerate([LEGAL_NAME, *registry]):
         lane_index: int = 1 if index == 0 else index + 2
         lane: dict[str, object] = lanes[lane_index]
@@ -488,7 +599,7 @@ def validate_result(report: object) -> None:
             "/work/contract-inputs/" + name + ".rs", "--extern",
             "windows_platform=/work/contract-deps/libwindows_platform.rlib", "-L",
             "dependency=/work/contract-deps", "--out-dir", destination]
-        if not _exact(lane.get("command"), argv):
+        if not _exact(lane.get("command"), _wrapped(context, order[lane_index], argv)):
             raise Incomplete("Journal consumer command or compiler identity differs")
         if index == 0:
             continue
@@ -496,7 +607,16 @@ def validate_result(report: object) -> None:
         status: object = lane.get("exit_code")
         if type(text) is not str or type(status) is not int or status <= 0 or lane.get("failure") is not None:
             raise Incomplete("Journal refusal lacks a complete actual raw failure")
-        actual: RawResult = {"lane": "journal-contract-" + name, "command": argv,
+        command_value: object = lane["command"]
+        if not isinstance(command_value, list):
+            raise Incomplete("Journal raw command is not an argv list")
+        actual_command: list[str] = []
+        item: object
+        for item in command_value:
+            if type(item) is not str:
+                raise Incomplete("Journal raw command has a non-string argument")
+            actual_command.append(item)
+        actual: RawResult = {"lane": "journal-contract-" + name, "command": actual_command,
                              "output": text, "exit_code": status, "failure": None}
         specimen = registry[name]
         cause: Cause = {"code": specimen["code"], "line": specimen["line"], "tokens": list(specimen["tokens"])}
@@ -506,5 +626,5 @@ def validate_result(report: object) -> None:
             lint: LintCause = {"code": specimen["code"], "line": specimen["line"],
                                "tokens": list(specimen["tokens"]), "call": specimen["call"]}
             COMMON.compiler_must_use_cause(actual, lint, argv[5])
-    if not _exact(lanes[2].get("command"), ["/work/contracts-legal/" + LEGAL_NAME]):
+    if not _exact(lanes[2].get("command"), _wrapped(context, order[2], ["/work/contracts-legal/" + LEGAL_NAME])):
         raise Incomplete("Journal legal executable identity differs")

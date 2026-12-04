@@ -204,7 +204,18 @@ Existing owners retain:
 - Current-source metric admission, 90% executable-line coverage and 95% per-file
   mutation gates, followed by the remaining native, package and release gates.
 
-The [current S3.3 continuation](../tasks/development-backlog.md#merged-source-checkpoint--3-december-2026)
-first admits the journal subjects and parent-only worker accounting into the
-existing metric owners. The [development queue](plans/development-plan.md#7-next-executable-task-for-a-development-agent)
+**Selected portable checkpoint — 4 December 2026.** The Main journal checkpoint
+now has configured subject/worker admission, 391/398 executable lines, 72
+assertion-backed mutation kills, 26 compiler-unviable variants, one reviewed
+exact-source equivalence and no unresolved survivors. Its selected compiler
+contracts and exact-index secret scan have their recorded scope. Production
+storage, Windows durability and complete emergency recovery remain open.
+
+A separate same-owner known-outcome persistence retry is retained in an owned
+WSL worktree and **excluded from this Main implementation**: two unresolved
+mutations keep its metric gate incomplete. Conclusive `NoWrite` knowledge must
+not be confused with unknown effects or restart evidence. The
+[current S3.3 continuation](../tasks/development-backlog.md#same-owner-known-outcome-persistence-retry--4-december-2026)
+retains that patch, failed checkpoint and next controls. The
+[development queue](plans/development-plan.md#7-next-executable-task-for-a-development-agent)
 keeps its existing order and holds.

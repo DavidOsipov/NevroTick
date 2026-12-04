@@ -1445,10 +1445,29 @@ must compile and run before all eleven privacy/capability/must-use refusals.
 `compiler_cause` remains E-code-only; the separate type-lint receiver admits only
 `unused_must_use` at the exact owned bare-wrapper call. Raw diagnostics, source
 pins and complete export remain required; generic compile failure is insufficient.
-The checked-in journal policy has a null binding and refuses execution. Its
-stable-core tool inventory/helper prerequisites remain unqualified for the
-hosted fixture environment; do not manufacture an installed pointer or substitute
-that fixture runner. See the [S3.3 follow-up](tasks/development-backlog.md#pr41-independent-follow-up--3-december-2026).
+The source policy has a genuine 847-input workspace/28-input helper binding.
+After preserving and repairing the first receiver-mismatch failure, the corrected
+configured WSL job compiled and executed its legal consumer, then observed all
+eleven intended privacy/capability/type-lint refusals. Independent readback
+verified the 14 actual commands, raw diagnostics, full sandbox controls, final
+custody and complete export. This is GNU/debug compiler-contract qualification;
+must-use remains a lint and mutation/native/product qualification stays separate.
+The later assertion-only test correction refreshes the policy's candidate;
+its fresh source/roster admission is recorded in the same checkpoint. The earlier
+eleven-probe execution retains its historical binding and is not relabeled as a
+fresh run for that candidate. Reuse requires unchanged actual compiled inputs,
+specimens, helpers and the same contract/environment.
+Canonical command replay requires the retained original execution directories;
+an archive alone does not establish their current availability. Follow the
+[compiler-contract checkpoint](tasks/development-backlog.md#journal-authentic-compiler-contract-checkpoint--4-december-2026)
+for the causal source repair and next admission conditions. The hosted fixture
+environment retains its separate prerequisites; do not manufacture an installed
+pointer or substitute that fixture runner.
+The distinct current journal metric role now has a fully read-back 391/398-line
+and 99-descriptor result: 72 assertion-backed kills, 26 compiler-unviable and
+one reviewed equivalent, with no unresolved survivors. Its scoped metric pass
+never establishes overall/native qualification; retain the omitted-function and
+Garde/guard reconciliation in the owning task.
 This role grants no metric, fuzz, native or formal admission.
 The frontend owns the hard aggregate process-group deadline through export and
 bookends. Direct producer invocation checks remaining time per child and after

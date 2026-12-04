@@ -111,6 +111,73 @@ It performs no Apply, Retry, Start, Stop, repair or clock write. Stale notices
 show the current resolved/superseded state; old cleanup cannot remove a
 successor's current notice. Existing localization/accessibility owners remain.
 
+### 2.1 Shared reporting contract intake — 4 December 2026
+
+This source-backed intake fixes the common observation/reporting obligations
+before emitter integration. Production descriptors, an authoritative incident/
+currentness supplier and complete finite allocations remain prerequisites.
+The row labels below are existing work references, with no runtime event-ID or
+wire-version allocation.
+
+The [diagnostics owner](../../crates/windows-platform/src/diagnostics.rs) has ten
+required laboratory service events in portable representation version 2. Its
+Engine/Broker roles, event/cause ranges and Info/Info or Error/High classifications
+retain their meanings. Each required/optional memory route has at most 16 pending
+and 16 recent 128-byte records. Admission allows four credits per event ID per
+checked one-second window, ten first-ID reservations and 22 shared repeat credits;
+it charges before enqueue, records bounded loss and never refunds refused work.
+A rate-clock fault stops refill. `Router::finish` seals once and pumps at most
+16 entries per route. These bounds establish no durable/native delivery or
+product incident population, restart retention, reminder or coordination budget.
+
+Before connecting a producer, its decision/reporting owners select the stable
+descriptor/version, actual component/instance, safe typed cause and observed
+outcome, code-owned level/importance, incident scope/generation, currentness and
+invalidation, permitted public-safe fields, required-record disposition, GUI
+condition/remedy, native eligibility/disposition and recovery evidence.
+Unavailable metadata stays explicit. Passive decoded claims, remote severity
+and diagnostic text cannot select active meanings.
+
+| Existing row and decision owner | Actual fact and required reporting join | Useful/refused neighboring observation |
+| --- | --- | --- |
+| ER-W01 / W11-W08, lifecycle/status, IPC/UI, W11-W09 and ST-W07 | One checked scope joins occurrence, material update and authoritative recovery/disposition. Required recording, current GUI state and native delivery have separate outcomes; preserve first cause and observation/history loss. | Healthy expected operation creates no emergency. Direct/transformed/stale/foreign input cannot choose severity, currency or recovery; acknowledgement/dismissal changes no incident authority. |
+| ER-W02 / S3.3, Broker, mandatory state and ST-W03 | The [journal owner](../../crates/windows-platform/src/clock_journal.rs) supplies typed results **and** `JournalStatus::fence`. `recover` can return `Ok` with a fence; `Execution::Replayed` describes historical settlement, not current clock state. | Healthy durable completion/exact replay neither invents failure nor repeats an effect. Fenced recovery refuses fresh effects; exact terminal replay remains available. Uncertain reservation precedes any effect; uncertain effect cannot claim no effect; uncertain outcome cannot claim durable acknowledgement. Reporting never clears a fence or refunds charge. |
+| ER-W03 / S3.3, S4 and Windows clock/runtime | Report actual owned active-rate cleanup/readback/settlement or explicit residual uncertainty. The current one-shot journal implements no active slew or native cleanup. Necessary cleanup retains current-owner rules despite sink/UI failure. | Qualified useful cleanup versus crash, hang, suspend or repeated interruption. Cancellation, SCM delay and powered-off duration cannot prove delivered correction or release custody. |
+| ER-W04 / W11-W05/W10, lifecycle/helper, package/security and W11-W08 | A qualified surviving lifecycle observer supplies established startup/load/compatibility refusal and known W32Time/recovery state. Failed normal IPC means unavailable observation; a fixture-local startup record supplies no independent production observer. | Healthy compatible start/handover versus missing/incompatible required content or failed helper/successor. Useful recovery needs neither failed-service IPC, GUI/login nor notice acknowledgement, including after a second cut. |
+| ER-W05 / S2.3, Engine/ST, CRYPTO-04/OPEN-8, TA/RGT-C01 and Broker | Separate optional snapshot refusal, absent network/evidence, required strict-authentication failure, qualified coarse recovery and justified approximate time/precision pending. The actual decision owner classifies the emergency; an isolated fault with healthy alternatives is not automatically one. | Useful restored/fresh strict NTS versus stale age/cookies/grants or unusable trust. TLS-date error, NTSN and timeout alone authorize no correction; later NTS failure neither repeats a coarse step nor weakens quorum/trust. |
+| ER-W06 / DATA/Q-S, runtime/scheduler, storage and W11-W08 | Report material local storage/resource/retry degradation, ambiguous commit/seal/retirement and explicit population/data gaps independently of acquisition health. Recording loss has its own bounded disposition; optional Q gains no clock authority. | Valid acquisition continues beside Q saturation or uncertain commit. No double count, invented remote failure, renewed retry burst, reset deadline or lost mandatory obligation. |
+| Startup before normal snapshot / surviving lifecycle and W11-W08 | An admitted surviving owner reports the failure actually observed. Without that observation, report unavailability/uncertainty without impersonating the failed process. | Established refusal versus healthy startup and missing/stale observation; no invented crash, damage, attack, exact power-loss cause or synthetic Running state. |
+| Required sink failure / W11-W08 and ST-W07 | Separate queue admission, consumer attempt/result, retained-history loss and native delivery. Use bounded counters/first cause and admitted fallback sinks. Reporting failure cannot recursively enqueue itself. | Useful required record with optional verbosity Off beside full/unavailable/rejecting sink; no cleanup blockage, unsafe path write, false delivery count or reporting/restart storm. |
+| Observer loss or native refusal/uncertainty / W11-W09, IPC/UI and lifecycle | Keep unresolved GUI state or explicit stale/unavailable observation. Separate known mute/Windows refusal, absent observer, never-attempted preparation failure, OS acceptance and uncertain submission. Next observer performs bounded current-state reconciliation. | Live tray/closed window versus no observer; allowed versus blocked/unknown setting; fresh recovery versus historical success. Consume an actual native attempt before invocation. Unknown visibility grants no replay; old activation/cleanup cannot affect a successor or invoke service/clock work. |
+
+The [current UI status](../../crates/nevrotick-ui/src/status_ui.rs) receives
+`FixtureStatusPort`. `Observation::Current/Stale/Unknown` has no production
+issuer/expiry mechanism; `StatusReport` checks consistency, not authenticity.
+`FixtureNotice` IDs and the
+[sample delivery-session](../../crates/nevrotick-ui/src/notifications_ui/native_delivery.rs)
+nonce supply no persistent incident generation. `PreparedTestNotice` must keep
+refusing real incidents with `LiveIncidentOwnerRequired`. The
+[Windows sample adapter](../../crates/nevrotick-ui/src/native_notifications_windows.rs)
+owns one retained toast, queued activation and pending wake. Checked notice text
+retains its 128/512/64 UTF-16 limits. These transport bounds select no product
+incident count, action lifetime, reminder or catch-up allowance.
+
+**Admission frontier:** W11-W08/decision owners still owe product descriptors,
+positive component/instance/generation issuers, safe fields and sink/retention
+allocations. The secured status owner owes incident identity/currentness,
+invalidation, reconstruction/compatibility and surviving startup observation.
+W11-W09/IPC/UI owe user/session/package admission, cross-instance coordination,
+finite presentation/catch-up budgets and owned history retirement. Laboratory
+roles, sample IDs, the broker-available flag, queue sizes and logs supply none
+of that authority. Preserve unknown/stale state until its actual issuer exists.
+Join a real producer through this contract before claiming live reporting.
+
+The intake has a 20-minute source/reconciliation allowance, two read-only
+300-second specialist allocations and a 180-second independent review. It edits
+this plan and the existing backlog only, preserving staged publication, Core
+order, native/fuzz/storage holds and metric gates. No test, build, Windows,
+account, sink or policy mutation belongs to this source intake.
+
 ## 3. Work packets in existing owners
 
 These priorities are dependency gates for the affected capability, not a change
@@ -148,6 +215,12 @@ at the existing state owner: current custody/authority, durable transitions,
 finite capacity and permitted history retirement. The current trailing-reservation
 fence is deliberate; do not clear it through a reset, wall-clock inference or
 missing acknowledgement. Unknown effects remain charged.
+
+The [4 December source child](../../tasks/development-backlog.md#same-owner-known-outcome-persistence-retry--4-december-2026)
+retains a same-owner known-outcome persistence retry outside Main. Its selected
+source checks pass, but two unresolved guard mutations keep its metric gate
+incomplete; no useful-reconciliation or native acceptance follows. The qualified
+Main checkpoint remains the conservative one-shot owner described above.
 
 **Exit:** recoverable storage/authority restoration permits useful reconciliation
 and a subsequent allowed operation; exact replay never repeats a relative effect.

@@ -158,5 +158,38 @@
   "campaigns_admitted": false,
   "native_execution": false,
   "formal_execution": false,
-  "binding": null
+  "binding": {
+    "source_file_count": 847,
+    "candidate_sha256": "7e8f8078f3b571c19e8f492ca94622b3219c6a92a4deeef277210e09b67c2f4b",
+    "inputs_sha256": {
+      "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
+      "Cargo.lock": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+      "rust-toolchain.toml": "6cd2b242c217bc0d383324c0a05a2f3f7dbf7608083afd4950f37a5eba561ca9",
+      "rustfmt.toml": "e98945f7a321644d11671515c1eff79ed12eccd8db2a517aa9c0e9106cac508a",
+      "clippy.toml": "6e6800cb3d293f1ec076d5f3efa33cfecd93850e497a952cc058d7fc6503af50",
+      ".cargo/config.toml": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
+      ".cargo/mutants.toml": "af0e3b1d7774464fb6d3b8566b61472a853ce2e6b0ba26a1c4fbe82f676b5f5b",
+      "policy/rust-workspace.toml": "c24281adc9de8b53b9b0d88e0942a53a029375e2d8a422ddb48f7734d095f8df",
+      "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
+      "crates/windows-platform/src/lib.rs": "7eb26e9d5dd4bed232483ff5b443bf6a77ed9ea695136a3a05ec3cf58b9f9b80",
+      "crates/windows-platform/src/clock_journal.rs": "89cd5a6d37bdd11ebab5bc761c2032c0cbe046907d235df49227095d88446c9a",
+      "crates/windows-platform/tests/clock_journal.rs": "e8028b1fb46f9c9636e270d4f7ff6a61e2ee30021830c3720956b4b487e256d4",
+      "scripts/service_journal_contracts.py": "b50551c250f10e12c22f1c12989ffed5819415216ad13df0fca34d85cc06cb0c",
+      "scripts/tests/test_service_journal_contracts.py": "a4ad7bf8ecef22c2dedda7ea9c9a956deef9bed913cb44c8802c566e539739b5",
+      "scripts/verify-service-analysis.py": "fe8fe9b905d02df605489ef39c0eaa7ee1933a8d2c4756c4366b22766bbe2c47",
+      "scripts/tests/test_verify_service_analysis.py": "971696c6460bb125d22f1cc5befc097ff3cdb318ff930e2442793525a524ed44",
+      "scripts/run-service-analysis.py": "62bcb874e521af0b376596c32f5b7fed314a4e81918429d433c12b2cf0eedb16",
+      "scripts/portable-analysis.py": "7ac0d2cacaca92157b51456db95a4ba1f715a6517bd63972685cab63be2e649e",
+      "scripts/tests/test_portable_analysis.py": "d14e2a57a236f90dfa9504aa71a2d47d97becb5bcc43d6b35713b31f2d62ea46",
+      "scripts/analysis-runtime.py": "0de6d23b2e52fea78ee81f038d216c962ef87511df53443984bb6e6aacb79dc9",
+      "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",
+      "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
+      "scripts/verify.py": "9fd256c27c33b7bb6dae4a0b0b992fca373debff42741a8c14050dfd5d41af9f",
+      "scripts/slint_dependency_profile.py": "e49c17faff516efd26ac574bf515f938388d7f2847c99de435c9cb797066a71a",
+      "policy/verification-manifest.toml": "11686a299cd5ecc04a9f2892b9c16880a5f751d759167b7bf21feb2ad73d3506",
+      "policy/analysis-tools.json": "be49c57c0262415314daeb41ff06b65283a221ab2b68b3f7edf372449f152f53",
+      "policy/tool-manifest.json": "8e549bf8bd15cf431729008ab37bfad71dba9e57b6e5d3ffbc784fd7e00a88ba",
+      "policy/ui-m0-dependencies.json": "5904851bc6bb86ac20d5149617bcf0086be451fe176980c156452eaaf56f8e94"
+    }
+  }
 }
