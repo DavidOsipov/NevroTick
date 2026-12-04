@@ -4369,24 +4369,41 @@ _PHASE_STEP_REVIEWED_MUTANTS = {'PHASE-STEP-PROFILE-NORMAL-POSITIVE': {'name': '
 
 
 
-class PhaseStepEquivalenceAdmissionTests(unittest.TestCase):
-    """Fresh-candidate review custody; no Rust executions or historical receipts."""
+def phase_step_historical_source_bytes(name: str, expected: str) -> bytes:
+    """Read an inert bounded preimage, preserving the unchanged review hash.
 
-    def setUp(self):
+    The existing descriptor reader rejects links, devices, replacement and excess
+    size. These fixtures qualify reader sensitivity, never current equivalence.
+    """
+    path: Path = ROOT / "scripts/tests/fixtures/phase-step-equivalences" / (name + ".txt")
+    data: bytes = MODULE.read_analysis_bytes(path, maximum=256 * 1024)
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise MODULE.Incomplete("Historical phase-step fixture differs from its frozen review hash.")
+    return data
+
+
+class PhaseStepEquivalenceAdmissionTests(unittest.TestCase):
+    """Historical source plus synthetic review custody; no execution receipts."""
+
+    def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.scope = MODULE.Scope("time-core", MODULE.PHASE_STEP_SUBJECTS, "policy/phase-step-analysis.json")
         self.assertEqual(set(_PHASE_STEP_REVIEWED_MUTANTS), MODULE.PHASE_STEP_EQUIVALENCE_IDS)
-        names = {mutant["file"] for mutant in _PHASE_STEP_REVIEWED_MUTANTS.values()}
-        for facts in MODULE.PHASE_STEP_EQUIVALENCE_REVIEWS.values():
-            names.update(facts["dependencies"])
-            names.update(facts.get("product_dependencies", {}))
-        self.product_names = set(names)
-        for name in names:
-            path = self.root / name
+        bindings: dict[str, str] = {}
+        for identifier, facts in MODULE.PHASE_STEP_EQUIVALENCE_REVIEWS.items():
+            reviewed: dict[str, str] = {
+                _PHASE_STEP_REVIEWED_MUTANTS[identifier]["file"]: facts["source_sha256"],
+                **facts["dependencies"], **facts.get("product_dependencies", {})}
+            for name, digest in reviewed.items():
+                self.assertEqual(bindings.get(name, digest), digest)
+                bindings[name] = digest
+        self.product_names = set(bindings)
+        for name, digest in bindings.items():
+            path: Path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes((ROOT / name).read_bytes())
+            path.write_bytes(phase_step_historical_source_bytes(name, digest))
         self.proof_path = self.root / MODULE.PHASE_STEP_EQUIVALENCE_PROOF
         self.proof_path.parent.mkdir(parents=True, exist_ok=True)
         proof = "\n".join(f"#### {identifier}\nIndependently reviewed ordinary source argument.\n"
@@ -4461,6 +4478,25 @@ class PhaseStepEquivalenceAdmissionTests(unittest.TestCase):
         self.assertEqual(self.admit(changed), changed["mutation_equivalences"])
         with self.assertRaises(MODULE.Incomplete):
             self.admit(self.policy)
+
+    def test_historical_reviews_refuse_changed_current_source_with_rebound_candidate(self) -> None:
+        """Outer freshness cannot confer review authority on changed dependencies."""
+        self.assertEqual(self.admit(), self.policy["mutation_equivalences"])
+        historical: dict[str, str] = self.current_product()
+        for name in sorted(self.product_names):
+            current: bytes = MODULE.read_analysis_bytes(ROOT / name, maximum=256 * 1024)
+            (self.root / name).write_bytes(current)
+        identity: dict[str, str] = self.current_product()
+        self.assertNotEqual(identity, historical)
+        policy: dict = copy.deepcopy(self.policy)
+        self.bind_candidate(policy)
+        self.assertEqual(policy["inputs_sha256"], self.policy["inputs_sha256"])
+        self.assertNotEqual(policy["candidate_sha256"], self.policy["candidate_sha256"])
+        self.assertTrue(MODULE.phase_step_equivalences_valid(policy))
+        MODULE.require_phase_step_role(self.scope, policy)
+        with self.assertRaisesRegex(MODULE.Incomplete,
+                "^Phase-step equivalence dependency differs from its current product bytes[.]$"):
+            self.admit(policy)
 
     def test_partial_foreign_and_policy_invented_reviews_refuse(self):
         edits = [

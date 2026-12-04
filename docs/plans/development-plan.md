@@ -1467,12 +1467,20 @@ critical files. The recorded repair-count overrun and all failed attempts remain
 visible. Native/production receiving, sanitizer/module qualification, P1/P2,
 package and release gates remain open; no new campaign or hold lift follows.
 
-**Latest published hosted readback:** exact `1cd8ac2` passed Rust run
+**Current hosted continuation:** the signed selector commit `6c168c3` failed
+[47437717494](https://github.com/DavidOsipov/NevroTick/actions/runs/47437717494)
+in its Python preflight before Rust execution. The [historical-reader repair](../../tasks/s1.3-source-selection-readiness.md#hosted-preflight-reconciliation--5-december-2026)
+passes the same isolated 267-case selection locally, retains the historical
+review hashes and specifically refuses their use with changed current source.
+The successor still needs its own successful hosted run; security success and
+unchanged-input reuse of the Core checkpoint supply narrower evidence.
+
+**Previous published hosted readback:** exact `1cd8ac2` passed Rust run
 [47413070769](https://github.com/DavidOsipov/NevroTick/actions/runs/47413070769),
 including the explicit KE optimized build/execution, and Repository security
 [47413070269](https://github.com/DavidOsipov/NevroTick/actions/runs/47413070269).
-The PR41-only row was skipped. That observation excludes the later uncommitted
-Core implementation and supplies no new native/package qualification.
+The PR41-only row was skipped. That observation excludes the later Core implementation and supplies no new
+native/package qualification.
 
 **4 December hosted closure:** exact Main `4098430` passes the complete default
 and explicit KE portable rows in [Rust run 47404206233](https://github.com/DavidOsipov/NevroTick/actions/runs/47404206233),
