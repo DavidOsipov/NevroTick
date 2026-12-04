@@ -39531,3 +39531,37 @@ acceptance follows. Shared physical-ACK integration remains private/unready
 under W11's bounded source next action. Current uncommitted Core and HTML work
 is outside this exact commit. No further dispatch/watch or local target/native
 execution is included in this readback.
+
+### Exact hosted checkpoint — 4 December 2026
+
+Exact commit `d62bc0d68d66e234c25ee6b74ebe46db6526d9d9` completed
+[Rust run 47368695719](https://github.com/DavidOsipov/NevroTick/actions/runs/47368695719),
+job `145165622361`, successfully. The independently read complete decoded job
+log binds that checkout and records final default and explicit
+`engine-ke-association` dependency/portable success. Format, compiler, Clippy,
+Observe build, rustdoc, ordinary tests, doctests and configured optimized owner
+rows passed; explicit KE also passed `engine-ep1-release-test-build` and the
+following optimized Engine discovery/execution. The separate PR41 inert service
+source job was skipped. [Repository security 47368695783](https://github.com/DavidOsipov/NevroTick/actions/runs/47368695783)
+also completed successfully within its configured scope.
+
+The raw log is retained at
+`~/.local/share/nevrotick/ordinary-guest-controller-20261204.voml7ium/ci-d62-job-145165622361.log`:
+368,422 decoded bytes, SHA-256
+`f8346e243877c3cec853ede4f9b5264c0fd91fd538ee937b2be9a297d4e6fb1a`.
+The dependency-graph admission suite reports 45 tests with `OK`.
+Product rows expose passing summaries, without per-case ordinary, doctest or
+optimized counts; no historical counts are substituted. Roughtime and combined
+KE/Roughtime profiles passed dependency checks for Linux and Windows metadata,
+features and cargo-deny only. Their behavioral execution and Windows
+compilation, linking or native execution are not established by this job.
+
+This evidence belongs to `d62bc0d6`; the subsequent shared-validator change in
+`crates/nevrotick-engine/src/nts_ke_experiment/profile.rs` has a separate source
+identity and receives no qualification from that hosted pass. Its
+[focused checkpoint](s0.1-crypto-feasibility.md#shared-original-bracket-guard-checkpoint--4-december-2026)
+records the actual two Linux presence tests, host Clippy and Windows-target
+compiler/Clippy results after independent source review and source freeze.
+Current 90%/95% metrics, native trust/cleanup, positive production Core,
+package/signature and release gates remain open under their existing owners;
+all execution holds remain.

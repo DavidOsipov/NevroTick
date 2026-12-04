@@ -97,7 +97,7 @@ struct OriginalNativeReceipt {
 
 /// Required bracket input; chronology is already owned by its private type.
 /// No native payload is skipped: its established opaque invariant is reused.
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 #[derive(garde::Validate)]
 struct OriginalNativeReceiptInput {
     /// The original optional observation, before any presence-based branching.
@@ -105,22 +105,24 @@ struct OriginalNativeReceiptInput {
     bracket: Option<FullAuthenticationBracket>,
 }
 
+/// Bounded refusal of an absent original full-authentication bracket.
+/// This private zero-sized error retains no input, native payload or authority.
+#[cfg(any(windows, test))]
+struct MissingOriginalBracket;
+
 /// Admit the original bracket through the sole shared presence rule.
 /// Garde establishes presence; the bracket's constructor owns its chronology.
 /// This performs no I/O and grants no current trust or send authority.
 /// # Errors
-/// Return bounded `Closed` for an absent original bracket, without retaining
+/// Return `MissingOriginalBracket` for an absent original bracket, without retaining
 /// the Garde report or changing the already completed native TLS decision.
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 fn checked_original_bracket(
     bracket: Option<FullAuthenticationBracket>,
-) -> Result<FullAuthenticationBracket, rustls_platform_verifier::ObservationUnavailable> {
+) -> Result<FullAuthenticationBracket, MissingOriginalBracket> {
     let input: OriginalNativeReceiptInput = OriginalNativeReceiptInput { bracket };
-    garde::Validate::validate(&input)
-        .map_err(|_: garde::Report| rustls_platform_verifier::ObservationUnavailable::Closed)?;
-    input
-        .bracket
-        .ok_or(rustls_platform_verifier::ObservationUnavailable::Closed)
+    garde::Validate::validate(&input).map_err(|_: garde::Report| MissingOriginalBracket)?;
+    input.bracket.ok_or(MissingOriginalBracket)
 }
 
 #[cfg(windows)]
@@ -136,7 +138,10 @@ impl OriginalNativeReceipt {
         native: rustls_platform_verifier::NativeAcceptance,
         bracket: Option<FullAuthenticationBracket>,
     ) -> Result<Self, rustls_platform_verifier::ObservationUnavailable> {
-        let bracket: FullAuthenticationBracket = checked_original_bracket(bracket)?;
+        let bracket: FullAuthenticationBracket =
+            checked_original_bracket(bracket).map_err(|_: MissingOriginalBracket| {
+                rustls_platform_verifier::ObservationUnavailable::Closed
+            })?;
         Ok(Self {
             _native: native,
             _bracket: bracket,
@@ -300,18 +305,19 @@ impl StrictProfile {
 mod tests {
     use std::time::{Duration, Instant};
 
-    use super::{
-        CertificateTimeProvenance, FullAuthenticationBracket, FullHandshake, StrictProfile, Suite,
-    };
     #[cfg(windows)]
-    use super::{OriginalNativeObservation, OriginalNativeReceiptInput, checked_original_bracket};
+    use super::OriginalNativeObservation;
+    use super::{
+        CertificateTimeProvenance, FullAuthenticationBracket, FullHandshake,
+        MissingOriginalBracket, OriginalNativeReceiptInput, StrictProfile, Suite,
+        checked_original_bracket,
+    };
 
     /// A present chronological bracket survives the actual shared Garde admission.
     /// # Errors
     /// Refuse unrepresentable fixture readings or unexpected presence rejection.
     /// # Panics
     /// Fail if mandatory admission changes the retained original bounds.
-    #[cfg(windows)]
     #[test]
     fn original_native_bracket_admission_preserves_present_bounds() -> Result<(), &'static str> {
         let origin: Instant = Instant::now();
@@ -326,9 +332,8 @@ mod tests {
             bracket: Some(bracket),
         };
         assert!(garde::Validate::validate(&input).is_ok());
-        let admitted: FullAuthenticationBracket = checked_original_bracket(Some(bracket)).map_err(
-            |_: rustls_platform_verifier::ObservationUnavailable| "original bracket admission",
-        )?;
+        let admitted: FullAuthenticationBracket = checked_original_bracket(Some(bracket))
+            .map_err(|_: MissingOriginalBracket| "original bracket admission")?;
         assert_eq!(admitted.bounds(), [started, completed]);
         Ok(())
     }
@@ -336,19 +341,13 @@ mod tests {
     /// Missing original history cannot become a complete receipt through the helper.
     /// # Panics
     /// Fail if the shared Garde presence rule or its bounded refusal is bypassed.
-    #[cfg(windows)]
     #[test]
     fn original_native_bracket_admission_refuses_missing_input() {
         let input: OriginalNativeReceiptInput = OriginalNativeReceiptInput { bracket: None };
         assert!(garde::Validate::validate(&input).is_err());
-        let admitted: Result<
-            FullAuthenticationBracket,
-            rustls_platform_verifier::ObservationUnavailable,
-        > = checked_original_bracket(None);
-        assert!(matches!(
-            admitted,
-            Err(rustls_platform_verifier::ObservationUnavailable::Closed)
-        ));
+        let admitted: Result<FullAuthenticationBracket, MissingOriginalBracket> =
+            checked_original_bracket(None);
+        assert!(matches!(admitted, Err(MissingOriginalBracket)));
     }
 
     /// Observe exact boundaries of the original handshake window.

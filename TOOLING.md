@@ -2811,7 +2811,7 @@ python3 -B scripts/verify.py
 
 | Row | Work and evidence limit |
 | --- | --- |
-| `--lane portable` (default) | Format, all-target compiler/Clippy and library rustdoc for the seven admitted members; explicit observe CLI build, separate per-package library/integration tests and nonempty doctests, plus configured optimized owner tests with actual discriminating cases. Missing, empty, skipped or wrong-package selections fail; package and aggregate counts are retained. |
+| `--lane portable` (default) | Format, all-target compiler/Clippy and library rustdoc for the eight admitted members; explicit observe CLI build, separate per-package library/integration tests and nonempty doctests, plus configured optimized owner tests with actual discriminating cases. Missing, empty, skipped or wrong-package selections fail; package and aggregate counts are retained. |
 | `--lane dependencies --advisory-receipt /path/to/current-receipt.json` | Frozen Linux and Windows metadata/feature checks followed by target-specific cargo-deny, using a separately acquired RustSec/index snapshot bound to the lockfile and at most 24 hours old. |
 | `--lane windows --llvm-rc /usr/lib/llvm-22/bin/llvm-rc --output-dir /path/to/new-build-output` | Windows-target compiler/Clippy, separate release links for the UI fixture and Observe diagnostic, and inspection of the direct-MSIX source inputs used for both links. Exports both executables and their matching PDBs to new external output. Native execution remains separate. |
 

@@ -1455,6 +1455,16 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**4 December shared-guard checkpoint:** the
+[actual original-bracket presence validator](../../tasks/s0.1-crypto-feasibility.md#shared-original-bracket-guard-checkpoint--4-december-2026)
+now has two executed Linux controls and focused host/Windows-target compiler
+and Clippy evidence. The separate ordinary-guest controller proposal remains
+unimplemented and requires revision; native TLS/receipt construction, descendant
+custody, current-trust issuance and positive production Core remain open.
+Continue the existing receiving/Core and strict-trust owners below. This
+checkpoint changes no execution hold, physical-reference prerequisite or
+production/release acceptance gate.
+
 **Correlated-source intake — 1 December 2026:**
 [OD-23 §27.1](../nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026)
 routes bounded shipping-default/reserve evidence to the [catalogue task](../../tasks/server-catalogue-and-statistics.md#bounded-v1-default-and-reserve-composition--1-december-2026)
