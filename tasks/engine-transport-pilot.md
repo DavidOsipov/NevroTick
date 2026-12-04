@@ -39633,3 +39633,21 @@ The source-work continuation records the original 1,800 seconds and one
 consumed work. The failed preflight is retained; the next changed-source push
 needs its own hosted result. No manual rerun, Rust campaign, native operation
 or additional workflow-deadline extension is selected.
+
+### Exact-candidate hosted closeout — 4 December 2026
+
+Exact Main `4098430a46e7fcf613b19490ebd313f6c4db3371` now has successful
+[Rust run 47404206233](https://github.com/DavidOsipov/NevroTick/actions/runs/47404206233)
+and [Repository security run 47404206203](https://github.com/DavidOsipov/NevroTick/actions/runs/47404206203).
+Portable job `145290311788` passed the complete default row, explicit KE graph
+and explicit KE portable row. The decoded log binds the full candidate and
+records successful release Engine archive construction, optimized test discovery
+and execution, followed by final portable success at `19:37:55 UTC`.
+The PR41-specific service job was **skipped**, with no service-checkpoint credit.
+
+The complete decoded 368,101-byte, 2,822-line job log is retained at
+`~/.local/share/nevrotick/hosted-rust-duration-20261204.ziwuzs7k/ci-4098430-job-145290311788.log`,
+SHA-256 `178971a15dbc532a902e9374df454cde41ed32dbe1fe22ae022e4c9ee4ce233f`.
+This closes the selected current hosted collection checkpoint. It neither
+retroactively resolves the cause of earlier compiler aborts/cancellations nor
+promotes historical metrics or Windows/native, complete package or release work.

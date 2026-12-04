@@ -1455,6 +1455,21 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**4 December hosted closure:** exact Main `4098430` passes the complete default
+and explicit KE portable rows in [Rust run 47404206233](https://github.com/DavidOsipov/NevroTick/actions/runs/47404206233),
+including optimized Engine test compilation/execution; Repository security also
+passes. The [owning closeout](../../tasks/engine-transport-pilot.md#exact-candidate-hosted-closeout--4-december-2026)
+retains raw evidence and the skipped PR41-only row. This closes the current
+hosted checkpoint, not native, metric, package or release qualification.
+
+**Core continuation reconciliation — 4 December:** the earlier complete-cycle
+draft's missing coordinate/base-feedback statement is superseded by implemented
+later children and existing actuator-driven tests. Continue the
+[automatic-operation contract preparation](../../tasks/s1.3-source-selection-readiness.md#automatic-operation-selection--source-preparation-4-december-2026):
+freeze physical-phase/epoch conversion and real reference-update-window custody
+at the existing Phase/Step owner before authoring its selector. Explicit checked
+controlled profiles select no shipping defaults or production authority.
+
 **4 December shared-guard checkpoint:** the
 [actual original-bracket presence validator](../../tasks/s0.1-crypto-feasibility.md#shared-original-bracket-guard-checkpoint--4-december-2026)
 now has two executed Linux controls and focused host/Windows-target compiler
@@ -1493,6 +1508,11 @@ and [Engine handoff](../../tasks/engine-transport-pilot.md#ordinary-s22-lifetime
 now prepare the actual currentness supplier and consumers under OPEN-8/R-05.
 This does not reorder the receiving/Core continuation below, admit native work,
 close production qualification or decide later S2.3 reuse.
+
+The [4 December current-status API intake](../../tasks/s0.1-crypto-feasibility.md#current-status-method-feasibility--4-december-2026)
+identifies the remaining time-basis, complete-context and evidence-expiry gaps.
+Continue with one concrete current-assessment method/profile; the retained
+original receipt and a revocation freshness age supply no reusable trust grant.
 
 The [Phase/Step line checkpoint](../../tasks/s1.3-source-selection-readiness.md#exercise-the-full-clock-span-alignment-width--23-november-2026)
 passed all seven 90% gates after the exact-ratio repair. Its 107-bit
