@@ -1911,6 +1911,14 @@ passing controls; no dependency policy changes. Continue production suppliers,
 unknown-effect reconciliation and reporting under their existing prerequisites.
 Native journal and positive Core/Engine integration retain their holds.
 
+The [independent retry audit and combined-history control](../../tasks/development-backlog.md#journal-retry-independent-audit-and-history-control--4-december-2026)
+close the supplied QA-T01/QA-T02 follow-up and add the missing later-operation
+retry case. The frozen `d62bc0d` audit found no introduced production defect;
+the added test passes in the 100-case debug and release platform selections.
+Historical metric/compiler receipts retain their original candidate, while
+production suppliers, unknown-outcome recovery and native qualification remain
+the continuation. No proof deferral, execution hold or acceptance gate changes.
+
 ### Qualification coordination and evidence reuse — 30 November 2026
 
 Apply the existing [execution-efficiency contract](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)

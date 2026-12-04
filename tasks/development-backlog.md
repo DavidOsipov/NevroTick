@@ -1335,6 +1335,64 @@ Evidence remains in the same `guard-correction/` packet. Final candidate securit
 signing and publication remain separately recorded; these tests close neither
 native TLS/history nor full-product qualification.
 
+#### Journal retry independent audit and history control — 4 December 2026
+
+The completed audit freezes `cf6f3ac..d62bc0d`: all sixteen changed files,
+three concurrent fresh-context specialists and a separate fresh-context judge.
+The judge assessed source before receiving the specialist reports, then
+adjudicated the complete 41-strategy map and actual raw evidence. No introduced
+production defect was confirmed. QA-T01's specific exception/cause/acquisition
+oracles and QA-T02's pre-append operation relationship and reservation-only
+rejection oracle are repaired. General unknown-outcome recovery remains open.
+
+The original 75,186,727-byte evidence archive rehashes to
+`294bac74b5cdd9e7b6fdff413d2fc4d45c2e5aedda7bbad9c16a55621eeb84a8`.
+All 2,273 retained files, both export maps, all 35 metric/28 compiler input pins
+and the archived source/helper maps match their frozen inputs. Direct readback
+confirms 439/447 covered lines and 114 generated variants: 80 actual assertion
+failures after successful builds, 32 compiler-unviable variants and two exact
+reviewed equivalent misses. Both new retry-guard catches reach the intended
+private assertion; no resource abort or timeout receives kill credit. The 14
+compiler commands retain the executed legal binary/marker and all eleven
+intended diagnostics. This is raw historical evidence readback, not a new
+coverage, mutation or compiler-contract campaign.
+
+Fresh isolated Python selections pass **86 tests**: 45 dependency-graph,
+18 metric/equivalence and 23 compiler-harness controls, with no skips. An initial
+audit-only postprocessor incorrectly required a trailing newline after the
+shared runner's `.strip()` normalization. Its first result is retained; raw
+45-test success was reconciled before continuing the remaining suites without
+repeating those tests. This was an accounting-script failure, not a product
+failure or an alternative rejection oracle.
+
+The judge upheld **L-G1**, a nonblocking missing combined-history control.
+The new public test commits operation A (+10), applies B (-5) with proven outcome
+`NoWrite`, then retries B into the fourth and final pre-reserved record. Literal
+expectations require gross charge 15, two operations/effects, clock displacement
+5, preserved A history and exact historical replay. The retry/replay observation
+window has unavailable current authority and requires zero further guard/effect
+calls. Independent test review accepted the oracle; no production code changed.
+
+The focused admitted WSL checkpoint passes **100 platform tests in debug and
+100 in release**, including the exact new test, plus format, host Clippy,
+Windows-target all-target compiler/Clippy and both target graph readers.
+Source/vendor/tool bookends agree and owned execution scratch is retired.
+The test file hashes to
+`7171a3cb58fc329ba690c9b86e5b478414b6d722a669e18db57f9bab2d77f2c4`;
+its 847-input product fingerprint is
+`b11c71a900eb2d77c1be749ff16a2732ec9399ceaeb17a8de3d5318d4abd985c`.
+
+Reports, the judge's original comprehension, the complete applicability map,
+raw readbacks and fresh logs remain in
+`~/.local/share/nevrotick/journal-retry-audit-20261204.89z6luh2/`.
+`history-test-result.json` hashes to
+`28386702633a390ceb6d7f6aeb1051340393e3a6b613d9b06eaaee8ea7a6588d`.
+The earlier metric/compiler policies retain candidate `a000e36f…244238`;
+the new test does not rebind or promote those campaigns to this product census.
+Production suppliers, unknown-effect reconciliation, omitted/generated guard
+coverage, native durability, sanitizer, package and positive Core/Engine
+qualification retain their existing owners and holds. Formal work stays post-V1.
+
 #### Journal authentic compiler-contract checkpoint — 4 December 2026
 
 The next independent S3.3 evidence child selects the existing

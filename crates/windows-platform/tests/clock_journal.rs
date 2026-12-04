@@ -1803,6 +1803,103 @@ fn known_outcome_retry_is_one_append_without_authority_or_effect_callbacks()
     Ok(())
 }
 
+/// A later reservation settles into its reserved slot without changing earlier history.
+///
+/// # Errors
+/// Propagates checked fixture construction and recovery failures.
+/// # Panics
+/// Fails for lost history, incorrect aggregate accounting, repeated callbacks/effects
+/// or failure to settle the second operation at the original two-operation ceiling.
+#[test]
+fn known_outcome_retry_preserves_prior_history_and_uses_final_reserved_slot()
+-> Result<(), Box<dyn Error>> {
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    let lab: Lab = Lab::new(JournalLimits::new(10, 20, 2)?)?;
+    let first: ClockOperation = request(1, 10, expected)?;
+    let second: ClockOperation = request(2, -5, expected)?;
+    lab.stored.borrow_mut().writes = VecDeque::from([
+        WriteMode::Durable,
+        WriteMode::Durable,
+        WriteMode::Durable,
+        WriteMode::NoWrite,
+        WriteMode::Durable,
+    ]);
+    let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+    assert_eq!(owner.header().limits().max_operations(), 2);
+    assert_eq!(owner.header().limits().max_records(), 4);
+    assert_eq!(
+        owner.execute(first),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    assert_eq!(owner.execute(second), Err(OperationError::OutcomeUncertain));
+    assert_eq!(owner.status().gross_charge_100ns(), 15);
+    assert_eq!(owner.status().operation_count(), 2);
+    assert_eq!(owner.status().record_count(), 3);
+    assert_eq!(owner.status().fence(), Some(FenceReason::OutcomeUncertain));
+    assert_eq!(lab.simulated.borrow().guard_reads, 4);
+    assert_eq!(lab.simulated.borrow().attempts, vec![first, second]);
+    assert_eq!(lab.simulated.borrow().applied, 2);
+    assert_eq!(lab.simulated.borrow().clock_100ns, 5);
+    assert_eq!(
+        lab.stored.borrow().records,
+        vec![
+            JournalRecord::Reserved(first),
+            JournalRecord::Outcome {
+                operation: first,
+                outcome: KnownOutcome::Applied,
+            },
+            JournalRecord::Reserved(second),
+        ]
+    );
+    assert_eq!(
+        owner.execute(first),
+        Ok(Execution::Replayed(KnownOutcome::Applied))
+    );
+    assert_eq!(owner.execute(second), Err(OperationError::UnknownOutcome));
+    lab.simulated.borrow_mut().current = Err(AuthorityUnavailable);
+    lab.trace.borrow_mut().clear();
+    assert_eq!(
+        owner.retry_known_outcome(),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    assert_eq!(owner.status().gross_charge_100ns(), 15);
+    assert_eq!(owner.status().operation_count(), 2);
+    assert_eq!(owner.status().record_count(), 4);
+    assert_eq!(owner.status().fence(), None);
+    assert_eq!(
+        owner.execute(first),
+        Ok(Execution::Replayed(KnownOutcome::Applied))
+    );
+    assert_eq!(
+        owner.execute(second),
+        Ok(Execution::Replayed(KnownOutcome::Applied))
+    );
+    assert_eq!(lab.simulated.borrow().guard_reads, 4);
+    assert_eq!(lab.simulated.borrow().attempts, vec![first, second]);
+    assert_eq!(lab.simulated.borrow().applied, 2);
+    assert_eq!(lab.simulated.borrow().clock_100ns, 5);
+    assert_eq!(
+        *lab.trace.borrow(),
+        vec![Event::OutcomeAttempt, Event::OutcomeDurable]
+    );
+    assert_eq!(
+        lab.stored.borrow().records,
+        vec![
+            JournalRecord::Reserved(first),
+            JournalRecord::Outcome {
+                operation: first,
+                outcome: KnownOutcome::Applied,
+            },
+            JournalRecord::Reserved(second),
+            JournalRecord::Outcome {
+                operation: second,
+                outcome: KnownOutcome::Applied,
+            },
+        ]
+    );
+    Ok(())
+}
+
 /// Historical settlement never substitutes for fresh authorization of later work.
 ///
 /// # Errors
