@@ -1455,7 +1455,40 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
-**Current Core mutation reader — 5 December:** the
+**Next independent source slice — 6 December:** continue
+[B1's current Windows image/module roster](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
+under CHECK-20/26 and W11-W05. Reconcile the actual workspace and standalone
+fixture manifests, selected features and direct recipes into role, image,
+activation and module/build-input rows. Mark future production images planned
+and native/effective protection evidence open. Use one frozen source candidate,
+healthy and crossed/omitted/feature-mismatched role controls, and independent
+review before claiming the source roster complete. This source work is
+independent of the closed Core mutation attempt and unresolved OPEN-8/R-05
+current-status method; coordinate any shared verification-manifest change with
+the Core policy owner before admission. The required x86-64-v3 floor and final
+image, native, signed-MSIX and release gates remain in force.
+
+**Core mutation checkpoint — 6 December:** the
+[reader-cache campaign result](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026)
+records an incomplete eight-worker `phase_plan` attempt: 473/509 mutant
+outcomes before the unchanged inner wall timeout, a complete 790-test baseline,
+and no accepted leaf or nine-owner union. The post-campaign parse cache was
+not reached. The private campaign admission is closed and no later owner was
+dispatched. The
+[bounded build-observation source stage](../../tasks/s1.3-source-selection-readiness.md#grouped-core-build-observation-method--6-december-2026)
+then ended
+[incomplete](../../tasks/s1.3-source-selection-readiness.md#grouped-core-observer-source-stage-stop--6-december-2026):
+an independent fault case showed that the private observer can report a
+terminated wrapper as live. No instrumented campaign ran. Retained monotonic
+phase records justify investigation but do not identify a CPU, scheduler or
+I/O cause. A separate method decision must account for this failed source
+stage before any new Core mutation allocation. Keep
+exact source/tool/vendor admission, 90%/95% and 1200/90/60
+limits, the 5 GiB floor, and native/module/sanitizer/Engine-Core/MSIX/release
+gates. The exact `719dc3d` hosted Rust and security workflows succeeded;
+those workflows supply no mutation score.
+
+**Earlier Core mutation reader checkpoint — 5 December:** the
 [grouped artifact-reader checkpoint](../../tasks/s1.3-source-selection-readiness.md#grouped-mutation-artifact-reader-timeout-and-causal-repair--5-december-2026)
 retains a third incomplete509-mutant `phase_plan` attempt. The mutator wrote all
 raw outcomes, but the verifier timed out before its final bookend and accepted
@@ -1466,12 +1499,13 @@ repairs the actual local-versus-registry name collision in the pure fuzz-lock
 projection. Its checked-in lock and negative controls pass; a separate stale
 historical proof test remains unresolved under the post-V1 proof-admission
 deferral. The complete broad verifier suite is not green.
-Rebind the closed source/policy basis, then run a separately recorded complete
-owner attempt under the existing limits. No raw outcome is promoted into a
+That checkpoint called for a closed source/policy rebind and a separately
+recorded owner attempt; the 6 December result and method above now govern the
+next action. No raw outcome is promoted into a
 current score or nine-owner union. Native, module, sanitizer, production
 Core/Engine, complete MSIX and release gates remain open.
 
-**Current Core continuation — 5 December:** the
+**Earlier Core continuation — 5 December:** the
 [grouped Core GNU checkpoint](../../tasks/s1.3-source-selection-readiness.md#grouped-core-gnu-checkpoint--5-december-2026)
 now preserves the complete398-integration/274-unit/118-doctest mapping through
 actual compiler discovery and672 ordinary/672 optimized/118 doctest passes.
