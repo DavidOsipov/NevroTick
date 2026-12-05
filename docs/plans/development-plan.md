@@ -1455,6 +1455,18 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**Current Core continuation — 5 December:** the
+[eight-worker result](../../tasks/s1.3-source-selection-readiness.md#eight-worker-complete-owner-result--5-december-2026)
+remains incomplete:470/509 variants before aggregate timeout, no accepted leaf
+or union. Admission/allocation closed; no later owner/retry. Continue the same
+Core task with integrated target/causal-reader source migration and an exact
+case/source bijection, preserving790 baseline cases and all gates before fresh
+qualification admission. Fanout reduction is a hypothesis, not measured speedup.
+The [fixed compiler-owner design](../../tasks/s0.1-crypto-feasibility.md#fixed-native-compiler-owner-source-design--5-december-2026)
+has independent design acceptance after two repairs; implementation/build/native,
+production Core/Engine, sanitizer, complete MSIX and release remain open. The
+signed `eee9e4a` has successful Rust/security metadata, separate from mutation.
+
 **Complete-nine Core checkpoint — 5 December:** the
 [current-domain refresh](../../tasks/s1.3-source-selection-readiness.md#current-nine-owner-equivalence-domain-refresh--5-december-2026)
 prepares a separately enumerated22-entry current equivalence family after actual
