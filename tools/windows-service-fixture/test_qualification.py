@@ -5,6 +5,7 @@ from __future__ import annotations
 import fcntl
 import importlib.util
 import json
+import shutil
 from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
@@ -443,6 +444,33 @@ class CoreDumpAdmissionTests(unittest.TestCase):
                 Q.resource, "getrlimit", return_value=(1, 1)):
             self.assertEqual(Q.disable_core_dumps(), {"limit_bytes": 1})
         set_limit.assert_called_once_with(Q.resource.RLIMIT_CORE, (1, 1))
+
+
+class ManifestTypeAdmissionTests(unittest.TestCase):
+    """The fixed standalone graph card admits exact TOML scalar types."""
+
+    def test_false_boolean_leaves_do_not_accept_zero_aliases(self):
+        policy, _ = Q.C.PRODUCT.admit_product(Q.ROOT)
+        with tempfile.TemporaryDirectory(prefix="service-manifest-types-") as directory:
+            root = Path(directory)
+            for name in (Q.MANIFEST, Q.TOOL + "/Cargo.lock", "policy/rust-workspace.toml"):
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(Q.ROOT / name, target)
+            manifest = root / Q.MANIFEST
+            original = manifest.read_text()
+            with patch.object(Q, "ROOT", root):
+                self.assertIn("windows_dev_features", Q.manifest_admission(policy))
+                for before, after in (("default-features = false }", "default-features = 0 }"),
+                                      ("publish = false", "publish = 0"),
+                                      ("build = false", "build = 0")):
+                    with self.subTest(before=before):
+                        self.assertIn(before, original)
+                        manifest.write_text(original.replace(before, after, 1))
+                        with self.assertRaisesRegex(Q.Incomplete, "fixed source card"):
+                            Q.manifest_admission(policy)
+                manifest.write_text(original)
+                self.assertIn("windows_dev_features", Q.manifest_admission(policy))
 
 
 class LocalTargetAdmissionTests(unittest.TestCase):

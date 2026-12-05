@@ -5777,3 +5777,80 @@ scripts.tests.test_verify_service_analysis scripts.tests.test_service_journal_co
 The hosted failure remains retained against `1635b3e`; the corrective candidate
 needs its own hosted result. No Rust, Windows, native mitigation, package or
 release qualification follows from the local fixture result.
+
+### B1 service fixture libtest source child — 6 December 2026
+
+This bounded CHECK-20/26 and W11-W05 child started from isolated source
+`aff1b6319f306b9a3f5843fb2c63968ee12018d2`. The applicable stage owners were
+`plan-code-change`, `security-build-deployment`, `evolve-data-contracts`,
+`qa-contract-tests` and `qa-static-checks`. The independent expectation was one
+closed, source-only role for the standalone fixture's Cargo `test --lib --no-run`
+image, separate from the two laboratory SCM service executables. It must refuse
+missing/crossed roles, disabled or substituted implicit library targets,
+development-feature drift and false native-evidence claims before compiler work.
+
+The new `windows_service_libtest_role` manifest section and strict reader bind
+`src/lib.rs`, the exact release-test target/features, a paired 16-hex Cargo
+output-path pattern, the `libtest-link` recipe and its owned fixture-test
+activation. The normal/build service graph and development test graph remain
+separate: `qualification.py::manifest_admission` requires the exact standalone
+Cargo manifest, and `receive_graph` checks distinct normal/build and dev trees;
+the new strict row checks only the selected implicit target and dev edges and
+names other inputs to reconcile, not linked or loaded modules. The strict
+standalone check captures, hashes and rechecks the service manifest, library
+source and cross-link recipe. `verify.py::admit_product` reaches the same strict
+reader. The actual cross-link consumer checks the role in root and copied source
+before compiler dispatch; its existing Cargo JSON, linker output and PE/PDB
+reader then bind the hash-suffixed executable to the checked role, which is
+recorded as source-only in the new receipt. The libtest has no baseline C entry
+and no SCM activation claim. Historical cross-link receipts retain their old
+candidate scope.
+
+The initial direct-reader RED failed because the new reader/section did not yet
+exist. The first combined role cohort then failed before policy assertions in
+temporary checkouts missing the newly read service sources; their copied-file
+setup was repaired. Product admission's first run had one false failure: its
+older Engine evidence mutation selected the new earlier libtest marker. The
+test now mutates the Engine section explicitly. Independent review found a
+real copied-source refusal: `qualification.py::source_identity` did not include
+the cross-link recipe required by the new reader. A focused unmocked source-copy
+control reproduced refusal with that recipe absent and admission after adding
+it. The recipe is now in the sealed service identity and the portable analysis
+equivalence-copy roster. Review also found TOML integer `0` could compare equal
+to Boolean `false` in selected dev edges and the standalone fixed manifest.
+The strict reader now checks exact selected edge types; the single fixed
+manifest comparison in `qualification.py` checks exact types recursively.
+Healthy and `0` controls passed. No production bypass or native effect was
+observed from the setup/oracle faults or source-only controls. The final tests
+exercise healthy, missing, crossed, malformed-version, feature and false-claim
+rows, implicit-target and source-snapshot drift, strict/product readers,
+the root/copied cross-link consumer, and mismatched Cargo JSON source, output
+and PDB controls.
+
+Final source-only checks on this worktree: `test_windows_release_roles` 61/61,
+`test_service_cross_link` 37/37, `test_strict_policy` 46/46,
+`test_verify.ProductAdmissionTests` 51/51, the two selected portable-analysis
+copy tests 2/2, and `tools.windows-service-fixture.test_qualification` 36/36.
+Standalone `check-strict.py`, parsing of ten changed Python sources and
+`git diff --check` also passed. Raw logs are
+`/tmp/nevrotick-b1-service-libtest-{roles,cross,strict,product,portable,qualification,standalone}-20261206-final.log`;
+their SHA-256 values in that order are
+`c729c15dc2a970e5d08e019b757c26c7becde4dfc612b51860a30a69e78e448b`,
+`8de3f4350a5b10fe89627d7655ad40413917b66aede39825916c352170c22dfe`,
+`043e663cff41632617840da1ad122f6cb1848e4396d5604e3b1dc64cae7913ff`,
+`abfc619769ed681ee8c6b90f508b3cba4d14149878e5c810017591ef7039c6a8`,
+`e87115c60e6932a6c6b9594f57279547a0b7c652cfe600716c662ed73f321389`,
+`33501678d717a22869a2a158cfc7952ca5fef9f38a496e88acfebc445c2fdcb1`
+and `b2414867b50784e676f83a31de213ad027e2c5a03ac72f22ff3745caf7105984`.
+These are inert Python source/admission fixtures; no Cargo build or Windows
+execution was performed.
+
+This closes only the current service-libtest **source attribution** row. B1 still
+needs MSIX lab `Inert.exe`, W11 prestart managed helpers, CNG peer compiler
+output, UI native-test Add-Type host, the Engine observer's separate OS
+`conhost.exe`, other direct/generated payloads, future product compositions and
+the complete per-image/module graph. B2–B5, emitted/loaded module coverage,
+actual native process policy, signed/installed MSIX and release qualification
+remain open. The changed verification manifest/checker/recipe require exact
+current-candidate readmission before dependent execution; closed metric policies
+and historical receipts gain no current pass from this source child.

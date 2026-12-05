@@ -1474,15 +1474,24 @@ result is pending. The failure and repair are recorded in the
 [B1 task](../../tasks/build-optimization.md#b1-selected-engine-hosted-fixture-repair--6-december-2026).
 This does not change the next source slice or grant Rust/native qualification.
 
+**B1 service fixture source checkpoint — 6 December:** the
+[separate Cargo libtest role](../../tasks/build-optimization.md#b1-service-fixture-libtest-source-child--6-december-2026)
+now binds the implicit library test target, selected development edges, copied
+cross-link recipe and hash-suffixed emitted-image attribution without making it
+a third SCM service. Focused source, consumer and exact-type admission controls
+passed locally. This is source attribution only; current hosted Rust execution,
+the complete selected module graph, native image policy and installed package
+still need their own exact-candidate evidence.
+
 **Next independent source slice — 6 December:** continue
 [B1's current Windows image/module roster](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
-under CHECK-20/26 and W11-W05. Bind the service fixture's separately emitted
-libtest image to its Cargo target, `cross-link-service-fixture.py` recipe and
-activation owner, while keeping its development dependency graph distinct from
-the two lab service executables. Reconcile the remaining image classes listed
-in the B1 task through later bounded children. Use one frozen source candidate,
-healthy and crossed/omitted/feature-mismatched controls, and independent review.
-This source work is independent of the closed Core mutation attempt and
+under CHECK-20/26 and W11-W05. Bind the MSIX laboratory `Inert.exe` to its
+actual C source, selected compiler/link recipe, sealed payload and activation
+owner. Keep the baseline and v3 variants, source attribution, emitted PE bytes,
+package membership and installed/native policy as separate observations. Use
+one frozen source candidate, healthy and crossed/omitted/substituted controls,
+and independent review. Later bounded children retain the other open B1 image
+classes. This work is independent of the closed Core mutation attempt and
 unresolved OPEN-8/R-05 current-status method; coordinate any shared
 verification-manifest change with the Core policy owner before admission. The
 required x86-64-v3 floor and final image, native, signed-MSIX and release gates

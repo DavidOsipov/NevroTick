@@ -3018,6 +3018,9 @@ class EvidenceTests(unittest.TestCase):
                 "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs",
                 "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs",
                 "tools/windows-sandbox/cng-lab-launch.ps1", "scripts/verify-engine-native.py",
+                "tools/windows-service-fixture/Cargo.toml",
+                "tools/windows-service-fixture/src/lib.rs",
+                "scripts/cross-link-service-fixture.py",
                 "tools/windows-sandbox/gated-console-launcher.rs",
                 "tools/windows-sandbox/cpu-os-v3-admission.rs",
                 "tools/windows-sandbox/engine-facade-consumer.rs",
@@ -5456,6 +5459,7 @@ class EngineSourcePolicyEquivalenceTests(unittest.TestCase):
                          "scripts/analysis-runtime.py", "scripts/check-analysis.py",
                          *MODULE.PRODUCT.STRICT.WINDOWS_RELEASE_ROLE_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_CNG_ROLE_SOURCES,
+                         *MODULE.PRODUCT.STRICT.WINDOWS_SERVICE_LIBTEST_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES):

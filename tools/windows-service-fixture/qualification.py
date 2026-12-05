@@ -413,6 +413,18 @@ def run_command(work, command, admitted, vendor, source, *, timeout=180,
 
 def manifest_admission(policy):
     """Admit the fixed lab compositions, Windows observation adapter and test bindings."""
+    def exact_types_equal(actual: object, wanted: object) -> bool:
+        """Refuse TOML integer aliases for Boolean leaves in the fixed card."""
+        if type(actual) is not type(wanted):
+            return False
+        if type(wanted) is dict:
+            return actual.keys() == wanted.keys() and all(
+                exact_types_equal(actual[key], value) for key, value in wanted.items())
+        if type(wanted) is list:
+            return len(actual) == len(wanted) and all(
+                exact_types_equal(item, value) for item, value in zip(actual, wanted, strict=True))
+        return actual == wanted
+
     manifest = tomllib.loads((ROOT / MANIFEST).read_text())
     fragment = tomllib.loads((ROOT / "policy/rust-workspace.toml").read_text())
     expected = {
@@ -439,7 +451,8 @@ def manifest_admission(policy):
         "lints": {"workspace": True},
         "profile": {key: fragment["profile"][key] for key in ("release", "verify-release")},
     }
-    require(manifest == expected, "Standalone fixture manifest differs from its fixed source card.")
+    require(exact_types_equal(manifest, expected),
+            "Standalone fixture manifest differs from its fixed source card.")
     lock_path = ROOT / TOOL / "Cargo.lock"
     require(C.PRODUCT.sha256(lock_path) == LOCK_SHA256, "Standalone lock changed.")
     lock = tomllib.loads(lock_path.read_text())
@@ -479,7 +492,8 @@ def source_identity():
     identity.update({f"{TOOL}/{name}": digest for name, digest in C.PRODUCT.inventory(ROOT / TOOL).items()})
     for name in ("scripts/portable-analysis.py", "scripts/check-analysis.py", "scripts/analysis-runtime.py",
                  "scripts/analysis-controls.py", "scripts/prepare-product.py", "policy/analysis-tools.json",
-                 "policy/rust-workspace.toml", "scripts/tests/test_check_environment.py"):
+                 "policy/rust-workspace.toml", "scripts/tests/test_check_environment.py",
+                 "scripts/cross-link-service-fixture.py"):
         identity[name] = C.PRODUCT.sha256(ROOT / name)
     return policy, identity
 

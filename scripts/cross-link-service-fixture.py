@@ -199,6 +199,23 @@ def service_role_bindings(source: Path) -> dict[str, C.PRODUCT.STRICT.WindowsRel
     return checked
 
 
+def service_libtest_binding(source: Path) -> C.PRODUCT.STRICT.WindowsServiceLibtestRole:
+    """Receive the separate source-only Cargo libtest role before work begins."""
+    try:
+        binding: C.PRODUCT.STRICT.WindowsServiceLibtestRole = (
+            C.PRODUCT.STRICT.windows_service_libtest_role(source))
+    except C.PRODUCT.STRICT.ENV.Incomplete as error:
+        raise Incomplete(str(error)) from error
+    Q.require(type(binding) is C.PRODUCT.STRICT.WindowsServiceLibtestRole
+              and binding.role == "lab-service-libtest"
+              and binding.package == FIXTURE_PACKAGE
+              and binding.entry_source == Q.TOOL + "/src/lib.rs"
+              and binding.target == TARGET and binding.profile == "release-test"
+              and binding.features == () and binding.observed_evidence == "source-attribution-only",
+              "Checked service libtest role differs from the selected cross-link target.")
+    return binding
+
+
 def read_guarded_service_entry(data: bytes, map_text: str) -> dict[str, object]:
     """Bind the raw entry, zero pre-entry callbacks and existing CRT symbol."""
     try:
@@ -210,13 +227,13 @@ def read_guarded_service_entry(data: bytes, map_text: str) -> dict[str, object]:
     return observed
 
 
-def libtest_artifact(output, work):
+def libtest_artifact(output, work, binding: C.PRODUCT.STRICT.WindowsServiceLibtestRole):
     """Require one fresh, package-bound release libtest at its private Cargo path."""
-    package_root = "/work/source/" + Q.TOOL
-    expected_path = (
-        re.escape(f"/work/target/{TARGET}/release/build/{FIXTURE_PACKAGE}/")
-        + r"([0-9a-f]{16})/out/" + FIXTURE_LIBRARY + r"-\1\.exe"
-    )
+    package_root = "/work/source/" + Path(binding.cargo_manifest).parent.as_posix()
+    parts = binding.artifact_pattern.split("{hash}")
+    Q.require(len(parts) == 3, "Service libtest role has no paired Cargo hash pattern.")
+    expected_path = (re.escape(parts[0]) + r"([0-9a-f]{16})"
+                     + re.escape(parts[1]) + r"\1" + re.escape(parts[2]))
     found = None
     finished = False
     for line in output.splitlines():
@@ -231,17 +248,17 @@ def libtest_artifact(output, work):
             continue
         Q.require(found is None, "Expected one actual emitted fixture libtest executable.")
         target, profile = item.get("target"), item.get("profile")
-        Q.require(item.get("package_id") == f"path+file://{package_root}#{FIXTURE_PACKAGE}@0.0.0"
+        Q.require(item.get("package_id") == f"path+file://{package_root}#{binding.package}@0.0.0"
                   and item.get("manifest_path") == package_root + "/Cargo.toml"
                   and type(target) is dict and target.get("name") == FIXTURE_LIBRARY
                   and target.get("kind") == target.get("crate_types") == ["lib"]
-                  and target.get("src_path") == package_root + "/src/lib.rs"
+                  and target.get("src_path") == "/work/source/" + binding.entry_source
                   and target.get("edition") == "2024" and target.get("test") is True
                   and type(profile) is dict and profile.get("test") is True
                   and profile.get("opt_level") == "3" and profile.get("debug_assertions") is False
                   and profile.get("overflow_checks") is True
                   and type(profile.get("debuginfo")) is int and profile["debuginfo"] == 1
-                  and item.get("features") == [] and item.get("fresh") is False,
+                  and item.get("features") == list(binding.features) and item.get("fresh") is False,
                   "Fixture libtest source or release profile differs from the admitted target.")
         executable = item["executable"]
         Q.require(type(executable) is str and re.fullmatch(expected_path, executable),
@@ -283,6 +300,8 @@ def run(args):
     Q.require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", args.label) is not None, "Invalid fresh label.")
     root_roles: dict[str, C.PRODUCT.STRICT.WindowsReleaseRole] = (
         service_role_bindings(ROOT) if args.lane in ("ready", "link") else {})
+    root_libtest_role: C.PRODUCT.STRICT.WindowsServiceLibtestRole | None = (
+        service_libtest_binding(ROOT) if args.lane == "libtest-link" else None)
     destination = Q.RECORDS / ("cross-" + args.label + ".json")
     Q.require(not destination.exists() and not destination.is_symlink(), "A prior cross-link record already exists.")
     require_disk_headroom("admission")
@@ -396,6 +415,10 @@ def run(args):
             service_role_bindings(source) if args.lane in ("ready", "link") else {})
         Q.require(source_roles == root_roles,
                   "Copied laboratory service role bindings differ from admitted source.")
+        source_libtest_role: C.PRODUCT.STRICT.WindowsServiceLibtestRole | None = (
+            service_libtest_binding(source) if args.lane == "libtest-link" else None)
+        Q.require(source_libtest_role == root_libtest_role,
+                  "Copied service libtest role differs from admitted source.")
         (work / "cargo-home").mkdir(mode=0o700)
         config = work / "cargo-home/config.toml"
         config.write_text('[source.crates-io]\nreplace-with="reviewed"\n[source.reviewed]\ndirectory=' + json.dumps(str(vendor)) + '\n')
@@ -477,7 +500,8 @@ def run(args):
             succeeded = result["exit_code"] == 0
             if succeeded:
                 if libtest:
-                    image, artifact = libtest_artifact(result["output"], work)
+                    Q.require(source_libtest_role is not None, "Service libtest source role is missing.")
+                    image, artifact = libtest_artifact(result["output"], work, source_libtest_role)
                     emitted = {FIXTURE_LIBRARY: image}
                     record["cargo_libtest_artifact"] = artifact
                 else:
@@ -565,6 +589,14 @@ def run(args):
                         artifact_rows[name]["source_role"] = source_role
                         artifact_rows[name]["selected_preentry_owner"] = (
                             SELF + ":run" if baseline_entry else "toolchain")
+                    else:
+                        Q.require(source_libtest_role is not None, "Service libtest source role is missing.")
+                        source_role = dict(source_libtest_role._asdict())
+                        source_role["features"] = list(source_libtest_role.features)
+                        source_role["module_build_inputs_to_reconcile"] = list(
+                            source_libtest_role.module_build_inputs_to_reconcile)
+                        artifact_rows[name]["source_role"] = source_role
+                        artifact_rows[name]["selected_preentry_owner"] = source_libtest_role.preentry_owner
                 Q.require(len({item["image_sha256"] for item in artifact_rows.values()}) == len(emitted),
                           "Distinct fixed-role compositions unexpectedly have identical bytes.")
         check()

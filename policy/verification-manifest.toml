@@ -357,6 +357,32 @@ entry_scope = "rust-entry-source-only"
 preentry_owner = "scripts/cross-link-service-fixture.py:run"
 runtime_policy = "pending-complete-role-qualification"
 
+# The Cargo library-test image is a separate diagnostic executable, never a
+# third SCM service. Its private hash is the same in both output path components.
+# The normal service graph and this development test graph have separate owners;
+# emitted/loaded modules and effective native policy remain pending.
+[windows_service_libtest_role]
+schema_version = 1
+scope = "standalone-service-libtest-source-binding"
+role = "lab-service-libtest"
+artifact_pattern = "/work/target/x86_64-pc-windows-msvc/release/build/nevrotick-windows-service-fixture/{hash}/out/nevrotick_windows_service_fixture-{hash}.exe"
+image_class = "cargo-libtest-exe"
+package = "nevrotick-windows-service-fixture"
+cargo_manifest = "tools/windows-service-fixture/Cargo.toml"
+entry_source = "tools/windows-service-fixture/src/lib.rs"
+producer = "scripts/cross-link-service-fixture.py::run/libtest-link"
+receiver = "scripts/cross-link-service-fixture.py::libtest_artifact"
+target = "x86_64-pc-windows-msvc"
+profile = "release-test"
+features = []
+dependency_scope = "standalone-normal-build-plus-separate-dev-tests"
+module_build_inputs_to_reconcile = ["tools/windows-service-fixture/Cargo.toml", "tools/windows-service-fixture/Cargo.lock", "windows-platform-normal", "windows-platform-native-windows-normal", "windows-sys-windows-normal-and-dev", "nevrotick-engine-dev-only", "garde-serde-serde_json-dev-only", "prebuilt-rust-std", "prebuilt-msvc-crt", "os-provider-dlls"]
+source_state = "fixture"
+activation_owner = "owned-fixture-test-harness"
+preentry_owner = "toolchain-Cargo-libtest"
+observed_evidence = "source-attribution-only"
+required_evidence = "emitted-and-loaded-modules-plus-effective-native-policy-pending"
+
 # The standalone CNG/TLS binaries are diagnostic fixtures, outside the product
 # workspace and package. These rows bind Rust entry sources only; module closure,
 # emitted PE/PDB identity, startup policy and native behavior remain unqualified.

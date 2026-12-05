@@ -865,6 +865,7 @@ class ProductAdmissionTests(unittest.TestCase):
         self.root = Path(temporary.name)
         for name in (*VERIFY.SOURCE_FILES, *VERIFY.STRICT.CONFIG_FILES, *VERIFY.CHECKER_FILES,
                      *VERIFY.STRICT.WINDOWS_CNG_ROLE_SOURCES,
+                     *VERIFY.STRICT.WINDOWS_SERVICE_LIBTEST_SOURCES,
                      *VERIFY.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                      "tools/windows-sandbox/engine-facade-consumer.rs",
                      *VERIFY.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
@@ -1018,11 +1019,33 @@ class ProductAdmissionTests(unittest.TestCase):
         source: str = path.read_text()
         marker: str = 'observed_evidence = "source-attribution-only"'
         self.assertGreaterEqual(source.count(marker), 5)
-        path.write_text(source.replace(marker, 'observed_evidence = "native-qualified"', 1))
+        before, selected = source.split("[windows_engine_selected_roles]", 1)
+        self.assertIn(marker, selected)
+        path.write_text(before + "[windows_engine_selected_roles]" + selected.replace(
+            marker, 'observed_evidence = "native-qualified"', 1))
         with patch.object(VERIFY.ENV, "run") as run:
             with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "Engine selected image"):
                 VERIFY.admit_product(self.root)
             run.assert_not_called()
+
+    def test_service_libtest_role_refuses_crossed_and_false_native_claims_before_product_work(self):
+        _, files = VERIFY.admit_product(self.root)
+        self.assertIn("policy/verification-manifest.toml", files)
+        path = self.root / "policy/verification-manifest.toml"
+        original = path.read_text()
+        for before, after in ((
+                'role = "lab-service-libtest"', 'role = "lab-engine"'), (
+                'required_evidence = "emitted-and-loaded-modules-plus-effective-native-policy-pending"',
+                'required_evidence = "passed"')):
+            with self.subTest(before=before):
+                self.assertEqual(original.count(before), 1)
+                path.write_text(original.replace(before, after, 1))
+                with patch.object(VERIFY.ENV, "run") as run:
+                    with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "Service libtest role"):
+                        VERIFY.admit_product(self.root)
+                    run.assert_not_called()
+        path.write_text(original)
+        VERIFY.admit_product(self.root)
 
     def test_product_admission_enforces_actual_cargo_configuration_before_execution(self):
         path = self.root / ".cargo/config.toml"

@@ -27,6 +27,35 @@ SPEC.loader.exec_module(CROSS)
 ENGINE, BROKER = CROSS.BINS
 
 
+class ServiceLibtestCopiedSource(unittest.TestCase):
+    """Exercise the real source-identity to copied-role seam without Cargo."""
+
+    def test_current_identity_supplies_each_copied_libtest_binding_input(self) -> None:
+        _, identity = CROSS.Q.source_identity()
+        required = (
+            "policy/verification-manifest.toml",
+            "tools/windows-service-fixture/Cargo.toml",
+            "tools/windows-service-fixture/src/lib.rs",
+            "scripts/cross-link-service-fixture.py",
+        )
+        self.assertTrue(set(required).issubset(identity))
+        with tempfile.TemporaryDirectory(prefix="service-libtest-copied-source-") as directory:
+            source = Path(directory) / "source"
+            source.mkdir()
+            for name in required:
+                if name == "scripts/cross-link-service-fixture.py":
+                    with self.assertRaisesRegex(CROSS.Incomplete, "missing, redirected or unreadable"):
+                        CROSS.service_libtest_binding(source)
+                target = source / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, target)
+                self.assertEqual(CROSS.C.PRODUCT.sha256(target), identity[name])
+            role = CROSS.service_libtest_binding(source)
+            self.assertEqual(role.role, "lab-service-libtest")
+            self.assertEqual(role.entry_source, "tools/windows-service-fixture/src/lib.rs")
+            self.assertEqual(role.observed_evidence, "source-attribution-only")
+
+
 class BaselineServiceEntryReadback(unittest.TestCase):
     MODULES: tuple[str, ...] = ("kernel32.dll", "vcruntime140.dll")
     MAP: str = (
@@ -134,6 +163,27 @@ class ServiceArtifactExport(unittest.TestCase):
         # Its real manifest/Cargo/entry checks have their own receiving controls.
         self.role_admission: MagicMock = self.enterContext(patch.object(
             CROSS.C.PRODUCT.STRICT, "windows_lab_service_role_bindings", return_value=self.role_bindings,
+        ))
+        self.libtest_binding = CROSS.C.PRODUCT.STRICT.WindowsServiceLibtestRole(
+            "lab-service-libtest",
+            "/work/target/x86_64-pc-windows-msvc/release/build/"
+            "nevrotick-windows-service-fixture/{hash}/out/"
+            "nevrotick_windows_service_fixture-{hash}.exe",
+            "cargo-libtest-exe", "nevrotick-windows-service-fixture",
+            "tools/windows-service-fixture/Cargo.toml", "tools/windows-service-fixture/src/lib.rs",
+            "scripts/cross-link-service-fixture.py::run/libtest-link",
+            "scripts/cross-link-service-fixture.py::libtest_artifact", "x86_64-pc-windows-msvc",
+            "release-test", (), "standalone-normal-build-plus-separate-dev-tests",
+            ("tools/windows-service-fixture/Cargo.toml", "tools/windows-service-fixture/Cargo.lock",
+             "windows-platform-normal", "windows-platform-native-windows-normal",
+             "windows-sys-windows-normal-and-dev", "nevrotick-engine-dev-only",
+             "garde-serde-serde_json-dev-only", "prebuilt-rust-std", "prebuilt-msvc-crt",
+             "os-provider-dlls"),
+            "fixture", "owned-fixture-test-harness", "toolchain-Cargo-libtest",
+            "source-attribution-only", "emitted-and-loaded-modules-plus-effective-native-policy-pending",
+        )
+        self.libtest_admission: MagicMock = self.enterContext(patch.object(
+            CROSS.C.PRODUCT.STRICT, "windows_service_libtest_role", return_value=self.libtest_binding,
         ))
         for object_, name, replacement in (
             (CROSS, "ROOT", self.root),
@@ -311,6 +361,25 @@ class ServiceArtifactExport(unittest.TestCase):
         self.assertEqual(self.receipt("copied-role-drift")["commands"], [])
         self.assertFalse((self.records / "cross-copied-role-drift-artifacts").exists())
 
+    def test_wrong_libtest_binding_refuses_before_work_or_commands(self) -> None:
+        self.libtest_admission.return_value = self.libtest_binding._replace(role="lab-engine")
+        with self.assertRaisesRegex(CROSS.Incomplete, "selected cross-link target"):
+            CROSS.run(SimpleNamespace(label="wrong-libtest-role", lane="libtest-link",
+                                      scratch_root=None))
+        self.assertFalse(self.cache.exists())
+        self.runtime.assert_not_called()
+        self.role_admission.assert_not_called()
+        self.assertEqual({path.name for path in self.records.iterdir()}, {"source.json"})
+
+    def test_copied_libtest_binding_drift_refuses_before_compiler_dispatch(self) -> None:
+        changed = self.libtest_binding._replace(required_evidence="claimed-native-pass")
+        self.libtest_admission.side_effect = [self.libtest_binding, changed]
+        with self.assertRaisesRegex(CROSS.Incomplete, "Copied service libtest role differs"):
+            self.run_libtest_link("copied-libtest-role-drift")
+        self.runtime.assert_not_called()
+        self.assertEqual(self.receipt("copied-libtest-role-drift")["commands"], [])
+        self.assertFalse((self.records / "cross-copied-libtest-role-drift-artifacts").exists())
+
     def test_ready_checks_original_and_copied_bindings(self) -> None:
         status: str = CROSS.run(SimpleNamespace(
             label="ready-roles", lane="ready", source_checkpoint=self.checkpoint,
@@ -475,8 +544,12 @@ class ServiceArtifactExport(unittest.TestCase):
             (work / "linker-calls.jsonl").write_text(json.dumps(ledger) + "\n")
             if fault == "normal-library":
                 artifact["profile"]["test"] = False
+            if fault == "feature-mismatch":
+                artifact["features"] = ["changed"]
             if fault == "other-package":
                 artifact["package_id"] += "-other"
+            if fault == "other-source":
+                artifact["target"]["src_path"] = package_root + "/src/other.rs"
             if fault == "other-path":
                 artifact["executable"] = emitted.replace(proc_hash + ".exe", "f" * 16 + ".exe")
                 artifact["filenames"] = [artifact["executable"]]
@@ -505,9 +578,16 @@ class ServiceArtifactExport(unittest.TestCase):
         self.assertEqual(len(receipt["commands"]), 2)
         self.assertEqual(set(receipt["artifacts"]), {name})
         export = receipt["artifacts"][name]
-        self.assertNotIn("source_role", export)
-        self.assertNotIn("selected_preentry_owner", export)
+        self.assertEqual(export["source_role"]["role"], "lab-service-libtest")
+        self.assertEqual(export["source_role"]["image_class"], "cargo-libtest-exe")
+        self.assertEqual(export["source_role"]["features"], [])
+        self.assertEqual(export["source_role"]["observed_evidence"], "source-attribution-only")
+        self.assertEqual(export["source_role"]["activation_owner"], "owned-fixture-test-harness")
+        self.assertEqual(export["selected_preentry_owner"], "toolchain-Cargo-libtest")
         self.role_admission.assert_not_called()
+        self.assertEqual([call.args for call in self.libtest_admission.call_args_list],
+                         [(self.root,), (self.cache / ("cross-" + label) / "source",)] if not relocated else
+                         [(self.root,), (self.scratch / ("cross-" + label) / "source",)])
         self.assertEqual(Path(export["image"]).name, image.name)
         self.assertEqual(Path(export["pdb"]).name, symbols.name)
         self.assertEqual((self.root / export["image"]).read_bytes(), image_bytes)
@@ -634,7 +714,9 @@ class ServiceArtifactExport(unittest.TestCase):
     def test_libtest_link_refuses_a_wrong_artifact_link_or_pdb(self):
         cases = {
             "normal-library": "source or release profile",
+            "feature-mismatch": "source or release profile",
             "other-package": "source or release profile",
+            "other-source": "source or release profile",
             "other-path": "output path",
             "duplicate": "one actual",
             "missing-completion": "one actual",

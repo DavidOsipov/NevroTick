@@ -146,6 +146,11 @@ WINDOWS_CNG_ROLE_SOURCES: dict[str, int] = {
     "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs": 512 * 1024,
     "tools/windows-sandbox/cng-lab-launch.ps1": 64 * 1024,
 }
+WINDOWS_SERVICE_LIBTEST_SOURCES: dict[str, int] = {
+    "tools/windows-service-fixture/Cargo.toml": 64 * 1024,
+    "tools/windows-service-fixture/src/lib.rs": 512 * 1024,
+    "scripts/cross-link-service-fixture.py": 128 * 1024,
+}
 CNG_LAB_LAUNCH_SHA256: str = "6bd32f8874abeba767b7b5cb00b229b1bdf7dff351dabc264ba76cd80c0db602"
 WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
     "scripts/verify-engine-native.py": 256 * 1024,
@@ -363,6 +368,29 @@ class WindowsEngineSelectedRole(NamedTuple):
     module_build_inputs_to_reconcile: tuple[str, ...]
     source_state: str
     activation_owner: str
+    observed_evidence: str
+    required_evidence: str
+
+
+class WindowsServiceLibtestRole(NamedTuple):
+    """Source-only Cargo libtest attribution, separate from both SCM fixture hosts."""
+
+    role: str
+    artifact_pattern: str
+    image_class: str
+    package: str
+    cargo_manifest: str
+    entry_source: str
+    producer: str
+    receiver: str
+    target: str
+    profile: str
+    features: tuple[str, ...]
+    dependency_scope: str
+    module_build_inputs_to_reconcile: tuple[str, ...]
+    source_state: str
+    activation_owner: str
+    preentry_owner: str
     observed_evidence: str
     required_evidence: str
 
@@ -1070,6 +1098,99 @@ def windows_lab_service_role_bindings(root: Path, inventory: dict | None = None
                                   scope="standalone-laboratory-service-source-binding", expected=expected)
 
 
+def windows_service_libtest_role(root: Path, inventory: dict | None = None, *,
+                                source_snapshot: dict[str, bytes] | None = None
+                                ) -> WindowsServiceLibtestRole:
+    """Bind the implicit library test target and its separate development graph.
+
+    This names source and build-input owners only. The cross-link receipt binds
+    actual Cargo output bytes; neither this row nor that receipt proves native
+    execution, loaded module closure or effective process protection.
+    """
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_SERVICE_LIBTEST_SOURCES.items()
+        }
+    if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_SERVICE_LIBTEST_SOURCES):
+        raise ENV.Incomplete("Service libtest source snapshot differs from its fixed roster.")
+    for name, maximum in WINDOWS_SERVICE_LIBTEST_SOURCES.items():
+        value: object = source_snapshot[name]
+        if (type(value) is not bytes or len(value) > maximum
+                or _windows_role_source_bytes(root, name, maximum=maximum) != value):
+            raise ENV.Incomplete("Service libtest source changed after its bounded snapshot.")
+    try:
+        manifest: dict = tomllib.loads(source_snapshot[
+            "tools/windows-service-fixture/Cargo.toml"].decode("utf-8"))
+    except (UnicodeError, ValueError) as error:
+        raise ENV.Incomplete("Service libtest Cargo source is invalid UTF-8 TOML.") from error
+    package: object = manifest.get("package")
+    normal: object = manifest.get("dependencies")
+    development: object = manifest.get("dev-dependencies")
+    selected_engine: object = (development.get("nevrotick-engine")
+                               if type(development) is dict else None)
+    targets: object = manifest.get("target")
+    windows: object = targets.get("cfg(windows)") if type(targets) is dict else None
+    windows_dev: object = windows.get("dev-dependencies") if type(windows) is dict else None
+    windows_sys: object = windows_dev.get("windows-sys") if type(windows_dev) is dict else None
+    engine: dict[str, object] = {"version": "=0.0.0", "path": "../../crates/nevrotick-engine",
+                                 "default-features": False}
+    selected_windows: dict[str, object] = {
+        "version": "=0.61.2", "default-features": False,
+        "features": ["Win32_Security_Authorization", "Win32_System_Diagnostics_Etw",
+                     "Win32_System_Time"],
+    }
+    if (type(package) is not dict or package.get("name") != "nevrotick-windows-service-fixture"
+            or "autolib" in package or "lib" in manifest or "features" in manifest
+            or type(normal) is not dict or "nevrotick-engine" in normal
+            or type(selected_engine) is not dict or selected_engine != engine
+            or type(selected_engine.get("default-features")) is not bool
+            or selected_engine["default-features"] is not False
+            or type(windows_sys) is not dict or windows_sys != selected_windows
+            or type(windows_sys.get("default-features")) is not bool
+            or windows_sys["default-features"] is not False):
+        raise ENV.Incomplete("Service libtest implicit target or development feature graph changed.")
+    role = WindowsServiceLibtestRole(
+        "lab-service-libtest",
+        "/work/target/x86_64-pc-windows-msvc/release/build/"
+        "nevrotick-windows-service-fixture/{hash}/out/"
+        "nevrotick_windows_service_fixture-{hash}.exe",
+        "cargo-libtest-exe", "nevrotick-windows-service-fixture",
+        "tools/windows-service-fixture/Cargo.toml", "tools/windows-service-fixture/src/lib.rs",
+        "scripts/cross-link-service-fixture.py::run/libtest-link",
+        "scripts/cross-link-service-fixture.py::libtest_artifact",
+        "x86_64-pc-windows-msvc", "release-test", (),
+        "standalone-normal-build-plus-separate-dev-tests",
+        ("tools/windows-service-fixture/Cargo.toml", "tools/windows-service-fixture/Cargo.lock",
+         "windows-platform-normal", "windows-platform-native-windows-normal",
+         "windows-sys-windows-normal-and-dev", "nevrotick-engine-dev-only",
+         "garde-serde-serde_json-dev-only", "prebuilt-rust-std", "prebuilt-msvc-crt",
+         "os-provider-dlls"),
+        "fixture", "owned-fixture-test-harness", "toolchain-Cargo-libtest",
+        "source-attribution-only", "emitted-and-loaded-modules-plus-effective-native-policy-pending",
+    )
+    if inventory is None:
+        try:
+            inventory = tomllib.loads(_windows_role_source_bytes(
+                root, "policy/verification-manifest.toml", maximum=512 * 1024).decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Service libtest role inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("Service libtest role inventory must be a table.")
+    wanted: dict[str, object] = {
+        "schema_version": 1,
+        "scope": "standalone-service-libtest-source-binding",
+        **role._asdict(),
+        "features": list(role.features),
+        "module_build_inputs_to_reconcile": list(role.module_build_inputs_to_reconcile),
+    }
+    section: object = inventory.get("windows_service_libtest_role")
+    if (type(section) is not dict or type(section.get("schema_version")) is not int
+            or section != wanted):
+        raise ENV.Incomplete("Service libtest role differs from its closed source binding.")
+    return role
+
+
 def _cng_automatic_binary_sources(root: Path) -> set[str]:
     """Enumerate Cargo's direct and directory-main auto-discovered bin entries."""
     directory: Path = root / "tools/crypto-cng-lifecycle/src/bin"
@@ -1313,6 +1434,7 @@ def _windows_role_bindings(root: Path, inventory: dict | None, *, section_name: 
 def read_configuration(root: Path, snapshot: dict | None = None, *,
                        role_snapshot: dict[str, bytes] | None = None,
                        cng_snapshot: dict[str, bytes] | None = None,
+                       service_libtest_snapshot: dict[str, bytes] | None = None,
                        allocation_snapshot: dict[str, bytes] | None = None,
                        event_resource_snapshot: dict[str, bytes] | None = None,
                        engine_helper_snapshot: dict[str, bytes] | None = None) -> dict:
@@ -1366,6 +1488,7 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
             or inventory.get("critical_file_minimum_mutation_percent") != 95):
         raise ENV.Incomplete("Verification policy must retain reviewed per-module/file thresholds.")
     windows_release_role_bindings(root, inventory, source_snapshot=role_snapshot)
+    windows_service_libtest_role(root, inventory, source_snapshot=service_libtest_snapshot)
     windows_cng_fixture_role_bindings(root, inventory, source_snapshot=cng_snapshot)
     windows_engine_diagnostic_roles(root, inventory, source_snapshot=engine_helper_snapshot)
     windows_engine_selected_roles(root, inventory, source_snapshot=engine_helper_snapshot)
@@ -2103,6 +2226,10 @@ def main(argv=None) -> int:
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_CNG_ROLE_SOURCES.items()
         }
+        service_libtest_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_SERVICE_LIBTEST_SOURCES.items()
+        }
         engine_helper_snapshot: dict[str, bytes] = {
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_ENGINE_HELPER_SOURCES.items()
@@ -2117,6 +2244,7 @@ def main(argv=None) -> int:
         }
         config = read_configuration(ROOT, snapshot, role_snapshot=role_snapshot,
                                     cng_snapshot=cng_snapshot,
+                                    service_libtest_snapshot=service_libtest_snapshot,
                                     allocation_snapshot=allocation_snapshot,
                                     event_resource_snapshot=event_resource_snapshot,
                                     engine_helper_snapshot=engine_helper_snapshot)
@@ -2125,6 +2253,9 @@ def main(argv=None) -> int:
         }
         report["cng_role_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in cng_snapshot.items()
+        }
+        report["service_libtest_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in service_libtest_snapshot.items()
         }
         report["engine_helper_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in engine_helper_snapshot.items()
@@ -2192,6 +2323,11 @@ def main(argv=None) -> int:
             raise ENV.Incomplete("CNG role source inputs changed during the check; results are stale.")
         windows_cng_fixture_role_bindings(ROOT, config["policy/verification-manifest.toml"],
                                           source_snapshot=cng_snapshot)
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_SERVICE_LIBTEST_SOURCES[name]) != data
+               for name, data in service_libtest_snapshot.items()):
+            raise ENV.Incomplete("Service libtest source inputs changed during the check; results are stale.")
+        windows_service_libtest_role(ROOT, config["policy/verification-manifest.toml"],
+                                     source_snapshot=service_libtest_snapshot)
         if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_ENGINE_HELPER_SOURCES[name]) != data
                for name, data in engine_helper_snapshot.items()):
             raise ENV.Incomplete("Engine helper role source inputs changed during the check; results are stale.")

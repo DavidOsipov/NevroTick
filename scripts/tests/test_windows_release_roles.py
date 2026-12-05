@@ -43,6 +43,11 @@ ENGINE_HELPER_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_ENGINE_HELPER_SOURCE
 ENGINE_SELECTED_FILES: tuple[str, ...] = (
     "scripts/verify-time-domain-windows-allocation.py",
 )
+SERVICE_LIBTEST_FILES: tuple[str, ...] = (
+    "tools/windows-service-fixture/Cargo.toml",
+    "tools/windows-service-fixture/src/lib.rs",
+    "scripts/cross-link-service-fixture.py",
+)
 
 
 class WindowsReleaseRoleTests(unittest.TestCase):
@@ -54,7 +59,8 @@ class WindowsReleaseRoleTests(unittest.TestCase):
         self.root: Path = Path(temporary.name)
         name: str
         for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
-                     *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES):
+                     *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
+                     *SERVICE_LIBTEST_FILES):
             destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
@@ -569,6 +575,119 @@ class WindowsLabServiceRoleTests(unittest.TestCase):
         self.refused(self.inventory)
 
 
+class WindowsServiceLibtestRoleTests(unittest.TestCase):
+    """Challenge the separate Cargo library-test image and strict consumer."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="nevrotick-service-libtest-role-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
+                     *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
+                     "tools/windows-service-fixture/Cargo.toml",
+                     "tools/windows-service-fixture/src/lib.rs",
+                     "tools/windows-service-fixture/src/bin/engine.rs",
+                     "tools/windows-service-fixture/src/bin/broker.rs",
+                     "scripts/cross-link-service-fixture.py"):
+            destination = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+
+    def test_healthy_libtest_is_a_distinct_pending_source_role(self) -> None:
+        role = STRICT.windows_service_libtest_role(self.root)
+        self.assertEqual(role.role, "lab-service-libtest")
+        self.assertEqual(role.image_class, "cargo-libtest-exe")
+        self.assertEqual(role.entry_source, "tools/windows-service-fixture/src/lib.rs")
+        self.assertEqual(role.features, ())
+        self.assertEqual(role.activation_owner, "owned-fixture-test-harness")
+        self.assertEqual(role.observed_evidence, "source-attribution-only")
+        self.assertEqual(role.preentry_owner, "toolchain-Cargo-libtest")
+        self.assertEqual(role.artifact_pattern,
+                         "/work/target/x86_64-pc-windows-msvc/release/build/"
+                         "nevrotick-windows-service-fixture/{hash}/out/"
+                         "nevrotick_windows_service_fixture-{hash}.exe")
+        with self.assertRaises(AttributeError):
+            role.role = "lab-engine"
+
+    def test_missing_crossed_malformed_and_false_qualification_refuse(self) -> None:
+        for field, value in (("schema_version", True), ("schema_version", 2),
+                             ("role", "lab-engine"), ("artifact_pattern", "nevrotick-lab-s02-engine.exe"),
+                             ("features", ["changed"]), ("observed_evidence", "native-enforced"),
+                             ("required_evidence", "passed"), ("activation_owner", "SCM-laboratory-controller"),
+                             ("source_state", "production"), ("unknown", "passed")):
+            with self.subTest(field=field, value=value):
+                changed = copy.deepcopy(self.inventory)
+                changed["windows_service_libtest_role"][field] = value
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_service_libtest_role(self.root, changed)
+        changed = copy.deepcopy(self.inventory)
+        del changed["windows_service_libtest_role"]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_service_libtest_role(self.root, changed)
+        changed = copy.deepcopy(self.inventory)
+        changed["windows_service_libtest_role"] = changed["windows_lab_service_roles"]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_service_libtest_role(self.root, changed)
+
+    def test_cargo_implicit_target_and_development_scope_drift_refuse(self) -> None:
+        path = self.root / "tools/windows-service-fixture/Cargo.toml"
+        original = path.read_text()
+        engine = ('nevrotick-engine = { version = "=0.0.0", path = "../../crates/nevrotick-engine", '
+                  'default-features = false }\n')
+        self.assertEqual(original.count(engine), 1)
+        variants = (
+            original.replace("[package]\n", "[package]\nautolib = false\n", 1),
+            original + '\n[lib]\npath = "src/other.rs"\n',
+            original + '\n[features]\ndefault = ["changed"]\n',
+            original.replace("[dependencies]\n", "[dependencies]\n" + engine, 1).replace(
+                "[dev-dependencies]\n" + engine, "[dev-dependencies]\n", 1),
+            original.replace("default-features = false }", "default-features = true }", 1),
+            original.replace("default-features = false }", "default-features = 0 }", 1),
+            original.replace(
+                'features = ["Win32_Security_Authorization", "Win32_System_Diagnostics_Etw", "Win32_System_Time"] }',
+                'features = ["Win32_Security_Authorization", "Win32_System_Diagnostics_Etw", "Win32_System_Time"], optional = true }',
+                1),
+            original.replace(
+                'windows-sys = { version = "=0.61.2", default-features = false, features = ["Win32_Security_Authorization"',
+                'windows-sys = { version = "=0.61.2", default-features = 0, features = ["Win32_Security_Authorization"',
+                1),
+        )
+        for changed in variants:
+            with self.subTest(changed=changed[-90:]):
+                self.assertNotEqual(changed, original)
+                path.write_text(changed)
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_service_libtest_role(self.root)
+        path.write_text(original)
+        self.assertEqual(STRICT.windows_service_libtest_role(self.root).role, "lab-service-libtest")
+
+    def test_source_snapshot_and_strict_configuration_consumer(self) -> None:
+        for name in STRICT.CONFIG_FILES:
+            destination = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        snapshot = {name: (self.root / name).read_bytes()
+                    for name in ("tools/windows-service-fixture/Cargo.toml",
+                                 "tools/windows-service-fixture/src/lib.rs",
+                                 "scripts/cross-link-service-fixture.py")}
+        self.assertEqual(STRICT.windows_service_libtest_role(self.root, source_snapshot=snapshot).role,
+                         "lab-service-libtest")
+        configuration = {name: (self.root / name).read_bytes() for name in STRICT.CONFIG_FILES}
+        self.assertIn("policy/verification-manifest.toml", STRICT.read_configuration(self.root, configuration))
+        changed = dict(configuration)
+        changed["policy/verification-manifest.toml"] = changed["policy/verification-manifest.toml"].replace(
+            b'role = "lab-service-libtest"', b'role = "lab-engine"', 1)
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.read_configuration(self.root, changed)
+        runner = self.root / "scripts/cross-link-service-fixture.py"
+        runner.write_bytes(snapshot["scripts/cross-link-service-fixture.py"] + b"\n# changed recipe\n")
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_service_libtest_role(self.root, source_snapshot=snapshot)
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.read_configuration(self.root, configuration, service_libtest_snapshot=snapshot)
+
+
 class WindowsCngRoleTests(unittest.TestCase):
     """Bind all four CNG diagnostic targets without manufacturing runtime credit."""
 
@@ -1073,6 +1192,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         "crates/nevrotick-engine/Cargo.toml", "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
     )
     CNG_FILES: tuple[str, ...] = CNG_SOURCE_FILES
+    SERVICE_LIBTEST_FILES: tuple[str, ...] = SERVICE_LIBTEST_FILES
     ENGINE_FILES: tuple[str, ...] = ENGINE_HELPER_FILES
     ALLOCATION_FILES: tuple[str, ...] = ALLOCATION_SOURCE_FILES
     EVENT_RESOURCE_FILES: tuple[str, ...] = EVENT_RESOURCE_FILES
@@ -1085,6 +1205,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.receipt: Path = private / "receipt.json"
         name: str
         for name in (*STRICT.CONFIG_FILES, *self.ROLE_FILES, *self.CNG_FILES,
+                     *self.SERVICE_LIBTEST_FILES,
                      *self.ENGINE_FILES,
                      *ENGINE_SELECTED_FILES,
                      *self.ALLOCATION_FILES, *EVENT_RESOURCE_FILES,
@@ -1107,6 +1228,9 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
                                     for name in self.ROLE_FILES}
         cng_expected: dict[str, str] = {name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
                                         for name in self.CNG_FILES}
+        service_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.SERVICE_LIBTEST_FILES}
         engine_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.ENGINE_FILES}
@@ -1122,6 +1246,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual(report["role_source_sha256"], expected)
         self.assertEqual(report["cng_role_source_sha256"], cng_expected)
+        self.assertEqual(report["service_libtest_source_sha256"], service_expected)
         self.assertEqual(report["engine_helper_source_sha256"], engine_expected)
         self.assertEqual(report["allocation_role_source_sha256"], allocation_expected)
         self.assertEqual(report["event_resource_role_source_sha256"], event_expected)
@@ -1134,12 +1259,14 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         })
         self.assertFalse(set(expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(cng_expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(service_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(engine_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(event_expected) & set(STRICT.CONFIG_FILES))
 
     def test_each_post_admission_edit_refuses_and_restored_sources_work(self) -> None:
         name: str
-        for name in (*self.ROLE_FILES, *self.CNG_FILES, *self.ENGINE_FILES, *self.ALLOCATION_FILES,
+        for name in (*self.ROLE_FILES, *self.CNG_FILES, *self.SERVICE_LIBTEST_FILES,
+                     *self.ENGINE_FILES, *self.ALLOCATION_FILES,
                      *self.EVENT_RESOURCE_FILES):
             path: Path = self.root / name
             original: bytes = path.read_bytes()
@@ -1155,7 +1282,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
                 status, report = self.invoke(edit)
                 self.assertEqual(status, 1, name)
                 self.assertEqual(report["status"], "incomplete")
-                self.assertIn("role source", report["error"])
+                self.assertIn("source", report["error"])
             finally:
                 path.write_bytes(original)
             status, report = self.invoke()
