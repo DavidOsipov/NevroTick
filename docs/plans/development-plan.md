@@ -1461,6 +1461,11 @@ retains a third incomplete509-mutant `phase_plan` attempt. The mutator wrote all
 raw outcomes, but the verifier timed out before its final bookend and accepted
 leaf. A bounded, source-checked parse cache repairs the measured post-campaign
 reader cost; its focused controls and read-only full-manifest diagnostic pass.
+The [standalone lock follow-up](../../tasks/s1.3-source-selection-readiness.md#standalone-core-lock-name-collision-repair--5-december-2026)
+repairs the actual local-versus-registry name collision in the pure fuzz-lock
+projection. Its checked-in lock and negative controls pass; a separate stale
+historical proof test remains unresolved under the post-V1 proof-admission
+deferral. The complete broad verifier suite is not green.
 Rebind the closed source/policy basis, then run a separately recorded complete
 owner attempt under the existing limits. No raw outcome is promoted into a
 current score or nine-owner union. Native, module, sanitizer, production

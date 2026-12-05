@@ -121,6 +121,19 @@ class ExactRegistryProjectionTests(unittest.TestCase):
         control = (ROOT / 'policy/time-core-fuzz.lock').read_text()
         self.assertEqual(MODULE.reviewed_fuzz_lock((ROOT / 'Cargo.lock').read_text(), control), control)
 
+    def test_same_named_registry_core_cannot_replace_the_required_local_core(self):
+        control = self.block('libfuzzer-sys', '0.4.13')
+        product = self.product()
+        registry_core = self.block('time-core', '0.1.9')
+        expected = MODULE.reviewed_fuzz_lock(product, control)
+        self.assertEqual(MODULE.reviewed_fuzz_lock(product + registry_core, control), expected)
+        local_core = ('[[package]]\nname = "time-core"\nversion = "0.0.0"\n'
+                      'dependencies = ["garde", "time-domain"]\n')
+        self.assertEqual(product.count(local_core), 1)
+        without_local = product.replace(local_core, '', 1) + registry_core
+        with self.assertRaisesRegex(MODULE.Incomplete, "actual checked core/domain local graph"):
+            MODULE.reviewed_fuzz_lock(without_local, control)
+
     def test_selected_label_projection_changes_no_source_checksum_or_other_field(self):
         control = self.block('libfuzzer-sys', '0.4.13')
         product = self.product(qualified=True) + self.block('syn', '3.0.9')

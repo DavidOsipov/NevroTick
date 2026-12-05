@@ -6342,8 +6342,10 @@ def reviewed_fuzz_lock(product_text, control_text):
     """Preserve Garde's reviewed closure and all original libFuzzer registry blocks."""
     product = registry_blocks(product_text)
     original = registry_blocks(control_text)
+    # Registry packages may share a local crate name; only source-less records
+    # can establish the exact workspace graph checked below.
     local = [item for item in tomllib.loads(product_text)["package"]
-             if item["name"] in {"time-core", "time-domain"}]
+             if item["name"] in {"time-core", "time-domain"} and "source" not in item]
     expected_local = {"time-core": ["garde", "time-domain"], "time-domain": ["garde"]}
     if (len(local) != 2 or {item["name"] for item in local} != set(expected_local)
             or any(item.get("source") or item.get("version") != "0.0.0"
