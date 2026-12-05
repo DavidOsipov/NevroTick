@@ -644,7 +644,7 @@ Case preparation for a future mechanism does not require implementing it before
 V1. Do not create a mock TPKI protocol to manufacture a pass. New TCA
 infrastructure, NTxMon/live assignment and optional timestamp optimizations remain
 conditional work under the roadmap's longer-work table and named owners.
-Post-V1 NTS-SRV-C01 → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → Android and the separate
+Post-V1 NTS-SRV-C01 → MATH-C01 → TRUST-C01 → MT-C01 → CLK-C01 → PQC-C01 → KHR-C01 → GEO-C01 → Android and the separate
 CHR-0 replacement retain their existing gates. RGT-C01 is now V1 P2/P7 and
 remains a prerequisite to later CHR-0, without activating it. Formal/native/fuzz/storage/UI
 holds and ordinary coverage/mutation/release obligations retain their scope.
@@ -673,7 +673,7 @@ This does not add a V1 exit, import a ready implementation item into §8.4's
 hardening queue, or make the proposal an automatic MATH-0 assignment. Current
 §7 records the qualified W11-W08 portable catalogue/routing checkpoint and
 its delivery and retention continuation. The accepted post-V1 order is NTS-SRV-0 → MATH-0 →
-TRUST-0 → MT-0 → CLK-0 → Khronos/Ananke → GEO-0 → Android; native, fuzz, storage, UI and
+TRUST-0 → MT-0 → CLK-0 → PQC-0 → Khronos/Ananke → GEO-0 → Android; native, fuzz, storage, UI and
 formal-work restrictions retain their existing scope.
 
 If a later bounded experiment is selected, first freeze its hypothesis, exact
@@ -7025,7 +7025,9 @@ Record CLK-C01's assessed implementation/qualification and explicit
 evidence-supported disposition. Blocked or inconclusive work stays incomplete;
 planning cannot supply an implemented pass or silently skip the feature.
 Mandatory V1 isolation and provisioning, current holds and hardware boundaries remain.
-After CLK-C01, continue with
+After CLK-C01, continue with [PQC-0](../../ROADMAP.md#pqc-0--post-v1-cryptography-migration)
+under [OD-24 §28.1](../nevrotick-owner-decisions.md#281-pqc-placement-before-khronos--5-december-2026). Record PQC-C01 only for the implemented and qualified scoped hybrid NTS-KE profile;
+blocked or deferred work stays open. After PQC-C01, continue with
 [KHR-0](../../ROADMAP.md#khr-0--evaluate-independent-time-cross-checking).
 Record its KHR-C01 evidence and `ADOPT_LIMITED`, `DEFER` or `REJECT` disposition
 before [GEO-0](../../ROADMAP.md#geo-0--evaluate-geography-assisted-source-ordering),
@@ -7044,11 +7046,12 @@ DNS-C owners. DoQ does not become an Android-feasibility prerequisite, and no
 ordering between those later workstreams is invented here. These handoffs add
 no current P0–P7 blocker or permission for Windows/device execution.
 
-**Separately deferred PQC work — 5 December 2026:**
+**Scheduled post-V1 PQC work — 5 December 2026:**
 [OD-24](../nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography)
 and [PQC-0](../../ROADMAP.md#pqc-0--post-v1-cryptography-migration) add a post-V1
-cryptographic migration plan with later scheduling unassigned. This adds no
-predecessor to the serial sequence above and changes no §7 task or V1 gate.
+cryptographic migration plan; OD-24 §28.1 assigns it between CLK-C01 and KHR-0.
+The scoped PQC-C01 exit precedes KHR-0; any deliberate reordering or deferral requires
+explicit owner approval under OD-04. This changes no §7 task or V1 gate.
 [NV-PQC-001](post-v1-pqc.md) starts with the released source/crypto inventory
 and one bounded provider/interoperability feasibility question, then maps
 implementation, strict trust, negotiated policy, retained-state consumers and

@@ -4,18 +4,18 @@
 **Revision:** 1.1, 27 November 2026 (Asia/Tbilisi)<br>
 **Status:** owner-requested future feature and roadmap position; detailed design proposal, subject to reassessment and native qualification<br>
 **Owner decision:** [OD-21](../nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions)<br>
-**Roadmap:** [CLK-0](../../ROADMAP.md#clk-0--restrict-local-clock-changing-permissions), after MT-C01 and immediately before KHR-0<br>
+**Roadmap:** [CLK-0](../../ROADMAP.md#clk-0--restrict-local-clock-changing-permissions), after MT-C01 and immediately before PQC-0 under [OD-24 §28.1](../nevrotick-owner-decisions.md#281-pqc-placement-before-khronos--5-december-2026)<br>
 **Disposition checkpoint:** CLK-C01, using existing Windows, lifecycle, UI and acceptance owners<br>
 **Deferred execution intake:** [Windows task §4.43](../../tasks/windows11-integration.md#443-deferred-clock-permissions-feature--27-november-2026)<br>
 **Research/source baseline:** [NevroTick `acbb85bd`](https://github.com/DavidOsipov/NevroTick/commit/acbb85bda8b467605f12e66819cd6b36147fd0fb); Microsoft Learn research checked on 27 November 2026<br>
-**Next scheduled reassessment:** when MT-C01 is recorded and before CLK-0 implementation or Khronos/Ananke work starts
+**Next scheduled reassessment:** when MT-C01 is recorded and before CLK-0 implementation or PQC/Khronos/Ananke work starts
 
 ## 1. Purpose, authority and scheduled outcome
 
 David requested a substantial, linked plan that can be reassessed and adjusted
-later, and placed this feature immediately before Khronos. The accepted order, amended by [OD-16 §20.4](../nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026), is:
+later, and originally placed this feature immediately before Khronos; OD-24 §28.1 now inserts PQC-0 after CLK-C01. The accepted order, amended by [OD-16 §20.4](../nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026), is:
 
-**V1 release → NTS-SRV-0 → MATH-0 → TRUST-0 → MT-0 → CLK-0 → KHR-0 → GEO-0 → Android.**
+**V1 release → NTS-SRV-0 → MATH-0 → TRUST-0 → MT-0 → CLK-0 → PQC-0 → KHR-0 → GEO-0 → Android.**
 
 This document preserves the investigation and specifies what the later team must
 resolve, implement and verify. The scheduling decision is accepted. The proposed
@@ -44,7 +44,7 @@ task before dependent implementation.
 | Item | Disposition on 27 November 2026 |
 | --- | --- |
 | Preserve this research as a substantial, linked, maintainable plan | Requested by David. |
-| Work on this feature immediately before Khronos | Accepted owner sequencing instruction: after MT-C01, before KHR-0. |
+| Work on this feature immediately before Khronos | Original owner sequencing instruction: after MT-C01, before KHR-0; OD-24 §28.1 inserts PQC-0 between CLK-C01 and KHR-0. |
 | Optional assessment and restriction experience | Proposed product design for that stage; detailed behavior must be reviewed at entry. |
 | Remove only the direct Administrators time-right assignment | Initial qualification candidate; not a selected production recipe. |
 | Change Local Service, arbitrary custom grants or third-party tokens | Outside this proposal. |
@@ -65,7 +65,7 @@ with its precise blocker, alternatives and re-entry condition. Do not implement
 an unsafe workaround, silently skip the feature, or call research a completed
 protection. A material change to the requested delivery or sequencing uses the
 existing [OD-04 decision procedure](../nevrotick-owner-decisions.md#6-od-04--decisions-when-evidence-makes-them-concrete).
-The resulting recorded disposition supplies the handoff to KHR-0.
+The resulting recorded disposition supplies the handoff to [PQC-0](post-v1-pqc.md); PQC-C01 then precedes KHR-0 unless the owner explicitly changes sequencing.
 
 Current V1 development continues through
 [development §7](development-plan.md#7-next-executable-task-for-a-development-agent).

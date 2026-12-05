@@ -79,8 +79,8 @@ owns NTS pool discovery via DNS SRV and NTS-SRV-C01, unrelated to mandatory pre-
 RGT-C01. [MATH-0](../../ROADMAP.md#math-0--post-v1-mathematical-estimation-experiments)
 follows second; [OD-20](../nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
 places [TRUST-0](post-v1-certificate-distrust.md) third, followed by
-[MT-0](post-v1-multithreading.md), CLK-0 and then Khronos under the 27 November
-clock-permissions amendment below.
+[MT-0](post-v1-multithreading.md), CLK-0, [PQC-0](post-v1-pqc.md) and then Khronos
+under OD-21 and [OD-24 §28.1](../nevrotick-owner-decisions.md#281-pqc-placement-before-khronos--5-december-2026).
 MATH-C01 requires experiment evaluation/disposition, not production
 adoption. This changes delivery order only; the dated protocol research and review
 receipts retain their original scope.
@@ -97,8 +97,8 @@ independent protocol work or supply a qualification pass.
 
 **Post-V1 clock-permissions amendment, 27 November 2026:**
 [OD-21](../nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions)
-places [CLK-0/CLK-C01](windows-clock-permissions.md) after MT-C01 and immediately
-before Khronos. CLK-C01 records assessed implementation/qualification and an
+places [CLK-0/CLK-C01](windows-clock-permissions.md) after MT-C01 and originally immediately
+before Khronos; OD-24 §28.1 now inserts PQC-0 between CLK-C01 and KHR-0. CLK-C01 records assessed implementation/qualification and an
 explicit disposition; research or blocked work supplies no implemented pass.
 This optional host-wide restriction adds no V1 bootstrap or isolation prerequisite
 and changes no protocol trust or broker clock authority.
@@ -108,7 +108,7 @@ Keep the delivery obligations distinct:
 - **RGT-0 → RGT-C01 within P2/P7 → V1 released.**
   [RGT-0](../../ROADMAP.md#rgt-0--roughtime-bootstrap-for-a-badly-wrong-clock)
   retains its implementation and actual Windows-recovery exit.
-- **V1 released → NTS-SRV-C01 → MATH-C01 disposition → TRUST-C01 → MT-C01 → CLK-C01 → KHR-C01 disposition → GEO-C01 disposition → Android.**
+- **V1 released → NTS-SRV-C01 → MATH-C01 disposition → TRUST-C01 → MT-C01 → CLK-C01 → PQC-C01 → KHR-C01 disposition → GEO-C01 disposition → Android.**
   [KHR-0](../../ROADMAP.md#khr-0--evaluate-independent-time-cross-checking) and the later
   [GEO-0 experiment](../../ROADMAP.md#geo-0--evaluate-geography-assisted-source-ordering)
   retain `ADOPT_LIMITED`, `DEFER` or `REJECT` outcomes. The existing catalogue task
@@ -117,7 +117,7 @@ Keep the delivery obligations distinct:
   open; RGT-C01 alone does not start the replacement stage.
 
 The reserve adds no V1 delivery prerequisite. KHR-0 evaluates its selected
-baseline in its post-V1 phase. RGT-0 must remain testable while Khronos is deferred
+baseline in its post-V1 phase after PQC-C01, unless the owner explicitly changes the order under OD-04. RGT-0 must remain testable while Khronos is deferred
 or rejected. A later joint profile needs the applicable integration evidence;
 neither stage inherits the other's completion.
 Claiming the combined automatic-reserve profile requires qualification of its

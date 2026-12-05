@@ -5257,8 +5257,7 @@ Stable ntpd-rs 1.9.0 at `46ec9bb4d5b6cb24f814f5543d85b9138afb4cba` is a useful s
 
 [OD-24, 5 December 2026](nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography)
 places [PQC-0](../ROADMAP.md#pqc-0--post-v1-cryptography-migration) in a separately
-tracked post-V1 workstream without changing the accepted serial roadmap or V1
-gates. David's low-impact assessment is limited to passive recording and later
+tracked post-V1 workstream. [OD-24 §28.1](nevrotick-owner-decisions.md#281-pqc-placement-before-khronos--5-december-2026) places it after CLK-C01 and before KHR-0 without changing V1 gates. David's low-impact assessment is limited to passive recording and later
 decryption of time traffic; active peer authentication, still-usable/restored
 keys, privacy and signing trust retain separate threat assessments.
 

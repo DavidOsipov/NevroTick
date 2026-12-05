@@ -29,8 +29,8 @@ certificate policy.
 [OD-20](../nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1)
 and [TRUST-0](../../ROADMAP.md#trust-0--post-v1-certificate-distrust-and-revocation)
 own the activation and ordering, as amended by [OD-16 §20.4](../nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026): actual V1 release → NTS-SRV-C01 → MATH-C01 → TRUST-C01 →
-MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → Android, including
-[OD-21's later CLK-0 placement](../nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions).
+MT-C01 → CLK-C01 → PQC-C01 → KHR-C01 → GEO-C01 → Android, including
+[OD-21's later CLK-0 placement](../nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions) and [OD-24 §28.1](../nevrotick-owner-decisions.md#281-pqc-placement-before-khronos--5-december-2026).
 Existing V1 bounded workers are sufficient
 for the initial qualification design; MT-0 is not a prerequisite.
 

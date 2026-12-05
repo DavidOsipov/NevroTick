@@ -2,11 +2,11 @@
 
 | Field | Value |
 | --- | --- |
-| Document | NV-PQC-001, revision 1.0 |
+| Document | NV-PQC-001, revision 1.1 |
 | Date | 5 December 2026 |
 | Roadmap workstream | [PQC-0](../../ROADMAP.md#pqc-0--post-v1-cryptography-migration) |
 | Owner decision | [OD-24](../nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography) |
-| Status | Deferred until after V1; planning only; no provider, dependency, runtime policy or implementation adopted |
+| Status | Deferred until after actual V1 release and CLK-C01; before KHR-0; planning only; no provider, dependency, runtime policy or implementation adopted |
 | First implementation checkpoint | PQC-C01: implemented and qualified hybrid NTS-KE capability for a precisely declared profile |
 | Source baseline inspected | `64a70291401988cdec5f50ce534939fca025d536`; rebind to the actual candidate before implementation |
 
@@ -20,12 +20,14 @@ the same exposure. It supersedes the earlier assistant recommendation to make
 hybrid NTS-KE a V1 objective.
 
 PQC-0 is a separately tracked deferred workstream. It introduces no new V1
-implementation, acceptance or release blocker. Its placement does not select a
-priority relative to the established post-V1 sequence: NTS-SRV, MATH, TRUST, MT,
-CLK, Khronos/Ananke, GeoIP and Android. That sequence and the ordinary next task
-remain controlled by [ROADMAP](../../ROADMAP.md) and the
-[development plan](development-plan.md#7-next-executable-task-for-a-development-agent).
-No task below is activated by publishing this document.
+implementation, acceptance or release blocker. The initial revision left its
+serial placement unassigned. David's subsequent [OD-24 §28.1 amendment](../nevrotick-owner-decisions.md#281-pqc-placement-before-khronos--5-december-2026)
+selects CLK-C01 → PQC-0 / PQC-C01 → KHR-0: the current explicit CNG provider and
+missing negotiated-group evidence make it more than a simple upgrade (§3).
+The full order is NTS-SRV → MATH → TRUST → MT → CLK → PQC → Khronos/Ananke →
+GeoIP → Android. [ROADMAP](../../ROADMAP.md) and the [development plan](development-plan.md#7-next-executable-task-for-a-development-agent)
+retain the ordinary next task and current holds. No task below is activated by
+publishing this document.
 
 The first useful implementation scope is hybrid key establishment for NTS-KE,
 with strict existing peer authentication and explicit evidence of the negotiated
@@ -365,7 +367,10 @@ correct time from every peer or complete product quantum resistance.
 
 A W01 finding of blocked/no adoption, a design review, a compiled feature, a
 provider benchmark or an unchanged classical baseline cannot complete PQC-C01.
-Record that disposition honestly and keep the checkpoint open. Later signature
+Record that disposition honestly and keep the checkpoint open. KHR-0 follows
+PQC-C01; a blocked or deferred checkpoint may be bypassed only by an explicit
+owner scheduling decision under OD-04, never by relabelling feasibility as a pass.
+Later signature
 work can remain separately deferred without making a genuinely implemented and
 qualified scoped hybrid checkpoint impossible to complete.
 
@@ -395,16 +400,16 @@ current vulnerability or permission to weaken existing signing/trust controls.
 
 ## 10. Re-entry, reevaluation and present status
 
-Ordinary implementation re-entry needs actual V1 release, a selected bounded
-PQC slice with owner/budget and satisfied relevant prerequisites. Concrete new
+Ordinary implementation re-entry needs actual V1 release, an accepted CLK-C01
+disposition, a selected bounded PQC slice with owner/budget and satisfied relevant prerequisites. Concrete new
 evidence may justify earlier **decision reevaluation**: a confirmed relevant
 primitive compromise or authoritative active-threat advisory; a material
 supported provider/platform/interoperability change; or an applicable externally
 required policy that changes the risk assessment. Record the evidence and its
 specific relevance through existing security/owner decision channels.
 
-Reevaluation is not automatic implementation authorization, a selected roadmap
-slot, a new V1 gate, a dependency-policy exception or an execution-hold waiver.
+Reevaluation is not automatic implementation authorization, a change to the
+selected roadmap slot, a new V1 gate, a dependency-policy exception or an execution-hold waiver.
 Availability of a new crate, OS API, paper or public endpoint alone supplies no
 qualification. Changes to risk acceptance or delivery priority belong to David.
 
@@ -414,6 +419,8 @@ changed, no application/native/performance/security qualification was executed,
 and no public server was probed. PQC-W01–W07 and PQC-C01 remain deferred/open.
 
 ## 11. Independent documentation review — 5 December 2026
+
+This receipt applies to the original revision 1.0 eight-file candidate and its then-unassigned placement, not to the subsequent revision 1.1 sequencing amendment. It retains its exact historical identities and verdict.
 
 **Reviewer:** `pqc_judge_clean`, an independent read-only agent with fresh
 conversation context (`fork_turns: none`); it did not participate in authoring

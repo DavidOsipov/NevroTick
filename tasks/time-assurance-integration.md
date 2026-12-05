@@ -81,14 +81,14 @@ dependency, native, resource and release gate retain their scope.
 **Current post-V1 scheduling, 29 November 2026:**
 [OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026)
 places [NTS pool SRV discovery](engine-transport-pilot.md#post-v1-nts-pool-discovery--nts-srv-0)
-first after actual V1 release, followed by MATH-C01, TRUST-C01, MT-C01, CLK-C01
-and this task's KHR-C01. NTS-SRV-C01 belongs to the Engine task; pre-V1 Roughtime
+first after actual V1 release, followed by MATH-C01, TRUST-C01, MT-C01, CLK-C01, PQC-C01
+and this task's KHR-C01 under [OD-24 §28.1](../docs/nevrotick-owner-decisions.md#281-pqc-placement-before-khronos--5-december-2026). NTS-SRV-C01 belongs to the Engine task; pre-V1 Roughtime
 RGT-C01 remains here. The older scheduling amendments below retain their dated
 scope and are superseded in absolute priority by this amendment.
 
 **Post-V1 scheduling amendment, 14 November 2026:** [OD-16 §20.1](../docs/nevrotick-owner-decisions.md#201-mathematics-experiments-first--13-november-2026) preserves [MATH-0/MATH-C01](../ROADMAP.md#math-0--post-v1-mathematical-estimation-experiments) first after actual V1 release. [OD-20](../docs/nevrotick-owner-decisions.md#24-od-20--supplementary-certificate-distrust-after-v1) and NV-TA-001 revision 1.5 placed [TRUST-0/TRUST-C01](../docs/plans/post-v1-certificate-distrust.md) second, then [MT-0/MT-C01](../docs/plans/post-v1-multithreading.md), before this task's KHR work; the later 27 November amendment below inserts CLK-0 between MT-0 and Khronos. MATH-C01 requires evaluation/disposition, not production adoption. Earlier baseline and review receipts below retain their historical scope.
 
-**Post-V1 clock-permissions amendment, 27 November 2026:** [OD-21](../docs/nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions) and [NV-CLK-001](../docs/plans/windows-clock-permissions.md) insert CLK-0 after MT-C01 and immediately before KHR-0. CLK-C01 records assessed implementation/qualification and an explicit evidence-supported disposition; research or blocked work is not an implemented pass or silent stage skip. Existing W11-W05/W11-W10 retain permission/lifecycle/package ownership; this task retains the separate RGT-C01 and KHR-C01 protocol evidence.
+**Post-V1 clock-permissions amendment, 27 November 2026:** [OD-21](../docs/nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions) and [NV-CLK-001](../docs/plans/windows-clock-permissions.md) originally insert CLK-0 after MT-C01 and immediately before KHR-0; OD-24 §28.1 now inserts PQC-0/PQC-C01 between them. KHR-0 is held until PQC-C01 unless David explicitly changes sequencing under OD-04. CLK-C01 records assessed implementation/qualification and an explicit evidence-supported disposition; research or blocked work is not an implemented pass or silent stage skip. Existing W11-W05/W11-W10 retain permission/lifecycle/package ownership; this task retains the separate RGT-C01 and KHR-C01 protocol evidence.
 
 **Pre-V1 case preparation, 13 November 2026:** [OD-18](../docs/nevrotick-owner-decisions.md#22-od-18--literature-derived-qualification-before-v1)
 and [LIT-0](../ROADMAP.md#lit-0--literature-derived-qualification-before-v1)
@@ -141,7 +141,7 @@ RGT-0 is required V1 work at its existing P2/P7 entry. The selected Roughtime
 coarse proposal uses the existing broker; provider/dependency/licence admission,
 actual enforcement and the current Core task retain their scope. Khronos gains
 no direct correction authority. V1 released → NTS-SRV-C01 → MATH-C01 disposition → TRUST-C01
-→ MT-C01 → CLK-C01 → KHR-C01 → GEO-C01 → Android applies under
+→ MT-C01 → CLK-C01 → PQC-C01 → KHR-C01 → GEO-C01 → Android applies under
 [OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026); CHR-0 requires RGT-C01 but stays
 post-V1. Roughtime-only qualification does not depend on adopting Khronos.
 V1 exposes the absent reserve. Without a separately enabled and admissible

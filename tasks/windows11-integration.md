@@ -71,7 +71,7 @@ positive production mapping/Core admission and all existing holds remain open.
 
 **Deferred clock-permissions routing — 27 November 2026:**
 [§4.43](#443-deferred-clock-permissions-feature--27-november-2026) imports CLK-0
-under W11-W05/W11-W10 after MT-C01 and immediately before Khronos. The linked
+under W11-W05/W11-W10 after MT-C01; OD-24 §28.1 inserts PQC-0 before Khronos. The linked
 plan owns reassessment and proposed restriction; mandatory V1 service isolation
 and provisioning retain their current requirements and priority.
 
@@ -16608,7 +16608,7 @@ or Community operation and lifts none of the current holds. Under
 [OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026),
 post-V1 work starts with NTS-SRV-0/NTS-SRV-C01, then MATH-0 evaluation/disposition,
 TRUST-0/TRUST-C01,
-MT-0/MT-C01, [CLK-0/CLK-C01](../docs/plans/windows-clock-permissions.md) and Khronos.
+MT-0/MT-C01, [CLK-0/CLK-C01](../docs/plans/windows-clock-permissions.md), [PQC-0/PQC-C01](../docs/plans/post-v1-pqc.md) and Khronos.
 The original dated assignment and review receipts retain their evidence scope.
 
 ### 4.37 OS-integration vulnerability research — 8 November 2026
@@ -29205,8 +29205,8 @@ takeover, installation, product publication or release permission.
 **Disposition: deferred post-V1; documentation imported, implementation and
 qualification not started.** [OD-21](../docs/nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions)
 places [CLK-0](../ROADMAP.md#clk-0--restrict-local-clock-changing-permissions)
-after actual V1 release, NTS-SRV-C01, MATH-C01, TRUST-C01 and MT-C01, immediately
-before Khronos/Ananke, as amended by
+after actual V1 release, NTS-SRV-C01, MATH-C01, TRUST-C01 and MT-C01, before
+PQC-0 and then Khronos/Ananke under [OD-24 §28.1](../docs/nevrotick-owner-decisions.md#281-pqc-placement-before-khronos--5-december-2026), as amended earlier by
 [OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026).
 [NV-CLK-001](../docs/plans/windows-clock-permissions.md) owns the
 proposal, Microsoft sources, limits, reassessment and feature-local cases.
@@ -29230,7 +29230,7 @@ supplies planned independent useful/refused/unknown controls, not executed resul
 status, exact supported profiles, evidence, limits and explicit disposition here
 and in the plan. Research, readback alone, assessment-only behavior or blocked
 work cannot close a claim of implemented restriction. Deliberate deferral or
-reordering needs the existing owner-decision procedure before KHR-0 advances.
+reordering needs the existing owner-decision procedure before PQC-0 advances; PQC-C01 then precedes KHR-0.
 Current [development §7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent),
 mandatory V1 isolation/provisioning, RGT-C01, hardware boundaries and scoped
 Windows/fuzz/storage/UI holds retain their scope. This import runs no policy,

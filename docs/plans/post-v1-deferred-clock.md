@@ -4,7 +4,7 @@
 **Date:** 1 December 2026, Asia/Tbilisi<br>
 **Status:** owner-requested future design and evaluation plan; no implemented clock, admitted observer population or new V1 release gate.<br>
 **Authority:** [OD-23 §27.1](../nevrotick-owner-decisions.md#271-correlated-source-scope-for-v1-and-deferred-clock-assurance--1-december-2026).<br>
-**Placement:** alongside [KHR-0, Khronos/Ananke](../../ROADMAP.md#khr-0--evaluate-independent-time-cross-checking), after actual V1 release and CLK-C01.<br>
+**Placement:** alongside [KHR-0, Khronos/Ananke](../../ROADMAP.md#khr-0--evaluate-independent-time-cross-checking), after actual V1 release, CLK-C01 and PQC-C01 under [OD-24 §28.1](../nevrotick-owner-decisions.md#281-pqc-placement-before-khronos--5-december-2026).<br>
 **Execution owner:** the existing [time-assurance task](../../tasks/time-assurance-integration.md), with R-02/R-04, catalogue, Core, Engine, Windows/broker and independent QA owners.<br>
 **Predecessor:** the six-report correlated-time review of 1 December 2026, evaluated against [eb138a8f](https://github.com/DavidOsipov/NevroTick/tree/eb138a8f0e2f020ed5749121f5512a57c7b05f37). The review's bounded V1 scope and this deferred planning work were subsequently accepted by the owner.
 

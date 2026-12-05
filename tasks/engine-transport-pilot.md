@@ -16553,7 +16553,7 @@ holds remain; this enhancement creates no V1 blocker and no trust downgrade.
 ## Post-V1 multithreading — MT-0, 7 November 2026
 
 **Status:** deferred until actual V1 release, NTS-SRV-C01 and MATH-C01's experiment
-evaluation/disposition and TRUST-C01; before CLK-0 and then Khronos under the current
+evaluation/disposition and TRUST-C01; before CLK-0, PQC-0 and then Khronos under OD-24 §28.1 and the
 [OD-21 amendment](../docs/nevrotick-owner-decisions.md#25-od-21--restricted-local-clock-changing-permissions).
 [NV-MT-001](../docs/plans/post-v1-multithreading.md) owns the bounded plan,
 MT-W01–MT-W06, acceptance matrix and MT-C01 exit; this existing task retains the
@@ -16573,7 +16573,7 @@ defer those correctness duties or release current execution holds. Do not restar
 the prototype or silently advance to CLK-0 while MT-C01 is blocked/incomplete.
 [NV-CLK-001](../docs/plans/windows-clock-permissions.md) and existing W11-W05/W11-W10
 own the next stage. CLK-C01's assessed implementation/qualification and explicit
-disposition then precede KHR-0; this engine record supplies no clock-permission
+disposition then precede PQC-0 and PQC-C01 before KHR-0; this engine record supplies no clock-permission
 implementation or native qualification.
 
 ### Final series-summary checkpoint repair — 8 November 2026

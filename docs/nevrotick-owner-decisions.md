@@ -101,14 +101,13 @@ independent verification and installation without separate routine Download or
 Install confirmations. Dependency, time, storage, Windows recovery and signing
 qualification remain open; this is an accepted plan, not an implemented updater.
 
-**Current post-V1 scheduling:** [OD-16 §20.4, 29 November](#204-nts-pool-srv-first--29-november-2026) places NTS pool discovery through DNS SRV first immediately after actual V1 release. Mathematical estimation experiments are second, TRUST-0 certificate distrust/revocation is third, then MT-0, CLK-0, Khronos/Ananke, GeoIP and Android. Earlier ordering decisions retain their scope and relative dependencies except for this new first stage. Existing V1 correctness, service isolation, Roughtime bootstrap and certificate qualification remain required; these post-V1 stages add no new V1 gate.
+**Current post-V1 scheduling:** [OD-16 §20.4, 29 November](#204-nts-pool-srv-first--29-november-2026) places NTS pool discovery through DNS SRV first immediately after actual V1 release. Mathematical estimation experiments are second, TRUST-0 certificate distrust/revocation is third, then MT-0, CLK-0, PQC-0, Khronos/Ananke, GeoIP and Android under [OD-24 §28.1](#281-pqc-placement-before-khronos--5-december-2026). Earlier ordering decisions retain their scope and relative dependencies except for this new first stage. Existing V1 correctness, service isolation, Roughtime bootstrap and certificate qualification remain required; these post-V1 stages add no new V1 gate.
 
 **PQC planning decision — 5 December 2026:** [OD-24](#28-od-24--post-v1-post-quantum-cryptography)
 adds a separately tracked post-V1 cryptographic migration plan. David's low-impact
 assessment concerns passive recording and later decryption of time traffic;
 active authentication, retained-key/privacy and signing risks remain separately
-assessed. PQC-0 has no assigned serial slot, adds no V1 prerequisite and leaves
-the existing post-V1 order unchanged.
+assessed. [OD-24 §28.1](#281-pqc-placement-before-khronos--5-december-2026) places PQC-0 after CLK-C01 and before KHR-0, with no new V1 prerequisite.
 
 **Later 13 November qualification direction:** [OD-18](#22-od-18--literature-derived-qualification-before-v1) places small literature-derived tests/cases before V1 and records longer implementations in the roadmap and detailed documentation. Existing phase owners and the post-V1 order remain authoritative.
 
@@ -171,10 +170,10 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | OD-18 | Add small literature-derived tests/cases before V1; document longer implementation in ROADMAP.md and detailed docs | **Accepted qualification and planning direction, 13 November 2026** | Actual-consumer tests and reached V1 cases need candidate-specific results; absent future runtime cases remain prepared, not executed. LIT-0/NV-NCR-001 map longer work to existing owners without adopting TPKI, NTxMon or new estimator constants |
 | OD-19 | Apply a 14-day minimum publication age to routine selection of new registry versions, including changed/new transitives | **Accepted and implemented in the bounded tooling scope, 13 November 2026; isolated fixtures qualified under R4-B-02** | Product/native qualification remains separate; future updates need exact changed-graph/source approval and any concrete individual exception. Aging does not establish package safety |
 | OD-20 | Defer OneCRL and CRLite integration until after V1; add a roadmap entry and detailed plan, deciding its priority | **Accepted deferral, 14 November 2026; original delegated placement was second; now third under §20.4, still after MATH-C01 and before MT-0** | TRUST-0/TRUST-C01: authenticated updates, accepted-chain checks, coverage/freshness, association invalidation and separate root-policy scope. No implementation or native pass; existing V1 OPEN-8/R-05 requirements remain |
-| OD-21 | Record a detailed restricted local clock-permissions plan and place the feature immediately before Khronos | **Accepted documentation and post-V1 placement, 27 November 2026** | CLK-0/CLK-C01 and NV-CLK-001 follow MT-C01. User acceptance covers planning and order; mechanisms require reassessment, bounded implementation/qualification and an explicit disposition. No automatic host mutation, V1 prerequisite or unrestricted-administrator exclusion is approved |
+| OD-21 | Record a detailed restricted local clock-permissions plan and place the feature immediately before Khronos | **Accepted documentation and post-V1 placement, 27 November 2026** | CLK-0/CLK-C01 and NV-CLK-001 follow MT-C01; §28.1 of OD-24 inserts PQC-0 before Khronos. User acceptance covers planning and order; mechanisms require reassessment, bounded implementation/qualification and an explicit disposition. No automatic host mutation, V1 prerequisite or unrestricted-administrator exclusion is approved |
 | OD-22 | Run routine sanitizer qualification when a coherent module is ready, and complete every applicable sanitizer obligation before V1 release | **Accepted cadence and applicability guidance, 28 November 2026** | Reconcile the five established families and relevant additional mechanisms under hardening §§9.5.3–9.5.4; distinguish required profiles, unsupported native modes and conditional analysis candidates. Preserve separate detector/product evidence, justified reuse and current Windows hardening requirements. Current tool controls supply no product or release pass |
 | OD-23 | Default NTS quorum three, Advanced setting, full-population majority and ordinary minimum two groups | **Accepted and amended, 2 December 2026** | W>=2, A>=max(q,floor(W/2)+1); Apply q<=W with W>=2; unanimous 3/3 may qualify. Five-group planning target, admission open. |
-| OD-24 | Plan PQC migration in the documentation and roadmap; treat passive recording/later decryption of time traffic as low impact for NevroTick | **Accepted planning and post-V1 deferral, 5 December 2026** | PQC-0/PQC-C01 and NV-PQC-001 are separately tracked; later scheduling, provider/algorithm/fallback choices and implementation/native qualification remain open. No serial-order change, V1 PQC gate or blanket acceptance of active authentication, retained-key/privacy or signing risks. |
+| OD-24 | Plan PQC migration in the documentation and roadmap; treat passive recording/later decryption of time traffic as low impact for NevroTick | **Accepted planning and post-V1 deferral, 5 December 2026** | PQC-0/PQC-C01 and NV-PQC-001 follow CLK-C01 and precede KHR-0 under §28.1; provider/algorithm/fallback choices and implementation/native qualification remain open. No V1 PQC gate or blanket acceptance of active authentication, retained-key/privacy or signing risks. |
 
 No item here establishes a completed security assessment, provider acceptance, safe numerical bound, verified release, or native Windows result.
 
@@ -3159,7 +3158,7 @@ wrong agreement. No universal detection deadline or accuracy guarantee is accept
 independently retained UTC anchor advanced by qualified elapsed time, adaptive
 refresh, generalized runtime fault-family evaluation, ordinary correction veto
 and runtime game-theoretic/statistical detector for later evaluation. The
-[detailed plan](plans/post-v1-deferred-clock.md) sits with KHR-0 after CLK-C01;
+[detailed plan](plans/post-v1-deferred-clock.md) sits with KHR-0 after CLK-C01 and PQC-C01 under [OD-24 §28.1](#281-pqc-placement-before-khronos--5-december-2026);
 it adds no serial roadmap stage or V1 gate. Record an explicit scoped disposition
 at the existing KHR checkpoint. Warning, prevention and useful recovery require
 different evidence; advisory success cannot silently authorize inhibition.
@@ -3179,6 +3178,8 @@ runtime consumer, native Windows result or release. Current Core/Engine priority
 all execution holds and the remaining production/native gates remain.
 
 ## 28. OD-24 — post-V1 post-quantum cryptography
+
+The original planning direction below is retained as dated history. Its initially unassigned serial placement is superseded by [§28.1](#281-pqc-placement-before-khronos--5-december-2026); the accepted threat scope and implementation/qualification limits remain.
 
 **Owner instruction — 5 December 2026 (Asia/Tbilisi):** after discussing the
 Rust Foundation's PQC guidance and its applicability to NevroTick/NTS, David
@@ -3230,3 +3231,11 @@ needs revision. Such evidence does not automatically start implementation,
 change the serial roadmap, authorize live probes or lift any execution hold.
 Documentation and independent plan review establish no native or performance
 result and no whole-product post-quantum security claim.
+
+### 28.1 PQC placement before Khronos — 5 December 2026
+
+**Owner instruction and disposition:** David requested PQC as the first post-V1 item if it is an easy change, otherwise immediately before Khronos/Ananke. The inspected NevroTick path is not a simple upgrade: [vendored CNG KX](../tools/crypto-cng-lifecycle/vendor/rustls-cng-crypto/src/kx.rs) lists only X25519, SECP256R1 and SECP384R1; [transport](../crates/nevrotick-engine/src/nts_ke_experiment/transport.rs) explicitly constructs that provider; [strict profile](../crates/nevrotick-engine/src/nts_ke_experiment/profile.rs) does not record the proposed negotiated group and authentication provenance. Provider selection/admission, actual integration, interoperability and native/resource qualification remain necessary. This is a source-based scheduling judgment, not a provider or implementation decision.
+
+**Accepted amended order:** actual V1 release → NTS-SRV-0 / NTS-SRV-C01 → MATH-0 / MATH-C01 → TRUST-0 / TRUST-C01 → MT-0 / MT-C01 → CLK-0 / CLK-C01 → PQC-0 / PQC-C01 → KHR-0 / KHR-C01 → GEO-0 / GEO-C01 → Android. This supersedes only the original unassigned placement in OD-24 and immediate CLK-to-Khronos adjacency in earlier scheduling records, including OD-16 and OD-21. Earlier dated decisions and review receipts remain historical evidence. All V1 requirements, current product priority, RGT-C01/CHR-0 dependency and execution holds remain unchanged.
+
+[NV-PQC-001](plans/post-v1-pqc.md) retains the exact bounded work and scoped exit. Begin PQC-0 only after actual V1 release and the accepted CLK-C01 disposition, subject to existing execution and candidate admission. PQC-C01 requires an implemented, qualified hybrid NTS-KE profile with truthful residual classical authentication/AEAD and separate signature migration. A blocked, deferred, or unsupported investigation is not completion; advancing to KHR-0 without PQC-C01 requires an explicit owner decision under OD-04. No blanket PQ security claim, V1 blocker, provider, dependency, policy or experiment is approved by this amendment.
