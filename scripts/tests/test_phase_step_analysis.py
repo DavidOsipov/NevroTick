@@ -3809,3 +3809,1551 @@ class AutomaticResultRegistryControls(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Frozen current descriptor/diff specimens; no executed mutation outcome is implied.
+_CURRENT_NINE_EXPECTED_IDS: frozenset[str] = frozenset({
+    'AUTOMATIC-PROFILE-NORMAL-POSITIVE',
+    'AUTOMATIC-SIGNIFICAND-HIDDEN-BIT',
+    'AUTOMATIC-SOURCE-CONTEXT-IDENTITY',
+    'AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN',
+    'PHASE-STEP-ADAPTIVE-DISJOINT-MANTISSA',
+    'PHASE-STEP-ADAPTIVE-NORMAL-POSITIVE',
+    'PHASE-STEP-ADAPTIVE-UNREACHABLE-CEILING',
+    'PHASE-STEP-ANCHOR-ABS-SIGN',
+    'PHASE-STEP-CLOCK-ORDER-RECHECK',
+    'PHASE-STEP-DURATION-MIN-EQUALITY',
+    'PHASE-STEP-INTERVAL-ZERO-PRODUCT',
+    'PHASE-STEP-ISSUED-NEGATIVE-DIRECTION',
+    'PHASE-STEP-ISSUED-NEGATIVE-OVERSHOOT',
+    'PHASE-STEP-ISSUED-POSITIVE-DIRECTION',
+    'PHASE-STEP-ISSUED-POSITIVE-OVERSHOOT',
+    'PHASE-STEP-NEGATIVE-CLAMP-EQUALITY',
+    'PHASE-STEP-POSITIVE-CLAMP-EQUALITY',
+    'PHASE-STEP-PROFILE-NORMAL-POSITIVE',
+    'PHASE-STEP-RATIO-DISJOINT-MANTISSA',
+    'PHASE-STEP-RATIO-OUTWARD-REFUSAL',
+    'PHASE-STEP-SETTLED-BOUND-ABS-SIGN',
+    'PHASE-STEP-STEPPED-BOUND-ABS-SIGN',
+})
+_RETAINED_PHASE_STEP_CATALOGUE_SHA256: str = '5ae0ed89fb121e1ef722ac003f9f7507ac4fa8c56f36b0bff47aab7deb7e115d'
+_RETAINED_AUTOMATIC_CATALOGUE_SHA256: str = '9f24ea865e9ce95fe988aa74b236f2233fd34de3ccea9bf1d0ef6fb5c36e340a'
+_CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMAL-POSITIVE': {'review': {'source_sha256': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                  'descriptor_sha256': 'fe03be2feb9feb21930faf099ca37f7df3d811942837bc43fbdcdb0743cf36b2',
+                                                  'diff_sha256': '78264f1787ed5460912f6c8c87b4096303b2760e6f7c3dd503975a8c6ea59ea4',
+                                                  'rationale': 'The raw profile may contain any threshold, '
+                                                               'but its immutable private FixtureStepLimits '
+                                                               'is already checked by its sole constructor: '
+                                                               'mandatory Garde and limits_rule require a '
+                                                               'strictly positive normal maximum. Its '
+                                                               'copying getter therefore makes both >0 and '
+                                                               '>=0 true. Threshold rejection, normality, '
+                                                               'evaluation order, outputs, errors and '
+                                                               'effects are unchanged over the profile '
+                                                               'boundary domain. Zero additional kills.',
+                                                  'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694'}},
+                                       'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
+                                                  'function': {'function_name': 'profile_valid',
+                                                               'return_type': '-> bool',
+                                                               'span': {'end': {'column': 2, 'line': 114},
+                                                                        'start': {'column': 1, 'line': 109}}},
+                                                  'genre': 'BinaryOperator',
+                                                  'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:113:47: '
+                                                          'replace > with >= in profile_valid',
+                                                  'package': 'time-core',
+                                                  'replacement': '>=',
+                                                  'span': {'end': {'column': 48, 'line': 113},
+                                                           'start': {'column': 47, 'line': 113}}},
+                                       'diff': '--- '
+                                               'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs\n'
+                                               '+++ replace > with >= in profile_valid\n'
+                                               '@@ -105,17 +105,17 @@\n'
+                                               '         None\n'
+                                               '     }\n'
+                                               ' }\n'
+                                               ' \n'
+                                               ' /// Check the whole immutable profile at the parent profile '
+                                               'boundary.\n'
+                                               ' pub(super) fn profile_valid(value: '
+                                               '&FixtureAutomaticCorrectionProfile) -> bool {\n'
+                                               '     threshold_issue(value.threshold).is_none()\n'
+                                               '         && value.limits.maximum_abs_seconds().is_normal()\n'
+                                               '-        && value.limits.maximum_abs_seconds() > 0.0\n'
+                                               '+        && value.limits.maximum_abs_seconds() >= /* ~ '
+                                               'changed by cargo-mutants ~ */ 0.0\n'
+                                               ' }\n'
+                                               ' \n'
+                                               ' #[derive(Validate)]\n'
+                                               ' /// Mandatory whole-profile admission; Step limits retain '
+                                               'their checked owner.\n'
+                                               ' struct RawProfile {\n'
+                                               '     #[garde(custom(|value: '
+                                               '&FixtureAutomaticCorrectionProfile, (): &()| {\n'
+                                               '         if profile_valid(value) { Ok(()) }\n'
+                                               '         else { Err(garde::Error::new("invalid automatic '
+                                               'correction profile")) }\n'},
+ 'AUTOMATIC-SIGNIFICAND-HIDDEN-BIT': {'review': {'source_sha256': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                 'descriptor_sha256': '3ff8f23c673a156581d77aed7517e33d7b91e1534e57ecee5961af111a5f510c',
+                                                 'diff_sha256': '58328b2bcd57707cf566d554022e9d75689b0ee0ddd5f767b8aaccfa15987467',
+                                                 'rationale': 'The fraction mask retains only bits 0 through '
+                                                              '51, while 1_u64<<52 sets only bit 52. Their '
+                                                              'disjoint operands give identical u64 results '
+                                                              'under OR and XOR for every bit pattern '
+                                                              'reaching the expression. No overflow or '
+                                                              'rounding is introduced; raw-input refusal, '
+                                                              'checked exponent, outputs, errors and effects '
+                                                              'are unchanged. Zero additional kills.',
+                                                 'dependencies': {}},
+                                      'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
+                                                 'function': {'function_name': 'binary_parts',
+                                                              'return_type': '-> Option<(u64, i32)>',
+                                                              'span': {'end': {'column': 2, 'line': 1311},
+                                                                       'start': {'column': 1, 'line': 1301}}},
+                                                 'genre': 'BinaryOperator',
+                                                 'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:1310:42: '
+                                                         'replace | with ^ in binary_parts',
+                                                 'package': 'time-core',
+                                                 'replacement': '^',
+                                                 'span': {'end': {'column': 43, 'line': 1310},
+                                                          'start': {'column': 42, 'line': 1310}}},
+                                      'diff': '--- '
+                                              'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs\n'
+                                              '+++ replace | with ^ in binary_parts\n'
+                                              '@@ -1302,17 +1302,17 @@\n'
+                                              ' fn binary_parts(value: f64) -> Option<(u64, i32)> {\n'
+                                              '     if !value.is_normal() || value <= 0.0 {\n'
+                                              '         return None;\n'
+                                              '     }\n'
+                                              '     let bits: u64 = value.to_bits();\n'
+                                              '     let exponent: i32 = i32::try_from((bits >> 52) & 0x7ff)\n'
+                                              '         .ok()?\n'
+                                              '         .checked_sub(1075)?;\n'
+                                              '-    Some(((bits & 0x000f_ffff_ffff_ffff) | (1_u64 << 52), '
+                                              'exponent))\n'
+                                              '+    Some(((bits & 0x000f_ffff_ffff_ffff) ^ /* ~ changed by '
+                                              'cargo-mutants ~ */ (1_u64 << 52), exponent))\n'
+                                              ' }\n'
+                                              ' \n'
+                                              ' impl AutomaticState {\n'
+                                              '     /// Consume one genuine eligible event, preserving '
+                                              'last-update eligibility.\n'
+                                              '     /// # Errors\n'
+                                              '     /// Reject stale credit first; threshold refusal retains '
+                                              'the consumed debit.\n'
+                                              '     fn admit_reference(\n'
+                                              '         &mut self,\n'},
+ 'AUTOMATIC-SOURCE-CONTEXT-IDENTITY': {'review': {'source_sha256': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                  'descriptor_sha256': '475309490d8cd718817b007b324debad17ce26ad27aa64623b5f8de3a052a5c0',
+                                                  'diff_sha256': '5e1bf87ca4a0293a3c1708f774addf2b89090a71acc8b30a6a287d74d6df61a7',
+                                                  'rationale': 'SourceLine has private immutable fields and '
+                                                               'its sole construction copies the actual '
+                                                               'combined estimate source context and '
+                                                               'ControllerBasis from its chart. Mandatory '
+                                                               'complete_chart_outcome checks both source '
+                                                               'frame and generation before estimate '
+                                                               'publication; history_error also enforces the '
+                                                               'source projection mapping. Thus both leading '
+                                                               'context mismatch operands are false for '
+                                                               'every admitted SourceLine, and || and && '
+                                                               'agree. The pure total getters add no '
+                                                               'short-circuit effects; remaining map/domain '
+                                                               'guards, numerical work, refusals and '
+                                                               'lifecycle behavior are unchanged. Zero '
+                                                               'additional kills.',
+                                                  'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                   'crates/time-core/src/regression/chart.rs': '0fc742078c64188420acd27e1d52682201e35650d1b8d76e4b150b68660e7332'},
+                                                  'product_dependencies': {'crates/time-core/src/combination/lifecycle/chart.rs': 'b2195651f756deed769f2b8183ae57c5fd622e38fd558060c49a44e2084b2ec7',
+                                                                           'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3',
+                                                                           'crates/time-core/src/chart_batch.rs': 'b25ac73756f94bd2be9692130d8dee201bd8c2b0a9c0adf63c7eba929740c79c',
+                                                                           'crates/time-core/src/chart_enclosure.rs': '6785e1caa3274d9f2561735ad611128f1ceded20c739337dd8f70de4e863c0c2',
+                                                                           'crates/time-core/src/regression/projection.rs': 'cb5af00a9dfb731b5d2b95fd2cd69f6e08b856097948e5b1c3719a6ee9b23dc5'}},
+                                       'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
+                                                  'function': {'function_name': 'SourceLine::predict',
+                                                               'return_type': '-> '
+                                                                              'Result<AutomaticPrediction, '
+                                                                              'FixtureAutomaticError>',
+                                                               'span': {'end': {'column': 6, 'line': 414},
+                                                                        'start': {'column': 5, 'line': 373}}},
+                                                  'genre': 'BinaryOperator',
+                                                  'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:383:13: '
+                                                          'replace || with && in SourceLine::predict',
+                                                  'package': 'time-core',
+                                                  'replacement': '&&',
+                                                  'span': {'end': {'column': 15, 'line': 383},
+                                                           'start': {'column': 13, 'line': 383}}},
+                                       'diff': '--- '
+                                               'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs\n'
+                                               '+++ replace || with && in SourceLine::predict\n'
+                                               '@@ -375,17 +375,17 @@\n'
+                                               '     /// Refuse original-source mismatch, expired domains or '
+                                               'numerical support.\n'
+                                               '     fn predict(\n'
+                                               '         &self,\n'
+                                               '         map: FixtureControllerClockMap,\n'
+                                               '         at: MonotonicNs,\n'
+                                               '     ) -> Result<AutomaticPrediction, FixtureAutomaticError> '
+                                               '{\n'
+                                               '         let original: FixtureChartFrames = '
+                                               'self.basis.frames;\n'
+                                               '         if self.context.frame() != original.source_frame()\n'
+                                               '-            || self.context.generation() != '
+                                               'original.source_generation()\n'
+                                               '+            && /* ~ changed by cargo-mutants ~ */ '
+                                               'self.context.generation() != original.source_generation()\n'
+                                               '             || original.source_frame() != '
+                                               'map.basis.frames.source_frame()\n'
+                                               '             || original.source_generation() != '
+                                               'map.basis.frames.source_generation()\n'
+                                               '             || at < self.basis.domain.start()\n'
+                                               '             || at > self.basis.domain.end()\n'
+                                               '             || at < map.reference.monotonic\n'
+                                               '             || at > map.valid_until\n'
+                                               '         {\n'
+                                               '             return '
+                                               'Err(FixtureAutomaticError::CurrentPhysicalUnavailable);\n'},
+ 'AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN': {'review': {'source_sha256': '377030d4bc68970e3c6090d604504bd4e75a9b6f5b30bfa5178a671b08253ecf',
+                                                     'descriptor_sha256': 'effbb7d63c39e2f19d3774b3013ac9b3190558a66a4af0f8433627f1b93436de',
+                                                     'diff_sha256': 'c98c164be84967e59ac458f61eb46573bc2614347ba245c2e5544ff0b37d5c6a',
+                                                     'rationale': 'Only the right point passed to '
+                                                                  'coefficient_addition_error loses its '
+                                                                  'unary negation. That helper observes this '
+                                                                  'operand solely through abs, so every '
+                                                                  'admitted finite binary64 value, including '
+                                                                  'both signed zeros and normal endpoints, '
+                                                                  'supplies identical magnitude bits. Point '
+                                                                  'subtraction, inherited errors, outward '
+                                                                  'operations, first failure and checked '
+                                                                  'output are unchanged; there are no state '
+                                                                  'or lifecycle effects. This independently '
+                                                                  'reviewed equivalence grants zero '
+                                                                  'additional kills.',
+                                                     'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                                      'crates/time-core/src/regression/chart.rs': '0fc742078c64188420acd27e1d52682201e35650d1b8d76e4b150b68660e7332',
+                                                                      'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d'}},
+                                          'mutant': {'file': 'crates/time-core/src/regression/chart/roundoff/automatic.rs',
+                                                     'function': {'function_name': 'subtract',
+                                                                  'return_type': '-> '
+                                                                                 'Result<AutomaticPhysicalPrediction, '
+                                                                                 'FixtureChartError>',
+                                                                  'span': {'end': {'column': 2, 'line': 372},
+                                                                           'start': {'column': 1,
+                                                                                     'line': 362}}},
+                                                     'genre': 'UnaryOperator',
+                                                     'name': 'crates/time-core/src/regression/chart/roundoff/automatic.rs:370:73: '
+                                                             'delete - in subtract',
+                                                     'package': 'time-core',
+                                                     'replacement': '',
+                                                     'span': {'end': {'column': 74, 'line': 370},
+                                                              'start': {'column': 73, 'line': 370}}},
+                                          'diff': '--- '
+                                                  'crates/time-core/src/regression/chart/roundoff/automatic.rs\n'
+                                                  '+++ delete - in subtract\n'
+                                                  '@@ -362,15 +362,15 @@\n'
+                                                  ' /// Separately rounded subtraction; its bound uses exact '
+                                                  'right-operand negation.\n'
+                                                  ' /// # Errors\n'
+                                                  ' /// Preserve primitive, outward-bound or '
+                                                  'transformed-output failure atomically.\n'
+                                                  ' fn subtract(\n'
+                                                  '     left: AutomaticPhysicalPrediction,\n'
+                                                  '     right: AutomaticPhysicalPrediction,\n'
+                                                  ' ) -> Result<AutomaticPhysicalPrediction, '
+                                                  'FixtureChartError> {\n'
+                                                  '     let point: f64 = value_arithmetic(left.point, '
+                                                  'right.point, FixtureChartStep::TrackingPhase)?;\n'
+                                                  '-    let error: f64 = '
+                                                  'coefficient_addition_error(left.point, left.error, '
+                                                  '-right.point, right.error)?;\n'
+                                                  '+    let error: f64 = '
+                                                  'coefficient_addition_error(left.point, left.error,  /* ~ '
+                                                  'changed by cargo-mutants ~ */right.point, right.error)?;\n'
+                                                  '     AutomaticPhysicalPrediction::new(point, error)\n'
+                                                  ' }\n'
+                                                  ' \n'
+                                                  ' #[cfg(test)]\n'
+                                                  ' #[path = '
+                                                  '"../../../../tests/private/automatic_numeric.rs"]\n'
+                                                  ' mod tests;\n'},
+ 'PHASE-STEP-ADAPTIVE-DISJOINT-MANTISSA': {'review': {'source_sha256': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+                                                      'descriptor_sha256': '2132c58e9497679f4d3fca0cfdbc9b38f3cdd5435b64e5025115dd147d79e02d',
+                                                      'diff_sha256': 'a243b91fcb97db38fa229832698b71c7095bf764427cee69f0524c3653c99d91',
+                                                      'rationale': 'The fraction mask retains bits 0 through '
+                                                                   '51; the implicit bit occupies only bit '
+                                                                   '52. Disjoint operands have the same OR '
+                                                                   'and XOR result for every bit pattern. '
+                                                                   'The identical significand feeds the same '
+                                                                   'checked exact ceiling, errors and '
+                                                                   'outputs. No kill credit.',
+                                                      'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                                       'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                       'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'}},
+                                           'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs',
+                                                      'function': {'function_name': 'adaptive_ceil_nanoseconds',
+                                                                   'return_type': '-> Result<u64, '
+                                                                                  'FixturePhaseError>',
+                                                                   'span': {'end': {'column': 2, 'line': 289},
+                                                                            'start': {'column': 1,
+                                                                                      'line': 251}}},
+                                                      'genre': 'BinaryOperator',
+                                                      'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs:263:49: '
+                                                              'replace | with ^ in adaptive_ceil_nanoseconds',
+                                                      'package': 'time-core',
+                                                      'replacement': '^',
+                                                      'span': {'end': {'column': 50, 'line': 263},
+                                                               'start': {'column': 49, 'line': 263}}},
+                                           'diff': '--- '
+                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs\n'
+                                                   '+++ replace | with ^ in adaptive_ceil_nanoseconds\n'
+                                                   '@@ -255,17 +255,17 @@\n'
+                                                   ' /// # Errors\n'
+                                                   ' /// Reject unsupported seconds, checked integer '
+                                                   'overflow or a ceiling above 2^53.\n'
+                                                   ' fn adaptive_ceil_nanoseconds(seconds: f64) -> '
+                                                   'Result<u64, FixturePhaseError> {\n'
+                                                   '     let failure = || '
+                                                   'adaptive_error(FixtureAdaptiveHorizonError::DurationConversion);\n'
+                                                   '     if !seconds.is_normal() || seconds <= 0.0 {\n'
+                                                   '         return Err(failure());\n'
+                                                   '     }\n'
+                                                   '     let bits = seconds.to_bits();\n'
+                                                   '-    let mantissa = (bits & ((1_u64 << 52) - 1)) | '
+                                                   '(1_u64 << 52);\n'
+                                                   '+    let mantissa = (bits & ((1_u64 << 52) - 1)) ^ /* ~ '
+                                                   'changed by cargo-mutants ~ */ (1_u64 << 52);\n'
+                                                   '     let exponent = i32::try_from((bits >> 52) & '
+                                                   '0x7ff).map_err(|_| failure())? - 1023 - 52;\n'
+                                                   '     let numerator = u128::from(mantissa)\n'
+                                                   '         .checked_mul(1_000_000_000)\n'
+                                                   '         .ok_or_else(failure)?;\n'
+                                                   '     let ceiling = if exponent >= 0 {\n'
+                                                   '         let shift = u32::try_from(exponent).map_err(|_| '
+                                                   'failure())?;\n'
+                                                   '         let factor = '
+                                                   '1_u128.checked_shl(shift).ok_or_else(failure)?;\n'
+                                                   '         '
+                                                   'numerator.checked_mul(factor).ok_or_else(failure)?\n'},
+ 'PHASE-STEP-ADAPTIVE-NORMAL-POSITIVE': {'review': {'source_sha256': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+                                                    'descriptor_sha256': 'f10ebc3cf37f017059af6bd88559bcfe238f3a1dffeaa91ace78213a906b7e76',
+                                                    'diff_sha256': '58b683c17c812e023c29f8aedeca1471874da3ded39381d05f22f3b93209dd1b',
+                                                    'rationale': 'Unchanged is_normal short-circuits before '
+                                                                 'the changed >0 versus >=0 comparison. It '
+                                                                 'excludes signed zeros, subnormals, '
+                                                                 'infinities and NaNs; positive normals '
+                                                                 'satisfy both comparisons and negative '
+                                                                 'normals neither. Whole-profile acceptance, '
+                                                                 'errors and effects are identical over raw '
+                                                                 'fields. No kill credit.',
+                                                    'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                                     'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                     'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'}},
+                                         'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs',
+                                                    'function': {'function_name': 'adaptive_profile_valid',
+                                                                 'return_type': '-> bool',
+                                                                 'span': {'end': {'column': 2, 'line': 101},
+                                                                          'start': {'column': 1,
+                                                                                    'line': 92}}},
+                                                    'genre': 'BinaryOperator',
+                                                    'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs:95:40: '
+                                                            'replace > with >= in adaptive_profile_valid',
+                                                    'package': 'time-core',
+                                                    'replacement': '>=',
+                                                    'span': {'end': {'column': 41, 'line': 95},
+                                                             'start': {'column': 40, 'line': 95}}},
+                                         'diff': '--- '
+                                                 'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs\n'
+                                                 '+++ replace > with >= in adaptive_profile_valid\n'
+                                                 '@@ -87,17 +87,17 @@\n'
+                                                 '     maximum: ActiveAwakeDurationNs,\n'
+                                                 '     /// Finite nonnegative comparison threshold; small '
+                                                 'debt is not silently zeroed.\n'
+                                                 '     small_debt_threshold: f64,\n'
+                                                 ' }\n'
+                                                 ' \n'
+                                                 ' /// Check the complete immutable profile without reading '
+                                                 'clocks or changing inputs.\n'
+                                                 ' pub(super) fn adaptive_profile_valid(value: '
+                                                 '&FixtureAdaptiveHorizonProfile) -> bool {\n'
+                                                 '     value.correction_time_ratio.is_normal()\n'
+                                                 '-        && value.correction_time_ratio > 0.0\n'
+                                                 '+        && value.correction_time_ratio >= /* ~ changed by '
+                                                 'cargo-mutants ~ */ 0.0\n'
+                                                 '         && value.minimum.nanoseconds() > 0\n'
+                                                 '         && value.minimum.nanoseconds() <= '
+                                                 'value.maximum.nanoseconds()\n'
+                                                 '         && value.maximum.nanoseconds() <= '
+                                                 'ADAPTIVE_MAX_NANOSECONDS\n'
+                                                 '         && value.small_debt_threshold.is_finite()\n'
+                                                 '         && value.small_debt_threshold >= 0.0\n'
+                                                 ' }\n'
+                                                 ' \n'
+                                                 ' #[derive(Validate)]\n'},
+ 'PHASE-STEP-ADAPTIVE-UNREACHABLE-CEILING': {'review': {'source_sha256': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+                                                        'descriptor_sha256': '9321330df6f6e0408784bdcac473b384032d38308936c2897c27e64a853752ab',
+                                                        'diff_sha256': '733f67c20d871bec3449887a9db532f96cb2242e1cccbc8fe44326b68c111a9a',
+                                                        'rationale': 'Changing ceiling>2^53 to >=2^53 '
+                                                                     'differs only at exact integer ceiling '
+                                                                     '2^53, which no positive binary64 '
+                                                                     'seconds input reaches. Consecutive '
+                                                                     'seconds encodings 0x41612e0be826d694 '
+                                                                     'and 0x41612e0be826d695 have exact '
+                                                                     'scaled values 2^53-341223/262144 and '
+                                                                     '2^53+588233/1048576; they straddle the '
+                                                                     'entire candidate interval. '
+                                                                     'Outputs/errors/effects agree. No kill '
+                                                                     'credit.',
+                                                        'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'}},
+                                             'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs',
+                                                        'function': {'function_name': 'adaptive_ceil_nanoseconds',
+                                                                     'return_type': '-> Result<u64, '
+                                                                                    'FixturePhaseError>',
+                                                                     'span': {'end': {'column': 2,
+                                                                                      'line': 289},
+                                                                              'start': {'column': 1,
+                                                                                        'line': 251}}},
+                                                        'genre': 'BinaryOperator',
+                                                        'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs:285:32: '
+                                                                'replace > with >= in '
+                                                                'adaptive_ceil_nanoseconds',
+                                                        'package': 'time-core',
+                                                        'replacement': '>=',
+                                                        'span': {'end': {'column': 33, 'line': 285},
+                                                                 'start': {'column': 32, 'line': 285}}},
+                                             'diff': '--- '
+                                                     'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs\n'
+                                                     '+++ replace > with >= in adaptive_ceil_nanoseconds\n'
+                                                     '@@ -277,17 +277,17 @@\n'
+                                                     '         } else {\n'
+                                                     '             let denominator = '
+                                                     '1_u128.checked_shl(shift).ok_or_else(failure)?;\n'
+                                                     '             let whole = numerator / denominator;\n'
+                                                     '             whole\n'
+                                                     '                 .checked_add(u128::from(numerator % '
+                                                     'denominator != 0))\n'
+                                                     '                 .ok_or_else(failure)?\n'
+                                                     '         }\n'
+                                                     '     };\n'
+                                                     '-    if ceiling == 0 || ceiling > '
+                                                     'u128::from(ADAPTIVE_MAX_NANOSECONDS) {\n'
+                                                     '+    if ceiling == 0 || ceiling >= /* ~ changed by '
+                                                     'cargo-mutants ~ */ '
+                                                     'u128::from(ADAPTIVE_MAX_NANOSECONDS) {\n'
+                                                     '         return Err(failure());\n'
+                                                     '     }\n'
+                                                     '     u64::try_from(ceiling).map_err(|_| failure())\n'
+                                                     ' }\n'
+                                                     ' \n'
+                                                     ' /// Construct an exact same-domain duration from a '
+                                                     'checked numerical nanosecond count.\n'
+                                                     ' /// # Errors\n'
+                                                     ' /// Reject zero, unsupported magnitude or '
+                                                     'typed-duration construction failure.\n'},
+ 'PHASE-STEP-ANCHOR-ABS-SIGN': {'review': {'source_sha256': '9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8',
+                                           'descriptor_sha256': '634b2295f78ea61d46e336309fd366e8c04bd3bf2e2ecf0f16a5683798ab153e',
+                                           'diff_sha256': 'f9da51f1b88bf9967da7d8564972a0791053760d75382a80b56477d11a26d8c5',
+                                           'rationale': 'Only the coefficient-bound operand loses unary '
+                                                        'negation. The current coefficient_addition_error '
+                                                        'immediately takes right.abs(); abs(-x) and abs(x) '
+                                                        'have identical bits for every admitted finite x, '
+                                                        'including both signed zeros. Earlier effect '
+                                                        'admission, actual phase subtraction, zero-effect '
+                                                        'shortcut and every later checked bound/output '
+                                                        'remain identical. No kill credit.',
+                                           'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                            'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                            'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                            'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                                            'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                           'product_dependencies': {'crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs': '81810b88c2e856e8bcd861a53b775deee2d479f7ed494281659ed70dffd536c7'}},
+                                'mutant': {'file': 'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs',
+                                           'function': {'function_name': 'FrequencyAnchor::rebase',
+                                                        'return_type': '-> Result<Self, '
+                                                                       'FixtureFrequencyNumericError>',
+                                                        'span': {'end': {'column': 6, 'line': 987},
+                                                                 'start': {'column': 5, 'line': 960}}},
+                                           'genre': 'UnaryOperator',
+                                           'name': 'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs:980:64: '
+                                                   'delete - in FrequencyAnchor::rebase',
+                                           'package': 'time-core',
+                                           'replacement': '',
+                                           'span': {'end': {'column': 65, 'line': 980},
+                                                    'start': {'column': 64, 'line': 980}}},
+                                'diff': '--- '
+                                        'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs\n'
+                                        '+++ delete - in FrequencyAnchor::rebase\n'
+                                        '@@ -972,17 +972,17 @@\n'
+                                        '             self.phase,\n'
+                                        '             effect.phase,\n'
+                                        '             ArithmeticOperation::Subtract,\n'
+                                        '             FixtureFrequencyNumericStep::AnchorRebase,\n'
+                                        '         )?;\n'
+                                        '         let error = if effect.phase == 0.0 && effect.error == 0.0 '
+                                        '{\n'
+                                        '             self.error\n'
+                                        '         } else {\n'
+                                        '-            coefficient_addition_error(self.phase, self.error, '
+                                        '-effect.phase, effect.error)\n'
+                                        '+            coefficient_addition_error(self.phase, self.error,  /* '
+                                        '~ changed by cargo-mutants ~ */effect.phase, effect.error)\n'
+                                        '                 .map_err(|source| '
+                                        'FixtureFrequencyNumericError::Bound {\n'
+                                        '                     step: '
+                                        'FixtureFrequencyNumericStep::AnchorRebase,\n'
+                                        '                     source,\n'
+                                        '                 })?\n'
+                                        '         };\n'
+                                        '         Self { phase, error }.admit()\n'
+                                        '     }\n'
+                                        ' \n'},
+ 'PHASE-STEP-CLOCK-ORDER-RECHECK': {'review': {'source_sha256': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                               'descriptor_sha256': '77dba4668b71285076e7004e4ff2d5a74e935d9b86f31c84a79bf32024966352',
+                                               'diff_sha256': 'a45f4de616991577894aa4ea7587eaa5886a0df62a4995fec0ae34a3db880a47',
+                                               'rationale': 'The exact second || changes C||A||B to '
+                                                            'C||(A&&B): C is context mismatch, A/B the '
+                                                            'backwards-clock predicates. Context mismatch '
+                                                            'and both-backwards still reject immediately. A '
+                                                            'single backwards clock rejects via checked '
+                                                            'duration_since with the same Map error before '
+                                                            'numerical checks or witness mutation. '
+                                                            'Neither-backwards paths agree. Checked '
+                                                            'subtraction is pure and total; allocation, '
+                                                            'panic, Drop, state and custody effects do not '
+                                                            'differ. Extra bounded local arithmetic changes '
+                                                            'no existing worst-case work bound; no timing '
+                                                            'equality or kill is claimed.',
+                                               'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                                'crates/time-core/src/reference_input/rate_delivery.rs': '517a9d3d91af14eabb02efc1f6621a246447fe8df2b232b6e8e23d746281c407'},
+                                               'product_dependencies': {'crates/time-domain/src/lib.rs': 'd1314aa80fc705d410e747de555d79d0a8a63d16b2ff5877e1012ce60ef039ab'}},
+                                    'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs',
+                                               'function': {'function_name': 'ControllerClockRelation::observe',
+                                                            'return_type': '-> Result<Self, '
+                                                                           'FixtureBaselineError>',
+                                                            'span': {'end': {'column': 6, 'line': 2413},
+                                                                     'start': {'column': 5, 'line': 2377}}},
+                                               'genre': 'BinaryOperator',
+                                               'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs:2388:13: '
+                                                       'replace || with && in '
+                                                       'ControllerClockRelation::observe',
+                                               'package': 'time-core',
+                                               'replacement': '&&',
+                                               'span': {'end': {'column': 15, 'line': 2388},
+                                                        'start': {'column': 13, 'line': 2388}}},
+                                    'diff': '--- '
+                                            'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs\n'
+                                            '+++ replace || with && in ControllerClockRelation::observe\n'
+                                            '@@ -2380,17 +2380,17 @@\n'
+                                            '     fn observe(\n'
+                                            '         mut self,\n'
+                                            '         now: FixturePhaseNow,\n'
+                                            '         ratio: f64,\n'
+                                            '         error: f64,\n'
+                                            '     ) -> Result<Self, FixtureBaselineError> {\n'
+                                            '         if now.context != self.reference.context\n'
+                                            '             || now.active < self.reference.active\n'
+                                            '-            || now.monotonic < self.reference.monotonic\n'
+                                            '+            && /* ~ changed by cargo-mutants ~ */ '
+                                            'now.monotonic < self.reference.monotonic\n'
+                                            '         {\n'
+                                            '             return Err(FixtureBaselineError::Map);\n'
+                                            '         }\n'
+                                            '         let active = now\n'
+                                            '             .active\n'
+                                            '             .duration_since(self.reference.active)\n'
+                                            '             .map_err(|_| FixtureBaselineError::Map)?;\n'
+                                            '         let mono = now\n'},
+ 'PHASE-STEP-DURATION-MIN-EQUALITY': {'review': {'source_sha256': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                 'descriptor_sha256': '3e549db6cddbf9f4a2aad9916d289b42652bbdc85c779b8bef46cf18080711f1',
+                                                 'diff_sha256': '03df83e5ed40191199c793f6e7d6ef4b6db89ea1de7f903cec44690ae34641fa',
+                                                 'rationale': 'The comparison changes branch only when '
+                                                              'nanosecond counts are equal. '
+                                                              'ActiveAwakeDurationNs is Copy with one '
+                                                              'private u64 field, so either branch yields '
+                                                              'the identical complete typed representation. '
+                                                              'Requested duration/deadline, checked-add '
+                                                              'errors, pending state and later effects '
+                                                              'agree. The separate correction_horizon used '
+                                                              'for rate arithmetic is unchanged. Zero '
+                                                              'additional kills.',
+                                                 'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51'}},
+                                      'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs',
+                                                 'function': {'function_name': "FixturePhasePlanOwner<'producer, "
+                                                                               "'chart>::prepare_phase",
+                                                              'return_type': '-> Result<(), '
+                                                                             'FixturePhaseError>',
+                                                              'span': {'end': {'column': 6, 'line': 1544},
+                                                                       'start': {'column': 5, 'line': 1465}}},
+                                                 'genre': 'BinaryOperator',
+                                                 'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs:1515:49: '
+                                                         'replace < with <= in '
+                                                         "FixturePhasePlanOwner<'producer, "
+                                                         "'chart>::prepare_phase",
+                                                 'package': 'time-core',
+                                                 'replacement': '<=',
+                                                 'span': {'end': {'column': 50, 'line': 1515},
+                                                          'start': {'column': 49, 'line': 1515}}},
+                                      'diff': '--- '
+                                              'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs\n'
+                                              "+++ replace < with <= in FixturePhasePlanOwner<'producer, "
+                                              "'chart>::prepare_phase\n"
+                                              '@@ -1507,17 +1507,17 @@\n'
+                                              '         }\n'
+                                              '         let correction_horizon: ActiveAwakeDurationNs =\n'
+                                              '             match (self.profile.adaptive, '
+                                              'obligation.adaptive_area) {\n'
+                                              '                 (Some(profile), Some(area)) => '
+                                              'area.horizon(profile, requested_debt)?,\n'
+                                              '                 (None, None) => remaining,\n'
+                                              '                 _ => return '
+                                              'Err(FixturePhaseError::ValidationInvariant),\n'
+                                              '             };\n'
+                                              '         let requested_active_duration: ActiveAwakeDurationNs '
+                                              '=\n'
+                                              '-            if correction_horizon.nanoseconds() < '
+                                              'remaining.nanoseconds() {\n'
+                                              '+            if correction_horizon.nanoseconds() <= /* ~ '
+                                              'changed by cargo-mutants ~ */ remaining.nanoseconds() {\n'
+                                              '                 correction_horizon\n'
+                                              '             } else {\n'
+                                              '                 remaining\n'
+                                              '             };\n'
+                                              '         let requested_active_deadline: ActiveAwakeNs = now\n'
+                                              '             .active\n'
+                                              '             .checked_add(requested_active_duration)\n'
+                                              '             .map_err(|_| '
+                                              'FixturePhaseError::ClockOverflow)?;\n'},
+ 'PHASE-STEP-INTERVAL-ZERO-PRODUCT': {'review': {'source_sha256': '9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8',
+                                                 'descriptor_sha256': '6106e65c018c06850ad7b2e57d45ccb4caab74f15a792e8d0020e57b2bd5120a',
+                                                 'diff_sha256': '90f0a559dc37f069799729ce3c413645631dd0dcf5590fa498dd6912489cf270',
+                                                 'rationale': 'For both whole-zero operands the same ZERO '
+                                                              'shortcut executes; for neither the same loop '
+                                                              'executes. With exactly one whole-zero operand '
+                                                              'every endpoint pair meets the unchanged inner '
+                                                              'zero OR and returns literal +0 bounds, so '
+                                                              'reduction produces canonical ZERO without '
+                                                              'products/outward failures. Extra work is '
+                                                              'bounded to four pure pairs. No kill credit.',
+                                                 'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                                 'product_dependencies': {'crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs': '81810b88c2e856e8bcd861a53b775deee2d479f7ed494281659ed70dffd536c7'}},
+                                      'mutant': {'file': 'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs',
+                                                 'function': {'function_name': 'Interval::multiply',
+                                                              'return_type': '-> Result<Self, '
+                                                                             'FixtureFrequencyNumericError>',
+                                                              'span': {'end': {'column': 6, 'line': 1576},
+                                                                       'start': {'column': 5, 'line': 1543}}},
+                                                 'genre': 'BinaryOperator',
+                                                 'name': 'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs:1551:27: '
+                                                         'replace || with && in Interval::multiply',
+                                                 'package': 'time-core',
+                                                 'replacement': '&&',
+                                                 'span': {'end': {'column': 29, 'line': 1551},
+                                                          'start': {'column': 27, 'line': 1551}}},
+                                      'diff': '--- '
+                                              'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs\n'
+                                              '+++ replace || with && in Interval::multiply\n'
+                                              '@@ -1543,17 +1543,17 @@\n'
+                                              '     /// Multiply four endpoint pairs in fixed scalar work; '
+                                              'exact zero stays zero.\n'
+                                              '     /// # Errors\n'
+                                              '     /// Refuse nonfinite products or unrepresentable outward '
+                                              'endpoints.\n'
+                                              '     fn multiply(\n'
+                                              '         self,\n'
+                                              '         other: Self,\n'
+                                              '         step: FixtureFrequencyNumericStep,\n'
+                                              '     ) -> Result<Self, FixtureFrequencyNumericError> {\n'
+                                              '-        if self.is_zero() || other.is_zero() {\n'
+                                              '+        if self.is_zero() && /* ~ changed by cargo-mutants ~ '
+                                              '*/ other.is_zero() {\n'
+                                              '             return Ok(Self::ZERO);\n'
+                                              '         }\n'
+                                              '         let pairs = [\n'
+                                              '             (self.low, other.low),\n'
+                                              '             (self.low, other.high),\n'
+                                              '             (self.high, other.low),\n'
+                                              '             (self.high, other.high),\n'
+                                              '         ];\n'},
+ 'PHASE-STEP-ISSUED-NEGATIVE-DIRECTION': {'review': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                                     'descriptor_sha256': 'ef2fda9d22a46aaed2b1376c319274738af013bd622516db4bfe54aaf2a5ff4d',
+                                                     'diff_sha256': '883b355aaf9ec7d4818f6c67f179b9b933a10947f291ccdf806b10c179cd1481',
+                                                     'rationale': 'Mandatory shared request admission '
+                                                                  'requires abs(requested)>error>=0 for '
+                                                                  'Chart and Intent construction, excluding '
+                                                                  'both signed zeros. Requested <0 and <=0 '
+                                                                  'therefore agree for every admitted '
+                                                                  'StepIssued. Actual achieved-step '
+                                                                  'predicates, earlier refusal priority and '
+                                                                  'every later recorded effect remain '
+                                                                  'unchanged. This approval covers only the '
+                                                                  'requested-debt operand. Zero additional '
+                                                                  'kills.',
+                                                     'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                      'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                                      'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                      'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
+                                          'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs',
+                                                     'function': {'function_name': 'operation_refusal',
+                                                                  'return_type': '-> '
+                                                                                 'Option<FixtureStepError>',
+                                                                  'span': {'end': {'column': 2, 'line': 755},
+                                                                           'start': {'column': 1,
+                                                                                     'line': 709}}},
+                                                     'genre': 'BinaryOperator',
+                                                     'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs:731:38: '
+                                                             'replace < with <= in operation_refusal',
+                                                     'package': 'time-core',
+                                                     'replacement': '<=',
+                                                     'span': {'end': {'column': 39, 'line': 731},
+                                                              'start': {'column': 38, 'line': 731}}},
+                                          'diff': '--- '
+                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs\n'
+                                                  '+++ replace < with <= in operation_refusal\n'
+                                                  '@@ -723,17 +723,17 @@\n'
+                                                  '     }\n'
+                                                  '     if receipt.achieved.abs() > issued.limits.maximum\n'
+                                                  '         || receipt.achieved.abs() > '
+                                                  'owner.profile.phase_cap\n'
+                                                  '     {\n'
+                                                  '         return Some(FixtureStepError::Magnitude);\n'
+                                                  '     }\n'
+                                                  '     if '
+                                                  '!issued.limits.directions.permits(receipt.achieved)\n'
+                                                  '         || (issued.requested.point() > 0.0 && '
+                                                  'receipt.achieved < 0.0)\n'
+                                                  '-        || (issued.requested.point() < 0.0 && '
+                                                  'receipt.achieved > 0.0)\n'
+                                                  '+        || (issued.requested.point() <= /* ~ changed by '
+                                                  'cargo-mutants ~ */ 0.0 && receipt.achieved > 0.0)\n'
+                                                  '     {\n'
+                                                  '         return Some(FixtureStepError::Direction);\n'
+                                                  '     }\n'
+                                                  '     if let Ok(next) = debt {\n'
+                                                  '         if (issued.requested.point() > 0.0 && '
+                                                  'next.point() < 0.0)\n'
+                                                  '             || (issued.requested.point() < 0.0 && '
+                                                  'next.point() > 0.0)\n'
+                                                  '         {\n'
+                                                  '             return '
+                                                  'Some(phase_error(FixturePhaseError::DeliveredOvershoot));\n'},
+ 'PHASE-STEP-ISSUED-NEGATIVE-OVERSHOOT': {'review': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                                     'descriptor_sha256': '56ff81b0519eebce56df304952508d9cd3693282a57bf1a661942cae2c95840f',
+                                                     'diff_sha256': '9624cd4051f10b459c53b71f1acbc509114fdf84b438696b5d75335a8422509b',
+                                                     'rationale': 'Mandatory shared request admission '
+                                                                  'excludes both signed-zero requested debts '
+                                                                  'for Chart and Intent roles. Requested <0 '
+                                                                  'and <=0 agree for every admitted '
+                                                                  'StepIssued, independently of supplied Ok '
+                                                                  'next-debt sign or Err debt result. Actual '
+                                                                  'next-debt comparison, '
+                                                                  'envelope/authority/deadline checks and '
+                                                                  'all recorded effects remain unchanged. '
+                                                                  'Zero additional kills.',
+                                                     'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                      'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                                      'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                      'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
+                                          'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs',
+                                                     'function': {'function_name': 'operation_refusal',
+                                                                  'return_type': '-> '
+                                                                                 'Option<FixtureStepError>',
+                                                                  'span': {'end': {'column': 2, 'line': 755},
+                                                                           'start': {'column': 1,
+                                                                                     'line': 709}}},
+                                                     'genre': 'BinaryOperator',
+                                                     'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs:737:42: '
+                                                             'replace < with <= in operation_refusal',
+                                                     'package': 'time-core',
+                                                     'replacement': '<=',
+                                                     'span': {'end': {'column': 43, 'line': 737},
+                                                              'start': {'column': 42, 'line': 737}}},
+                                          'diff': '--- '
+                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs\n'
+                                                  '+++ replace < with <= in operation_refusal\n'
+                                                  '@@ -729,17 +729,17 @@\n'
+                                                  '     if '
+                                                  '!issued.limits.directions.permits(receipt.achieved)\n'
+                                                  '         || (issued.requested.point() > 0.0 && '
+                                                  'receipt.achieved < 0.0)\n'
+                                                  '         || (issued.requested.point() < 0.0 && '
+                                                  'receipt.achieved > 0.0)\n'
+                                                  '     {\n'
+                                                  '         return Some(FixtureStepError::Direction);\n'
+                                                  '     }\n'
+                                                  '     if let Ok(next) = debt {\n'
+                                                  '         if (issued.requested.point() > 0.0 && '
+                                                  'next.point() < 0.0)\n'
+                                                  '-            || (issued.requested.point() < 0.0 && '
+                                                  'next.point() > 0.0)\n'
+                                                  '+            || (issued.requested.point() <= /* ~ changed '
+                                                  'by cargo-mutants ~ */ 0.0 && next.point() > 0.0)\n'
+                                                  '         {\n'
+                                                  '             return '
+                                                  'Some(phase_error(FixturePhaseError::DeliveredOvershoot));\n'
+                                                  '         }\n'
+                                                  '         if next.point().abs() > owner.profile.phase_cap '
+                                                  '{\n'
+                                                  '             return '
+                                                  'Some(phase_error(FixturePhaseError::PhaseEnvelope));\n'
+                                                  '         }\n'
+                                                  '     }\n'
+                                                  '     if let Some(reason) = owner.authority {\n'},
+ 'PHASE-STEP-ISSUED-POSITIVE-DIRECTION': {'review': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                                     'descriptor_sha256': '86932744c3181cd0b61e6db350ebc8153afab283db3c3a1865c8522399d747d9',
+                                                     'diff_sha256': 'f71af9e551a216296fd593af97b4b00182e7c4c9c6a4ab28908f083346351c19',
+                                                     'rationale': 'Mandatory shared prepare_step '
+                                                                  'construction requires '
+                                                                  'abs(requested)>error>=0 in both manual '
+                                                                  'Chart and automatic Intent roles. Neither '
+                                                                  'signed zero is admitted to immutable '
+                                                                  'issued debt, so requested >0 and >=0 '
+                                                                  'agree over operation_refusal full '
+                                                                  'admitted domain. Actual achieved-step '
+                                                                  'predicates, short-circuit order, refusal '
+                                                                  'priority and all '
+                                                                  'historical/cursor/chart/frequency/retirement '
+                                                                  'effects are unchanged. Zero additional '
+                                                                  'kills.',
+                                                     'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                      'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                                      'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                      'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
+                                          'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs',
+                                                     'function': {'function_name': 'operation_refusal',
+                                                                  'return_type': '-> '
+                                                                                 'Option<FixtureStepError>',
+                                                                  'span': {'end': {'column': 2, 'line': 755},
+                                                                           'start': {'column': 1,
+                                                                                     'line': 709}}},
+                                                     'genre': 'BinaryOperator',
+                                                     'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs:730:38: '
+                                                             'replace > with >= in operation_refusal',
+                                                     'package': 'time-core',
+                                                     'replacement': '>=',
+                                                     'span': {'end': {'column': 39, 'line': 730},
+                                                              'start': {'column': 38, 'line': 730}}},
+                                          'diff': '--- '
+                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs\n'
+                                                  '+++ replace > with >= in operation_refusal\n'
+                                                  '@@ -722,17 +722,17 @@\n'
+                                                  '         return '
+                                                  'Some(phase_error(FixturePhaseError::DeliveredOutOfEnvelope));\n'
+                                                  '     }\n'
+                                                  '     if receipt.achieved.abs() > issued.limits.maximum\n'
+                                                  '         || receipt.achieved.abs() > '
+                                                  'owner.profile.phase_cap\n'
+                                                  '     {\n'
+                                                  '         return Some(FixtureStepError::Magnitude);\n'
+                                                  '     }\n'
+                                                  '     if '
+                                                  '!issued.limits.directions.permits(receipt.achieved)\n'
+                                                  '-        || (issued.requested.point() > 0.0 && '
+                                                  'receipt.achieved < 0.0)\n'
+                                                  '+        || (issued.requested.point() >= /* ~ changed by '
+                                                  'cargo-mutants ~ */ 0.0 && receipt.achieved < 0.0)\n'
+                                                  '         || (issued.requested.point() < 0.0 && '
+                                                  'receipt.achieved > 0.0)\n'
+                                                  '     {\n'
+                                                  '         return Some(FixtureStepError::Direction);\n'
+                                                  '     }\n'
+                                                  '     if let Ok(next) = debt {\n'
+                                                  '         if (issued.requested.point() > 0.0 && '
+                                                  'next.point() < 0.0)\n'
+                                                  '             || (issued.requested.point() < 0.0 && '
+                                                  'next.point() > 0.0)\n'
+                                                  '         {\n'},
+ 'PHASE-STEP-ISSUED-POSITIVE-OVERSHOOT': {'review': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                                     'descriptor_sha256': '328c4ba5ed13f87ad15471ea38deb58df41f3ff594f4eefa4a76978182df0b4d',
+                                                     'diff_sha256': '0db3df2c4b83df71bd3d89123dc1d9684383ed529efb7aba17382d961348ea62',
+                                                     'rationale': 'Shared mandatory issuance excludes both '
+                                                                  'signed-zero requested debts in manual '
+                                                                  'Chart and automatic Intent roles. '
+                                                                  'Requested >0 and >=0 therefore agree in '
+                                                                  'every Ok(next-debt) branch; Err debt '
+                                                                  'behavior is identical. No association '
+                                                                  'between supplied next debt and request is '
+                                                                  'assumed. Actual next-debt predicate, '
+                                                                  'refusal priority and '
+                                                                  'historical/cursor/chart/frequency/retirement '
+                                                                  'effects remain unchanged. Zero additional '
+                                                                  'kills.',
+                                                     'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                      'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                                      'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                      'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
+                                          'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs',
+                                                     'function': {'function_name': 'operation_refusal',
+                                                                  'return_type': '-> '
+                                                                                 'Option<FixtureStepError>',
+                                                                  'span': {'end': {'column': 2, 'line': 755},
+                                                                           'start': {'column': 1,
+                                                                                     'line': 709}}},
+                                                     'genre': 'BinaryOperator',
+                                                     'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs:736:38: '
+                                                             'replace > with >= in operation_refusal',
+                                                     'package': 'time-core',
+                                                     'replacement': '>=',
+                                                     'span': {'end': {'column': 39, 'line': 736},
+                                                              'start': {'column': 38, 'line': 736}}},
+                                          'diff': '--- '
+                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs\n'
+                                                  '+++ replace > with >= in operation_refusal\n'
+                                                  '@@ -728,17 +728,17 @@\n'
+                                                  '     }\n'
+                                                  '     if '
+                                                  '!issued.limits.directions.permits(receipt.achieved)\n'
+                                                  '         || (issued.requested.point() > 0.0 && '
+                                                  'receipt.achieved < 0.0)\n'
+                                                  '         || (issued.requested.point() < 0.0 && '
+                                                  'receipt.achieved > 0.0)\n'
+                                                  '     {\n'
+                                                  '         return Some(FixtureStepError::Direction);\n'
+                                                  '     }\n'
+                                                  '     if let Ok(next) = debt {\n'
+                                                  '-        if (issued.requested.point() > 0.0 && '
+                                                  'next.point() < 0.0)\n'
+                                                  '+        if (issued.requested.point() >= /* ~ changed by '
+                                                  'cargo-mutants ~ */ 0.0 && next.point() < 0.0)\n'
+                                                  '             || (issued.requested.point() < 0.0 && '
+                                                  'next.point() > 0.0)\n'
+                                                  '         {\n'
+                                                  '             return '
+                                                  'Some(phase_error(FixturePhaseError::DeliveredOvershoot));\n'
+                                                  '         }\n'
+                                                  '         if next.point().abs() > owner.profile.phase_cap '
+                                                  '{\n'
+                                                  '             return '
+                                                  'Some(phase_error(FixturePhaseError::PhaseEnvelope));\n'
+                                                  '         }\n'
+                                                  '     }\n'},
+ 'PHASE-STEP-NEGATIVE-CLAMP-EQUALITY': {'review': {'source_sha256': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa',
+                                                   'descriptor_sha256': 'b35d35a1699ad4159b786de410c93451d18fde02a432598e54e5302b0bb3341d',
+                                                   'diff_sha256': '9022bbe01bc699651bb0cebbaf4371fe16a27283020e331a15c2cccaee087727',
+                                                   'rationale': 'The sole changed case is quotient exactly '
+                                                                'equal to negative transient cap. Positive '
+                                                                'finite normal cap admission makes its '
+                                                                'negation finite, nonzero and uniquely '
+                                                                'encoded; quotient then has identical '
+                                                                'negative-cap bits. Selecting bound or '
+                                                                'quotient yields identical subsequent '
+                                                                'requests, bounds, errors and effects. No '
+                                                                'kill credit.',
+                                                   'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                    'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                                    'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                                   'product_dependencies': {'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3'}},
+                                        'mutant': {'file': 'crates/time-core/src/regression/chart/roundoff/phase_plan.rs',
+                                                   'function': {'function_name': 'PhaseDebt::proposal',
+                                                                'return_type': '-> Result<PhaseRates, '
+                                                                               'FixturePhaseNumericError>',
+                                                                'span': {'end': {'column': 6, 'line': 574},
+                                                                         'start': {'column': 5,
+                                                                                   'line': 492}}},
+                                                   'genre': 'BinaryOperator',
+                                                   'name': 'crates/time-core/src/regression/chart/roundoff/phase_plan.rs:542:28: '
+                                                           'replace < with <= in PhaseDebt::proposal',
+                                                   'package': 'time-core',
+                                                   'replacement': '<=',
+                                                   'span': {'end': {'column': 29, 'line': 542},
+                                                            'start': {'column': 28, 'line': 542}}},
+                                        'diff': '--- '
+                                                'crates/time-core/src/regression/chart/roundoff/phase_plan.rs\n'
+                                                '+++ replace < with <= in PhaseDebt::proposal\n'
+                                                '@@ -534,17 +534,17 @@\n'
+                                                '         let quotient = point(\n'
+                                                '             self.point,\n'
+                                                '             seconds,\n'
+                                                '             ArithmeticOperation::Divide,\n'
+                                                '             FixturePhaseNumericStep::TransientDivide,\n'
+                                                '         )?;\n'
+                                                '         let transient = if quotient > inputs.transient_cap '
+                                                '{\n'
+                                                '             inputs.transient_cap\n'
+                                                '-        } else if quotient < -inputs.transient_cap {\n'
+                                                '+        } else if quotient <= /* ~ changed by '
+                                                'cargo-mutants ~ */ -inputs.transient_cap {\n'
+                                                '             -inputs.transient_cap\n'
+                                                '         } else {\n'
+                                                '             quotient\n'
+                                                '         };\n'
+                                                '         let aggregate = point(\n'
+                                                '             inputs.baseline,\n'
+                                                '             transient,\n'
+                                                '             ArithmeticOperation::Add,\n'},
+ 'PHASE-STEP-POSITIVE-CLAMP-EQUALITY': {'review': {'source_sha256': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa',
+                                                   'descriptor_sha256': '3ebd35ff816bacbc5278918f914421734ed5760dfe3129b09b82056171d66c82',
+                                                   'diff_sha256': 'b4316387f62aa48bcad8dbbfefa544ebf5c48a111cfb7d5593de82fddc8a1b77',
+                                                   'rationale': 'The sole changed case is quotient exactly '
+                                                                'equal to the positive normal transient cap. '
+                                                                'A positive finite nonzero binary64 has one '
+                                                                'encoding per value, so selecting the cap '
+                                                                'instead of the equal quotient returns '
+                                                                'identical bits. Negative-branch order, '
+                                                                'aggregate/error arithmetic, output '
+                                                                'admission and effects agree. No kill '
+                                                                'credit.',
+                                                   'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                    'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                                    'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                                   'product_dependencies': {'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3'}},
+                                        'mutant': {'file': 'crates/time-core/src/regression/chart/roundoff/phase_plan.rs',
+                                                   'function': {'function_name': 'PhaseDebt::proposal',
+                                                                'return_type': '-> Result<PhaseRates, '
+                                                                               'FixturePhaseNumericError>',
+                                                                'span': {'end': {'column': 6, 'line': 574},
+                                                                         'start': {'column': 5,
+                                                                                   'line': 492}}},
+                                                   'genre': 'BinaryOperator',
+                                                   'name': 'crates/time-core/src/regression/chart/roundoff/phase_plan.rs:540:37: '
+                                                           'replace > with >= in PhaseDebt::proposal',
+                                                   'package': 'time-core',
+                                                   'replacement': '>=',
+                                                   'span': {'end': {'column': 38, 'line': 540},
+                                                            'start': {'column': 37, 'line': 540}}},
+                                        'diff': '--- '
+                                                'crates/time-core/src/regression/chart/roundoff/phase_plan.rs\n'
+                                                '+++ replace > with >= in PhaseDebt::proposal\n'
+                                                '@@ -532,17 +532,17 @@\n'
+                                                '         let (seconds, time_error) =\n'
+                                                '             duration_seconds(inputs.remaining, '
+                                                'FixturePhaseNumericStep::RemainingSeconds)?;\n'
+                                                '         let quotient = point(\n'
+                                                '             self.point,\n'
+                                                '             seconds,\n'
+                                                '             ArithmeticOperation::Divide,\n'
+                                                '             FixturePhaseNumericStep::TransientDivide,\n'
+                                                '         )?;\n'
+                                                '-        let transient = if quotient > inputs.transient_cap '
+                                                '{\n'
+                                                '+        let transient = if quotient >= /* ~ changed by '
+                                                'cargo-mutants ~ */ inputs.transient_cap {\n'
+                                                '             inputs.transient_cap\n'
+                                                '         } else if quotient < -inputs.transient_cap {\n'
+                                                '             -inputs.transient_cap\n'
+                                                '         } else {\n'
+                                                '             quotient\n'
+                                                '         };\n'
+                                                '         let aggregate = point(\n'
+                                                '             inputs.baseline,\n'},
+ 'PHASE-STEP-PROFILE-NORMAL-POSITIVE': {'review': {'source_sha256': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                   'descriptor_sha256': '001ff9e7e5bea76162d13522c23313a02c3b3e65997b53e43e5bb612500f5050',
+                                                   'diff_sha256': 'c5b0725093fc29c7768717d03cd1451b348915b549b3318562d1f953a44d2a49',
+                                                   'rationale': 'Only the normal-cap predicate changes from '
+                                                                '>0 to >=0. The unchanged preceding '
+                                                                'is_normal rejects both signed zeros, '
+                                                                'subnormals, infinities and every NaN. '
+                                                                'Positive and negative normals therefore '
+                                                                'have identical predicates. Array '
+                                                                'iteration/short-circuit order, later '
+                                                                'adaptive/automatic callbacks, complete '
+                                                                'profile admission, errors and effects agree '
+                                                                'for every raw f64 cap input. Zero '
+                                                                'additional kills.',
+                                                   'dependencies': {}},
+                                        'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs',
+                                                   'function': {'function_name': 'profile_valid',
+                                                                'return_type': '-> bool',
+                                                                'span': {'end': {'column': 2, 'line': 245},
+                                                                         'start': {'column': 1,
+                                                                                   'line': 232}}},
+                                                   'genre': 'BinaryOperator',
+                                                   'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs:239:42: '
+                                                           'replace > with >= in profile_valid',
+                                                   'package': 'time-core',
+                                                   'replacement': '>=',
+                                                   'span': {'end': {'column': 43, 'line': 239},
+                                                            'start': {'column': 42, 'line': 239}}},
+                                        'diff': '--- '
+                                                'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs\n'
+                                                '+++ replace > with >= in profile_valid\n'
+                                                '@@ -231,17 +231,17 @@\n'
+                                                ' \n'
+                                                ' /// Check the explicit positive finite profile without '
+                                                'mutation.\n'
+                                                ' fn profile_valid(value: &FixturePhaseProfile) -> bool {\n'
+                                                '     value.active_horizon.nanoseconds() > 0\n'
+                                                '         && value.active_horizon.nanoseconds() <= (1_u64 << '
+                                                '53)\n'
+                                                '         && value.monotonic_horizon.nanoseconds() > 0\n'
+                                                '         && [value.phase_cap, value.transient_cap, '
+                                                'value.aggregate_cap]\n'
+                                                '             .iter()\n'
+                                                '-            .all(|v| v.is_normal() && *v > 0.0)\n'
+                                                '+            .all(|v| v.is_normal() && *v >= /* ~ changed '
+                                                'by cargo-mutants ~ */ 0.0)\n'
+                                                '         && '
+                                                'value.adaptive.as_ref().is_none_or(adaptive_profile_valid)\n'
+                                                '         && value\n'
+                                                '             .automatic\n'
+                                                '             .as_ref()\n'
+                                                '             .is_none_or(automatic::profile_valid)\n'
+                                                ' }\n'
+                                                ' \n'
+                                                ' #[derive(Validate)]\n'},
+ 'PHASE-STEP-RATIO-DISJOINT-MANTISSA': {'review': {'source_sha256': '9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8',
+                                                   'descriptor_sha256': 'd24adef8c140cfd9028206826b5de03b233d89f25b4ed14226ce1b8656254eb1',
+                                                   'diff_sha256': '495bc95d223b820a34419970964795ad46778dcf0ef5a2f1214afd2687be5f50',
+                                                   'rationale': 'Hidden bit52 and the masked low52fraction '
+                                                                'bits are disjoint, so OR and XOR yield '
+                                                                'identical significands. The signed-zero '
+                                                                'shortcut, checked product, exponent, later '
+                                                                'exact comparisons, errors and effects are '
+                                                                'unchanged. No kill credit.',
+                                                   'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                    'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                                   'product_dependencies': {'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3'}},
+                                        'mutant': {'file': 'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs',
+                                                   'function': {'function_name': 'ClockSpanTerm::scaled',
+                                                                'return_type': '-> Result<Self, '
+                                                                               'FixtureFrequencyNumericError>',
+                                                                'span': {'end': {'column': 6, 'line': 2157},
+                                                                         'start': {'column': 5,
+                                                                                   'line': 2138}}},
+                                                   'genre': 'BinaryOperator',
+                                                   'name': 'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs:2148:27: '
+                                                           'replace | with ^ in ClockSpanTerm::scaled',
+                                                   'package': 'time-core',
+                                                   'replacement': '^',
+                                                   'span': {'end': {'column': 28, 'line': 2148},
+                                                            'start': {'column': 27, 'line': 2148}}},
+                                        'diff': '--- '
+                                                'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs\n'
+                                                '+++ replace | with ^ in ClockSpanTerm::scaled\n'
+                                                '@@ -2140,17 +2140,17 @@\n'
+                                                '     /// Refuse integer overflow. An admitted span yields '
+                                                'at most 106 bits.\n'
+                                                '     fn scaled(coefficient: f64, span: u64) -> Result<Self, '
+                                                'FixtureFrequencyNumericError> {\n'
+                                                '         let bits: u64 = coefficient.to_bits();\n'
+                                                '         let field: u16 = u16::try_from((bits >> 52) & '
+                                                '0x7ff)\n'
+                                                '             .map_err(|_| '
+                                                'FixtureFrequencyNumericError::ValidationInvariant)?;\n'
+                                                '         let significand: u64 = if coefficient == 0.0 {\n'
+                                                '             0\n'
+                                                '         } else {\n'
+                                                '-            (1_u64 << 52) | (bits & ((1_u64 << 52) - 1))\n'
+                                                '+            (1_u64 << 52) ^ /* ~ changed by cargo-mutants '
+                                                '~ */ (bits & ((1_u64 << 52) - 1))\n'
+                                                '         };\n'
+                                                '         let product: u128 = u128::from(significand)\n'
+                                                '             .checked_mul(u128::from(span))\n'
+                                                '             '
+                                                '.ok_or(FixtureFrequencyNumericError::ValidationInvariant)?;\n'
+                                                '         Ok(Self {\n'
+                                                '             significand: product,\n'
+                                                '             exponent: i64::from(field) - 1075,\n'
+                                                '         })\n'},
+ 'PHASE-STEP-RATIO-OUTWARD-REFUSAL': {'review': {'source_sha256': '9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8',
+                                                 'descriptor_sha256': 'b4f47463371ca09ec15c0749bc83074f75f46255c03b2ed7c2a7ca0956be2630',
+                                                 'diff_sha256': '1d545d627739b93ea4957178d4712acc933673e916126a62dbbce5143793e731',
+                                                 'rationale': 'The weakened outer refusal cannot accept a '
+                                                              'bad span: unchanged exact endpoint '
+                                                              'inequalities reject every observation outside '
+                                                              'the conservative outward range with the same '
+                                                              'ActiveRatioMismatch. Exact terms are at '
+                                                              'most106bits; nearby alignment needs at '
+                                                              'most107bits, so extra exact work cannot '
+                                                              'introduce a new error. Signed-zero/zero-span, '
+                                                              'raw admission, representability, outputs and '
+                                                              'effects agree. No kill credit.',
+                                                 'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                  'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                                 'product_dependencies': {'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3'}},
+                                      'mutant': {'file': 'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs',
+                                                 'function': {'function_name': 'check_active_ratio_span',
+                                                              'return_type': '-> Result<(), '
+                                                                             'FixtureFrequencyNumericError>',
+                                                              'span': {'end': {'column': 2, 'line': 2262},
+                                                                       'start': {'column': 1, 'line': 2220}}},
+                                                 'genre': 'BinaryOperator',
+                                                 'name': 'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs:2247:27: '
+                                                         'replace || with && in check_active_ratio_span',
+                                                 'package': 'time-core',
+                                                 'replacement': '&&',
+                                                 'span': {'end': {'column': 29, 'line': 2247},
+                                                          'start': {'column': 27, 'line': 2247}}},
+                                      'diff': '--- '
+                                              'crates/time-core/src/regression/chart/roundoff/frequency_prior.rs\n'
+                                              '+++ replace || with && in check_active_ratio_span\n'
+                                              '@@ -2239,17 +2239,17 @@\n'
+                                              '     let active: f64 = integer_to_f64(active_ns, '
+                                              'NormalizationComponent::Time)\n'
+                                              '         .map_err(|source| '
+                                              'FixtureFrequencyNumericError::Duration { source })?;\n'
+                                              '     let mono: f64 = integer_to_f64(mono_ns, '
+                                              'NormalizationComponent::Time)\n'
+                                              '         .map_err(|source| '
+                                              'FixtureFrequencyNumericError::Duration { source })?;\n'
+                                              '     // Preserve the existing representability check and '
+                                              'cheap outer refusal.\n'
+                                              '     let step: FixtureFrequencyNumericStep = '
+                                              'FixtureFrequencyNumericStep::ActiveRatioSpan;\n'
+                                              '     let range: Interval =\n'
+                                              '         Interval::around(ratio, error, '
+                                              'step)?.multiply(Interval::point(mono), step)?;\n'
+                                              '-    if active < range.low || active > range.high {\n'
+                                              '+    if active < range.low && /* ~ changed by cargo-mutants ~ '
+                                              '*/ active > range.high {\n'
+                                              '         return '
+                                              'Err(FixtureFrequencyNumericError::ActiveRatioMismatch);\n'
+                                              '     }\n'
+                                              '     // Test both exact endpoints without rounding a quotient '
+                                              'or aligning\n'
+                                              '     // terms that can be more than a thousand binary places '
+                                              'apart.\n'
+                                              '     let observed: ClockSpanTerm = ClockSpanTerm {\n'
+                                              '         significand: u128::from(active_ns),\n'
+                                              '         exponent: 0,\n'
+                                              '     };\n'},
+ 'PHASE-STEP-SETTLED-BOUND-ABS-SIGN': {'review': {'source_sha256': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa',
+                                                  'descriptor_sha256': '379bb7b89dfeaa6c1fb8c453666ea0e38a122921aed042d041b29c3c62983ab7',
+                                                  'diff_sha256': '648f83827ac43af39c81384d82eb81bf43381453c5f7580f529752f127b5888a',
+                                                  'rationale': 'The mutation changes only the sign of total '
+                                                               'passed to the addition-error bound. Current '
+                                                               'parent coefficient_addition_error first '
+                                                               'takes its magnitude, so bound operands and '
+                                                               'bits are identical. Actual RN aggregate/base '
+                                                               'products, debt subtraction/addition, ordered '
+                                                               'failures and final checked debt are '
+                                                               'untouched, including manual chart and '
+                                                               'automatic intent callers. No kill credit.',
+                                                  'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                                   'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                   'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694'},
+                                                  'product_dependencies': {'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3'}},
+                                       'mutant': {'file': 'crates/time-core/src/regression/chart/roundoff/phase_plan.rs',
+                                                  'function': {'function_name': 'PhaseDebt::settled',
+                                                               'return_type': '-> Result<Self, '
+                                                                              'FixturePhaseNumericError>',
+                                                               'span': {'end': {'column': 6, 'line': 460},
+                                                                        'start': {'column': 5, 'line': 392}}},
+                                                  'genre': 'UnaryOperator',
+                                                  'name': 'crates/time-core/src/regression/chart/roundoff/phase_plan.rs:448:13: '
+                                                          'delete - in PhaseDebt::settled',
+                                                  'package': 'time-core',
+                                                  'replacement': '',
+                                                  'span': {'end': {'column': 14, 'line': 448},
+                                                           'start': {'column': 13, 'line': 448}}},
+                                       'diff': '--- '
+                                               'crates/time-core/src/regression/chart/roundoff/phase_plan.rs\n'
+                                               '+++ delete - in PhaseDebt::settled\n'
+                                               '@@ -440,17 +440,17 @@\n'
+                                               '             ArithmeticOperation::Add,\n'
+                                               '             FixturePhaseNumericStep::DebtAdd,\n'
+                                               '         )?;\n'
+                                               '         let total_error = delivery_error(inputs.aggregate, '
+                                               'seconds, time_error)?;\n'
+                                               '         let base_error = delivery_error(inputs.baseline, '
+                                               'seconds, time_error)?;\n'
+                                               '         let reduced_error = addition_error(\n'
+                                               '             self.point,\n'
+                                               '             self.error,\n'
+                                               '-            -total,\n'
+                                               '+             /* ~ changed by cargo-mutants ~ */total,\n'
+                                               '             total_error,\n'
+                                               '             FixturePhaseNumericStep::DebtBound,\n'
+                                               '         )?;\n'
+                                               '         let error = addition_error(\n'
+                                               '             reduced,\n'
+                                               '             reduced_error,\n'
+                                               '             base,\n'
+                                               '             base_error,\n'},
+ 'PHASE-STEP-STEPPED-BOUND-ABS-SIGN': {'review': {'source_sha256': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa',
+                                                  'descriptor_sha256': 'dfa1c50fefc6dd4142450da79f8ff811cb6a0aacef86008fcff8b4d574109086',
+                                                  'diff_sha256': 'ac303c1213ac818a23b82e860bfb79f740cf77978cd5c7a765b6f18955ec102b',
+                                                  'rationale': 'Only unary sign in the bound-helper operand '
+                                                               'changes. The actual step subtraction and '
+                                                               'admission remain unchanged; current '
+                                                               'coefficient_addition_error immediately takes '
+                                                               'abs, so both signs give identical bounds, '
+                                                               'errors and checked debt bits over the full '
+                                                               'method domain. Manual and automatic intent '
+                                                               'callers agree. No kill credit.',
+                                                  'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                                   'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                   'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'}},
+                                       'mutant': {'file': 'crates/time-core/src/regression/chart/roundoff/phase_plan.rs',
+                                                  'function': {'function_name': 'PhaseDebt::stepped',
+                                                               'return_type': '-> Result<Self, '
+                                                                              'FixturePhaseNumericError>',
+                                                               'span': {'end': {'column': 6, 'line': 490},
+                                                                        'start': {'column': 5, 'line': 462}}},
+                                                  'genre': 'UnaryOperator',
+                                                  'name': 'crates/time-core/src/regression/chart/roundoff/phase_plan.rs:485:13: '
+                                                          'delete - in PhaseDebt::stepped',
+                                                  'package': 'time-core',
+                                                  'replacement': '',
+                                                  'span': {'end': {'column': 14, 'line': 485},
+                                                           'start': {'column': 13, 'line': 485}}},
+                                       'diff': '--- '
+                                               'crates/time-core/src/regression/chart/roundoff/phase_plan.rs\n'
+                                               '+++ delete - in PhaseDebt::stepped\n'
+                                               '@@ -477,17 +477,17 @@\n'
+                                               '             self.point,\n'
+                                               '             raw.value,\n'
+                                               '             ArithmeticOperation::Subtract,\n'
+                                               '             FixturePhaseNumericStep::StepSubtract,\n'
+                                               '         )?;\n'
+                                               '         let error = addition_error(\n'
+                                               '             self.point,\n'
+                                               '             self.error,\n'
+                                               '-            -raw.value,\n'
+                                               '+             /* ~ changed by cargo-mutants ~ */raw.value,\n'
+                                               '             0.0,\n'
+                                               '             FixturePhaseNumericStep::DebtBound,\n'
+                                               '         )?;\n'
+                                               '         Self::new(result, error)\n'
+                                               '     }\n'
+                                               ' \n'
+                                               '     /// Request a capped transient over exact remaining '
+                                               'active nanoseconds.\n'
+                                               '     ///\n'}}
+
+
+class CurrentNineEquivalenceAdmissionTests(unittest.TestCase):
+    """Exact source/proof/diff admission; synthetic receipts give no campaign credit."""
+
+    def setUp(self) -> None:
+        temporary: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root: Path = Path(temporary.name)
+        self.common: ModuleType = MODULE.COMMON
+        self.specimens: dict[str, dict] = copy.deepcopy(_CURRENT_NINE_EQUIVALENCE_SPECIMENS)
+        self.assertEqual(set(self.specimens), _CURRENT_NINE_EXPECTED_IDS)
+        self.reviews: dict[str, dict] = {identifier: item["review"]
+                                        for identifier, item in self.specimens.items()}
+        self.product_names: set[str] = set(dict(OWNERS).values())
+        self.product_only_names: set[str] = set()
+        self.review_names: set[str] = set()
+        identifier: str
+        item: dict
+        for identifier, item in self.specimens.items():
+            review: dict = item["review"]
+            self.review_names.update({item["mutant"]["file"], *review["dependencies"]})
+            self.product_only_names.update(review.get("product_dependencies", {}))
+        self.review_names.update(self.product_only_names)
+        self.product_names.update(self.review_names)
+        name: str
+        for name in self.product_names:
+            path: Path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((ROOT / name).read_bytes())
+        self.proof: Path = self.root / self.common.PHASE_STEP_EQUIVALENCE_PROOF
+        self.proof.parent.mkdir(parents=True, exist_ok=True)
+        self.proof.write_text("".join("#### " + identifier + "\nSynthetic current proof custody.\n"
+                                      for identifier in self.specimens))
+        identity: dict[str, str] = self.identity()
+        candidate: str = self.common.canonical_sha256(identity)
+        proof_sha: str = hashlib.sha256(self.proof.read_bytes()).hexdigest()
+        self.policy: dict = synthetic_policy()
+        self.policy.update(candidate_sha256=candidate, source_file_count=len(identity), inputs_sha256={
+            **{name: digest for name, digest in identity.items() if name not in self.product_only_names},
+            self.common.PHASE_STEP_EQUIVALENCE_PROOF: proof_sha})
+        self.policy["mutation_equivalences"] = []
+        self.inventories: dict[str, dict[str, dict]] = {}
+        for identifier, item in self.specimens.items():
+            review = item["review"]
+            self.assertEqual(identity[item["mutant"]["file"]], review["source_sha256"])
+            self.assertEqual(self.common.canonical_sha256(item["mutant"]), review["descriptor_sha256"])
+            self.assertEqual(hashlib.sha256(item["diff"].encode()).hexdigest(), review["diff_sha256"])
+            digest: str
+            for name, digest in {**review["dependencies"], **review.get("product_dependencies", {})}.items():
+                self.assertEqual(identity[name], digest)
+            self.policy["mutation_equivalences"].append({
+                "id": identifier, "candidate_sha256": candidate, "source_sha256": review["source_sha256"],
+                "mutant": copy.deepcopy(item["mutant"]),
+                "requirement": self.common.PHASE_STEP_EQUIVALENCE_REQUIREMENT,
+                "rationale": review["rationale"], "proof": {
+                    "path": self.common.PHASE_STEP_EQUIVALENCE_PROOF, "sha256": proof_sha,
+                    "section": identifier, "reviewer": "/root/current_nine_equivalence_adjudication",
+                    "verdict": "independently-justified-equivalent"}})
+            owner: str = next(owner for owner, filename in OWNERS.items() if filename == item["mutant"]["file"])
+            self.inventories.setdefault(owner, {})[item["mutant"]["name"]] = {
+                **copy.deepcopy(item["mutant"]), "diff": item["diff"]}
+        self.policy["mutation_inventories"] = reviewed_maps(count=1)
+        inventory: dict[str, dict]
+        for owner, inventory in self.inventories.items():
+            self.policy["mutation_inventories"][owner] = {
+                "count": len(inventory), "sha256": self.common.canonical_sha256({
+                    name: {key: value for key, value in item.items() if key != "diff"}
+                    for name, item in inventory.items()})}
+
+    def identity(self) -> dict[str, str]:
+        return {name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+                for name in self.product_names}
+
+    def admit(self, unvalidated_policy: dict) -> list[dict]:
+        with patch.object(self.common.PRODUCT, "admit_product", return_value=({}, self.identity())):
+            return self.common.admit_mutation_equivalences(self.root, ROLE.scope, unvalidated_policy)
+
+    def test_complete_current_family_passes_role_source_and_inventory_readers(self) -> None:
+        self.assertTrue(self.common.phase_step_equivalences_valid(self.policy))
+        self.common.require_phase_step_role(ROLE.scope, self.policy)
+        self.assertEqual(self.admit(self.policy), self.policy["mutation_equivalences"])
+        self.assertEqual(self.common.admit_reviewed_mutation_inventories(
+            ROLE.scope, self.policy, self.inventories), {
+                owner: self.policy["mutation_inventories"][owner] for owner in self.inventories})
+
+    def test_current_family_reaches_real_receiving_guards_before_product_admission(self) -> None:
+        policy_path: Path = self.root / ROLE.scope.policy
+        policy_path.parent.mkdir(parents=True, exist_ok=True)
+        for valid in (False, True):
+            policy: dict = copy.deepcopy(self.policy)
+            if not valid:
+                policy["mutation_equivalences"].pop()
+            policy_path.write_text(json.dumps(policy))
+            with self.subTest(valid=valid, receiver="conditioned-policy"), patch.object(
+                    MODULE.PRODUCT, "admit_product", side_effect=RuntimeError("product admission reached")) as reached:
+                expected: type[Exception] = RuntimeError if valid else self.common.Incomplete
+                cause: str = "product admission reached" if valid else "exact nine-file stable role"
+                with self.assertRaisesRegex(expected, cause):
+                    MODULE._read_conditioned_policy(self.root, ROLE)
+                self.assertEqual(reached.call_count, int(valid))
+            with self.subTest(valid=valid, receiver="artifact"), patch.object(
+                    MODULE.PRODUCT, "inventory", side_effect=RuntimeError("artifact source admission reached")) as reached:
+                cause = "artifact source admission reached" if valid else "unreviewed equivalence scope"
+                with self.assertRaisesRegex(expected, cause):
+                    MODULE.frequency_artifact_manifest(self.root, {}, policy, "step", {}, {}, {}, role=ROLE)
+                self.assertEqual(reached.call_count, int(valid))
+
+    def test_empty_and_retained_catalogues_keep_their_existing_identity(self) -> None:
+        empty: dict = {**self.policy, "mutation_equivalences": []}
+        self.assertTrue(self.common.phase_step_equivalences_valid(empty))
+        self.assertEqual(self.admit(empty), [])
+        for identifiers, reviews, reviewer in (
+                (self.common.PHASE_STEP_EQUIVALENCE_IDS, self.common.PHASE_STEP_EQUIVALENCE_REVIEWS,
+                 self.common.PHASE_STEP_EQUIVALENCE_REVIEWERS),
+                (self.common.PHASE_STEP_AUTOMATIC_EQUIVALENCE_IDS, self.common.PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS,
+                 self.common.PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWER)):
+            with self.subTest(reviewer=reviewer):
+                self.assertEqual(self.common._phase_step_equivalence_catalog(
+                    [{"id": identifier} for identifier in identifiers]), (reviews, reviewer))
+        self.assertEqual(self.common.canonical_sha256(self.common.PHASE_STEP_EQUIVALENCE_REVIEWS),
+                         _RETAINED_PHASE_STEP_CATALOGUE_SHA256)
+        self.assertEqual(self.common.canonical_sha256(self.common.PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS),
+                         _RETAINED_AUTOMATIC_CATALOGUE_SHA256)
+
+    def test_each_missing_duplicate_foreign_and_historical_mixed_entry_refuses(self) -> None:
+        entries: list[dict] = self.policy["mutation_equivalences"]
+        for index in range(len(entries)):
+            for replacement in (None, entries[(index + 1) % len(entries)],
+                                {**entries[index], "id": "UNREVIEWED-CURRENT-ENTRY"}):
+                changed: dict = copy.deepcopy(self.policy)
+                if replacement is None:
+                    changed["mutation_equivalences"].pop(index)
+                else:
+                    changed["mutation_equivalences"][index] = copy.deepcopy(replacement)
+                with self.subTest(index=index, replacement=replacement):
+                    self.assertFalse(self.common.phase_step_equivalences_valid(changed))
+                    with self.assertRaisesRegex(self.common.Incomplete, "closed current-source reviews"):
+                        self.admit(changed)
+        for index, entry in enumerate(entries):
+            if entry["id"] not in self.common.PHASE_STEP_EQUIVALENCE_IDS:
+                continue
+            legacy: dict = copy.deepcopy(self.policy)
+            legacy["mutation_equivalences"][index]["rationale"] = (
+                self.common.PHASE_STEP_EQUIVALENCE_REVIEWS[entry["id"]]["rationale"])
+            legacy["mutation_equivalences"][index]["proof"]["reviewer"] = (
+                self.common.PHASE_STEP_EQUIVALENCE_REVIEWERS)
+            with self.subTest(historical_id=entry["id"]):
+                self.assertFalse(self.common.phase_step_equivalences_valid(legacy))
+
+    def test_each_identity_rationale_reviewer_and_proof_binding_refuses(self) -> None:
+        edits: list[Callable[[dict], None]] = [
+            lambda e: e.update(source_sha256="a" * 64),
+            lambda e: e.update(candidate_sha256="a" * 64),
+            lambda e: e["mutant"].update(replacement="unreviewed"),
+            lambda e: e["mutant"]["span"]["start"].update(column=1),
+            lambda e: e.update(rationale="Unreviewed policy assertion"),
+            lambda e: e.update(requirement="Unreviewed requirement"),
+            lambda e: e["proof"].update(reviewer="/root/numeric_survivor_review"),
+            lambda e: e["proof"].update(sha256="a" * 64),
+            lambda e: e["proof"].update(path="tasks/foreign.md"),
+            lambda e: e["proof"].update(section="UNREVIEWED-PROOF-SECTION"),
+            lambda e: e["proof"].update(verdict="policy-asserted-equivalent"),
+        ]
+        for index in range(len(self.specimens)):
+            for edit in edits:
+                changed: dict = copy.deepcopy(self.policy)
+                edit(changed["mutation_equivalences"][index])
+                with self.subTest(index=index, edit=edit):
+                    self.assertFalse(self.common.phase_step_equivalences_valid(changed))
+                    with self.assertRaisesRegex(self.common.Incomplete, "closed current-source reviews"):
+                        self.admit(changed)
+
+    def test_each_diff_and_rebound_dependency_pin_refuses(self) -> None:
+        for owner, inventory in self.inventories.items():
+            for name in inventory:
+                changed: dict = copy.deepcopy(self.inventories)
+                changed[owner][name]["diff"] += "\nforeign rendering\n"
+                with self.subTest(name=name), self.assertRaisesRegex(
+                        self.common.Incomplete, "exact rendered inventory diff"):
+                    self.common.admit_reviewed_mutation_inventories(ROLE.scope, self.policy, changed)
+        for identifier, facts in self.reviews.items():
+            for name in facts["dependencies"]:
+                changed = copy.deepcopy(self.policy)
+                changed["inputs_sha256"][name] = "a" * 64
+                with self.subTest(identifier=identifier, dependency=name):
+                    self.assertFalse(self.common.phase_step_equivalences_valid(changed))
+                    with self.assertRaisesRegex(self.common.Incomplete, "closed current-source reviews"):
+                        self.admit(changed)
+
+    def test_changed_product_source_or_dependency_cannot_be_rebound_into_approval(self) -> None:
+        subjects: set[str] = {item["mutant"]["file"] for item in self.specimens.values()}
+        for name in sorted(self.review_names):
+            path: Path = self.root / name
+            original: bytes = path.read_bytes()
+            try:
+                path.write_bytes(original + b"\n// changed current review input\n")
+                changed: dict = copy.deepcopy(self.policy)
+                candidate: str = self.common.canonical_sha256(self.identity())
+                changed["candidate_sha256"] = candidate
+                for entry in changed["mutation_equivalences"]:
+                    entry["candidate_sha256"] = candidate
+                cause: str = ("dependency differs from its current product bytes"
+                              if any(name in {**facts["dependencies"], **facts.get("product_dependencies", {})}
+                                     for facts in self.reviews.values())
+                              else "source or complete candidate differs")
+                with self.subTest(name=name, subject=name in subjects):
+                    self.assertTrue(self.common.phase_step_equivalences_valid(changed))
+                    with self.assertRaisesRegex(self.common.Incomplete, cause):
+                        self.admit(changed)
+            finally:
+                path.write_bytes(original)
+
+    def test_changed_proof_and_each_absent_duplicate_section_refuse(self) -> None:
+        original: bytes = self.proof.read_bytes()
+        self.proof.write_bytes(original + b"changed after review\n")
+        with self.assertRaisesRegex(self.common.Incomplete, "review bytes or unique exact section"):
+            self.admit(self.policy)
+        for identifier in self.specimens:
+            heading: str = "#### " + identifier + "\n"
+            for text in (original.decode().replace(heading, "#### OTHER\n"), original.decode() + heading):
+                self.proof.write_text(text)
+                changed: dict = copy.deepcopy(self.policy)
+                digest: str = hashlib.sha256(self.proof.read_bytes()).hexdigest()
+                changed["inputs_sha256"][self.common.PHASE_STEP_EQUIVALENCE_PROOF] = digest
+                for entry in changed["mutation_equivalences"]:
+                    entry["proof"]["sha256"] = digest
+                with self.subTest(identifier=identifier):
+                    self.assertTrue(self.common.phase_step_equivalences_valid(changed))
+                    with self.assertRaisesRegex(self.common.Incomplete, "review bytes or unique exact section"):
+                        self.admit(changed)

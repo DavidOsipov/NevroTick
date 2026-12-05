@@ -1455,6 +1455,22 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**Complete-nine Core checkpoint — 5 December:** the
+[current-domain refresh](../../tasks/s1.3-source-selection-readiness.md#current-nine-owner-equivalence-domain-refresh--5-december-2026)
+prepares a separately enumerated22-entry current equivalence family after actual
+lifecycle/numerical domain review. The old18 and automatic4 catalogues remain
+unchanged. New reader controls have an intended RED and474 isolated Python
+passes; fresh independent final adjudication accepts all22 source arguments
+and reader integration. Actual final binding admission passed. The
+[first509-mutant phase-planner attempt](../../tasks/s1.3-source-selection-readiness.md#complete-nine-first-attempt-timeout--5-december-2026)
+then reached the existing aggregate wall limit and remains incomplete. Admission
+and the attempt allocation are closed; no other owner or union ran. Continue
+bounded failure triage before a new stage, preserving the failed attempt and
+all limits. Preserve the accepted local207/20 results and their exact historical
+maps; do not retag them or weaken identity equality. The published
+64a7029 timing repair now has successful hosted Rust/security metadata. Native,
+sanitizer, production Core/Engine, complete-package and release gates stay open.
+
 **Automatic/adaptive timing repair — 5 December:** the
 [LOG-01 follow-up](../../tasks/s1.3-source-selection-readiness.md#automaticadaptive-proposal-timing-repair--5-december-2026)
 now closes LOG-01 with three stored timing accessors on the actual automatic

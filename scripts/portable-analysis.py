@@ -3280,6 +3280,363 @@ PHASE_STEP_AUTOMATIC_EQUIVALENCE_IDS: frozenset[str] = frozenset(
     PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS)
 
 
+# Separately reviewed complete current family; historical families above remain unchanged.
+PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWER: str = '/root/current_nine_equivalence_adjudication'
+PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = {'AUTOMATIC-PROFILE-NORMAL-POSITIVE': {'source_sha256': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                       'descriptor_sha256': 'fe03be2feb9feb21930faf099ca37f7df3d811942837bc43fbdcdb0743cf36b2',
+                                       'diff_sha256': '78264f1787ed5460912f6c8c87b4096303b2760e6f7c3dd503975a8c6ea59ea4',
+                                       'rationale': 'The raw profile may contain any threshold, but its '
+                                                    'immutable private FixtureStepLimits is already checked '
+                                                    'by its sole constructor: mandatory Garde and '
+                                                    'limits_rule require a strictly positive normal maximum. '
+                                                    'Its copying getter therefore makes both >0 and >=0 '
+                                                    'true. Threshold rejection, normality, evaluation order, '
+                                                    'outputs, errors and effects are unchanged over the '
+                                                    'profile boundary domain. Zero additional kills.',
+                                       'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694'}},
+ 'AUTOMATIC-SIGNIFICAND-HIDDEN-BIT': {'source_sha256': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                      'descriptor_sha256': '3ff8f23c673a156581d77aed7517e33d7b91e1534e57ecee5961af111a5f510c',
+                                      'diff_sha256': '58328b2bcd57707cf566d554022e9d75689b0ee0ddd5f767b8aaccfa15987467',
+                                      'rationale': 'The fraction mask retains only bits 0 through 51, while '
+                                                   '1_u64<<52 sets only bit 52. Their disjoint operands give '
+                                                   'identical u64 results under OR and XOR for every bit '
+                                                   'pattern reaching the expression. No overflow or rounding '
+                                                   'is introduced; raw-input refusal, checked exponent, '
+                                                   'outputs, errors and effects are unchanged. Zero '
+                                                   'additional kills.',
+                                      'dependencies': {}},
+ 'AUTOMATIC-SOURCE-CONTEXT-IDENTITY': {'source_sha256': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                       'descriptor_sha256': '475309490d8cd718817b007b324debad17ce26ad27aa64623b5f8de3a052a5c0',
+                                       'diff_sha256': '5e1bf87ca4a0293a3c1708f774addf2b89090a71acc8b30a6a287d74d6df61a7',
+                                       'rationale': 'SourceLine has private immutable fields and its sole '
+                                                    'construction copies the actual combined estimate source '
+                                                    'context and ControllerBasis from its chart. Mandatory '
+                                                    'complete_chart_outcome checks both source frame and '
+                                                    'generation before estimate publication; history_error '
+                                                    'also enforces the source projection mapping. Thus both '
+                                                    'leading context mismatch operands are false for every '
+                                                    'admitted SourceLine, and || and && agree. The pure '
+                                                    'total getters add no short-circuit effects; remaining '
+                                                    'map/domain guards, numerical work, refusals and '
+                                                    'lifecycle behavior are unchanged. Zero additional '
+                                                    'kills.',
+                                       'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                        'crates/time-core/src/regression/chart.rs': '0fc742078c64188420acd27e1d52682201e35650d1b8d76e4b150b68660e7332'},
+                                       'product_dependencies': {'crates/time-core/src/combination/lifecycle/chart.rs': 'b2195651f756deed769f2b8183ae57c5fd622e38fd558060c49a44e2084b2ec7',
+                                                                'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3',
+                                                                'crates/time-core/src/chart_batch.rs': 'b25ac73756f94bd2be9692130d8dee201bd8c2b0a9c0adf63c7eba929740c79c',
+                                                                'crates/time-core/src/chart_enclosure.rs': '6785e1caa3274d9f2561735ad611128f1ceded20c739337dd8f70de4e863c0c2',
+                                                                'crates/time-core/src/regression/projection.rs': 'cb5af00a9dfb731b5d2b95fd2cd69f6e08b856097948e5b1c3719a6ee9b23dc5'}},
+ 'AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN': {'source_sha256': '377030d4bc68970e3c6090d604504bd4e75a9b6f5b30bfa5178a671b08253ecf',
+                                          'descriptor_sha256': 'effbb7d63c39e2f19d3774b3013ac9b3190558a66a4af0f8433627f1b93436de',
+                                          'diff_sha256': 'c98c164be84967e59ac458f61eb46573bc2614347ba245c2e5544ff0b37d5c6a',
+                                          'rationale': 'Only the right point passed to '
+                                                       'coefficient_addition_error loses its unary negation. '
+                                                       'That helper observes this operand solely through '
+                                                       'abs, so every admitted finite binary64 value, '
+                                                       'including both signed zeros and normal endpoints, '
+                                                       'supplies identical magnitude bits. Point '
+                                                       'subtraction, inherited errors, outward operations, '
+                                                       'first failure and checked output are unchanged; '
+                                                       'there are no state or lifecycle effects. This '
+                                                       'independently reviewed equivalence grants zero '
+                                                       'additional kills.',
+                                          'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                           'crates/time-core/src/regression/chart.rs': '0fc742078c64188420acd27e1d52682201e35650d1b8d76e4b150b68660e7332',
+                                                           'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d'}},
+ 'PHASE-STEP-ADAPTIVE-DISJOINT-MANTISSA': {'source_sha256': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+                                           'descriptor_sha256': '2132c58e9497679f4d3fca0cfdbc9b38f3cdd5435b64e5025115dd147d79e02d',
+                                           'diff_sha256': 'a243b91fcb97db38fa229832698b71c7095bf764427cee69f0524c3653c99d91',
+                                           'rationale': 'The fraction mask retains bits 0 through 51; the '
+                                                        'implicit bit occupies only bit 52. Disjoint '
+                                                        'operands have the same OR and XOR result for every '
+                                                        'bit pattern. The identical significand feeds the '
+                                                        'same checked exact ceiling, errors and outputs. No '
+                                                        'kill credit.',
+                                           'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                            'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                            'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'}},
+ 'PHASE-STEP-ADAPTIVE-NORMAL-POSITIVE': {'source_sha256': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+                                         'descriptor_sha256': 'f10ebc3cf37f017059af6bd88559bcfe238f3a1dffeaa91ace78213a906b7e76',
+                                         'diff_sha256': '58b683c17c812e023c29f8aedeca1471874da3ded39381d05f22f3b93209dd1b',
+                                         'rationale': 'Unchanged is_normal short-circuits before the changed '
+                                                      '>0 versus >=0 comparison. It excludes signed zeros, '
+                                                      'subnormals, infinities and NaNs; positive normals '
+                                                      'satisfy both comparisons and negative normals '
+                                                      'neither. Whole-profile acceptance, errors and effects '
+                                                      'are identical over raw fields. No kill credit.',
+                                         'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                          'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                          'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'}},
+ 'PHASE-STEP-ADAPTIVE-UNREACHABLE-CEILING': {'source_sha256': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+                                             'descriptor_sha256': '9321330df6f6e0408784bdcac473b384032d38308936c2897c27e64a853752ab',
+                                             'diff_sha256': '733f67c20d871bec3449887a9db532f96cb2242e1cccbc8fe44326b68c111a9a',
+                                             'rationale': 'Changing ceiling>2^53 to >=2^53 differs only at '
+                                                          'exact integer ceiling 2^53, which no positive '
+                                                          'binary64 seconds input reaches. Consecutive '
+                                                          'seconds encodings 0x41612e0be826d694 and '
+                                                          '0x41612e0be826d695 have exact scaled values '
+                                                          '2^53-341223/262144 and 2^53+588233/1048576; they '
+                                                          'straddle the entire candidate interval. '
+                                                          'Outputs/errors/effects agree. No kill credit.',
+                                             'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                              'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                              'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'}},
+ 'PHASE-STEP-ANCHOR-ABS-SIGN': {'source_sha256': '9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8',
+                                'descriptor_sha256': '634b2295f78ea61d46e336309fd366e8c04bd3bf2e2ecf0f16a5683798ab153e',
+                                'diff_sha256': 'f9da51f1b88bf9967da7d8564972a0791053760d75382a80b56477d11a26d8c5',
+                                'rationale': 'Only the coefficient-bound operand loses unary negation. The '
+                                             'current coefficient_addition_error immediately takes '
+                                             'right.abs(); abs(-x) and abs(x) have identical bits for every '
+                                             'admitted finite x, including both signed zeros. Earlier effect '
+                                             'admission, actual phase subtraction, zero-effect shortcut and '
+                                             'every later checked bound/output remain identical. No kill '
+                                             'credit.',
+                                'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                 'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                 'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                                 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                'product_dependencies': {'crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs': '81810b88c2e856e8bcd861a53b775deee2d479f7ed494281659ed70dffd536c7'}},
+ 'PHASE-STEP-CLOCK-ORDER-RECHECK': {'source_sha256': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                    'descriptor_sha256': '77dba4668b71285076e7004e4ff2d5a74e935d9b86f31c84a79bf32024966352',
+                                    'diff_sha256': 'a45f4de616991577894aa4ea7587eaa5886a0df62a4995fec0ae34a3db880a47',
+                                    'rationale': 'The exact second || changes C||A||B to C||(A&&B): C is '
+                                                 'context mismatch, A/B the backwards-clock predicates. '
+                                                 'Context mismatch and both-backwards still reject '
+                                                 'immediately. A single backwards clock rejects via checked '
+                                                 'duration_since with the same Map error before numerical '
+                                                 'checks or witness mutation. Neither-backwards paths agree. '
+                                                 'Checked subtraction is pure and total; allocation, panic, '
+                                                 'Drop, state and custody effects do not differ. Extra '
+                                                 'bounded local arithmetic changes no existing worst-case '
+                                                 'work bound; no timing equality or kill is claimed.',
+                                    'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                     'crates/time-core/src/reference_input/rate_delivery.rs': '517a9d3d91af14eabb02efc1f6621a246447fe8df2b232b6e8e23d746281c407'},
+                                    'product_dependencies': {'crates/time-domain/src/lib.rs': 'd1314aa80fc705d410e747de555d79d0a8a63d16b2ff5877e1012ce60ef039ab'}},
+ 'PHASE-STEP-DURATION-MIN-EQUALITY': {'source_sha256': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                      'descriptor_sha256': '3e549db6cddbf9f4a2aad9916d289b42652bbdc85c779b8bef46cf18080711f1',
+                                      'diff_sha256': '03df83e5ed40191199c793f6e7d6ef4b6db89ea1de7f903cec44690ae34641fa',
+                                      'rationale': 'The comparison changes branch only when nanosecond '
+                                                   'counts are equal. ActiveAwakeDurationNs is Copy with one '
+                                                   'private u64 field, so either branch yields the identical '
+                                                   'complete typed representation. Requested '
+                                                   'duration/deadline, checked-add errors, pending state and '
+                                                   'later effects agree. The separate correction_horizon '
+                                                   'used for rate arithmetic is unchanged. Zero additional '
+                                                   'kills.',
+                                      'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51'}},
+ 'PHASE-STEP-INTERVAL-ZERO-PRODUCT': {'source_sha256': '9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8',
+                                      'descriptor_sha256': '6106e65c018c06850ad7b2e57d45ccb4caab74f15a792e8d0020e57b2bd5120a',
+                                      'diff_sha256': '90f0a559dc37f069799729ce3c413645631dd0dcf5590fa498dd6912489cf270',
+                                      'rationale': 'For both whole-zero operands the same ZERO shortcut '
+                                                   'executes; for neither the same loop executes. With '
+                                                   'exactly one whole-zero operand every endpoint pair meets '
+                                                   'the unchanged inner zero OR and returns literal +0 '
+                                                   'bounds, so reduction produces canonical ZERO without '
+                                                   'products/outward failures. Extra work is bounded to four '
+                                                   'pure pairs. No kill credit.',
+                                      'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                       'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                       'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                      'product_dependencies': {'crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs': '81810b88c2e856e8bcd861a53b775deee2d479f7ed494281659ed70dffd536c7'}},
+ 'PHASE-STEP-ISSUED-NEGATIVE-DIRECTION': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                          'descriptor_sha256': 'ef2fda9d22a46aaed2b1376c319274738af013bd622516db4bfe54aaf2a5ff4d',
+                                          'diff_sha256': '883b355aaf9ec7d4818f6c67f179b9b933a10947f291ccdf806b10c179cd1481',
+                                          'rationale': 'Mandatory shared request admission requires '
+                                                       'abs(requested)>error>=0 for Chart and Intent '
+                                                       'construction, excluding both signed zeros. Requested '
+                                                       '<0 and <=0 therefore agree for every admitted '
+                                                       'StepIssued. Actual achieved-step predicates, earlier '
+                                                       'refusal priority and every later recorded effect '
+                                                       'remain unchanged. This approval covers only the '
+                                                       'requested-debt operand. Zero additional kills.',
+                                          'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                           'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                           'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                           'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
+ 'PHASE-STEP-ISSUED-NEGATIVE-OVERSHOOT': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                          'descriptor_sha256': '56ff81b0519eebce56df304952508d9cd3693282a57bf1a661942cae2c95840f',
+                                          'diff_sha256': '9624cd4051f10b459c53b71f1acbc509114fdf84b438696b5d75335a8422509b',
+                                          'rationale': 'Mandatory shared request admission excludes both '
+                                                       'signed-zero requested debts for Chart and Intent '
+                                                       'roles. Requested <0 and <=0 agree for every admitted '
+                                                       'StepIssued, independently of supplied Ok next-debt '
+                                                       'sign or Err debt result. Actual next-debt '
+                                                       'comparison, envelope/authority/deadline checks and '
+                                                       'all recorded effects remain unchanged. Zero '
+                                                       'additional kills.',
+                                          'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                           'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                           'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                           'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
+ 'PHASE-STEP-ISSUED-POSITIVE-DIRECTION': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                          'descriptor_sha256': '86932744c3181cd0b61e6db350ebc8153afab283db3c3a1865c8522399d747d9',
+                                          'diff_sha256': 'f71af9e551a216296fd593af97b4b00182e7c4c9c6a4ab28908f083346351c19',
+                                          'rationale': 'Mandatory shared prepare_step construction requires '
+                                                       'abs(requested)>error>=0 in both manual Chart and '
+                                                       'automatic Intent roles. Neither signed zero is '
+                                                       'admitted to immutable issued debt, so requested >0 '
+                                                       'and >=0 agree over operation_refusal full admitted '
+                                                       'domain. Actual achieved-step predicates, '
+                                                       'short-circuit order, refusal priority and all '
+                                                       'historical/cursor/chart/frequency/retirement effects '
+                                                       'are unchanged. Zero additional kills.',
+                                          'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                           'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                           'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                           'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
+ 'PHASE-STEP-ISSUED-POSITIVE-OVERSHOOT': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                          'descriptor_sha256': '328c4ba5ed13f87ad15471ea38deb58df41f3ff594f4eefa4a76978182df0b4d',
+                                          'diff_sha256': '0db3df2c4b83df71bd3d89123dc1d9684383ed529efb7aba17382d961348ea62',
+                                          'rationale': 'Shared mandatory issuance excludes both signed-zero '
+                                                       'requested debts in manual Chart and automatic Intent '
+                                                       'roles. Requested >0 and >=0 therefore agree in every '
+                                                       'Ok(next-debt) branch; Err debt behavior is '
+                                                       'identical. No association between supplied next debt '
+                                                       'and request is assumed. Actual next-debt predicate, '
+                                                       'refusal priority and '
+                                                       'historical/cursor/chart/frequency/retirement effects '
+                                                       'remain unchanged. Zero additional kills.',
+                                          'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                           'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                           'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                           'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
+ 'PHASE-STEP-NEGATIVE-CLAMP-EQUALITY': {'source_sha256': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa',
+                                        'descriptor_sha256': 'b35d35a1699ad4159b786de410c93451d18fde02a432598e54e5302b0bb3341d',
+                                        'diff_sha256': '9022bbe01bc699651bb0cebbaf4371fe16a27283020e331a15c2cccaee087727',
+                                        'rationale': 'The sole changed case is quotient exactly equal to '
+                                                     'negative transient cap. Positive finite normal cap '
+                                                     'admission makes its negation finite, nonzero and '
+                                                     'uniquely encoded; quotient then has identical '
+                                                     'negative-cap bits. Selecting bound or quotient yields '
+                                                     'identical subsequent requests, bounds, errors and '
+                                                     'effects. No kill credit.',
+                                        'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                         'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                         'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                        'product_dependencies': {'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3'}},
+ 'PHASE-STEP-POSITIVE-CLAMP-EQUALITY': {'source_sha256': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa',
+                                        'descriptor_sha256': '3ebd35ff816bacbc5278918f914421734ed5760dfe3129b09b82056171d66c82',
+                                        'diff_sha256': 'b4316387f62aa48bcad8dbbfefa544ebf5c48a111cfb7d5593de82fddc8a1b77',
+                                        'rationale': 'The sole changed case is quotient exactly equal to the '
+                                                     'positive normal transient cap. A positive finite '
+                                                     'nonzero binary64 has one encoding per value, so '
+                                                     'selecting the cap instead of the equal quotient '
+                                                     'returns identical bits. Negative-branch order, '
+                                                     'aggregate/error arithmetic, output admission and '
+                                                     'effects agree. No kill credit.',
+                                        'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                         'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                         'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                        'product_dependencies': {'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3'}},
+ 'PHASE-STEP-PROFILE-NORMAL-POSITIVE': {'source_sha256': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                        'descriptor_sha256': '001ff9e7e5bea76162d13522c23313a02c3b3e65997b53e43e5bb612500f5050',
+                                        'diff_sha256': 'c5b0725093fc29c7768717d03cd1451b348915b549b3318562d1f953a44d2a49',
+                                        'rationale': 'Only the normal-cap predicate changes from >0 to >=0. '
+                                                     'The unchanged preceding is_normal rejects both signed '
+                                                     'zeros, subnormals, infinities and every NaN. Positive '
+                                                     'and negative normals therefore have identical '
+                                                     'predicates. Array iteration/short-circuit order, later '
+                                                     'adaptive/automatic callbacks, complete profile '
+                                                     'admission, errors and effects agree for every raw f64 '
+                                                     'cap input. Zero additional kills.',
+                                        'dependencies': {}},
+ 'PHASE-STEP-RATIO-DISJOINT-MANTISSA': {'source_sha256': '9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8',
+                                        'descriptor_sha256': 'd24adef8c140cfd9028206826b5de03b233d89f25b4ed14226ce1b8656254eb1',
+                                        'diff_sha256': '495bc95d223b820a34419970964795ad46778dcf0ef5a2f1214afd2687be5f50',
+                                        'rationale': 'Hidden bit52 and the masked low52fraction bits are '
+                                                     'disjoint, so OR and XOR yield identical significands. '
+                                                     'The signed-zero shortcut, checked product, exponent, '
+                                                     'later exact comparisons, errors and effects are '
+                                                     'unchanged. No kill credit.',
+                                        'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                         'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                        'product_dependencies': {'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3'}},
+ 'PHASE-STEP-RATIO-OUTWARD-REFUSAL': {'source_sha256': '9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8',
+                                      'descriptor_sha256': 'b4f47463371ca09ec15c0749bc83074f75f46255c03b2ed7c2a7ca0956be2630',
+                                      'diff_sha256': '1d545d627739b93ea4957178d4712acc933673e916126a62dbbce5143793e731',
+                                      'rationale': 'The weakened outer refusal cannot accept a bad span: '
+                                                   'unchanged exact endpoint inequalities reject every '
+                                                   'observation outside the conservative outward range with '
+                                                   'the same ActiveRatioMismatch. Exact terms are at '
+                                                   'most106bits; nearby alignment needs at most107bits, so '
+                                                   'extra exact work cannot introduce a new error. '
+                                                   'Signed-zero/zero-span, raw admission, representability, '
+                                                   'outputs and effects agree. No kill credit.',
+                                      'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                       'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                       'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                       'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
+                                      'product_dependencies': {'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3'}},
+ 'PHASE-STEP-SETTLED-BOUND-ABS-SIGN': {'source_sha256': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa',
+                                       'descriptor_sha256': '379bb7b89dfeaa6c1fb8c453666ea0e38a122921aed042d041b29c3c62983ab7',
+                                       'diff_sha256': '648f83827ac43af39c81384d82eb81bf43381453c5f7580f529752f127b5888a',
+                                       'rationale': 'The mutation changes only the sign of total passed to '
+                                                    'the addition-error bound. Current parent '
+                                                    'coefficient_addition_error first takes its magnitude, '
+                                                    'so bound operands and bits are identical. Actual RN '
+                                                    'aggregate/base products, debt subtraction/addition, '
+                                                    'ordered failures and final checked debt are untouched, '
+                                                    'including manual chart and automatic intent callers. No '
+                                                    'kill credit.',
+                                       'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                        'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                        'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                        'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                        'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+                                                        'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694'},
+                                       'product_dependencies': {'crates/time-core/src/regression/normalization.rs': 'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3'}},
+ 'PHASE-STEP-STEPPED-BOUND-ABS-SIGN': {'source_sha256': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa',
+                                       'descriptor_sha256': 'dfa1c50fefc6dd4142450da79f8ff811cb6a0aacef86008fcff8b4d574109086',
+                                       'diff_sha256': 'ac303c1213ac818a23b82e860bfb79f740cf77978cd5c7a765b6f18955ec102b',
+                                       'rationale': 'Only unary sign in the bound-helper operand changes. '
+                                                    'The actual step subtraction and admission remain '
+                                                    'unchanged; current coefficient_addition_error '
+                                                    'immediately takes abs, so both signs give identical '
+                                                    'bounds, errors and checked debt bits over the full '
+                                                    'method domain. Manual and automatic intent callers '
+                                                    'agree. No kill credit.',
+                                       'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+                                                        'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                        'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
+                                                        'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+                                                        'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+                                                        'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'}}}
+PHASE_STEP_CURRENT_EQUIVALENCE_IDS: frozenset[str] = frozenset({
+    'AUTOMATIC-PROFILE-NORMAL-POSITIVE',
+    'AUTOMATIC-SIGNIFICAND-HIDDEN-BIT',
+    'AUTOMATIC-SOURCE-CONTEXT-IDENTITY',
+    'AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN',
+    'PHASE-STEP-ADAPTIVE-DISJOINT-MANTISSA',
+    'PHASE-STEP-ADAPTIVE-NORMAL-POSITIVE',
+    'PHASE-STEP-ADAPTIVE-UNREACHABLE-CEILING',
+    'PHASE-STEP-ANCHOR-ABS-SIGN',
+    'PHASE-STEP-CLOCK-ORDER-RECHECK',
+    'PHASE-STEP-DURATION-MIN-EQUALITY',
+    'PHASE-STEP-INTERVAL-ZERO-PRODUCT',
+    'PHASE-STEP-ISSUED-NEGATIVE-DIRECTION',
+    'PHASE-STEP-ISSUED-NEGATIVE-OVERSHOOT',
+    'PHASE-STEP-ISSUED-POSITIVE-DIRECTION',
+    'PHASE-STEP-ISSUED-POSITIVE-OVERSHOOT',
+    'PHASE-STEP-NEGATIVE-CLAMP-EQUALITY',
+    'PHASE-STEP-POSITIVE-CLAMP-EQUALITY',
+    'PHASE-STEP-PROFILE-NORMAL-POSITIVE',
+    'PHASE-STEP-RATIO-DISJOINT-MANTISSA',
+    'PHASE-STEP-RATIO-OUTWARD-REFUSAL',
+    'PHASE-STEP-SETTLED-BOUND-ABS-SIGN',
+    'PHASE-STEP-STEPPED-BOUND-ABS-SIGN',
+})
+
+
 def _phase_step_equivalence_catalog(entries: object) -> tuple[dict[str, PhaseStepEquivalenceReview], str] | None:
     """Select one complete code-owned review family; subsets/mixes are never approvals."""
     if type(entries) is not list or any(
@@ -3294,6 +3651,10 @@ def _phase_step_equivalence_catalog(entries: object) -> tuple[dict[str, PhaseSte
             and identifiers == PHASE_STEP_AUTOMATIC_EQUIVALENCE_IDS
             and set(PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS) == PHASE_STEP_AUTOMATIC_EQUIVALENCE_IDS):
         return PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS, PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWER
+    if (len(entries) == len(PHASE_STEP_CURRENT_EQUIVALENCE_IDS)
+            and identifiers == PHASE_STEP_CURRENT_EQUIVALENCE_IDS
+            and set(PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS) == PHASE_STEP_CURRENT_EQUIVALENCE_IDS):
+        return PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS, PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWER
     return None
 
 
