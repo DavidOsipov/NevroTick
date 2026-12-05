@@ -1,0 +1,486 @@
+{
+  "source_commit": "bee06c3e145bb99b5e4fe78507764a462310cb37",
+  "source_policy_sha256": "5904851bc6bb86ac20d5149617bcf0086be451fe176980c156452eaaf56f8e94",
+  "original_registry_added": [
+    {
+      "name": "curve25519-dalek",
+      "version": "5.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
+    },
+    {
+      "name": "curve25519-dalek-derive",
+      "version": "0.1.1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"
+    },
+    {
+      "name": "deranged",
+      "version": "0.5.9",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
+    },
+    {
+      "name": "ed25519",
+      "version": "3.0.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "29fcf32e6c73d1079f83ab4d782de2d81620346a5f38c6237a86a22f8368980a"
+    },
+    {
+      "name": "ed25519-dalek",
+      "version": "3.0.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"
+    },
+    {
+      "name": "fiat-crypto",
+      "version": "0.3.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
+    },
+    {
+      "name": "form_urlencoded",
+      "version": "1.2.3",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
+    },
+    {
+      "name": "num-conv",
+      "version": "0.2.2",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "521739c6d2bac4aa25192232afe6841231376b2b26d4d9fae5ecf8ca5772e441"
+    },
+    {
+      "name": "num_threads",
+      "version": "0.1.8",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "cabcc654086861f9e1bc5115258de62ef92c79b20f4615a1b0cc57c4e82027d4"
+    },
+    {
+      "name": "pin-project-lite",
+      "version": "0.2.19",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
+    },
+    {
+      "name": "powerfmt",
+      "version": "0.2.1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958"
+    },
+    {
+      "name": "sha2",
+      "version": "0.11.1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19"
+    },
+    {
+      "name": "signature",
+      "version": "3.0.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"
+    },
+    {
+      "name": "time",
+      "version": "0.3.55",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134"
+    },
+    {
+      "name": "time-core",
+      "version": "0.1.9",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "9e1c906769ad99c88eaa54e728060edef082f8e358ff32030cb7c7d315e81109"
+    },
+    {
+      "name": "time-macros",
+      "version": "0.2.32",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "7e689342a48d2ea927c87ea50cabf8594854bf940e9310208848d680d668ed85"
+    },
+    {
+      "name": "url",
+      "version": "2.5.9",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+    }
+  ],
+  "original_registry_removed": [
+    {
+      "name": "chrono",
+      "version": "0.4.45",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
+    },
+    {
+      "name": "form_urlencoded",
+      "version": "1.2.2",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+    },
+    {
+      "name": "i-slint-core",
+      "version": "1.18.1",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "ed2ea15059d70bc31b1a8b1eb4c34f2c5df04cb7e53f36179b43c0261231d646"
+    },
+    {
+      "name": "iana-time-zone",
+      "version": "0.1.65",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "e31bc9ad994ba00e440a8aa5c9ef0ec67d5cb5e5cb0cc7f8b744a35b389cc470"
+    },
+    {
+      "name": "iana-time-zone-haiku",
+      "version": "0.1.2",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "f31827a206f56af32e590ba56d5d2d085f558508192593743f16b2306495269f"
+    },
+    {
+      "name": "pin-project-lite",
+      "version": "0.2.17",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+    },
+    {
+      "name": "url",
+      "version": "2.5.8",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+    }
+  ],
+  "resolution": {
+    "scope": "product",
+    "baseline_lockfile_sha256": "bbce1b21a685af3d2f436ebb48efd51529ea03026ee3986ee9258dab89c6844b",
+    "baseline_admission_sha256": "489b10ac82d59171936df9cb5c012a305e330682a32ed779936343bc529c177c",
+    "retained_exception_decisions": [
+      "OD-04-PIN-PROJECT-LITE-20261202",
+      "OD-04-URL-20261124"
+    ],
+    "acquisition_filesystem": {
+      "bytes": 536870912,
+      "inodes": 16384,
+      "device": 50
+    },
+    "baseline_registry_sha256": "3efd24dde26aeef0f3a5f33c2c08e51f3d304ee922e95f1d8ca74a96db2a755d",
+    "candidate_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+    "candidate_graph_sha256": "6d64b3ec5dc25291f14bf4b5b0fcb3503fcc039af7fb3a6b1406fb33862c4ceb",
+    "candidate_registry_sha256": "dd7b718f15f4c573a99c22c77778e3f064c5a10e1e422210f48170e473c8d060",
+    "operation": "precise",
+    "package": "curve25519-dalek@5.0.0",
+    "version": "5.1.0",
+    "started_utc": "2026-12-02T19:22:56Z",
+    "finished_utc": "2026-12-02T19:22:57Z",
+    "cutoff_utc": "2026-11-18T19:22:56Z",
+    "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
+    "configuration_sha256": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
+    "manifests_sha256": {
+      "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
+      "crates/nevrotick-engine/Cargo.toml": "ede79e1161d475b61658e55bec6119c0b0c5642b44bf309695ec97b796e97fca",
+      "crates/nevrotick-ui/Cargo.toml": "3548bb4a5793a54c2da94e71aa95eb4336849702b93a455f70262a4bde2819b2",
+      "crates/ntp-exchange/Cargo.toml": "ddcfb2276783c3583a5c69b1e9027a7f342612fe15ad177a8c05339e6333e18f",
+      "crates/ntp-wire/Cargo.toml": "dc75f8a638a956217d3ecfa666a840b2ecef99c0a06dac7443ab5cf775032579",
+      "crates/time-core/Cargo.toml": "8b51f9fdfb2b65c757a7ad9e9c592340e2873719db14a19fddeb6747b69bcea6",
+      "crates/time-domain/Cargo.toml": "e0cb947e288754b7a85d3ca059f048d931bfca6d1264b7dd472fdb62569163ac",
+      "crates/windows-platform-native/Cargo.toml": "64195ca97a7389b0317447799c0cc65ed4b75c51126728d3870abdbb1964c6a2",
+      "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
+      "third-party/accesskit_consumer/Cargo.toml": "4b6bec8f0be554ffc859b58584a5a51d328ec0ebede23493ea8f7ac849c91318",
+      "third-party/accesskit_windows/Cargo.toml": "61fc6b3f480198d28b9292e3aacf098d135b4eb862bdc59eed034800b827d900",
+      "third-party/i-slint-core/Cargo.toml": "6ff63cb3d67f7ab1cddac7b89d4fb04c67ee79036f55f172464cafb9c6961cf9",
+      "third-party/spin_on/Cargo.toml": "ebb6b87bd5f5425ecee070e57ab06933813d538488bbe176317a80638690f32b",
+      "tools/crypto-aes-siv-witness/Cargo.toml": "7e3a49f479c9b39d459f33cc9066f1f0e473cfbf754289ad1a0737882ef2bd14",
+      "tools/crypto-aes-siv-witness/fuzz/Cargo.toml": "7166f8ccadec5d550990523cdddc8660c74eb7a3fbc843570851fa63cbac6753",
+      "tools/crypto-cng-lifecycle/Cargo.toml": "e2eb4dfa6a2417dbf06d626a3dd9ec69a52e3e92154b0cc200b35d46d51a8f15",
+      "tools/crypto-cng-lifecycle/vendor/rustls-cng-crypto/Cargo.toml": "705b266c89c485ed562621a114fcc24f1638f32a4b728fac9157655bce7d5cac",
+      "tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/Cargo.toml": "f97cadbade2e2833889bfb8421737c9a4fe3a0d10adf72f6002867efe32be5e5",
+      "tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/upstream/Cargo.toml": "e3cc8a4ba76111e7c153d31ff28988117442c8f6b522b3f3b1efde9fba4509f2",
+      "tools/state-guidance/engine/Cargo.toml": "24977c21e8278af8296af5600446f0272640f442c8a8729df3c7593facf5f077",
+      "tools/state-guidance/harness/Cargo.toml": "9f53c09ee2f7730ead9694b28e67293f790edb723c31217bdcff6a561a942ea5",
+      "tools/windows-service-fixture/Cargo.toml": "0f11dd49ef3049dc14438d7915938bb5888e4718cd3fc5e8b2c5e727b1c692d7"
+    },
+    "command": [
+      "/toolchain/bin/cargo",
+      "update",
+      "--package",
+      "curve25519-dalek@5.0.0",
+      "--precise",
+      "5.1.0"
+    ],
+    "exit_code": 0,
+    "failure": null,
+    "added": [
+      {
+        "name": "curve25519-dalek",
+        "version": "5.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
+      }
+    ],
+    "removed": [
+      {
+        "name": "curve25519-dalek",
+        "version": "5.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"
+      }
+    ],
+    "publication": [
+      {
+        "package": {
+          "name": "curve25519-dalek",
+          "version": "5.1.0",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
+        },
+        "published_utc": "2026-11-29T06:38:12Z",
+        "source_url": "https://index.crates.io/cu/rv/curve25519-dalek",
+        "index_record_sha256": "2df3ecf0c8e20619fd00d30b4b368d1dec364b8db8635e9ef51245d349bb08c5",
+        "index_record": {
+          "name": "curve25519-dalek",
+          "vers": "5.1.0",
+          "deps": [
+            {
+              "name": "cfg-if",
+              "req": "^1",
+              "features": [],
+              "optional": false,
+              "default_features": true,
+              "target": null,
+              "kind": "normal"
+            },
+            {
+              "name": "cpufeatures",
+              "req": "^0.3",
+              "features": [],
+              "optional": false,
+              "default_features": true,
+              "target": "cfg(target_arch = \"x86_64\")",
+              "kind": "normal"
+            },
+            {
+              "name": "criterion",
+              "req": "^0.5",
+              "features": [
+                "html_reports"
+              ],
+              "optional": false,
+              "default_features": true,
+              "target": null,
+              "kind": "dev"
+            },
+            {
+              "name": "curve25519-dalek-derive",
+              "req": "^0.1",
+              "features": [],
+              "optional": false,
+              "default_features": true,
+              "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
+              "kind": "normal"
+            },
+            {
+              "name": "digest",
+              "req": "^0.11",
+              "features": [
+                "block-api"
+              ],
+              "optional": true,
+              "default_features": false,
+              "target": null,
+              "kind": "normal"
+            },
+            {
+              "name": "ff",
+              "req": "^0.14",
+              "features": [],
+              "optional": true,
+              "default_features": false,
+              "target": null,
+              "kind": "normal"
+            },
+            {
+              "name": "fiat-crypto",
+              "req": "^0.3.0",
+              "features": [],
+              "optional": false,
+              "default_features": false,
+              "target": "cfg(curve25519_dalek_backend = \"fiat\")",
+              "kind": "normal"
+            },
+            {
+              "name": "getrandom",
+              "req": "^0.4",
+              "features": [
+                "sys_rng"
+              ],
+              "optional": false,
+              "default_features": true,
+              "target": null,
+              "kind": "dev"
+            },
+            {
+              "name": "group",
+              "req": "^0.14",
+              "features": [],
+              "optional": true,
+              "default_features": false,
+              "target": null,
+              "kind": "normal"
+            },
+            {
+              "name": "hex",
+              "req": "^0.4.2",
+              "features": [],
+              "optional": false,
+              "default_features": true,
+              "target": null,
+              "kind": "dev"
+            },
+            {
+              "name": "hex-literal",
+              "req": "^1",
+              "features": [],
+              "optional": false,
+              "default_features": true,
+              "target": null,
+              "kind": "dev"
+            },
+            {
+              "name": "postcard",
+              "req": "^1",
+              "features": [
+                "alloc"
+              ],
+              "optional": false,
+              "default_features": true,
+              "target": null,
+              "kind": "dev"
+            },
+            {
+              "name": "proptest",
+              "req": "^1",
+              "features": [],
+              "optional": false,
+              "default_features": true,
+              "target": null,
+              "kind": "dev"
+            },
+            {
+              "name": "rand_core",
+              "req": "^0.10",
+              "features": [],
+              "optional": true,
+              "default_features": false,
+              "target": null,
+              "kind": "normal"
+            },
+            {
+              "name": "rustc_version",
+              "req": "^0.4.0",
+              "features": [],
+              "optional": false,
+              "default_features": true,
+              "target": null,
+              "kind": "build"
+            },
+            {
+              "name": "serde",
+              "req": "^1.0",
+              "features": [
+                "derive"
+              ],
+              "optional": true,
+              "default_features": false,
+              "target": null,
+              "kind": "normal"
+            },
+            {
+              "name": "sha2",
+              "req": "^0.11",
+              "features": [],
+              "optional": false,
+              "default_features": false,
+              "target": null,
+              "kind": "dev"
+            },
+            {
+              "name": "subtle",
+              "req": "^2.6.0",
+              "features": [
+                "const-generics"
+              ],
+              "optional": false,
+              "default_features": false,
+              "target": null,
+              "kind": "normal"
+            },
+            {
+              "name": "zeroize",
+              "req": "^1",
+              "features": [],
+              "optional": true,
+              "default_features": false,
+              "target": null,
+              "kind": "normal"
+            }
+          ],
+          "cksum": "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f",
+          "features": {
+            "legacy_compatibility": [],
+            "precomputed-tables": []
+          },
+          "features2": {
+            "alloc": [
+              "zeroize?/alloc"
+            ],
+            "default": [
+              "alloc",
+              "precomputed-tables",
+              "zeroize"
+            ],
+            "digest": [
+              "dep:digest"
+            ],
+            "group": [
+              "dep:group",
+              "rand_core"
+            ],
+            "lizard": [
+              "digest"
+            ],
+            "rand_core": [
+              "dep:rand_core",
+              "digest/rand_core"
+            ]
+          },
+          "yanked": false,
+          "rust_version": "1.85.0",
+          "pubtime": "2026-11-29T06:38:12Z",
+          "v": 2
+        }
+      }
+    ],
+    "exception": {
+      "decision_id": "OD-04-CURVE25519-DALEK-20261202",
+      "decision_ref": "docs/nevrotick-owner-decisions.md#curve25519-dependency-cooldown-exception--2-december-2026",
+      "decision_sha256": "61df6cfa816a44593eec2805bf267c95359e094e5164f463ec850efdabb59c53",
+      "requested_package": "curve25519-dalek@5.0.0",
+      "requested_version": "5.1.0",
+      "reason": "Resolve the current Roughtime advisory gate through the separately approved fixed upstream release; no current NevroTick AVX512 exposure is claimed.",
+      "primary_fix_evidence": [
+        "https://rustsec.org/advisories/RUSTSEC-2026-0620.html",
+        "https://crates.io/api/v1/crates/curve25519-dalek/5.1.0",
+        "https://github.com/dalek-cryptography/curve25519-dalek/blob/d0d2dd7863decd4db8e05d7c575c16cdca94b83b/curve25519-dalek/CHANGELOG.md"
+      ],
+      "targets": [
+        "x86_64-unknown-linux-gnu",
+        "x86_64-pc-windows-msvc"
+      ],
+      "features": [],
+      "delta_sha256": "cd97fa12f65240bb1a005a074e0dcdf731ce6c54371fe5b3b3d88f9d78a912e2"
+    },
+    "metadata_inventory_sha256": "083543cb853f7cbd6f8d09d5af3f703e3393e3f915d13808e52388fc4d133706",
+    "result_sha256": "3f0800a3332bad7c01d80a322c60956af1d0efd69d6c953aabef16b88b1c274f",
+    "generated_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+    "proposed_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085"
+  }
+}

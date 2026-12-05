@@ -202,10 +202,19 @@ class GraphAgeControls(unittest.TestCase):
         with self.assertRaisesRegex(AGE.Incomplete, "approved baseline or prior exception scope"):
             AGE.validate_resolution(record, registry)
 
-    def test_current_curve25519_resolution_binds_emitted_receipt_and_prior_exceptions(self) -> None:
-        value: dict = policy()
-        AGE.validate_root_admission(ROOT, value)
-        record: dict = value["cooldown_admission"]["resolution"]
+    def test_historical_curve25519_resolution_binds_emitted_receipt_and_prior_exceptions(self) -> None:
+        fixture: Path = ROOT / "scripts/tests/fixtures/dependency-age-curve25519-resolution-history.json"
+        raw: bytes = fixture.read_bytes()
+        self.assertEqual(sha(raw), "235a112c923ea347472f599f757c9ae9b3f4d96f2689d488cfd3a24beddd9fc3")
+        history: dict[str, object] = json.loads(raw)
+        original: set[tuple[str, str, str, str]] = set(AGE._records(AGE.policy_records(original_policy())))
+        added: set[tuple[str, str, str, str]] = set(AGE._records(history["original_registry_added"]))
+        removed: set[tuple[str, str, str, str]] = set(AGE._records(history["original_registry_removed"]))
+        self.assertTrue(removed <= original)
+        self.assertFalse(added & original)
+        registry: list[dict[str, str]] = AGE._ordered((original - removed) | added)
+        record: dict[str, object] = history["resolution"]
+        AGE.validate_resolution(record, registry)
         # Actual guarded receipt from run 46951019236, job 143711971210.
         self.assertEqual(AGE.canonical(record), "f145615d4a915a6262f410977e7294eff05bfbcd5c7c30fa18c65b1d98c74595")
         self.assertEqual(record["baseline_admission_sha256"],
@@ -239,17 +248,17 @@ class GraphAgeControls(unittest.TestCase):
                          "083543cb853f7cbd6f8d09d5af3f703e3393e3f915d13808e52388fc4d133706")
         self.assertEqual(record["result_sha256"],
                          "3f0800a3332bad7c01d80a322c60956af1d0efd69d6c953aabef16b88b1c274f")
-        forged: dict = copy.deepcopy(value)
-        forged["cooldown_admission"]["resolution"]["exception"] = None
+        forged: dict[str, object] = copy.deepcopy(record)
+        forged["exception"] = None
         with self.assertRaisesRegex(AGE.Incomplete, "insufficient publication age"):
-            AGE.validate_root_admission(ROOT, forged)
+            AGE.validate_resolution(forged, registry)
         retained: list[str]
         for retained in ([], ["OD-04-URL-20261124"], ["OD-04-PIN-PROJECT-LITE-20261202"]):
-            forged = copy.deepcopy(value)
-            forged["cooldown_admission"]["resolution"]["retained_exception_decisions"] = retained
+            forged = copy.deepcopy(record)
+            forged["retained_exception_decisions"] = retained
             with self.subTest(retained=retained), self.assertRaisesRegex(
                     AGE.Incomplete, "approved baseline or prior exception scope"):
-                AGE.validate_root_admission(ROOT, forged)
+                AGE.validate_resolution(forged, registry)
 
     def test_relabelled_new_version_or_lock_is_not_grandfathered(self):
         for field in ("version", "checksum", "lock"):

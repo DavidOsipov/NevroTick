@@ -1456,12 +1456,19 @@ explicit residual populations.
 ## 7. Next executable task for a development agent
 
 **Current Core continuation — 5 December:** the
+[grouped Core GNU checkpoint](../../tasks/s1.3-source-selection-readiness.md#grouped-core-gnu-checkpoint--5-december-2026)
+now preserves the complete398-integration/274-unit/118-doctest mapping through
+actual compiler discovery and672 ordinary/672 optimized/118 doctest passes.
+The root graph is reproduced unchanged and its new manifest context admitted;
+488 selected admission/source controls pass, including the exact new CI profile.
+Independent reviews retain their stated source/GNU scopes.
+Next refresh the Phase/Step metric policy's source/helper/roster/inventory and
+applicable equivalence bindings before any new campaign. It intentionally keeps
+its earlier candidate and closed campaign flag. The
 [eight-worker result](../../tasks/s1.3-source-selection-readiness.md#eight-worker-complete-owner-result--5-december-2026)
-remains incomplete:470/509 variants before aggregate timeout, no accepted leaf
-or union. Admission/allocation closed; no later owner/retry. Continue the same
-Core task with integrated target/causal-reader source migration and an exact
-case/source bijection, preserving790 baseline cases and all gates before fresh
-qualification admission. Fanout reduction is a hypothesis, not measured speedup.
+remains incomplete:470/509 variants before timeout, no accepted leaf/union and
+no inherited retry allocation. Keep all prior spend,90/95 and1200/90/60 gates.
+Grouping changes fanout structurally; no performance benefit has been measured.
 The [fixed compiler-owner design](../../tasks/s0.1-crypto-feasibility.md#fixed-native-compiler-owner-source-design--5-december-2026)
 has independent design acceptance after two repairs; implementation/build/native,
 production Core/Engine, sanitizer, complete MSIX and release remain open. The

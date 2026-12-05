@@ -70,6 +70,9 @@ jobs:
             scripts.tests.test_portable_analysis \
             scripts.tests.test_verify_service_analysis \
             scripts.tests.test_service_journal_contracts
+          check_isolated --analysis-controls /usr/bin/python3 -X dev -Werror -B -m unittest -v \
+            scripts.tests.test_core_test_layout \
+            scripts.tests.test_phase_step_analysis
       - name: Challenge product admission and result accounting
         run: |
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_verify.py -v

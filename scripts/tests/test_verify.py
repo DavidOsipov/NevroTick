@@ -53,6 +53,118 @@ FIXTURE_BUILD_SCRIPTS = {"getrandom@0.4.3", "libc@0.2.191", "proc-macro2@1.0.107
                          "quote@1.0.47", "rustversion@1.0.23"}
 
 
+def closed_core_metadata_fixture() -> dict[str, object]:
+    """Independent current-format Core record; never compiler evidence."""
+    return {
+        "id": "path+file:///work/fixture/crates/time-core#0.0.0",
+        "name": "time-core", "version": "0.0.0", "source": None,
+        "license": "GPL-2.0-only", "features": {}, "links": None,
+        "manifest_path": "/work/fixture/crates/time-core/Cargo.toml",
+        "targets": [
+            {"kind": ["lib"], "crate_types": ["lib"], "name": "time_core",
+             "src_path": "/work/fixture/crates/time-core/src/lib.rs", "edition": "2024",
+             "doc": True, "doctest": True, "test": True},
+            {"kind": ["test"], "crate_types": ["bin"], "name": "integration",
+             "src_path": "/work/fixture/crates/time-core/tests/integration.rs", "edition": "2024",
+             "doc": False, "doctest": False, "test": True},
+        ],
+    }
+
+
+def _fixture_object(value: object) -> dict[str, object]:
+    """Keep references to string-keyed raw fixture objects; reject wrong shapes."""
+    if type(value) is not dict or any(type(key) is not str for key in value):
+        raise AssertionError("Expected a string-keyed fixture object.")
+    return value
+
+
+def _fixture_array(value: object) -> list[object]:
+    """Keep the original mutable raw fixture array or reject its wrong shape."""
+    if type(value) is not list:
+        raise AssertionError("Expected a fixture array.")
+    return value
+
+
+def _copy_fixture(document: dict[str, object]) -> dict[str, object]:
+    """Copy inert JSON fixture data without importing or invoking a receiver."""
+    return _fixture_object(json.loads(json.dumps(document)))
+
+
+def _local_core_record(document: dict[str, object]) -> dict[str, object]:
+    """Return the one original local Core record in an admitted-shape fixture."""
+    matches: list[dict[str, object]] = []
+    for value in _fixture_array(document["packages"]):
+        record: dict[str, object] = _fixture_object(value)
+        if record.get("name") == "time-core" and record.get("source") is None:
+            matches.append(record)
+    if len(matches) != 1:
+        raise AssertionError("Expected exactly one local Core fixture record.")
+    return matches[0]
+
+
+def _assert_core_target_refusal(test: unittest.TestCase, policy: dict[str, object],
+                                document: dict[str, object], target: str) -> None:
+    """Require the actual metadata wrapper to reach its exact target guard."""
+    with patch.object(VERIFY, "require_core_metadata_targets", wraps=VERIFY.require_core_metadata_targets) as guard:
+        with test.assertRaisesRegex(VERIFY.ENV.Incomplete, "Core metadata.*two-target inventory"):
+            VERIFY.validate_dependency_metadata(target, json.dumps(document), policy)
+        guard.assert_called_once()
+        test.assertEqual(guard.call_args.args[0], document)
+
+
+def _assert_core_target_inventory(test: unittest.TestCase, policy: dict[str, object],
+                                  healthy: dict[str, object], target: str) -> None:
+    """Challenge both exact target records through an otherwise healthy graph."""
+    original: str = json.dumps(healthy)
+    with patch.object(VERIFY, "require_core_metadata_targets", wraps=VERIFY.require_core_metadata_targets) as guard:
+        result: dict[str, object] = _fixture_object(VERIFY.validate_dependency_metadata(target, original, policy))
+        test.assertEqual(result["target"], target)
+        guard.assert_called_once()
+        test.assertEqual(guard.call_args.args[0], healthy)
+    updates: tuple[tuple[str, object], ...] = (
+        ("kind", ["bin"]), ("crate_types", ["staticlib"]), ("name", "foreign_target"),
+        ("src_path", "/foreign/source.rs"), ("edition", "2021"),
+        ("required-features", []), ("required-features", ["hidden"]), ("harness", False),
+    )
+    for index in (0, 1):
+        for field, replacement in updates:
+            changed: dict[str, object] = _copy_fixture(healthy)
+            row: dict[str, object] = _fixture_object(_fixture_array(_local_core_record(changed)["targets"])[index])
+            row[field] = replacement
+            with test.subTest(target=target, target_index=index, field=field, value=replacement):
+                _assert_core_target_refusal(test, policy, changed, target)
+        for flag in ("doc", "doctest", "test"):
+            for change in ("missing", "flipped", "integer"):
+                changed = _copy_fixture(healthy)
+                row = _fixture_object(_fixture_array(_local_core_record(changed)["targets"])[index])
+                original_flag: object = row[flag]
+                if type(original_flag) is not bool:
+                    raise AssertionError("Expected an actual fixture Boolean flag.")
+                if change == "missing":
+                    row.pop(flag)
+                elif change == "flipped":
+                    row[flag] = not original_flag
+                else:
+                    row[flag] = int(original_flag)
+                with test.subTest(target=target, target_index=index, flag=flag, change=change):
+                    _assert_core_target_refusal(test, policy, changed, target)
+    for change in ("missing", "extra", "duplicate"):
+        changed = _copy_fixture(healthy)
+        rows: list[object] = _fixture_array(_local_core_record(changed)["targets"])
+        if change == "missing":
+            rows.pop()
+        elif change == "extra":
+            rows.append(_copy_fixture(_fixture_object(rows[1])))
+        else:
+            rows[0] = _copy_fixture(_fixture_object(rows[1]))
+        with test.subTest(target=target, target_records=change):
+            _assert_core_target_refusal(test, policy, changed, target)
+    reordered: dict[str, object] = _copy_fixture(healthy)
+    _fixture_array(_local_core_record(reordered)["targets"]).reverse()
+    VERIFY.validate_dependency_metadata(target, json.dumps(reordered), policy)
+    test.assertEqual(json.dumps(healthy), original)
+
+
 def dependency_fixture():
     """Declare inert registry/role facts; no Cargo or real package source is used."""
     selected, metadata = [], []
@@ -562,6 +674,124 @@ class CompileResourceControls(unittest.TestCase):
         self.assertEqual(report["lanes"], [])
 
 
+    def _exercise_grouped_core_row(self, lane: str, report: dict[str, object], launches: list[list[str]],
+                                   stdout: io.StringIO, *, executed_neighbors: tuple[str, ...],
+                                   omit_discriminator: bool = False) -> tuple[list[str], list[str]]:
+        """Exercise actual dispatch/accounting with inert subprocess observations only."""
+        discriminator: str = "regression::release_build_preserves_regression_admission"
+        neighbor: str = "regression::discovered_neighbor"
+        with tempfile.TemporaryDirectory(prefix="nevrotick-core-discovery-") as folder:
+            scratch: Path = Path(folder)
+            args: argparse.Namespace = argparse.Namespace(lane="portable", profile="default", vendor_dir=scratch,
+                toolchain_dir=scratch, scratch_root=scratch, nextest=None, deny=None, output_dir=None)
+            names: set[str] = {"deny.toml", ".config/nextest.toml", *VERIFY.CHECKER_FILES,
+                              *VERIFY.UI_TEXT_CHECKER_FILES, *VERIFY.UI_NATIVE_INPUT_CHECKER_FILES}
+            identity: dict[str, str] = {name: VERIFY.sha256(ROOT / name) for name in names}
+            runtime: list[str] = dict(VERIFY.commands("portable", schema_version=3))[lane]
+            discovery: list[str] = list(runtime)
+            discovery[discovery.index("nextest") + 1] = "list"
+            discovery.remove("--no-tests=fail")
+            discovery.extend(["--message-format", "json"])
+
+            def observed_run(invocation: list[str], *, timeout: float, **_options: object) -> dict[str, object]:
+                """Supply controlled discovery/JUnit bytes; execute no child program."""
+                self.assertGreater(timeout, 0)
+                program: list[str] = invocation[invocation.index("/usr/bin/prlimit") + 7:]
+                launches.append(program)
+                work: Path = next(scratch.glob("nevrotick-product-*/work"))
+                junit: Path = work / "target/nextest/default/junit.xml"
+                if program == discovery:
+                    self.assertEqual(launches, [discovery])
+                    cases: dict[str, object] = {neighbor: {"ignored": False, "filter-match": {"status": "matches"}}}
+                    if not omit_discriminator:
+                        cases[discriminator] = {"ignored": False, "filter-match": {"status": "matches"}}
+                    output: str = json.dumps({"test-count": len(cases), "rust-suites": {"time-core::integration": {
+                        "package-name": "time-core", "binary-id": "time-core::integration", "status": "listed",
+                        "testcases": cases}}})
+                else:
+                    self.assertEqual(program, runtime)
+                    self.assertEqual(launches, [discovery, runtime])
+                    self.assertFalse(junit.exists())
+                    junit.parent.mkdir(parents=True, exist_ok=True)
+                    root: ET.Element = ET.Element("testsuites")
+                    suite: ET.Element = ET.SubElement(root, "testsuite", name="time-core::integration")
+                    for name in (discriminator, *executed_neighbors):
+                        ET.SubElement(suite, "testcase", name=name, classname="time-core::integration")
+                    ET.ElementTree(root).write(junit)
+                    output = ""
+                return {"command": invocation, "exit_code": 0, "failure": None, "output": output}
+
+            with (patch.object(VERIFY, "admit_product", return_value=({"schema_version": 3}, identity)),
+                  patch.object(VERIFY, "admit_vendor", return_value={}),
+                  patch.object(VERIFY, "admit_tools", return_value={}),
+                  patch.object(VERIFY, "commands", return_value=[(lane, runtime)]),
+                  patch.object(VERIFY, "native_input_control_commands", return_value=[]),
+                  patch.object(VERIFY, "text_contract_commands", return_value=[]),
+                  patch.object(VERIFY, "boundary_control"),
+                  patch.object(VERIFY, "summarize_test_counts", return_value={}),
+                  patch.object(VERIFY.ENV.shutil, "which", side_effect=lambda name: "/usr/bin/" + name),
+                  patch.object(VERIFY.ENV, "run", side_effect=observed_run), redirect_stdout(stdout)):
+                VERIFY.execute(ROOT, args, report)
+            return discovery, runtime
+
+    def test_grouped_core_rows_discover_before_executing_the_same_selection(self) -> None:
+        for lane in ("product-tests:time-core", "optimized-tests:time-core"):
+            report: dict[str, object] = {}
+            launches: list[list[str]] = []
+            stdout: io.StringIO = io.StringIO()
+            with self.subTest(lane=lane):
+                discovery, runtime = self._exercise_grouped_core_row(lane, report, launches, stdout,
+                    executed_neighbors=("regression::discovered_neighbor",))
+                self.assertEqual(launches, [discovery, runtime])
+                rows: list[object] = _fixture_array(report["lanes"])
+                self.assertEqual(len(rows), 2)
+                discovered: dict[str, object] = _fixture_object(rows[0])
+                executed: dict[str, object] = _fixture_object(rows[1])
+                counts: dict[str, object] = _fixture_object(executed["tests"])
+                self.assertEqual(discovered["lane"], "test-discovery:" + lane)
+                self.assertEqual(executed["lane"], lane)
+                self.assertEqual(counts["executed"], 2)
+                self.assertCountEqual(_fixture_array(counts["executed_cases"]), _fixture_array(discovered["discovered_cases"]))
+                self.assertEqual(counts["discovered_cases"], discovered["discovered_cases"])
+
+    def test_grouped_core_rows_reject_missing_extra_or_substituted_execution_neighbors(self) -> None:
+        neighbors: tuple[tuple[str, ...], ...] = (
+            (), ("regression::replacement_neighbor",),
+            ("regression::discovered_neighbor", "regression::extra_neighbor"),
+        )
+        for lane in ("product-tests:time-core", "optimized-tests:time-core"):
+            for executed_neighbors in neighbors:
+                report: dict[str, object] = {}
+                launches: list[list[str]] = []
+                stdout: io.StringIO = io.StringIO()
+                with self.subTest(lane=lane, neighbors=executed_neighbors):
+                    with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "execution identities differ from their discovery"):
+                        self._exercise_grouped_core_row(lane, report, launches, stdout,
+                            executed_neighbors=executed_neighbors)
+                    self.assertEqual(len(launches), 2)
+                    rows: list[object] = _fixture_array(report["lanes"])
+                    executed: dict[str, object] = _fixture_object(rows[-1])
+                    self.assertEqual(executed["lane"], lane)
+                    self.assertEqual(executed["exit_code"], 0)
+                    self.assertEqual(executed["failure"], "Nextest execution identities differ from their discovery inventory.")
+                    self.assertNotIn("tests", executed)
+                    self.assertNotIn("PASSED: " + lane, stdout.getvalue())
+
+    def test_grouped_core_discovery_refusal_stops_before_the_test_launch(self) -> None:
+        for lane in ("product-tests:time-core", "optimized-tests:time-core"):
+            report: dict[str, object] = {}
+            launches: list[list[str]] = []
+            stdout: io.StringIO = io.StringIO()
+            with self.subTest(lane=lane), self.assertRaisesRegex(VERIFY.ENV.Incomplete, "discovery lacks mandatory qualified"):
+                self._exercise_grouped_core_row(lane, report, launches, stdout,
+                    executed_neighbors=("regression::discovered_neighbor",), omit_discriminator=True)
+            self.assertEqual(len(launches), 1)
+            rows: list[object] = _fixture_array(report["lanes"])
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(_fixture_object(rows[0])["lane"], "test-discovery:" + lane)
+            self.assertNotIn("tests", _fixture_object(rows[0]))
+
+
 class TextContractControls(unittest.TestCase):
     def test_actual_coverage_result_requires_complete_nonempty_both_direction_success(self):
         healthy = {"status": "passed", "active_ids": 497, "used_ids": 497, "errors": []}
@@ -659,6 +889,15 @@ class ProductAdmissionTests(unittest.TestCase):
                 f'[package]\nname="{package}"\nversion="0.0.0"\n' +
                 ('license="GPL-3.0-only"\n' if package == "nevrotick-ui" else 'license.workspace=true\n') +
                 '[lints]\nworkspace=true\n')
+            if package == "time-core":
+                path: Path = member / "Cargo.toml"
+                path.write_text(path.read_text().replace('[lints]', 'autotests=false\n\n'
+                    '[[test]]\nname="integration"\npath="tests/integration.rs"\n\n[lints]'))
+                tests: Path = member / "tests"
+                tests.mkdir()
+                shutil.copyfile(ROOT / "crates/time-core/tests/integration.rs", tests / "integration.rs")
+                for module_name in VERIFY.CORE_LAYOUT.MODULE_NAMES:
+                    (tests / (module_name + ".rs")).write_text("// Inert layout fixture; never compiled.\n")
             if package == "nevrotick-ui":
                 # Role admission checks the declared executable source; this
                 # inert fixture is never built or run.
@@ -1442,6 +1681,51 @@ class ProductAdmissionTests(unittest.TestCase):
                 with self.assertRaises(VERIFY.ENV.Incomplete): VERIFY.admit_product(self.root)
                 run.assert_not_called()
 
+    def test_grouped_core_manifest_refuses_semantic_drift_after_repin(self) -> None:
+        path: Path = self.root / "crates/time-core/Cargo.toml"
+        healthy: str = path.read_text()
+        alternatives: tuple[str, ...] = (
+            healthy.replace("autotests=false", "autotests=true"),
+            healthy.replace("autotests=false", "autotests=0"),
+            healthy.replace("autotests=false", 'autotests="false"'),
+            healthy.replace("autotests=false\n", ""),
+            healthy.replace("[[test]]", "[test]"),
+            healthy.replace('name="integration"', 'name="regression"'),
+            healthy.replace('path="tests/integration.rs"', 'path="tests/regression.rs"'),
+            healthy.replace('path="tests/integration.rs"', 'path="tests/integration.rs"\nharness=false'),
+            healthy + '\n[[test]]\nname="extra"\npath="tests/extra.rs"\n',
+        )
+        VERIFY.admit_product(self.root)
+        for changed in alternatives:
+            with self.subTest(manifest=changed):
+                self.assertNotEqual(changed, healthy)
+                path.write_text(changed)
+                self.policy["manifests_sha256"]["crates/time-core/Cargo.toml"] = VERIFY.sha256(path)
+                self.write_policy()
+                with (patch.object(VERIFY.ENV, "run") as execute,
+                      patch.object(VERIFY.CORE_LAYOUT, "require_grouped_layout",
+                                   wraps=VERIFY.CORE_LAYOUT.require_grouped_layout) as layout):
+                    with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "Core test-layout manifest.*unsupported") as failure:
+                        VERIFY.admit_product(self.root)
+                    self.assertIsInstance(failure.exception.__cause__, VERIFY.CORE_LAYOUT.CoreTestLayoutError)
+                    layout.assert_called_once()
+                    bindings: dict[str, object] = _fixture_object(layout.call_args.kwargs["identity"])
+                    self.assertEqual(bindings["crates/time-core/Cargo.toml"], VERIFY.sha256(path))
+                    execute.assert_not_called()
+        path.write_text(healthy.replace("[[test]]", "[[tests]]"))
+        self.policy["manifests_sha256"]["crates/time-core/Cargo.toml"] = VERIFY.sha256(path)
+        self.write_policy()
+        with (patch.object(VERIFY.ENV, "run") as execute,
+              patch.object(VERIFY.CORE_LAYOUT, "require_grouped_layout") as layout):
+            with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "time-core member requires"):
+                VERIFY.admit_product(self.root)
+            layout.assert_not_called()
+            execute.assert_not_called()
+        path.write_text(healthy)
+        self.policy["manifests_sha256"]["crates/time-core/Cargo.toml"] = VERIFY.sha256(path)
+        self.write_policy()
+        VERIFY.admit_product(self.root)
+
     def test_kernel_local_lock_record_is_required_and_exact(self):
         path = self.root / "Cargo.lock"
         healthy = path.read_text()
@@ -1854,11 +2138,14 @@ class DependencyPolicyTests(unittest.TestCase):
     def test_actual_target_metadata_rejects_feature_source_and_role_drift(self):
         target = "x86_64-unknown-linux-gnu"
         expected = self.policy["rows"][target]["features"]
-        packages = [{"id": name, "name": name, "version": "0.0.0", "source": None}
-                    for name in EXPECTED_PACKAGES]
+        packages: list[dict[str, object]] = [{"id": name, "name": name, "version": "0.0.0", "source": None}
+                                           for name in EXPECTED_PACKAGES]
         packages += [{"id": identity, "name": identity.split("@")[0], "version": identity.split("@")[1],
                       "source": "registry+https://github.com/rust-lang/crates.io-index"} for identity in expected]
-        healthy = {"packages": packages, "resolve": {"nodes": [{"id": p["id"], "features": []} for p in packages]}}
+        next(row for row in packages if row["name"] == "time-core").update(closed_core_metadata_fixture())
+        healthy: dict[str, object] = {"packages": packages, "resolve": {"nodes": [{"id": p["id"], "features": []} for p in packages]}}
+        healthy["workspace_root"] = "/work/fixture"
+        healthy["workspace_members"] = [row["id"] for row in packages if row["source"] is None]
         self.assertEqual(VERIFY.validate_dependency_metadata(target, json.dumps(healthy), self.policy)["external_packages"],
                          sorted(expected))
         for variant in ("feature", "source", "extra", "duplicate", "missing", "local"):
@@ -1878,6 +2165,85 @@ class DependencyPolicyTests(unittest.TestCase):
                 data["packages"][0]["name"] = "unreviewed-owner"
             with self.subTest(variant=variant), self.assertRaises(VERIFY.ENV.Incomplete):
                 VERIFY.validate_dependency_metadata(target, json.dumps(data), self.policy)
+
+    def _closed_core_graph(self, target: str) -> dict[str, object]:
+        """Build a current synthetic legacy envelope with independently fixed Core fields."""
+        row: dict[str, object] = _fixture_object(_fixture_object(self.policy["rows"])[target])
+        expected: dict[str, object] = _fixture_object(row["features"])
+        packages: list[dict[str, object]] = [
+            {"id": name, "name": name, "version": "0.0.0", "source": None} for name in EXPECTED_PACKAGES]
+        packages.extend({"id": identity, "name": identity.split("@")[0], "version": identity.split("@")[1],
+                         "source": "registry+https://github.com/rust-lang/crates.io-index"} for identity in expected)
+        next(item for item in packages if item["name"] == "time-core").update(closed_core_metadata_fixture())
+        return {"packages": packages, "workspace_root": "/work/fixture",
+                "workspace_members": [item["id"] for item in packages if item["source"] is None],
+                "resolve": {"nodes": [{"id": item["id"], "features": []} for item in packages]}}
+
+    def test_legacy_core_metadata_targets_require_the_reached_closed_guard(self) -> None:
+        policy: dict[str, object] = _fixture_object(self.policy)
+        for target in ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"):
+            _assert_core_target_inventory(self, policy, self._closed_core_graph(target), target)
+
+    def test_legacy_core_metadata_cannot_claim_a_coherent_foreign_workspace(self) -> None:
+        for target in ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"):
+            healthy: dict[str, object] = self._closed_core_graph(target)
+            foreign: dict[str, object] = _fixture_object(
+                json.loads(json.dumps(healthy).replace("/work/fixture", "/foreign/fixture")))
+            with (self.subTest(target=target),
+                  patch.object(VERIFY, "require_core_metadata_targets", wraps=VERIFY.require_core_metadata_targets) as guard):
+                with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "Core metadata.*foreign package/source provenance"):
+                    VERIFY.validate_dependency_metadata(target, json.dumps(foreign), self.policy)
+                guard.assert_called_once()
+                self.assertEqual(guard.call_args.args[0], foreign)
+            VERIFY.validate_dependency_metadata(target, json.dumps(healthy), self.policy)
+
+    def test_core_metadata_guard_closes_raw_package_membership_and_node_identity(self) -> None:
+        healthy: dict[str, object] = self._closed_core_graph("x86_64-unknown-linux-gnu")
+        changes: tuple[tuple[str, str], ...] = (
+            ("missing-core", "exactly one local Core"), ("duplicate-core", "exactly one local Core"),
+            ("source", "exactly one local Core"), ("id", "foreign package/source provenance"),
+            ("manifest", "foreign package/source provenance"), ("version", "foreign package/source provenance"),
+            ("license", "foreign package/source provenance"), ("features", "foreign package/source provenance"),
+            ("links", "foreign package/source provenance"), ("missing-source", "foreign package/source provenance"),
+            ("missing-links", "foreign package/source provenance"),
+            ("missing-member", "unique workspace/node binding"), ("duplicate-member", "unique workspace/node binding"),
+            ("missing-node", "feature-free resolved node"), ("duplicate-node", "feature-free resolved node"),
+            ("node-feature", "feature-free resolved node"),
+        )
+        for change, cause in changes:
+            changed: dict[str, object] = _copy_fixture(healthy)
+            core: dict[str, object] = _local_core_record(changed)
+            package_id: object = core["id"]
+            nodes: list[object] = _fixture_array(_fixture_object(changed["resolve"])["nodes"])
+            if change == "missing-core": _fixture_array(changed["packages"]).remove(core)
+            elif change == "duplicate-core": _fixture_array(changed["packages"]).append(_copy_fixture(core))
+            elif change == "source": core["source"] = "git+https://example.invalid/core"
+            elif change == "id": core["id"] = "path+file:///foreign/core#0.0.0"
+            elif change == "manifest": core["manifest_path"] = "/foreign/Cargo.toml"
+            elif change == "version": core["version"] = "0.0.1"
+            elif change == "license": core["license"] = "GPL-3.0-only"
+            elif change == "features": core["features"] = {"hidden": []}
+            elif change == "links": core["links"] = "foreign-native"
+            elif change == "missing-source": core.pop("source")
+            elif change == "missing-links": core.pop("links")
+            elif change == "missing-member": _fixture_array(changed["workspace_members"]).remove(package_id)
+            elif change == "duplicate-member": _fixture_array(changed["workspace_members"]).append(package_id)
+            elif change == "missing-node":
+                nodes[:] = [node for node in nodes if _fixture_object(node)["id"] != package_id]
+            elif change == "duplicate-node":
+                nodes.append(_copy_fixture(next(_fixture_object(node) for node in nodes
+                                               if _fixture_object(node)["id"] == package_id)))
+            elif change == "node-feature":
+                next(_fixture_object(node) for node in nodes
+                     if _fixture_object(node)["id"] == package_id)["features"] = ["hidden"]
+            else: self.fail("Unhandled independent Core metadata control.")
+            with self.subTest(change=change), self.assertRaisesRegex(VERIFY.ENV.Incomplete, "Core metadata.*" + cause):
+                VERIFY.require_core_metadata_targets(changed)
+        homonym: dict[str, object] = _copy_fixture(healthy)
+        _fixture_array(homonym["packages"]).append({"name": "time-core", "version": "0.1.9",
+            "source": "registry+https://github.com/rust-lang/crates.io-index", "targets": [{"kind": ["lib"]}]})
+        VERIFY.require_core_metadata_targets(homonym)
+        VERIFY.require_core_metadata_targets(healthy)
 
     def test_new_build_script_or_version_requires_review(self):
         next(p for p in self.policy["packages"] if p["name"] == "proc-macro2")["version"] = "1.0.108"
@@ -2543,6 +2909,86 @@ class ExecutionAccountingTests(unittest.TestCase):
         self.junit = self.work / "target/nextest/default/junit.xml"
         self.junit.parent.mkdir(parents=True)
 
+    def test_grouped_core_discriminator_is_required_in_ordinary_and_optimized_rows(self) -> None:
+        expected: tuple[str, str] = (
+            "time-core::integration", "regression::release_build_preserves_regression_admission")
+        for lane in ("product-tests:time-core", "optimized-tests:time-core"):
+            with self.subTest(lane=lane):
+                self.assertIn(expected, VERIFY.planned_test_cases(lane, "default"))
+                self.junit.write_text('<testsuites><testsuite name="time-core">'
+                    '<testcase name="unit_neighbor"/></testsuite><testsuite name="time-core::integration">'
+                    '<testcase name="regression::release_build_preserves_regression_admission"/>'
+                    '<testcase name="regression::integration_neighbor"/></testsuite></testsuites>')
+                result: dict[str, object] = _fixture_object(VERIFY.validate_test_result(lane, "", self.work))
+                self.assertEqual(result["executed"], 3)
+                self.assertEqual(result["executed_cases"], [("time-core", "unit_neighbor"), expected,
+                    ("time-core::integration", "regression::integration_neighbor")])
+
+    def test_grouped_core_rejects_old_foreign_and_misqualified_junit_identities(self) -> None:
+        discriminator: str = "regression::release_build_preserves_regression_admission"
+        cases: tuple[tuple[str, str, str, str], ...] = (
+            ("time-core::regression", "release_build_preserves_regression_admission", "", "empty, skipped or failed"),
+            ("time-core::foreign", discriminator, "", "empty, skipped or failed"),
+            ("time-core", discriminator, "", "mandatory qualified"),
+            ("time-core::integration", "unknown::release_build_preserves_regression_admission", "", "mandatory qualified"),
+            ("time-core::integration", "regression::wrong_case", "", "mandatory qualified"),
+            ("time-core::integration", discriminator, ' classname="time-core"', "inconsistent JUnit testcase identity"),
+        )
+        for lane in ("product-tests:time-core", "optimized-tests:time-core"):
+            for suite, name, attributes, cause in cases:
+                with self.subTest(lane=lane, suite=suite, name=name):
+                    self.junit.write_text(f'<testsuites><testsuite name="{suite}">'
+                        f'<testcase name="{name}"{attributes}/></testsuite></testsuites>')
+                    with self.assertRaisesRegex(VERIFY.ENV.Incomplete, cause):
+                        VERIFY.validate_test_result(lane, "", self.work)
+
+    def test_grouped_core_discovery_requires_the_selected_nonignored_discriminator(self) -> None:
+        suite: str = "time-core::integration"
+        name: str = "regression::release_build_preserves_regression_admission"
+
+        def listing(owner: str, testcase: str, *, ignored: bool = False, status: str = "matches") -> str:
+            """Emit one actual-format raw discovery record, with no identity conversion."""
+            return json.dumps({"test-count": 2, "rust-suites": {owner: {
+                "package-name": "time-core", "binary-id": owner, "status": "listed", "testcases": {
+                    testcase: {"ignored": ignored, "filter-match": {"status": status}},
+                    "regression::healthy_neighbor": {"ignored": False, "filter-match": {"status": "matches"}},
+                }}}})
+
+        for lane in ("product-tests:time-core", "optimized-tests:time-core"):
+            with self.subTest(lane=lane):
+                healthy: str = listing(suite, name)
+                self.assertEqual(VERIFY.validate_test_discovery(lane, healthy, "default"),
+                    {(suite, name), (suite, "regression::healthy_neighbor")})
+                negatives: tuple[tuple[str, str], ...] = (
+                    (listing(suite, name, ignored=True, status="mismatch"), "mandatory qualified"),
+                    (listing(suite, name, status="mismatch"), "mandatory qualified"),
+                    (listing(suite, "regression::substituted"), "mandatory qualified"),
+                    (listing("time-core::regression", name), "foreign test binary"),
+                    (listing("time-core::unknown", name), "foreign test binary"),
+                    (listing("time-core", name), "mandatory qualified"),
+                    (healthy.replace('"test-count": 2', '"test-count": 1'), "count differs"),
+                    (healthy.replace('"test-count": 2', '"test-count": 2, "test-count": 2'), "Invalid nextest discovery"),
+                )
+                for output, cause in negatives:
+                    with self.subTest(cause=cause, output=output), self.assertRaisesRegex(VERIFY.ENV.Incomplete, cause):
+                        VERIFY.validate_test_discovery(lane, output, "default")
+
+    def test_grouped_core_partial_and_duplicate_junit_remains_uncreditable(self) -> None:
+        for lane in ("product-tests:time-core", "optimized-tests:time-core"):
+            for status in ("skipped", "failure", "error", "duplicate"):
+                root: ET.Element = ET.Element("testsuites")
+                suite: ET.Element = ET.SubElement(root, "testsuite", name="time-core::integration")
+                ET.SubElement(suite, "testcase", name="regression::release_build_preserves_regression_admission")
+                name: str = ("regression::release_build_preserves_regression_admission"
+                             if status == "duplicate" else "regression::neighbor")
+                neighbor: ET.Element = ET.SubElement(suite, "testcase", name=name)
+                if status != "duplicate":
+                    ET.SubElement(neighbor, status)
+                ET.ElementTree(root).write(self.junit)
+                cause: str = "Duplicate qualified JUnit testcase identity" if status == "duplicate" else "empty, skipped or failed"
+                with self.subTest(lane=lane, status=status), self.assertRaisesRegex(VERIFY.ENV.Incomplete, cause):
+                    VERIFY.validate_test_result(lane, "", self.work)
+
     def test_passing_nonempty_product_selection_is_counted(self):
         self.junit.write_text('<testsuites><testsuite name="nevrotick-ui::preview"><testcase name="valid_neighbor"/></testsuite></testsuites>')
         result = VERIFY.validate_test_result("product-tests:nevrotick-ui", "", self.work)
@@ -2595,7 +3041,8 @@ class ExecutionAccountingTests(unittest.TestCase):
     def test_nextest_discovery_keeps_the_exact_portable_build_selection(self):
         rows = dict(VERIFY.commands("portable", schema_version=3, profile="engine-ke-association",
                                     patched_packages=("spin_on",)))
-        for lane in ("product-tests:nevrotick-engine", "optimized-tests:time-domain", "product-tests:spin_on"):
+        for lane in ("product-tests:nevrotick-engine", "optimized-tests:time-domain", "product-tests:spin_on",
+                     "product-tests:time-core", "optimized-tests:time-core"):
             run = rows[lane]
             listing = VERIFY.nextest_discovery_command(run)
             self.assertEqual(listing[-2:], ["--message-format", "json"])
@@ -2711,8 +3158,8 @@ class ExecutionAccountingTests(unittest.TestCase):
                               '<testcase name="ordinary_neighbor"/></testsuite></testsuites>')
         with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "mandatory qualified"):
             VERIFY.validate_test_result("optimized-tests:time-core", "", self.work)
-        self.junit.write_text('<testsuites><testsuite name="time-core::regression">'
-                              '<testcase name="release_build_preserves_regression_admission"/>'
+        self.junit.write_text('<testsuites><testsuite name="time-core::integration">'
+                              '<testcase name="regression::release_build_preserves_regression_admission"/>'
                               '</testsuite></testsuites>')
         self.assertEqual(VERIFY.validate_test_result("optimized-tests:time-core", "", self.work)["executed"], 1)
 

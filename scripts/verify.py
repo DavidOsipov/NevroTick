@@ -38,6 +38,15 @@ SPEC.loader.exec_module(ENV)
 STRICT_SPEC = importlib.util.spec_from_file_location("product_strict", ROOT / "scripts/check-strict.py")
 STRICT = importlib.util.module_from_spec(STRICT_SPEC)
 STRICT_SPEC.loader.exec_module(STRICT)
+CORE_LAYOUT_SPEC = importlib.util.spec_from_file_location("product_core_layout", ROOT / "scripts/core-test-layout.py")
+if CORE_LAYOUT_SPEC is None or CORE_LAYOUT_SPEC.loader is None:
+    raise RuntimeError("Cannot load the code-owned Core test-layout checker.")
+CORE_LAYOUT_SOURCE_SHA256: str = hashlib.sha256((ROOT / "scripts/core-test-layout.py").read_bytes()).hexdigest()
+CORE_LAYOUT: ModuleType = importlib.util.module_from_spec(CORE_LAYOUT_SPEC)
+CORE_LAYOUT_SPEC.loader.exec_module(CORE_LAYOUT)
+if hashlib.sha256((ROOT / "scripts/core-test-layout.py").read_bytes()).hexdigest() != CORE_LAYOUT_SOURCE_SHA256:
+    raise RuntimeError("Core test-layout checker changed during its import.")
+
 SLINT_SPEC = importlib.util.spec_from_file_location("slint_dependency_profile", ROOT / "scripts/slint_dependency_profile.py")
 SLINT = importlib.util.module_from_spec(SLINT_SPEC)
 SLINT_SPEC.loader.exec_module(SLINT)
@@ -54,6 +63,7 @@ LEGACY_PACKAGES = {PACKAGE: MEMBER, "ntp-wire": "crates/ntp-wire", "time-domain"
             "nevrotick-engine": "crates/nevrotick-engine", "windows-platform": "crates/windows-platform"}
 PACKAGES = {**LEGACY_PACKAGES, SLINT.NATIVE_PACKAGE: "crates/" + SLINT.NATIVE_PACKAGE}
 HOST_TARGET = "x86_64-unknown-linux-gnu"
+PRODUCT_SOURCE_MOUNT: str = "/work/fixture"
 RGT_ENGINE_VERSIONS: dict[str, str] = {"ed25519-dalek": "3.0.0", "sha2": "0.11.1"}
 REGISTRY_VERSIONS = {
     "castaway": "0.2.4", "cfg-if": "1.0.5", "compact_str": "0.9.1", "garde": "0.23.0",
@@ -107,7 +117,7 @@ CaseIdentity = tuple[str, str]
 OPTIMIZED_DISCRIMINATORS = {
     "time-domain": ("time-domain::coordinate", "release_build_preserves_checked_admission"),
     "ntp-exchange": ("ntp-exchange::association", "release_build_preserves_exchange_admission"),
-    "time-core": ("time-core::regression", "release_build_preserves_regression_admission"),
+    "time-core": ("time-core::integration", "regression::release_build_preserves_regression_admission"),
     "nevrotick-engine": ("nevrotick-engine::prepare_entered", "prepare_rejects_entered_runtime_before_native_startup"),
 }
 ENGINE_PROCESSING_GUARD = "processing_guard_tests::processing_uses_fresh_deadline_and_current_control"
@@ -139,6 +149,7 @@ POINTER = Path.home() / ".local/share/nevrotick/ui-m0.json"
 SOURCE_FILES = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml", "clippy.toml",
                 "deny.toml", ".cargo/config.toml", ".config/nextest.toml")
 CHECKER_FILES = ("scripts/verify.py", "scripts/check-environment.py", "scripts/check-strict.py",
+                 "scripts/core-test-layout.py",
                  "scripts/slint_dependency_profile.py", "scripts/dependency_cooldown.py", "scripts/slint_linux_sdk.py",
                  "scripts/advisory_snapshot.py", "tools/crypto-aes-siv-witness/fuzz/input_custody.py",
                  "scripts/tests/test_verify_vendor_admission.py", "scripts/tests/test_engine_ke_dependency_profile.py")
@@ -541,14 +552,76 @@ def validated_dependency_records(policy: dict, *, include_metadata: bool = False
     return [dict(record) for record in records]
 
 
+def require_core_metadata_targets(document: object) -> None:
+    """Admit current Core's two targets in the externally owned source mount.
+
+    Call after the selected graph reader has admitted its bounded JSON/graph.
+    Compare exact source/target roles; metadata's workspace_root is a claim.
+    Other package targets, including registry time-core, retain their owners.
+    """
+    if type(document) is not dict:
+        raise ENV.Incomplete("Core metadata lacks its source/target document.")
+    data: dict[str, object] = document
+    packages: object = data.get("packages")
+    if type(packages) is not list or not 0 < len(packages) <= 4096:
+        raise ENV.Incomplete("Core metadata lacks its package records.")
+    local_core: list[dict[str, object]] = []
+    for raw in packages:
+        if type(raw) is not dict:
+            raise ENV.Incomplete("Core metadata contains a malformed package.")
+        package: dict[str, object] = raw
+        if package.get("name") == "time-core" and package.get("source") is None:
+            local_core.append(package)
+    if len(local_core) != 1:
+        raise ENV.Incomplete("Core metadata needs exactly one local Core package.")
+    core: dict[str, object] = local_core[0]
+    package_root: str = PRODUCT_SOURCE_MOUNT + "/crates/time-core"
+    expected_id: str = "path+file://" + package_root + "#0.0.0"
+    if (data.get("workspace_root") != PRODUCT_SOURCE_MOUNT
+            or core.get("id") != expected_id or core.get("version") != "0.0.0"
+            or "source" not in core or core["source"] is not None
+            or core.get("manifest_path") != package_root + "/Cargo.toml"
+            or core.get("license") != "GPL-2.0-only"
+            or core.get("features") != {} or "links" not in core or core["links"] is not None):
+        raise ENV.Incomplete("Core metadata has foreign package/source provenance.")
+    expected_targets: tuple[dict[str, object], ...] = (
+        {"kind": ["lib"], "crate_types": ["lib"], "name": "time_core",
+         "src_path": package_root + "/src/lib.rs", "edition": "2024",
+         "doc": True, "doctest": True, "test": True},
+        {"kind": ["test"], "crate_types": ["bin"], "name": "integration",
+         "src_path": PRODUCT_SOURCE_MOUNT + "/" + CORE_LAYOUT.INTEGRATION_SOURCE,
+         "edition": "2024", "doc": False, "doctest": False, "test": True},
+    )
+    targets: object = core.get("targets")
+    if (type(targets) is not list or len(targets) != 2
+            or any(type(row) is not dict
+                   or any(type(row.get(flag)) is not bool for flag in ("doc", "doctest", "test"))
+                   for row in targets)
+            or any(expected not in targets for expected in expected_targets)):
+        raise ENV.Incomplete("Core metadata differs from its exact two-target inventory.")
+    members: object = data.get("workspace_members")
+    resolution: object = data.get("resolve")
+    if (type(members) is not list or not 0 < len(members) <= 4096 or members.count(expected_id) != 1
+            or type(resolution) is not dict or type(resolution.get("nodes")) is not list
+            or not 0 < len(resolution["nodes"]) <= 4096):
+        raise ENV.Incomplete("Core metadata lacks its unique workspace/node binding.")
+    core_nodes: list[dict[str, object]] = [node for node in resolution["nodes"]
+        if type(node) is dict and node.get("id") == expected_id]
+    if len(core_nodes) != 1 or core_nodes[0].get("features") != []:
+        raise ENV.Incomplete("Core metadata lacks its exact feature-free resolved node.")
+
+
 def validate_dependency_metadata(target: str, output: str, policy: dict, *, profile: str = "default") -> dict:
     """Compare actual frozen Cargo target identities/features with admitted policy."""
     validate_dependency_policy(policy)
     if policy["schema_version"] == 3:
         try:
-            return SLINT.validate_metadata(target, output, policy, profile=profile)
+            result: dict[str, object] = SLINT.validate_metadata(target, output, policy, profile=profile)
         except SLINT.Incomplete as error:
             raise ENV.Incomplete(str(error)) from error
+        # Delegation has already bounded and strictly decoded immutable output.
+        require_core_metadata_targets(json.loads(output))
+        return result
     if target not in policy["rows"] or len(output.encode("utf-8")) > ENV.MAX_OUTPUT:
         raise ENV.Incomplete("Unadmitted or oversized dependency metadata row.")
     try:
@@ -594,6 +667,7 @@ def validate_dependency_metadata(target: str, output: str, policy: dict, *, prof
     if (package_ids != set(nodes) or locals_seen != set(LEGACY_PACKAGES)
             or selected != policy["rows"][target]["features"]):
         raise ENV.Incomplete("Actual dependency target packages/features differ from admission.")
+    require_core_metadata_targets(data)
     return {"target": target, "external_packages": sorted(selected), "features": selected}
 
 
@@ -918,7 +992,10 @@ def admit_product(root: Path) -> tuple[dict, dict[str, str]]:
             required = {"garde": {"version": "=0.23.0", "default-features": False, "features": ["derive"]}}
             if package == "time-core":
                 required["time-domain"] = {"version": "=0.0.0", "path": "../time-domain"}
-            if (set(member) != {"package", "lints", "dependencies"}
+            required_tables: set[str] = {"package", "lints", "dependencies"}
+            if package == "time-core":
+                required_tables.add("test")
+            if (set(member) != required_tables
                     or member["package"].get("version") != "0.0.0"
                     or member.get("dependencies") != required
                     or type(member.get("dependencies", {}).get("garde", {}).get("default-features")) is not bool):
@@ -1059,11 +1136,19 @@ def admit_product(root: Path) -> tuple[dict, dict[str, str]]:
             inputs[f"{member}/{name}"] = digest
         if f"{member}/src/lib.rs" not in inputs:
             raise ENV.Incomplete("A required product library is absent.")
+    try:
+        # Mandatory admission binds the exact manifest and harness to the
+        # captured product identity used by downstream readers.
+        CORE_LAYOUT.require_grouped_layout(root, identity=inputs)
+    except CORE_LAYOUT.CoreTestLayoutError as error:
+        raise ENV.Incomplete(str(error)) from error
     for name in ("src/bin/nevrotick-observe.rs", "tests/runtime_boundary.rs"):
         if "crates/nevrotick-engine/" + name not in inputs:
             raise ENV.Incomplete("The required engine entrypoint or runtime-boundary suite is absent.")
     for name in (*STRICT.CONFIG_FILES, *CHECKER_FILES, "policy/ui-m0-dependencies.json", "policy/tool-manifest.json"):
         inputs[name] = sha256(root / name)
+    if inputs["scripts/core-test-layout.py"] != CORE_LAYOUT_SOURCE_SHA256:
+        raise ENV.Incomplete("The loaded Core test-layout checker differs from the captured implementation.")
     if slint_profile:
         for name in (*UI_TEXT_CHECKER_FILES, *UI_NATIVE_INPUT_CHECKER_FILES):
             inputs[name] = sha256(root / name)
@@ -1956,6 +2041,10 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
     required: set[CaseIdentity] = set()
     if kind not in {"product-tests", "optimized-tests"}:
         return required
+    if package == "time-core":
+        # Ordinary Core also compares execution with its fresh discovery.
+        # Complete source-to-case parity belongs to migration qualification.
+        required.add(OPTIMIZED_DISCRIMINATORS[package])
     if package == "nevrotick-engine":
         required.update((package, case) for case in {ENGINE_PROCESSING_GUARD, *ENGINE_RETAINED_REPLY_CASES})
         if profile == SLINT.EP1_PROFILE:
@@ -1979,6 +2068,9 @@ def nextest_discovery_command(command: list[str]) -> list[str]:
 
 
 def test_suite_belongs_to(suite: str, package: str) -> bool:
+    """Keep Core's reviewed library and single integration binary closed."""
+    if package == "time-core":
+        return suite in {"time-core", "time-core::integration"}
     return suite == package or (suite.startswith(package + "::") and bool(suite[len(package) + 2:]))
 
 
@@ -2232,7 +2324,7 @@ def sandbox(toolchain: Path, work: Path, source: Path, vendor: Path,
         if "address_space_bytes" in resources:
             invocation[separator + 2] = f"--as={resources['address_space_bytes']}"
     index = invocation.index("--")
-    extra = ["--ro-bind", str(source), "/work/fixture", "--ro-bind", str(vendor), "/vendor",
+    extra = ["--ro-bind", str(source), PRODUCT_SOURCE_MOUNT, "--ro-bind", str(vendor), "/vendor",
              "--dir", "/tools", "--setenv", "PATH", "/tools:/toolchain/bin:/usr/bin:/bin"]
     if extension:
         extra += ["--ro-bind", str(extension), "/tools/" + extension_name]

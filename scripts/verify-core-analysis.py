@@ -8,6 +8,7 @@ bindings are coordinator-filled only after source freeze, never invented here.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
 import hashlib
 import importlib.util
 import json
@@ -19,7 +20,8 @@ import struct
 import sys
 import time
 import tomllib
-from typing import NamedTuple
+from types import ModuleType
+from typing import Literal, NamedTuple
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -8322,6 +8324,8 @@ PHASE_STEP_BOUND_INPUTS = tuple(dict.fromkeys((
     "crates/time-core/tests/private/automatic_numeric.rs",
     "crates/time-core/tests/private/automatic_comparison.rs",
     "scripts/core-frequency-contracts.py", "scripts/tests/test_phase_step_contracts.py",
+    "scripts/core-test-layout.py", "scripts/tests/test_core_test_layout.py",
+    "crates/time-core/tests/integration.rs",
     "scripts/tests/test_phase_step_analysis.py", "scripts/tests/test_portable_analysis.py",
 )))
 # Exact names observed in the ordinary/optimized automatic-selector checkpoint.
@@ -8432,6 +8436,107 @@ PHASE_STEP_REQUIRED_DOCTESTS = (
 )
 
 
+# Code-owned expected names for the existing minimum controls. Actual raw
+# rosters/logs remain untouched; captured source ancestry is checked separately.
+_PHASE_STEP_GROUPED_REQUIRED_ROOTS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ('automatic_correction', (
+        'automatic_adaptive_horizon_keeps_original_permission_and_request_duration_distinct',
+        'automatic_adaptive_known_residual_recomputes_horizon_from_actual_delivery',
+        'automatic_adaptive_rate_cap_preserves_timing_and_accounts_only_actual_delivery',
+        'automatic_issue_checks_coefficient_ratio_and_persistent_exact_affine_witness',
+        'automatic_phase_cap_applies_to_requested_physical_intent_not_chart_debt',
+        'automatic_phase_receipt_checks_both_clock_pairs_before_consuming',
+        'automatic_phase_receipt_stages_one_witness_across_both_clock_pairs',
+        'below_threshold_update_spends_window_and_only_fresh_updates_advance_it',
+        'current_physical_zero_and_uncertainty_overlap_issue_no_command',
+        'delayed_issue_refuses_shrink_zero_and_opposition_without_retargeting_intent',
+        'first_update_one_steps_in_both_signs_and_known_step_retains_separate_intent',
+        'foreign_and_expired_current_maps_refuse_without_spending_operation_credit',
+        'known_phase_full_and_partial_delivery_keep_three_distinct_quantities',
+        'known_residual_uses_remaining_intent_and_original_reference_deadlines',
+        'known_step_baseline_mismatch_retains_actual_intent_and_prediction_before_refusal',
+        'legacy_receiving_issuance_and_proposal_views_cannot_bypass_enabled_mode',
+        'new_reference_physical_intent_uses_original_source_line_not_fused_frequency_prior',
+        'no_effect_retry_preserves_selected_reference_window_and_original_deadlines',
+        'phase_cap_no_plan_precedes_window_credit_but_fresh_recovery_counts_once',
+        'raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance',
+        'selected_step_losing_current_threshold_support_never_falls_back_to_phase',
+        'threshold_point_equality_is_explicit_ambiguity_with_consumed_reference_credit',
+        'unknown_phase_and_step_keep_historical_intent_and_terminal_cursor',
+    )),
+    ('phase_plan', (
+        'active_delivery_is_independent_of_monotonic_elapsed_and_utc_mapping',
+        'actual_rate_cap_and_zero_transient_keep_both_debt_signs',
+        'adaptive_admitted_no_plan_preserves_accepted_stamp_across_fresh_rows',
+        'adaptive_horizon_profile_rejects_raw_bypasses_and_keeps_explicit_zero_threshold',
+        'adaptive_horizon_tracks_real_reference_and_actual_partial_delivery',
+        'adaptive_small_debt_keeps_signed_rate_and_independent_permission_window',
+        'adaptive_step_fresh_reference_uses_original_accepted_interval',
+        'admitted_conversion_failure_retains_event_cursor_and_original_provenance',
+        'admitted_no_plan_retains_credit_until_genuinely_new_eligible_rows_arrive',
+        'aggregate_cap_refusal_has_an_exact_cap_neighbor_without_hidden_issuance',
+        'constructor_deadline_overflow_has_independent_exact_clock_neighbors',
+        'current_unknown_is_a_blocked_historical_owner_not_zero_delivery',
+        'delivery_retirements_preserve_debt_and_actual_transient_need_not_equal_request',
+        'exact_expiry_then_clock_rewind_cannot_restore_residual_permission',
+        'foreign_chart_and_outstanding_reference_reject_before_producer_advance',
+        'foreign_context_and_wrong_ordinal_leave_a_matching_terminal_usable',
+        'fresh_transfer_baseline_cap_has_signed_adjacent_neighbors',
+        'genuine_literal_sources_emit_once_and_repeated_evaluation_is_not_ready',
+        'genuine_phase_envelope_has_adjacent_declared_cap_neighbors',
+        'independent_target_tag_mismatches_preserve_cursor_and_source_credit',
+        'issue_deadlines_and_no_effect_permission_preserve_original_operation_budget',
+        'late_known_delivery_reports_each_expiry_before_transfer',
+        'lifecycle_error_families_keep_bounded_redacted_diagnostics_and_typed_causes',
+        'matched_known_zero_step_accounts_elapsed_baseline_and_final_target',
+        'matched_step_accounts_actual_effect_and_requires_fresh_evidence_for_both_signs',
+        'matched_step_accounts_unexpected_actual_rate_before_refusing_continuation',
+        'matched_step_after_stop_preserves_historical_effects_without_recovery',
+        'missing_or_changed_effective_baseline_retains_known_history_without_debt',
+        'negative_debt_direction_and_zero_residual_have_typed_neighbors',
+        'negative_transient_with_positive_aggregate_is_a_healthy_continuation',
+        'no_effect_clears_only_the_operation_and_duplicate_terminal_is_outer_rejected',
+        'ordinal_exhaustion_has_a_useful_last_neighbor_and_no_reset_path',
+        'postsettlement_phase_cap_distinguishes_equal_and_rounded_excess',
+        'quantized_actual_rate_has_the_literal_residual_and_division_bound',
+        'raw_profile_and_baseline_refusals_keep_supported_boundary_neighbors',
+        'rejected_construction_returns_the_cursor_and_leaves_the_producer_unadvanced',
+        'rejected_permission_keeps_clock_highwaters_but_not_an_issued_operation',
+        'retained_remap_is_not_ready_but_fresh_observations_replace_the_obligation',
+        'settled_cursor_constructor_refusals_preserve_custody_and_first_reference_credit',
+        'step_contracts::matched_step_aggregate_baseline_cap_is_inclusive_for_both_signs',
+        'step_contracts::matched_step_bidirectional_permission_still_refuses_opposite_actual_sign',
+        'step_contracts::matched_step_each_original_clock_deadline_refuses_new_issuance',
+        'step_contracts::matched_step_foreign_clock_and_wrong_ordinal_preserve_outstanding_owner',
+        'step_contracts::matched_step_known_actual_violations_remain_owned_historical_facts',
+        'step_contracts::matched_step_known_deadline_equality_preserves_effects_and_blocks_recovery',
+        'step_contracts::matched_step_limit_and_original_cap_remain_independent',
+        'step_contracts::matched_step_no_effect_consumes_shared_ordinal_without_renewing_permission',
+        'step_contracts::matched_step_original_phase_cap_is_inclusive_at_request_and_retirement',
+        'step_contracts::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue',
+        'step_contracts::matched_step_unknown_blocks_without_inventing_delivery',
+        'step_contracts::matched_step_zero_full_and_overshoot_are_distinct_for_both_signs',
+        'step_diagnostics::matched_step_constructor_diagnostics_are_opaque_and_preserve_checked_receipts',
+        'step_diagnostics::matched_step_neutral_diagnostic_has_no_delegated_cause',
+        'step_diagnostics::matched_step_request_diagnostics_keep_exact_refusals_and_pending_custody',
+        'step_diagnostics::matched_step_retirement_diagnostics_preserve_provenance_after_sole_transfer',
+        'step_diagnostics::matched_step_terminal_diagnostics_do_not_conflate_no_effect_and_unknown',
+        'step_qualification::matched_step_error_getters_retain_positive_bounded_numerical_evidence',
+        'step_qualification::matched_step_lower_consumed_ordinal_rejects_beside_current_completion',
+        'step_qualification::matched_step_neutral_reference_refuses_beside_sign_certain_neighbor',
+        'step_qualification::matched_step_rate_overflow_retains_known_effect_beside_finite_neighbor',
+        'step_qualification::matched_step_terminal_span_and_current_readings_preserve_pending_owner',
+        'stop_conflict_and_generation_retirement_preserve_late_known_settlement',
+        'successive_two_second_retirements_carry_debt_error_and_original_deadlines',
+        'terminal_current_clocks_contain_delayed_known_delivery_independently',
+        'terminal_cursor_construction_cannot_restore_unknown_or_exhausted_authority',
+        'zero_nominal_debt_keeps_its_bound_and_the_original_signed_zero_baseline',
+        'zero_phase_baseline_only_issuance_accepts_both_actual_rate_signs',
+    )),
+)
+
+
+
 class ConditionedAnalysisRole(NamedTuple):
     """Code-owned selection data; policy cannot choose owners or execution targets."""
 
@@ -8443,6 +8548,7 @@ class ConditionedAnalysisRole(NamedTuple):
     required_tests: frozenset[str]
     required_doctests: tuple[tuple[str, str, bool, int], ...]
     coverage_tests: tuple[str, ...]
+    test_layout: Literal["legacy", "grouped"] = "legacy"
 
 
 def _conditioned_window_role() -> ConditionedAnalysisRole:
@@ -8480,7 +8586,16 @@ def _phase_step_role() -> ConditionedAnalysisRole:
     """Select nine whole changed files; coverage uses the complete Core test graph."""
     return ConditionedAnalysisRole(
         PHASE_STEP_SUBJECT, "Phase-step", PHASE_STEP_SCOPE, PHASE_STEP_FIXED,
-        PHASE_STEP_BOUND_INPUTS, PHASE_STEP_REQUIRED_TESTS, PHASE_STEP_REQUIRED_DOCTESTS, ())
+        PHASE_STEP_BOUND_INPUTS, PHASE_STEP_REQUIRED_TESTS, PHASE_STEP_REQUIRED_DOCTESTS, (), "grouped")
+
+
+def _phase_step_legacy_decoder_role() -> ConditionedAnalysisRole:
+    """Retain exact historical decoding without a current execution selector.
+
+    Current dispatch always selects the grouped role. Product/role admission
+    separately binds the actual layout before any session can start.
+    """
+    return _phase_step_role()._replace(test_layout="legacy")
 
 
 def _conditioned_inventory_bindings(policy, role, *, required=False):
@@ -8510,6 +8625,29 @@ def _conditioned_inventory_bindings(policy, role, *, required=False):
     return bindings
 
 
+def _conditioned_required_test_names(role: ConditionedAnalysisRole) -> frozenset[str]:
+    """Return expected native minimum names without altering observed identities.
+
+    Historical restricted target lanes retain their old layout. The current
+    complete Phase/Step role has an explicit map for its integration controls;
+    library controls keep their actual module names. Captured declaration and
+    compiler-target checks independently own source and execution provenance.
+    """
+    if role.test_layout == "legacy":
+        return role.required_tests
+    if role.test_layout != "grouped" or role.selector != PHASE_STEP_SUBJECT:
+        raise Incomplete("Core analysis role has no admitted grouped test layout.")
+    expected: dict[str, str] = {}
+    for namespace, names in _PHASE_STEP_GROUPED_REQUIRED_ROOTS:
+        for name in names:
+            if name in expected:
+                raise Incomplete("Grouped Core minimum control identity is ambiguous.")
+            expected[name] = namespace + "::" + name
+    if not set(expected) <= role.required_tests:
+        raise Incomplete("Grouped Core minimum control map differs from its owned role.")
+    return frozenset(expected.get(name, name) for name in role.required_tests)
+
+
 def _conditioned_test_inventories(policy, role):
     """Require frozen exact native identities plus code-owned minimum controls."""
     inventories = policy.get("test_inventories")
@@ -8527,7 +8665,7 @@ def _conditioned_test_inventories(policy, role):
             if len(inventories[lane]) != count or COMMON.canonical_sha256(inventories[lane]) != digest:
                 raise Incomplete("Baseline-feedback requires its actual complete 648/323 host rosters.")
     coverage, baseline = set(inventories["coverage"]), set(inventories["baseline"])
-    if (not (role.required_tests) <= coverage
+    if (not _conditioned_required_test_names(role) <= coverage
             or not coverage <= baseline or any(" (line " in name for name in coverage)):
         raise Incomplete(f"{role.label} inventories omit selected ordinary/private controls.")
     if role.selector == PHASE_STEP_SUBJECT and coverage != {name for name in baseline if " (line " not in name}:
@@ -8573,6 +8711,8 @@ def _read_conditioned_policy(root, role, *, allow_pending_rosters=False):
             or type(policy.get("scope")) is not str or not 0 < len(policy["scope"]) <= 2048):
         raise Incomplete(f"Unreviewed {role.label.lower()} scope, profile, threshold or budget.")
     _, identity = PRODUCT.admit_product(root)
+    if _captured_core_test_layout(root, identity) != role.test_layout:
+        raise Incomplete(f"{role.label} source/test layout requires fresh role admission.")
     if (len(identity) != policy["source_file_count"]
             or type(policy.get("candidate_sha256")) is not str
             or policy["candidate_sha256"] != COMMON.canonical_sha256(identity)):
@@ -8613,7 +8753,7 @@ def _conditioned_test_execution(text, policy, role, *, doctests):
     return {"tests_executed": len(records), "ordinary_tests": sum(" (line " not in name for name in normalized),
             "doctests": sum(" (line " in name for name in normalized),
             "inventory_sha256": COMMON.canonical_sha256(inventories[lane]),
-            "required_tests": sorted(role.required_tests)}
+            "required_tests": sorted(_conditioned_required_test_names(role))}
 
 
 def _conditioned_baseline(work, policy, subject, role):
@@ -9147,12 +9287,22 @@ def _baseline_feedback_role():
 
 
 def _frequency_analysis_role(role=None):
-    """Resolve only the two code-owned stable frequency roles, preserving the old default."""
+    """Resolve exact owned roles, including the historical decoder-only peer."""
     if role is None:
         return _frequency_prior_role()
-    if type(role) is not ConditionedAnalysisRole or role not in (_frequency_prior_role(), _baseline_feedback_role(), _phase_step_role()):
+    if type(role) is not ConditionedAnalysisRole or role not in (
+            _frequency_prior_role(), _baseline_feedback_role(), _phase_step_role(),
+            _phase_step_legacy_decoder_role()):
         raise Incomplete("Unknown exact stable frequency analysis role.")
     return role
+
+
+def _frequency_execution_role(role: ConditionedAnalysisRole | None) -> ConditionedAnalysisRole:
+    """Keep historical decoding separate from current execution/union admission."""
+    selected: ConditionedAnalysisRole = _frequency_analysis_role(role)
+    if selected.selector == PHASE_STEP_SUBJECT and selected.test_layout != "grouped":
+        raise Incomplete("Historical Phase-step decoder role has no execution authority.")
+    return selected
 
 
 def _frequency_artifact_key(role):
@@ -9429,7 +9579,7 @@ def _phase_step_inventory(session, policy, report):
 
 def _execute_frequency_role(args, report, role, read_policy, contracts):
     """Reuse Session, exact roster readers, complete listing and normal per-file gates."""
-    role = _frequency_analysis_role(role)
+    role = _frequency_execution_role(role)
     allowed_lanes = {"baseline", "enumerate", "coverage", "contracts", "mutation", "all", "cohort-union"}
     if role.selector == PHASE_STEP_SUBJECT:
         allowed_lanes.add("inventory")
@@ -9701,7 +9851,8 @@ def _frequency_assertion(source_root, identity, filename, line, column, message,
     if not 1 <= line <= len(lines) or not 1 <= column <= len(lines[line - 1]):
         raise Incomplete("Frequency assertion location is outside captured source.")
     offset = sum(map(len, lines[:line - 1])) + column - 1
-    _phase_step_automatic_assertion_owner(name, source, offset, test, role)
+    semantic_test: str | None = _frequency_semantic_test(source_root, identity, name, test)
+    _phase_step_automatic_assertion_owner(name, source, offset, semantic_test, role)
     # Mask comments, ordinary/raw strings and character literals, retaining offsets.
     masked = re.sub(r'r(?P<q>#{0,16})".*?"(?P=q)|//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'',
         lambda found: re.sub(r"[^\n]", " ", found[0]), source, flags=re.DOTALL)
@@ -9710,7 +9861,7 @@ def _frequency_assertion(source_root, identity, filename, line, column, message,
         raise Incomplete("Frequency panic is not at an actual source-owned assertion token.")
     kind = token[1]
     if kind == "product_ok":
-        guard_source = _phase_step_tracked_guard_source(source_root, identity, name, source, test, role)
+        guard_source = _phase_step_tracked_guard_source(source_root, identity, name, source, semantic_test, role)
         helper = re.findall(r"#\[track_caller\]\s*fn product_ok[^\n]*", guard_source)
         witness = re.search(r'assert!\s*\(\s*(?:value|result)[.]is_ok\(\)\s*,\s*"([^"\\]*)"', guard_source)
         if len(helper) != 1 or witness is None:
@@ -9746,6 +9897,7 @@ def _frequency_assertion(source_root, identity, filename, line, column, message,
                 raise Incomplete("Frequency custom assertion has no source-bound fixed message.")
     return {"source": name, "line": line, "column": column, "kind": kind,
             "source_sha256": identity[name]}
+
 
 
 def _frequency_residual_failure(text):
@@ -9847,28 +9999,439 @@ def _phase_step_private_test_target(cause, source_root, identity, role):
     return target
 
 
-def _frequency_failed_target(cause, source_root, identity, *, role=None):
-    """Derive Cargo's failed target from its already source-owned assertion."""
-    source = cause["source"]
-    reviewed = _phase_step_private_test_target(cause, source_root, identity, role)
+class _GroupedCoreTestCase(NamedTuple):
+    """Checked current declaration identity for target routing, never receipt rewriting."""
+
+    original_test: str
+    original_target: str
+    current_target: str
+    declaration_source: str
+    source_chain: tuple[str, ...]
+    cause_source: str
+
+
+def _captured_core_test_bytes(source_root: Path, identity: Mapping[str, str],
+                              name: str, *, maximum: int) -> bytes:
+    """Read one code-owned regular capture under its mandatory current digest."""
+    expected: str | None = identity.get(name)
+    if type(expected) is not str or re.fullmatch(r"[a-f0-9]{64}", expected) is None:
+        raise Incomplete("Core test layout lacks a captured source digest.")
+    try:
+        raw: bytes = COMMON.read_analysis_bytes(source_root / name, maximum=maximum)
+    except OSError as error:
+        raise Incomplete("Core test layout captured source is unavailable.") from error
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise Incomplete("Core test layout captured source bytes changed.")
+    return raw
+
+
+def _captured_core_test_layout(source_root: Path,
+                               identity: Mapping[str, str]) -> Literal["legacy", "grouped"]:
+    """Classify only a hashed actual manifest; historical mode grants no qualification.
+
+    A missing grouped wrapper, current autotests=false, malformed or unknown target
+    declaration never falls back to historical automatic discovery. Callers own
+    the separate prohibition on using legacy captures as current qualification.
+    """
+    raw: bytes = _captured_core_test_bytes(
+        source_root, identity, "crates/time-core/Cargo.toml", maximum=64 * 1024)
+    try:
+        manifest: dict[str, object] = tomllib.loads(raw.decode("utf-8"))
+    except (UnicodeError, tomllib.TOMLDecodeError) as error:
+        raise Incomplete("Core test layout manifest cannot be decoded.") from error
+    package: object = manifest.get("package")
+    if type(package) is not dict or package.get("name") != "time-core":
+        raise Incomplete("Core test layout manifest has no owned package.")
+    automatic: object = package.get("autotests", True)
+    aggregate: str = "crates/time-core/tests/integration.rs"
+    if automatic is True:
+        if any(key in manifest for key in ("lib", "bin", "bench", "example", "test")):
+            raise Incomplete("Legacy Core test layout has an explicit target declaration.")
+        if aggregate in identity:
+            raise Incomplete("Legacy Core test layout captures a grouped aggregate.")
+        try:
+            (source_root / aggregate).lstat()
+        except FileNotFoundError:
+            return "legacy"
+        except OSError as error:
+            raise Incomplete("Legacy Core aggregate absence could not be checked.") from error
+        raise Incomplete("Legacy Core test layout contains a grouped aggregate.")
+    if automatic is not False:
+        raise Incomplete("Core test layout autotests declaration is not a Boolean.")
+    helper_name: str = "scripts/core-test-layout.py"
+    helper: bytes = _captured_core_test_bytes(
+        source_root, identity, helper_name, maximum=128 * 1024)
+    expected: str = hashlib.sha256(helper).hexdigest()
+    loaded_digest: object = getattr(PRODUCT, "CORE_LAYOUT_SOURCE_SHA256", None)
+    layout: object = getattr(PRODUCT, "CORE_LAYOUT", None)
+    if (type(loaded_digest) is not str or loaded_digest != expected
+            or not isinstance(layout, ModuleType)):
+        raise Incomplete("Grouped Core layout lacks its actual loaded helper binding.")
+    loaded_path: object = getattr(layout, "__file__", None)
+    if type(loaded_path) is not str:
+        raise Incomplete("Grouped Core layout helper has no actual loaded source.")
+    try:
+        loaded_raw: bytes = COMMON.read_analysis_bytes(Path(loaded_path), maximum=128 * 1024)
+    except OSError as error:
+        raise Incomplete("Grouped Core loaded helper source is unavailable.") from error
+    if hashlib.sha256(loaded_raw).hexdigest() != expected:
+        raise Incomplete("Grouped Core loaded helper differs from captured helper bytes.")
+    admission: object = getattr(layout, "require_grouped_layout", None)
+    error_type: object = getattr(layout, "CoreTestLayoutError", None)
+    if (not callable(admission) or not isinstance(error_type, type)
+            or not issubclass(error_type, Exception)):
+        raise Incomplete("Grouped Core loaded helper lacks its required admission API.")
+    try:
+        admission(source_root, identity=identity)
+    except error_type as error:
+        raise Incomplete("Grouped Core manifest or closed harness is not admitted.") from error
+    return "grouped"
+
+
+def _grouped_core_test_tokens(source: str) -> list[tuple[str, int, bool]]:
+    """Tokenize bounded source, retaining offsets and whole literals; never execute it.
+
+    Comments nest; ordinary/raw/byte strings and character literals cannot create
+    modules or tests. Lifetimes remain punctuation and identifier tokens. This is
+    a closed source-ownership reader, not a replacement Rust compiler.
+    """
+    if not 0 < len(source) <= 512 * 1024:
+        raise Incomplete("Grouped Core source exceeds its bounded text budget.")
+    result: list[tuple[str, int, bool]] = []
+    offset: int = 0
+    raw_pattern: re.Pattern[str] = re.compile(r'(?:br|cr|r)(#*)"')
+    string_pattern: re.Pattern[str] = re.compile(r'(?:b|c)?"')
+    char_pattern: re.Pattern[str] = re.compile(
+        r"b?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|[^\r\n])|[^'\\\r\n])'")
+    word_pattern: re.Pattern[str] = re.compile(r"(?:r#)?[A-Za-z_][A-Za-z_0-9]*")
+    while offset < len(source):
+        if len(result) >= 131072:
+            raise Incomplete("Grouped Core source token budget exceeded.")
+        if source[offset].isspace():
+            offset += 1
+            continue
+        if source.startswith("//", offset):
+            end: int = source.find("\n", offset)
+            offset = len(source) if end < 0 else end + 1
+            continue
+        if source.startswith("/*", offset):
+            end = offset + 2
+            depth: int = 1
+            while depth:
+                if end >= len(source):
+                    raise Incomplete("Grouped Core source has an unfinished comment.")
+                if source.startswith("/*", end):
+                    depth += 1
+                    end += 2
+                elif source.startswith("*/", end):
+                    depth -= 1
+                    end += 2
+                else:
+                    end += 1
+            offset = end
+            continue
+        match: re.Match[str] | None = raw_pattern.match(source, offset)
+        if match is not None:
+            if len(match[1]) > 16:
+                raise Incomplete("Grouped Core raw string delimiter exceeds its supported bound.")
+            terminator: str = '"' + match[1]
+            end = source.find(terminator, match.end())
+            if end < 0:
+                raise Incomplete("Grouped Core source has an unfinished raw string.")
+            end += len(terminator)
+            result.append((source[offset:end], offset, True))
+            offset = end
+            continue
+        match = string_pattern.match(source, offset)
+        if match is not None:
+            end = match.end()
+            while end < len(source):
+                if source[end] == "\\":
+                    end += 2
+                elif source[end] == '"':
+                    end += 1
+                    break
+                else:
+                    end += 1
+            else:
+                raise Incomplete("Grouped Core source has an unfinished string.")
+            result.append((source[offset:end], offset, True))
+            offset = end
+            continue
+        match = char_pattern.match(source, offset)
+        if match is not None:
+            result.append((match[0], offset, True))
+            offset = match.end()
+            continue
+        match = word_pattern.match(source, offset)
+        if match is not None:
+            result.append((match[0], offset, False))
+            offset = match.end()
+            continue
+        result.append((source[offset], offset, False))
+        offset += 1
+    return result
+
+
+def _grouped_core_item_attributes(values: list[str], item_index: int) -> tuple[tuple[str, ...], ...]:
+    """Inspect only complete adjacent outer attributes on an ownership item."""
+    attributes: list[tuple[str, ...]] = []
+    cursor: int = item_index
+    while cursor > 0 and values[cursor - 1] == "]":
+        end: int = cursor - 1
+        cursor -= 1
+        depth: int = 1
+        while depth:
+            cursor -= 1
+            if cursor < 0:
+                raise Incomplete("Grouped Core ownership attribute is unfinished.")
+            if values[cursor] == "]":
+                depth += 1
+            elif values[cursor] == "[":
+                depth -= 1
+        if cursor == 0 or values[cursor - 1] != "#":
+            break
+        attributes.append(tuple(values[cursor + 1:end]))
+        cursor -= 1
+    return tuple(reversed(attributes))
+
+
+def _grouped_core_test_items(source: str) -> tuple[dict[str, int], tuple[tuple[str, str], ...]]:
+    """Return actual local test scopes and literal external edges, refusing ambiguity."""
+    tokens: list[tuple[str, int, bool]] = _grouped_core_test_tokens(source)
+    values: list[str] = [token[0] for token in tokens]
+    openings: dict[int, str] = {}
+    external: list[tuple[int, str, str]] = []
+    index: int
+    value: str
+    for index, value in enumerate(values):
+        if value != "mod":
+            continue
+        if index + 2 >= len(values):
+            raise Incomplete("Grouped Core source has an unfinished module declaration.")
+        if index > 0 and values[index - 1] in {"pub", ")"}:
+            raise Incomplete("Grouped Core module has an unreviewed visibility form.")
+        module: str = values[index + 1]
+        delimiter: str = values[index + 2]
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", module) is None:
+            raise Incomplete("Grouped Core source has an unsupported module name.")
+        attributes: tuple[tuple[str, ...], ...] = _grouped_core_item_attributes(values, index)
+        if delimiter == "{":
+            if attributes not in ((), (("cfg", "(", "test", ")"),)):
+                raise Incomplete("Grouped Core inline module has an inactive or unknown attribute.")
+            openings[index + 2] = module
+        elif delimiter == ";":
+            if index < 6 or values[index - 6:index] != ["#", "[", "path", "=", values[index - 2], "]"]:
+                raise Incomplete("Grouped Core external module lacks its literal path attribute.")
+            literal: str = values[index - 2]
+            if re.fullmatch(r'"[^"\\\r\n]+"', literal) is None:
+                raise Incomplete("Grouped Core external module has an unsupported path literal.")
+            if attributes != (("path", "=", literal),):
+                raise Incomplete("Grouped Core external module has an inactive or unknown attribute.")
+            external.append((index, literal[1:-1], module))
+        else:
+            raise Incomplete("Grouped Core source has an unsupported module declaration.")
+    stack: list[str | None] = []
+    scopes: dict[int, tuple[str, ...]] = {}
+    nested_blocks: set[int] = set()
+    for index, value in enumerate(values):
+        scopes[index] = tuple(module for module in stack if module is not None)
+        if None in stack:
+            nested_blocks.add(index)
+        if value == "{":
+            stack.append(openings.get(index))
+        elif value == "}":
+            if not stack:
+                raise Incomplete("Grouped Core source has unbalanced ownership scopes.")
+            stack.pop()
+    if stack:
+        raise Incomplete("Grouped Core source has unfinished ownership scopes.")
+    tests: dict[str, int] = {}
+    for index in range(max(0, len(values) - 3)):
+        if values[index:index + 4] != ["#", "[", "test", "]"]:
+            continue
+        if index in nested_blocks or _grouped_core_item_attributes(values, index):
+            raise Incomplete("Grouped Core test has an inactive, nested or unknown declaration context.")
+        cursor: int = index + 4
+        while values[cursor:cursor + 2] == ["#", "["]:
+            if values[cursor + 2:cursor + 4] != ["expect", "("]:
+                raise Incomplete("Grouped Core test has an unreviewed additional attribute.")
+            depth = 1
+            cursor += 2
+            while depth:
+                if cursor >= len(values):
+                    raise Incomplete("Grouped Core test has an unfinished attribute.")
+                if values[cursor] == "[":
+                    depth += 1
+                elif values[cursor] == "]":
+                    depth -= 1
+                cursor += 1
+        if cursor + 2 >= len(values) or values[cursor] != "fn" or values[cursor + 2] != "(":
+            raise Incomplete("Grouped Core test has no supported actual function declaration.")
+        function: str = values[cursor + 1]
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", function) is None:
+            raise Incomplete("Grouped Core test has an unsupported function name.")
+        qualified: str = "::".join((*scopes[index], function))
+        if qualified in tests:
+            raise Incomplete("Grouped Core test declaration is duplicated.")
+        tests[qualified] = source.count("\n", 0, tokens[cursor][1]) + 1
+    edges: list[tuple[str, str]] = []
+    for index, path, module in external:
+        if scopes[index]:
+            raise Incomplete("Grouped Core external module has an unreviewed inline parent.")
+        edges.append((path, module))
+    return tests, tuple(edges)
+
+
+def _grouped_core_test_case(cause: Mapping[str, object], source_root: Path,
+                              identity: Mapping[str, str]) -> _GroupedCoreTestCase | None:
+    """Bind a grouped failure to its declared test and complete literal ancestry.
+
+    This resolves the Cargo target only. Assertion token/caller/role ownership,
+    complete outcomes and fault causality remain separate mandatory readers.
+    Library-private tests retain their unchanged reviewed resolver.
+    """
+    if _captured_core_test_layout(source_root, identity) != "grouped":
+        return None
+    source: object = cause.get("source")
+    test: object = cause.get("test")
+    if (type(source) is not str or type(test) is not str
+            or len(source) > 4096 or len(test) > 4096):
+        raise Incomplete("Grouped Core cause lacks its source and qualified test name.")
+    modules: tuple[str, ...] = PRODUCT.CORE_LAYOUT.MODULE_NAMES
+    roots: dict[str, str] = {
+        f"crates/time-core/tests/{module}.rs": module for module in modules}
+    children: dict[str, tuple[str, str]] = {
+        child: (parent, module) for parent, _, module, child in _GROUPED_CORE_TEST_EDGES}
+    if len(children) != len(_GROUPED_CORE_TEST_EDGES):
+        raise Incomplete("Grouped Core code-owned child ancestry is ambiguous.")
+    closure: set[str] = set(roots) | set(children)
+    if source not in closure:
+        return None
+    parent_name: str
+    literal_path: str
+    child_module: str
+    child_name: str
+    for parent_name, literal_path, child_module, child_name in _GROUPED_CORE_TEST_EDGES:
+        if (parent_name not in roots
+                or _frequency_source_name(str(Path(parent_name).parent / literal_path), identity) != child_name):
+            raise Incomplete("Grouped Core code-owned edge and actual source path disagree.")
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)+", test) is None:
+        raise Incomplete("Grouped Core test lacks its complete actual qualified namespace.")
+    declarations: dict[str, _GroupedCoreTestCase] = {}
+    name: str
+    for name in sorted(closure):
+        raw: bytes = _captured_core_test_bytes(source_root, identity, name, maximum=512 * 1024)
+        try:
+            text: str = raw.decode("utf-8")
+        except UnicodeError as error:
+            raise Incomplete("Grouped Core test source is not UTF-8.") from error
+        tests: dict[str, int]
+        edges: tuple[tuple[str, str], ...]
+        tests, edges = _grouped_core_test_items(text)
+        expected_edges: tuple[tuple[str, str], ...] = tuple(
+            (path, module) for parent, path, module, _ in _GROUPED_CORE_TEST_EDGES if parent == name)
+        if sorted(edges) != sorted(expected_edges):
+            raise Incomplete("Grouped Core test source has missing, foreign or duplicate literal ancestry.")
+        if name in roots:
+            prefix: str = roots[name]
+            ancestry: tuple[str, ...] = (name,)
+            original_namespace: str = ""
+            original_target: str = "--test " + roots[name]
+        else:
+            parent: str
+            module: str
+            parent, module = children[name]
+            if parent not in roots:
+                raise Incomplete("Grouped Core child lacks its code-owned aggregate root.")
+            prefix = roots[parent] + "::" + module
+            ancestry = (parent, name)
+            original_namespace = module + "::"
+            original_target = "--test " + roots[parent]
+        local_test: str
+        for local_test in tests:
+            qualified: str = prefix + "::" + local_test
+            if qualified in declarations:
+                raise Incomplete("Grouped Core test has duplicate source ownership.")
+            declarations[qualified] = _GroupedCoreTestCase(
+                original_namespace + local_test, original_target, "--test integration",
+                name, ancestry, source)
+    binding: _GroupedCoreTestCase | None = declarations.get(test)
+    if binding is None or source not in binding.source_chain:
+        raise Incomplete("Grouped Core failure test and actual source ancestry disagree.")
+    return binding
+# Complete13-edge integration ancestry from the independently checked source manifest.
+_GROUPED_CORE_TEST_EDGES: tuple[tuple[str, str, str, str], ...] = (
+    ('crates/time-core/tests/chart.rs', 'private/chart_batch_cases.rs', 'chart_batch_cases', 'crates/time-core/tests/private/chart_batch_cases.rs'),
+    ('crates/time-core/tests/chart.rs', 'private/chart_principal_cases.rs', 'chart_principal_cases', 'crates/time-core/tests/private/chart_principal_cases.rs'),
+    ('crates/time-core/tests/chart.rs', 'private/chart_principal_pending.rs', 'chart_principal_pending', 'crates/time-core/tests/private/chart_principal_pending.rs'),
+    ('crates/time-core/tests/chart.rs', 'private/chart_composition.rs', 'chart_composition', 'crates/time-core/tests/private/chart_composition.rs'),
+    ('crates/time-core/tests/chart_combination_lifecycle.rs', 'private/reference_input_readiness.rs', 'reference_input_readiness', 'crates/time-core/tests/private/reference_input_readiness.rs'),
+    ('crates/time-core/tests/chart_combination_lifecycle.rs', 'private/chart_composition_lifecycle.rs', 'chart_composition_lifecycle', 'crates/time-core/tests/private/chart_composition_lifecycle.rs'),
+    ('crates/time-core/tests/history.rs', 'support/history_facts.rs', 'history_facts', 'crates/time-core/tests/support/history_facts.rs'),
+    ('crates/time-core/tests/normalization.rs', 'support/normalization_facts.rs', 'normalization_facts', 'crates/time-core/tests/support/normalization_facts.rs'),
+    ('crates/time-core/tests/phase_plan.rs', 'private/step_contracts.rs', 'step_contracts', 'crates/time-core/tests/private/step_contracts.rs'),
+    ('crates/time-core/tests/phase_plan.rs', 'private/step_qualification.rs', 'step_qualification', 'crates/time-core/tests/private/step_qualification.rs'),
+    ('crates/time-core/tests/phase_plan.rs', 'private/step_diagnostics.rs', 'step_diagnostics', 'crates/time-core/tests/private/step_diagnostics.rs'),
+    ('crates/time-core/tests/principal.rs', 'support/principal_cases.rs', 'principal_cases', 'crates/time-core/tests/support/principal_cases.rs'),
+    ('crates/time-core/tests/residuals.rs', 'support/residual_facts.rs', 'residual_facts', 'crates/time-core/tests/support/residual_facts.rs'),
+)
+
+
+def _frequency_original_failed_target(cause: Mapping[str, object], source_root: Path,
+                                      identity: Mapping[str, str], *,
+                                      role: ConditionedAnalysisRole | None = None) -> str:
+    """Keep the original narrow semantic target predicates decisive for old identities."""
+    source_value: object = cause.get("source")
+    test_value: object = cause.get("test")
+    if type(source_value) is not str or type(test_value) is not str:
+        raise Incomplete("Frequency assertion lacks its exact source and test identity.")
+    source: str = source_value
+    test: str = test_value
+    reviewed: str | None = _phase_step_private_test_target(cause, source_root, identity, role)
     if reviewed is not None:
         return reviewed
     reviewed = _baseline_chart_assertion_target(cause, source_root, identity, role)
     if reviewed is not None:
         return reviewed
-    target = re.fullmatch(r"crates/time-core/tests/([A-Za-z_][A-Za-z0-9_]*)[.]rs", source)
+    target: re.Match[str] | None = re.fullmatch(r"crates/time-core/tests/([A-Za-z_][A-Za-z0-9_]*)[.]rs", source)
     if target:
         return "--test " + target[1]
-    if source.startswith("crates/time-core/tests/private/") and "::" in cause["test"]:
+    if source.startswith("crates/time-core/tests/private/") and "::" in test:
+        name: str
         for name in identity:
-            if not name.startswith("crates/time-core/src/") or not name.endswith(".rs"): continue
-            data = COMMON.read_analysis_bytes(source_root / name, maximum=512 * 1024)
+            if not name.startswith("crates/time-core/src/") or not name.endswith(".rs"):
+                continue
+            data: bytes = COMMON.read_analysis_bytes(source_root / name, maximum=512 * 1024)
             if hashlib.sha256(data).hexdigest() != identity[name]:
                 raise Incomplete("Frequency private-test module source changed.")
+            path: str
             for path in re.findall(r'#\[path\s*=\s*"([^"\r\n]+)"\]\s*mod\s+[A-Za-z_][A-Za-z0-9_]*\s*;', data.decode("utf-8")):
                 if _frequency_source_name(str(Path(name).parent / path), identity) == source:
                     return "--lib"
     raise Incomplete("Frequency assertion has no owned Cargo test target.")
+
+
+def _frequency_failed_target(cause: Mapping[str, object], source_root: Path,
+                             identity: Mapping[str, str], *,
+                             role: ConditionedAnalysisRole | None = None) -> str:
+    """Route only after captured layout and unchanged semantic predicates agree."""
+    mode: Literal["legacy", "grouped"] = _captured_core_test_layout(source_root, identity)
+    if mode == "legacy":
+        return _frequency_original_failed_target(cause, source_root, identity, role=role)
+    case: _GroupedCoreTestCase | None = _grouped_core_test_case(cause, source_root, identity)
+    if case is None:
+        unit_target: str = _frequency_original_failed_target(cause, source_root, identity, role=role)
+        if unit_target != "--lib":
+            raise Incomplete("Grouped Core cause cannot borrow a historical integration target.")
+        return unit_target
+    logical_cause: dict[str, object] = dict(cause)
+    logical_cause["test"] = case.original_test
+    original_target: str = _frequency_original_failed_target(
+        logical_cause, source_root, identity, role=role)
+    if original_target != case.original_target:
+        raise Incomplete("Grouped Core declaration and original semantic target disagree.")
+    return case.current_target
 
 
 # Independently reviewed chart-v1 Result rosters. These are zero-credit facts,
@@ -10075,6 +10638,148 @@ _PHASE_STEP_RESULT_TESTS: dict[str, tuple[tuple[str, str], tuple[str, ...]]] = {
 }
 
 
+# Current grouped expected Result names; the legacy table above is unchanged.
+_PHASE_STEP_GROUPED_RESULT_TESTS: dict[str, tuple[tuple[str, str], tuple[str, ...]]] = {
+    'reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_arithmetic_failure_commits_final_cursor_target_and_actual_facts':
+        _PHASE_STEP_RESULT_TESTS['reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_arithmetic_failure_commits_final_cursor_target_and_actual_facts'],
+    'reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_fresh_recovery_retains_counter_witness_and_rejects_old_absolute_map':
+        _PHASE_STEP_RESULT_TESTS['reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_fresh_recovery_retains_counter_witness_and_rejects_old_absolute_map'],
+    'phase_plan::step_diagnostics::matched_step_retirement_diagnostics_preserve_provenance_after_sole_transfer':
+        _PHASE_STEP_RESULT_TESTS['step_diagnostics::matched_step_retirement_diagnostics_preserve_provenance_after_sole_transfer'],
+    'reference_input::rate_delivery::phase_plan::automatic::comparison_tests::automatic_error_diagnostics_keep_closed_text_and_original_typed_sources':
+        _PHASE_STEP_RESULT_TESTS['reference_input::rate_delivery::phase_plan::automatic::comparison_tests::automatic_error_diagnostics_keep_closed_text_and_original_typed_sources'],
+    'automatic_correction::raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance':
+        _PHASE_STEP_RESULT_TESTS['raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance'],
+    'automatic_correction::automatic_phase_receipt_checks_both_clock_pairs_before_consuming':
+        _PHASE_STEP_RESULT_TESTS['automatic_phase_receipt_checks_both_clock_pairs_before_consuming'],
+    'automatic_correction::automatic_phase_receipt_stages_one_witness_across_both_clock_pairs':
+        _PHASE_STEP_RESULT_TESTS['automatic_phase_receipt_stages_one_witness_across_both_clock_pairs'],
+    'automatic_correction::current_physical_zero_and_uncertainty_overlap_issue_no_command':
+        _PHASE_STEP_RESULT_TESTS['current_physical_zero_and_uncertainty_overlap_issue_no_command'],
+    'automatic_correction::automatic_adaptive_horizon_keeps_original_permission_and_request_duration_distinct':
+        _PHASE_STEP_RESULT_TESTS['automatic_adaptive_horizon_keeps_original_permission_and_request_duration_distinct'],
+    'automatic_correction::automatic_adaptive_rate_cap_preserves_timing_and_accounts_only_actual_delivery':
+        _PHASE_STEP_RESULT_TESTS['automatic_adaptive_rate_cap_preserves_timing_and_accounts_only_actual_delivery'],
+    'automatic_correction::automatic_adaptive_known_residual_recomputes_horizon_from_actual_delivery':
+        _PHASE_STEP_RESULT_TESTS['automatic_adaptive_known_residual_recomputes_horizon_from_actual_delivery'],
+    'automatic_correction::below_threshold_update_spends_window_and_only_fresh_updates_advance_it':
+        _PHASE_STEP_RESULT_TESTS['below_threshold_update_spends_window_and_only_fresh_updates_advance_it'],
+    'automatic_correction::new_reference_physical_intent_uses_original_source_line_not_fused_frequency_prior':
+        _PHASE_STEP_RESULT_TESTS['new_reference_physical_intent_uses_original_source_line_not_fused_frequency_prior'],
+    'automatic_correction::automatic_phase_cap_applies_to_requested_physical_intent_not_chart_debt':
+        _PHASE_STEP_RESULT_TESTS['automatic_phase_cap_applies_to_requested_physical_intent_not_chart_debt'],
+    'automatic_correction::delayed_issue_refuses_shrink_zero_and_opposition_without_retargeting_intent':
+        _PHASE_STEP_RESULT_TESTS['delayed_issue_refuses_shrink_zero_and_opposition_without_retargeting_intent'],
+    'automatic_correction::known_map_failure_survives_retirement_residual_owner_and_next_unknown':
+        _PHASE_STEP_RESULT_TESTS['known_map_failure_survives_retirement_residual_owner_and_next_unknown'],
+    'automatic_correction::known_phase_baseline_failures_retain_exact_automatic_diagnostic_after_consumption':
+        _PHASE_STEP_RESULT_TESTS['known_phase_baseline_failures_retain_exact_automatic_diagnostic_after_consumption'],
+    'automatic_correction::known_phase_full_and_partial_delivery_keep_three_distinct_quantities':
+        _PHASE_STEP_RESULT_TESTS['known_phase_full_and_partial_delivery_keep_three_distinct_quantities'],
+    'automatic_correction::known_phase_overflow_retains_original_aggregate_delivery_intent_cause':
+        _PHASE_STEP_RESULT_TESTS['known_phase_overflow_retains_original_aggregate_delivery_intent_cause'],
+    'automatic_correction::known_residual_uses_remaining_intent_and_original_reference_deadlines':
+        _PHASE_STEP_RESULT_TESTS['known_residual_uses_remaining_intent_and_original_reference_deadlines'],
+    'automatic_correction::no_effect_retry_preserves_selected_reference_window_and_original_deadlines':
+        _PHASE_STEP_RESULT_TESTS['no_effect_retry_preserves_selected_reference_window_and_original_deadlines'],
+    'automatic_correction::opposite_chart_debt_and_physical_intent_allow_known_partial_continuation':
+        _PHASE_STEP_RESULT_TESTS['opposite_chart_debt_and_physical_intent_allow_known_partial_continuation'],
+    'automatic_correction::unknown_phase_and_step_keep_historical_intent_and_terminal_cursor':
+        _PHASE_STEP_RESULT_TESTS['unknown_phase_and_step_keep_historical_intent_and_terminal_cursor'],
+}
+
+
+def _frequency_semantic_test(source_root: Path, identity: Mapping[str, str],
+                             source: str, observed_test: str | None) -> str | None:
+    """Supply a checked declaration identity only to existing semantic predicates.
+
+    Observed panic headers, causes, rosters and receipts retain their actual name.
+    A low-level absent test remains absent; the final target reader still owns
+    its mandatory actual test/declaration join.
+    """
+    if observed_test is None:
+        return None
+    if type(observed_test) is not str or len(observed_test) > 4096:
+        raise Incomplete("Frequency semantic predicate lacks a bounded observed test name.")
+    case: _GroupedCoreTestCase | None = _grouped_core_test_case(
+        {"source": source, "test": observed_test}, source_root, identity)
+    return observed_test if case is None else case.original_test
+
+
+def _phase_step_result_registry(source_root: Path, identity: Mapping[str, str]
+                                ) -> Mapping[str, tuple[tuple[str, str], tuple[str, ...]]]:
+    """Select exact observed Result names for the actual captured layout."""
+    mode: Literal["legacy", "grouped"] = _captured_core_test_layout(source_root, identity)
+    return _PHASE_STEP_GROUPED_RESULT_TESTS if mode == "grouped" else _PHASE_STEP_RESULT_TESTS
+
+
+def _phase_step_result_semantic_target(source_root: Path, identity: Mapping[str, str],
+                                      test_source: str, original_test: str,
+                                      role: ConditionedAnalysisRole | None) -> str:
+    """Keep original private/root-specific Result eligibility for a checked case."""
+    if test_source != _PHASE_STEP_AUTOMATIC_RESULT_SOURCE[0]:
+        target: str | None = _phase_step_private_test_target(
+            {"source": test_source, "test": original_test}, source_root, identity, role)
+        if target is None:
+            raise Incomplete("Phase-step Result test has no reviewed Cargo target.")
+        return target
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", original_test) is None:
+        raise Incomplete("Phase-step public Result test has a foreign module namespace.")
+    raw: bytes = _captured_core_test_bytes(source_root, identity, test_source, maximum=512 * 1024)
+    try:
+        source: str = raw.decode("utf-8")
+    except UnicodeError as error:
+        raise Incomplete("Phase-step public Result test source is not UTF-8.") from error
+    if len(re.findall(r"(?m)^#\[test\]\s*fn " + re.escape(original_test) + r"\s*\(", source)) != 1:
+        raise Incomplete("Phase-step public Result test has no unique actual test declaration.")
+    return "--test automatic_correction"
+
+
+def _frequency_compiler_test_target(target: Mapping[str, object], source: str,
+                                   mode: Literal["legacy", "grouped"]) -> bool:
+    """Match the exact actual grouped target or unchanged historical discovery."""
+    name: object = target.get("name")
+    if mode == "grouped":
+        return (name == "integration" and target.get("test") is True
+                and source == "crates/time-core/tests/integration.rs")
+    if mode != "legacy":
+        raise Incomplete("Frequency compiler target has an unknown captured layout mode.")
+    return (type(name) is str and len(name) <= 4096
+            and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) is not None
+            and source == "crates/time-core/tests/" + name + ".rs")
+
+
+_FrequencyAuxiliaryBinding = tuple[
+    str, str, int, int, str, tuple[str, ...], tuple[str, str, int, int, str]]
+
+
+def _frequency_grouped_auxiliary_binding(source_root: Path, identity: Mapping[str, str],
+                                         binding: _FrequencyAuxiliaryBinding,
+                                         role: ConditionedAnalysisRole | None
+                                         ) -> _FrequencyAuxiliaryBinding:
+    """Retain the exact library-only auxiliary roster; grouping adds no exception."""
+    if _captured_core_test_layout(source_root, identity) == "legacy":
+        return binding
+    selector: str = _frequency_analysis_role(role).selector
+    test_source: str
+    if selector == PHASE_STEP_SUBJECT:
+        test_source = _PHASE_STEP_ADAPTIVE_TEST_SOURCE
+    elif selector == BASELINE_FEEDBACK_SUBJECT:
+        test_source = _BASELINE_PHASE_AUXILIARY_TEST_SOURCE[0]
+    else:
+        raise Incomplete("Grouped auxiliary panic has no reviewed library family.")
+    candidates: tuple[tuple[str, str], ...] = (
+        *((test, test_source) for test in binding[5]), (binding[6][0], binding[6][1]))
+    test: str
+    source: str
+    for test, source in candidates:
+        cause: dict[str, object] = {"source": source, "test": test}
+        if (_grouped_core_test_case(cause, source_root, identity) is not None
+                or _frequency_original_failed_target(cause, source_root, identity, role=role) != "--lib"):
+            raise Incomplete("Grouped auxiliary roster or witness acquired an integration target.")
+    return binding
+
+
 def _phase_step_result_target(source_root: Path, identity: dict[str, str], test_source: str,
                             test: str, role: ConditionedAnalysisRole | None) -> str:
     """Bind an exact Result test to its private chain or conventional Cargo target.
@@ -10083,11 +10788,22 @@ def _phase_step_result_target(source_root: Path, identity: dict[str, str], test_
     test and captured automatic-discovery manifest. No arbitrary source or module
     prefix can acquire this Cargo target. Source hashes are checked by the caller.
     """
+    mode: Literal["legacy", "grouped"] = _captured_core_test_layout(source_root, identity)
+    case: _GroupedCoreTestCase | None = _grouped_core_test_case(
+        {"source": test_source, "test": test}, source_root, identity) if mode == "grouped" else None
+    if case is not None:
+        original_target: str = _phase_step_result_semantic_target(
+            source_root, identity, test_source, case.original_test, role)
+        if original_target != case.original_target:
+            raise Incomplete("Grouped Result declaration and original semantic target disagree.")
+        return case.current_target
     if test_source != _PHASE_STEP_AUTOMATIC_RESULT_SOURCE[0]:
         target: str | None = _phase_step_private_test_target(
             {"source": test_source, "test": test}, source_root, identity, role)
         if target is None:
             raise Incomplete("Phase-step Result test has no reviewed Cargo target.")
+        if mode == "grouped" and target != "--lib":
+            raise Incomplete("Grouped Result test cannot borrow a historical integration target.")
         return target
     if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", test) is None:
         raise Incomplete("Phase-step public Result test has a foreign module namespace.")
@@ -10107,6 +10823,7 @@ def _phase_step_result_target(source_root: Path, identity: dict[str, str], test_
     return "--test automatic_correction"
 
 
+
 def _phase_step_result_sections(sections: object, source_root: Path, identity: dict[str, str],
                                 mutant: object, diff: str | None,
                                 role: ConditionedAnalysisRole | None) -> list[dict[str, str | int]]:
@@ -10116,8 +10833,10 @@ def _phase_step_result_sections(sections: object, source_root: Path, identity: d
     bind these inconclusive results. The caller still requires a separate owned
     semantic assertion and the complete failed-test/target roster.
     """
+    registry: Mapping[str, tuple[tuple[str, str], tuple[str, ...]]] = _phase_step_result_registry(
+        source_root, identity)
     if (_frequency_analysis_role(role).selector != PHASE_STEP_SUBJECT
-            or type(sections) is not list or not 1 <= len(sections) <= len(_PHASE_STEP_RESULT_TESTS)):
+            or type(sections) is not list or not 1 <= len(sections) <= len(registry)):
         raise Incomplete("Phase-step Result sections have an unreviewed role or finite roster.")
     if _frequency_mutation_source(source_root, identity, mutant, diff, role=role) is None:
         raise Incomplete("Phase-step Result observation lacks an actual admitted fault.")
@@ -10130,14 +10849,14 @@ def _phase_step_result_sections(sections: object, source_root: Path, identity: d
     section: object
     for section in sections:
         if (type(section) is not dict or type(section.get("test")) is not str
-                or section["test"] in seen or section["test"] not in _PHASE_STEP_RESULT_TESTS
+                or section["test"] in seen or section["test"] not in registry
                 or type(section.get("body")) is not str
-                or section.get("body") not in _PHASE_STEP_RESULT_TESTS[section["test"]][1]
+                or section.get("body") not in registry[section["test"]][1]
                 or type(section.get("section_sha256")) is not str
                 or re.fullmatch(r"[a-f0-9]{64}", section["section_sha256"]) is None):
             raise Incomplete("Phase-step Result section has an unknown, duplicate or changed test/body.")
         test, body = section["test"], section["body"]
-        binding: tuple[tuple[str, str], tuple[str, ...]] = _PHASE_STEP_RESULT_TESTS[test]
+        binding: tuple[tuple[str, str], tuple[str, ...]] = registry[test]
         test_source, test_sha = binding[0]
         raw: bytes = COMMON.read_analysis_bytes(source_root / test_source, maximum=512 * 1024)
         if identity.get(test_source) != test_sha or hashlib.sha256(raw).hexdigest() != test_sha:
@@ -10149,6 +10868,7 @@ def _phase_step_result_sections(sections: object, source_root: Path, identity: d
             "reason": "reviewed Result error is inconclusive; only separate source assertions count",
             "kill_credit": 0, "cargo_target": target})
     return observations
+
 
 
 def _baseline_feedback_result_sections(sections, source_root, identity, mutant, diff, role):
@@ -10362,6 +11082,8 @@ def _frequency_caught_text(text, source_root, identity, policy, *, mutant=None, 
     if auxiliary_binding is None and _frequency_analysis_role(role).selector == PHASE_STEP_SUBJECT:
         auxiliary_binding = _phase_step_adaptive_auxiliary_case(identity, mutant)
     if auxiliary_binding is not None:
+        auxiliary_binding = _frequency_grouped_auxiliary_binding(
+            source_root, identity, auxiliary_binding, role)
         if type(uncredited) is not list:
             raise Incomplete("Auxiliary panic observations must be retained explicitly.")
         names = [item["test"] for item in auxiliary]
@@ -10392,6 +11114,7 @@ def _frequency_caught_text(text, source_root, identity, policy, *, mutant=None, 
         raise Incomplete("Frequency caught output contains an outside panic/error.")
     if observations: uncredited.extend(observations)
     return outside, causes
+
 
 
 def _frequency_null_let_chain(message, mutant, mutant_diff, source_root, identity, target):
@@ -10830,6 +11553,7 @@ def _baseline_feedback_compiler_cause(records, record, mutant, diff, compiled, s
 
 def _frequency_compiler_errors(records, source_root, identity, *, mutant=None, mutant_diff=None, role=None):
     """Accept coded owned errors or exact observed source-bound syntax companions."""
+    mode: Literal["legacy", "grouped"] = _captured_core_test_layout(source_root, identity)
     role = _frequency_analysis_role(role)
     compiled = _frequency_mutation_source(source_root, identity, mutant, mutant_diff, role=role)
     causes = []; workspace = None
@@ -10865,8 +11589,8 @@ def _frequency_compiler_errors(records, source_root, identity, *, mutant=None, m
                 or target["edition"] != "2024" or target["kind"] not in (["lib"], ["test"])
                 or type(target.get("test")) is not bool
                 or (target["kind"] == ["lib"] and (name != "crates/time-core/src/lib.rs" or target["name"] != "time_core"))
-                or (target["kind"] == ["test"] and (not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", target["name"])
-                    or name != "crates/time-core/tests/" + target["name"] + ".rs"))):
+                or (target["kind"] == ["test"]
+                    and not _frequency_compiler_test_target(target, name, mode))):
             raise Incomplete("Frequency compiler error target is outside the actual package.")
         if any(type(span) is not dict for span in message["spans"]):
             raise Incomplete("Frequency compiler span schema is malformed.")
@@ -10893,6 +11617,7 @@ def _frequency_compiler_errors(records, source_root, identity, *, mutant=None, m
                    else ['test "' + target["name"] + '"'])
         causes.append({"code": code["code"] if code else None, "primary": locations, "cargo_targets": targets})
     return causes
+
 
 
 def _frequency_log_cause(outcome, text, source_root, identity, policy, *, mutant_diff=None, role=None, uncredited=None):
@@ -11114,7 +11839,7 @@ def frequency_campaign_result(work, receipt, campaign, owner, role, policy, admi
 
 def frequency_cohort_union(args, report, policy, role):
     """Join this role's complete actual owner receipts through unchanged raw leaf validators."""
-    role = _frequency_analysis_role(role)
+    role = _frequency_execution_role(role)
     if role.selector == PHASE_STEP_SUBJECT:
         _phase_step_campaign_admission(policy)
         if read_phase_step_policy(ROOT) != policy:

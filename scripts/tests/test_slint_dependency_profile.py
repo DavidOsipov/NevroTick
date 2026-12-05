@@ -28,6 +28,118 @@ LOCAL_CLOSURES = {"nevrotick-ui": {"nevrotick-ui"}, "ntp-wire": {"ntp-wire"}, "t
                   "ntp-exchange": {"ntp-exchange", "ntp-wire", "time-domain", "time-core"}}
 
 
+def closed_core_metadata_fixture() -> dict[str, object]:
+    """Independent current-format Core record; never compiler evidence."""
+    return {
+        "id": "path+file:///work/fixture/crates/time-core#0.0.0",
+        "name": "time-core", "version": "0.0.0", "source": None,
+        "license": "GPL-2.0-only", "features": {}, "links": None,
+        "manifest_path": "/work/fixture/crates/time-core/Cargo.toml",
+        "targets": [
+            {"kind": ["lib"], "crate_types": ["lib"], "name": "time_core",
+             "src_path": "/work/fixture/crates/time-core/src/lib.rs", "edition": "2024",
+             "doc": True, "doctest": True, "test": True},
+            {"kind": ["test"], "crate_types": ["bin"], "name": "integration",
+             "src_path": "/work/fixture/crates/time-core/tests/integration.rs", "edition": "2024",
+             "doc": False, "doctest": False, "test": True},
+        ],
+    }
+
+
+def _fixture_object(value: object) -> dict[str, object]:
+    """Keep references to string-keyed raw fixture objects; reject wrong shapes."""
+    if type(value) is not dict or any(type(key) is not str for key in value):
+        raise AssertionError("Expected a string-keyed fixture object.")
+    return value
+
+
+def _fixture_array(value: object) -> list[object]:
+    """Keep the original mutable raw fixture array or reject its wrong shape."""
+    if type(value) is not list:
+        raise AssertionError("Expected a fixture array.")
+    return value
+
+
+def _copy_fixture(document: dict[str, object]) -> dict[str, object]:
+    """Copy inert JSON fixture data without importing or invoking a receiver."""
+    return _fixture_object(json.loads(json.dumps(document)))
+
+
+def _local_core_record(document: dict[str, object]) -> dict[str, object]:
+    """Return the one original local Core record in an admitted-shape fixture."""
+    matches: list[dict[str, object]] = []
+    for value in _fixture_array(document["packages"]):
+        record: dict[str, object] = _fixture_object(value)
+        if record.get("name") == "time-core" and record.get("source") is None:
+            matches.append(record)
+    if len(matches) != 1:
+        raise AssertionError("Expected exactly one local Core fixture record.")
+    return matches[0]
+
+
+def _assert_core_target_refusal(test: unittest.TestCase, policy: dict[str, object],
+                                document: dict[str, object], target: str) -> None:
+    """Require the actual metadata wrapper to reach its exact target guard."""
+    with patch.object(VERIFY, "require_core_metadata_targets", wraps=VERIFY.require_core_metadata_targets) as guard:
+        with test.assertRaisesRegex(VERIFY.ENV.Incomplete, "Core metadata.*two-target inventory"):
+            VERIFY.validate_dependency_metadata(target, json.dumps(document), policy)
+        guard.assert_called_once()
+        test.assertEqual(guard.call_args.args[0], document)
+
+
+def _assert_core_target_inventory(test: unittest.TestCase, policy: dict[str, object],
+                                  healthy: dict[str, object], target: str) -> None:
+    """Challenge both exact target records through an otherwise healthy graph."""
+    original: str = json.dumps(healthy)
+    with patch.object(VERIFY, "require_core_metadata_targets", wraps=VERIFY.require_core_metadata_targets) as guard:
+        result: dict[str, object] = _fixture_object(VERIFY.validate_dependency_metadata(target, original, policy))
+        test.assertEqual(result["target"], target)
+        guard.assert_called_once()
+        test.assertEqual(guard.call_args.args[0], healthy)
+    updates: tuple[tuple[str, object], ...] = (
+        ("kind", ["bin"]), ("crate_types", ["staticlib"]), ("name", "foreign_target"),
+        ("src_path", "/foreign/source.rs"), ("edition", "2021"),
+        ("required-features", []), ("required-features", ["hidden"]), ("harness", False),
+    )
+    for index in (0, 1):
+        for field, replacement in updates:
+            changed: dict[str, object] = _copy_fixture(healthy)
+            row: dict[str, object] = _fixture_object(_fixture_array(_local_core_record(changed)["targets"])[index])
+            row[field] = replacement
+            with test.subTest(target=target, target_index=index, field=field, value=replacement):
+                _assert_core_target_refusal(test, policy, changed, target)
+        for flag in ("doc", "doctest", "test"):
+            for change in ("missing", "flipped", "integer"):
+                changed = _copy_fixture(healthy)
+                row = _fixture_object(_fixture_array(_local_core_record(changed)["targets"])[index])
+                original_flag: object = row[flag]
+                if type(original_flag) is not bool:
+                    raise AssertionError("Expected an actual fixture Boolean flag.")
+                if change == "missing":
+                    row.pop(flag)
+                elif change == "flipped":
+                    row[flag] = not original_flag
+                else:
+                    row[flag] = int(original_flag)
+                with test.subTest(target=target, target_index=index, flag=flag, change=change):
+                    _assert_core_target_refusal(test, policy, changed, target)
+    for change in ("missing", "extra", "duplicate"):
+        changed = _copy_fixture(healthy)
+        rows: list[object] = _fixture_array(_local_core_record(changed)["targets"])
+        if change == "missing":
+            rows.pop()
+        elif change == "extra":
+            rows.append(_copy_fixture(_fixture_object(rows[1])))
+        else:
+            rows[0] = _copy_fixture(_fixture_object(rows[1]))
+        with test.subTest(target=target, target_records=change):
+            _assert_core_target_refusal(test, policy, changed, target)
+    reordered: dict[str, object] = _copy_fixture(healthy)
+    _fixture_array(_local_core_record(reordered)["targets"]).reverse()
+    VERIFY.validate_dependency_metadata(target, json.dumps(reordered), policy)
+    test.assertEqual(json.dumps(healthy), original)
+
+
 def fixture_policy():
     """Independent tiny exact graph with split roles, duplicate versions and an inert GPU package."""
     selected = []
@@ -203,7 +315,7 @@ def fixture_metadata(policy, target=HOST):
         if key not in policy["rows"][target]["metadata_features"]:
             continue
         package_id = "registry+https://github.com/rust-lang/crates.io-index#" + key
-        targets = [{"kind": ["proc-macro" if record.get("proc_macro") else "lib"]}]
+        targets: list[dict[str, object]] = [{"kind": ["proc-macro" if record.get("proc_macro") else "lib"]}]
         if record.get("build_script"):
             targets.append({"kind": ["custom-build"]})
         source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -223,6 +335,8 @@ def fixture_metadata(policy, target=HOST):
     for name in members:
         package_id = "path+file:///work/fixture/crates/" + name + "#0.0.0"
         targets = [{"kind": ["lib"]}]
+        if name == "time-core":
+            targets = [_fixture_object(value) for value in _fixture_array(closed_core_metadata_fixture()["targets"])]
         if name == "windows-platform-native":
             targets = [
                 {"kind": ["lib"], "crate_types": ["lib"], "name": "windows_platform_native",
@@ -306,6 +420,34 @@ class SlintProfileControls(unittest.TestCase):
         self.pin = patch.object(PROFILE, "REVIEWED_POLICY_SHA256", PROFILE.canonical_policy_sha256(self.policy))
         self.pin.start()
         self.addCleanup(self.pin.stop)
+
+    def test_schema3_core_metadata_targets_reach_the_closed_guard_on_both_rows(self) -> None:
+        policy: dict[str, object] = _fixture_object(self.policy)
+        for target in (HOST, WINDOWS):
+            healthy: dict[str, object] = _fixture_object(fixture_metadata(self.policy, target))
+            with (self.subTest(target=target),
+                  patch.object(PROFILE, "validate_metadata", wraps=PROFILE.validate_metadata) as graph):
+                _assert_core_target_inventory(self, policy, healthy, target)
+                self.assertGreater(graph.call_count, 1)
+                self.assertEqual(graph.call_args.kwargs, {"profile": "default"})
+
+    def test_schema3_crossfield_agreement_cannot_replace_external_source_custody(self) -> None:
+        for target in (HOST, WINDOWS):
+            healthy: dict[str, object] = _fixture_object(fixture_metadata(self.policy, target))
+            foreign: dict[str, object] = _fixture_object(
+                json.loads(json.dumps(healthy).replace("/work/fixture", "/foreign/fixture")))
+            # The graph reader accepts this self-consistent claim; the caller's
+            # fixed read-only source mount supplies the stronger expected root.
+            PROFILE.validate_metadata(target, json.dumps(foreign), self.policy)
+            with (self.subTest(target=target),
+                  patch.object(PROFILE, "validate_metadata", wraps=PROFILE.validate_metadata) as graph,
+                  patch.object(VERIFY, "require_core_metadata_targets", wraps=VERIFY.require_core_metadata_targets) as guard):
+                with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "Core metadata.*foreign package/source provenance"):
+                    VERIFY.validate_dependency_metadata(target, json.dumps(foreign), self.policy)
+                graph.assert_called_once_with(target, json.dumps(foreign), self.policy, profile="default")
+                guard.assert_called_once()
+                self.assertEqual(guard.call_args.args[0], foreign)
+            VERIFY.validate_dependency_metadata(target, json.dumps(healthy), self.policy)
 
     def test_reviewed_shape_and_independent_code_pin_are_both_required(self):
         PROFILE.validate_policy(self.policy)

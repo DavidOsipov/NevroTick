@@ -22,9 +22,37 @@ SPEC = importlib.util.spec_from_file_location("phase_step_controls", ROOT / "scr
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 ROLE = MODULE._phase_step_role()
+# Legacy raw/decoder controls opt in only through fixtures that prove actual
+# captured automatic discovery and aggregate absence. Current admission uses ROLE.
+LEGACY_ROLE = MODULE._phase_step_legacy_decoder_role()
 OWNERS = MODULE.PHASE_STEP_SUBJECTS
 HISTORICAL_PARENT_RESULT_SOURCE = Path(__file__).resolve().parent / "fixtures/phase-step/phase_plan.rs.txt"
 HISTORICAL_PARENT_RESULT_SHA256 = "7604ff59b5d5247d7f884e797a97c279be9df6618034a1dedd081ca7bc466e8a"
+
+# Exact bee06c3 pre-grouping manifest, retained only for legacy decoder inputs.
+# These controls never retag an old source/campaign as grouped qualification.
+LEGACY_CORE_TEST_MANIFEST: bytes = b"""[package]
+name = "time-core"
+version = "0.0.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure bounded synthetic NevroTick weighted regression kernel"
+
+[dependencies]
+garde = { version = "=0.23.0", default-features = false, features = ["derive"] }
+time-domain = { version = "=0.0.0", path = "../time-domain" }
+
+[lints]
+workspace = true
+"""
+LEGACY_CORE_TEST_MANIFEST_SHA256: str = "8b51f9fdfb2b65c757a7ad9e9c592340e2873719db14a19fddeb6747b69bcea6"
+AUTOMATIC_LIBRARY_RESULT_TEST: str = (
+    "reference_input::rate_delivery::phase_plan::automatic::comparison_tests::"
+    "automatic_error_diagnostics_keep_closed_text_and_original_typed_sources"
+)
 
 # Exact historical source-only preimages for fixed diagnostic specimens. No
 # fixture reader needs Git history, network access, a compiler or execution.
@@ -938,9 +966,30 @@ def reviewed_maps(count=100):
     return {owner: {"count": count, "sha256": "b" * 64} for owner in OWNERS}
 
 
+def capture_current_core_source(root: Path) -> dict[str, str]:
+    """Capture actual grouped layout bytes inside a temporary decoder fixture.
+
+    The mocked product-admission tests retain their synthetic policy authority;
+    this helper supplies no Rust execution or complete-product admission claim.
+    """
+    identity: dict[str, str] = {}
+    paths: list[Path] = sorted((ROOT / "crates/time-core").rglob("*.rs"))
+    paths.extend(ROOT / name for name in (
+        "crates/time-core/Cargo.toml", "scripts/core-test-layout.py"))
+    source: Path
+    for source in paths:
+        name: str = source.relative_to(ROOT).as_posix()
+        path: Path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        raw: bytes = source.read_bytes()
+        path.write_bytes(raw)
+        identity[name] = hashlib.sha256(raw).hexdigest()
+    return identity
+
+
 def synthetic_rosters():
     """Construct minimum source-owned example names, not observed native identities."""
-    native = sorted(ROLE.required_tests | {"synthetic_extra_ordinary_neighbor"})
+    native = sorted(MODULE._conditioned_required_test_names(ROLE) | {"synthetic_extra_ordinary_neighbor"})
     docs = []
     for filename, owner, negative, count in ROLE.required_doctests:
         docs.extend(f"{filename} - {owner} (line {line + 1})" + (" - compile fail" if negative else "")
@@ -989,12 +1038,14 @@ def bound_fixture(directory, *, pending=True):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("// synthetic bound-input fixture; no executable Rust\n")
+    captured_layout: dict[str, str] = capture_current_core_source(root)
     manifest = root / "policy/verification-manifest.toml"
     manifest.write_text("critical_files = " + json.dumps(list(OWNERS.values())) + "\nsecurity_modules = [\n"
                         + "".join('{ package = "time-core", files = [' + json.dumps(name) + "] },\n"
                                   for name in OWNERS.values()) + "]\n")
     policy = synthetic_policy()
-    identity = {"synthetic_product_fixture": "c" * 64}
+    identity = {"synthetic_product_fixture": "c" * 64, **captured_layout}
+    policy["source_file_count"] = len(identity)
     policy["candidate_sha256"] = MODULE.COMMON.canonical_sha256(identity)
     policy["inputs_sha256"] = {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
                                for name in ROLE.bound_inputs}
@@ -1337,6 +1388,57 @@ _PHASE_STEP_PARENT_CAUSAL_SPECIMENS = {'899:50:==': {'name': 'crates/time-core/s
                                    'section_sha256': '031e139e20f2c640cec290e4269073b027028481faa379836c75e9883d8cd486'}]}}
 
 class PhaseStepAnalysisControls(unittest.TestCase):
+    def test_current_role_uses_literal_grouped_minimum_names_and_preserves_semantic_ids(self) -> None:
+        self.assertEqual(ROLE.test_layout, "grouped")
+        self.assertEqual(LEGACY_ROLE.test_layout, "legacy")
+        expected: frozenset[str] = MODULE._conditioned_required_test_names(ROLE)
+        self.assertEqual(MODULE._conditioned_required_test_names(LEGACY_ROLE), ROLE.required_tests)
+        pairs: tuple[tuple[str, str], ...] = (
+            ("raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance",
+             "automatic_correction::raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance"),
+            ("matched_step_accounts_actual_effect_and_requires_fresh_evidence_for_both_signs",
+             "phase_plan::matched_step_accounts_actual_effect_and_requires_fresh_evidence_for_both_signs"),
+            ("step_contracts::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue",
+             "phase_plan::step_contracts::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue"),
+        )
+        for semantic, actual in pairs:
+            with self.subTest(semantic=semantic):
+                self.assertIn(semantic, ROLE.required_tests)
+                self.assertIn(actual, expected)
+                self.assertNotIn(semantic, expected)
+        unit: str = (
+            "reference_input::rate_delivery::phase_plan::automatic::comparison_tests::"
+            "exact_sum_comparison_keeps_low_bits_and_supported_boundaries"
+        )
+        self.assertIn(unit, ROLE.required_tests)
+        self.assertIn(unit, expected)
+        self.assertEqual(len(expected), len(ROLE.required_tests))
+        with self.assertRaisesRegex(MODULE.Incomplete, "no admitted grouped test layout"):
+            MODULE._conditioned_required_test_names(ROLE._replace(test_layout="policy-selected"))
+
+    def test_current_policy_and_captured_layout_must_agree_before_session(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root, policy, identity = bound_fixture(directory, pending=False)
+            self.assertEqual(MODULE._captured_core_test_layout(root, identity), "grouped")
+            with patch.object(MODULE.PRODUCT, "admit_product", return_value=({}, identity)), \
+                    patch.object(MODULE.COMMON, "Session") as session:
+                self.assertEqual(MODULE.read_phase_step_policy(root), policy)
+                with self.assertRaisesRegex(MODULE.Incomplete, "source/test layout requires fresh role admission"):
+                    MODULE._read_conditioned_policy(root, LEGACY_ROLE)
+                session.assert_not_called()
+            manifest: str = "crates/time-core/Cargo.toml"
+            (root / manifest).write_bytes(LEGACY_CORE_TEST_MANIFEST)
+            identity[manifest] = LEGACY_CORE_TEST_MANIFEST_SHA256
+            aggregate: str = "crates/time-core/tests/integration.rs"
+            (root / aggregate).unlink()
+            del identity[aggregate]
+            self.assertEqual(MODULE._captured_core_test_layout(root, identity), "legacy")
+            with patch.object(MODULE.PRODUCT, "admit_product", return_value=({}, identity)), \
+                    patch.object(MODULE.COMMON, "Session") as session:
+                with self.assertRaisesRegex(MODULE.Incomplete, "source/test layout requires fresh role admission"):
+                    MODULE.read_phase_step_policy(root)
+                session.assert_not_called()
+
     def test_new_exact_nine_owner_namespace_and_legacy_neighbors(self) -> None:
         self.assertEqual(tuple(OWNERS), ("phase_plan", "phase_numeric", "step", "rate_delivery", "reference_input", "adaptive_horizon", "frequency_numeric", "automatic_selector", "automatic_numeric"))
         self.assertEqual(ROLE.scope.subjects, MODULE.COMMON.PHASE_STEP_SUBJECTS)
@@ -1463,10 +1565,12 @@ class PhaseStepAnalysisControls(unittest.TestCase):
                 identifier = prefix + name
                 with self.subTest(identifier=identifier):
                     self.assertIn(identifier, ROLE.required_tests)
+                    observed_identifier: str = (
+                        identifier if module == "step_counter" else "phase_plan::" + identifier)
                     self.assertEqual(len(re.findall(r"(?m)^#\[test\]\s*fn " + re.escape(name) + r"\s*\(", source)), 1)
                     changed = copy.deepcopy(policy)
                     for roster in changed["test_inventories"].values():
-                        roster.remove(identifier)
+                        roster.remove(observed_identifier)
                     with self.assertRaisesRegex(MODULE.Incomplete, "omit selected ordinary/private controls"):
                         MODULE._conditioned_test_inventories(changed, ROLE)
         self.assertEqual(count, 10)
@@ -1819,11 +1923,13 @@ class PhaseStepAnalysisControls(unittest.TestCase):
     def test_new_runtime_controls_and_contract_source_are_in_protected_scope(self):
         for name in ("scripts/core-frequency-contracts.py", "scripts/tests/test_phase_step_contracts.py",
                      "scripts/tests/test_phase_step_analysis.py", "scripts/tests/test_portable_analysis.py",
+                     "scripts/core-test-layout.py", "scripts/tests/test_core_test_layout.py",
+                     "crates/time-core/tests/integration.rs",
                      "crates/time-core/tests/private/step_qualification.rs",
                      "crates/time-core/tests/private/step_diagnostics.rs"):
             self.assertIn(name, ROLE.bound_inputs)
             self.assertEqual(ROLE.bound_inputs.count(name), 1)
-        self.assertEqual(len(ROLE.bound_inputs), 69)
+        self.assertEqual(len(ROLE.bound_inputs), 72)
         expected = {
             "adaptive_step_fresh_reference_uses_original_accepted_interval",
             "adaptive_admitted_no_plan_preserves_accepted_stamp_across_fresh_rows",
@@ -1898,6 +2004,32 @@ class PhaseStepAnalysisControls(unittest.TestCase):
         self.assertEqual([row["observed_name"] for row in result["declarations"]], [legal, negative])
         self.assertTrue(all(row["declaration_only"] for row in result["declarations"]))
         self.assertEqual(result["declarations"][1]["source_sha256"], identity["crates/time-core/src/lib.rs"])
+
+    def test_legacy_decoder_role_cannot_reach_execution_policy_or_session(self) -> None:
+        with patch.object(MODULE, "read_phase_step_policy", side_effect=MODULE.Incomplete(
+                "current grouped dispatch reached policy")) as read, \
+                patch.object(MODULE.COMMON, "Session") as session:
+            with self.assertRaisesRegex(MODULE.Incomplete, "decoder role has no execution authority"):
+                MODULE._execute_frequency_role(arguments("contracts"), {}, LEGACY_ROLE,
+                    MODULE.read_phase_step_policy, MODULE._phase_step_contracts)
+            read.assert_not_called()
+            session.assert_not_called()
+            with self.assertRaisesRegex(MODULE.Incomplete, "current grouped dispatch reached policy"):
+                MODULE._execute_frequency_role(arguments("contracts"), {}, ROLE,
+                    MODULE.read_phase_step_policy, MODULE._phase_step_contracts)
+            read.assert_called_once_with(MODULE.ROOT, allow_pending_rosters=False)
+            session.assert_not_called()
+
+    def test_legacy_decoder_role_cannot_reach_union_admission_or_artifacts(self) -> None:
+        with patch.object(MODULE, "_phase_step_campaign_admission", side_effect=MODULE.Incomplete(
+                "legacy decoder reached campaign admission")) as admission, \
+                patch.object(MODULE, "read_phase_step_policy") as read, \
+                patch.object(MODULE.COMMON, "read_analysis_json") as artifacts:
+            with self.assertRaisesRegex(MODULE.Incomplete, "decoder role has no execution authority"):
+                MODULE.frequency_cohort_union(arguments("cohort-union"), {}, campaign_policy(), LEGACY_ROLE)
+            admission.assert_not_called()
+            read.assert_not_called()
+            artifacts.assert_not_called()
 
     def test_literal_declaration_classification_rejects_foreign_hash_and_wrong_lines(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -2182,10 +2314,16 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     MODULE.configure_phase_plan_mutation(session, campaign_policy(), {}, wrong)
 
     def private_fixture(self, directory):
-        """Copy only current literal test/include bytes; compile no Rust fixture."""
+        """Capture actual legacy discovery for unchanged legacy decoder controls.
+
+        Current test/include bytes exercise the retained legacy ownership route;
+        immutable historical payloads below are never renamed or promoted.
+        Grouped controls use their separately captured current complete layout.
+        """
         root = Path(directory)
         names = set(MODULE._PHASE_STEP_PRIVATE_TEST_BINDINGS)
         names.update(edge[0] for row in MODULE._PHASE_STEP_PRIVATE_TEST_BINDINGS.values() for edge in row[2])
+        names.add("scripts/core-test-layout.py")
         identity = {}
         for name in names:
             raw = (ROOT / name).read_bytes()
@@ -2193,6 +2331,12 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(raw)
             identity[name] = hashlib.sha256(raw).hexdigest()
+        self.assertEqual(hashlib.sha256(LEGACY_CORE_TEST_MANIFEST).hexdigest(),
+                         LEGACY_CORE_TEST_MANIFEST_SHA256)
+        manifest: str = "crates/time-core/Cargo.toml"
+        (root / manifest).write_bytes(LEGACY_CORE_TEST_MANIFEST)
+        identity[manifest] = LEGACY_CORE_TEST_MANIFEST_SHA256
+        self.assertEqual(MODULE._captured_core_test_layout(root, identity), "legacy")
         return root, identity
 
     def test_actual_private_chains_resolve_adjacent_tests_and_top_level_owner(self):
@@ -2211,12 +2355,13 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     "reference_input::rate_delivery::phase_plan::adaptive::tests" if module == "adaptive_horizon" else module)
                 cause = {"source": source, "test": namespace + "::" + name}
                 with self.subTest(module=module):
-                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), expected)
-            direct = {"source": MODULE._PHASE_STEP_TEST_ROOT, "test": "actual_top_level_test"}
-            self.assertEqual(MODULE._frequency_failed_target(direct, root, identity, role=ROLE), "--test phase_plan")
+                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=LEGACY_ROLE), expected)
+            direct = {"source": MODULE._PHASE_STEP_TEST_ROOT,
+                "test": "matched_step_accounts_actual_effect_and_requires_fresh_evidence_for_both_signs"}
+            self.assertEqual(MODULE._frequency_failed_target(direct, root, identity, role=LEGACY_ROLE), "--test phase_plan")
             source = "crates/time-core/tests/private/step_diagnostics.rs"
             cause = {"source": source, "test": "step_diagnostics::matched_step_neutral_diagnostic_has_no_delegated_cause"}
-            self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test phase_plan")
+            self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=LEGACY_ROLE), "--test phase_plan")
 
     def test_automatic_private_chains_reject_foreign_and_duplicate_ownership(self) -> None:
         cases: tuple[tuple[str, str, str, str, str], ...] = (
@@ -2234,7 +2379,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             for variant in ("healthy", "foreign_namespace", "duplicate_include", "foreign_root"):
                 with self.subTest(child=child, variant=variant), tempfile.TemporaryDirectory() as directory:
                     root, identity = self.private_fixture(directory)
-                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--lib")
+                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=LEGACY_ROLE), "--lib")
                     if variant == "healthy":
                         continue
                     altered: dict = dict(cause)
@@ -2249,7 +2394,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                         identity[changed] = hashlib.sha256(path.read_bytes()).hexdigest()
                         expected = "duplicated literal include" if variant == "duplicate_include" else "ambiguous reviewed-root"
                     with self.assertRaisesRegex(MODULE.Incomplete, expected):
-                        MODULE._frequency_failed_target(altered, root, identity, role=ROLE)
+                        MODULE._frequency_failed_target(altered, root, identity, role=LEGACY_ROLE)
 
     def test_actual_nested_step_counter_tests_keep_the_parent_helper_cause(self):
         """Actual reference-input 206/211/222 faults reach this checked parent helper."""
@@ -2268,9 +2413,9 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 cause = {"source": parent, "line": 1154, "column": 5,
                     "test": "reference_input::rate_delivery::phase_plan::tests::step_counter::" + name}
                 with self.subTest(name=name):
-                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--lib")
+                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=LEGACY_ROLE), "--lib")
                     self.assertEqual(MODULE._frequency_failed_target({**cause, "source": child},
-                        root, identity, role=ROLE), "--lib")
+                        root, identity, role=LEGACY_ROLE), "--lib")
 
     def test_actual_reference_input_readiness_uses_its_integration_include(self):
         """Actual caught reference-input faults use this existing independent test owner."""
@@ -2287,7 +2432,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                          "achieved_phase_context_and_scalar_rejections_preserve_ready_owner"):
                 with self.subTest(test=test):
                     cause = {"source": source, "test": "reference_input_readiness::" + test}
-                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE),
+                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=LEGACY_ROLE),
                                      "--test chart_combination_lifecycle")
 
     def test_parent_helper_cannot_borrow_a_sibling_descendant_or_foreign_namespace(self):
@@ -2303,7 +2448,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             root, identity = self.private_fixture(directory)
             for source, test in cases:
                 with self.subTest(test=test), self.assertRaisesRegex(MODULE.Incomplete, "foreign module"):
-                    MODULE._frequency_failed_target({"source": source, "test": test}, root, identity, role=ROLE)
+                    MODULE._frequency_failed_target({"source": source, "test": test}, root, identity, role=LEGACY_ROLE)
 
     def test_nested_helper_requires_the_child_test_declaration_and_both_source_hashes(self):
         parent = MODULE._PHASE_STEP_LIFECYCLE
@@ -2329,7 +2474,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 if not variant.endswith("_drift"):
                     identity[changed] = hashlib.sha256(path.read_bytes()).hexdigest()
                 with self.assertRaises(MODULE.Incomplete):
-                    MODULE._frequency_failed_target(cause, root, identity, role=ROLE)
+                    MODULE._frequency_failed_target(cause, root, identity, role=LEGACY_ROLE)
 
     def test_reference_input_integration_owner_rejects_changed_and_duplicate_includes(self):
         source = "crates/time-core/tests/private/reference_input_readiness.rs"
@@ -2349,7 +2494,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 if variant != "source_drift":
                     identity[parent] = hashlib.sha256(path.read_bytes()).hexdigest()
                 with self.assertRaises(MODULE.Incomplete):
-                    MODULE._frequency_failed_target(cause, root, identity, role=ROLE)
+                    MODULE._frequency_failed_target(cause, root, identity, role=LEGACY_ROLE)
 
     def causal_fixture(self, directory):
         """Bind synthetic raw diagnostics to exact historical preimages, not current Rust."""
@@ -2465,7 +2610,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             text, policy = self.adaptive_auxiliary_output(root)
             observations = []
             _, causes = MODULE._frequency_caught_text(text, root, identity, policy,
-                mutant=mutant, mutant_diff=diff, role=ROLE, uncredited=observations)
+                mutant=mutant, mutant_diff=diff, role=LEGACY_ROLE, uncredited=observations)
             self.assertEqual(len(causes), 2)
             self.assertTrue(all(cause["kind"] == "product_ok" for cause in causes))
             self.assertEqual(len(observations), 4)
@@ -2480,7 +2625,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             output, policy = self.adaptive_auxiliary_output(root, expanded=True)
             observations = []
             _, causes = MODULE._frequency_caught_text(output, root, identity, policy,
-                mutant=mutant, mutant_diff=diff, role=ROLE, uncredited=observations)
+                mutant=mutant, mutant_diff=diff, role=LEGACY_ROLE, uncredited=observations)
             self.assertEqual(len(observations), 5)
             self.assertEqual(sum(row["test"] == new_test for row in observations), 1)
             self.assertTrue(all(row["kill_credit"] == 0 for row in observations))
@@ -2491,7 +2636,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     output, policy = self.adaptive_auxiliary_output(root, expanded=True, **options)
                     with self.assertRaisesRegex(MODULE.Incomplete, "roster or its exact separate direct assertion"):
                         MODULE._frequency_caught_text(output, root, identity, policy,
-                            mutant=mutant, mutant_diff=diff, role=ROLE, uncredited=[])
+                            mutant=mutant, mutant_diff=diff, role=LEGACY_ROLE, uncredited=[])
             test_source = "crates/time-core/tests/private/adaptive_horizon.rs"
             test_path = root / test_source
             test_path.write_bytes(test_path.read_bytes() + b"\n// foreign test bytes\n")
@@ -2499,7 +2644,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             output, policy = self.adaptive_auxiliary_output(root)
             with self.assertRaisesRegex(MODULE.Incomplete, "no exact reviewed source/test/mutation binding"):
                 MODULE._frequency_caught_text(output, root, identity, policy,
-                    mutant=mutant, mutant_diff=diff, role=ROLE, uncredited=[])
+                    mutant=mutant, mutant_diff=diff, role=LEGACY_ROLE, uncredited=[])
 
     def test_adaptive_auxiliary_panics_require_complete_roster_and_independent_assertion(self):
         for assertions, omit, retained in ((False, False, True), (True, True, True), (True, False, False)):
@@ -2509,7 +2654,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     include_assertions=assertions, omit_auxiliary=omit)
                 with self.assertRaises(MODULE.Incomplete):
                     MODULE._frequency_caught_text(text, root, identity, policy,
-                        mutant=mutant, mutant_diff=diff, role=ROLE, uncredited=[] if retained else None)
+                        mutant=mutant, mutant_diff=diff, role=LEGACY_ROLE, uncredited=[] if retained else None)
 
     def test_adaptive_auxiliary_frame_rejects_foreign_changed_or_infrastructure_causes(self):
         variants = ("role", "descriptor", "diff", "span", "source", "test_source", "compiler",
@@ -2520,7 +2665,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 test = ("reference_input::rate_delivery::phase_plan::adaptive::tests::"
                     "adaptive_clamps_keep_original_integer_limits_and_refuse_nonzero_underflow")
                 body = f"thread '{test}' panicked at {OWNERS['adaptive_horizon']}:279:25:\nattempt to multiply with overflow\n"
-                role = ROLE
+                role = LEGACY_ROLE
                 if variant == "role":
                     text, policy = self.adaptive_auxiliary_output(root)
                     with self.assertRaises(MODULE.Incomplete):
@@ -2555,7 +2700,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 case = _PHASE_STEP_CAUSAL_SPECIMENS[key]
                 with self.subTest(key=key):
                     observations = MODULE._baseline_feedback_result_sections(self.result_sections(),
-                        root, identity, case["mutant"], case["diff"], ROLE)
+                        root, identity, case["mutant"], case["diff"], LEGACY_ROLE)
                     self.assertEqual(len(observations), 1)
                     self.assertEqual(observations[0]["kill_credit"], 0)
                     self.assertEqual(observations[0]["cargo_target"], "--lib")
@@ -2565,7 +2710,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root, identity = self.causal_fixture(directory)
             causes = MODULE._frequency_compiler_errors(copy.deepcopy(case["records"]), root, identity,
-                mutant=case["mutant"], mutant_diff=case["diff"], role=ROLE)
+                mutant=case["mutant"], mutant_diff=case["diff"], role=LEGACY_ROLE)
             self.assertEqual([cause["code"] for cause in causes], ["E0658", None, "E0015"])
             self.assertTrue(all(cause["primary"][0]["source"] == "crates/time-core/src/reference_input.rs"
                                 and cause["primary"][0]["line"] == 608 for cause in causes))
@@ -2603,7 +2748,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                         else '\n#[path = "step_counter.rs"]\nmod duplicate;\n'))
                     identity[name] = hashlib.sha256(path.read_bytes()).hexdigest()
                 with self.assertRaises(MODULE.Incomplete):
-                    MODULE._baseline_feedback_result_sections(sections, root, identity, mutant, diff, ROLE)
+                    MODULE._baseline_feedback_result_sections(sections, root, identity, mutant, diff, LEGACY_ROLE)
         with tempfile.TemporaryDirectory() as directory:
             root, identity = self.causal_fixture(directory)
             with self.assertRaises(MODULE.Incomplete):
@@ -2622,16 +2767,16 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             policy = {"test_inventories": {"baseline": [test]}}
             with self.assertRaisesRegex(MODULE.Incomplete, "no separate owned semantic assertion"):
                 MODULE._frequency_caught_text(text, root, identity, policy, mutant=case["mutant"],
-                    mutant_diff=case["diff"], role=ROLE, uncredited=[])
+                    mutant_diff=case["diff"], role=LEGACY_ROLE, uncredited=[])
 
     def test_phase_step_const_companion_refuses_unbalanced_foreign_or_changed_triplets(self):
         case = _PHASE_STEP_CAUSAL_SPECIMENS["608:9"]
         with tempfile.TemporaryDirectory() as directory:
             root, identity = self.causal_fixture(directory)
-            compiled = MODULE._frequency_mutation_source(root, identity, case["mutant"], case["diff"], role=ROLE)
+            compiled = MODULE._frequency_mutation_source(root, identity, case["mutant"], case["diff"], role=LEGACY_ROLE)
             for variant in ("missing", "duplicate", "double_triplet", "message", "span", "target", "mutant", "diff", "compiled", "source", "role"):
                 records, mutant = copy.deepcopy(case["records"]), copy.deepcopy(case["mutant"])
-                changed, diff, bindings, role = compiled, case["diff"], dict(identity), ROLE
+                changed, diff, bindings, role = compiled, case["diff"], dict(identity), LEGACY_ROLE
                 if variant == "missing":
                     records.pop(0)
                 elif variant == "duplicate":
@@ -2671,7 +2816,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     records[1]["message"]["message"] = "arbitrary uncoded error"
                 with self.subTest(receiver=variant), self.assertRaises(MODULE.Incomplete):
                     MODULE._frequency_compiler_errors(records, root, identity, mutant=case["mutant"],
-                        mutant_diff=case["diff"], role=ROLE)
+                        mutant_diff=case["diff"], role=LEGACY_ROLE)
 
     def test_actual_rate_delivery_compiler_family_neighbors_remain_unviable_only(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -2681,7 +2826,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 case = _PHASE_STEP_CAUSAL_SPECIMENS[key]
                 with self.subTest(key=key):
                     causes = MODULE._frequency_compiler_errors(copy.deepcopy(case["records"]), root, identity,
-                        mutant=case["mutant"], mutant_diff=case["diff"], role=ROLE)
+                        mutant=case["mutant"], mutant_diff=case["diff"], role=LEGACY_ROLE)
                     self.assertEqual([cause["code"] for cause in causes], expected)
 
     def test_actual_rate_delivery_result_neighbors_are_explicitly_zero_credit(self):
@@ -2691,7 +2836,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 case = _PHASE_STEP_CAUSAL_SPECIMENS[key]
                 with self.subTest(key=key):
                     observed = MODULE._baseline_feedback_result_sections(case["result_sections"],
-                        root, identity, case["mutant"], case["diff"], ROLE)
+                        root, identity, case["mutant"], case["diff"], LEGACY_ROLE)
                     self.assertEqual([value["kill_credit"] for value in observed], [0])
                     self.assertEqual([value["cargo_target"] for value in observed], ["--lib"])
 
@@ -2708,10 +2853,10 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                         witness = self.current_counter_witness(root, witness)
                         cause = MODULE._frequency_assertion(root, identity, witness["source"],
                             witness["line"], witness["column"], witness["message"],
-                            test=witness["test"], role=ROLE)
+                            test=witness["test"], role=LEGACY_ROLE)
                         self.assertEqual(cause["kind"], "product_ok")
                         cause["test"] = witness["test"]
-                        self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--lib")
+                        self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=LEGACY_ROLE), "--lib")
             self.assertEqual(observed, 9)
 
     def current_counter_witness(self, root, witness):
@@ -2749,7 +2894,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 sections += len(case["result_sections"])
                 with self.subTest(key=key):
                     output = MODULE._baseline_feedback_result_sections(case["result_sections"],
-                        root, identity, case["mutant"], case["diff"], ROLE)
+                        root, identity, case["mutant"], case["diff"], LEGACY_ROLE)
                     self.assertEqual(len(output), len(case["result_sections"]))
                     self.assertEqual([row["kill_credit"] for row in output], [0] * len(output))
                     target = "--test phase_plan" if key.startswith("1846:") else "--lib"
@@ -2762,7 +2907,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                         "foreign_test", "foreign_role", "message", "sibling"):
             with self.subTest(variant=variant), tempfile.TemporaryDirectory() as directory:
                 root, identity = self.causal_fixture(directory)
-                case, role = self.current_counter_witness(root, witness), ROLE
+                case, role = self.current_counter_witness(root, witness), LEGACY_ROLE
                 child = MODULE._PHASE_STEP_COUNTER_SOURCE[0]
                 parent = MODULE._PHASE_STEP_COUNTER_GUARD_PARENT[0]
                 if variant in {"missing_import", "alias"}:
@@ -2822,7 +2967,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 constant = "_PHASE_STEP_COUNTER_SOURCE" if name == child else "_PHASE_STEP_COUNTER_GUARD_PARENT"
                 with patch.object(MODULE, constant, (name, identity[name])), self.assertRaises(MODULE.Incomplete):
                     MODULE._frequency_assertion(root, identity, case["source"], case["line"],
-                        case["column"], case["message"], test=case["test"], role=ROLE)
+                        case["column"], case["message"], test=case["test"], role=LEGACY_ROLE)
 
     def test_parent_result_pairs_refuse_changed_body_source_test_and_duplicate_neighbors(self):
         for key in ("1841:9:None", "1846:9:None", "3154:20:false"):
@@ -2830,7 +2975,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             for variant in ("body", "infrastructure", "sibling", "duplicate", "source", "foreign_role"):
                 with self.subTest(key=key, variant=variant), tempfile.TemporaryDirectory() as directory:
                     root, identity = self.historical_parent_result_fixture(directory)
-                    sections, role = copy.deepcopy(case["result_sections"]), ROLE
+                    sections, role = copy.deepcopy(case["result_sections"]), LEGACY_ROLE
                     if variant == "body":
                         sections[0]["body"] += " changed"
                     elif variant == "infrastructure":
@@ -2866,7 +3011,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 root, identity = self.historical_parent_result_fixture(directory)
                 with self.assertRaisesRegex(MODULE.Incomplete, "no separate owned semantic assertion"):
                     MODULE._frequency_caught_text(text, root, identity, {"test_inventories": {"baseline": names}},
-                        mutant=case["mutant"], mutant_diff=case["diff"], role=ROLE, uncredited=[])
+                        mutant=case["mutant"], mutant_diff=case["diff"], role=LEGACY_ROLE, uncredited=[])
 
     def integration_guard_fixture(self, directory, module, function):
         """Locate the real call in its current declared test, independent of line movement."""
@@ -2898,12 +3043,12 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 with patch.object(MODULE, "_PHASE_STEP_INTEGRATION_GUARD_CHILDREN", frozenset()), \
                      self.assertRaisesRegex(MODULE.Incomplete, "unique fixed success assertion"):
                     MODULE._frequency_assertion(root, identity, witness["source"], witness["line"],
-                        witness["column"], witness["message"], test=witness["test"], role=ROLE)
+                        witness["column"], witness["message"], test=witness["test"], role=LEGACY_ROLE)
                 cause = MODULE._frequency_assertion(root, identity, witness["source"], witness["line"],
-                    witness["column"], witness["message"], test=witness["test"], role=ROLE)
+                    witness["column"], witness["message"], test=witness["test"], role=LEGACY_ROLE)
                 self.assertEqual((cause["source"], cause["kind"]), (witness["source"], "product_ok"))
                 self.assertEqual(MODULE._frequency_failed_target({**cause, "test": witness["test"]},
-                    root, identity, role=ROLE), "--test phase_plan")
+                    root, identity, role=LEGACY_ROLE), "--test phase_plan")
 
     def test_integration_parent_guard_rejects_foreign_duplicate_and_changed_owners(self):
         for module in ("step_contracts", "step_qualification"):
@@ -2914,7 +3059,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                             "foreign_test", "foreign_role", "duplicate_include", "wrong_include"):
                 with self.subTest(module=module, variant=variant), tempfile.TemporaryDirectory() as directory:
                     root, identity, witness = self.integration_guard_fixture(directory, module, function)
-                    role, child, parent = ROLE, root / witness["source"], root / MODULE._PHASE_STEP_TEST_ROOT
+                    role, child, parent = LEGACY_ROLE, root / witness["source"], root / MODULE._PHASE_STEP_TEST_ROOT
                     if variant in {"missing_import", "alias", "duplicate_import"}:
                         replacement = {"missing_import": "", "alias": "product_ok as another_guard,",
                             "duplicate_import": "product_ok, product_ok,"}[variant]
@@ -2962,13 +3107,13 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             with self.subTest(key=key), tempfile.TemporaryDirectory() as directory:
                 root, identity = self.causal_fixture(directory)
                 filename, changed = MODULE._frequency_mutation_source(root, identity,
-                    case["mutant"], case["diff"], role=ROLE)
+                    case["mutant"], case["diff"], role=LEGACY_ROLE)
                 pristine = (root / filename).read_text()
                 # The extra edit is otherwise a valid, source-bound unified diff.
                 foreign = changed.decode() + "\n// unlisted second edit\n"
                 diff = self.source_diff(case["mutant"], pristine, foreign)
                 with self.assertRaisesRegex(MODULE.Incomplete, "sole exact descriptor-span"):
-                    MODULE._frequency_mutation_source(root, identity, case["mutant"], diff, role=ROLE)
+                    MODULE._frequency_mutation_source(root, identity, case["mutant"], diff, role=LEGACY_ROLE)
 
     def test_compiler_families_use_relocated_utf8_source_coordinates(self):
         prefix = "// independent UTF-8 relocation: \u03c0\n"
@@ -2978,7 +3123,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             with self.subTest(key=key), tempfile.TemporaryDirectory() as directory:
                 root, identity = self.causal_fixture(directory)
                 filename, changed = MODULE._frequency_mutation_source(root, identity,
-                    case["mutant"], case["diff"], role=ROLE)
+                    case["mutant"], case["diff"], role=LEGACY_ROLE)
                 path = root / filename
                 pristine = prefix + path.read_text()
                 path.write_text(pristine)
@@ -2998,7 +3143,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                         span["byte_end"] += len(prefix.encode())
                 diff = self.source_diff(mutant, pristine, prefix + changed.decode())
                 causes = MODULE._frequency_compiler_errors(case["records"], root, identity,
-                    mutant=mutant, mutant_diff=diff, role=ROLE)
+                    mutant=mutant, mutant_diff=diff, role=LEGACY_ROLE)
                 self.assertEqual([cause["code"] for cause in causes], expected)
 
     def test_const_family_requires_its_actual_function_and_closed_payload(self):
@@ -3019,7 +3164,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     mutant["function"]["return_type"] = None
                 elif variant == "nonconst":
                     path = root / mutant["file"]
-                    source = MODULE._frequency_mutation_source(root, identity, mutant, diff, role=ROLE)[1].decode()
+                    source = MODULE._frequency_mutation_source(root, identity, mutant, diff, role=LEGACY_ROLE)[1].decode()
                     before = path.read_text().replace("pub const fn next_ordinal", "pub       fn next_ordinal")
                     path.write_text(before)
                     identity[mutant["file"]] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -3034,10 +3179,10 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 else:
                     mutant["package"] = "foreign-package"
                 try:
-                    compiled = MODULE._frequency_mutation_source(root, identity, mutant, diff, role=ROLE)
+                    compiled = MODULE._frequency_mutation_source(root, identity, mutant, diff, role=LEGACY_ROLE)
                     uncoded = next(row for row in records if row["message"]["code"] is None)
                     admitted = MODULE._phase_step_compiler_cause(records, uncoded, mutant, diff,
-                        compiled, root, identity, ROLE)
+                        compiled, root, identity, LEGACY_ROLE)
                 except MODULE.Incomplete:
                     admitted = False
                 self.assertFalse(admitted)
@@ -3049,7 +3194,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             with self.subTest(variant=variant), tempfile.TemporaryDirectory() as directory:
                 root, identity = self.causal_fixture(directory)
                 mutant, records = copy.deepcopy(case["mutant"]), copy.deepcopy(case["records"])
-                role = ROLE
+                role = LEGACY_ROLE
                 if variant == "duplicate":
                     records += copy.deepcopy(records)
                 elif variant == "extra_coded":
@@ -3103,16 +3248,16 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                 # Even newly hash-bound malformed module declarations are refused.
                 identity[MODULE._PHASE_STEP_TEST_ROOT] = hashlib.sha256(path.read_bytes()).hexdigest()
                 with self.assertRaises(MODULE.Incomplete):
-                    MODULE._frequency_failed_target(good, root, identity, role=ROLE)
+                    MODULE._frequency_failed_target(good, root, identity, role=LEGACY_ROLE)
         with tempfile.TemporaryDirectory() as directory:
             root, identity = self.private_fixture(directory)
             for test in ("step_diagnostics::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue",
                          "step_contracts::nonexistent_neighbor", "step_contracts::outer_owner", None):
                 with self.subTest(test=test), self.assertRaises(MODULE.Incomplete):
-                    MODULE._frequency_failed_target({**good, "test": test}, root, identity, role=ROLE)
+                    MODULE._frequency_failed_target({**good, "test": test}, root, identity, role=LEGACY_ROLE)
             (root / MODULE._PHASE_STEP_TEST_ROOT).write_text("// drift after freeze\n")
             with self.assertRaisesRegex(MODULE.Incomplete, "source changed"):
-                MODULE._frequency_failed_target(good, root, identity, role=ROLE)
+                MODULE._frequency_failed_target(good, root, identity, role=LEGACY_ROLE)
 
 
 # Frozen actual automatic-numeric descriptor/diff; admission fixtures execute no Rust.
@@ -3541,7 +3686,7 @@ class AutomaticResultRegistryControls(unittest.TestCase):
         identity: dict[str, str]
         root, identity = PhaseStepCampaignReaderControls.private_fixture(self, directory)
         name: str
-        for name in ("crates/time-core/tests/automatic_correction.rs", "crates/time-core/Cargo.toml"):
+        for name in ("crates/time-core/tests/automatic_correction.rs",):
             raw: bytes = (ROOT / name).read_bytes()
             path: Path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -3594,10 +3739,10 @@ class AutomaticResultRegistryControls(unittest.TestCase):
                 for body in bodies:
                     with self.subTest(name=name, body=body):
                         rows: list[dict[str, object]] = MODULE._baseline_feedback_result_sections(
-                            self.sections(name, body), root, identity, mutant, diff, ROLE)
+                            self.sections(name, body), root, identity, mutant, diff, LEGACY_ROLE)
                         self.assertEqual([row["kill_credit"] for row in rows], [0])
                         self.assertEqual([row["cargo_target"] for row in rows],
-                            ["--lib" if "::" in name else "--test automatic_correction"])
+                            ["--lib" if name == AUTOMATIC_LIBRARY_RESULT_TEST else "--test automatic_correction"])
                         self.assertIn("inconclusive", rows[0]["reason"])
                         count += 1
             self.assertEqual((len(AUTOMATIC_RECORDED_RESULT_BODIES), count), (17, 21))
@@ -3629,7 +3774,7 @@ class AutomaticResultRegistryControls(unittest.TestCase):
                 for body in bodies:
                     with self.subTest(name=name, body=body):
                         rows: list[dict[str, object]] = MODULE._baseline_feedback_result_sections(
-                            self.sections(name, body), root, identity, mutant, diff, ROLE)
+                            self.sections(name, body), root, identity, mutant, diff, LEGACY_ROLE)
                         self.assertEqual([row["kill_credit"] for row in rows], [0])
                         self.assertEqual([row["cargo_target"] for row in rows], ["--test automatic_correction"])
                         policy: dict[str, object] = {"test_inventories": {"baseline": [name]}}
@@ -3637,10 +3782,10 @@ class AutomaticResultRegistryControls(unittest.TestCase):
                             MODULE._frequency_caught_text(
                                 self.transcript([(name, body)], "--test automatic_correction"),
                                 root, identity, policy, mutant=mutant, mutant_diff=diff,
-                                role=ROLE, uncredited=[])
+                                role=LEGACY_ROLE, uncredited=[])
                         with self.assertRaisesRegex(MODULE.Incomplete, "unknown, duplicate or changed"):
                             MODULE._baseline_feedback_result_sections(
-                                self.sections(name, body + " changed"), root, identity, mutant, diff, ROLE)
+                                self.sections(name, body + " changed"), root, identity, mutant, diff, LEGACY_ROLE)
 
     def test_recorded_mixed_assertion_and_result_requires_separate_real_assertion(self) -> None:
         directory: str
@@ -3673,7 +3818,7 @@ class AutomaticResultRegistryControls(unittest.TestCase):
             policy: dict[str, object] = {"test_inventories": {"baseline": [name for name, _ in rows]}}
             observed: list[dict[str, object]] = []
             _, causes = MODULE._frequency_caught_text(self.transcript(rows, "--test automatic_correction"),
-                root, identity, policy, mutant=mutant, mutant_diff=diff, role=ROLE, uncredited=observed)
+                root, identity, policy, mutant=mutant, mutant_diff=diff, role=LEGACY_ROLE, uncredited=observed)
             self.assertEqual([row["test"] for row in causes], [assertion_test])
             self.assertEqual([row["kill_credit"] for row in observed], [0])
             for variant in ("missing_failure", "foreign_target", "duplicate", "outside_error"):
@@ -3688,12 +3833,12 @@ class AutomaticResultRegistryControls(unittest.TestCase):
                     text += "Error: foreign runner failure\n"
                 with self.subTest(variant=variant), self.assertRaises(MODULE.Incomplete):
                     MODULE._frequency_caught_text(text, root, identity, policy,
-                        mutant=mutant, mutant_diff=diff, role=ROLE, uncredited=[])
+                        mutant=mutant, mutant_diff=diff, role=LEGACY_ROLE, uncredited=[])
 
     def test_both_recorded_result_only_logs_still_have_no_semantic_kill(self) -> None:
         directory: str
         names: tuple[str, ...]
-        private: str = next(name for name in AUTOMATIC_RECORDED_RESULT_BODIES if "::" in name)
+        private: str = AUTOMATIC_LIBRARY_RESULT_TEST
         rosters: tuple[tuple[str, ...], ...] = ((private,), (
             "below_threshold_update_spends_window_and_only_fresh_updates_advance_it",
             "current_physical_zero_and_uncertainty_overlap_issue_no_command",
@@ -3706,11 +3851,11 @@ class AutomaticResultRegistryControls(unittest.TestCase):
             root, identity, mutant, diff = self.fixture(directory)
             for names in rosters:
                 rows: list[tuple[str, str]] = [(name, AUTOMATIC_RECORDED_RESULT_BODIES[name][-1]) for name in names]
-                target: str = "--lib" if "::" in names[0] else "--test automatic_correction"
+                target: str = "--lib" if names == (AUTOMATIC_LIBRARY_RESULT_TEST,) else "--test automatic_correction"
                 with self.subTest(names=names), self.assertRaisesRegex(MODULE.Incomplete, "no separate owned semantic assertion"):
                     MODULE._frequency_caught_text(self.transcript(rows, target), root, identity,
                         {"test_inventories": {"baseline": list(names)}}, mutant=mutant,
-                        mutant_diff=diff, role=ROLE, uncredited=[])
+                        mutant_diff=diff, role=LEGACY_ROLE, uncredited=[])
 
     def test_result_registry_refuses_changed_neighbors_and_restores_healthy(self) -> None:
         directory: str
@@ -3725,7 +3870,7 @@ class AutomaticResultRegistryControls(unittest.TestCase):
                 diff: str
                 root, identity, mutant, diff = self.fixture(directory)
                 sections: list[dict[str, str]] = self.sections(name, body)
-                role: object = ROLE
+                role: object = LEGACY_ROLE
                 changed_mutant: dict[str, object] | None = mutant
                 changed_diff: str | None = diff
                 original_identity: dict[str, str] = dict(identity)
@@ -3767,7 +3912,7 @@ class AutomaticResultRegistryControls(unittest.TestCase):
                 if changed_path is not None:
                     changed_path.write_bytes(original_bytes)
                 rows: list[dict[str, object]] = MODULE._baseline_feedback_result_sections(self.sections(name, body),
-                    root, original_identity, mutant, diff, ROLE)
+                    root, original_identity, mutant, diff, LEGACY_ROLE)
                 self.assertEqual(rows[0]["kill_credit"], 0)
 
     def test_strengthened_automatic_assertions_keep_their_real_test_and_target(self) -> None:
@@ -3799,12 +3944,297 @@ class AutomaticResultRegistryControls(unittest.TestCase):
                 column: int = len(source[:offset].rsplit("\n", 1)[-1]) + 1
                 with self.subTest(source=filename):
                     cause: dict[str, object] = MODULE._frequency_assertion(root, identity, filename, line, column,
-                        "assertion `left == right` failed", test=test, role=ROLE)
-                    self.assertEqual(MODULE._frequency_failed_target({"test": test, **cause}, root, identity, role=ROLE), target)
+                        "assertion `left == right` failed", test=test, role=LEGACY_ROLE)
+                    self.assertEqual(MODULE._frequency_failed_target({"test": test, **cause}, root, identity, role=LEGACY_ROLE), target)
                     for wrong in (sibling, "foreign::" + test, "not_a_declared_test"):
                         with self.subTest(wrong=wrong), self.assertRaises(MODULE.Incomplete):
                             MODULE._frequency_assertion(root, identity, filename, line, column,
-                                "assertion `left == right` failed", test=wrong, role=ROLE)
+                                "assertion `left == right` failed", test=wrong, role=LEGACY_ROLE)
+
+
+class GroupedPhaseStepReaderControls(unittest.TestCase):
+    """Synthetic grouped decoder inputs; no historical run or kill is credited."""
+
+    def fixture(self, directory: str) -> tuple[Path, dict[str, str], dict[str, object], str]:
+        root: Path
+        identity: dict[str, str]
+        mutant: dict[str, object]
+        diff: str
+        root, identity, mutant, diff = AutomaticResultRegistryControls.fixture(self, directory)
+        # Literal expected names below are independent of production formatting.
+        identity.update(capture_current_core_source(root))
+        self.assertEqual(MODULE._captured_core_test_layout(root, identity), "grouped")
+        return root, identity, mutant, diff
+
+    def sections(self, name: str, body: str) -> list[dict[str, str]]:
+        return AutomaticResultRegistryControls.sections(self, name, body)
+
+    def transcript(self, rows: list[tuple[str, str]], target: str = "--test integration") -> str:
+        return AutomaticResultRegistryControls.transcript(self, rows, target)
+
+    def failure_rows(self, root: Path) -> list[tuple[str, str]]:
+        """Locate actual assertions; supply explicitly synthetic grouped failures."""
+        direct_source: str = "crates/time-core/tests/automatic_correction.rs"
+        direct_test: str = (
+            "automatic_correction::known_map_failure_survives_retirement_residual_owner_and_next_unknown"
+        )
+        source: str = (root / direct_source).read_text()
+        assertion: re.Match[str] | None = re.search(r"assert!\(\s*intent_error[.]is_some_and", source)
+        self.assertIsNotNone(assertion)
+        assert assertion is not None
+        before: str = source[:assertion.start()]
+        line: int = before.count("\n") + 1
+        column: int = len(before.rsplit("\n", 1)[-1]) + 1
+        direct_body: str = (
+            f"thread '{direct_test}' panicked at {direct_source}:{line}:{column}:\n"
+            "assertion failed: intent_error.is_some_and(|error: f64|\n"
+            "        error > 0.0 && error < 1.0 / 1_048_576.0)"
+        )
+        private_source: str = "crates/time-core/tests/private/step_contracts.rs"
+        private_test: str = (
+            "phase_plan::step_contracts::matched_step_known_actual_violations_remain_owned_historical_facts"
+        )
+        source = (root / private_source).read_text()
+        declaration: re.Match[str] | None = re.search(
+            r"(?m)^fn matched_step_known_actual_violations_remain_owned_historical_facts\s*\(", source)
+        self.assertIsNotNone(declaration)
+        assert declaration is not None
+        end: int = source.index("\n}", declaration.start())
+        call: re.Match[str] | None = re.search(r"\bproduct_ok\s*\(", source[declaration.start():end])
+        self.assertIsNotNone(call)
+        assert call is not None
+        before = source[:declaration.start() + call.start()]
+        line = before.count("\n") + 1
+        column = len(before.rsplit("\n", 1)[-1]) + 1
+        private_body: str = (
+            f"thread '{private_test}' panicked at {private_source}:{line}:{column}:\n"
+            "the independently specified valid phase-plan trajectory must succeed; "
+            'bounded refusal: Some("fixture step: direction refused")'
+        )
+        return [
+            (direct_test, direct_body),
+            (private_test, private_body),
+            ("automatic_correction::raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance",
+             'Error: Custom { kind: Other, error: "accepted intent error missing" }'),
+        ]
+
+    def test_grouped_missing_or_changed_capture_never_falls_back_to_legacy(self) -> None:
+        for variant, expected in (
+                ("manifest_binding", "lacks a captured source digest"),
+                ("helper_binding", "lacks a captured source digest"),
+                ("aggregate_binding", "manifest or closed harness is not admitted"),
+                ("aggregate_file", "manifest or closed harness is not admitted"),
+                ("helper_bytes", "actual loaded helper binding"),
+                ("legacy_with_aggregate", "Legacy Core test layout captures a grouped aggregate")):
+            with self.subTest(variant=variant), tempfile.TemporaryDirectory() as directory:
+                root, identity, _mutant, _diff = self.fixture(directory)
+                if variant == "manifest_binding":
+                    del identity["crates/time-core/Cargo.toml"]
+                elif variant == "helper_binding":
+                    del identity["scripts/core-test-layout.py"]
+                elif variant == "aggregate_binding":
+                    del identity["crates/time-core/tests/integration.rs"]
+                elif variant == "aggregate_file":
+                    (root / "crates/time-core/tests/integration.rs").unlink()
+                elif variant == "helper_bytes":
+                    path: Path = root / "scripts/core-test-layout.py"
+                    path.write_bytes(path.read_bytes() + b"\n# changed captured helper\n")
+                    identity["scripts/core-test-layout.py"] = hashlib.sha256(path.read_bytes()).hexdigest()
+                else:
+                    (root / "crates/time-core/Cargo.toml").write_bytes(LEGACY_CORE_TEST_MANIFEST)
+                    identity["crates/time-core/Cargo.toml"] = LEGACY_CORE_TEST_MANIFEST_SHA256
+                with self.assertRaisesRegex(MODULE.Incomplete, expected):
+                    MODULE._captured_core_test_layout(root, identity)
+
+    def test_grouped_direct_private_and_library_cases_keep_distinct_source_owners(self) -> None:
+        cases: tuple[tuple[str, str, str], ...] = (
+            ("crates/time-core/tests/automatic_correction.rs",
+             "automatic_correction::known_map_failure_survives_retirement_residual_owner_and_next_unknown",
+             "--test integration"),
+            ("crates/time-core/tests/private/step_contracts.rs",
+             "phase_plan::step_contracts::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue",
+             "--test integration"),
+            ("crates/time-core/tests/private/reference_input_readiness.rs",
+             "chart_combination_lifecycle::reference_input_readiness::achieved_phase_dyadics_change_coordinates_and_preserve_rate",
+             "--test integration"),
+            ("crates/time-core/tests/private/automatic_comparison.rs",
+             "reference_input::rate_delivery::phase_plan::automatic::comparison_tests::exact_sum_comparison_keeps_low_bits_and_supported_boundaries",
+             "--lib"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, _mutant, _diff = self.fixture(directory)
+            for source, name, target in cases:
+                with self.subTest(name=name):
+                    self.assertEqual(MODULE._frequency_failed_target(
+                        {"source": source, "test": name}, root, identity, role=ROLE), target)
+
+    def test_grouped_private_cases_refuse_valid_but_wrong_root_or_source(self) -> None:
+        source: str = "crates/time-core/tests/private/step_contracts.rs"
+        name: str = (
+            "phase_plan::step_contracts::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue"
+        )
+        cases: tuple[tuple[str, str, str], ...] = (
+            (source,
+             "chart_combination_lifecycle::step_contracts::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue",
+             "test and actual source ancestry disagree"),
+            (source, "step_contracts::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue",
+             "test and actual source ancestry disagree"),
+            ("crates/time-core/tests/private/step_qualification.rs", name, "test and actual source ancestry disagree"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, _mutant, _diff = self.fixture(directory)
+            self.assertEqual(MODULE._frequency_failed_target(
+                {"source": source, "test": name}, root, identity, role=ROLE), "--test integration")
+            for wrong_source, wrong_name, expected in cases:
+                with self.subTest(source=wrong_source, name=wrong_name), self.assertRaisesRegex(
+                        MODULE.Incomplete, expected):
+                    MODULE._frequency_failed_target(
+                        {"source": wrong_source, "test": wrong_name}, root, identity, role=ROLE)
+
+    def test_grouped_private_ancestry_cannot_be_reparented_after_rebinding(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, _mutant, _diff = self.fixture(directory)
+            source: str = "crates/time-core/tests/phase_plan.rs"
+            path: Path = root / source
+            original: bytes = path.read_bytes()
+            path.write_text(original.decode().replace("mod step_contracts;", "mod foreign_contracts;", 1))
+            identity[source] = hashlib.sha256(path.read_bytes()).hexdigest()
+            cause: dict[str, str] = {"source": "crates/time-core/tests/private/step_contracts.rs",
+                "test": "phase_plan::step_contracts::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue"}
+            with self.assertRaisesRegex(MODULE.Incomplete, "missing, foreign or duplicate literal ancestry"):
+                MODULE._frequency_failed_target(cause, root, identity, role=ROLE)
+            path.write_bytes(original)
+            identity[source] = hashlib.sha256(original).hexdigest()
+            self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test integration")
+
+    def test_grouped_public_private_and_library_results_are_exact_and_zero_credit(self) -> None:
+        cases: tuple[tuple[str, str, str], ...] = (
+            ("automatic_correction::raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance",
+             'Error: Custom { kind: Other, error: "accepted intent error missing" }', "--test integration"),
+            ("automatic_correction::automatic_adaptive_horizon_keeps_original_permission_and_request_duration_distinct",
+             "Error: automatic correction: phase guard", "--test integration"),
+            ("phase_plan::step_diagnostics::matched_step_retirement_diagnostics_preserve_provenance_after_sole_transfer",
+             'Error: Custom { kind: Other, error: "retirement lost its original source metadata" }',
+             "--test integration"),
+            ("reference_input::rate_delivery::phase_plan::automatic::comparison_tests::automatic_error_diagnostics_keep_closed_text_and_original_typed_sources",
+             'Error: "configuration retains its original numerical cause"', "--lib"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, mutant, diff = self.fixture(directory)
+            for name, body, target in cases:
+                with self.subTest(name=name):
+                    rows: list[dict[str, object]] = MODULE._baseline_feedback_result_sections(
+                        self.sections(name, body), root, identity, mutant, diff, ROLE)
+                    self.assertEqual([(row["test"], row["kill_credit"], row["cargo_target"]) for row in rows],
+                                     [(name, 0, target)])
+                    for changed_sections in (self.sections(name, body + " changed"),
+                                             self.sections(name, body) * 2):
+                        with self.assertRaisesRegex(MODULE.Incomplete, "unknown, duplicate or changed test/body"):
+                            MODULE._baseline_feedback_result_sections(
+                                changed_sections, root, identity, mutant, diff, ROLE)
+            source: str = "crates/time-core/tests/automatic_correction.rs"
+            for wrong, expected in (
+                    ("raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance",
+                     "lacks its complete actual qualified namespace"),
+                    ("phase_plan::raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance",
+                     "test and actual source ancestry disagree"),
+                    ("automatic_correction::foreign::raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance",
+                     "test and actual source ancestry disagree")):
+                with self.subTest(name=wrong), self.assertRaisesRegex(MODULE.Incomplete, expected):
+                    MODULE._phase_step_result_target(root, identity, source, wrong, ROLE)
+
+    def test_grouped_cross_module_failures_keep_every_cause_and_one_zero_credit_result(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, mutant, diff = self.fixture(directory)
+            rows: list[tuple[str, str]] = self.failure_rows(root)
+            policy: dict[str, object] = {"test_inventories": {"baseline": sorted(name for name, _ in rows)}}
+            observed: list[dict[str, object]] = []
+            _outside, causes = MODULE._frequency_caught_text(self.transcript(rows), root, identity,
+                policy, mutant=mutant, mutant_diff=diff, role=ROLE, uncredited=observed)
+            self.assertEqual([(row["test"], row["source"]) for row in causes], [
+                ("automatic_correction::known_map_failure_survives_retirement_residual_owner_and_next_unknown",
+                 "crates/time-core/tests/automatic_correction.rs"),
+                ("phase_plan::step_contracts::matched_step_known_actual_violations_remain_owned_historical_facts",
+                 "crates/time-core/tests/private/step_contracts.rs"),
+            ])
+            self.assertEqual([(row["test"], row["kill_credit"], row["cargo_target"]) for row in observed], [
+                ("automatic_correction::raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance",
+                 0, "--test integration"),
+            ])
+            result: list[tuple[str, str]] = [rows[2]]
+            with self.assertRaisesRegex(MODULE.Incomplete, "no separate owned semantic assertion"):
+                MODULE._frequency_caught_text(self.transcript(result), root, identity,
+                    {"test_inventories": {"baseline": [result[0][0]]}}, mutant=mutant,
+                    mutant_diff=diff, role=ROLE, uncredited=[])
+
+    def test_grouped_cross_module_failures_refuse_partial_foreign_and_duplicate_output(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, mutant, diff = self.fixture(directory)
+            rows: list[tuple[str, str]] = self.failure_rows(root)
+            healthy: str = self.transcript(rows)
+            missing: str = healthy.replace(f"---- {rows[1][0]} stdout ----\n{rows[1][1]}\n\n", "", 1)
+            cases: tuple[tuple[str, str, str], ...] = (
+                ("missing_section", missing, "complete owned failed-test blocks"),
+                ("duplicate", self.transcript(rows + [rows[1]]), "complete owned failed-test blocks"),
+                ("legacy_target", self.transcript(rows, "--test phase_plan"), "footer differs from its owned failed target"),
+                ("foreign_error", healthy + "Error: foreign runner failure\n", "outside panic/error"),
+            )
+            policy: dict[str, object] = {"test_inventories": {"baseline": sorted(name for name, _ in rows)}}
+            for variant, text, expected in cases:
+                with self.subTest(variant=variant), self.assertRaisesRegex(MODULE.Incomplete, expected):
+                    MODULE._frequency_caught_text(text, root, identity, policy, mutant=mutant,
+                        mutant_diff=diff, role=ROLE, uncredited=[])
+
+    def compiler_record(self, root: Path) -> dict[str, object]:
+        """Supply a coded synthetic diagnostic at actual unchanged source bytes."""
+        source: str = "crates/time-core/tests/automatic_correction.rs"
+        text: str = (root / source).read_text()
+        offset: int = text.index("let second_admission: FixtureAutomaticReferenceAdmission =")
+        before: str = text[:offset]
+        line: int = before.count("\n") + 1
+        column: int = len(before.rsplit("\n", 1)[-1]) + 1
+        contents: str = text.splitlines()[line - 1]
+        start: int = len(before.encode())
+        workspace: str = "/work/tmp/cargo-mutants-source-a1B2c3.tmp"
+        return {"reason": "compiler-message", "package_id": workspace.replace("/work/", "path+file:///work/", 1) + "/crates/time-core#0.0.0",
+            "manifest_path": workspace + "/crates/time-core/Cargo.toml",
+            "target": {"kind": ["test"], "name": "integration", "edition": "2024", "test": True,
+                "src_path": workspace + "/crates/time-core/tests/integration.rs"},
+            "message": {"level": "error", "message": "mismatched types", "children": [],
+                "code": {"code": "E0308", "explanation": None}, "spans": [{
+                    "file_name": source, "is_primary": True, "line_start": line, "line_end": line,
+                    "column_start": column, "column_end": column + 3, "byte_start": start,
+                    "byte_end": start + 3, "text": [{"text": contents,
+                        "highlight_start": column, "highlight_end": column + 3}]}]}}
+
+    def test_grouped_cargo_json_keeps_aggregate_target_and_original_owned_span(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, _mutant, _diff = self.fixture(directory)
+            record: dict[str, object] = self.compiler_record(root)
+            causes: list[dict[str, object]] = MODULE._frequency_compiler_errors(
+                [record], root, identity, role=ROLE)
+            self.assertEqual(causes[0]["cargo_targets"], ['test "integration"'])
+            self.assertEqual(causes[0]["primary"][0]["source"], "crates/time-core/tests/automatic_correction.rs")
+            for variant, expected in (
+                    ("old_target", "target is outside the actual package"),
+                    ("old_source", "target is outside the actual package"),
+                    ("legacy_target_pair", "target is outside the actual package"),
+                    ("foreign_package", "unowned package"),
+                    ("span", "span bytes/text differ")):
+                altered: dict[str, object] = copy.deepcopy(record)
+                if variant == "old_target":
+                    altered["target"]["name"] = "automatic_correction"
+                elif variant == "old_source":
+                    altered["target"]["src_path"] = altered["target"]["src_path"].replace("integration.rs", "automatic_correction.rs")
+                elif variant == "legacy_target_pair":
+                    altered["target"]["name"] = "automatic_correction"
+                    altered["target"]["src_path"] = altered["target"]["src_path"].replace("integration.rs", "automatic_correction.rs")
+                elif variant == "foreign_package":
+                    altered["package_id"] = altered["package_id"].replace("/time-core#", "/foreign-core#")
+                else:
+                    altered["message"]["spans"][0]["byte_start"] += 1
+                with self.subTest(variant=variant), self.assertRaisesRegex(MODULE.Incomplete, expected):
+                    MODULE._frequency_compiler_errors([altered], root, identity, role=ROLE)
 
 
 if __name__ == "__main__":
