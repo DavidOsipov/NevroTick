@@ -1462,9 +1462,13 @@ actual compiler discovery and672 ordinary/672 optimized/118 doctest passes.
 The root graph is reproduced unchanged and its new manifest context admitted;
 488 selected admission/source controls pass, including the exact new CI profile.
 Independent reviews retain their stated source/GNU scopes.
-Next refresh the Phase/Step metric policy's source/helper/roster/inventory and
-applicable equivalence bindings before any new campaign. It intentionally keeps
-its earlier candidate and closed campaign flag. The
+The [closed grouped-basis readmission](../../tasks/s1.3-source-selection-readiness.md#grouped-core-readmission--5-december-2026)
+refreshes the854-product/72-protected-input candidate,790/672 test rosters and
+all nine freshly generated mutation inventories. Generation observed1531
+descriptors; actual full-inventory/proof readers retain the22 reviewed source
+arguments. Campaigns remain closed. Continue with current coverage and the
+separately admitted per-owner mutation work; enumeration supplies no new score.
+The
 [eight-worker result](../../tasks/s1.3-source-selection-readiness.md#eight-worker-complete-owner-result--5-december-2026)
 remains incomplete:470/509 variants before timeout, no accepted leaf/union and
 no inherited retry allocation. Keep all prior spend,90/95 and1200/90/60 gates.
