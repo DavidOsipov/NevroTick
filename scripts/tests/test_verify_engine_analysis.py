@@ -281,6 +281,7 @@ class EngineAnalysisTests(unittest.TestCase):
         role_sources: set[str] = set().union(
             strict.WINDOWS_RELEASE_ROLE_SOURCES, strict.WINDOWS_CNG_ROLE_SOURCES,
             strict.WINDOWS_SERVICE_LIBTEST_SOURCES,
+            strict.WINDOWS_MSIX_INERT_SOURCES,
             strict.WINDOWS_ENGINE_HELPER_SOURCES, strict.WINDOWS_ALLOCATION_ROLE_SOURCES,
             strict.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
         )
@@ -7543,7 +7544,8 @@ class Stock19PhysicalFixture:
 
 
 class CurrentStock19MetricBindingTests(unittest.TestCase):
-    """Source-only guards for the exact physical stock19 metric handoff."""
+    """Retained policy guards and synthetic physical-reader controls."""
+    live_identity: dict[str, str]
     identity: dict[str, str]
     dddd_identity: dict[str, str]
 
@@ -7552,8 +7554,26 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
         cls.ke_policy: dict = json.loads((ROOT / "policy/engine-ke-association-analysis.json").read_text())
         cls.source_policy: dict = json.loads((ROOT / "policy/engine-source-policy-analysis.json").read_text())
         _dependency: object
-        _dependency, cls.identity = MODULE.PRODUCT.admit_product(ROOT)
-        # The original DDDD packet predates the contender case body and the three UI changes.
+        _dependency, cls.live_identity = MODULE.PRODUCT.admit_product(ROOT)
+        # The original physical stock19 candidate has 840 inputs. Its complete
+        # source map is not available here. Keep reader-shape tests independent
+        # of later live inputs; these 840 entries are explicitly synthetic and
+        # receive test-scoped candidate pins only at the reader boundary.
+        process: str = "crates/nevrotick-engine/src/nts_ke_experiment/process.rs"
+        worker: str = "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs"
+        cls.identity = {
+            "Cargo.lock": "a" * 64,
+            process: cls.ke_policy["binding"]["inputs_sha256"][process],
+            worker: cls.ke_policy["binding"]["inputs_sha256"][worker],
+            "crates/nevrotick-ui/src/diagnostics_ui.rs": "1" * 64,
+            "crates/nevrotick-ui/src/slint_host/shell_workflow.rs": "2" * 64,
+            "crates/nevrotick-ui/tests/status_bindings.rs": "3" * 64,
+        }
+        cls.identity.update({f"synthetic/source-{index:03}.rs": hashlib.sha256(
+            f"synthetic source {index}".encode()).hexdigest() for index in range(840 - len(cls.identity))})
+        if len(cls.identity) != 840:
+            raise AssertionError("The synthetic stock19 source map must have 840 distinct entries.")
+        # The original DDDD packet predates the contender case body and three UI changes.
         cls.dddd_identity = cls.identity | {
             "crates/nevrotick-engine/src/nts_ke_experiment/process.rs":
                 "c29e5407153b23afa914c4376a2248dc932666b841a9daa87de4122c40eda032",
@@ -7565,14 +7585,16 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
                 "e71b7aa7b71b3033ea6756dce04280ad920d344032be6330689f7be1c5924188",
         }
 
-    def test_exact_current_rosters_hold_mutation_until_review(self) -> None:
+    def test_retained_stock19_rosters_hold_mutation_until_review(self) -> None:
         ke_binding: dict = MODULE.validate_engine_ke_policy(self.ke_policy)
         source_binding: dict = MODULE.validate_source_policy_policy(self.source_policy)
         self.assertEqual(ke_binding["candidate_sha256"], MODULE.ENGINE_STOCK19_88_CANDIDATE)
         self.assertEqual(source_binding["candidate_sha256"], MODULE.ENGINE_STOCK19_88_CANDIDATE)
-        self.assertEqual(independent_digest(self.identity), MODULE.ENGINE_STOCK19_88_CANDIDATE)
+        self.assertNotEqual(independent_digest(self.live_identity), MODULE.ENGINE_STOCK19_88_CANDIDATE)
+        self.assertNotEqual(independent_digest(self.identity), MODULE.ENGINE_STOCK19_88_CANDIDATE)
         process: str = "crates/nevrotick-engine/src/nts_ke_experiment/process.rs"
-        self.assertEqual(ke_binding["inputs_sha256"][process], self.identity[process])
+        self.assertEqual(ke_binding["inputs_sha256"][process],
+                         "b1a89a2d0b3b25281dedb644b7b8066a06a01b43cb5c204f8a120e8506e37780")
         self.assertFalse(self.ke_policy["campaigns_admitted"])
         self.assertFalse(self.source_policy["campaigns_admitted"])
         self.assertEqual(self.ke_policy["mutation_inventories"], {})
@@ -7645,7 +7667,8 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
         historical_566: dict[str, str] = self.dddd_identity | {
             worker: "c3569a810191978318156c7ff6f646615e16a44182f28eb527e6b8ec25a3b8c6",
         }
-        self.assertEqual(independent_digest(historical_566), MODULE.ENGINE_STOCK19_566_CANDIDATE)
+        self.assertEqual(len(historical_566), 840)
+        self.assertNotEqual(independent_digest(historical_566), MODULE.ENGINE_STOCK19_566_CANDIDATE)
         for candidate, root, terminal, plan, context, removed, count in cases:
             with self.subTest(candidate=candidate):
                 route_identity: dict[str, str] = (
@@ -7686,8 +7709,26 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
                     else:
                         admit.assert_called_once_with(source["binding"], route_identity)
 
-    def test_old_terminal_graph_and_stale_source_refuse_before_read(self) -> None:
+    def test_live_source_refuses_retained_stock19_before_read(self) -> None:
         binding: dict = copy.deepcopy(self.ke_policy["binding"])
+        source_binding: dict = copy.deepcopy(self.source_policy["binding"])
+        self.assertNotEqual(independent_digest(self.live_identity),
+                            MODULE.ENGINE_STOCK19_88_CANDIDATE)
+        self.assertEqual(len(self.identity), 840)
+        read: MagicMock
+        with patch.object(MODULE, "read_json", side_effect=AssertionError("unadmitted file read")) as read:
+            with self.assertRaisesRegex(MODULE.Incomplete, "complete product identity"):
+                MODULE.admit_engine_ke_evidence(binding)
+            with self.assertRaisesRegex(MODULE.Incomplete, "complete product identity"):
+                MODULE.admit_source_policy_development(source_binding, self.live_identity)
+            with self.assertRaisesRegex(MODULE.Incomplete, "complete product identity"):
+                MODULE.admit_current_stock19(binding, self.identity)
+            read.assert_not_called()
+
+    def test_old_terminal_graph_and_stale_synthetic_source_refuse_before_read(self) -> None:
+        binding: dict = copy.deepcopy(self.ke_policy["binding"])
+        synthetic_candidate: str = independent_digest(self.identity)
+        binding["candidate_sha256"] = synthetic_candidate
         previous: dict = copy.deepcopy(binding)
         previous["ordinary_evidence"] = {
             "path": str(MODULE.ENGINE_STOCK19_DDDD_ROOT / "combined-capture/verification.json"),
@@ -7698,7 +7739,8 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
         stale: dict[str, str] = dict(self.identity)
         stale["Cargo.lock"] = "0" * 64
         read: MagicMock
-        with patch.object(MODULE, "read_json", side_effect=AssertionError("unadmitted file read")) as read:
+        with patch.object(MODULE, "ENGINE_STOCK19_88_CANDIDATE", synthetic_candidate), \
+                patch.object(MODULE, "read_json", side_effect=AssertionError("unadmitted file read")) as read:
             with self.assertRaisesRegex(MODULE.Incomplete, "stock19 binding"):
                 MODULE.admit_current_stock19(previous, self.identity)
             with self.assertRaisesRegex(MODULE.Incomplete, "stock19 binding"):
@@ -7745,9 +7787,8 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
             member.parent.mkdir(parents=True, exist_ok=True)
             member.write_bytes(name.encode())
             protected[name] = hashlib.sha256(member.read_bytes()).hexdigest()
-        candidate: str = MODULE.ENGINE_STOCK19_DDDD_CANDIDATE if staged else MODULE.ENGINE_STOCK19_88_CANDIDATE
         identity: dict[str, str] = self.dddd_identity if staged else self.identity
-        self.assertEqual(independent_digest(identity), candidate)
+        candidate: str = independent_digest(identity)
         scope: str = MODULE.ENGINE_STAGED_SCOPE if staged else "engine-current-stock19"
         context: dict = {"head": MODULE.ENGINE_STOCK19_88_HEAD,
                          "tree": "b39bcf73ab45beee166235fa11393d2bf164b493",
@@ -7877,6 +7918,7 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
         prefix: str = "ENGINE_STOCK19_DDDD_" if fixture.staged else "ENGINE_STOCK19_88_"
         pins: dict[str, object] = {
             prefix + "ROOT": fixture.root,
+            prefix + "CANDIDATE": candidate,
             prefix + "TERMINAL": terminal["sha256"],
             prefix + "PLAN": plan["sha256"], prefix + "CLOSURE": closure["sha256"],
             prefix + "LAUNCH": launch["sha256"], prefix + "READBACK": readback["sha256"],
@@ -7889,6 +7931,9 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
 
     def admit_fixture(self, fixture: Stock19PhysicalFixture, *, source: bool = False) -> dict[str, str]:
         pins: dict[str, object] = self.seal_fixture(fixture)
+        self.assertNotEqual(fixture.plan["product_sha256"],
+                            MODULE.ENGINE_STOCK19_DDDD_CANDIDATE if fixture.staged else
+                            MODULE.ENGINE_STOCK19_88_CANDIDATE)
         # This synthetic fixture owns physical rows, but not A6's 2,553 source
         # members. The retained external packet readback exercises that scanner.
         with patch.multiple(MODULE, **pins), \

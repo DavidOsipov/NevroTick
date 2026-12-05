@@ -1488,28 +1488,44 @@ The exact `dc8bd01` [hosted Rust product run](https://github.com/DavidOsipov/Nev
 stopped before Rust execution on one stale synthetic Phase/Step union identity;
 Repository security passed. The [B1 task follow-up](../../tasks/build-optimization.md#b1-service-libtest-hosted-fixture-follow-up--6-december-2026)
 records the narrow copied-roster repair and local 117/117 configured control
-result. A separate historical Stock19 reader class has 23 incomplete subcase
-results because its 840-input receipt candidate is not the live 854-input
-product. Historical Engine metric bindings stay closed; no old receipt is
-promoted to this candidate. The corrective hosted result remains open.
+result. A separate historical Stock19 reader class initially had 23 failed
+subcases because its 840-input receipt candidate is not the live 854-input
+product. Its synthetic reader fixture has been repaired and the local module
+passed 229/229, including an unpatched refusal of live input before receipt
+read. Historical Engine metric bindings stay closed; no old receipt is promoted
+to this candidate. A separate local readback admitted the retained original
+840-input packet for its own historical binding; it supplies no current metric
+pass. The corrective hosted result remains open.
+
+The succeeding `7d8f2aa` [hosted Rust run](https://github.com/DavidOsipov/NevroTick/actions/runs/47576232515)
+stopped still earlier: the environment control read a disappearing descendant's
+`/proc` status and received `ESRCH`. The runner's owned-descendant refusal and
+cleanup had completed. The [B1 task](../../tasks/build-optimization.md#b1-environment-descendant-status-test-race--6-december-2026)
+records the narrow test repair and direct plus isolated 40/40 local results.
+Hosted Rust acceptance for the corrected candidate remains open.
+
+**B1 ScmFixture Inert source checkpoint — 6 December:** the
+[source-only laboratory application role](../../tasks/build-optimization.md#b1-scmfixture-inert-application-source-child--6-december-2026)
+binds seven current C, manifest, stager and package-reader sources and their
+selected route shapes. The combined candidate passed 869 relevant Python tests
+locally and independent source review. The historical `build-r4.sh` recipe is
+unavailable, so exact compiler/link argv and current source-to-PE attribution
+remain open. Emitted package membership, installed activation, effective native
+policy and signed MSIX also require their own evidence. The x86-64 preentry
+probe does not lower the required v3 product floor. Hosted Rust and security
+results for this candidate remain pending.
 
 **Next independent source slice — 6 December:** continue
-[B1's current Windows image/module roster](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
-under CHECK-20/26 and W11-W05 after the hosted fixture repair. Bind the MSIX
-laboratory `Inert.exe` to its present baseline/v3 C sources, manifest, payload
-route and activation owner as a **source-only** row. The historical exact
-`build-r4.sh` recipe is unavailable here; do not infer compiler/link argv or a
-current source-to-image chain from its recorded digest. A reviewed in-repo
-recipe and producer receipt are later prerequisites for that claim. Keep source
-attribution, emitted PE bytes, package membership and installed/native policy
-as separate observations. Use
-one frozen source candidate, healthy and crossed/omitted/substituted controls,
-and independent review. Later bounded children retain the other open B1 image
-classes. This work is independent of the closed Core mutation attempt and
-unresolved OPEN-8/R-05 current-status method; coordinate any shared
-verification-manifest change with the Core policy owner before admission. The
-required x86-64-v3 floor and final image, native, signed-MSIX and release gates
-remain in force.
+[B1's Windows image/module roster](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
+with the W11 prestart managed helpers under CHECK-20/26 and W11-W05. Identify
+each actual generator, source and launch owner before naming emitted CLR or
+PowerShell artifacts; keep source, emitted bytes, loaded modules and native
+policy separate. Use one frozen source candidate, healthy and crossed/omitted
+controls, and independent review. Other B1 image classes remain open. This
+work is independent of the closed Core mutation attempt and unresolved
+OPEN-8/R-05 current-status method; coordinate any shared verification-manifest
+change with the Core policy owner before admission. The required v3 floor and
+final image, native, signed-MSIX and release gates remain in force.
 
 **Core mutation checkpoint — 6 December:** the
 [reader-cache campaign result](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026)

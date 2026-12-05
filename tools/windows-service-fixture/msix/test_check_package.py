@@ -298,6 +298,14 @@ class PackageReaderTests(unittest.TestCase):
     def test_admits_streamed_deflate_with_two_blocks(self):
         self.assert_accepted(self.write_package(compressed_member=INERT))
 
+    def test_resealed_package_with_crossed_inert_member_refuses(self):
+        self.assert_accepted(self.write_package())
+        crossed = {**self.payload, INERT: b"B" + self.payload[INERT][1:]}
+        self.assertNotEqual(crossed[INERT], self.payload[INERT])
+        self.write_package(payload=crossed)
+        self.assert_refused(f"emitted package member differs: {INERT}")
+        self.assert_accepted(self.write_package())
+
     def signed_members(self, payload: dict[str, bytes]) -> dict[str, bytes]:
         """Build independent stand-ins for the two SignTool footprint parts."""
         return {

@@ -5871,14 +5871,120 @@ focused healthy control passed. The affected configured Core-layout and
 Phase-Step Python group passed **117/117** locally with `-X dev -Werror -B`.
 This corrective source candidate still needs its own hosted result.
 
-A separate local full Engine-analysis control run found **23 failing subcases
-in six methods** of the historical Stock19 reader class. Its synthetic physical
-fixtures assume the live **854-input** product identity equals an older
-**840-input** candidate. The two Engine metric policies still pin that older
-candidate, with campaigns closed; they were not rebound to make these tests
-green. The 21 physical-reader subcases stop before their intended reader
-checks, and two current/historical identity assertions also fail. A later
-bounded test-only fixture repair must keep explicit unpatched old-candidate
-refusal before receipt read and label any synthetic reader controls as such.
-These 23 failures and the absent original historical receipt remain incomplete
-evidence, not a current metric pass or a production Engine behavioral failure.
+A separate local full Engine-analysis control run initially found **23 failing
+subcases in six methods** of the historical Stock19 reader class. Its synthetic
+physical fixtures assumed the live **854-input** product identity equalled an
+older **840-input** candidate. The two Engine metric policies still pin that
+older candidate, with campaigns closed; they were not rebound. The reader
+controls now use an explicitly synthetic 840-entry identity and test-scoped
+candidate pins. An unpatched public-route control proves that both historical
+bindings refuse the live product before receipt read. The final isolated
+Engine-analysis module passed **229/229** with `-X dev -Werror -B` (log
+`/tmp/nevrotick-stock19-full-final-20261206.log`, SHA-256
+`42e4267554b734fab9ab7b46267f5283ce2e84db360bed406841a00ca5dd07d9`).
+This is test-reader coverage, not a current metric pass or verification of the
+original historical receipt. A separate read-only local readback then found the
+original 469,438-byte `stock19-successor-88e8590` terminal at its pinned SHA-256
+`252dad6491f64cdc3effb6b0add5e5cdd3c0b9a30d52679b8e57d4c92734c64b`.
+Its stored 840-entry source map independently matches the historical
+`f7fc1049…` candidate, and `admit_current_stock19` accepted 79 pinned physical
+members with each historical KE and source-policy binding. That is historical
+packet readback only: the unpatched public routes still refuse the live product,
+and no current mutation or coverage score follows. The first 23 failures remain
+recorded as the reason for the portable fixture repair.
+
+### B1 environment descendant-status test race — 6 December 2026
+
+The exact `7d8f2aac9102806b1eafe4e1b338398edb7c72f0`
+[Rust product run](https://github.com/DavidOsipov/NevroTick/actions/runs/47576232515)
+failed in the first isolated environment-control cohort before the corrected
+Phase/Step group or any Rust execution. Its 40-test group had one error:
+`test_descendant_cannot_outlive_a_successful_leader` read `/proc/<pid>/stat`
+after the descendant exited, and procfs raised `ProcessLookupError` (`ESRCH`)
+instead of `FileNotFoundError`. The runner had already returned the required
+outliving-descendant refusal and retired its owned process group. The exact
+[Repository security run](https://github.com/DavidOsipov/NevroTick/actions/runs/47576232587)
+passed.
+
+The test now accepts both disappearance outcomes during that final status read;
+it still rejects a live descendant and does not change runner cleanup or
+product behavior. The focused healthy/outliving controls passed **2/2** and
+the complete environment suite passed **40/40** both directly and under the
+workflow's isolated `bwrap`/`prlimit` lane. The next exact-candidate hosted Rust
+result remains required; the failed and cancelled earlier runs supply no pass.
+
+### B1 ScmFixture Inert application source child — 6 December 2026
+
+This finite CHECK-20/26, W11-W05/W11-W10 child starts from the isolated
+`7d8f2aac` source after the local source-roster repair; that push's hosted Rust
+run later stopped on the separate environment-test race above. `plan-code-change` and
+`security-build-deployment` bound the role; `evolve-data-contracts`,
+`qa-contract-tests` and `qa-static-checks` own its exact declaration and
+independent source controls. The expected result is one closed **source-only**
+ScmFixture application role, separate from both disabled SCM services and the
+older ArtworkLab launcher. No product package or service activation is added.
+
+The source row names the baseline `inert.c` entry, its two admission headers,
+the separately compiled `inert_v3.c` body, the ScmFixture manifest's hidden
+medium-integrity application, the bounded `prepare_payload.py` image read and
+`check_package.py` package member. The x86-64 baseline is only the preentry
+CPUID/XCR0 probe; the application continues only after v3 admission, and this
+source row does not lower OD-07's final-product x86-64-v3 requirement. The
+strict reader checks selected C/manifest/stager/member declaration shapes,
+including Content Enforcement and both Disabled service extensions. It does
+not establish the full package reader's behavior or emitted-member equality;
+the existing package reader and actual artifact gates own those observations.
+The source checker also rejects a second direct write to `payload["Inert.exe"]`
+and a changed staging call. It checks only the current pinned bytes and selected
+shapes: an arbitrary repinned Python edit, including alias or `update` writes,
+needs fresh source review and real stager/reader behavioral controls. It is no
+general dataflow or image-byte preservation proof. Its seven source pins reject
+an omitted, crossed, substituted or changed input at strict and product admission
+boundary. The current stager accepts a supplied image only against the caller's
+exact SHA-256 and retains its bytes in the private payload. That digest does
+**not** establish which C sources produced the image. The historical
+`build-r4.sh` is named by SHA-256 in the W11 task, but the script and exact
+compiler/link arguments are unavailable in this checkout. Clang 18.1.3,
+separate baseline/v3 objects, the two native-library hashes and the 4,096-byte
+PE remain historical evidence for their recorded candidate. The role records
+the current build recipe and source-to-image proof as open rather than
+transferring those receipts to this source revision.
+
+Budget: one isolated Python cohort of the affected strict, role, product,
+stager and hosted step-4 copied-source controls; one combined-candidate rerun
+and an independent source review. The observed repairs were the copied-source
+roster, diagnostic-precedence test and later-overwrite source guard; no further
+source expansion belongs to this child. Healthy
+source/staging and crossed/omitted/repinned route, false-qualification,
+wrong-image-pin and post-snapshot drift controls are required. Any held
+historical Engine metric assertion remains a separate reported failure; do not
+rebind closed metric policy to make this source child pass. Exact emitted PE,
+source-to-image build, unsigned/signed MSIX membership, installed activation,
+effective native role policy and release qualification remain with B1–B5 and
+W11-W05/W11-W10. The remaining B1 image roster stays open.
+
+**Source checkpoint in the isolated worktree and combined candidate:** the new role's four focused
+controls pass, including repinned C/manifest/stager/reader route changes and
+false native evidence; a repinned later Inert overwrite is refused. The actual
+stager's wrong-Inert-pin refusal and healthy
+payload/manifest neighbor pass; the actual package reader refuses a re-sealed
+archive with crossed Inert bytes beside a healthy package. The strict standalone
+reader, syntax compilation and whitespace check pass. The first combined
+role/strict/product cohort had one diagnostic-precedence assertion failure:
+the new Inert source pin refused a mutated event-resource reader before the old
+event diagnostic. The corrected test checks the event reader directly and the
+earlier standalone refusal. The complete integrated role/strict/product cohort
+then passed **162/162**.
+
+The first 268-test portable-analysis group found one synthetic copied-source
+fixture missing the new C inputs. After the literal roster repair, the combined
+candidate passed **268/268**. The hosted step-4 Core-layout/Phase-Step group
+passed **117/117** locally, and the separate Stock19 test-only correction brought
+the full Engine-analysis module to **229/229** without rebinding a metric policy.
+The environment suite passed **40/40**; actual stager and package-reader suites
+passed **20/20** and **33/33**. Standalone strict admission also passed. These
+seven disjoint groups total **869/869** locally on the integrated worktree.
+Independent source review found no remaining material issue within this
+source-only claim; the structural C/AST checks prove no gate behavior or binary
+provenance. No Rust build, Windows image, package signing, installation or
+native policy ran. Exact-candidate hosted Rust and security results remain open.

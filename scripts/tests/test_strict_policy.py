@@ -43,6 +43,7 @@ class PolicyAdmissionTests(unittest.TestCase):
                      "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
                      *STRICT.WINDOWS_CNG_ROLE_SOURCES,
                      *STRICT.WINDOWS_SERVICE_LIBTEST_SOURCES,
+                     *STRICT.WINDOWS_MSIX_INERT_SOURCES,
                      *STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                      *STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
                      *STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES):

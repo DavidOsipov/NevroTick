@@ -866,6 +866,7 @@ class ProductAdmissionTests(unittest.TestCase):
         for name in (*VERIFY.SOURCE_FILES, *VERIFY.STRICT.CONFIG_FILES, *VERIFY.CHECKER_FILES,
                      *VERIFY.STRICT.WINDOWS_CNG_ROLE_SOURCES,
                      *VERIFY.STRICT.WINDOWS_SERVICE_LIBTEST_SOURCES,
+                     *VERIFY.STRICT.WINDOWS_MSIX_INERT_SOURCES,
                      *VERIFY.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                      "tools/windows-sandbox/engine-facade-consumer.rs",
                      *VERIFY.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,

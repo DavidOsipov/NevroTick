@@ -383,6 +383,41 @@ preentry_owner = "toolchain-Cargo-libtest"
 observed_evidence = "source-attribution-only"
 required_evidence = "emitted-and-loaded-modules-plus-effective-native-policy-pending"
 
+# ScmFixture's hidden direct-launch application is a separate C image, not a
+# third service. The historical private build-r4.sh is identified only by its
+# task receipt; this row binds current source and package routes, not its PE.
+[windows_msix_inert_role]
+schema_version = 1
+scope = "scmfixture-inert-application-source-binding"
+role = "lab-msix-inert"
+artifact = "Inert.exe"
+image_class = "c-source-laboratory-exe"
+target = "x86_64-pc-windows-msvc"
+entry_source = "tools/windows-service-fixture/msix/inert.c"
+entry_symbol = "inert_entry"
+baseline_inputs = ["tools/windows-service-fixture/msix/inert.c", "tools/windows-service-fixture/msix/baseline_native_cpuid.h", "tools/windows-service-fixture/msix/inert_admission.h"]
+v3_source = "tools/windows-service-fixture/msix/inert_v3.c"
+v3_symbol = "inert_v3_payload"
+intended_baseline_cpu = "x86-64"
+intended_v3_cpu = "x86-64-v3"
+build_recipe_state = "historical-private-build-r4-only-current-argv-unavailable"
+manifest_source = "tools/windows-service-fixture/msix/AppxManifest.xml"
+payload_producer = "tools/windows-service-fixture/msix/prepare_payload.py::main"
+package_consumer = "tools/windows-service-fixture/msix/check_package.py::read_fixture_package"
+source_state = "fixture"
+activation_owner = "ScmFixture-Application-Inert-direct-launch"
+observed_evidence = "source-attribution-only"
+required_evidence = "reviewed-build-recipe-emitted-image-package-membership-installed-activation-native-policy-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/inert.c", sha256 = "a971cb8858f4525966d469e24ef9c93d4245e36425ae6bc98fd9b1929fb18e61" },
+    { path = "tools/windows-service-fixture/msix/baseline_native_cpuid.h", sha256 = "a0109bb1a3a3a64e150b41bd88cd4eb19135eb9eb0e8dd323a7afe43acb77384" },
+    { path = "tools/windows-service-fixture/msix/inert_admission.h", sha256 = "91ee558b6f4b8de80a1f339461437a4a0c84b93fa599c07c25f6344e51f93a47" },
+    { path = "tools/windows-service-fixture/msix/inert_v3.c", sha256 = "e3dc8af8e931437fb825e8e5b1c916a0b7b7ca5ae61e8bdbf66b772f2234050d" },
+    { path = "tools/windows-service-fixture/msix/AppxManifest.xml", sha256 = "76f52cde2c3fc40b39a2150f3529df0bcab76d99886293fef81e71e33881b41c" },
+    { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "8777ba2497ed910a26fbbd5c70c74234dda4378643bbb14c6b4de654b5919bd9" },
+    { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "e081ddb7dd366fd5522a1e92248d90cc50706c6d2dd238e835aa0af4e10ceb5c" },
+]
+
 # The standalone CNG/TLS binaries are diagnostic fixtures, outside the product
 # workspace and package. These rows bind Rust entry sources only; module closure,
 # emitted PE/PDB identity, startup policy and native behavior remain unqualified.

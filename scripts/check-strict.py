@@ -25,6 +25,7 @@ import sys
 import tempfile
 import tomllib
 from typing import NamedTuple
+from xml.etree import ElementTree as ET
 
 
 SPEC = importlib.util.spec_from_file_location(
@@ -150,6 +151,15 @@ WINDOWS_SERVICE_LIBTEST_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/Cargo.toml": 64 * 1024,
     "tools/windows-service-fixture/src/lib.rs": 512 * 1024,
     "scripts/cross-link-service-fixture.py": 128 * 1024,
+}
+WINDOWS_MSIX_INERT_SOURCES: dict[str, int] = {
+    "tools/windows-service-fixture/msix/inert.c": 16 * 1024,
+    "tools/windows-service-fixture/msix/baseline_native_cpuid.h": 16 * 1024,
+    "tools/windows-service-fixture/msix/inert_admission.h": 16 * 1024,
+    "tools/windows-service-fixture/msix/inert_v3.c": 16 * 1024,
+    "tools/windows-service-fixture/msix/AppxManifest.xml": 64 * 1024,
+    "tools/windows-service-fixture/msix/prepare_payload.py": 128 * 1024,
+    "tools/windows-service-fixture/msix/check_package.py": 128 * 1024,
 }
 CNG_LAB_LAUNCH_SHA256: str = "6bd32f8874abeba767b7b5cb00b229b1bdf7dff351dabc264ba76cd80c0db602"
 WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
@@ -391,6 +401,30 @@ class WindowsServiceLibtestRole(NamedTuple):
     source_state: str
     activation_owner: str
     preentry_owner: str
+    observed_evidence: str
+    required_evidence: str
+
+
+class WindowsMsixInertRole(NamedTuple):
+    """The ScmFixture application's current C and package source, not its built PE."""
+
+    role: str
+    artifact: str
+    image_class: str
+    target: str
+    entry_source: str
+    entry_symbol: str
+    baseline_inputs: tuple[str, ...]
+    v3_source: str
+    v3_symbol: str
+    intended_baseline_cpu: str
+    intended_v3_cpu: str
+    build_recipe_state: str
+    manifest_source: str
+    payload_producer: str
+    package_consumer: str
+    source_state: str
+    activation_owner: str
     observed_evidence: str
     required_evidence: str
 
@@ -1191,6 +1225,139 @@ def windows_service_libtest_role(root: Path, inventory: dict | None = None, *,
     return role
 
 
+def windows_msix_inert_role(root: Path, inventory: dict | None = None, *,
+                           source_snapshot: dict[str, bytes] | None = None) -> WindowsMsixInertRole:
+    """Bind the current ScmFixture C entry and package route to source only.
+
+    The private historical build recipe is unavailable. This cannot attribute
+    any emitted PE to these sources or qualify a package or Windows activation.
+    The AST checks select current shapes, not general Python dataflow; repinned
+    source needs fresh review and real stager/package-reader behavior controls.
+    """
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_MSIX_INERT_SOURCES.items()
+        }
+    if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_MSIX_INERT_SOURCES):
+        raise ENV.Incomplete("MSIX Inert source snapshot differs from its closed roster.")
+    for name, maximum in WINDOWS_MSIX_INERT_SOURCES.items():
+        value: object = source_snapshot[name]
+        if (type(value) is not bytes or not 0 < len(value) <= maximum
+                or _windows_role_source_bytes(root, name, maximum=maximum) != value):
+            raise ENV.Incomplete("MSIX Inert source changed after its bounded snapshot.")
+
+    base: str = "tools/windows-service-fixture/msix/"
+    entry: bytes = source_snapshot[base + "inert.c"]
+    native_header: bytes = source_snapshot[base + "baseline_native_cpuid.h"]
+    admission: bytes = source_snapshot[base + "inert_admission.h"]
+    v3: bytes = source_snapshot[base + "inert_v3.c"]
+    if (entry.count(b'#include "baseline_native_cpuid.h"') != 1
+            or entry.count(b'inert_launch(query_cpuid, query_xcr0, inert_v3_payload)') != 1
+            or entry.count(b'void __stdcall inert_entry(void)') != 1
+            or native_header.count(b'#include "inert_admission.h"') != 1
+            or admission.count(b'static inline unsigned long inert_launch(') != 1
+            or v3.count(b'unsigned long inert_v3_payload(void)') != 1):
+        raise ENV.Incomplete("MSIX Inert baseline entry or separate v3 source differs.")
+
+    try:
+        package: ET.Element = ET.fromstring(source_snapshot[base + "AppxManifest.xml"])
+        payload_tree: ast.Module = ast.parse(source_snapshot[base + "prepare_payload.py"].decode("utf-8"))
+        reader_tree: ast.Module = ast.parse(source_snapshot[base + "check_package.py"].decode("utf-8"))
+    except (ET.ParseError, SyntaxError, UnicodeError) as error:
+        raise ENV.Incomplete("MSIX Inert manifest or package source cannot be parsed.") from error
+    ns: str = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}"
+    uap: str = "{http://schemas.microsoft.com/appx/manifest/uap/windows10}"
+    uap10: str = "{http://schemas.microsoft.com/appx/manifest/uap/windows10/10}"
+    desktop6: str = "{http://schemas.microsoft.com/appx/manifest/desktop/windows10/6}"
+    apps: list[ET.Element] = package.findall(ns + "Applications/" + ns + "Application")
+    integrity: list[ET.Element] = package.findall(
+        ns + "Properties/" + uap10 + "PackageIntegrity/" + uap10 + "Content")
+    if (len(apps) != 1 or apps[0].attrib != {
+            "Id": "Inert", "Executable": "Inert.exe",
+            uap10 + "RuntimeBehavior": "packagedClassicApp", uap10 + "TrustLevel": "mediumIL"}
+            or len(apps[0].findall(uap + "VisualElements")) != 1
+            or apps[0].findall(uap + "VisualElements")[0].get("AppListEntry") != "none"
+            or len(integrity) != 1 or integrity[0].attrib != {"Enforcement": "on"}):
+        raise ENV.Incomplete("MSIX Inert application activation differs from its lab role.")
+    expected_services: dict[str, str] = {
+        "nevrotick-lab-s02-engine.exe": "NevroTick-Lab-S02-Engine",
+        "nevrotick-lab-s02-broker.exe": "NevroTick-Lab-S02-Broker",
+    }
+    services: list[ET.Element] = apps[0].findall(ns + "Extensions/" + desktop6 + "Extension")
+    observed_services: dict[str, str] = {}
+    for extension in services:
+        service: list[ET.Element] = extension.findall(desktop6 + "Service")
+        executable: str | None = extension.get("Executable")
+        if (executable is None or executable in observed_services or len(service) != 1
+                or extension.attrib != {"Category": "windows.service", "Executable": executable,
+                                        "EntryPoint": "Windows.FullTrustApplication"}
+                or service[0].attrib != {"Name": expected_services.get(executable),
+                                         "StartupType": "disabled", "StartAccount": "localService"}):
+            raise ENV.Incomplete("MSIX Inert service extensions differ from the lab manifest.")
+        observed_services[executable] = service[0].get("Name", "")
+    if len(services) != 2 or observed_services != expected_services:
+        raise ENV.Incomplete("MSIX Inert service extensions differ from the lab manifest.")
+    main: list[ast.FunctionDef] = [node for node in payload_tree.body
+                                   if isinstance(node, ast.FunctionDef) and node.name == "main"]
+    assignment: ast.stmt = ast.parse(
+        'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, args.inert_sha256)').body[0]
+    staged: ast.stmt = ast.parse('report = stage_payload(args.output, payload, sdk_source)').body[0]
+    if len(main) != 1:
+        raise ENV.Incomplete("MSIX Inert pinned payload producer differs.")
+    writes: list[ast.Subscript] = [node for node in ast.walk(main[0])
+                                   if isinstance(node, ast.Subscript)
+                                   and isinstance(node.ctx, (ast.Store, ast.Del))
+                                   and isinstance(node.value, ast.Name) and node.value.id == "payload"
+                                   and isinstance(node.slice, ast.Constant)
+                                   and node.slice.value == "Inert.exe"]
+    if (len(writes) != 1
+            or sum(ast.dump(node) == ast.dump(assignment) for node in ast.walk(main[0])) != 1
+            or sum(ast.dump(node) == ast.dump(staged) for node in ast.walk(main[0])) != 1):
+        raise ENV.Incomplete("MSIX Inert pinned payload producer differs.")
+    base_payload: list[ast.AnnAssign] = [node for node in reader_tree.body
+                                         if isinstance(node, ast.AnnAssign)
+                                         and isinstance(node.target, ast.Name)
+                                         and node.target.id == "BASE_PAYLOAD"]
+    expected_payload: ast.expr = ast.parse('{MANIFEST, "Inert.exe", *SERVICES, *ASSETS}', mode="eval").body
+    if (len(base_payload) != 1 or base_payload[0].value is None
+            or ast.dump(base_payload[0].value) != ast.dump(expected_payload)):
+        raise ENV.Incomplete("MSIX Inert package membership reader differs.")
+
+    role = WindowsMsixInertRole(
+        "lab-msix-inert", "Inert.exe", "c-source-laboratory-exe", "x86_64-pc-windows-msvc",
+        base + "inert.c", "inert_entry",
+        (base + "inert.c", base + "baseline_native_cpuid.h", base + "inert_admission.h"),
+        base + "inert_v3.c", "inert_v3_payload", "x86-64", "x86-64-v3",
+        "historical-private-build-r4-only-current-argv-unavailable",
+        base + "AppxManifest.xml", base + "prepare_payload.py::main",
+        base + "check_package.py::read_fixture_package", "fixture",
+        "ScmFixture-Application-Inert-direct-launch", "source-attribution-only",
+        "reviewed-build-recipe-emitted-image-package-membership-installed-activation-native-policy-pending",
+    )
+    if inventory is None:
+        try:
+            inventory = tomllib.loads(_windows_role_source_bytes(
+                root, "policy/verification-manifest.toml", maximum=512 * 1024).decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("MSIX Inert role inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("MSIX Inert role inventory must be a table.")
+    expected: dict[str, object] = {
+        "schema_version": 1, "scope": "scmfixture-inert-application-source-binding",
+        **role._asdict(), "baseline_inputs": list(role.baseline_inputs),
+        "source_sha256": [
+            {"path": name, "sha256": hashlib.sha256(source_snapshot[name]).hexdigest()}
+            for name in WINDOWS_MSIX_INERT_SOURCES
+        ],
+    }
+    section: object = inventory.get("windows_msix_inert_role")
+    if (type(section) is not dict or type(section.get("schema_version")) is not int
+            or section != expected):
+        raise ENV.Incomplete("MSIX Inert role differs from its closed source binding.")
+    return role
+
+
 def _cng_automatic_binary_sources(root: Path) -> set[str]:
     """Enumerate Cargo's direct and directory-main auto-discovered bin entries."""
     directory: Path = root / "tools/crypto-cng-lifecycle/src/bin"
@@ -1435,6 +1602,7 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
                        role_snapshot: dict[str, bytes] | None = None,
                        cng_snapshot: dict[str, bytes] | None = None,
                        service_libtest_snapshot: dict[str, bytes] | None = None,
+                       msix_inert_snapshot: dict[str, bytes] | None = None,
                        allocation_snapshot: dict[str, bytes] | None = None,
                        event_resource_snapshot: dict[str, bytes] | None = None,
                        engine_helper_snapshot: dict[str, bytes] | None = None) -> dict:
@@ -1489,6 +1657,7 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
         raise ENV.Incomplete("Verification policy must retain reviewed per-module/file thresholds.")
     windows_release_role_bindings(root, inventory, source_snapshot=role_snapshot)
     windows_service_libtest_role(root, inventory, source_snapshot=service_libtest_snapshot)
+    windows_msix_inert_role(root, inventory, source_snapshot=msix_inert_snapshot)
     windows_cng_fixture_role_bindings(root, inventory, source_snapshot=cng_snapshot)
     windows_engine_diagnostic_roles(root, inventory, source_snapshot=engine_helper_snapshot)
     windows_engine_selected_roles(root, inventory, source_snapshot=engine_helper_snapshot)
@@ -2230,6 +2399,10 @@ def main(argv=None) -> int:
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_SERVICE_LIBTEST_SOURCES.items()
         }
+        msix_inert_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_MSIX_INERT_SOURCES.items()
+        }
         engine_helper_snapshot: dict[str, bytes] = {
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_ENGINE_HELPER_SOURCES.items()
@@ -2245,6 +2418,7 @@ def main(argv=None) -> int:
         config = read_configuration(ROOT, snapshot, role_snapshot=role_snapshot,
                                     cng_snapshot=cng_snapshot,
                                     service_libtest_snapshot=service_libtest_snapshot,
+                                    msix_inert_snapshot=msix_inert_snapshot,
                                     allocation_snapshot=allocation_snapshot,
                                     event_resource_snapshot=event_resource_snapshot,
                                     engine_helper_snapshot=engine_helper_snapshot)
@@ -2256,6 +2430,9 @@ def main(argv=None) -> int:
         }
         report["service_libtest_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in service_libtest_snapshot.items()
+        }
+        report["msix_inert_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in msix_inert_snapshot.items()
         }
         report["engine_helper_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in engine_helper_snapshot.items()
@@ -2328,6 +2505,11 @@ def main(argv=None) -> int:
             raise ENV.Incomplete("Service libtest source inputs changed during the check; results are stale.")
         windows_service_libtest_role(ROOT, config["policy/verification-manifest.toml"],
                                      source_snapshot=service_libtest_snapshot)
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_MSIX_INERT_SOURCES[name]) != data
+               for name, data in msix_inert_snapshot.items()):
+            raise ENV.Incomplete("MSIX Inert source inputs changed during the check; results are stale.")
+        windows_msix_inert_role(ROOT, config["policy/verification-manifest.toml"],
+                               source_snapshot=msix_inert_snapshot)
         if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_ENGINE_HELPER_SOURCES[name]) != data
                for name, data in engine_helper_snapshot.items()):
             raise ENV.Incomplete("Engine helper role source inputs changed during the check; results are stale.")

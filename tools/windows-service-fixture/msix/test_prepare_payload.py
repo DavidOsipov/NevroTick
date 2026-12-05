@@ -17,10 +17,50 @@ import unittest
 from unittest.mock import patch
 
 import prepare_payload as producer
+import check_package as package_reader
 from metadata.tests.test_pipeline import SourceFixture
 
 sys.path.insert(0, str(producer.ROOT / "scripts/tests"))
 from test_windows_pe import _image, _OBSERVE_GUID, _pdb, _UI_GUID
+
+
+class InertSourceStagingTests(unittest.TestCase):
+    """Exercise the current ScmFixture image pin and its manifest consumer."""
+
+    def test_wrong_inert_pin_refuses_before_publication_and_healthy_neighbor_stages(self) -> None:
+        base = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nevrotick-inert-stage-")))
+        inputs = base / "inputs"
+        inputs.mkdir()
+        image = inputs / "inert.exe"
+        payload = b"inert source-binding control; no Windows execution"
+        image.write_bytes(payload)
+        output = base / "payload"
+        argv = [str(producer.HERE / "prepare_payload.py"),
+                "--receipt", str(inputs / "roles.json"), "--receipt-sha256", "0" * 64,
+                "--inert", str(image), "--inert-sha256", "0" * 64,
+                "--output", str(output)]
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (patch.object(sys, "argv", argv),
+              patch.object(producer, "role_images", return_value={
+                  stem + ".exe": stem.encode("ascii") for stem in producer.BINS}),
+              redirect_stdout(stdout), redirect_stderr(stderr)):
+            with self.assertRaises(SystemExit) as refused:
+                producer.main()
+        self.assertEqual(refused.exception.code, 1)
+        self.assertIn("Fixture input hash or size differs", stderr.getvalue())
+        self.assertFalse(output.exists())
+
+        argv[argv.index("--inert-sha256") + 1] = sha256(payload).hexdigest()
+        stdout = io.StringIO()
+        with (patch.object(sys, "argv", argv),
+              patch.object(producer, "role_images", return_value={
+                  stem + ".exe": stem.encode("ascii") for stem in producer.BINS}),
+              redirect_stdout(stdout)):
+            producer.main()
+        self.assertEqual((output / "Inert.exe").read_bytes(), payload)
+        self.assertEqual(json.loads(stdout.getvalue())["Inert.exe"], sha256(payload).hexdigest())
+        package_reader.check_manifest((output / "AppxManifest.xml").read_bytes())
 
 
 def write_guarded_role_export(linked: Path) -> tuple[

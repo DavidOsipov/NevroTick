@@ -518,7 +518,8 @@ class ProcessTests(unittest.TestCase):
             while time.monotonic() < deadline:
                 try:
                     stat_text: str = status.read_text()
-                except FileNotFoundError:
+                # /proc can report ESRCH when the child exits during the read.
+                except (FileNotFoundError, ProcessLookupError):
                     break
                 # The parenthesized command in /proc/<pid>/stat can contain spaces.
                 state_and_rest: list[str] = stat_text.rpartition(") ")[2].split(maxsplit=1)

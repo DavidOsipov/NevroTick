@@ -48,6 +48,7 @@ SERVICE_LIBTEST_FILES: tuple[str, ...] = (
     "tools/windows-service-fixture/src/lib.rs",
     "scripts/cross-link-service-fixture.py",
 )
+MSIX_INERT_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_MSIX_INERT_SOURCES)
 
 
 class WindowsReleaseRoleTests(unittest.TestCase):
@@ -60,7 +61,7 @@ class WindowsReleaseRoleTests(unittest.TestCase):
         name: str
         for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
                      *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
-                     *SERVICE_LIBTEST_FILES):
+                     *SERVICE_LIBTEST_FILES, *MSIX_INERT_FILES):
             destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
@@ -584,6 +585,7 @@ class WindowsServiceLibtestRoleTests(unittest.TestCase):
         self.root = Path(temporary.name)
         for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
                      *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
+                     *MSIX_INERT_FILES,
                      "tools/windows-service-fixture/Cargo.toml",
                      "tools/windows-service-fixture/src/lib.rs",
                      "tools/windows-service-fixture/src/bin/engine.rs",
@@ -686,6 +688,132 @@ class WindowsServiceLibtestRoleTests(unittest.TestCase):
             STRICT.windows_service_libtest_role(self.root, source_snapshot=snapshot)
         with self.assertRaises(STRICT.ENV.Incomplete):
             STRICT.read_configuration(self.root, configuration, service_libtest_snapshot=snapshot)
+
+
+class WindowsMsixInertRoleTests(unittest.TestCase):
+    """Bind only the hidden ScmFixture application source and package route."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="nevrotick-msix-inert-role-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for name in ("policy/verification-manifest.toml", *MSIX_INERT_FILES):
+            destination = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+
+    def test_healthy_role_is_source_only_and_separate_from_services_and_artwork(self) -> None:
+        self.assertEqual(MSIX_INERT_FILES, (
+            "tools/windows-service-fixture/msix/inert.c",
+            "tools/windows-service-fixture/msix/baseline_native_cpuid.h",
+            "tools/windows-service-fixture/msix/inert_admission.h",
+            "tools/windows-service-fixture/msix/inert_v3.c",
+            "tools/windows-service-fixture/msix/AppxManifest.xml",
+            "tools/windows-service-fixture/msix/prepare_payload.py",
+            "tools/windows-service-fixture/msix/check_package.py",
+        ))
+        role = STRICT.windows_msix_inert_role(self.root)
+        self.assertEqual(role.role, "lab-msix-inert")
+        self.assertEqual(role.artifact, "Inert.exe")
+        self.assertEqual(role.image_class, "c-source-laboratory-exe")
+        self.assertEqual(role.entry_symbol, "inert_entry")
+        self.assertEqual(role.v3_symbol, "inert_v3_payload")
+        self.assertEqual((role.intended_baseline_cpu, role.intended_v3_cpu),
+                         ("x86-64", "x86-64-v3"))
+        self.assertEqual(role.observed_evidence, "source-attribution-only")
+        self.assertIn("current-argv-unavailable", role.build_recipe_state)
+        self.assertEqual(role.activation_owner, "ScmFixture-Application-Inert-direct-launch")
+        self.assertNotIn("prepare_artwork_payload.py", " ".join(MSIX_INERT_FILES))
+        with self.assertRaises(AttributeError):
+            role.artifact = "nevrotick-lab-s02-engine.exe"
+
+    def test_missing_crossed_unknown_and_false_qualification_refuse(self) -> None:
+        for field, replacement in (
+            ("role", "lab-engine"), ("artifact", "nevrotick-lab-s02-engine.exe"),
+            ("image_class", "freestanding-clang-c-exe"),
+            ("entry_source", "tools/windows-service-fixture/msix/inert_v3.c"),
+            ("intended_baseline_cpu", "x86-64-v3"), ("build_recipe_state", "reviewed"),
+            ("payload_producer", "tools/windows-service-fixture/msix/prepare_artwork_payload.py::main"),
+            ("activation_owner", "SCM-laboratory-controller"),
+            ("observed_evidence", "native-enforced"), ("required_evidence", "passed"),
+            ("schema_version", True), ("unknown", "allowed"),
+        ):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.inventory)
+                changed["windows_msix_inert_role"][field] = replacement
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_msix_inert_role(self.root, changed)
+        changed = copy.deepcopy(self.inventory)
+        del changed["windows_msix_inert_role"]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_msix_inert_role(self.root, changed)
+        changed["windows_msix_inert_role"] = changed["windows_lab_service_roles"]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_msix_inert_role(self.root, changed)
+
+    def test_source_and_policy_digest_drift_refuse(self) -> None:
+        name = "tools/windows-service-fixture/msix/inert_v3.c"
+        snapshot = {item: (self.root / item).read_bytes() for item in MSIX_INERT_FILES}
+        self.assertEqual(STRICT.windows_msix_inert_role(
+            self.root, source_snapshot=snapshot).role, "lab-msix-inert")
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_msix_inert_role(self.root, source_snapshot={name: snapshot[name]})
+        changed = copy.deepcopy(self.inventory)
+        changed["windows_msix_inert_role"]["source_sha256"][0]["sha256"] = "0" * 64
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_msix_inert_role(self.root, changed)
+        path = self.root / name
+        path.write_bytes(snapshot[name] + b"\n/* changed after capture */\n")
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_msix_inert_role(self.root, source_snapshot=snapshot)
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_msix_inert_role(self.root)
+
+    def test_repinned_source_cannot_change_selected_route(self) -> None:
+        variants = (
+            ("tools/windows-service-fixture/msix/inert.c",
+             b"inert_launch(query_cpuid, query_xcr0, inert_v3_payload)",
+             b"inert_v3_payload()"),
+            ("tools/windows-service-fixture/msix/AppxManifest.xml",
+             b'Id="Inert" Executable="Inert.exe"', b'Id="Other" Executable="Inert.exe"'),
+            ("tools/windows-service-fixture/msix/AppxManifest.xml",
+             b'<uap10:Content Enforcement="on" />', b'<uap10:Content Enforcement="off" />'),
+            ("tools/windows-service-fixture/msix/AppxManifest.xml",
+             b'<desktop6:Service Name="NevroTick-Lab-S02-Engine" StartupType="disabled"',
+             b'<desktop6:Service Name="NevroTick-Lab-S02-Engine" StartupType="automatic"'),
+            ("tools/windows-service-fixture/msix/AppxManifest.xml",
+             b'Executable="nevrotick-lab-s02-engine.exe"',
+             b'Executable="nevrotick-lab-s02-other.exe"'),
+            ("tools/windows-service-fixture/msix/prepare_payload.py",
+             b'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, args.inert_sha256)',
+             b'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, "0" * 64)'),
+            ("tools/windows-service-fixture/msix/prepare_payload.py",
+             b'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, args.inert_sha256)',
+             b'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, args.inert_sha256)\n'
+             b'        payload["Inert.exe"] = b"substituted after pinned read"'),
+            ("tools/windows-service-fixture/msix/prepare_payload.py",
+             b'report = stage_payload(args.output, payload, sdk_source)',
+             b'report = stage_payload(args.output, {}, sdk_source)'),
+            ("tools/windows-service-fixture/msix/check_package.py",
+             b'BASE_PAYLOAD: set[str] = {MANIFEST, "Inert.exe", *SERVICES, *ASSETS}',
+             b'BASE_PAYLOAD: set[str] = {MANIFEST, *SERVICES, *ASSETS}'),
+        )
+        for name, before, after in variants:
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_bytes()
+                self.assertEqual(original.count(before), 1)
+                candidate = original.replace(before, after, 1)
+                path.write_bytes(candidate)
+                changed = copy.deepcopy(self.inventory)
+                for item in changed["windows_msix_inert_role"]["source_sha256"]:
+                    if item["path"] == name:
+                        item["sha256"] = hashlib.sha256(candidate).hexdigest()
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_msix_inert_role(self.root, changed)
+                path.write_bytes(original)
+        self.assertEqual(STRICT.windows_msix_inert_role(self.root).role, "lab-msix-inert")
 
 
 class WindowsCngRoleTests(unittest.TestCase):
@@ -1193,6 +1321,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
     )
     CNG_FILES: tuple[str, ...] = CNG_SOURCE_FILES
     SERVICE_LIBTEST_FILES: tuple[str, ...] = SERVICE_LIBTEST_FILES
+    MSIX_INERT_FILES: tuple[str, ...] = MSIX_INERT_FILES
     ENGINE_FILES: tuple[str, ...] = ENGINE_HELPER_FILES
     ALLOCATION_FILES: tuple[str, ...] = ALLOCATION_SOURCE_FILES
     EVENT_RESOURCE_FILES: tuple[str, ...] = EVENT_RESOURCE_FILES
@@ -1205,7 +1334,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.receipt: Path = private / "receipt.json"
         name: str
         for name in (*STRICT.CONFIG_FILES, *self.ROLE_FILES, *self.CNG_FILES,
-                     *self.SERVICE_LIBTEST_FILES,
+                     *self.SERVICE_LIBTEST_FILES, *self.MSIX_INERT_FILES,
                      *self.ENGINE_FILES,
                      *ENGINE_SELECTED_FILES,
                      *self.ALLOCATION_FILES, *EVENT_RESOURCE_FILES,
@@ -1231,6 +1360,9 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         service_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.SERVICE_LIBTEST_FILES}
+        inert_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.MSIX_INERT_FILES}
         engine_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.ENGINE_FILES}
@@ -1247,6 +1379,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertEqual(report["role_source_sha256"], expected)
         self.assertEqual(report["cng_role_source_sha256"], cng_expected)
         self.assertEqual(report["service_libtest_source_sha256"], service_expected)
+        self.assertEqual(report["msix_inert_source_sha256"], inert_expected)
         self.assertEqual(report["engine_helper_source_sha256"], engine_expected)
         self.assertEqual(report["allocation_role_source_sha256"], allocation_expected)
         self.assertEqual(report["event_resource_role_source_sha256"], event_expected)
@@ -1260,13 +1393,14 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertFalse(set(expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(cng_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(service_expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(inert_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(engine_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(event_expected) & set(STRICT.CONFIG_FILES))
 
     def test_each_post_admission_edit_refuses_and_restored_sources_work(self) -> None:
         name: str
         for name in (*self.ROLE_FILES, *self.CNG_FILES, *self.SERVICE_LIBTEST_FILES,
-                     *self.ENGINE_FILES, *self.ALLOCATION_FILES,
+                     *self.MSIX_INERT_FILES, *self.ENGINE_FILES, *self.ALLOCATION_FILES,
                      *self.EVENT_RESOURCE_FILES):
             path: Path = self.root / name
             original: bytes = path.read_bytes()
@@ -1419,11 +1553,13 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
             source.write_bytes(original.replace(b"args = cli.parse_args()",
                                                 b"cli.set_defaults(include_event_resource=True)\n"
                                                 b"    args = cli.parse_args()", 1))
+            with self.assertRaisesRegex(STRICT.ENV.Incomplete, "optional payload or package route"):
+                STRICT.windows_event_resource_role(self.root)
             status: int
             report: dict
             status, report = self.invoke(inspect)
             self.assertEqual(status, 1)
-            self.assertIn("optional payload or package route", report["error"])
+            self.assertIn("MSIX Inert role differs from its closed source binding", report["error"])
             self.assertEqual(inspected, [])
         finally:
             source.write_bytes(original)
