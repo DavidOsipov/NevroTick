@@ -3034,6 +3034,10 @@ class EvidenceTests(unittest.TestCase):
                 "metadata/event_resource_pe.py", "metadata/product.toml",
                 "tools/windows-service-fixture/msix/prepare_payload.py",
                 "tools/windows-service-fixture/msix/check_package.py",
+                "tools/windows-service-fixture/msix/prestart_observer_child.cs",
+                "tools/windows-service-fixture/msix/observe_installed_identity.ps1",
+                "tools/windows-service-fixture/msix/installed_identity.psm1",
+                "tools/windows-service-fixture/msix/prestart_image_path.cs",
             )
             for name in (*manifests, *role_sources, proof, SCOPE.policy, "scripts/portable-analysis.py",
                          "scripts/prepare-product.py", "scripts/analysis-runtime.py", "scripts/check-analysis.py",
@@ -5466,6 +5470,7 @@ class EngineSourcePolicyEquivalenceTests(unittest.TestCase):
                          *MODULE.PRODUCT.STRICT.WINDOWS_CNG_ROLE_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_SERVICE_LIBTEST_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_MSIX_INERT_SOURCES,
+                         *MODULE.PRODUCT.STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES):

@@ -49,6 +49,7 @@ SERVICE_LIBTEST_FILES: tuple[str, ...] = (
     "scripts/cross-link-service-fixture.py",
 )
 MSIX_INERT_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_MSIX_INERT_SOURCES)
+PRESTART_IDENTITY_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES)
 
 
 class WindowsReleaseRoleTests(unittest.TestCase):
@@ -61,7 +62,7 @@ class WindowsReleaseRoleTests(unittest.TestCase):
         name: str
         for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
                      *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
-                     *SERVICE_LIBTEST_FILES, *MSIX_INERT_FILES):
+                     *SERVICE_LIBTEST_FILES, *MSIX_INERT_FILES, *PRESTART_IDENTITY_FILES):
             destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
@@ -585,7 +586,7 @@ class WindowsServiceLibtestRoleTests(unittest.TestCase):
         self.root = Path(temporary.name)
         for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
                      *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
-                     *MSIX_INERT_FILES,
+                     *MSIX_INERT_FILES, *PRESTART_IDENTITY_FILES,
                      "tools/windows-service-fixture/Cargo.toml",
                      "tools/windows-service-fixture/src/lib.rs",
                      "tools/windows-service-fixture/src/bin/engine.rs",
@@ -814,6 +815,112 @@ class WindowsMsixInertRoleTests(unittest.TestCase):
                     STRICT.windows_msix_inert_role(self.root, changed)
                 path.write_bytes(original)
         self.assertEqual(STRICT.windows_msix_inert_role(self.root).role, "lab-msix-inert")
+
+
+class WindowsPrestartIdentityRoleTests(unittest.TestCase):
+    """The selected installed-identity child source chain has no binary credit."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="nevrotick-prestart-identity-role-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for name in ("policy/verification-manifest.toml", *PRESTART_IDENTITY_FILES):
+            destination = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+
+    def test_healthy_route_is_source_only(self) -> None:
+        role = STRICT.windows_prestart_identity_role(self.root)
+        self.assertEqual(role.role, "lab-prestart-installed-identity")
+        self.assertEqual(role.host_image,
+                         "Environment.SystemDirectory\\WindowsPowerShell\\v1.0\\powershell.exe")
+        self.assertEqual(role.host_owner, "Windows-System32")
+        self.assertEqual(role.entry_script, PRESTART_IDENTITY_FILES[1])
+        self.assertEqual(role.imported_module, PRESTART_IDENTITY_FILES[2])
+        self.assertEqual(role.intended_helper_source, PRESTART_IDENTITY_FILES[3])
+        self.assertEqual(role.helper_artifact, "prestart_image_path.dll")
+        self.assertIn("argv-and-source-to-dll-attribution-unavailable", role.build_recipe_state)
+        self.assertEqual(role.observed_evidence, "source-attribution-only")
+        with self.assertRaises(AttributeError):
+            role.host_image = "other"
+
+    def test_missing_crossed_wrong_type_and_false_qualification_refuse(self) -> None:
+        for field, replacement in (
+            ("host_image", "other.exe"), ("launch_source", PRESTART_IDENTITY_FILES[1]),
+            ("entry_script", PRESTART_IDENTITY_FILES[2]),
+            ("imported_module", PRESTART_IDENTITY_FILES[1]),
+            ("helper_artifact", "other.dll"),
+            ("intended_helper_source", PRESTART_IDENTITY_FILES[2]),
+            ("build_recipe_state", "compiler-reviewed"),
+            ("observed_evidence", "native-enforced"),
+            ("required_evidence", "passed"), ("schema_version", True),
+            ("schema_version", 1.0), ("unknown", "allowed"),
+        ):
+            with self.subTest(field=field, replacement=replacement):
+                changed = copy.deepcopy(self.inventory)
+                changed["windows_prestart_identity_role"][field] = replacement
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_prestart_identity_role(self.root, changed)
+        for replacement in (None, self.inventory["windows_msix_inert_role"]):
+            changed = copy.deepcopy(self.inventory)
+            if replacement is None:
+                del changed["windows_prestart_identity_role"]
+            else:
+                changed["windows_prestart_identity_role"] = replacement
+            with self.assertRaises(STRICT.ENV.Incomplete):
+                STRICT.windows_prestart_identity_role(self.root, changed)
+
+    def test_bounded_snapshot_and_digest_drift_refuse(self) -> None:
+        snapshot = {name: (self.root / name).read_bytes() for name in PRESTART_IDENTITY_FILES}
+        self.assertEqual(STRICT.windows_prestart_identity_role(
+            self.root, source_snapshot=snapshot).role, "lab-prestart-installed-identity")
+        for changed in (
+            {PRESTART_IDENTITY_FILES[0]: snapshot[PRESTART_IDENTITY_FILES[0]]},
+            {**snapshot, PRESTART_IDENTITY_FILES[0]: bytearray(snapshot[PRESTART_IDENTITY_FILES[0]])},
+            {**snapshot, PRESTART_IDENTITY_FILES[1]: b"x" * (16 * 1024 + 1)},
+        ):
+            with self.assertRaises(STRICT.ENV.Incomplete):
+                STRICT.windows_prestart_identity_role(self.root, source_snapshot=changed)
+        changed_inventory = copy.deepcopy(self.inventory)
+        changed_inventory["windows_prestart_identity_role"]["source_sha256"][0]["sha256"] = "0" * 64
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_prestart_identity_role(self.root, changed_inventory)
+        name = PRESTART_IDENTITY_FILES[2]
+        (self.root / name).write_bytes(snapshot[name] + b"\n# changed after capture\n")
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_prestart_identity_role(self.root, source_snapshot=snapshot)
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_prestart_identity_role(self.root)
+
+    def test_rebound_selected_fragment_changes_refuse(self) -> None:
+        variants = (
+            (PRESTART_IDENTITY_FILES[0], b'CheckLocalPath(helperPath, IdentityHelperName);',
+             b'CheckLocalPath(helperPath, null);'),
+            (PRESTART_IDENTITY_FILES[1],
+             b"Import-Module -Name ([IO.Path]::Combine($PSScriptRoot, 'installed_identity.psm1'))",
+             b"Import-Module -Name ([IO.Path]::Combine($PSScriptRoot, 'other.psm1'))"),
+            (PRESTART_IDENTITY_FILES[2],
+             b"[Reflection.Assembly]::LoadFile($path)", b"[Reflection.Assembly]::LoadFile('other.dll')"),
+            (PRESTART_IDENTITY_FILES[3], b'public static string Read(SafeFileHandle handle)',
+             b'public static string Read(string handle)'),
+        )
+        for name, before, after in variants:
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_bytes()
+                self.assertEqual(original.count(before), 1)
+                candidate = original.replace(before, after, 1)
+                path.write_bytes(candidate)
+                changed = copy.deepcopy(self.inventory)
+                for item in changed["windows_prestart_identity_role"]["source_sha256"]:
+                    if item["path"] == name:
+                        item["sha256"] = hashlib.sha256(candidate).hexdigest()
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "selected source route"):
+                    STRICT.windows_prestart_identity_role(self.root, changed)
+                path.write_bytes(original)
+        self.assertEqual(STRICT.windows_prestart_identity_role(self.root).role,
+                         "lab-prestart-installed-identity")
 
 
 class WindowsCngRoleTests(unittest.TestCase):
@@ -1322,6 +1429,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
     CNG_FILES: tuple[str, ...] = CNG_SOURCE_FILES
     SERVICE_LIBTEST_FILES: tuple[str, ...] = SERVICE_LIBTEST_FILES
     MSIX_INERT_FILES: tuple[str, ...] = MSIX_INERT_FILES
+    PRESTART_IDENTITY_FILES: tuple[str, ...] = PRESTART_IDENTITY_FILES
     ENGINE_FILES: tuple[str, ...] = ENGINE_HELPER_FILES
     ALLOCATION_FILES: tuple[str, ...] = ALLOCATION_SOURCE_FILES
     EVENT_RESOURCE_FILES: tuple[str, ...] = EVENT_RESOURCE_FILES
@@ -1335,6 +1443,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         name: str
         for name in (*STRICT.CONFIG_FILES, *self.ROLE_FILES, *self.CNG_FILES,
                      *self.SERVICE_LIBTEST_FILES, *self.MSIX_INERT_FILES,
+                     *self.PRESTART_IDENTITY_FILES,
                      *self.ENGINE_FILES,
                      *ENGINE_SELECTED_FILES,
                      *self.ALLOCATION_FILES, *EVENT_RESOURCE_FILES,
@@ -1363,6 +1472,9 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         inert_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.MSIX_INERT_FILES}
+        prestart_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.PRESTART_IDENTITY_FILES}
         engine_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.ENGINE_FILES}
@@ -1380,6 +1492,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertEqual(report["cng_role_source_sha256"], cng_expected)
         self.assertEqual(report["service_libtest_source_sha256"], service_expected)
         self.assertEqual(report["msix_inert_source_sha256"], inert_expected)
+        self.assertEqual(report["prestart_identity_source_sha256"], prestart_expected)
         self.assertEqual(report["engine_helper_source_sha256"], engine_expected)
         self.assertEqual(report["allocation_role_source_sha256"], allocation_expected)
         self.assertEqual(report["event_resource_role_source_sha256"], event_expected)
@@ -1394,13 +1507,15 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertFalse(set(cng_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(service_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(inert_expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(prestart_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(engine_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(event_expected) & set(STRICT.CONFIG_FILES))
 
     def test_each_post_admission_edit_refuses_and_restored_sources_work(self) -> None:
         name: str
         for name in (*self.ROLE_FILES, *self.CNG_FILES, *self.SERVICE_LIBTEST_FILES,
-                     *self.MSIX_INERT_FILES, *self.ENGINE_FILES, *self.ALLOCATION_FILES,
+                     *self.MSIX_INERT_FILES, *self.PRESTART_IDENTITY_FILES,
+                     *self.ENGINE_FILES, *self.ALLOCATION_FILES,
                      *self.EVENT_RESOURCE_FILES):
             path: Path = self.root / name
             original: bytes = path.read_bytes()

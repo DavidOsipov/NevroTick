@@ -418,6 +418,31 @@ source_sha256 = [
     { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "e081ddb7dd366fd5522a1e92248d90cc50706c6d2dd238e835aa0af4e10ceb5c" },
 ]
 
+# The W11 pre-start observer launches an OS-owned System32 Windows PowerShell
+# child. This row binds the selected current source path and sibling names only;
+# the helper DLL is precompiled, with no current compiler/source-to-DLL proof.
+[windows_prestart_identity_role]
+schema_version = 1
+scope = "w11-prestart-installed-identity-source-binding"
+role = "lab-prestart-installed-identity"
+host_image = "Environment.SystemDirectory\\WindowsPowerShell\\v1.0\\powershell.exe"
+host_owner = "Windows-System32"
+launch_source = "tools/windows-service-fixture/msix/prestart_observer_child.cs"
+entry_script = "tools/windows-service-fixture/msix/observe_installed_identity.ps1"
+imported_module = "tools/windows-service-fixture/msix/installed_identity.psm1"
+helper_artifact = "prestart_image_path.dll"
+intended_helper_source = "tools/windows-service-fixture/msix/prestart_image_path.cs"
+source_state = "fixture"
+build_recipe_state = "current-helper-compiler-argv-and-source-to-dll-attribution-unavailable"
+observed_evidence = "source-attribution-only"
+required_evidence = "emitted-helper-dll-loaded-modules-effective-native-policy-installed-package-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/prestart_observer_child.cs", sha256 = "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581" },
+    { path = "tools/windows-service-fixture/msix/observe_installed_identity.ps1", sha256 = "fd40c68fddf45eec359a50dca4cbba240847418bf22643fcd7a0562aa34775d2" },
+    { path = "tools/windows-service-fixture/msix/installed_identity.psm1", sha256 = "4bcddd0bc825e55dc460eaf1c0b597f099f4b9249fb64287a9663732cc1825a0" },
+    { path = "tools/windows-service-fixture/msix/prestart_image_path.cs", sha256 = "631a9be9ad47afdf0d148c634bd5ea483bb6baa1cfa3852d54099fd799b21f06" },
+]
+
 # The standalone CNG/TLS binaries are diagnostic fixtures, outside the product
 # workspace and package. These rows bind Rust entry sources only; module closure,
 # emitted PE/PDB identity, startup policy and native behavior remain unqualified.

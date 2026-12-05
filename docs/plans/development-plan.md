@@ -1502,7 +1502,10 @@ stopped still earlier: the environment control read a disappearing descendant's
 `/proc` status and received `ESRCH`. The runner's owned-descendant refusal and
 cleanup had completed. The [B1 task](../../tasks/build-optimization.md#b1-environment-descendant-status-test-race--6-december-2026)
 records the narrow test repair and direct plus isolated 40/40 local results.
-Hosted Rust acceptance for the corrected candidate remains open.
+The subsequent signed `7142245` candidate passed its
+[hosted Rust product run](https://github.com/DavidOsipov/NevroTick/actions/runs/47578438910)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47578438925);
+the PR41-only fixture job was skipped on this main push.
 
 **B1 ScmFixture Inert source checkpoint — 6 December:** the
 [source-only laboratory application role](../../tasks/build-optimization.md#b1-scmfixture-inert-application-source-child--6-december-2026)
@@ -1513,11 +1516,20 @@ unavailable, so exact compiler/link argv and current source-to-PE attribution
 remain open. Emitted package membership, installed activation, effective native
 policy and signed MSIX also require their own evidence. The x86-64 preentry
 probe does not lower the required v3 product floor. Hosted Rust and security
-results for this candidate remain pending.
+results passed for the signed `7142245` source candidate; emitted and native
+qualification remain open.
+
+**B1 pre-start identity source checkpoint — 6 December:** the
+[installed-identity source child](../../tasks/build-optimization.md#b1-w11-pre-start-installed-identity-source-child--6-december-2026)
+binds the observer's System32 PowerShell launch to its installed-identity
+script, imported module and named precompiled helper, with the intended C#
+helper source pinned separately. Strict, copied-source and product admission
+consume this closed roster. Compiler argv, emitted DLL identity, loaded modules,
+effective native policy and installed package remain unqualified.
 
 **Next independent source slice — 6 December:** continue
 [B1's Windows image/module roster](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
-with the W11 prestart managed helpers under CHECK-20/26 and W11-W05. Identify
+with the other W11 prestart managed helpers under CHECK-20/26 and W11-W05. Identify
 each actual generator, source and launch owner before naming emitted CLR or
 PowerShell artifacts; keep source, emitted bytes, loaded modules and native
 policy separate. Use one frozen source candidate, healthy and crossed/omitted

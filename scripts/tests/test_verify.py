@@ -867,6 +867,7 @@ class ProductAdmissionTests(unittest.TestCase):
                      *VERIFY.STRICT.WINDOWS_CNG_ROLE_SOURCES,
                      *VERIFY.STRICT.WINDOWS_SERVICE_LIBTEST_SOURCES,
                      *VERIFY.STRICT.WINDOWS_MSIX_INERT_SOURCES,
+                     *VERIFY.STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES,
                      *VERIFY.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                      "tools/windows-sandbox/engine-facade-consumer.rs",
                      *VERIFY.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
@@ -1005,6 +1006,22 @@ class ProductAdmissionTests(unittest.TestCase):
         self.assertIn("crates/time-domain/src/lib.rs", files)
         self.assertIn("crates/ntp-wire/src/lib.rs", files)
         self.assertIn("crates/nevrotick-ui/src/lib.rs", files)
+
+    def test_product_admission_receives_prestart_identity_source_binding(self):
+        VERIFY.admit_product(self.root)
+        name = "tools/windows-service-fixture/msix/installed_identity.psm1"
+        path = self.root / name
+        original = path.read_bytes()
+        try:
+            path.write_bytes(original + b"\n# wrong source after role capture\n")
+            with patch.object(VERIFY.ENV, "run") as execute:
+                with self.assertRaisesRegex(VERIFY.ENV.Incomplete,
+                                            "Pre-start identity role differs"):
+                    VERIFY.admit_product(self.root)
+                execute.assert_not_called()
+        finally:
+            path.write_bytes(original)
+        VERIFY.admit_product(self.root)
 
     def test_reviewed_seven_member_graph_is_accepted(self):
         with patch.object(VERIFY.ENV, "run") as run:

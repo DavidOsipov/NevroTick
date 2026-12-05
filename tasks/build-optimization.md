@@ -5987,4 +5987,56 @@ seven disjoint groups total **869/869** locally on the integrated worktree.
 Independent source review found no remaining material issue within this
 source-only claim; the structural C/AST checks prove no gate behavior or binary
 provenance. No Rust build, Windows image, package signing, installation or
-native policy ran. Exact-candidate hosted Rust and security results remain open.
+native policy ran in the local checkpoint. The exact signed `7142245` candidate
+subsequently passed [hosted Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47578438910)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47578438925).
+The Rust job log binds that SHA and records the configured portable product,
+explicit KE, optimized Engine and Windows-platform lanes as passed. The
+PR41-only inert service job was skipped on this main push, so it supplies no
+separate fixture result. These hosted checks do not qualify a later source
+candidate, the emitted Inert image or native/package policy.
+
+### B1 W11 pre-start installed-identity source child — 6 December 2026
+
+The next finite CHECK-20/26 and W11-W05 source slice binds the existing
+`prestart_observer_child.cs` launch, `observe_installed_identity.ps1` entry,
+`installed_identity.psm1` import and named `prestart_image_path.dll` load to a
+closed four-file source roster. The intended `prestart_image_path.cs` is pinned
+as source, with no current compiler argv or source-to-DLL proof. The observer
+requires `Environment.SystemDirectory`'s Windows PowerShell path and checks the
+three sibling inputs before its `CreateProcessW` call; the entry imports the
+module, and the module uses the named precompiled helper. The strict reader
+checks selected source fragments and exact bounded bytes. This is one
+**source-only** role, separate from the deployment guardian, owner, watchdog,
+access parent and the final image/module roster. A changed source pin needs
+fresh route review and actual receiving/loaded-byte evidence. A repinned edit
+can preserve the selected fragments while changing active behavior. These text
+checks are neither C#/PowerShell semantic parsing nor a build or load
+observation.
+
+The role's `source-attribution-only` status leaves emitted helper DLL bytes,
+actual loaded modules, effective Windows policy, installed package membership,
+signed distribution and native activation open under B1–B5 and W11-W05/W11-W10.
+No runtime exception, package qualification or host mitigation result is
+inferred from this row. The fixed OS host is identified by its source path
+guard; this does not pin a particular installed Windows image.
+
+The finite verification exit for this child is healthy, omitted, crossed,
+wrong-type, false-qualification, repinned selected-fragment and post-snapshot drift
+controls, plus strict, copied-source and product admission through their actual
+readers. Its code and checks remain source-only; the broader native and
+complete-MSIX holds stay with their existing owners.
+
+**Isolated source checkpoint:** four focused identity-role controls pass, and
+the current checkout passes direct `read_configuration` admission. The
+configured step-4 portable group passed **268/268** after adding the four
+sources to a synthetic copied-root fixture; the Core-layout/Phase-Step group
+passed **117/117**. The affected role/strict controls passed **115/115**,
+product verification controls passed **231/231** using their normal discovery
+path, and the real-product Engine equivalence copied-root control passed
+**1/1**. These disjoint selections total **732/732** Python cases. The first
+combined role/product command was incomplete: one service fixture omitted the
+new files, and invoking `test_verify` by module name caused sibling-import
+setup errors. Both setup causes were corrected before the listed passes. The
+selected source route and exact pins were checked; no PowerShell/C# compiler,
+emitted DLL, native Windows child or package was executed by this child.

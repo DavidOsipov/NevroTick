@@ -161,6 +161,12 @@ WINDOWS_MSIX_INERT_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/msix/prepare_payload.py": 128 * 1024,
     "tools/windows-service-fixture/msix/check_package.py": 128 * 1024,
 }
+WINDOWS_PRESTART_IDENTITY_SOURCES: dict[str, int] = {
+    "tools/windows-service-fixture/msix/prestart_observer_child.cs": 128 * 1024,
+    "tools/windows-service-fixture/msix/observe_installed_identity.ps1": 16 * 1024,
+    "tools/windows-service-fixture/msix/installed_identity.psm1": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_image_path.cs": 16 * 1024,
+}
 CNG_LAB_LAUNCH_SHA256: str = "6bd32f8874abeba767b7b5cb00b229b1bdf7dff351dabc264ba76cd80c0db602"
 WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
     "scripts/verify-engine-native.py": 256 * 1024,
@@ -425,6 +431,23 @@ class WindowsMsixInertRole(NamedTuple):
     package_consumer: str
     source_state: str
     activation_owner: str
+    observed_evidence: str
+    required_evidence: str
+
+
+class WindowsPrestartIdentityRole(NamedTuple):
+    """Selected source chain of the pre-start identity child, not its loaded images."""
+
+    role: str
+    host_image: str
+    host_owner: str
+    launch_source: str
+    entry_script: str
+    imported_module: str
+    helper_artifact: str
+    intended_helper_source: str
+    source_state: str
+    build_recipe_state: str
     observed_evidence: str
     required_evidence: str
 
@@ -1358,6 +1381,102 @@ def windows_msix_inert_role(root: Path, inventory: dict | None = None, *,
     return role
 
 
+def windows_prestart_identity_role(root: Path, inventory: dict | None = None, *,
+                                   source_snapshot: dict[str, bytes] | None = None) -> WindowsPrestartIdentityRole:
+    """Admit the pinned observer-to-script-to-module-to-helper source route.
+
+    This checks selected fragments and exact current bytes; fragment presence is
+    not C#/PowerShell route parsing. Any repin needs fresh route review and
+    receiving/loaded-byte evidence. This does not attribute a built DLL or
+    establish effective Windows policy.
+    """
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_IDENTITY_SOURCES.items()
+        }
+    if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_PRESTART_IDENTITY_SOURCES):
+        raise ENV.Incomplete("Pre-start identity source snapshot differs from its closed roster.")
+    for name, maximum in WINDOWS_PRESTART_IDENTITY_SOURCES.items():
+        value: object = source_snapshot[name]
+        if (type(value) is not bytes or not 0 < len(value) <= maximum
+                or _windows_role_source_bytes(root, name, maximum=maximum) != value):
+            raise ENV.Incomplete("Pre-start identity source changed after its bounded snapshot.")
+
+    base: str = "tools/windows-service-fixture/msix/"
+    launch: bytes = source_snapshot[base + "prestart_observer_child.cs"]
+    entry: bytes = source_snapshot[base + "observe_installed_identity.ps1"]
+    module: bytes = source_snapshot[base + "installed_identity.psm1"]
+    helper: bytes = source_snapshot[base + "prestart_image_path.cs"]
+    selected: tuple[tuple[bytes, tuple[bytes, ...]], ...] = (
+        (launch, (
+            b'private const string PowerShellName = "powershell.exe";',
+            b'private const string IdentityEntryName = "observe_installed_identity.ps1";',
+            b'private const string IdentityModuleName = "installed_identity.psm1";',
+            b'private const string IdentityHelperName = "prestart_image_path.dll";',
+            b'string systemDirectory = Environment.SystemDirectory;',
+            b'string powershellDirectory = systemDirectory + @"\\WindowsPowerShell\\v1.0";',
+            b'if (!string.Equals(powershellPath, systemPowerShell, StringComparison.Ordinal))',
+            b'CheckLocalPath(entryPath, IdentityEntryName);',
+            b'CheckLocalPath(modulePath, IdentityModuleName);',
+            b'CheckLocalPath(helperPath, IdentityHelperName);',
+            b'entryPath + "\\\" -RunId " + runId.ToString("D")',
+            b'new HeldFile(entryPath, entryBytes, entrySha256)',
+            b'new HeldFile(helperPath, helperBytes, helperSha256)',
+            b'return StartFixed(new HeldFile(powershellPath, expectedBytes, expectedSha256, resolveSystemSpelling: true), inputs,',
+            b'bool launched = CreateProcessW(image.Path, commandLine, IntPtr.Zero, IntPtr.Zero, true,',
+        )),
+        (entry, (
+            b"#Requires -PSEdition Desktop",
+            b"$null = Import-Module -Name ([IO.Path]::Combine($PSScriptRoot, 'installed_identity.psm1'))",
+            b"installed_identity\\Write-S06InstalledIdentity -Inputs $inputs -OutputStream ([Console]::OpenStandardOutput())",
+        )),
+        (module, (
+            b"[string]$path = [IO.Path]::Combine($PSScriptRoot, 'prestart_image_path.dll')",
+            b"[Reflection.Assembly]$assembly = [Reflection.Assembly]::LoadFile($path)",
+            b"[type]$reader = $assembly.GetType('NevroTick.S06ImagePath', $false, $false)",
+        )),
+        (helper, (
+            b"public static class S06ImagePath",
+            b"public static string Read(SafeFileHandle handle)",
+        )),
+    )
+    if any(source.count(fragment) != 1 for source, fragments in selected for fragment in fragments):
+        raise ENV.Incomplete("Pre-start identity selected source route differs.")
+
+    role = WindowsPrestartIdentityRole(
+        "lab-prestart-installed-identity", "Environment.SystemDirectory\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "Windows-System32", base + "prestart_observer_child.cs",
+        base + "observe_installed_identity.ps1", base + "installed_identity.psm1",
+        "prestart_image_path.dll", base + "prestart_image_path.cs", "fixture",
+        "current-helper-compiler-argv-and-source-to-dll-attribution-unavailable",
+        "source-attribution-only",
+        "emitted-helper-dll-loaded-modules-effective-native-policy-installed-package-pending",
+    )
+    if inventory is None:
+        try:
+            inventory = tomllib.loads(_windows_role_source_bytes(
+                root, "policy/verification-manifest.toml", maximum=512 * 1024).decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Pre-start identity role inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("Pre-start identity role inventory must be a table.")
+    expected: dict[str, object] = {
+        "schema_version": 1,
+        "scope": "w11-prestart-installed-identity-source-binding",
+        **role._asdict(),
+        "source_sha256": [
+            {"path": name, "sha256": hashlib.sha256(source_snapshot[name]).hexdigest()}
+            for name in WINDOWS_PRESTART_IDENTITY_SOURCES
+        ],
+    }
+    section: object = inventory.get("windows_prestart_identity_role")
+    if (type(section) is not dict or type(section.get("schema_version")) is not int
+            or section != expected):
+        raise ENV.Incomplete("Pre-start identity role differs from its closed source binding.")
+    return role
+
+
 def _cng_automatic_binary_sources(root: Path) -> set[str]:
     """Enumerate Cargo's direct and directory-main auto-discovered bin entries."""
     directory: Path = root / "tools/crypto-cng-lifecycle/src/bin"
@@ -1603,6 +1722,7 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
                        cng_snapshot: dict[str, bytes] | None = None,
                        service_libtest_snapshot: dict[str, bytes] | None = None,
                        msix_inert_snapshot: dict[str, bytes] | None = None,
+                       prestart_identity_snapshot: dict[str, bytes] | None = None,
                        allocation_snapshot: dict[str, bytes] | None = None,
                        event_resource_snapshot: dict[str, bytes] | None = None,
                        engine_helper_snapshot: dict[str, bytes] | None = None) -> dict:
@@ -1658,6 +1778,7 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
     windows_release_role_bindings(root, inventory, source_snapshot=role_snapshot)
     windows_service_libtest_role(root, inventory, source_snapshot=service_libtest_snapshot)
     windows_msix_inert_role(root, inventory, source_snapshot=msix_inert_snapshot)
+    windows_prestart_identity_role(root, inventory, source_snapshot=prestart_identity_snapshot)
     windows_cng_fixture_role_bindings(root, inventory, source_snapshot=cng_snapshot)
     windows_engine_diagnostic_roles(root, inventory, source_snapshot=engine_helper_snapshot)
     windows_engine_selected_roles(root, inventory, source_snapshot=engine_helper_snapshot)
@@ -2403,6 +2524,10 @@ def main(argv=None) -> int:
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_MSIX_INERT_SOURCES.items()
         }
+        prestart_identity_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_IDENTITY_SOURCES.items()
+        }
         engine_helper_snapshot: dict[str, bytes] = {
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_ENGINE_HELPER_SOURCES.items()
@@ -2419,6 +2544,7 @@ def main(argv=None) -> int:
                                     cng_snapshot=cng_snapshot,
                                     service_libtest_snapshot=service_libtest_snapshot,
                                     msix_inert_snapshot=msix_inert_snapshot,
+                                    prestart_identity_snapshot=prestart_identity_snapshot,
                                     allocation_snapshot=allocation_snapshot,
                                     event_resource_snapshot=event_resource_snapshot,
                                     engine_helper_snapshot=engine_helper_snapshot)
@@ -2433,6 +2559,9 @@ def main(argv=None) -> int:
         }
         report["msix_inert_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in msix_inert_snapshot.items()
+        }
+        report["prestart_identity_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in prestart_identity_snapshot.items()
         }
         report["engine_helper_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in engine_helper_snapshot.items()
@@ -2510,6 +2639,11 @@ def main(argv=None) -> int:
             raise ENV.Incomplete("MSIX Inert source inputs changed during the check; results are stale.")
         windows_msix_inert_role(ROOT, config["policy/verification-manifest.toml"],
                                source_snapshot=msix_inert_snapshot)
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_PRESTART_IDENTITY_SOURCES[name]) != data
+               for name, data in prestart_identity_snapshot.items()):
+            raise ENV.Incomplete("Pre-start identity source inputs changed during the check; results are stale.")
+        windows_prestart_identity_role(ROOT, config["policy/verification-manifest.toml"],
+                                      source_snapshot=prestart_identity_snapshot)
         if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_ENGINE_HELPER_SOURCES[name]) != data
                for name, data in engine_helper_snapshot.items()):
             raise ENV.Incomplete("Engine helper role source inputs changed during the check; results are stale.")

@@ -282,6 +282,7 @@ class EngineAnalysisTests(unittest.TestCase):
             strict.WINDOWS_RELEASE_ROLE_SOURCES, strict.WINDOWS_CNG_ROLE_SOURCES,
             strict.WINDOWS_SERVICE_LIBTEST_SOURCES,
             strict.WINDOWS_MSIX_INERT_SOURCES,
+            strict.WINDOWS_PRESTART_IDENTITY_SOURCES,
             strict.WINDOWS_ENGINE_HELPER_SOURCES, strict.WINDOWS_ALLOCATION_ROLE_SOURCES,
             strict.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
         )
