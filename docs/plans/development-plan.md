@@ -7028,6 +7028,21 @@ DNS-C owners. DoQ does not become an Android-feasibility prerequisite, and no
 ordering between those later workstreams is invented here. These handoffs add
 no current P0–P7 blocker or permission for Windows/device execution.
 
+**Separately deferred PQC work — 5 December 2026:**
+[OD-24](../nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography)
+and [PQC-0](../../ROADMAP.md#pqc-0--post-v1-cryptography-migration) add a post-V1
+cryptographic migration plan with later scheduling unassigned. This adds no
+predecessor to the serial sequence above and changes no §7 task or V1 gate.
+[NV-PQC-001](post-v1-pqc.md) starts with the released source/crypto inventory
+and one bounded provider/interoperability feasibility question, then maps
+implementation, strict trust, negotiated policy, retained-state consumers and
+native/resource qualification to existing owners. The
+[crypto coordinator](../../tasks/s0.1-crypto-feasibility.md#post-v1-pqc--pqc-0-5-december-2026)
+retains scoped evidence and PQC-C01: feasible, blocked or deferred research is
+not an implemented hybrid capability. David's passive time-traffic risk
+assessment does not accept live authentication or long-lived signing/key risks;
+all execution holds remain.
+
 The [Roughtime/NTS/Khronos/Ananke coordination plan](time-assurance-integration.md)
 and [shared task](../../tasks/time-assurance-integration.md) retain separate V1
 and post-V1 assignments. [OD-02's 27 November clarification](../nevrotick-owner-decisions.md#v1-protocol-and-hardware-scope--27-november-2026)

@@ -2983,6 +2983,20 @@ that task's RGT-C01 work is V1 P2/P7 above, not a deferred roadmap parent.
 | WINSEC-0 / existing Windows, crypto/Engine, storage, delivery and QA owners | Follow the [roadmap's conditional research record](../ROADMAP.md#winsec-0--post-v1-windows-security-compatibility-and-evidence) and [W11 intake](windows11-integration.md#441-windows-security-review-intake--26-november-2026) at the applicable existing consumer trigger. Enterprise pinning has a reported post-V1 owner deferral with the retained ARC-1 original-instruction provenance limit; other technologies remain conditional proposals. This row assigns no rank in the accepted post-V1 sequence. | Refresh primary sources and freeze one actual consumer's bounded comparison before evaluation. Preserve OPEN-8/R-05 V1 duties, distinguish Windows enterprise pins from TRUST-0 and DoQ pins, and add no TRUST-C01 prerequisite, adopted protection, native permission or new V1 gate. |
 
 
+**PQC-0 — separately deferred, 5 December 2026:** existing crypto, Engine,
+Windows, storage, catalogue, delivery and QA owners follow
+[OD-24](../docs/nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography),
+[NV-PQC-001](../docs/plans/post-v1-pqc.md) and the
+[crypto coordinator](s0.1-crypto-feasibility.md#post-v1-pqc--pqc-0-5-december-2026).
+After actual V1 release, a later bounded scheduling decision starts from the
+released crypto graph and one finite provider/interoperability question. There
+is no assigned serial slot, added predecessor or V1 PQC gate. PQC-C01 requires
+implemented and qualified hybrid NTS-KE within its declared scope, with truthful
+remaining classical authentication/AEAD/signature boundaries; blocked or deferred
+feasibility does not pass it. Preserve strict Windows trust, current policy on
+live/restored associations, original lifetimes, resource/native custody, quorum
+and all current holds. This routing adopts no runtime capability.
+
 #### PR #41 integration and qualification preparation — 3 December 2026
 
 The original reviewed head is `03b937c4`, preserved in Git and the integration

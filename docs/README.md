@@ -13,6 +13,17 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Post-V1 PQC plan — 5 December 2026:**
+[OD-24](nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography)
+records David's low-impact assessment of passive recording/later decryption of
+time traffic and the separately deferred [PQC-0](../ROADMAP.md#pqc-0--post-v1-cryptography-migration)
+workstream. [NV-PQC-001](plans/post-v1-pqc.md) separates hybrid NTS-KE from
+certificate authentication, packet AEAD, retained state and signing migration;
+it owns the bounded implementation and acceptance plan. The
+[crypto coordinator](../tasks/s0.1-crypto-feasibility.md#post-v1-pqc--pqc-0-5-december-2026)
+retains execution evidence through the existing consumer owners. No serial
+roadmap position, provider adoption, V1 PQC gate or runtime protection is claimed.
+
 **Emergency handling and mandatory reporting — 3 December 2026:**
 The [owner amendment](nevrotick-owner-decisions.md#emergency-reporting-amendment--3-december-2026)
 and [architecture §12.3.6](windows-time-architecture.md#1236-emergency-reporting-and-user-notification)

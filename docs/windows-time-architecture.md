@@ -5253,6 +5253,25 @@ This AEAD candidate is **held** until its entire dependency graph, features, key
 
 Stable ntpd-rs 1.9.0 at `46ec9bb4d5b6cb24f814f5543d85b9138afb4cba` is a useful source of reference behavior, vectors and an interoperability peer. Its `ntp-proto` API explicitly lacks stability guarantees and its graph includes broader runtime/crypto behavior; it is not admitted as a tiny packet-only crate. Wholesale controller adoption would change DEC-1 and must be evaluated separately. Repository main's 2.0 alpha is not the selected stable reference. [S84]
 
+#### 18.7.4 Deferred post-quantum migration
+
+[OD-24, 5 December 2026](nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography)
+places [PQC-0](../ROADMAP.md#pqc-0--post-v1-cryptography-migration) in a separately
+tracked post-V1 workstream without changing the accepted serial roadmap or V1
+gates. David's low-impact assessment is limited to passive recording and later
+decryption of time traffic; active peer authentication, still-usable/restored
+keys, privacy and signing trust retain separate threat assessments.
+
+[NV-PQC-001](plans/post-v1-pqc.md) owns the current-source inventory, bounded
+provider comparison and future implementation/qualification. A hybrid TLS key
+exchange does not make classical certificate signatures, NTS packet AEAD,
+Roughtime or update signatures post-quantum. Preserve strict Windows trust,
+TLS 1.3/ALPN/exporter separation, actual negotiated provenance, current policy
+at consumers, original association age and native-completion custody. Neither
+a Rustls upgrade nor Windows support alone changes the explicitly selected
+provider. The plan selects no new provider, fallback policy, cryptographic
+implementation or native execution; §§18.7.1–18.7.3 and existing holds remain.
+
 ### 18.8 Development dependencies that target real bug classes
 
 These tools run in development/CI and are excluded from the installed runtime. Their licenses, build behavior and source integrity still need review. Tool availability is not evidence that a product property has been tested.

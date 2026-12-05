@@ -2,7 +2,16 @@
 
 **Distribution decision — 21 November 2026:** NevroTick will not be published in Microsoft Store. [OD-05 §7.9](docs/nevrotick-owner-decisions.md#79-direct-msix-distribution-microsoft-store-rejected--21-november-2026) selects direct distribution of one complete MSIX because David rejects the Store publisher indemnity requirements. Signing is deferred for later resolution; package/source preparation continues without a Store-submission prerequisite.
 
-**Updated:** 3 December 2026 (Asia/Tbilisi)
+**Updated:** 5 December 2026 (Asia/Tbilisi)
+
+**PQC planning — 5 December 2026:** [OD-24](docs/nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography)
+records David's assessment that passive recording and later decryption of time
+traffic is low impact for NevroTick, and his direction to document the migration
+in the roadmap. [PQC-0](#pqc-0--post-v1-cryptography-migration) is a separately
+tracked post-V1 security workstream, with [NV-PQC-001](docs/plans/post-v1-pqc.md)
+owning the detailed plan. Its later scheduling remains open; the existing serial
+order below and all current V1 requirements remain. This assessment does not
+settle active authentication, retained-key/privacy or update-signature risks.
 
 **Emergency handling — 3 December 2026:** the
 [owner amendment](docs/nevrotick-owner-decisions.md#emergency-reporting-amendment--3-december-2026)
@@ -106,6 +115,7 @@ applying time to its own clock.
 | NTS pool SRV discovery | [NTS-SRV-0](#nts-srv-0--nts-pool-discovery-after-v1): first after actual V1 release. Existing Engine DNS/NTS and catalogue owners adapt the chrony SRV prototype; NTS-SRV-C01 requires implemented, qualified discovery and NTS acquisition under the existing trust and operator-diversity policy. |
 | Mathematical estimation experiments | [MATH-0](#math-0--post-v1-mathematical-estimation-experiments): second, after NTS-SRV-C01 and before TRUST-0. Compare paper-informed candidates against the released estimator and pinned Chrony processing with independent truth; MATH-C01 records evidence and disposition, not automatic production adoption. |
 | Supplementary certificate distrust/revocation | [TRUST-0](#trust-0--post-v1-certificate-distrust-and-revocation) and [NV-TRUST-001](docs/plans/post-v1-certificate-distrust.md): third, after MATH-C01 and before MT-0. Plan both OneCRL and CRLite, authenticated updates, actual-chain enforcement and association invalidation; separately qualify root/distrust-after policy gaps. TRUST-C01 records integration/qualification and disposition; no feed capability or stronger V1 protection is claimed. |
+| Post-quantum cryptography migration | [PQC-0](#pqc-0--post-v1-cryptography-migration) and [NV-PQC-001](docs/plans/post-v1-pqc.md): separately tracked post-V1 security workstream under OD-24, with no assigned slot or added predecessor in the serial roadmap. Plan interoperable NTS-KE, authentication and related cryptographic migration; PQC-C01 requires scoped implementation/qualification evidence. Provider, algorithm and policy choices remain open. |
 | Post-V1 multithreading | [MT-0](#mt-0--post-v1-multithreading-and-concurrent-acquisition) and [NV-MT-001](docs/plans/post-v1-multithreading.md): after TRUST-C01 and before CLK-0. Qualify independent acquisition, bounded native workers and any justified scheduler/capacity change against the intervening trust-policy changes; existing V1 correctness duties remain. |
 | Restricted local clock-changing permissions | [CLK-0](#clk-0--restrict-local-clock-changing-permissions) and [NV-CLK-001](docs/plans/windows-clock-permissions.md): after MT-C01, immediately before KHR-0 under OD-21. Reassess the released baseline and current Windows evidence, then implement/qualify the admitted optional restriction profile and record CLK-C01's explicit disposition. Existing V1 process/service isolation remains mandatory; planning establishes no protection or native pass. |
 | Khronos/Ananke reserve | [KHR-0](#khr-0--evaluate-independent-time-cross-checking): after V1 release and CLK-C01, before GEO-0/Android; evaluate the owner-selected conditional initial-date reserve and coordinated-false-agreement risks. |
@@ -452,6 +462,49 @@ updates and names the independent positive/negative controls for both.
 No production dependency, polling interval, evidence-age limit, broad root-store
 replacement, weaker trust policy or pre-V1 feed implementation is authorized by
 this documentation. Existing holds and post-V1 CHR-0's dependency on V1 RGT-C01 remain.
+
+### PQC-0 — post-V1 cryptography migration
+
+**Status:** planning accepted on 5 December 2026 under
+[OD-24](docs/nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography);
+implementation and qualification are deferred until after actual V1 release.
+This is a separately tracked security workstream with no assigned serial slot.
+Its placement beside TRUST-0 is topical: NTS-SRV-0 → MATH-0 → TRUST-0 → MT-0 →
+CLK-0 → KHR-0 → GEO-0 → Android retains its existing order and exits. PQC-0 adds
+no predecessor to those stages, and V1 release alone does not start its execution.
+
+**Reason and limits:** David assesses passive harvest-now/decrypt-later exposure
+of NevroTick's time traffic as low impact for the current product. Preserve that
+owner assessment separately from active impersonation, compromise of still-usable
+NTS associations or restored keys, privacy-sensitive data, Roughtime signatures
+and software/catalogue/update authentication. Existing strict trust, source
+agreement, clock authority, dependency and incident-response duties remain.
+
+**Plan and owners:** [NV-PQC-001](docs/plans/post-v1-pqc.md) owns the bounded
+implementation sequence, candidate comparison, threat distinctions and
+qualification cases. Existing crypto, Engine, Windows, storage, catalogue and
+release owners retain their boundaries; one provider's capability cannot qualify
+the complete product.
+
+- [ ] At the later scheduling checkpoint, re-establish the actual released
+  cryptographic inventory, relevant upstream/OS support and intended-server
+  interoperability. Freeze one finite scope, owners, prerequisites and budget.
+- [ ] Qualify an admitted interoperable TLS/NTS-KE path and its negotiated
+  algorithms, certificate policy, resource costs and actual native lifecycle.
+  Provider/library upgrades alone establish no PQ session or authenticated time.
+- [ ] Address NTS packet protection, retained/restored associations, Roughtime
+  and update/catalogue signatures under their respective scoped plan items.
+  Keep incomplete surfaces explicit instead of claiming whole-product PQ safety.
+- [ ] Record **PQC-C01** only for the implemented and qualified scope with an
+  explicit deployment disposition. Blocked, deferred or unsupported outcomes
+  remain visible and do not count as a protection pass.
+
+An applicable cryptographic break, material provider advisory/withdrawal or a
+concrete supported interoperable path can trigger bounded reassessment through
+OD-04. That review may revise the plan or scheduling; it does not automatically
+select a provider, weaken fallback/trust policy, start experiments or lift an
+execution hold. No new dependency, runtime change, V1 PQC gate or native result
+is established by this roadmap entry.
 
 ### MT-0 — post-V1 multithreading and concurrent acquisition
 
@@ -1541,6 +1594,10 @@ Resolve these choices when the dependent stage is ready, using the existing
 - TRUST-0 source authority, root-policy scope, authenticated currentness,
   wrong-clock/offline behavior and any separately proposed leaf-evidence
   substitution; follow NV-TRUST-001 without turning the deferral into a V1 gate.
+- PQC-0's later post-V1 scheduling, exact provider/algorithm profile,
+  interoperability and fallback policy, and scoped authentication/key-lifecycle
+  migration under [NV-PQC-001](docs/plans/post-v1-pqc.md). It has no assigned
+  position in the serial roadmap and adds no V1 prerequisite.
 - Admissible FGS/lifecycle/distribution design and residual local-port
   impersonation risk.
 - Any requirement that the whole OS prohibit alternate time origins.
@@ -1570,7 +1627,7 @@ earlier fixture. Do not silently resolve a security-policy exception while
 implementing an earlier stage.
 
 WGT-C01/WGT-C02, NTS-SRV-C01, MATH-C01, TRUST-C01, MT-C01, CLK-C01, KHR-C01,
-GEO-C01, RGT-C01, CHR-C01, SOCKS-C01, AND-C01–AND-C07 and DOQ-C01 are local roadmap exit IDs, not replacements for existing
+GEO-C01, PQC-C01, RGT-C01, CHR-C01, SOCKS-C01, AND-C01–AND-C07 and DOQ-C01 are local roadmap exit IDs, not replacements for existing
 REQ/BND/DEC/THR/CHECK IDs. Apply the relevant canonical protocol, trust,
 input-contract, provenance, diagnostics and resource obligations; do not claim
 Windows-native checks qualify Android behavior.

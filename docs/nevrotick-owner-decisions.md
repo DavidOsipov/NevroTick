@@ -4,7 +4,7 @@
 
 Earlier dated receipts retain their exact historical scope. This records design, not runtime/native qualification or a hold release.
 
-**Document:** NV-DEC-001, revision 1.44<br>
+**Document:** NV-DEC-001, revision 1.45<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -103,6 +103,13 @@ qualification remain open; this is an accepted plan, not an implemented updater.
 
 **Current post-V1 scheduling:** [OD-16 §20.4, 29 November](#204-nts-pool-srv-first--29-november-2026) places NTS pool discovery through DNS SRV first immediately after actual V1 release. Mathematical estimation experiments are second, TRUST-0 certificate distrust/revocation is third, then MT-0, CLK-0, Khronos/Ananke, GeoIP and Android. Earlier ordering decisions retain their scope and relative dependencies except for this new first stage. Existing V1 correctness, service isolation, Roughtime bootstrap and certificate qualification remain required; these post-V1 stages add no new V1 gate.
 
+**PQC planning decision — 5 December 2026:** [OD-24](#28-od-24--post-v1-post-quantum-cryptography)
+adds a separately tracked post-V1 cryptographic migration plan. David's low-impact
+assessment concerns passive recording and later decryption of time traffic;
+active authentication, retained-key/privacy and signing risks remain separately
+assessed. PQC-0 has no assigned serial slot, adds no V1 prerequisite and leaves
+the existing post-V1 order unchanged.
+
 **Later 13 November qualification direction:** [OD-18](#22-od-18--literature-derived-qualification-before-v1) places small literature-derived tests/cases before V1 and records longer implementations in the roadmap and detailed documentation. Existing phase owners and the post-V1 order remain authoritative.
 
 **13 November dependency decision:** [OD-19](#23-od-19--14-day-registry-dependency-cooldown)
@@ -167,6 +174,7 @@ OD-13 owns the complete Slint replacement; OD-15 owns hostile-catalog localizati
 | OD-21 | Record a detailed restricted local clock-permissions plan and place the feature immediately before Khronos | **Accepted documentation and post-V1 placement, 27 November 2026** | CLK-0/CLK-C01 and NV-CLK-001 follow MT-C01. User acceptance covers planning and order; mechanisms require reassessment, bounded implementation/qualification and an explicit disposition. No automatic host mutation, V1 prerequisite or unrestricted-administrator exclusion is approved |
 | OD-22 | Run routine sanitizer qualification when a coherent module is ready, and complete every applicable sanitizer obligation before V1 release | **Accepted cadence and applicability guidance, 28 November 2026** | Reconcile the five established families and relevant additional mechanisms under hardening §§9.5.3–9.5.4; distinguish required profiles, unsupported native modes and conditional analysis candidates. Preserve separate detector/product evidence, justified reuse and current Windows hardening requirements. Current tool controls supply no product or release pass |
 | OD-23 | Default NTS quorum three, Advanced setting, full-population majority and ordinary minimum two groups | **Accepted and amended, 2 December 2026** | W>=2, A>=max(q,floor(W/2)+1); Apply q<=W with W>=2; unanimous 3/3 may qualify. Five-group planning target, admission open. |
+| OD-24 | Plan PQC migration in the documentation and roadmap; treat passive recording/later decryption of time traffic as low impact for NevroTick | **Accepted planning and post-V1 deferral, 5 December 2026** | PQC-0/PQC-C01 and NV-PQC-001 are separately tracked; later scheduling, provider/algorithm/fallback choices and implementation/native qualification remain open. No serial-order change, V1 PQC gate or blanket acceptance of active authentication, retained-key/privacy or signing risks. |
 
 No item here establishes a completed security assessment, provider acceptance, safe numerical bound, verified release, or native Windows result.
 
@@ -3169,3 +3177,56 @@ and [TA acceptance refinements](../tasks/time-assurance-integration.md#48-correl
 own the bounded next work. Documentation acceptance qualifies no provider,
 runtime consumer, native Windows result or release. Current Core/Engine priority,
 all execution holds and the remaining production/native gates remain.
+
+## 28. OD-24 — post-V1 post-quantum cryptography
+
+**Owner instruction — 5 December 2026 (Asia/Tbilisi):** after discussing the
+Rust Foundation's PQC guidance and its applicability to NevroTick/NTS, David
+requested several planning agents and an independent judge to record a PQC
+implementation plan in the documentation and roadmap. He assessed passive
+recording and later decryption of NevroTick's time traffic as low impact for
+this product and directed that the migration be deferred to the roadmap.
+
+**Accepted scope and placement:** prepare
+[NV-PQC-001](plans/post-v1-pqc.md) and record
+[PQC-0/PQC-C01](../ROADMAP.md#pqc-0--post-v1-cryptography-migration) as a separately
+tracked post-V1 security workstream. Implementation and qualification are
+deferred until after actual V1 release; its later scheduling remains open.
+NTS-SRV-0 → MATH-0 → TRUST-0 → MT-0 → CLK-0 → KHR-0 → GEO-0 → Android keeps the
+existing order and exits. PQC-0 is no new predecessor or V1 release gate, and
+completion of V1 alone grants no experiment or deployment permission.
+
+**Risk assessment boundary:** preserve the low-impact statement as David's
+assessment of passive time-traffic exposure. It neither establishes a measured
+risk level nor accepts every cryptographic failure. Active source impersonation,
+still-usable or restored NTS key exposure, privacy-sensitive retained data,
+Roughtime authentication and signed catalogue/software/update trust need their
+own threat and lifetime assessment. Source quorum and time freshness do not
+automatically repair a cryptographic break. Existing V1 authentication,
+revocation, key-custody, recovery, resource and incident-response duties remain.
+
+**Planning direction:** inventory the actual released crypto graph and consumers;
+separate NTS-KE key establishment, peer/certificate authentication, NTS packet
+protection and other signed or retained state. Compare interoperable provider
+paths under the existing GPL-2.0-only provenance, strict Windows trust,
+x86-64-v3, dependency-age, native-completion and qualification contracts.
+The plan must name bounded implementation work, independent healthy/refused
+cases, truthful negotiated-algorithm reporting and the remaining gaps. Record
+PQC-C01 only for its actually implemented and qualified scope; deferred or
+unsupported surfaces cannot be reported as protected.
+
+**Choices left open:** the exact provider or maintained adapter, algorithms,
+per-source negotiation/fallback policy, migration/retirement rules and deployment
+profile require their existing owners and concrete evidence. This decision
+selects no dependency, protocol extension, trust relaxation, runtime change or
+new signing format. Earlier advice to prioritize PQC within V1 was an engineering
+recommendation, not an adopted release requirement.
+
+**Reassessment trigger:** new evidence of an applicable cryptographic break, a
+material provider advisory/withdrawal, or a concrete supported interoperable path
+may reopen a bounded threat/feasibility review through OD-04. Record what changed,
+which consumers are affected, the limited next observation and whether scheduling
+needs revision. Such evidence does not automatically start implementation,
+change the serial roadmap, authorize live probes or lift any execution hold.
+Documentation and independent plan review establish no native or performance
+result and no whole-product post-quantum security claim.
