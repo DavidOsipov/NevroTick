@@ -1455,6 +1455,17 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**Current Core mutation reader — 5 December:** the
+[grouped artifact-reader checkpoint](../../tasks/s1.3-source-selection-readiness.md#grouped-mutation-artifact-reader-timeout-and-causal-repair--5-december-2026)
+retains a third incomplete509-mutant `phase_plan` attempt. The mutator wrote all
+raw outcomes, but the verifier timed out before its final bookend and accepted
+leaf. A bounded, source-checked parse cache repairs the measured post-campaign
+reader cost; its focused controls and read-only full-manifest diagnostic pass.
+Rebind the closed source/policy basis, then run a separately recorded complete
+owner attempt under the existing limits. No raw outcome is promoted into a
+current score or nine-owner union. Native, module, sanitizer, production
+Core/Engine, complete MSIX and release gates remain open.
+
 **Current Core continuation — 5 December:** the
 [grouped Core GNU checkpoint](../../tasks/s1.3-source-selection-readiness.md#grouped-core-gnu-checkpoint--5-december-2026)
 now preserves the complete398-integration/274-unit/118-doctest mapping through

@@ -7,6 +7,7 @@ import difflib
 import hashlib
 import importlib.util
 import json
+import operator
 from pathlib import Path
 import re
 import tempfile
@@ -4143,6 +4144,46 @@ class GroupedPhaseStepReaderControls(unittest.TestCase):
             path.write_bytes(original)
             identity[source] = hashlib.sha256(original).hexdigest()
             self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test integration")
+
+    def test_grouped_parse_cache_still_checks_capture_and_rebound_source(self) -> None:
+        source: str = "crates/time-core/tests/phase_plan.rs"
+        cause: dict[str, str] = {
+            "source": "crates/time-core/tests/private/step_contracts.rs",
+            "test": "phase_plan::step_contracts::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, _mutant, _diff = self.fixture(directory)
+            path: Path = root / source
+            original: bytes = path.read_bytes()
+            MODULE._grouped_core_test_items.cache_clear()
+            try:
+                with patch.object(MODULE, "_grouped_core_test_tokens", wraps=MODULE._grouped_core_test_tokens) as tokens, \
+                        patch.object(MODULE, "_captured_core_test_bytes", wraps=MODULE._captured_core_test_bytes) as capture:
+                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test integration")
+                    parsed: int = tokens.call_count
+                    checked: int = capture.call_count
+                    self.assertGreater(parsed, 0)
+                    declarations, _edges = MODULE._grouped_core_test_items(original.decode())
+                    with self.assertRaises(TypeError):
+                        operator.setitem(declarations, "unreviewed_test", 1)
+                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test integration")
+                    self.assertEqual(tokens.call_count, parsed)
+                    self.assertGreater(capture.call_count, checked)
+
+                    changed: bytes = original + b"\n// rebound cache control\n"
+                    path.write_bytes(changed)
+                    with self.assertRaisesRegex(MODULE.Incomplete, "captured source bytes changed"):
+                        MODULE._frequency_failed_target(cause, root, identity, role=ROLE)
+                    self.assertEqual(tokens.call_count, parsed)
+
+                    identity[source] = hashlib.sha256(changed).hexdigest()
+                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test integration")
+                    self.assertEqual(tokens.call_count, parsed + 1)
+                    path.write_bytes(original)
+                    identity[source] = hashlib.sha256(original).hexdigest()
+                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test integration")
+            finally:
+                MODULE._grouped_core_test_items.cache_clear()
 
     def test_grouped_public_private_and_library_results_are_exact_and_zero_credit(self) -> None:
         cases: tuple[tuple[str, str, str], ...] = (

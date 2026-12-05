@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Mapping
+from functools import lru_cache
 import hashlib
 import importlib.util
 import json
@@ -20,7 +21,7 @@ import struct
 import sys
 import time
 import tomllib
-from types import ModuleType
+from types import MappingProxyType, ModuleType
 from typing import Literal, NamedTuple
 
 sys.dont_write_bytecode = True
@@ -10196,8 +10197,9 @@ def _grouped_core_item_attributes(values: list[str], item_index: int) -> tuple[t
     return tuple(reversed(attributes))
 
 
-def _grouped_core_test_items(source: str) -> tuple[dict[str, int], tuple[tuple[str, str], ...]]:
-    """Return actual local test scopes and literal external edges, refusing ambiguity."""
+@lru_cache(maxsize=64)
+def _grouped_core_test_items(source: str) -> tuple[Mapping[str, int], tuple[tuple[str, str], ...]]:
+    """Parse exact source text once; callers still recheck captured bytes and digest."""
     tokens: list[tuple[str, int, bool]] = _grouped_core_test_tokens(source)
     values: list[str] = [token[0] for token in tokens]
     openings: dict[int, str] = {}
@@ -10280,7 +10282,7 @@ def _grouped_core_test_items(source: str) -> tuple[dict[str, int], tuple[tuple[s
         if scopes[index] or index in nested_blocks:
             raise Incomplete("Grouped Core external module has an unreviewed inline parent.")
         edges.append((path, module))
-    return tests, tuple(edges)
+    return MappingProxyType(tests), tuple(edges)
 
 
 def _grouped_core_test_case(cause: Mapping[str, object], source_root: Path,
@@ -10326,7 +10328,7 @@ def _grouped_core_test_case(cause: Mapping[str, object], source_root: Path,
             text: str = raw.decode("utf-8")
         except UnicodeError as error:
             raise Incomplete("Grouped Core test source is not UTF-8.") from error
-        tests: dict[str, int]
+        tests: Mapping[str, int]
         edges: tuple[tuple[str, str], ...]
         tests, edges = _grouped_core_test_items(text)
         expected_edges: tuple[tuple[str, str], ...] = tuple(
