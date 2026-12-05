@@ -1,6 +1,6 @@
 # Post-V1 multithreading and concurrent NTS acquisition
 
-**Document:** NV-MT-001, revision 1.3<br>
+**Document:** NV-MT-001, revision 1.4<br>
 **Owner instruction:** David Osipov, 7 November 2026  
 **Roadmap stage / exit:** MT-0 / MT-C01  
 **Status:** planned; implementation, experiments and qualification have not run  
@@ -235,7 +235,7 @@ not an assertion that staffing or execution permission exists.
 | MT-W02 — engine/platform/protocol | Freeze the work/result ownership, independent limits, policy-issue ordering, cancellation/stop semantics, actual blocking boundary, metrics and finite experiment budget. | Reviewed contract with independent healthy/fault expectations; unresolved native/provider decisions explicitly block only their dependent work. |
 | MT-W03 — engine implementer | Extend the real released acquisition path with the smallest justified scheduling/isolation change. Preserve private candidate construction and serialized acceptance. | Focused meaningful RED→GREEN where repairing behavior, valid neighbors, bounded source/result state and unchanged time/trust authority. A model alone is not native integration. |
 | MT-W04 — platform/QA | Qualify selected Windows adapters and full source-to-consumer behavior under the applicable native admission. | Scoped CHECK-6/8/9/11/17/25/26/27 evidence, real completion/cleanup and actual control/UDP progress. Missing native evidence remains incomplete. |
-| MT-W05 — performance/engine | Compare admitted capacities with equivalent workloads; compare schedulers only for a named unresolved need. Measure first protected/eligible observations and selection readiness separately. | Raw matched results, rejected candidates, resource guards, uncertainty and justified production choice or evidence-supported baseline retention. |
+| MT-W05 — performance/engine | Compare admitted capacities with equivalent workloads; compare schedulers only for a named unresolved need. Measure first protected/eligible observations and selection readiness separately; attribute allocation/freeing and cross-thread ownership costs through MT-T13. | Raw matched results, rejected candidates, resource guards, uncertainty and justified production choice or evidence-supported baseline retention. |
 | MT-W06 — independent reviewer/coordinator | Review exact implementation and receipts, reconcile changed contracts and relevant formal debt, and run applicable phase/release gates. | MT-C01 disposition; qualified improvement or justified retained baseline, explicit remaining debt and correct next roadmap state. |
 
 ### First post-V1 executable stage: MT-W01
@@ -252,7 +252,8 @@ evidence and environment/hold status.
 **Action:** bounded read-only inspection and profiling-plan preparation. Locate
 real DNS/KE/verifier/UDP/consumer calls, every queue and native owner, the existing
 source fairness rule, timestamp placement, stop path and unconsumed results.
-Identify what V1 already satisfies before proposing changes.
+Map where transferred objects are allocated, processed and destroyed. Identify
+what V1 already satisfies before proposing changes.
 
 **Independent expectation:** source paths and retained receipts support each
 implemented-state claim. A configured thread ceiling is not observed utilization;
@@ -289,6 +290,20 @@ cleanup claim. MT-T identifiers are local case labels mapped to existing CHECKs.
 | MT-T10 endpoint alternatives | Delegated hostname, delayed resolution, forbidden destination and first-address blackhole. | Complete provenance, current actual-use policy, bounded alternative progress and no extra vote; 6/8/9/27. |
 | MT-T11 timestamps | Timely packet delayed in processing; mapping change while queued. | Unmodified arrival provenance and final deadline/generation rejection; 6/7/11/25/27 subsets. |
 | MT-T12 aggregate/stop | One/four/sixteen configured sources; admitted maximum-size inputs; stop at each native stage. | Count/byte/thread/handle bounds, actual completion and truthful stop/recovery; 8/21/25/27 and reached service owners. |
+| MT-T13 allocation/ownership costs | Matched healthy workload and bounded burst/recovery cases through the real native-worker/result path; preserve result custody until actual retirement. | Attribute allocation/free ownership, CPU versus waiting, retained bytes and receive/control tails. Compare an ownership, allocator or scheduler change only for an evidenced cause, one factor at a time; 21/27 and reached timestamp/consumer owners. |
+
+**5 December 2026 measurement refinement — planned, not run.** Reuse the
+[Engine allocator-contention item](../../tasks/engine-transport-pilot.md#allocator-contention-qualification--5-december-2026)
+when MT-W01 re-establishes the released baseline and MT-W05 compares it. Include
+actual cross-thread input/result destruction and long synchronous work in the
+cost model; current-thread execution alone proves neither contention freedom
+nor bounded latency. Source topology is a hypothesis, not a measured bottleneck.
+Record unavailable allocation/wait observations explicitly, not as zero cost.
+Use diagnostic traces to attribute a cause, then confirm any claimed benefit
+with matched runs without heavy instrumentation. A custom allocator comparison
+is conditional on a material measured cost, not a required second implementation.
+Existing CHECK-21 duties and MT-0 activation remain unchanged; this maintenance
+does not start an experiment or select an allocator, profiler or runtime.
 
 Freeze run count, duration, repair/retry limits, sample sizes and stop criteria
 before execution. Record actual Windows build/client-or-Server profile, hardware,

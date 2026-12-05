@@ -6114,6 +6114,16 @@ actual-completion custody and responsive control remain required, while broader
 multithreading retains [MT-0's post-V1 activation](post-v1-multithreading.md).
 This routing does not change the next task in §7 or lift an execution hold.
 
+The [5 December allocator-contention qualification item](../../tasks/engine-transport-pilot.md#allocator-contention-qualification--5-december-2026)
+adds allocation/free ownership and CPU-versus-wait attribution to the same
+CHECK-21 receive/control and resource observations. Preserve the inspected
+current-thread configuration and existing native-job admission until a concrete
+measurement or integration need justifies a change. The Windows workload owns
+the result; a Linux allocator comparison is no product performance evidence.
+[MT-W05/MT-T13](post-v1-multithreading.md#6-acceptance-and-comparison-matrix)
+carry the corresponding post-V1 comparison without changing its activation,
+the current task order, qualification budgets or execution holds.
+
 Name hardware/VM, Windows build, token, power profile, Defender/protections,
 toolchain/SDK, target/features, fixtures, seeds/load, warm-up, sampling, duration,
 stop conditions and cleanup. Profile useful valid and hostile/recovery workloads.

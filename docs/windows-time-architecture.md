@@ -4820,6 +4820,21 @@ If a call stalls indefinitely, its slot remains occupied and the engine reports 
 
 Tokio timers schedule activity; they are not the precision timestamp source. Its sleep granularity can be milliseconds or coarser on Windows, while packet/model timing uses the qualified monotonic/UTC adapter. Compare proposed container/runtime changes against private bytes, thread/handle counts, wakeups, CPU, cold start and 72-hour growth with declared Windows protections enabled. Do not adopt a custom allocator or increase global timer resolution to meet an unmeasured expectation. [S73]
 
+**Allocation and ownership costs — 5 December 2026.** Within existing CHECK-21
+qualification, assess whether allocation/freeing, cross-thread result ownership
+or synchronous processing materially delays receive observation or control.
+Correlate CPU and waiting evidence with allocation rate, retained bytes and
+actual native-job activity under the same useful workload. Current-thread Tokio
+does not make the process single-threaded; its blocking-thread ceiling does not
+bound manually created native workers or queued payloads. Preserve capture
+placement and distinguish receive-return time from kernel arrival. The
+[Engine qualification item](../tasks/engine-transport-pilot.md#allocator-contention-qualification--5-december-2026)
+owns cases, observations and disposition. Attribute a material cost before
+changing allocation ownership, allocator or scheduler; compare any candidate on
+the actual Windows target with existing correctness/resource guards. This refines
+existing measurement work and selects no new dependency, runtime, campaign or
+execution permission. MT-0 retains its post-V1 activation.
+
 If direct overlapped sockets are selected, qualify immediate and pending results
 against the actual completion-notification mode, including any skip-on-success
 setting. Settle each operation once; serialize issue/close, distinguish reused

@@ -10871,6 +10871,88 @@ ancillary, named-pipe and foreign-waker cases at their actual later callers.
 Revisit those if the frozen integration changes reachability; do not add unrelated
 APIs, a broad new campaign or runtime-replacement work to this contract slice.
 
+#### Allocator contention qualification — 5 December 2026
+
+**Disposition:** owner-requested documentation follow-up under existing Engine/
+performance CHECK-21, with CHECK-11 for timestamp provenance and CHECK-27 for
+control, native completion and retirement. Source review is complete for
+[`990471278d5f539f6bb894255b1b80fa2f5b0dd6`](https://github.com/DavidOsipov/NevroTick/commit/990471278d5f539f6bb894255b1b80fa2f5b0dd6);
+Windows profiling and performance qualification remain unexecuted by this review.
+Retain the selected runtime, features, allocator configuration and existing
+native-job limits. Reuse the current task and admitted qualification windows;
+this adds no new phase, immediate campaign, performance claim or hold release.
+
+**Evidence and applicability.** Matthew Pope's
+[3 December article](https://dial9-rs.github.io/blog/allocator-contention-in-a-tokio-service/)
+([pinned author source](https://github.com/dial9-rs/dial9-rs.github.io/blob/1842f7102020c858e5d5512b9a99c2596989cb65/content/blog/allocator-contention-in-a-tokio-service.md))
+reports allocator contention in a Linux/glibc Tokio service transferring large
+allocated request/response trees between async and business-worker threads.
+Its allocator comparison motivates checking real ownership and destruction
+patterns; it does not establish a Windows result or a Tokio scheduler defect.
+Rust's [System allocator contract](https://doc.rust-lang.org/std/alloc/struct.System.html)
+uses HeapAlloc on Windows and malloc on Unix; the exact product build still owns
+its allocator identity. Do not transfer glibc tuning or reported speedups to
+NevroTick, or assume an alternative allocator's Windows/MSVC qualification.
+
+At the reviewed pin, the [Engine manifest](../crates/nevrotick-engine/Cargo.toml)
+selects Tokio 1.54.1 with defaults disabled and rt/net/time/sync/macros.
+The inspected builders use current-thread I/O/time runtimes with a two-thread
+blocking ceiling; no non-test spawn_blocking or block_in_place call was found.
+The [plain pilot](../crates/nevrotick-engine/src/lib.rs) reuses two 49-byte receive
+arrays for 48-byte headers; the
+[protected datagram path](../crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs)
+reuses a 4,097-byte receive array within the operation. Neither path has the
+article's per-packet business-worker handoff. This is source evidence, not an
+allocation-free, low-latency or native-performance guarantee.
+
+The [native network lane](../crates/nevrotick-engine/src/native_network_job.rs)
+and [KE job owner](../crates/nevrotick-engine/src/nts_ke_experiment/job.rs) have
+real OS threads and cross-thread inputs/results. Tokio's blocking ceiling does
+not bound these threads; their own admission and completion custody do.
+[Tokio's builder contract](https://docs.rs/tokio/1.54.1/tokio/runtime/struct.Builder.html#method.max_blocking_threads)
+also separates the pool's thread limit from its unbounded submission queue.
+Preserve application admission, identity-bearing allocations, validation and
+actual join/retirement; cancellation must not release live work early.
+
+**Next observation at existing qualification.** The Engine/performance owner
+defines finite duration, repeats, input population, trace-storage limits,
+measurement intervals and decision thresholds before the admitted run, using
+[architecture §17](../docs/windows-time-architecture.md#17-resource-and-performance-targets)
+and [measurement guidance](../.agents/skills/implementation/optimize-rust-performance/references/measurement.md).
+
+1. Exercise useful normal synchronization separately from bounded startup/
+   reacquisition, DNS refresh, strict NTS-KE/trust work, reconnect and rejection/
+   recovery cases. Use the actual reached owners and controlled endpoints;
+   include statistics/logging only when integrated into that candidate.
+2. Correlate receive/control latency and timer lateness with CPU stacks, waiting,
+   allocation rate/count/bytes, allocation/free thread ownership, retained bytes,
+   queues and actual native jobs. Report unavailable observations explicitly.
+   An on-CPU profile alone does not measure time asleep on a contended lock;
+   allocation rate is distinct from retained growth. Keep existing memory,
+   thread/handle, wakeup and useful-completion guards.
+3. Preserve the inspected capture-before-parse/authentication ordering. Define
+   receive-return and any independently available kernel-arrival observations
+   separately: a stall before socket read can delay the former. Queue timing
+   or a prompt post-read capture cannot manufacture kernel-arrival provenance.
+   Check timely healthy completion beside delayed/stale-result refusal while
+   preserving current policy, generations and actual work custody.
+4. If a material cost is attributed, compare one causal change at a time:
+   avoidable reconstruction/copies, bounded reuse or worker-local temporary
+   ownership, then an alternative allocator or scheduler only where justified.
+   Retain failures/outliers and match source/artifact, Windows profile, workload
+   and protections. Diagnostic traces identify causes; confirm a claimed gain
+   without heavy instrumentation and with independent correctness/resource
+   guards. Keep the baseline when benefit is unsupported; an unavailable or
+   inconclusive measurement remains open rather than passing.
+
+No profiler dependency, tokio_unstable setting, allocator replacement, worker
+increase or global timer-resolution change is selected. A reached dependency/
+feature change retains CHECK-26; a bounded comparison does not replace the
+existing one-hour baseline or 72-hour soak. The
+[MT-W05/MT-T13 comparison](../docs/plans/post-v1-multithreading.md#6-acceptance-and-comparison-matrix)
+carries this question into the existing post-V1 work without changing its order
+or deferring existing V1 responsiveness and resource duties.
+
 ### Observable exit and Windows boundary
 
 Extend the existing bounded `nevrotick-observe` projection with actual KE/
