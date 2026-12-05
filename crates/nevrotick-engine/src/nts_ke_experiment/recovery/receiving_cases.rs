@@ -13,20 +13,24 @@ use super::{
     spawn_pair_loopback_peer, submit_pair_loopback,
 };
 use crate::nts_ke_experiment::datagram::{
-    ReceivedInvocation, receive_joined, tests::LoopbackPeerLeg,
+    ManagedProtectedHistory, ProtectedHistory, ReceivedInvocation, receive_joined,
+    tests::LoopbackPeerLeg,
 };
-use crate::nts_ke_experiment::job::{ManagedWorker, PreparedInvocation, ReceivingOutcome};
+use crate::nts_ke_experiment::job::{
+    JoinedOutcome, ManagedWorker, PreparedInvocation, ReceivingOutcome, Termination,
+};
 use crate::nts_ke_experiment::power_target::PowerTarget;
+use crate::nts_ke_experiment::profile::FullAuthenticationBracket;
 use crate::nts_ke_experiment::receiving::{
     FixtureMapping, FixtureMappingOwner, ManagedReceivingContext,
 };
 use crate::nts_ke_experiment::{
-    Config, ManagedObservedJob, RunFailed, StopHandle, finish_observing, prepare_managed_observed,
-    receive_managed_submission,
+    Config, InvocationCompletion, ManagedObservedJob, ManagedSuccessorEffect,
+    ManagedSuccessorTerminal, RunFailed, StopHandle, finish_observing, prepare_managed_observed,
 };
 use crate::{
     ManagedProtectedReceipt, ManagedProtectedReport, ManagedProtectedTerminal,
-    ProtectedReceiptAdmission, SourceConfigurationSnapshot, SourcePolicyAuthority,
+    ProtectedReceiptAdmission, SoftwareClock, SourceConfigurationSnapshot, SourcePolicyAuthority,
 };
 
 /// Select an observation after actual worker join, before either receipt transfers.
@@ -64,14 +68,172 @@ struct ReceivingCase<'a> {
     gate_control: Option<ReceivingGateControl>,
 }
 
+/// Immutable histories and charged work captured from the genuine joined producer.
+/// Retaining these two detached allocations preserves no socket or receiving authority.
+struct OriginalJoinedFacts {
+    /// First and terminal ordinary commits, in their original order.
+    histories: [Arc<ManagedProtectedHistory>; 2],
+    /// Actual attempted sends, complete sends and unspent driver allowance.
+    work: (usize, usize, usize),
+    /// Original optional admitted recovery indication.
+    first_nak_at: Option<Instant>,
+    /// Original remaining checkout, frame and byte allowances.
+    association_work: Option<(usize, usize, usize)>,
+}
+
+impl OriginalJoinedFacts {
+    /// Observe only a normally retired genuine two-ordinary-receipt producer.
+    /// # Errors
+    /// Refuse absent, abnormal or differently shaped joined facts without taking custody.
+    fn capture(receiving: &ReceivingOutcome) -> Result<Self, Failure> {
+        let joined: &JoinedOutcome = receiving.original_joined();
+        if joined.termination != Termination::Returned || !joined.retired {
+            return Err(Failure::Control);
+        }
+        let Some(Ok(InvocationCompletion::ManagedSuccessor(terminal))) = &joined.operation else {
+            return Err(Failure::Control);
+        };
+        let ManagedSuccessorTerminal {
+            result,
+            first_nak_at,
+            remaining_association_work,
+        }: &ManagedSuccessorTerminal = terminal;
+        let Ok(ManagedSuccessorEffect::Ordinary(last)) = result else {
+            return Err(Failure::Control);
+        };
+        let first: &Arc<ManagedProtectedHistory> =
+            joined.first_receipt().ok_or(Failure::Control)?;
+        Ok(Self {
+            histories: [Arc::clone(first), Arc::clone(last)],
+            work: joined.datagram_work_snapshot().ok_or(Failure::Control)?,
+            first_nak_at: *first_nak_at,
+            association_work: *remaining_association_work,
+        })
+    }
+
+    /// Check original immutable allocations after the actual joined receiving transfer.
+    /// # Errors
+    /// Refuse a missing or non-ordinary received history.
+    /// # Panics
+    /// Fail if receiving substitutes either original allocation, including opaque policy facts.
+    fn assert_received(&self, received: &ReceivedInvocation) -> Result<(), Failure> {
+        let ReceivedInvocation::ManagedSuccessor(received) = received else {
+            return Err(Failure::Control);
+        };
+        let actual: [&ManagedProtectedHistory; 2] = [
+            received.first_history().ok_or(Failure::Control)?,
+            received.terminal_history().ok_or(Failure::Control)?,
+        ];
+        for (original, current) in self.histories.iter().zip(actual) {
+            assert!(std::ptr::eq(Arc::as_ptr(original), current));
+        }
+        Ok(())
+    }
+
+    /// Compare the complete exposed original receipt facts and exact spent-work projection.
+    /// # Errors
+    /// Refuse a missing or non-ordinary report receipt.
+    /// # Panics
+    /// Fail if report projection changes an original field or refunds any charged work.
+    fn assert_report(&self, report: &ManagedProtectedReport) -> Result<(), Failure> {
+        let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+        let ManagedProtectedTerminal::Ordinary(last) = report.terminal() else {
+            return Err(Failure::Control);
+        };
+        for (original, current) in self.histories.iter().zip([first, last]) {
+            assert_original_receipt(current, original);
+        }
+        assert_eq!(
+            (
+                report.attempted_sends(),
+                report.fully_submitted_sends(),
+                report.remaining_driver_work(),
+            ),
+            self.work,
+        );
+        assert_eq!(report.first_nak_at(), self.first_nak_at);
+        assert_eq!(report.remaining_association_work(), self.association_work);
+        Ok(())
+    }
+}
+
+/// Compare every exposed stored receipt fact with its genuine pre-receiving history.
+/// The separate allocation assertion preserves inaccessible immutable policy/identity facts;
+/// this projection does not inspect secrets or claim whole live-owner state equality.
+/// # Panics
+/// Fail if report projection substitutes configuration, authentication, header or clock facts.
+fn assert_original_receipt(current: &ManagedProtectedReceipt, original: &ManagedProtectedHistory) {
+    let history: &ProtectedHistory = original.history();
+    let header: ntp_wire::RawHeader = history.receipt().fields().header();
+    assert!(
+        current
+            .configuration()
+            .same_configuration(original.configuration())
+    );
+    assert_eq!(
+        (current.local_endpoint(), current.peer_endpoint()),
+        history.endpoints(),
+    );
+    assert_eq!(
+        current.certificate_time_provenance(),
+        history.certificate_time_provenance(),
+    );
+    assert_eq!(current.full_authentication_bracket(), None);
+    assert_eq!(
+        current.component_authentication_bracket(),
+        history
+            .full_authentication_bracket()
+            .map(|bracket: FullAuthenticationBracket| bracket.bounds()),
+    );
+    assert_eq!(current.packet_bytes(), original.summary().packet_bytes);
+    assert_eq!(
+        current.initial_cookie_population(),
+        (original.summary().cookies, original.summary().cookie_bytes),
+    );
+    assert_eq!(current.leap_indicator(), header.leap_indicator());
+    assert_eq!(current.peer_stratum(), header.stratum());
+    assert_eq!(current.peer_precision_exponent(), header.precision());
+    assert_eq!(current.peer_root_delay_bits(), header.root_delay_bits());
+    assert_eq!(
+        current.peer_root_dispersion_bits(),
+        header.root_dispersion_bits(),
+    );
+    assert_eq!(
+        current.peer_timestamps(),
+        [header.receive_timestamp(), header.transmit_timestamp()],
+    );
+    assert_eq!(current.committed_at(), history.committed_at());
+    assert_eq!(current.received_at(), history.received_at());
+    assert_eq!(
+        current
+            .application_clock_captures()
+            .map(|clock: SoftwareClock| {
+                (clock.monotonic(), clock.utc(), clock.monotonic_after())
+            }),
+        history.captures().map(|clock: SoftwareClock| {
+            (clock.monotonic(), clock.utc(), clock.monotonic_after())
+        }),
+    );
+    assert!(current.retains_run_context(history.run_context()));
+    #[cfg(windows)]
+    assert!(current.application_native_clock_captures() == history.native_captures());
+    assert_eq!(
+        current.application_wall_elapsed_bounds(),
+        history.application_wall_elapsed_bounds(),
+    );
+}
+
 /// Drive real original peer packets, worker retirement, joined take and report.
+/// Return the report with original joined facts for later historical comparisons.
 /// # Errors
 /// Preserve the actual source, preparation, peer or receiving fixture failure.
+/// # Panics
+/// Fail if receiving or reporting changes original facts, custody or charged work.
 fn receive_originals(
     authority: &SourcePolicyAuthority,
     admission: &'static ProcessAdmission,
     case: ReceivingCase<'_>,
-) -> Result<ManagedProtectedReport, Failure> {
+) -> Result<(ManagedProtectedReport, OriginalJoinedFacts), Failure> {
     let ReceivingCase {
         worker,
         power,
@@ -111,21 +273,32 @@ fn receive_originals(
                 hooks,
             )
         };
-        let result: Result<ReceivedInvocation, RunFailed> = match gate_control {
-            Some(control) => (|| {
-                let joined: ReceivingOutcome = submit()
-                    .map_err(RunFailed::Submission)?
-                    .receive()
-                    .map_err(RunFailed::Collection)?;
-                receive_with_gate_control(joined, &receiving, &stop, authority, peer, control)
-            })(),
-            None => receive_managed_submission(
-                submit,
-                &receiving,
-                #[cfg(windows)]
-                &mut None,
-            ),
-        };
+        let mut originals: Option<OriginalJoinedFacts> = None;
+        let result: Result<ReceivedInvocation, RunFailed> = (|| {
+            let joined: ReceivingOutcome = submit()
+                .map_err(RunFailed::Submission)?
+                .receive()
+                .map_err(RunFailed::Collection)?;
+            let facts: OriginalJoinedFacts = OriginalJoinedFacts::capture(&joined)
+                .map_err(|failure: Failure| RunFailed::Operation(failure.into()))?;
+            let received: ReceivedInvocation = match gate_control {
+                Some(control) => {
+                    receive_with_gate_control(joined, &receiving, &stop, authority, peer, control)
+                }
+                None => receive_joined(
+                    joined,
+                    None,
+                    Some(&receiving),
+                    #[cfg(windows)]
+                    || None,
+                ),
+            }?;
+            facts
+                .assert_received(&received)
+                .map_err(|failure: Failure| RunFailed::Operation(failure.into()))?;
+            originals = Some(facts);
+            Ok(received)
+        })();
         let report: ManagedProtectedReport = ManagedProtectedReport::from_observed(Ok(
             finish_observing(result, &stop, Some(active), || Ok(())),
         ))
@@ -133,7 +306,9 @@ fn receive_originals(
         let peer_history: [LoopbackPeerLeg<Instant>; 2] =
             peer_job.join().map_err(|_| Failure::Control)??;
         assert_pair_loopback_report(&report, &peer.expected, cutoff, peer_history)?;
-        Ok(report)
+        let originals: OriginalJoinedFacts = originals.ok_or(Failure::Control)?;
+        originals.assert_report(&report)?;
+        Ok((report, originals))
     })
 }
 
@@ -274,7 +449,7 @@ fn check_receiving_gates(
     } else {
         ReceivingGateControl::Observe(stop_owner)
     };
-    let report: ManagedProtectedReport = receive_originals(
+    let (report, _originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
         &authority,
         admission,
         ReceivingCase {
@@ -335,7 +510,7 @@ fn managed_joined_receiving_acquires_stop_before_contended_policy() -> Result<()
 /// # Errors
 /// Refuse missing first or ordinary terminal history.
 /// # Panics
-/// Fail when either original or repeated reporting differs from the selected outcome.
+/// Fail when either original differs from the independently selected outcome.
 fn assert_admissions(
     report: &ManagedProtectedReport,
     expected: ProtectedReceiptAdmission,
@@ -346,7 +521,6 @@ fn assert_admissions(
     };
     assert_eq!([first.admission(), terminal.admission()], [expected; 2]);
     assert!(!first.same_exchange(terminal));
-    assert_eq!([first.admission(), terminal.admission()], [expected; 2]);
     Ok(())
 }
 
@@ -384,7 +558,7 @@ fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Res
         assert_eq!(replaced.replace(None), Ok(()));
         assert_eq!(replaced.replace(Some(evidence())), Ok(()));
     }));
-    let old: ManagedProtectedReport = receive_originals(
+    let (old, old_originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
         &authority,
         &ADMISSION,
         ReceivingCase {
@@ -400,7 +574,7 @@ fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Res
         },
     )?;
     assert_admissions(&old, ProtectedReceiptAdmission::MappingWithdrawn)?;
-    let new: ManagedProtectedReport = receive_originals(
+    let (new, new_originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
         &authority,
         &ADMISSION,
         ReceivingCase {
@@ -417,6 +591,9 @@ fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Res
     )?;
     assert_admissions(&new, ProtectedReceiptAdmission::FixtureHandoff)?;
     assert_admissions(&old, ProtectedReceiptAdmission::MappingWithdrawn)?;
+    // A later genuine acquisition and mapping reissue cannot rewrite either history.
+    old_originals.assert_report(&old)?;
+    new_originals.assert_report(&new)?;
     let old_first: &ManagedProtectedReceipt = old.first().ok_or(Failure::Control)?;
     let new_first: &ManagedProtectedReceipt = new.first().ok_or(Failure::Control)?;
     assert!(
@@ -531,7 +708,7 @@ fn check_receiving_fault(
     } else {
         Hooks::none()
     };
-    let report: ManagedProtectedReport = receive_originals(
+    let (report, _originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
         &authority,
         admission,
         ReceivingCase {

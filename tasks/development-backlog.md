@@ -3512,3 +3512,24 @@ this PR41-specific publication/merge while signing is unavailable; no local
 signing or hook/configuration change is requested. The prepared guest remains
 owned and open; formatter scratch/shares were retired. No D: work or WSL target
 execution occurred.
+
+### Historical Linux service evidence retirement — 5 December 2026
+
+Under David's existing historical-evidence cleanup authorization, root retired
+the generated contents of
+`~/.local/share/nevrotick/service-verification-cache-20261107-v1` after immediate
+identity, nested-Git/link/mount, supported writer-lock and readable-process checks.
+The parent and writer lock remain; no actual source checkout or installed tool
+was removed. Source work, a separate dirty twelve-path Engine checkout, current
+selected vendor, Windows artifacts, editor/CodeQL/Codex state and current Core
+receipts were preserved. Inaccessible process fields remain a recorded limitation.
+
+Original-path historical service snapshots, generated replay artifacts and raw
+receipts in that store are now **unavailable**. Earlier journal/compiler/metric
+figures retain their original attributed scope; this retirement supplies neither
+fresh confirmation nor failure of those executions. Do not claim accessible raw
+replay or qualified evidence reuse without retained original bytes. The producer
+can create new output directories, but regenerated work is a new candidate/run.
+The [owning current cleanup record](s1.3-source-selection-readiness.md#current-mutation-generation-review-and-storage-admission--5-december-2026)
+and private `historical-linux-retirement.json` identify all four exact boundaries,
+replay losses, preserved inputs and the measured3,184,332,800-byte recovery.

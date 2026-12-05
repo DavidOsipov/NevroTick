@@ -12,7 +12,8 @@ import re
 import tempfile
 import time
 import tomllib
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
+from typing import Callable
 import unittest
 from unittest.mock import Mock, patch
 
@@ -24,6 +25,26 @@ ROLE = MODULE._phase_step_role()
 OWNERS = MODULE.PHASE_STEP_SUBJECTS
 HISTORICAL_PARENT_RESULT_SOURCE = Path(__file__).resolve().parent / "fixtures/phase-step/phase_plan.rs.txt"
 HISTORICAL_PARENT_RESULT_SHA256 = "7604ff59b5d5247d7f884e797a97c279be9df6618034a1dedd081ca7bc466e8a"
+
+# Exact historical source-only preimages for fixed diagnostic specimens. No
+# fixture reader needs Git history, network access, a compiler or execution.
+HISTORICAL_CAUSAL_INPUTS = {
+    'reference_input.rs.txt': 'eb69839d93f1dfd67b403758b880008f54f039de53b9e66de82438c8bb6f4b24',
+    'rate_delivery.rs.txt': '340662c46849745ce967d783be296e0f1ab38d373883b29644fa9f164ea751d6',
+    'adaptive.rs.txt': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
+    'adaptive_horizon.rs.txt': '0e11036470d6c08a9e5de7e881829d587130c10109976b8c15678eb329cab81e',
+    'adaptive_horizon-expanded.rs.txt': '40a2ef6e91b4fc546877f26d4db29e59d3712ea0689ed521a58671475b5370ab',
+    'tool-manifest.json.txt': '8a156a5573626d7aebb868f257436306c79c2ff64fa3ee3b9357482363ac007d',
+}
+
+
+def historical_causal_bytes(name: str) -> bytes:
+    """Read one bounded, hash-checked inert historical preimage for synthetic tests."""
+    path: Path = HISTORICAL_PARENT_RESULT_SOURCE.parent / name
+    raw: bytes = MODULE.COMMON.read_analysis_bytes(path, maximum=256 * 1024)
+    if hashlib.sha256(raw).hexdigest() != HISTORICAL_CAUSAL_INPUTS[name]:
+        raise ValueError("Historical synthetic diagnostic preimage hash differs: " + name)
+    return raw
 
 
 # Exact retained-producer diagnostic literals. Current-source decoder controls
@@ -1316,16 +1337,44 @@ _PHASE_STEP_PARENT_CAUSAL_SPECIMENS = {'899:50:==': {'name': 'crates/time-core/s
                                    'section_sha256': '031e139e20f2c640cec290e4269073b027028481faa379836c75e9883d8cd486'}]}}
 
 class PhaseStepAnalysisControls(unittest.TestCase):
-    def test_new_exact_seven_owner_namespace_and_legacy_neighbors(self):
-        self.assertEqual(tuple(OWNERS), ("phase_plan", "phase_numeric", "step", "rate_delivery", "reference_input", "adaptive_horizon", "frequency_numeric"))
+    def test_new_exact_nine_owner_namespace_and_legacy_neighbors(self) -> None:
+        self.assertEqual(tuple(OWNERS), ("phase_plan", "phase_numeric", "step", "rate_delivery", "reference_input", "adaptive_horizon", "frequency_numeric", "automatic_selector", "automatic_numeric"))
         self.assertEqual(ROLE.scope.subjects, MODULE.COMMON.PHASE_STEP_SUBJECTS)
         self.assertEqual(ROLE.scope.policy, "policy/phase-step-analysis.json")
-        self.assertEqual(len(set(OWNERS.values())), 7)
+        self.assertEqual(len(set(OWNERS.values())), 9)
         self.assertEqual(len(MODULE.PHASE_PLAN_SUBJECTS), 2)
         self.assertEqual(len(MODULE.FREQUENCY_PRIOR_SUBJECTS), 4)
         self.assertEqual(len(MODULE.BASELINE_FEEDBACK_SUBJECTS), 5)
         self.assertNotIn(OWNERS["step"], MODULE.PHASE_PLAN_SUBJECTS.values())
         self.assertNotIn(OWNERS["phase_numeric"], MODULE.BASELINE_FEEDBACK_SUBJECTS.values())
+
+    def test_automatic_owners_bind_the_actual_source_consumer_and_doctests(self) -> None:
+        selector: str = "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs"
+        numeric: str = "crates/time-core/src/regression/chart/roundoff/automatic.rs"
+        consumer: str = "crates/time-core/tests/automatic_correction.rs"
+        self.assertEqual(OWNERS["automatic_selector"], selector)
+        self.assertEqual(OWNERS["automatic_numeric"], numeric)
+        for name in (selector, numeric, consumer):
+            self.assertIn(name, ROLE.bound_inputs)
+        for name in ("raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance",
+                     "automatic_phase_receipt_stages_one_witness_across_both_clock_pairs",
+                     "no_effect_retry_preserves_selected_reference_window_and_original_deadlines",
+                     "unknown_phase_and_step_keep_historical_intent_and_terminal_cursor"):
+            self.assertIn(name, ROLE.required_tests)
+            self.assertIn("fn " + name + "(", (ROOT / consumer).read_text())
+        owner: str = "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticCorrectionProfile"
+        self.assertIn((selector, owner, False, 1), ROLE.required_doctests)
+        self.assertIn((selector, owner, True, 2), ROLE.required_doctests)
+        self.assertIn((selector, "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticProposal",
+                       True, 1), ROLE.required_doctests)
+        policy: dict = synthetic_policy()
+        self.assertEqual(policy["validation_mechanism_limits"],
+                         {"mechanisms": 9, "specimens_per_mechanism": 3, "test_executions": 27})
+        for missing in ("automatic_selector", "automatic_numeric"):
+            incomplete: dict = copy.deepcopy(policy)
+            incomplete["critical_files"].remove(OWNERS[missing])
+            with self.assertRaisesRegex(MODULE.Incomplete, "exact nine-file"):
+                MODULE.COMMON.require_phase_step_role(ROLE.scope, incomplete)
 
     def test_complete_frequency_numeric_owner_requires_actual_clock_and_raw_controls(self):
         numeric = "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs"
@@ -1466,9 +1515,9 @@ class PhaseStepAnalysisControls(unittest.TestCase):
         for field, value in (("maximum_mutants", True), ("critical_files", list(reversed(policy["critical_files"]))),
                              ("tool_admission_profile", "full"), ("mutation_equivalences", [{}]),
                              ("contracts_admitted", 1),
-                             ("external_consumer_limits", {"legal_executions": 3.0, "negative_compilations": 32}),
-                             ("external_consumer_limits", {"legal_executions": 3, "negative_compilations": 32.0}),
-                             ("external_consumer_limits", {"legal_executions": True, "negative_compilations": 32})):
+                             ("external_consumer_limits", {"legal_executions": 4.0, "negative_compilations": 39}),
+                             ("external_consumer_limits", {"legal_executions": 4, "negative_compilations": 39.0}),
+                             ("external_consumer_limits", {"legal_executions": True, "negative_compilations": 39})):
             with self.subTest(field=field):
                 changed = copy.deepcopy(policy)
                 changed[field] = value
@@ -1637,7 +1686,7 @@ class PhaseStepAnalysisControls(unittest.TestCase):
 
     def test_exact_contracts_dispatch_uses_one_current_callback_and_no_mutation(self):
         policy = synthetic_policy()
-        self.assertEqual(policy["external_consumer_limits"], {"legal_executions": 3, "negative_compilations": 32})
+        self.assertEqual(policy["external_consumer_limits"], {"legal_executions": 4, "negative_compilations": 39})
         fake = Mock()
         report = {}
         with patch.object(MODULE, "read_phase_step_policy", return_value=policy), patch.object(MODULE.COMMON, "Session", return_value=fake) as session, patch.object(MODULE, "_frequency_captured") as captured, patch.object(MODULE, "_phase_step_contracts") as contracts, patch.object(MODULE, "configure_phase_plan_mutation") as mutation:
@@ -1676,8 +1725,11 @@ class PhaseStepAnalysisControls(unittest.TestCase):
         helper.phase_step_validation_mechanisms.assert_not_called()
 
     def test_shared_contract_deadline_cannot_extend_or_disable_budget(self):
+        helper = MODULE.COMMON.load_module("phase_step_deadline_contracts", ROOT / "scripts/core-frequency-contracts.py")
         examples = {str(index): {"code": None if index < 3 else "E0451"} for index in range(35)}
+        examples.update(dict(helper.automatic_examples()))
         markers = {str(index): "synthetic-marker" for index in range(3)}
+        markers[helper.AUTOMATIC_LEGAL_NAME] = helper.AUTOMATIC_LEGAL_MARKER
         for deadline in (True, 0, 311, float("nan"), float("inf")):
             with self.subTest(deadline=deadline), patch.object(MODULE.time, "monotonic", return_value=10):
                 session = Mock()
@@ -1737,10 +1789,11 @@ class PhaseStepAnalysisControls(unittest.TestCase):
                 with self.assertRaises(MODULE.Incomplete):
                     MODULE.frequency_inventory_bindings(changed, required=True, role=ROLE)
 
-    def test_seven_owner_total_cap_admits_exact_2048_but_refuses_next_variant(self):
+    def test_nine_owner_total_cap_admits_exact_2048_but_refuses_next_variant(self):
         policy = synthetic_policy()
-        policy["mutation_inventories"] = reviewed_maps(292)
-        policy["mutation_inventories"]["frequency_numeric"]["count"] = 296
+        self.assertEqual(len(OWNERS), 9)
+        policy["mutation_inventories"] = reviewed_maps(227)
+        policy["mutation_inventories"]["frequency_numeric"]["count"] = 232
         self.assertEqual(sum(row["count"] for row in policy["mutation_inventories"].values()), 2048)
         MODULE.frequency_inventory_bindings(policy, required=True, role=ROLE)
         policy["mutation_inventories"]["frequency_numeric"]["count"] += 1
@@ -1770,7 +1823,7 @@ class PhaseStepAnalysisControls(unittest.TestCase):
                      "crates/time-core/tests/private/step_diagnostics.rs"):
             self.assertIn(name, ROLE.bound_inputs)
             self.assertEqual(ROLE.bound_inputs.count(name), 1)
-        self.assertEqual(len(ROLE.bound_inputs), 64)
+        self.assertEqual(len(ROLE.bound_inputs), 69)
         expected = {
             "adaptive_step_fresh_reference_uses_original_accepted_interval",
             "adaptive_admitted_no_plan_preserves_accepted_stamp_across_fresh_rows",
@@ -2013,7 +2066,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     with self.subTest(flag=flag), self.assertRaisesRegex(MODULE.Incomplete, "sandbox command differs"):
                         MODULE.frequency_campaign_result(work, receipt, changed, "step", ROLE, policy, admitted, {})
 
-    def test_complete_seven_receipt_union_reuses_every_existing_leaf_check(self):
+    def test_complete_nine_receipt_union_reuses_every_existing_leaf_check(self):
         policy = campaign_policy()
         policy["mutation_jobs"] = 8
         admitted = {"inventories": {"stable": "c" * 64}, "policy_sha256": "d" * 64}
@@ -2021,8 +2074,17 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
         proof = "tasks/owned-equivalence.md"
         dependency_policy = {"cooldown_admission": {"resolution": {"manifests_sha256": {
             "Cargo.toml": "b" * 64, manifest: "b" * 64}}}}
-        identity = {name: "b" * 64 for name in ("Cargo.toml", ROLE.scope.policy, *ROLE.bound_inputs, manifest, proof)}
-        result, baseline = {"gate_passed": True}, {"tests_executed": 710}
+        role_sources: tuple[str, ...] = (
+            *MODULE.PRODUCT.STRICT.WINDOWS_RELEASE_ROLE_SOURCES,
+            *MODULE.PRODUCT.STRICT.WINDOWS_CNG_ROLE_SOURCES,
+            *MODULE.PRODUCT.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
+            *MODULE.PRODUCT.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
+            *MODULE.PRODUCT.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
+        )
+        identity = {name: "b" * 64 for name in (
+            "Cargo.toml", ROLE.scope.policy, *ROLE.bound_inputs, manifest, proof, *role_sources)}
+        baseline_count = len(policy["test_inventories"]["baseline"])
+        result, baseline = {"gate_passed": True}, {"tests_executed": baseline_count}
         payloads = {owner: {"name": owner + "_fault", "file": filename, "package": "time-core", "diff": "synthetic"}
                     for owner, filename in OWNERS.items()}
         policy["mutation_inventories"] = {owner: {"count": 1, "sha256": MODULE.COMMON.canonical_sha256({
@@ -2046,7 +2108,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     owned_output=str(parent), work=str(parent / "work"), tools_sha256={"cargo-mutants": "b" * 64},
                     mutation_enumeration={owner: {"raw_output": json.dumps([payloads[owner]])}},
                     lanes=[{"lane": "mutation-campaign:" + owner, "command": ["synthetic"], "exit_code": 0}],
-                    mutation={owner: {**result, "baseline_tests_executed": 710}}, baseline_executions={owner: baseline},
+                    mutation={owner: {**result, "baseline_tests_executed": baseline_count}}, baseline_executions={owner: baseline},
                     phase_step_artifacts={owner: {"synthetic": owner}})
             def read(path):
                 if path.name == "outcomes.json": return {"synthetic_outcomes": True}
@@ -2079,8 +2141,8 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             self.assertEqual(set(report["mutation_cohort_union"]), set(OWNERS))
             self.assertTrue(report["mutation_union_passed"])
             self.assertFalse(report["full_role_qualification"])
-            for guard in (envelopes, counts, baselines, raw): self.assertEqual(guard.call_count, 7)
-            self.assertEqual([call.kwargs["expected_jobs"] for call in listings.call_args_list], [8] * 7)
+            for guard in (envelopes, counts, baselines, raw): self.assertEqual(guard.call_count, len(OWNERS))
+            self.assertEqual([call.kwargs["expected_jobs"] for call in listings.call_args_list], [8] * len(OWNERS))
             for receipts in (paths[:-1], [*paths[:-1], paths[0]]):
                 with self.subTest(receipts=receipts), self.assertRaises(MODULE.Incomplete):
                     MODULE.frequency_cohort_union(arguments("cohort-union", cohort_receipt=receipts, output_dir=root / "missing"), {}, policy, ROLE)
@@ -2155,6 +2217,39 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             source = "crates/time-core/tests/private/step_diagnostics.rs"
             cause = {"source": source, "test": "step_diagnostics::matched_step_neutral_diagnostic_has_no_delegated_cause"}
             self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test phase_plan")
+
+    def test_automatic_private_chains_reject_foreign_and_duplicate_ownership(self) -> None:
+        cases: tuple[tuple[str, str, str, str, str], ...] = (
+            ("automatic_numeric", "automatic_numeric", "tests",
+             "regression::chart::roundoff::automatic::tests",
+             "known_phase_and_step_predictions_match_independent_dyadic_oracles"),
+            ("automatic_comparison", "automatic_selector", "comparison_tests",
+             "reference_input::rate_delivery::phase_plan::automatic::comparison_tests",
+             "exact_sum_comparison_keeps_low_bits_and_supported_boundaries"),
+        )
+        for child, owner, module, namespace, test in cases:
+            source: str = f"crates/time-core/tests/private/{child}.rs"
+            parent: str = OWNERS[owner]
+            cause: dict = {"source": source, "test": namespace + "::" + test}
+            for variant in ("healthy", "foreign_namespace", "duplicate_include", "foreign_root"):
+                with self.subTest(child=child, variant=variant), tempfile.TemporaryDirectory() as directory:
+                    root, identity = self.private_fixture(directory)
+                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--lib")
+                    if variant == "healthy":
+                        continue
+                    altered: dict = dict(cause)
+                    if variant == "foreign_namespace":
+                        altered["test"] = "foreign::" + test
+                        expected: str = "foreign module namespace"
+                    else:
+                        changed: str = parent if variant == "duplicate_include" else OWNERS["phase_plan"]
+                        path: Path = root / changed
+                        path.write_text(path.read_text() +
+                            f'\n#[path = "../../../../tests/private/{child}.rs"]\nmod another_owner;\n')
+                        identity[changed] = hashlib.sha256(path.read_bytes()).hexdigest()
+                        expected = "duplicated literal include" if variant == "duplicate_include" else "ambiguous reviewed-root"
+                    with self.assertRaisesRegex(MODULE.Incomplete, expected):
+                        MODULE._frequency_failed_target(altered, root, identity, role=ROLE)
 
     def test_actual_nested_step_counter_tests_keep_the_parent_helper_cause(self):
         """Actual reference-input 206/211/222 faults reach this checked parent helper."""
@@ -2257,14 +2352,18 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     MODULE._frequency_failed_target(cause, root, identity, role=ROLE)
 
     def causal_fixture(self, directory):
-        """Current real Rust bytes support fixed diagnostic specimens without compilation."""
+        """Bind synthetic raw diagnostics to exact historical preimages, not current Rust."""
         root, identity = self.private_fixture(directory)
-        for name in ("crates/time-core/src/reference_input.rs", "crates/time-core/src/lib.rs",
-                     "crates/time-core/src/reference_input/rate_delivery.rs"):
+        for name, historical in (
+            ("crates/time-core/src/reference_input.rs", "reference_input.rs.txt"),
+            ("crates/time-core/src/reference_input/rate_delivery.rs", "rate_delivery.rs.txt"),
+            ("crates/time-core/src/lib.rs", None),
+        ):
+            raw = historical_causal_bytes(historical) if historical is not None else (ROOT / name).read_bytes()
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes((ROOT / name).read_bytes())
-            identity[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+            path.write_bytes(raw)
+            identity[name] = hashlib.sha256(raw).hexdigest()
         return root, identity
 
     def historical_parent_result_fixture(self, directory):
@@ -2288,26 +2387,13 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
         root, identity = self.causal_fixture(directory)
         test_source = "crates/time-core/tests/private/adaptive_horizon.rs"
         test_path = root / test_source
-        tests = test_path.read_text()
-        if expanded:
-            for before, after in (
-                ("{numerator}/{denominator}ns with {bounds:?}: {actual}",
-                 "selected horizon outside {bounds:?} for {numerator}/{denominator}ns ({actual})"),
-                ("{numerator}/{denominator}ns with {bounds:?}: selected too high {actual}",
-                 "selected horizon too high for {numerator}/{denominator}ns in {bounds:?} ({actual})"),
-                ("{numerator}/{denominator}ns with {bounds:?}: selected too low {actual}",
-                 "selected horizon too low for {numerator}/{denominator}ns in {bounds:?} ({actual})"),
-            ):
-                tests = tests.replace(before, after)
-            expected = "40a2ef6e91b4fc546877f26d4db29e59d3712ea0689ed521a58671475b5370ab"
-        else:
-            first = tests.index("/// Identify the selected integer by lower/upper comparisons")
-            last = tests.index("/// Literal policy math checks no source eligibility", first)
-            tests = tests[:first] + tests[last:]
-            expected = "0e11036470d6c08a9e5de7e881829d587130c10109976b8c15678eb329cab81e"
-        self.assertEqual(hashlib.sha256(tests.encode()).hexdigest(), expected)
-        test_path.write_text(tests)
-        identity[test_source] = expected
+        test_fixture = "adaptive_horizon-expanded.rs.txt" if expanded else "adaptive_horizon.rs.txt"
+        tests = historical_causal_bytes(test_fixture)
+        test_path.write_bytes(tests)
+        identity[test_source] = HISTORICAL_CAUSAL_INPUTS[test_fixture]
+        adaptive = OWNERS["adaptive_horizon"]
+        (root / adaptive).write_bytes(historical_causal_bytes("adaptive.rs.txt"))
+        identity[adaptive] = HISTORICAL_CAUSAL_INPUTS["adaptive.rs.txt"]
         filename = OWNERS["adaptive_horizon"]
         mutant = {"name": filename + ":279:35: replace / with * in adaptive_ceil_nanoseconds",
             "package": "time-core", "file": filename, "function": {
@@ -2329,7 +2415,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
         manifest = "policy/tool-manifest.json"
         path = root / manifest
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes((ROOT / manifest).read_bytes())
+        path.write_bytes(historical_causal_bytes("tool-manifest.json.txt"))
         identity[manifest] = hashlib.sha256(path.read_bytes()).hexdigest()
         return root, identity, mutant, diff
 
@@ -3027,6 +3113,406 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             (root / MODULE._PHASE_STEP_TEST_ROOT).write_text("// drift after freeze\n")
             with self.assertRaisesRegex(MODULE.Incomplete, "source changed"):
                 MODULE._frequency_failed_target(good, root, identity, role=ROLE)
+
+
+# Frozen actual automatic-numeric descriptor/diff; admission fixtures execute no Rust.
+_AUTOMATIC_ABS_MUTANT: dict = {'file': 'crates/time-core/src/regression/chart/roundoff/automatic.rs',
+ 'function': {'function_name': 'subtract',
+              'return_type': '-> Result<AutomaticPhysicalPrediction, FixtureChartError>',
+              'span': {'end': {'column': 2, 'line': 372}, 'start': {'column': 1, 'line': 362}}},
+ 'genre': 'UnaryOperator',
+ 'name': 'crates/time-core/src/regression/chart/roundoff/automatic.rs:370:73: delete - in subtract',
+ 'package': 'time-core',
+ 'replacement': '',
+ 'span': {'end': {'column': 74, 'line': 370}, 'start': {'column': 73, 'line': 370}}}
+_AUTOMATIC_ABS_DIFF: str = ('--- crates/time-core/src/regression/chart/roundoff/automatic.rs\n'
+ '+++ delete - in subtract\n'
+ '@@ -362,15 +362,15 @@\n'
+ ' /// Separately rounded subtraction; its bound uses exact right-operand negation.\n'
+ ' /// # Errors\n'
+ ' /// Preserve primitive, outward-bound or transformed-output failure atomically.\n'
+ ' fn subtract(\n'
+ '     left: AutomaticPhysicalPrediction,\n'
+ '     right: AutomaticPhysicalPrediction,\n'
+ ' ) -> Result<AutomaticPhysicalPrediction, FixtureChartError> {\n'
+ '     let point: f64 = value_arithmetic(left.point, right.point, '
+ 'FixtureChartStep::TrackingPhase)?;\n'
+ '-    let error: f64 = coefficient_addition_error(left.point, left.error, -right.point, '
+ 'right.error)?;\n'
+ '+    let error: f64 = coefficient_addition_error(left.point, left.error,  /* ~ changed by '
+ 'cargo-mutants ~ */right.point, right.error)?;\n'
+ '     AutomaticPhysicalPrediction::new(point, error)\n'
+ ' }\n'
+ ' \n'
+ ' #[cfg(test)]\n'
+ ' #[path = "../../../../tests/private/automatic_numeric.rs"]\n'
+ ' mod tests;\n')
+
+
+# Unvalidated literal actual MissedMutant descriptors/renderings, independent of review facts.
+_AUTOMATIC_SELECTOR_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMAL-POSITIVE': {'mutant': {'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:113:47: '
+                                                          'replace > with >= in profile_valid',
+                                                  'package': 'time-core',
+                                                  'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
+                                                  'function': {'function_name': 'profile_valid',
+                                                               'return_type': '-> bool',
+                                                               'span': {'start': {'line': 109,
+                                                                                  'column': 1},
+                                                                        'end': {'line': 114,
+                                                                                'column': 2}}},
+                                                  'span': {'start': {'line': 113, 'column': 47},
+                                                           'end': {'line': 113, 'column': 48}},
+                                                  'replacement': '>=',
+                                                  'genre': 'BinaryOperator'},
+                                       'diff': '--- '
+                                               'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs\n'
+                                               '+++ replace > with >= in profile_valid\n'
+                                               '@@ -105,17 +105,17 @@\n'
+                                               '         None\n'
+                                               '     }\n'
+                                               ' }\n'
+                                               ' \n'
+                                               ' /// Check the whole immutable profile at the '
+                                               'parent profile boundary.\n'
+                                               ' pub(super) fn profile_valid(value: '
+                                               '&FixtureAutomaticCorrectionProfile) -> bool {\n'
+                                               '     threshold_issue(value.threshold).is_none()\n'
+                                               '         && '
+                                               'value.limits.maximum_abs_seconds().is_normal()\n'
+                                               '-        && value.limits.maximum_abs_seconds() > '
+                                               '0.0\n'
+                                               '+        && value.limits.maximum_abs_seconds() >= '
+                                               '/* ~ changed by cargo-mutants ~ */ 0.0\n'
+                                               ' }\n'
+                                               ' \n'
+                                               ' #[derive(Validate)]\n'
+                                               ' /// Mandatory whole-profile admission; Step '
+                                               'limits retain their checked owner.\n'
+                                               ' struct RawProfile {\n'
+                                               '     #[garde(custom(|value: '
+                                               '&FixtureAutomaticCorrectionProfile, (): &()| {\n'
+                                               '         if profile_valid(value) { Ok(()) }\n'
+                                               '         else { Err(garde::Error::new("invalid '
+                                               'automatic correction profile")) }\n'},
+ 'AUTOMATIC-SOURCE-CONTEXT-IDENTITY': {'mutant': {'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:383:13: '
+                                                          'replace || with && in '
+                                                          'SourceLine::predict',
+                                                  'package': 'time-core',
+                                                  'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
+                                                  'function': {'function_name': 'SourceLine::predict',
+                                                               'return_type': '-> '
+                                                                              'Result<AutomaticPrediction, '
+                                                                              'FixtureAutomaticError>',
+                                                               'span': {'start': {'line': 373,
+                                                                                  'column': 5},
+                                                                        'end': {'line': 414,
+                                                                                'column': 6}}},
+                                                  'span': {'start': {'line': 383, 'column': 13},
+                                                           'end': {'line': 383, 'column': 15}},
+                                                  'replacement': '&&',
+                                                  'genre': 'BinaryOperator'},
+                                       'diff': '--- '
+                                               'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs\n'
+                                               '+++ replace || with && in SourceLine::predict\n'
+                                               '@@ -375,17 +375,17 @@\n'
+                                               '     /// Refuse original-source mismatch, expired '
+                                               'domains or numerical support.\n'
+                                               '     fn predict(\n'
+                                               '         &self,\n'
+                                               '         map: FixtureControllerClockMap,\n'
+                                               '         at: MonotonicNs,\n'
+                                               '     ) -> Result<AutomaticPrediction, '
+                                               'FixtureAutomaticError> {\n'
+                                               '         let original: FixtureChartFrames = '
+                                               'self.basis.frames;\n'
+                                               '         if self.context.frame() != '
+                                               'original.source_frame()\n'
+                                               '-            || self.context.generation() != '
+                                               'original.source_generation()\n'
+                                               '+            && /* ~ changed by cargo-mutants ~ */ '
+                                               'self.context.generation() != '
+                                               'original.source_generation()\n'
+                                               '             || original.source_frame() != '
+                                               'map.basis.frames.source_frame()\n'
+                                               '             || original.source_generation() != '
+                                               'map.basis.frames.source_generation()\n'
+                                               '             || at < self.basis.domain.start()\n'
+                                               '             || at > self.basis.domain.end()\n'
+                                               '             || at < map.reference.monotonic\n'
+                                               '             || at > map.valid_until\n'
+                                               '         {\n'
+                                               '             return '
+                                               'Err(FixtureAutomaticError::CurrentPhysicalUnavailable);\n'},
+ 'AUTOMATIC-SIGNIFICAND-HIDDEN-BIT': {'mutant': {'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:1293:42: '
+                                                         'replace | with ^ in binary_parts',
+                                                 'package': 'time-core',
+                                                 'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
+                                                 'function': {'function_name': 'binary_parts',
+                                                              'return_type': '-> Option<(u64, '
+                                                                             'i32)>',
+                                                              'span': {'start': {'line': 1284,
+                                                                                 'column': 1},
+                                                                       'end': {'line': 1294,
+                                                                               'column': 2}}},
+                                                 'span': {'start': {'line': 1293, 'column': 42},
+                                                          'end': {'line': 1293, 'column': 43}},
+                                                 'replacement': '^',
+                                                 'genre': 'BinaryOperator'},
+                                      'diff': '--- '
+                                              'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs\n'
+                                              '+++ replace | with ^ in binary_parts\n'
+                                              '@@ -1285,17 +1285,17 @@\n'
+                                              ' fn binary_parts(value: f64) -> Option<(u64, i32)> '
+                                              '{\n'
+                                              '     if !value.is_normal() || value <= 0.0 {\n'
+                                              '         return None;\n'
+                                              '     }\n'
+                                              '     let bits: u64 = value.to_bits();\n'
+                                              '     let exponent: i32 = i32::try_from((bits >> 52) '
+                                              '& 0x7ff)\n'
+                                              '         .ok()?\n'
+                                              '         .checked_sub(1075)?;\n'
+                                              '-    Some(((bits & 0x000f_ffff_ffff_ffff) | (1_u64 '
+                                              '<< 52), exponent))\n'
+                                              '+    Some(((bits & 0x000f_ffff_ffff_ffff) ^ /* ~ '
+                                              'changed by cargo-mutants ~ */ (1_u64 << 52), '
+                                              'exponent))\n'
+                                              ' }\n'
+                                              ' \n'
+                                              ' impl AutomaticState {\n'
+                                              '     /// Consume one genuine eligible event, '
+                                              'preserving last-update eligibility.\n'
+                                              '     /// # Errors\n'
+                                              '     /// Reject stale credit first; threshold '
+                                              'refusal retains the consumed debit.\n'
+                                              '     fn admit_reference(\n'
+                                              '         &mut self,\n'}}
+
+
+class AutomaticEquivalenceAdmissionTests(unittest.TestCase):
+    """Exact current four-review custody through real readers, without a Rust campaign."""
+
+    def setUp(self) -> None:
+        self.temporary: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root: Path = Path(self.temporary.name)
+        self.common: ModuleType = MODULE.COMMON
+        # These raw fixture dictionaries remain unvalidated until the actual readers run.
+        self.specimens: dict[str, dict] = {
+            "AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN": {
+                "mutant": copy.deepcopy(_AUTOMATIC_ABS_MUTANT), "diff": _AUTOMATIC_ABS_DIFF},
+            **copy.deepcopy(_AUTOMATIC_SELECTOR_SPECIMENS),
+        }
+        self.assertEqual(set(self.specimens), {
+            "AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN", "AUTOMATIC-PROFILE-NORMAL-POSITIVE",
+            "AUTOMATIC-SOURCE-CONTEXT-IDENTITY", "AUTOMATIC-SIGNIFICAND-HIDDEN-BIT"})
+        self.assertEqual(set(self.common.PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS), set(self.specimens))
+        self.review_names: set[str] = set()
+        self.product_only_names: set[str] = set()
+        identifier: str
+        specimen: dict
+        for identifier, specimen in self.specimens.items():
+            facts: MODULE.COMMON.PhaseStepEquivalenceReview = self.common.PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS[identifier]
+            self.review_names.update({specimen["mutant"]["file"], *facts["dependencies"]})
+            self.product_only_names.update(facts.get("product_dependencies", {}))
+        self.review_names.update(self.product_only_names)
+        self.product_names: set[str] = {*dict(OWNERS).values(), *self.review_names}
+        name: str
+        for name in self.product_names:
+            path: Path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((ROOT / name).read_bytes())
+        self.proof: Path = self.root / self.common.PHASE_STEP_EQUIVALENCE_PROOF
+        self.proof.parent.mkdir(parents=True, exist_ok=True)
+        self.proof.write_text("".join("#### " + identifier + "\nSynthetic proof-byte custody control.\n"
+                                      for identifier in self.specimens))
+        identity: dict[str, str] = self.identity()
+        digest: str
+        for identifier, specimen in self.specimens.items():
+            facts = self.common.PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS[identifier]
+            self.assertEqual(identity[specimen["mutant"]["file"]], facts["source_sha256"])
+            self.assertEqual(self.common.canonical_sha256(specimen["mutant"]), facts["descriptor_sha256"])
+            self.assertEqual(hashlib.sha256(specimen["diff"].encode()).hexdigest(), facts["diff_sha256"])
+            for name, digest in {**facts["dependencies"], **facts.get("product_dependencies", {})}.items():
+                self.assertEqual(identity[name], digest)
+        candidate: str = self.common.canonical_sha256(identity)
+        proof_sha: str = hashlib.sha256(self.proof.read_bytes()).hexdigest()
+        self.policy: dict = synthetic_policy()
+        self.policy.update(candidate_sha256=candidate, source_file_count=len(identity), inputs_sha256={
+            **{name: digest for name, digest in identity.items() if name not in self.product_only_names},
+            self.common.PHASE_STEP_EQUIVALENCE_PROOF: proof_sha})
+        self.policy["mutation_equivalences"] = []
+        for identifier, specimen in self.specimens.items():
+            facts = self.common.PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS[identifier]
+            self.policy["mutation_equivalences"].append({
+                "id": identifier, "candidate_sha256": candidate,
+                "source_sha256": facts["source_sha256"], "mutant": copy.deepcopy(specimen["mutant"]),
+                "requirement": self.common.PHASE_STEP_EQUIVALENCE_REQUIREMENT,
+                "rationale": facts["rationale"], "proof": {
+                    "path": self.common.PHASE_STEP_EQUIVALENCE_PROOF, "sha256": proof_sha,
+                    "section": identifier, "reviewer": "/root/phase_step_numeric_generation_review",
+                    "verdict": "independently-justified-equivalent"}})
+        self.inventories: dict[str, dict[str, dict]] = {"automatic_numeric": {}, "automatic_selector": {}}
+        owner: str
+        for identifier, specimen in self.specimens.items():
+            owner = "automatic_numeric" if identifier == "AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN" else "automatic_selector"
+            self.inventories[owner][specimen["mutant"]["name"]] = {
+                **copy.deepcopy(specimen["mutant"]), "diff": specimen["diff"]}
+        self.policy["mutation_inventories"] = reviewed_maps(count=1)
+        inventory: dict[str, dict]
+        for owner, inventory in self.inventories.items():
+            self.policy["mutation_inventories"][owner] = {
+                "count": len(inventory), "sha256": self.common.canonical_sha256({
+                    name: {key: value for key, value in item.items() if key != "diff"}
+                    for name, item in inventory.items()})}
+
+    def identity(self) -> dict[str, str]:
+        return {name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+                for name in self.product_names}
+
+    def admit(self, unvalidated_policy: dict) -> list[dict]:
+        with patch.object(self.common.PRODUCT, "admit_product", return_value=({}, self.identity())):
+            return self.common.admit_mutation_equivalences(self.root, ROLE.scope, unvalidated_policy)
+
+    def test_complete_four_review_family_passes_actual_role_inventory_and_source_readers(self) -> None:
+        self.assertTrue(self.common.phase_step_equivalences_valid(self.policy))
+        self.common.require_phase_step_role(ROLE.scope, self.policy)
+        self.assertEqual(self.admit(self.policy), self.policy["mutation_equivalences"])
+        self.assertEqual(self.common.admit_reviewed_mutation_inventories(
+            ROLE.scope, self.policy, self.inventories), {
+                owner: self.policy["mutation_inventories"][owner] for owner in self.inventories})
+        self.assertTrue(set(dict(OWNERS).values()) <= set(self.identity()))
+        self.assertEqual(self.product_only_names, {
+            "crates/time-core/src/combination/lifecycle/chart.rs",
+            "crates/time-core/src/regression/normalization.rs",
+            "crates/time-core/src/chart_batch.rs",
+            "crates/time-core/src/chart_enclosure.rs",
+            "crates/time-core/src/regression/projection.rs"})
+        self.assertTrue(self.product_only_names.isdisjoint(self.policy["inputs_sha256"]))
+
+    def test_current_review_rejects_foreign_source_descriptor_candidate_reviewer_and_proof(self) -> None:
+        edits: list[Callable[[dict], None]] = [
+            lambda e: e.update(source_sha256="a" * 64),
+            lambda e: e.update(candidate_sha256="a" * 64),
+            lambda e: e["mutant"].update(replacement="unreviewed"),
+            lambda e: e["mutant"]["span"]["start"].update(column=1),
+            lambda e: e["proof"].update(reviewer="/root/numeric_survivor_review"),
+            lambda e: e["proof"].update(path="tasks/foreign.md"),
+            lambda e: e["proof"].update(sha256="a" * 64),
+            lambda e: e.update(rationale="Policy-approved exclusion"),
+            lambda e: e.update(requirement="unreviewed"),
+        ]
+        index: int
+        edit: Callable[[dict], None]
+        for index in range(4):
+            for edit in edits:
+                unvalidated_policy: dict = copy.deepcopy(self.policy)
+                edit(unvalidated_policy["mutation_equivalences"][index])
+                with self.subTest(index=index, edit=edit):
+                    self.assertFalse(self.common.phase_step_equivalences_valid(unvalidated_policy))
+                    with self.assertRaises(self.common.Incomplete):
+                        self.admit(unvalidated_policy)
+                    with self.assertRaises(self.common.Incomplete):
+                        self.common.admit_reviewed_mutation_inventories(
+                            ROLE.scope, unvalidated_policy, self.inventories)
+
+    def test_current_review_rejects_all_proper_subsets_duplicate_mixed_and_arbitrary_catalogues(self) -> None:
+        malformed: object
+        for malformed in (None, True, {}, (), "unreviewed"):
+            with self.subTest(malformed=malformed):
+                self.assertIsNone(self.common._phase_step_equivalence_catalog(malformed))
+        historical: str = next(iter(self.common.PHASE_STEP_EQUIVALENCE_IDS))
+        current: list[dict] = self.policy["mutation_equivalences"]
+        # Every nonempty proper subset includes the former singleton and all three-entry omissions.
+        rejected: list[list[dict]] = [
+            [entry for index, entry in enumerate(current) if mask & (1 << index)]
+            for mask in range(1, 15)]
+        rejected.extend((current + current, current + [{"id": historical}], [{"id": historical}],
+                         [{**current[0], "id": "AUTOMATIC-UNREVIEWED"}, *current[1:]],
+                         [current[0], current[0], *current[2:]]))
+        entries: list[dict]
+        for entries in rejected:
+            unvalidated_policy: dict = {**self.policy, "mutation_equivalences": copy.deepcopy(entries)}
+            with self.subTest(ids=[entry["id"] for entry in entries]):
+                self.assertFalse(self.common.phase_step_equivalences_valid(unvalidated_policy))
+                with self.assertRaises(self.common.Incomplete):
+                    self.admit(unvalidated_policy)
+                with self.assertRaises(self.common.Incomplete):
+                    self.common.admit_reviewed_mutation_inventories(
+                        ROLE.scope, unvalidated_policy, self.inventories)
+
+    def test_each_rendered_diff_tamper_is_rejected_with_unchanged_descriptor_binding(self) -> None:
+        owner: str
+        inventory: dict[str, dict]
+        name: str
+        for owner, inventory in self.inventories.items():
+            for name in inventory:
+                unvalidated_inventories: dict[str, dict[str, dict]] = copy.deepcopy(self.inventories)
+                unvalidated_inventories[owner][name]["diff"] += "\nforeign rendering\n"
+                with self.subTest(name=name), self.assertRaisesRegex(
+                        self.common.Incomplete, "exact rendered inventory diff"):
+                    self.common.admit_reviewed_mutation_inventories(
+                        ROLE.scope, self.policy, unvalidated_inventories)
+
+    def test_changed_source_or_dependency_cannot_be_approved_by_rebinding_candidate(self) -> None:
+        name: str
+        for name in sorted(self.review_names):
+            path: Path = self.root / name
+            original: bytes = path.read_bytes()
+            try:
+                path.write_bytes(original + b"\n// changed reviewed input\n")
+                unvalidated_policy: dict = copy.deepcopy(self.policy)
+                candidate: str = self.common.canonical_sha256(self.identity())
+                unvalidated_policy["candidate_sha256"] = candidate
+                entry: dict
+                for entry in unvalidated_policy["mutation_equivalences"]:
+                    entry["candidate_sha256"] = candidate
+                expected_cause: str = ("source or complete candidate differs"
+                    if name in {_AUTOMATIC_ABS_MUTANT["file"],
+                                _AUTOMATIC_SELECTOR_SPECIMENS["AUTOMATIC-PROFILE-NORMAL-POSITIVE"]["mutant"]["file"]}
+                    else "dependency differs from its current product bytes")
+                with self.subTest(name=name):
+                    self.assertTrue(self.common.phase_step_equivalences_valid(unvalidated_policy))
+                    with self.assertRaisesRegex(self.common.Incomplete, expected_cause):
+                        self.admit(unvalidated_policy)
+            finally:
+                path.write_bytes(original)
+
+    def test_rebound_dependency_pin_cannot_override_code_owned_source_contract(self) -> None:
+        identifier: str
+        for identifier in self.specimens:
+            facts: MODULE.COMMON.PhaseStepEquivalenceReview = self.common.PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS[identifier]
+            name: str
+            for name in facts["dependencies"]:
+                unvalidated_policy: dict = copy.deepcopy(self.policy)
+                unvalidated_policy["inputs_sha256"][name] = "a" * 64
+                with self.subTest(identifier=identifier, name=name):
+                    self.assertFalse(self.common.phase_step_equivalences_valid(unvalidated_policy))
+                    with self.assertRaisesRegex(self.common.Incomplete, "closed current-source reviews"):
+                        self.admit(unvalidated_policy)
+
+    def test_changed_proof_bytes_and_each_missing_or_duplicate_section_are_rejected(self) -> None:
+        original: bytes = self.proof.read_bytes()
+        self.proof.write_bytes(original + b"changed after review\n")
+        with self.assertRaisesRegex(self.common.Incomplete, "review bytes or unique exact section"):
+            self.admit(self.policy)
+        identifier: str
+        for identifier in self.specimens:
+            heading: str = "#### " + identifier + "\n"
+            text: str
+            for text in (original.decode().replace(heading, "#### OTHER\n"),
+                         original.decode() + heading):
+                self.proof.write_text(text)
+                unvalidated_policy: dict = copy.deepcopy(self.policy)
+                digest: str = hashlib.sha256(self.proof.read_bytes()).hexdigest()
+                unvalidated_policy["inputs_sha256"][self.common.PHASE_STEP_EQUIVALENCE_PROOF] = digest
+                entry: dict
+                for entry in unvalidated_policy["mutation_equivalences"]:
+                    entry["proof"]["sha256"] = digest
+                with self.subTest(identifier=identifier, text=text):
+                    self.assertTrue(self.common.phase_step_equivalences_valid(unvalidated_policy))
+                    with self.assertRaisesRegex(self.common.Incomplete, "review bytes or unique exact section"):
+                        self.admit(unvalidated_policy)
 
 
 if __name__ == "__main__":

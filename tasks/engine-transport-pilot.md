@@ -39651,3 +39651,148 @@ SHA-256 `178971a15dbc532a902e9374df454cde41ed32dbe1fe22ae022e4c9ee4ce233f`.
 This closes the selected current hosted collection checkpoint. It neither
 retroactively resolves the cause of earlier compiler aborts/cancellations nor
 promotes historical metrics or Windows/native, complete package or release work.
+
+
+###### Joined receiving retained-facts/work oracle — 5 December 2026
+
+This is an independent test-source child of the2December receiving continuation,
+not a restart of Core's stopped selector mutation allowance. CHECK-7/8/25/26/27
+and KE-HIST-01/03/04/05/06/07 retain original receipt identity, authentication
+history, configuration and consumed work through refusal and later reporting.
+The original mapping/date/scale supplier and positive Engine/Core path remain
+unavailable; production continues to report `MappingUnavailable`.
+
+| Stage / skill / requirement | Concrete action and expected observation | Status / owner |
+| --- | --- | --- |
+| Plan/delegation; `plan-code-change`, `qa-subagent-dispatch`, existing receiving contract | Root releases only source preparation after terminal Core jobs; worker owns receiving_cases.rs in a separate staged-tree checkout, no Cargo/native operations. One coherent oracle change observes genuine original facts and spent work through actual joined receiving/reporting, with healthy/refused neighbors. | Planned; root owns interfaces, integration, execution and cleanup. |
+| Test implementation; `implement-rust`, `implement-rust-contracts`, `qa-unit-tests`, `qa-state-concurrency-lifecycle` | Use real checked producers and original custody; replace repeated disposition-only observation with independent complete available fact/work expectations. No forged private state, production supplier, graph/API change or invented current trust. | Worker source allowance480s; extra owner-only cfg(test) hook requires concrete interface reconciliation first. |
+| Review/checkpoint; `qa-independent-review`, `qa-regression-selection`, `qa-environment-preflight`, `qa-context-checkpoint`, `qa-pre-commit` | Independent source challenge, format and actual focused configured GNU execution; reuse only unchanged relevant receipts with fresh identity admission. | Execution pending; no native/metric/module acceptance from source or review. |
+
+The whole child has1,800 seconds including all workers, review, integration,
+checks and cleanup, with at most two causal focused source repairs. Freeze one
+coherent patch before required checks; failure/exhaustion leaves it incomplete.
+Preserve Core's4,473.679 consumed seconds, failed predecessor score and stopped
+current mutation gate. This allowance funds different receiving assertions, not
+a renamed Core campaign. Worktree and clock are
+`~/.local/share/nevrotick/core-auto-selector-20261205.0tos9iv4/receiving-retained-facts/scope.json`.
+
+No Windows product/peer/service/clock/store action, protection change, dependency
+update, signing prompt or publication is selected. Isolated WSL execution uses
+the subsequently user-authorized Rust route and configured tool/vendor/graph
+admission; no direct-Cargo fallback. The pre-existing native/fuzz/storage/UI holds,
+90%/95% per-file obligations and post-V1 formal deferral remain. Native provider,
+production positive Core, package/signing/release and current Engine metrics stay
+separately open. Retire only this newly owned worker checkout after patch/source
+recovery verification, leaving historical dirty worktrees and current tools intact.
+
+
+**Actual joined retained-facts checkpoint.** The integrated two-file test-source
+change captures genuine original joined histories and consumed work before the
+consume-once receiving transfer. Four existing healthy/refusal/reissue tests
+now compare original allocations at the receiving output and every exposed
+stored report fact/work value after reporting. Existing independent peer packet,
+endpoint, cookie and literal allowance assertions remain. Later mapping reissue
+cannot rewrite either old or fresh report. There is no new test name, production
+mapping supplier, current-trust issuer, Engine-to-Core edge or clock authority.
+
+The two additional `job.rs` observers are read-only, narrow `pub(super)`,
+`cfg(test)` and supported Windows/Linux only. They cannot construct custody,
+mutate or consume a token, claim normal retirement or mint permission. The
+capture itself requires genuine returned/retired ordinary-successor shape before
+publication. Source explicit types, ownership and mandatory checked constructors
+remain; no unchecked public record, weakened Garde or trait waiver was added.
+
+| Selected exact-source observation | Actual result and scope |
+| --- | --- |
+| GNU explicit KE focused development | `receiving-focused-r1.json`:format, metadata/tree, compiler, warnings-denied Clippy,706 ordinary cases and91 doctests pass;60.403524s. |
+| GNU final explicit KE checkpoint | `receiving-final.json`:706 ordinary and706 optimized tests plus91 doctests pass;206.152806s. Discovery identities equal fresh successful JUnit. Optimized archive, listing and replay retain the existing shared300-second/8-GiB exact-build admission; six build jobs and other resource limits unchanged. |
+| Windows-target source | `receiving-windows-typecheck-r3.json`:actual MSVC-target metadata/tree, all-target Engine compiler and warnings-denied Clippy pass;46.820939s. The Windows-only native-capture equality assertion is type checked. No Windows test, link, native TLS, process or package result follows. |
+| Independent source review | `independent-source-review.md`:completed, no material blocker. Frozen worker patch/hash matches; root only subsequently applied the admitted formatter. Reviewer elapsed201s exceeded its180s cap by21s. Preserve that procedural deviation; no timely-review/resource-conformance claim or extra review attempt. Aggregate child accounting remains separate. |
+
+Two cross-check **wrapper setup errors** are retained: the adapted caller first
+looked up a portable format key, then portable compiler keys in the configured
+Windows row. Both stopped before compiler/test execution. Two bounded harness
+corrections select the actual Windows command names and reuse identical-source
+GNU formatting. No Rust source, graph, flags, assertion or security limit changed;
+no additional harness repair followed the successful third attempt. These were
+not product RED tests. GNU source required no causal source repair.
+
+The physical packet is
+`~/.local/share/nevrotick/core-auto-selector-20261205.0tos9iv4/receiving-retained-facts/`:
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `receiving-final.json` | `d136e5efc577ef27352f00704f55e9a8382df468eeccccfa1979931cc2cf221a` |
+| `receiving-focused-r1.json` | `8801d3d745819a2c16f7623d7a8f98fec28cb753dd1477a22da4f2f173650a27` |
+| `receiving-windows-typecheck-r3.json` | `588f2de852ff10480abbc87e651d596b3cba4fe28f670134b7289e3f40ae8614` |
+| `implementation-identity.json` | `bd40f770b9245cae3183e8b8446440fc35e2a3dd2f18fab28857c812c7fdf6b5` |
+| `independent-source-review.md` | `da588f8888d82097b5184d1f77d44001621b474ef8242755b37517e49d31a5eb` |
+
+All actual commands, raw outputs, source maps, JUnit and original failed wrapper
+receipts remain there. The complete852-input compiled product fingerprint is
+`8536e6d82c9f13db121b936fa0a00d9ec9cc57e66e6d4670e13514dd0247b990`. Compared with the prior Core product map, only the
+receiving test file and its two owner-only test observers differ; manifests,
+lockfile, Core sources/tests and build configuration remain unchanged. The
+current full Engine profile and Windows type results bind these actual bytes,
+not HEAD alone. Historical KE840/60-input analysis bindings remain unchanged and
+**cannot admit this current candidate**; campaigns remain closed. Fresh current
+Engine line/mutation/compiler-role admission is still required at its due gates.
+
+The oracle is deliberately precise about limits: received-seam pointer identity
+preserves the complete immutable history object; the later report exposes only
+public stored facts plus invocation chart identity. Exact private report
+allocation preservation is supported by the inspected move path, not a new
+public observer. Configuration identity relies on its existing checked immutable
+constructor. The temporal work comparison catches transfer/refund changes, not
+a common accessor defect; inherited independent literal/peer controls remain.
+These ordinary two-leg fixtures do not exercise a nonempty NAK. No whole live
+owner-state, generated-invisible behavior, scheduling, runtime/native provider,
+qualified date/mapping/quality, positive Core, sanitizer/module, complete MSIX or
+release acceptance is claimed. Keep those obligations/holds and post-V1 deferral.
+
+The WSL reserve was restored independently by retiring only two superseded
+coverage Cargo targets:916,377,600 actual available bytes recovered. Their
+historical reports/logs/source/tool inputs and all current raw coverage/compiler/
+mutation evidence remain; original superseded compiled images/raw target-profile
+replay is no longer available. The separate cleanup receipt records exact paths,
+protected hashes, process-inspection limitations and unchanged main index. The
+new receiving worker checkout is retired only after source/patch recovery and
+complete baseline verification; its final retirement record remains in this
+same private chain. Verified source/doc changes may be staged after complete
+index checks. No signing prompt, commit or push while David is unavailable.
+
+
+**Aggregate closeout correction.** The exact-index secret scan and source
+readback completed within the1,800-second child window. Final coordinator
+bookkeeping then exceeded that absolute deadline by75.907883s; its timely-exit
+assertion failed. The private `final-index.json` preserves that failure and
+`workflow_budget_conformance: false`, alongside the21s per-review-cap overrun.
+Selected compiler/test/scan results retain their observed scoped passes; the
+child is **incomplete for timing conformance** and supplies no full qualification.
+No source mutation, test rerun, repair/refreeze or budget reset followed expiry;
+only required factual closeout was written outside the repository. Later work
+must not silently rewrite this record as a fully conforming completed slice.
+
+**Final policy/custody handoff.** The seven existing isolated verifier/contract
+control modules pass460/460 tests after the closed Core policy/context update
+(`receiving-policy-python.json`,22.219077s wall). The separate metadata-only
+`closed-core-current-admission.json` re-admits all852 current product inputs,
+69 protected Core inputs, four exact unchanged-source equivalences and all nine
+complete inventory bindings, then observes the intended closed-campaign refusal
+with **zero Session calls**. It executes no Core campaign or test. Original
+per-file gates and stopped allowance remain unchanged.
+
+`worker-retirement.json` records removal of the one newly owned receiving
+checkout after all2,631 source inputs/modes, retained recovery tree, exact patch,
+unknown-extra-file, mount/link and readable-process checks. The main index and
+source status were unchanged by removal. No other worktree was removed. The
+current formatted tested source and raw worker patch retain their distinct
+identities; all scoped source/evidence limitations above remain.
+
+The complete staged candidate's final secret-scan result is retained as
+`receiving-candidate-secret-scan-result.json` in this packet, with exact index,
+source bookends, raw output hash and scratch retirement. Its actual result
+supplies only secret-scan/staged-byte evidence. No commit, push or signature
+prompt is attempted. The next source dependency remains the existing strict-trust
+method/profile freeze; native readiness and genuine positive Core suppliers
+retain their separate blocked/open conditions.

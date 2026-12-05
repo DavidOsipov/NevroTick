@@ -253,6 +253,15 @@ pub(super) struct JoinedOutcome {
 }
 
 impl JoinedOutcome {
+    /// Observe already-retired adapter accounting without consuming joined custody.
+    /// Absence remains absence; this test observer neither runs nor refunds work.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn datagram_work_snapshot(&self) -> Option<(usize, usize, usize)> {
+        self.datagram_work
+            .as_deref()
+            .map(ProtectedDatagramWork::snapshot)
+    }
+
     /// Read genuine historical first receipt after actual join.
     pub(super) fn first_receipt(&self) -> Option<&Arc<ManagedProtectedHistory>> {
         self.first_receipt.as_ref()
@@ -284,6 +293,13 @@ pub(super) struct ReceivingOutcome {
 }
 
 impl ReceivingOutcome {
+    /// Borrow the genuine joined facts before the consume-once receiving transfer.
+    /// This test observer cannot construct custody, alter history or admit retirement.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) const fn original_joined(&self) -> &JoinedOutcome {
+        &self.joined
+    }
+
     /// Observe the first original commit without moving its receiving custody.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(super) fn first_committed_at(&self) -> Option<Instant> {

@@ -7,6 +7,70 @@ JSON diagnostic reader. No compiler, process or generic runner is added here.
 """
 from __future__ import annotations
 
+from typing import Literal, NotRequired, TypedDict
+
+
+class ExternalLegalNeighbor(TypedDict):
+    """A compiling source neighbor, never an observed successful execution."""
+
+    specimen: str
+    function: str
+    scope: str
+
+
+class ExternalCompilerSpecimen(TypedDict):
+    """Code-owned compiler input and its exact intended diagnostic boundary."""
+
+    source: str
+    code: str | None
+    line: NotRequired[int]
+    tokens: NotRequired[list[str]]
+    external_legal_neighbor: NotRequired[ExternalLegalNeighbor]
+    diagnostic_kind: NotRequired[Literal["must_use"]]
+    call: NotRequired[str]
+
+
+class ValidationCase(TypedDict):
+    """One bounded actual-source validation-call specimen before execution."""
+
+    name: str
+    raw_type: str
+    owner_path: str
+    append_path: str
+    sentinel_from: str
+    sentinel_to: str
+    scope_start: str
+    scope_end: str
+    validate_from: str
+    validate_to: str
+    test_identity: str
+    helpers: str
+    body: str
+
+
+class ValidationObservation(TypedDict):
+    """One actual observed case; a shared command never implies separate execution."""
+
+    name: str
+    mode: str
+    raw_type: str
+    test_identity: str
+    execution_label: str
+    captured_sources_sha256: dict[str, str]
+    combined_sources_before_sha256: str
+    combined_sources_after_sha256: str
+    status: Literal["passed"]
+    generated_mutation_credit: Literal[0]
+
+
+class ValidationEvidence(TypedDict):
+    status: Literal["incomplete", "passed"]
+    limits: dict[str, int]
+    specimens: list[ValidationObservation]
+    command_invocations: int
+    generated_mutation_credit: Literal[0]
+    scope: str
+
 
 INPUTS = ("scripts/core-frequency-contracts.py", "scripts/tests/test_core_frequency_contracts.py")
 LEGAL_NAME = "frequency_legal"
@@ -478,11 +542,13 @@ PHASE_STEP_CRITICAL_FILES = (
     "crates/time-core/src/reference_input.rs",
     "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs",
     "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
+    "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs",
+    "crates/time-core/src/regression/chart/roundoff/automatic.rs",
 )
 PHASE_STEP_LEGAL_NAME = "phase_step_legal"
 PHASE_STEP_LEGAL_MARKER = "legal-phase-step-contract\n"
 PHASE_STEP_NEW_LIMITS = {"legal_executions": 1, "negative_compilations": 9}
-PHASE_STEP_LIMITS = {"legal_executions": 3, "negative_compilations": 32}
+PHASE_STEP_LIMITS = {"legal_executions": 4, "negative_compilations": 39}
 PHASE_STEP_CODES = {
     "phase_step_adaptive_literal": "E0451",
     "phase_step_adaptive_mutation": "E0616",
@@ -495,16 +561,20 @@ PHASE_STEP_CODES = {
     "phase_step_retirement_escape": "E0515",
 }
 PHASE_STEP_VALIDATION_SCOPE = (
-    "Privacy and invalid-input controls do not establish mandatory Garde-call execution. "
-    "Seven separately registered validation-call boundaries remain: RawAdaptiveProfile and RawAdaptiveArea "
+    "Legal-registry privacy and invalid-input controls provide constructor/type evidence and "
+    "do not establish mandatory Garde-call execution. "
+    "Nine separately registered validation-call boundaries remain: RawAdaptiveProfile and RawAdaptiveArea "
     "in adaptive.rs; RawLimits, RawStepRequest, RawStepCompletion and RawStepTerminal in step.rs; "
-    "and numeric RawStep in roundoff/phase_plan.rs. Each invokes validate and repeats its shared "
+    "numeric RawStep in roundoff/phase_plan.rs; automatic RawProfile; and numeric AutomaticPhysicalPrediction. "
+    "Each invokes validate and repeats its shared "
     "semantic rule for a typed cause. Removing only validate can therefore remain behaviorally "
-    "masked. A Garde-call omission control remains a generation/control gap. A future bounded "
-    "source-copy control can replace only the raw Garde closure result with a sentinel refusal, "
-    "retain its direct semantic rule and require the healthy constructor's ValidationInvariant; "
-    "then omission of validate must remove that observed refusal. Such altered-source controls "
-    "need separate candidate custody, explicit mechanism admission and actual execution; none are claimed here."
+    "masked. Separately admitted original/sentinel/omission source-copy controls observe the "
+    "healthy constructor, replace only the raw Garde closure result with a sentinel refusal "
+    "while retaining its direct semantic rule, and require ValidationInvariant; omission of "
+    "validate must then remove that observed refusal. These altered-source controls need "
+    "separate candidate custody, explicit mechanism admission and actual execution. Their "
+    "actual current-candidate execution status belongs in report.validation_mechanisms; "
+    "legal-registry evidence alone claims no execution or pass for those controls."
 )
 PHASE_STEP_LEGAL_SCOPE = (
     BASELINE_LEGAL_SCOPE + " The additional Step binary executes checked adaptive-profile, "
@@ -716,8 +786,173 @@ fn main() {}
     return tuple(rows)
 
 
+AUTOMATIC_LEGAL_NAME = "phase_step_automatic_legal"
+AUTOMATIC_LEGAL_MARKER = "legal-automatic-contract\n"
+AUTOMATIC_NEW_LIMITS = {"legal_executions": 1, "negative_compilations": 7}
+AUTOMATIC_CODES = {
+    "automatic_profile_literal": "E0451",
+    "automatic_profile_mutation": "E0616",
+    "automatic_phase_manual_type": "E0308",
+    "automatic_step_manual_type": "E0308",
+    "automatic_live_phase_settlement": "E0505",
+    "automatic_live_step_settlement": "E0505",
+    "phase_step_automatic_forwarded_proposal": "unused_must_use",
+}
+AUTOMATIC_LEGAL_SCOPE = (
+    " The automatic legal binary executes checked profile construction, typed "
+    "invalid-threshold refusal and immutable phase-profile opt-in. Automatic "
+    "reference/view/settlement helpers compile but are not called. Package tests "
+    "own nonempty source/effect trajectories. The forwarded outcome specimen "
+    "establishes a must-use lint, not actual acknowledgement or linear ownership."
+)
+
+
+def _automatic_legal_source() -> str:
+    """Execute checked profile admission; compile actual typed owner neighbors."""
+    return r'''use std::num::NonZeroU64;
+use time_core::{FixtureAutomaticCorrectionProfile,FixtureAutomaticError,
+    FixtureAutomaticPhaseProposal,FixtureAutomaticProposal,FixtureAutomaticReferenceAdmission,
+    FixtureAutomaticStepProposal,FixtureChartBatch,FixtureControllerClockMap,
+    FixturePhaseBaseline,FixturePhaseNow,FixturePhasePlanOwner,FixturePhaseProfile,
+    FixturePhaseResidualPermission,FixturePhaseSettlement,FixturePrincipalStratum,FixtureRateSettlement,
+    FixtureStepDirections,FixtureStepFeedback,FixtureStepLimits,FixtureStepSettlement,FixtureStepUpdateWindow};
+use time_domain::{ActiveAwakeDurationNs,ActiveAwakeNs,MonotonicDurationNs,MonotonicNs};
+type Checked<T> = Result<T,Box<dyn std::error::Error>>;
+fn legal_automatic_profile()->Checked<FixtureAutomaticCorrectionProfile> {
+    let limits:FixtureStepLimits=FixtureStepLimits::new(1.0,FixtureStepDirections::Both)?;
+    Ok(FixtureAutomaticCorrectionProfile::new(0.25,FixtureStepUpdateWindow::Unlimited,limits)?)
+}
+fn legal_automatic_phase_view(value:FixtureAutomaticPhaseProposal<'_>)->f64 {
+    value.physical_intent_point()
+}
+fn legal_automatic_step_view(value:FixtureAutomaticStepProposal<'_>)->f64 {
+    value.requested_displacement()
+}
+fn legal_automatic_receive<'chart>(owner:&mut FixturePhasePlanOwner<'_,'chart>,
+    batch:&FixtureChartBatch<'_,'chart>,strata:&[FixturePrincipalStratum],now:FixturePhaseNow,
+    map:&FixtureControllerClockMap)->Result<FixtureAutomaticReferenceAdmission,FixtureAutomaticError> {
+    owner.receive_automatic_reference(batch,strata,now,map)
+}
+fn observe(value:&FixtureAutomaticProposal<'_>)->NonZeroU64 {
+    match value { FixtureAutomaticProposal::Phase(view)=>view.ordinal(),
+                  FixtureAutomaticProposal::Step(view)=>view.ordinal() }
+}
+fn legal_automatic_phase_then_settle(mut owner:FixturePhasePlanOwner<'_,'_>,now:FixturePhaseNow,
+    map:FixtureControllerClockMap,event:FixtureRateSettlement,baseline:FixturePhaseBaseline)
+    ->Result<(),FixtureAutomaticError> {
+    { let proposal:FixtureAutomaticProposal<'_>=owner.issue_automatic(now,&map,FixturePhaseResidualPermission::Allow)?;
+      let _ordinal:NonZeroU64=observe(&proposal); }
+    let _outcome:FixturePhaseSettlement<'_,'_>=owner.settle(event,Some(baseline),now);
+    Ok(())
+}
+fn legal_automatic_step_then_settle(mut owner:FixturePhasePlanOwner<'_,'_>,now:FixturePhaseNow,
+    map:FixtureControllerClockMap,event:FixtureStepFeedback)->Result<(),FixtureAutomaticError> {
+    { let proposal:FixtureAutomaticProposal<'_>=owner.issue_automatic(now,&map,FixturePhaseResidualPermission::Allow)?;
+      let _ordinal:NonZeroU64=observe(&proposal); }
+    let _outcome:FixtureStepSettlement<'_,'_>=owner.settle_step(event,now);
+    Ok(())
+}
+fn wrapper(attempt:FixtureAutomaticProposal<'_>)->FixtureAutomaticProposal<'_> { attempt }
+fn legal_forwarded_use(attempt:FixtureAutomaticProposal<'_>)->NonZeroU64 {
+    let forwarded:FixtureAutomaticProposal<'_>=wrapper(attempt);
+    observe(&forwarded)
+}
+fn main()->Checked<()> {
+    let profile:FixtureAutomaticCorrectionProfile=legal_automatic_profile()?;
+    assert_eq!(profile.threshold_seconds(),0.25);
+    let limits:FixtureStepLimits=FixtureStepLimits::new(1.0,FixtureStepDirections::Both)?;
+    assert!(matches!(FixtureAutomaticCorrectionProfile::new(f64::NAN,FixtureStepUpdateWindow::Unlimited,limits),
+        Err(FixtureAutomaticError::Configuration { .. })));
+    let active:ActiveAwakeDurationNs=ActiveAwakeNs::new(8_000_000_000).duration_since(ActiveAwakeNs::new(0))?;
+    let monotonic:MonotonicDurationNs=MonotonicNs::new(16_000_000_000).duration_since(MonotonicNs::new(0))?;
+    let phase:FixturePhaseProfile=FixturePhaseProfile::new(active,monotonic,1.0,1.0,2.0)?;
+    let _opted_in:FixturePhaseProfile=phase.with_automatic_correction(profile);
+    println!("legal-automatic-contract");
+    Ok(())
+}
+'''
+
+
+def automatic_examples() -> tuple[tuple[str, ExternalCompilerSpecimen], ...]:
+    """Return one legal and seven exact automatic specimens, never compiler results."""
+    rows: list[tuple[str, ExternalCompilerSpecimen]] = [
+        (AUTOMATIC_LEGAL_NAME, {"source": _automatic_legal_source(), "code": None})]
+
+    def add(name: str, source: str, code: str, primary: str,
+            tokens: tuple[str, ...], positive: str, *, must_use: bool = False) -> None:
+        lines: list[str] = source.splitlines()
+        if lines.count(primary) != 1:
+            raise ValueError("Automatic primary statement is missing or ambiguous.")
+        row: ExternalCompilerSpecimen = {
+            "source": source, "code": code, "line": lines.index(primary) + 1,
+            "tokens": list(tokens), "external_legal_neighbor": {
+                "specimen": AUTOMATIC_LEGAL_NAME, "function": positive,
+                "scope": "compiled typed neighbor; checked automatic profile admission executes in main",
+            },
+        }
+        if must_use:
+            row["diagnostic_kind"] = "must_use"
+            row["call"] = primary.strip()
+        rows.append((name, row))
+
+    add("automatic_profile_literal", '''use time_core::{FixtureAutomaticCorrectionProfile,FixtureStepLimits,FixtureStepUpdateWindow};
+fn bypass(limits:FixtureStepLimits) {
+    let _ = FixtureAutomaticCorrectionProfile { threshold:0.0,window:FixtureStepUpdateWindow::Unlimited,limits };
+}
+fn main() {}
+''', "E0451", "    let _ = FixtureAutomaticCorrectionProfile { threshold:0.0,window:FixtureStepUpdateWindow::Unlimited,limits };",
+        ("FixtureAutomaticCorrectionProfile", "private"), "legal_automatic_profile")
+    add("automatic_profile_mutation", '''use time_core::FixtureAutomaticCorrectionProfile;
+fn bypass(profile:&mut FixtureAutomaticCorrectionProfile) {
+    profile.threshold = 0.0;
+}
+fn main() {}
+''', "E0616", "    profile.threshold = 0.0;", ("threshold", "private"), "legal_automatic_profile")
+    source: str
+    for suffix, automatic, manual, positive in (
+        ("phase", "FixtureAutomaticPhaseProposal", "FixturePhaseProposal", "legal_automatic_phase_view"),
+        ("step", "FixtureAutomaticStepProposal", "FixtureStepProposal", "legal_automatic_step_view"),
+    ):
+        source = (f"use time_core::{{{automatic},{manual}}};\n"
+                       f"fn legacy(_: {manual}<'_>) {{}}\n"
+                       f"fn bypass(value:{automatic}<'_>) {{\n"
+                       "    legacy(value);\n}\nfn main() {}\n")
+        add("automatic_" + suffix + "_manual_type", source, "E0308", "    legacy(value);",
+            (manual, automatic), positive)
+    for suffix, event_type, settlement_type, call, positive in (
+        ("phase", "FixtureRateSettlement", "FixturePhaseSettlement", "owner.settle(event,Some(baseline),now)", "legal_automatic_phase_then_settle"),
+        ("step", "FixtureStepFeedback", "FixtureStepSettlement", "owner.settle_step(event,now)", "legal_automatic_step_then_settle"),
+    ):
+        source = ("use time_core::{FixtureAutomaticError,FixtureAutomaticProposal,FixtureControllerClockMap,"
+                       "FixturePhaseBaseline,FixturePhaseNow,FixturePhasePlanOwner,FixturePhaseResidualPermission,"
+                       + event_type + "," + settlement_type + "};\n"
+                       "fn overlap(mut owner:FixturePhasePlanOwner<'_,'_>,now:FixturePhaseNow,map:FixtureControllerClockMap,"
+                       "event:" + event_type + ",baseline:FixturePhaseBaseline)->Result<(),FixtureAutomaticError> {\n"
+                       "    let proposal:FixtureAutomaticProposal<'_>=owner.issue_automatic(now,&map,FixturePhaseResidualPermission::Allow)?;\n"
+                       "    let settled:" + settlement_type + "<'_,'_>=" + call + ";\n"
+                       "    let _ordinal:std::num::NonZeroU64=match proposal { FixtureAutomaticProposal::Phase(value)=>value.ordinal(),FixtureAutomaticProposal::Step(value)=>value.ordinal() };\n"
+                       "    let _outcome:" + settlement_type + "<'_,'_>=std::hint::black_box(settled);\n    let _baseline:FixturePhaseBaseline=baseline;\n    Ok(())\n}\nfn main() {}\n")
+        add("automatic_live_" + suffix + "_settlement", source, "E0505", "    let settled:" + settlement_type + "<'_,'_>=" + call + ";",
+            ("owner", "borrowed"), positive)
+    add("phase_step_automatic_forwarded_proposal", '''#![deny(unused_must_use)]
+use time_core::FixtureAutomaticProposal;
+fn wrapper(attempt:FixtureAutomaticProposal<'_>)->FixtureAutomaticProposal<'_> { attempt }
+fn discard(attempt:FixtureAutomaticProposal<'_>) {
+    wrapper(attempt);
+}
+fn main() {}
+''', "unused_must_use", "    wrapper(attempt);", ("unused", "FixtureAutomaticProposal"),
+        "legal_forwarded_use", must_use=True)
+    cases: dict[str, ExternalCompilerSpecimen] = dict(rows)
+    if (len(rows) != 8 or len(cases) != 8
+            or set(cases) != {AUTOMATIC_LEGAL_NAME, *AUTOMATIC_CODES}
+            or any(cases[name]["code"] != code for name, code in AUTOMATIC_CODES.items())):
+        raise ValueError("Automatic consumers differ from their fixed new1+7 registry.")
+    return tuple(rows)
+
+
 def phase_step_contracts(session, policy, report, execute_registry, phase_examples):
-    """Register current seven-file contracts only after explicit outer-role admission.
+    """Register current nine-file contracts only after explicit outer-role admission.
 
     The existing executor owns captured-source hashes, protected inputs, compiler
     admission and exact diagnostic attribution. These checks additionally prevent
@@ -729,7 +964,7 @@ def phase_step_contracts(session, policy, report, execute_registry, phase_exampl
             or policy.get("contracts_admitted") is not True
             or type(inputs) is not dict
             or not set((*PHASE_STEP_INPUTS, *PHASE_STEP_CRITICAL_FILES)).issubset(inputs)):
-        raise ValueError("Phase-step contracts require their admitted seven-file role and protected inputs.")
+        raise ValueError("Phase-step contracts require their admitted nine-file role and protected inputs.")
     # Reuse the fixed baseline registry through its existing validation path,
     # capturing its rows rather than executing any historical consumer twice.
     baseline = None
@@ -752,33 +987,62 @@ def phase_step_contracts(session, policy, report, execute_registry, phase_exampl
             or added[PHASE_STEP_LEGAL_NAME].get("code") is not None
             or set(legacy) & set(added)):
         raise ValueError("Phase-step contracts differ from their closed current registry.")
-    combined = {**legacy, **added}
+    automatic_rows: tuple[tuple[str, ExternalCompilerSpecimen], ...] = automatic_examples()
+    automatic: dict[str, ExternalCompilerSpecimen] = dict(automatic_rows)
+    if (len(automatic_rows) != 8 or len(automatic) != 8
+            or set(automatic) != {AUTOMATIC_LEGAL_NAME, *AUTOMATIC_CODES}
+            or set(automatic) & (set(legacy) | set(added))
+            or automatic[AUTOMATIC_LEGAL_NAME]["code"] is not None
+            or any(automatic[name]["code"] != code for name, code in AUTOMATIC_CODES.items())):
+        raise ValueError("Automatic contracts differ from their closed current registry.")
+    lint: ExternalCompilerSpecimen = automatic["phase_step_automatic_forwarded_proposal"]
+    if (lint.get("diagnostic_kind") != "must_use" or lint.get("call") != "wrapper(attempt);"
+            or any("diagnostic_kind" in row or "call" in row for name, row in automatic.items()
+                   if name != "phase_step_automatic_forwarded_proposal")):
+        raise ValueError("Automatic lint dispatch differs from its single owned forwarder.")
+    combined = {**legacy, **added, **automatic}
     actual = {"legal_executions": sum(row["code"] is None for row in combined.values()),
               "negative_compilations": sum(row["code"] is not None for row in combined.values())}
     limits = policy.get("external_consumer_limits")
     if (type(limits) is not dict or set(limits) != set(PHASE_STEP_LIMITS)
             or any(type(value) is not int for value in limits.values())
             or limits != PHASE_STEP_LIMITS or actual != PHASE_STEP_LIMITS):
-        raise ValueError("Phase-step consumers differ from their fixed actual3+32 limits.")
-    markers = {**markers, PHASE_STEP_LEGAL_NAME: PHASE_STEP_LEGAL_MARKER}
-    return execute_registry(session, policy, report, combined, markers, PHASE_STEP_LEGAL_SCOPE)
+        raise ValueError("Phase-step consumers differ from their fixed actual4+39 limits.")
+    markers = {**markers, PHASE_STEP_LEGAL_NAME: PHASE_STEP_LEGAL_MARKER,
+               AUTOMATIC_LEGAL_NAME: AUTOMATIC_LEGAL_MARKER}
+    return execute_registry(session, policy, report, combined, markers,
+                            PHASE_STEP_LEGAL_SCOPE + AUTOMATIC_LEGAL_SCOPE)
 
 
 # Separate actual-source validation-call controls.  The public compiler registry
-# above remains exactly three legal executions and 32 negative compilations.
+# above remains exactly four legal executions and 39 negative compilations.
 PHASE_STEP_VALIDATION_LIMITS = {
-    "mechanisms": 7, "specimens_per_mechanism": 3, "test_executions": 21,
+    "mechanisms": 9, "specimens_per_mechanism": 3, "test_executions": 27,
 }
 PHASE_STEP_VALIDATION_MODES = ("original", "sentinel", "omission")
 PHASE_STEP_VALIDATION_NAMES = (
     "adaptive_profile", "adaptive_area", "step_limits", "step_request",
-    "step_completion", "step_terminal", "numeric_step",
+    "step_completion", "step_terminal", "numeric_step", "automatic_profile", "automatic_physical",
 )
 PHASE_STEP_VALIDATION_FIXTURE = "crates/time-core/tests/private/phase_plan_lifecycle.rs"
+PHASE_STEP_VALIDATION_FILTER = "__phase_step_validation_mechanism_"
+PHASE_STEP_VALIDATION_BATCH = "validation-original-batch"
 PHASE_STEP_VALIDATION_TEST = (
     "reference_input::rate_delivery::phase_plan::tests::"
-    "__phase_step_validation_mechanism::observed"
+    "__phase_step_validation_mechanism_adaptive_profile::observed"
 )
+PHASE_STEP_VALIDATION_APPEND_BINDINGS: dict[str, tuple[str, str]] = {
+    name: (PHASE_STEP_VALIDATION_FIXTURE,
+           "reference_input::rate_delivery::phase_plan::tests::"
+           + PHASE_STEP_VALIDATION_FILTER + name + "::observed")
+    for name in PHASE_STEP_VALIDATION_NAMES[:8]
+}
+PHASE_STEP_VALIDATION_APPEND_BINDINGS.update({
+    "automatic_physical": (
+        "crates/time-core/tests/private/automatic_numeric.rs",
+        "regression::chart::roundoff::automatic::tests::"
+        + PHASE_STEP_VALIDATION_FILTER + "automatic_physical::observed"),
+})
 
 _VALIDATION_OWNER = r'''
     fn with_owner(
@@ -818,23 +1082,30 @@ _VALIDATION_PARTS = r'''
 '''
 
 
-def phase_step_validation_cases():
-    """Return seven closed actual-consumer specimens; returning them executes no Rust."""
-    adaptive = "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs"
-    step = "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs"
-    numeric = "crates/time-core/src/regression/chart/roundoff/phase_plan.rs"
-    rows = []
+def phase_step_validation_cases() -> tuple[ValidationCase, ...]:
+    """Return nine closed actual-consumer specimens; returning them executes no Rust."""
+    adaptive: str = "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs"
+    step: str = "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs"
+    numeric: str = "crates/time-core/src/regression/chart/roundoff/phase_plan.rs"
+    rows: list[ValidationCase] = []
 
-    def add(name, raw, path, sentinel_from, sentinel_to, scope_start, scope_end, body,
-            *, owner=False, parts=False, validate_indent=8):
+    def add(name: str, raw: str, path: str, sentinel_from: str, sentinel_to: str,
+            scope_start: str, scope_end: str, body: str, *, owner: bool = False,
+            parts: bool = False, validate_indent: int = 8, typed_validate: bool = False,
+            helpers: str = "") -> None:
+        append_path: str
+        test_identity: str
+        append_path, test_identity = PHASE_STEP_VALIDATION_APPEND_BINDINGS[name]
+        validate_statement: str = ("let validated: Result<(), garde::Report> = raw.validate();"
+                                   if typed_validate else "let validated = raw.validate();")
         rows.append({"name": name, "raw_type": raw, "owner_path": path,
-                     "append_path": PHASE_STEP_VALIDATION_FIXTURE,
+                     "append_path": append_path,
                      "sentinel_from": sentinel_from, "sentinel_to": sentinel_to,
                      "scope_start": scope_start, "scope_end": scope_end,
-                     "validate_from": " " * validate_indent + "let validated = raw.validate();",
+                     "validate_from": " " * validate_indent + validate_statement,
                      "validate_to": " " * validate_indent + "let validated: Result<(), garde::Report> = Ok(());",
-                     "test_identity": PHASE_STEP_VALIDATION_TEST,
-                     "helpers": (_VALIDATION_OWNER if owner else "") + (_VALIDATION_PARTS if parts else ""),
+                     "test_identity": test_identity,
+                     "helpers": helpers + (_VALIDATION_OWNER if owner else "") + (_VALIDATION_PARTS if parts else ""),
                      "body": body})
 
     anchor = "if adaptive_profile_valid(value) { Ok(()) }"
@@ -902,7 +1173,7 @@ def phase_step_validation_cases():
     anchor = 'request_rule(value).map_err(|_| garde::Error::new("invalid finite step request"))'
     add("step_request", "RawStepRequest", step, anchor,
         'if value.limits.maximum == 1.0 / 16.0 { Err(garde::Error::new("validation mechanism sentinel")) } else { ' + anchor + ' }',
-        "    pub fn issue_step(", "\n    }\n",
+        "    pub(super) fn prepare_step(", "\n    }\n",
         r'''
         for cap in [1.0 / 64.0, 1.0 / 16.0, 1.0 / 8.0] {
             with_owner(|mut owner| {
@@ -919,7 +1190,7 @@ def phase_step_validation_cases():
                 Ok(())
             })?;
         }
-''', owner=True)
+''', owner=True, typed_validate=True)
     anchor = 'completion_rule(value).map_err(|_| garde::Error::new("invalid known step descriptor"))'
     add("step_completion", "RawStepCompletion", step, anchor,
         'if value.achieved == 1.0 / 64.0 { Err(garde::Error::new("validation mechanism sentinel")) } else { ' + anchor + ' }',
@@ -1016,10 +1287,61 @@ def phase_step_validation_cases():
             })?;
         }
 ''', owner=True, parts=True)
+    automatic: str = "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs"
+    anchor = "if profile_valid(value) { Ok(()) }"
+    add("automatic_profile", "RawProfile", automatic, anchor,
+        "if profile_valid(value) && value.threshold != 0.25 { Ok(()) }",
+        "impl FixtureAutomaticCorrectionProfile {", "    /// Original strict threshold",
+        r'''
+        let limits: crate::FixtureStepLimits = crate::FixtureStepLimits::new(1.0, crate::FixtureStepDirections::Both)?;
+        let result: Result<crate::FixtureAutomaticCorrectionProfile, crate::FixtureAutomaticError> =
+            crate::FixtureAutomaticCorrectionProfile::new(0.25, crate::FixtureStepUpdateWindow::Unlimited, limits);
+        if REFUSAL {
+            assert!(matches!(result, Err(crate::FixtureAutomaticError::Configuration {
+                source: crate::FixturePhaseNumericError::ValidationInvariant })));
+        } else {
+            let accepted: crate::FixtureAutomaticCorrectionProfile = result?;
+            assert_eq!(accepted.threshold_seconds(), 0.25);
+        }
+        let neighbor: crate::FixtureAutomaticCorrectionProfile = crate::FixtureAutomaticCorrectionProfile::new(
+            0.5, crate::FixtureStepUpdateWindow::Unlimited, limits)?;
+        assert_eq!(neighbor.threshold_seconds(), 0.5);
+        assert!(matches!(crate::FixtureAutomaticCorrectionProfile::new(f64::NAN,
+            crate::FixtureStepUpdateWindow::Unlimited, limits), Err(crate::FixtureAutomaticError::Configuration {
+                source: crate::FixturePhaseNumericError::Input {
+                    field: crate::FixturePhaseNumericField::AutomaticThreshold,
+                    issue: crate::FixturePhaseNumericIssue::NonFinite } })));
+''', typed_validate=True)
+    automatic_numeric: str = "crates/time-core/src/regression/chart/roundoff/automatic.rs"
+    anchor = "#[garde(custom(signed_rule))]"
+    add("automatic_physical", "AutomaticPhysicalPrediction", automatic_numeric, anchor,
+        '#[garde(custom(|value: &f64, context: &()| { if *value == 0.25 { Err(garde::Error::new("validation mechanism sentinel")) } else { signed_rule(value, context) } }))]',
+        "impl AutomaticPhysicalPrediction {", "    /// Inspect the admitted point",
+        r'''
+        let result: Result<AutomaticPhysicalPrediction, FixtureChartError> =
+            AutomaticPhysicalPrediction::new(0.25, 0.0);
+        if REFUSAL {
+            assert!(matches!(result, Err(FixtureChartError::ValidationInvariant)));
+        } else {
+            let accepted: AutomaticPhysicalPrediction = result?;
+            assert_eq!(accepted.point(), 0.25);
+            assert_eq!(accepted.error(), 0.0);
+        }
+        let neighbor: AutomaticPhysicalPrediction = AutomaticPhysicalPrediction::new(0.5, 0.0)?;
+        assert_eq!(neighbor.point(), 0.5);
+        assert_eq!(neighbor.error(), 0.0);
+        assert!(matches!(AutomaticPhysicalPrediction::new(f64::NAN, 0.0),
+            Err(FixtureChartError::InvalidScalar { field: FixtureChartField::Displacement,
+                issue: crate::FixtureChartIssue::NonFinite })));
+        assert!(matches!(AutomaticPhysicalPrediction::new(0.5, -1.0),
+            Err(FixtureChartError::InvalidScalar { field: FixtureChartField::PhaseCoefficientRoundoff,
+                issue: crate::FixtureChartIssue::Negative })));
+''', typed_validate=True,
+        helpers="    type TestResult = Result<(), FixtureChartError>;\n")
     return tuple(rows)
 
 
-def phase_step_validation_variant(case, source, mode):
+def phase_step_validation_variant(case: ValidationCase, source: str, mode: str) -> str:
     """Alter only one named Garde closure and its actual consumer's validate call."""
     if mode not in PHASE_STEP_VALIDATION_MODES or case["name"] not in PHASE_STEP_VALIDATION_NAMES:
         raise ValueError("Unknown phase-step validation specimen.")
@@ -1038,25 +1360,57 @@ def phase_step_validation_variant(case, source, mode):
     return sentinel[:start] + selected.replace(case["validate_from"], case["validate_to"]) + sentinel[end:]
 
 
-def phase_step_validation_test(case, mode):
+def phase_step_validation_test(case: ValidationCase, mode: str) -> str:
     """Append an actual-owner test with code-owned literal outcome expectations."""
-    if mode not in PHASE_STEP_VALIDATION_MODES:
+    if (mode not in PHASE_STEP_VALIDATION_MODES
+            or case["name"] not in PHASE_STEP_VALIDATION_NAMES
+            or (case["append_path"], case["test_identity"])
+               != PHASE_STEP_VALIDATION_APPEND_BINDINGS[case["name"]]):
         raise ValueError("Unknown phase-step validation mode.")
     if case["body"].count("REFUSAL") < 1:
         raise ValueError("Validation specimen lacks its independent expected outcome.")
-    body = case["body"].replace("REFUSAL", "true" if mode == "sentinel" else "false")
-    marker = "PHASE_STEP_VALIDATION " + case["name"] + " " + mode
-    return ('\n#[cfg(test)]\nmod __phase_step_validation_mechanism {\n    use super::*;\n'
+    body: str = case["body"].replace("REFUSAL", "true" if mode == "sentinel" else "false")
+    marker: str = "PHASE_STEP_VALIDATION " + case["name"] + " " + mode
+    module: str = PHASE_STEP_VALIDATION_FILTER + case["name"]
+    if not case["test_identity"].endswith("::" + module + "::observed"):
+        raise ValueError("Validation local module and exact binding disagree.")
+    return ('\n#[cfg(test)]\nmod ' + module + ' {\n    use super::*;\n'
             + case["helpers"] + '\n    #[test]\n    fn observed() -> TestResult {\n'
             + body + '\n        println!("' + marker + '");\n        Ok(())\n    }\n}\n')
 
 
+def phase_step_validation_observed(output: str, expected: tuple[tuple[str, str], ...]) -> None:
+    """Require the fixed healthy nine or one exact fault observation, never a count alone."""
+    import re
+
+    healthy: tuple[tuple[str, str], ...] = tuple((name, "original") for name in PHASE_STEP_VALIDATION_NAMES)
+    if (expected != healthy and not (len(expected) == 1
+            and expected[0][0] in PHASE_STEP_VALIDATION_NAMES
+            and expected[0][1] in ("sentinel", "omission"))):
+        raise ValueError("Unreviewed validation observation selection.")
+    names: list[str] = re.findall(r"^test (\S+) \.\.\.", output, re.MULTILINE)
+    expected_names: list[str] = [PHASE_STEP_VALIDATION_APPEND_BINDINGS[name][1] for name, _ in expected]
+    markers: list[tuple[str, str]] = re.findall(
+        r"(?:^| \.\.\. )PHASE_STEP_VALIDATION ([a-z_]+) ([a-z]+)(?=\r?$)", output, re.MULTILINE)
+    summaries: list[tuple[str, str, str]] = re.findall(
+        r"^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;", output, re.MULTILINE)
+    running: list[str] = re.findall(r"^running (\d+) tests?\r?$", output, re.MULTILINE)
+    if (sorted(names) != sorted(expected_names) or len(set(names)) != len(expected)
+            or sorted(markers) != sorted(expected) or output.count("PHASE_STEP_VALIDATION") != len(expected)
+            or summaries != [(str(len(expected)), "0", "0")] or running != [str(len(expected))]
+            or len(re.findall(r"^test result:", output, re.MULTILINE)) != 1
+            or len(re.findall(r"^running ", output, re.MULTILINE)) != 1
+            or re.search(r"(?m)^(?:test \S+ \.\.\..*\b(?:FAILED|ignored)\b.*|(?:FAILED|ignored)(?:[,\t ].*)?)\r?$", output)
+            or re.search(r"(?m)^(?:thread .*panicked at|error(?:\[|:)|Error:|test result: FAILED)", output)):
+        raise ValueError("Actual validation consumer or intended neighboring assertions did not execute exactly once.")
+
+
 def phase_step_validation_mechanisms(session, policy, report, *, deadline):
-    """Execute the seven source-bound controls only under separate finite admission."""
+    """Execute nine source-bound controls only under separate finite admission."""
     import hashlib
+    import json
     import math
     from pathlib import Path
-    import re
     import shutil
     import time
 
@@ -1068,36 +1422,48 @@ def phase_step_validation_mechanisms(session, policy, report, *, deadline):
             or policy.get("critical_files") != list(PHASE_STEP_CRITICAL_FILES)
             or policy.get("tool_admission_profile") != "stable-core"
             or type(policy.get("inputs_sha256")) is not dict
-            or not set((*PHASE_STEP_INPUTS, PHASE_STEP_VALIDATION_FIXTURE,
-                        *PHASE_STEP_CRITICAL_FILES)).issubset(policy["inputs_sha256"])):
+            or not set((*PHASE_STEP_INPUTS, *PHASE_STEP_CRITICAL_FILES,
+                        *(binding[0] for binding in PHASE_STEP_VALIDATION_APPEND_BINDINGS.values())))
+                   .issubset(policy["inputs_sha256"])):
         raise ValueError("Phase-step validation mechanisms require their separate exact admission.")
     if (type(deadline) not in (int, float) or not math.isfinite(deadline)
             or not 0 < deadline - time.monotonic() <= policy["contracts_wall_seconds"]):
         raise ValueError("Phase-step validation mechanisms lack the shared finite contract deadline.")
-    cases = phase_step_validation_cases()
+    cases: tuple[ValidationCase, ...] = phase_step_validation_cases()
     if (tuple(row["name"] for row in cases) != PHASE_STEP_VALIDATION_NAMES
             or len(cases) != limits["mechanisms"]
             or any(row["owner_path"] not in PHASE_STEP_CRITICAL_FILES
-                   or row["append_path"] != PHASE_STEP_VALIDATION_FIXTURE
-                   or row["test_identity"] != PHASE_STEP_VALIDATION_TEST for row in cases)):
-        raise ValueError("Phase-step validation mechanism registry differs from its seven owners.")
-    prepared = {}
+                   or (row["append_path"], row["test_identity"])
+                   != PHASE_STEP_VALIDATION_APPEND_BINDINGS[row["name"]] for row in cases)):
+        raise ValueError("Phase-step validation mechanism registry differs from its nine owners.")
+    raw_text: dict[str, str] = {}
+    prepared_owners: dict[tuple[str, str], str] = {}
+    prepared_tests: dict[tuple[str, str], str] = {}
     for case in cases:
-        paths = (case["owner_path"], case["append_path"])
-        source_text = {name: (session.source / name).read_text() for name in paths}
+        paths: tuple[str, ...] = tuple(dict.fromkeys((case["owner_path"], case["append_path"])))
+        source_text: dict[str, str] = {name: (session.source / name).read_text() for name in paths}
         if any(hashlib.sha256(text.encode()).hexdigest() != policy["inputs_sha256"][name]
                for name, text in source_text.items()):
             raise ValueError("Validation constructor or actual fixture binding differs.")
+        raw_text.update(source_text)
         for mode in PHASE_STEP_VALIDATION_MODES:
-            prepared[case["name"], mode] = (
-                source_text, phase_step_validation_variant(case, source_text[paths[0]], mode),
-                phase_step_validation_test(case, mode))
+            prepared_owners[case["name"], mode] = phase_step_validation_variant(
+                case, source_text[case["owner_path"]], mode)
+            prepared_tests[case["name"], mode] = phase_step_validation_test(case, mode)
+    if any(PHASE_STEP_VALIDATION_FILTER in (session.source / name).read_text()
+           for name in session.identity if name.endswith(".rs")):
+        raise ValueError("Validation generated module namespace already exists in captured source.")
+    # Aggregate all eight same-fixture siblings before any write; each retains
+    # exactly its former lexical depth and private helper scope.
+    augmented: dict[str, str] = dict(raw_text)
+    for case in cases:
+        augmented[case["append_path"]] += prepared_tests[case["name"], "original"]
     probe = session.work / "phase-step-validation-source"
     shutil.copytree(session.source, probe)
-    originals = dict(session.identity)
+    originals: dict[str, str] = dict(session.identity)
 
-    def identity():
-        found = {}
+    def identity() -> dict[str, str]:
+        found: dict[str, str] = {}
         for path in probe.rglob("*"):
             if path.is_symlink() or not (path.is_file() or path.is_dir()):
                 raise ValueError("Validation source copy contains an unsupported entry.")
@@ -1107,51 +1473,96 @@ def phase_step_validation_mechanisms(session, policy, report, *, deadline):
 
     if identity() != originals:
         raise ValueError("Validation source copy differs from the captured candidate.")
-    evidence = {"status": "incomplete", "limits": dict(limits), "specimens": [],
-                "generated_mutation_credit": 0,
-                "scope": "Actual seven Garde call/result-use boundaries only; no mutation, native or full-domain claim."}
+    evidence: ValidationEvidence = {
+        "status": "incomplete", "limits": dict(limits), "specimens": [], "command_invocations": 0,
+        "generated_mutation_credit": 0,
+        "scope": "Nine actual healthy observations in one batch plus eighteen exact fault observations; no mutation, native or full-domain claim."}
     report["validation_mechanisms"] = evidence
-    for case in cases:
-        paths = (case["owner_path"], case["append_path"])
-        for mode in PHASE_STEP_VALIDATION_MODES:
-            source_text, owner, test = prepared[case["name"], mode]
-            try:
-                (probe / paths[0]).write_text(owner)
-                (probe / paths[1]).write_text(source_text[paths[1]] + test)
-                expected = {**originals, paths[0]: hashlib.sha256(owner.encode()).hexdigest(),
-                            paths[1]: hashlib.sha256((source_text[paths[1]] + test).encode()).hexdigest()}
-                if identity() != expected:
-                    raise ValueError("Validation specimen changed unrelated source inputs.")
-                label = "validation-" + case["name"] + "-" + mode
-                captured = {}
-                for name in paths:
-                    capture = session.output / (label + "--" + Path(name).name)
-                    shutil.copyfile(probe / name, capture)
-                    captured[name] = hashlib.sha256(capture.read_bytes()).hexdigest()
-                remaining = math.floor(deadline - time.monotonic())
-                if remaining < 1:
-                    raise ValueError("Shared phase-step contract budget is exhausted.")
-                command = [str(session.stable / "bin/cargo"), "test", "--package", "time-core",
-                           "--lib", "--frozen", "--jobs", "6", "--manifest-path",
-                           "/work/phase-step-validation-source/Cargo.toml", PHASE_STEP_VALIDATION_TEST,
-                           "--", "--exact", "--test-threads=1", "--nocapture"]
-                output = session.run(label, command, min(90, remaining), sealed=[probe])
-                marker = "PHASE_STEP_VALIDATION " + case["name"] + " " + mode
-                names = re.findall(r"^test (\S+) \.\.\.", output, re.MULTILINE)
-                summaries = re.findall(r"^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;", output, re.MULTILINE)
-                if (names != [PHASE_STEP_VALIDATION_TEST] or summaries != [("1", "0", "0")]
-                        or output.count(marker) != 1 or output.count("running 1 test") != 1
-                        or identity() != expected):
-                    raise ValueError("Actual validation consumer or intended neighboring assertions did not execute exactly once.")
-                evidence["specimens"].append({"name": case["name"], "mode": mode,
-                    "raw_type": case["raw_type"], "test_identity": PHASE_STEP_VALIDATION_TEST,
-                    "captured_sources_sha256": captured, "status": "passed", "generated_mutation_credit": 0})
-            finally:
-                for name, text in source_text.items():
-                    (probe / name).write_text(text)
-                if identity() != originals:
-                    raise ValueError("Validation source copy failed exact restoration.")
-    if len(evidence["specimens"]) != limits["test_executions"]:
+    healthy: tuple[tuple[str, str], ...] = tuple((case["name"], "original") for case in cases)
+    by_name: dict[str, ValidationCase] = {case["name"]: case for case in cases}
+
+    def expected_identity(payloads: dict[str, str]) -> dict[str, str]:
+        return {**originals, **{name: hashlib.sha256(payload.encode()).hexdigest()
+                               for name, payload in payloads.items()}}
+
+    def write_payloads(payloads: dict[str, str]) -> None:
+        for name, payload in payloads.items():
+            destination: Path = probe / name
+            if destination.is_symlink():
+                raise ValueError("Validation source restoration cannot follow a symbolic link.")
+            if not destination.exists() or destination.read_text() != payload:
+                destination.write_text(payload)
+
+    def combined_hash(value: dict[str, str]) -> str:
+        return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+    def observe(label: str, selected: tuple[tuple[str, str], ...], payloads: dict[str, str]) -> None:
+        expected: dict[str, str] = expected_identity(payloads)
+        before: dict[str, str] = identity()
+        if before != expected:
+            raise ValueError("Validation specimen changed unrelated source inputs.")
+        captures: dict[str, dict[str, str]] = {}
+        for name, mode in selected:
+            case: ValidationCase = by_name[name]
+            captured: dict[str, str] = {}
+            for path in dict.fromkeys((case["owner_path"], case["append_path"])):
+                capture: Path = session.output / ("validation-" + name + "-" + mode + "--" + Path(path).name)
+                shutil.copyfile(probe / path, capture)
+                captured[path] = hashlib.sha256(capture.read_bytes()).hexdigest()
+            captures[name] = captured
+        remaining: int = math.floor(deadline - time.monotonic())
+        if remaining < 1:
+            raise ValueError("Shared phase-step contract budget is exhausted.")
+        batch: bool = selected == healthy
+        target: str = PHASE_STEP_VALIDATION_FILTER if batch else by_name[selected[0][0]]["test_identity"]
+        command: list[str] = [str(session.stable / "bin/cargo"), "test", "--package", "time-core",
+            "--lib", "--frozen", "--jobs", "6", "--manifest-path",
+            "/work/phase-step-validation-source/Cargo.toml", target, "--",
+            *([] if batch else ["--exact"]), "--test-threads=1", "--nocapture"]
+        evidence["command_invocations"] += 1
+        output: str = session.run(label, command, min(90, remaining), sealed=[probe])
+        phase_step_validation_observed(output, selected)
+        after: dict[str, str] = identity()
+        if after != expected:
+            raise ValueError("Validation execution changed its combined source payload.")
+        for name, mode in selected:
+            case = by_name[name]
+            evidence["specimens"].append({"name": name, "mode": mode, "raw_type": case["raw_type"],
+                "test_identity": case["test_identity"], "execution_label": label,
+                "captured_sources_sha256": captures[name],
+                "combined_sources_before_sha256": combined_hash(before),
+                "combined_sources_after_sha256": combined_hash(after),
+                "status": "passed", "generated_mutation_credit": 0})
+
+    baseline_identity: dict[str, str] = expected_identity(augmented)
+    try:
+        write_payloads(augmented)
+        observe(PHASE_STEP_VALIDATION_BATCH, healthy, augmented)
+        for case in cases:
+            for mode in ("sentinel", "omission"):
+                payloads: dict[str, str] = dict(augmented)
+                payloads[case["owner_path"]] = prepared_owners[case["name"], mode]
+                original_test: str = prepared_tests[case["name"], "original"]
+                if payloads[case["append_path"]].count(original_test) != 1:
+                    raise ValueError("Validation target module is missing or ambiguous.")
+                payloads[case["append_path"]] = payloads[case["append_path"]].replace(
+                    original_test, prepared_tests[case["name"], mode])
+                try:
+                    write_payloads(payloads)
+                    observe("validation-" + case["name"] + "-" + mode, ((case["name"], mode),), payloads)
+                finally:
+                    write_payloads(augmented)
+                    if identity() != baseline_identity:
+                        raise ValueError("Validation source copy failed augmented baseline restoration.")
+    finally:
+        write_payloads(raw_text)
+        if identity() != originals:
+            raise ValueError("Validation source copy failed exact restoration.")
+    observed: list[tuple[str, str]] = [(row["name"], row["mode"]) for row in evidence["specimens"]]
+    required: set[tuple[str, str]] = {(name, mode) for name in PHASE_STEP_VALIDATION_NAMES
+                                    for mode in PHASE_STEP_VALIDATION_MODES}
+    if (len(observed) != limits["test_executions"] or set(observed) != required
+            or evidence["command_invocations"] != 19):
         raise ValueError("Phase-step validation controls are incomplete.")
     if time.monotonic() > deadline:
         raise ValueError("Shared phase-step contract budget is exhausted.")

@@ -1643,6 +1643,39 @@ class EvidenceTests(unittest.TestCase):
             with patch.object(MODULE, "require_current_candidate"):
                 yield session
 
+    def test_phase_step_forwarded_must_use_dispatch_preserves_e_code_default(self) -> None:
+        source: str = "/work/contract-inputs/phase_step_automatic_forwarded_proposal.rs"
+        diagnostic: dict = self._external_diagnostic(
+            code="unused_must_use", message="unused FixtureAutomaticProposal that must be used", line=4)
+        diagnostic["spans"][0]["file_name"] = source
+        diagnostic["spans"][0]["text"][0]["text"] = "    wrapper(attempt);"
+        specimen: dict = {"code": "unused_must_use", "diagnostic_kind": "must_use", "line": 4,
+                          "tokens": ["unused", "FixtureAutomaticProposal"], "call": "wrapper(attempt);"}
+        result: dict = {"exit_code": 1, "failure": None, "output": json.dumps(diagnostic)}
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.compiler_cause(result, specimen, source)
+        with self.stable_session() as session:
+            session.scope = MODULE.Scope("time-core", MODULE.PHASE_STEP_SUBJECTS, "policy/phase-step-analysis.json")
+            command: list[str] = [str(session.stable / "bin/rustc"), "--error-format=json", source]
+            with patch.object(MODULE.RUNTIME, "run", return_value=result) as runtime:
+                self.assertEqual(session.run("external-consumer-phase_step_automatic_forwarded_proposal",
+                    command, 1, specimen=specimen), result["output"])
+                runtime.assert_called_once()
+            for changed in ({**specimen, "code": "dead_code"},
+                            {**specimen, "diagnostic_kind": "warning"},
+                            {**specimen, "call": "anything();"}):
+                with self.subTest(specimen=changed), patch.object(MODULE.RUNTIME, "run") as runtime:
+                    with self.assertRaisesRegex(MODULE.Incomplete, "exact Phase-step forwarded"):
+                        session.run("external-consumer-phase_step_automatic_forwarded_proposal",
+                                    command, 1, specimen=changed)
+                    runtime.assert_not_called()
+            session.scope = SCOPE
+            with patch.object(MODULE.RUNTIME, "run") as runtime:
+                with self.assertRaisesRegex(MODULE.Incomplete, "exact Phase-step forwarded"):
+                    session.run("external-consumer-phase_step_automatic_forwarded_proposal",
+                                command, 1, specimen=specimen)
+                runtime.assert_not_called()
+
     def test_stable_core_run_omits_base_and_rejects_compiler_and_island_escalation(self):
         with self.stable_session() as session:
             success = {"exit_code": 0, "failure": None, "output": "healthy"}

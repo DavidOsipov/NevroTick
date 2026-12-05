@@ -25,7 +25,7 @@ import time
 import tomllib
 from importlib.machinery import ModuleSpec
 from types import ModuleType
-from typing import NamedTuple, TypedDict
+from typing import NamedTuple, NotRequired, TypedDict
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -188,6 +188,8 @@ PHASE_STEP_SUBJECTS = (
     ("reference_input", "crates/time-core/src/reference_input.rs"),
     ("adaptive_horizon", "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs"),
     ("frequency_numeric", "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs"),
+    ("automatic_selector", "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs"),
+    ("automatic_numeric", "crates/time-core/src/regression/chart/roundoff/automatic.rs"),
 )
 
 
@@ -1288,7 +1290,13 @@ def admit_reviewed_mutation_inventories(scope: Scope, policy: dict, inventories:
                 if entry["mutant"]["file"] != scope.select("all")[name]:
                     continue
                 item = inventory.get(entry["mutant"]["name"])
-                facts = PHASE_STEP_EQUIVALENCE_REVIEWS[entry["id"]]
+                catalog: tuple[dict[str, PhaseStepEquivalenceReview], str] | None = _phase_step_equivalence_catalog(policy["mutation_equivalences"])
+                if catalog is None:
+                    raise Incomplete("Phase-step inventory has an unreviewed equivalence catalog.")
+                reviews: dict[str, PhaseStepEquivalenceReview]
+                _reviewer: str
+                reviews, _reviewer = catalog
+                facts: PhaseStepEquivalenceReview = reviews[entry["id"]]
                 if (type(item) is not dict or type(item.get("diff")) is not str
                         or hashlib.sha256(item["diff"].encode()).hexdigest() != facts["diff_sha256"]):
                     raise Incomplete("Phase-step equivalence differs from its exact rendered inventory diff.")
@@ -1390,10 +1398,17 @@ def admit_mutation_equivalences(root: Path, scope: Scope, policy: dict) -> list[
                 raise Incomplete("Source-policy equivalence primary standard source differs from its exact review.")
     product_identity = PRODUCT.admit_product(root)[1]
     candidate = canonical_sha256(product_identity)
-    if phase_step and any(product_identity.get(name) != digest
-            for facts in PHASE_STEP_EQUIVALENCE_REVIEWS.values()
-            for name, digest in {**facts["dependencies"], **facts.get("product_dependencies", {})}.items()):
-        raise Incomplete("Phase-step equivalence dependency differs from its current product bytes.")
+    if phase_step:
+        catalog: tuple[dict[str, PhaseStepEquivalenceReview], str] | None = _phase_step_equivalence_catalog(entries)
+        if catalog is None:
+            raise Incomplete("Phase-step equivalences differ from the closed current-source reviews.")
+        reviews: dict[str, PhaseStepEquivalenceReview]
+        _reviewer: str
+        reviews, _reviewer = catalog
+        if any(product_identity.get(name) != digest
+                for facts in reviews.values()
+                for name, digest in {**facts["dependencies"], **facts.get("product_dependencies", {})}.items()):
+            raise Incomplete("Phase-step equivalence dependency differs from its current product bytes.")
     ids, faults = set(), set()
     for entry in entries:
         required = {"id", "candidate_sha256", "source_sha256", "mutant", "requirement", "rationale", "proof"}
@@ -2925,10 +2940,21 @@ def require_baseline_feedback_role(scope, policy):
         raise Incomplete("Baseline-feedback requires its exact five-owner stable role and current closed equivalences.")
 
 
+class PhaseStepEquivalenceReview(TypedDict):
+    """Exact code-owned source, descriptor, rendered fault and semantic prerequisites."""
+
+    source_sha256: str
+    descriptor_sha256: str
+    diff_sha256: str
+    rationale: str
+    dependencies: dict[str, str]
+    product_dependencies: NotRequired[dict[str, str]]
+
+
 PHASE_STEP_EQUIVALENCE_PROOF = 'tasks/s1.3-source-selection-readiness.md'
 PHASE_STEP_EQUIVALENCE_REQUIREMENT = 'REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19'
 PHASE_STEP_EQUIVALENCE_REVIEWERS = '/root/numeric_survivor_review'
-PHASE_STEP_EQUIVALENCE_REVIEWS = {'PHASE-STEP-PROFILE-NORMAL-POSITIVE': {'source_sha256': '35a6f9cabe55c524b05ae214fb4cadcbb3ff2906e05b8259d1655fa013e23226',
+PHASE_STEP_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = {'PHASE-STEP-PROFILE-NORMAL-POSITIVE': {'source_sha256': '35a6f9cabe55c524b05ae214fb4cadcbb3ff2906e05b8259d1655fa013e23226',
                                         'descriptor_sha256': 'd7e777452cd768d189f2e1895111408e9d23b95540dd179d9b1a57ea423c9552',
                                         'diff_sha256': '781048460708376801627f75368594b99f2bfe8add27ac0eac57f423a695fd14',
                                         'rationale': 'Normality excludes signed zeros, subnormals, '
@@ -3169,8 +3195,110 @@ PHASE_STEP_EQUIVALENCE_REVIEWS = {'PHASE-STEP-PROFILE-NORMAL-POSITIVE': {'source
 PHASE_STEP_EQUIVALENCE_IDS = frozenset(PHASE_STEP_EQUIVALENCE_REVIEWS)
 
 
-def phase_step_equivalences_valid(policy):
-    """Admit no exclusions, or the complete closed current-source review catalog.
+PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWER: str = '/root/phase_step_numeric_generation_review'
+PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = {
+    'AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN': {
+        'source_sha256': '377030d4bc68970e3c6090d604504bd4e75a9b6f5b30bfa5178a671b08253ecf',
+        'descriptor_sha256': 'effbb7d63c39e2f19d3774b3013ac9b3190558a66a4af0f8433627f1b93436de',
+        'diff_sha256': 'c98c164be84967e59ac458f61eb46573bc2614347ba245c2e5544ff0b37d5c6a',
+        'rationale': 'Only the right point passed to coefficient_addition_error loses its unary '
+                     'negation. That helper observes this operand solely through abs, so every '
+                     'admitted finite binary64 value, including both signed zeros and normal '
+                     'endpoints, supplies identical magnitude bits. Point subtraction, inherited '
+                     'errors, outward operations, first failure and checked output are unchanged; '
+                     'there are no state or lifecycle effects. This independently reviewed '
+                     'equivalence grants zero additional kills.',
+        'dependencies': {
+            'crates/time-core/src/regression/chart/roundoff.rs':
+                'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
+            'crates/time-core/src/regression/chart.rs':
+                '0fc742078c64188420acd27e1d52682201e35650d1b8d76e4b150b68660e7332',
+            'crates/time-core/src/regression.rs':
+                'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+        },
+    },
+    'AUTOMATIC-PROFILE-NORMAL-POSITIVE': {
+        'source_sha256': '9500158b7bed38926cf272198c1de8e317d661fe4d49435f7bc88934cc2bf33f',
+        'descriptor_sha256': 'fe03be2feb9feb21930faf099ca37f7df3d811942837bc43fbdcdb0743cf36b2',
+        'diff_sha256': '78264f1787ed5460912f6c8c87b4096303b2760e6f7c3dd503975a8c6ea59ea4',
+        'rationale': 'The raw profile may contain any threshold, but its immutable private '
+                     'FixtureStepLimits is already checked by its sole constructor: mandatory '
+                     'Garde and limits_rule require a strictly positive normal maximum. Its '
+                     'copying getter therefore makes both >0 and >=0 true. Threshold rejection, '
+                     'normality, evaluation order, outputs, errors and effects are unchanged '
+                     'over the profile boundary domain. Zero additional kills.',
+        'dependencies': {
+            'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs':
+                '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
+        },
+    },
+    'AUTOMATIC-SOURCE-CONTEXT-IDENTITY': {
+        'source_sha256': '9500158b7bed38926cf272198c1de8e317d661fe4d49435f7bc88934cc2bf33f',
+        'descriptor_sha256': '475309490d8cd718817b007b324debad17ce26ad27aa64623b5f8de3a052a5c0',
+        'diff_sha256': '5e1bf87ca4a0293a3c1708f774addf2b89090a71acc8b30a6a287d74d6df61a7',
+        'rationale': 'SourceLine has private immutable fields and its sole construction copies '
+                     'the actual combined estimate source context and ControllerBasis from its '
+                     'chart. Mandatory complete_chart_outcome checks both source frame and '
+                     'generation before estimate publication; history_error also enforces the '
+                     'source projection mapping. Thus both leading context mismatch operands '
+                     'are false for every admitted SourceLine, and || and && agree. The pure '
+                     'total getters add no short-circuit effects; remaining map/domain guards, '
+                     'numerical work, refusals and lifecycle behavior are unchanged. Zero '
+                     'additional kills.',
+        'dependencies': {
+            'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs':
+                '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
+            'crates/time-core/src/regression/chart.rs':
+                '0fc742078c64188420acd27e1d52682201e35650d1b8d76e4b150b68660e7332',
+        },
+        'product_dependencies': {
+            'crates/time-core/src/combination/lifecycle/chart.rs':
+                'b2195651f756deed769f2b8183ae57c5fd622e38fd558060c49a44e2084b2ec7',
+            'crates/time-core/src/regression/normalization.rs':
+                'c1d23a6add923bb588bd6b9949f8151d3e7bd22b6c15f3c2123cb5056327ecc3',
+            'crates/time-core/src/chart_batch.rs':
+                'b25ac73756f94bd2be9692130d8dee201bd8c2b0a9c0adf63c7eba929740c79c',
+            'crates/time-core/src/chart_enclosure.rs':
+                '6785e1caa3274d9f2561735ad611128f1ceded20c739337dd8f70de4e863c0c2',
+            'crates/time-core/src/regression/projection.rs':
+                'cb5af00a9dfb731b5d2b95fd2cd69f6e08b856097948e5b1c3719a6ee9b23dc5',
+        },
+    },
+    'AUTOMATIC-SIGNIFICAND-HIDDEN-BIT': {
+        'source_sha256': '9500158b7bed38926cf272198c1de8e317d661fe4d49435f7bc88934cc2bf33f',
+        'descriptor_sha256': 'd6d42410eb8df9641a2547f5023c85e983a8e84819cc6a60b1da9407a4aba206',
+        'diff_sha256': '2bf7c51e6fa65d627a332dec3fcbdf0f36931ddffb97234c154ed85c4aac2f0f',
+        'rationale': 'The fraction mask retains only bits 0 through 51, while 1_u64<<52 '
+                     'sets only bit 52. Their disjoint operands give identical u64 results '
+                     'under OR and XOR for every bit pattern reaching the expression. No '
+                     'overflow or rounding is introduced; raw-input refusal, checked exponent, '
+                     'outputs, errors and effects are unchanged. Zero additional kills.',
+        'dependencies': {},
+    },
+}
+PHASE_STEP_AUTOMATIC_EQUIVALENCE_IDS: frozenset[str] = frozenset(
+    PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS)
+
+
+def _phase_step_equivalence_catalog(entries: object) -> tuple[dict[str, PhaseStepEquivalenceReview], str] | None:
+    """Select one complete code-owned review family; subsets/mixes are never approvals."""
+    if type(entries) is not list or any(
+            type(entry) is not dict or type(entry.get("id")) is not str for entry in entries):
+        return None
+    identifiers: set[str] = {entry["id"] for entry in entries}
+    if (len(entries) == len(PHASE_STEP_EQUIVALENCE_IDS)
+            and identifiers == PHASE_STEP_EQUIVALENCE_IDS
+            and set(PHASE_STEP_EQUIVALENCE_REVIEWS) == PHASE_STEP_EQUIVALENCE_IDS):
+        return PHASE_STEP_EQUIVALENCE_REVIEWS, PHASE_STEP_EQUIVALENCE_REVIEWERS
+    if (len(entries) == len(PHASE_STEP_AUTOMATIC_EQUIVALENCE_IDS)
+            and identifiers == PHASE_STEP_AUTOMATIC_EQUIVALENCE_IDS
+            and set(PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS) == PHASE_STEP_AUTOMATIC_EQUIVALENCE_IDS):
+        return PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS, PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWER
+    return None
+
+
+def phase_step_equivalences_valid(policy: object) -> bool:
+    """Admit no exclusions, or one complete closed source-specific review catalog.
 
     Candidate and proof bytes are re-admitted by admit_mutation_equivalences.
     No historical candidate, old receipt or policy-controlled review is adopted.
@@ -3180,9 +3308,13 @@ def phase_step_equivalences_valid(policy):
     entries = policy["mutation_equivalences"]
     if not entries:
         return True
-    if (len(entries) != len(PHASE_STEP_EQUIVALENCE_IDS)
-            or set(PHASE_STEP_EQUIVALENCE_REVIEWS) != PHASE_STEP_EQUIVALENCE_IDS):
+    catalog: tuple[dict[str, PhaseStepEquivalenceReview], str] | None = _phase_step_equivalence_catalog(entries)
+    if catalog is None:
         return False
+    reviews: dict[str, PhaseStepEquivalenceReview]
+    reviewer: str
+    reviews, reviewer = catalog
+    identifiers: set[str] = set(reviews)
     candidate, pins = policy.get("candidate_sha256"), policy.get("inputs_sha256")
     if (type(candidate) is not str or re.fullmatch(r"[a-f0-9]{64}", candidate) is None
             or type(pins) is not dict):
@@ -3193,10 +3325,10 @@ def phase_step_equivalences_valid(policy):
         if type(entry) is not dict or set(entry) != fields:
             return False
         identifier = entry["id"]
-        if (type(identifier) is not str or identifier not in PHASE_STEP_EQUIVALENCE_REVIEWS
+        if (type(identifier) is not str or identifier not in reviews
                 or identifier in seen):
             return False
-        facts = PHASE_STEP_EQUIVALENCE_REVIEWS[identifier]
+        facts: PhaseStepEquivalenceReview = reviews[identifier]
         if (entry["candidate_sha256"] != candidate or entry["source_sha256"] != facts["source_sha256"]
                 or type(entry["mutant"]) is not dict
                 or canonical_sha256(entry["mutant"]) != facts["descriptor_sha256"]
@@ -3208,13 +3340,13 @@ def phase_step_equivalences_valid(policy):
         proof = entry["proof"]
         if (type(proof) is not dict or set(proof) != {"path", "sha256", "section", "reviewer", "verdict"}
                 or proof["path"] != PHASE_STEP_EQUIVALENCE_PROOF or proof["section"] != identifier
-                or proof["reviewer"] != PHASE_STEP_EQUIVALENCE_REVIEWERS
+                or proof["reviewer"] != reviewer
                 or proof["verdict"] != "independently-justified-equivalent"
                 or type(proof["sha256"]) is not str or re.fullmatch(r"[a-f0-9]{64}", proof["sha256"]) is None
                 or pins.get(PHASE_STEP_EQUIVALENCE_PROOF) != proof["sha256"]):
             return False
         seen.add(identifier)
-    return seen == PHASE_STEP_EQUIVALENCE_IDS
+    return seen == identifiers
 
 
 def phase_step_role_facts():
@@ -3222,18 +3354,18 @@ def phase_step_role_facts():
     return {
         **frequency_prior_role_facts(),
         "critical_files": list(dict(PHASE_STEP_SUBJECTS).values()),
-        "external_consumer_limits": {"legal_executions": 3, "negative_compilations": 32},
+        "external_consumer_limits": {"legal_executions": 4, "negative_compilations": 39},
         "contracts_admitted": True,
         "validation_mechanisms_admitted": True,
         "validation_mechanism_limits": {
-            "mechanisms": 7, "specimens_per_mechanism": 3, "test_executions": 21},
+            "mechanisms": 9, "specimens_per_mechanism": 3, "test_executions": 27},
         "mutation_jobserver_tasks": 0,
         "campaigns_admitted": False,
     }
 
 
 def require_phase_step_role(scope, policy):
-    """Admit seven complete files, unchanged limits and only closed current reviews."""
+    """Admit nine complete files, unchanged gates and only closed exact reviews."""
     facts = phase_step_role_facts()
     extra = {"source_file_count", "candidate_sha256", "inputs_sha256", "mutation_inventories",
              "mutation_equivalences", "test_inventories", "scope"}
@@ -3247,7 +3379,7 @@ def require_phase_step_role(scope, policy):
             or type(policy.get("mutation_jobs")) is not int or policy["mutation_jobs"] not in {10, 8, 6}
             or any(type(value) is not int for value in policy["external_consumer_limits"].values())
             or not phase_step_equivalences_valid(policy)):
-        raise Incomplete("Phase-step requires its exact seven-file stable role and unchanged gates.")
+        raise Incomplete("Phase-step requires its exact nine-file stable role and unchanged gates.")
     if policy["campaigns_admitted"]:
         _phase_step_campaign_metadata(policy)
 
@@ -3276,7 +3408,7 @@ def _phase_step_campaign_metadata(policy):
                    or re.fullmatch(r"[a-f0-9]{64}", row["sha256"]) is None for row in rows.values())
             or sum(row["count"] for row in rows.values()) > 2048
             or type(rosters) is not dict or set(rosters) != {"baseline", "coverage"}):
-        raise Incomplete("Phase-step campaign requires complete current source, rosters and seven reviewed inventories.")
+        raise Incomplete("Phase-step campaign requires complete current source, rosters and nine reviewed inventories.")
     for names in rosters.values():
         if (type(names) is not list or not 0 < len(names) <= 4096
                 or any(type(name) is not str or not 0 < len(name) <= 512
@@ -3994,6 +4126,20 @@ class Session:
             mode="ordinary", negative=None, expected_error=None, cwd=None, specimen=None, mutation_subject=None,
             sanitizer_profile="legacy"):
         """Keep command execution under unchanged admission, namespace and resource custody."""
+        must_use_contract: bool = type(specimen) is dict and "diagnostic_kind" in specimen
+        if must_use_contract:
+            if (not _phase_step_scope(self.scope) or self.admission_profile != "stable-core"
+                    or label != "external-consumer-phase_step_automatic_forwarded_proposal"
+                    or specimen.get("diagnostic_kind") != "must_use"
+                    or specimen.get("code") != "unused_must_use"
+                    or specimen.get("call") != "wrapper(attempt);"
+                    or type(command) is not list or command.count("--error-format=json") != 1
+                    or command.index("--error-format=json") + 1 >= len(command)
+                    or command[command.index("--error-format=json") + 1]
+                       != "/work/contract-inputs/phase_step_automatic_forwarded_proposal.rs"
+                    or mode != "ordinary" or negative is not None or expected_error is not None
+                    or mutation_subject is not None or sanitizer_profile != "legacy"):
+                raise Incomplete("Must-use requires the exact Phase-step forwarded proposal compiler specimen.")
         inventory: bool = is_roughtime_inventory_scope(self.scope)
         if inventory:
             if (sealed or compiler is not None or extra_tools is not None or mode != "ordinary"
@@ -4054,7 +4200,11 @@ class Session:
                                             expected_jobs=mutation_jobs(self.policy),
                                             expected_message_format=mutation_message_format(self.policy), policy=self.policy)
         if specimen:
-            compiler_cause(result, specimen, command[command.index("--error-format=json") + 1])
+            source_path: str = command[command.index("--error-format=json") + 1]
+            if must_use_contract:
+                compiler_must_use_cause(result, specimen, source_path)
+            else:
+                compiler_cause(result, specimen, source_path)
             return result["output"]
         if expected_error:
             privacy_error(result, expected_error)

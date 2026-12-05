@@ -8318,9 +8318,45 @@ PHASE_STEP_BOUND_INPUTS = tuple(dict.fromkeys((
     "crates/time-core/tests/private/step_diagnostics.rs",
     "crates/time-core/tests/frequency_prior.rs",
     "crates/time-core/tests/private/frequency_prior_numeric.rs",
+    "crates/time-core/tests/automatic_correction.rs",
+    "crates/time-core/tests/private/automatic_numeric.rs",
+    "crates/time-core/tests/private/automatic_comparison.rs",
     "scripts/core-frequency-contracts.py", "scripts/tests/test_phase_step_contracts.py",
     "scripts/tests/test_phase_step_analysis.py", "scripts/tests/test_portable_analysis.py",
 )))
+# Exact names observed in the ordinary/optimized automatic-selector checkpoint.
+PHASE_STEP_AUTOMATIC_REQUIRED_TESTS: frozenset[str] = frozenset({
+    'automatic_issue_checks_coefficient_ratio_and_persistent_exact_affine_witness',
+    'automatic_phase_cap_applies_to_requested_physical_intent_not_chart_debt',
+    'automatic_phase_receipt_checks_both_clock_pairs_before_consuming',
+    'automatic_phase_receipt_stages_one_witness_across_both_clock_pairs',
+    'below_threshold_update_spends_window_and_only_fresh_updates_advance_it',
+    'current_physical_zero_and_uncertainty_overlap_issue_no_command',
+    'delayed_issue_refuses_shrink_zero_and_opposition_without_retargeting_intent',
+    'first_update_one_steps_in_both_signs_and_known_step_retains_separate_intent',
+    'foreign_and_expired_current_maps_refuse_without_spending_operation_credit',
+    'known_phase_full_and_partial_delivery_keep_three_distinct_quantities',
+    'known_residual_uses_remaining_intent_and_original_reference_deadlines',
+    'known_step_baseline_mismatch_retains_actual_intent_and_prediction_before_refusal',
+    'legacy_receiving_issuance_and_proposal_views_cannot_bypass_enabled_mode',
+    'new_reference_physical_intent_uses_original_source_line_not_fused_frequency_prior',
+    'no_effect_retry_preserves_selected_reference_window_and_original_deadlines',
+    'phase_cap_no_plan_precedes_window_credit_but_fresh_recovery_counts_once',
+    'raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance',
+    'reference_input::rate_delivery::phase_plan::automatic::comparison_tests::entire_enclosure_threshold_equalities_and_neighbors_are_distinct',
+    'reference_input::rate_delivery::phase_plan::automatic::comparison_tests::exact_sum_comparison_keeps_low_bits_and_supported_boundaries',
+    'regression::chart::roundoff::automatic::tests::equal_rates_keep_nonfused_rounding_and_independent_step',
+    'regression::chart::roundoff::automatic::tests::exact_delta_limit_and_large_absolute_epochs_are_distinct',
+    'regression::chart::roundoff::automatic::tests::intermediate_overflow_underflow_and_bound_exhaustion_refuse',
+    'regression::chart::roundoff::automatic::tests::known_phase_and_step_predictions_match_independent_dyadic_oracles',
+    'regression::chart::roundoff::automatic::tests::original_fit_chart_and_actual_errors_all_propagate',
+    'regression::chart::roundoff::automatic::tests::raw_and_completion_admission_refuse_invalid_scalars',
+    'regression::chart::roundoff::automatic::tests::source_line_cancellation_preserves_order_and_error',
+    'regression::chart::roundoff::automatic::tests::unequal_epochs_clocks_and_signed_deltas_keep_their_meaning',
+    'selected_step_losing_current_threshold_support_never_falls_back_to_phase',
+    'threshold_point_equality_is_explicit_ambiguity_with_consumed_reference_credit',
+    'unknown_phase_and_step_keep_historical_intent_and_terminal_cursor',
+})
 PHASE_STEP_REQUIRED_TESTS = (PHASE_PLAN_REQUIRED_TESTS | frozenset(
     name for name in BASELINE_FEEDBACK_REQUIRED_TESTS
     if name.startswith("regression::chart::roundoff::frequency_prior::tests::")
@@ -8375,8 +8411,11 @@ PHASE_STEP_REQUIRED_TESTS = (PHASE_PLAN_REQUIRED_TESTS | frozenset(
     "reference_input::rate_delivery::phase_plan::tests::step_counter::step_no_effect_latches_each_original_deadline_before_later_admission",
     "reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_preserves_negative_zero_rate_in_actual_replacement_geometry",
     "reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_frequency_history_remains_historical_after_fresh_owner_is_dropped",
-}))
+})) | PHASE_STEP_AUTOMATIC_REQUIRED_TESTS
 PHASE_STEP_REQUIRED_DOCTESTS = (
+    (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticCorrectionProfile", False, 1),
+    (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticCorrectionProfile", True, 2),
+    (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticProposal", True, 1),
     *(row for row in BASELINE_FEEDBACK_REQUIRED_DOCTESTS if row[0] in PHASE_STEP_SUBJECTS.values()),
     (PHASE_STEP_SUBJECTS["adaptive_horizon"], "reference_input::rate_delivery::phase_plan::adaptive::FixtureAdaptiveHorizonProfile", False, 1),
     (PHASE_STEP_SUBJECTS["adaptive_horizon"], "reference_input::rate_delivery::phase_plan::adaptive::FixtureAdaptiveHorizonProfile", True, 2),
@@ -8435,7 +8474,7 @@ def _phase_plan_role() -> ConditionedAnalysisRole:
 
 
 def _phase_step_role() -> ConditionedAnalysisRole:
-    """Select seven whole changed files; coverage uses the complete Core test graph."""
+    """Select nine whole changed files; coverage uses the complete Core test graph."""
     return ConditionedAnalysisRole(
         PHASE_STEP_SUBJECT, "Phase-step", PHASE_STEP_SCOPE, PHASE_STEP_FIXED,
         PHASE_STEP_BOUND_INPUTS, PHASE_STEP_REQUIRED_TESTS, PHASE_STEP_REQUIRED_DOCTESTS, ())
@@ -9148,7 +9187,7 @@ def frequency_inventory_bindings(policy, *, required=False, role=None):
     """Admit none before discovery or this role's complete owner union, never a partial map."""
     role = _frequency_analysis_role(role)
     owners = role.scope.select("all")
-    count = ("seven" if role.selector == PHASE_STEP_SUBJECT else
+    count = ("nine" if role.selector == PHASE_STEP_SUBJECT else
              "five" if role.selector == BASELINE_FEEDBACK_SUBJECT else "four")
     rows = policy.get("mutation_inventories")
     if type(rows) is not dict or (not rows and required):
@@ -9187,7 +9226,7 @@ def frequency_selected_owners(policy, cohort_id, *, role=None):
         return dict(owners)
     if type(cohort_id) is not str or cohort_id not in owners:
         raise Incomplete(f"{role.label} cohort must name one of its "
-            + ("seven" if role.selector == PHASE_STEP_SUBJECT else
+            + ("nine" if role.selector == PHASE_STEP_SUBJECT else
                "five" if role.selector == BASELINE_FEEDBACK_SUBJECT else "four") + " fixed owners.")
     return {cohort_id: owners[cohort_id]}
 
@@ -9219,7 +9258,7 @@ def _frequency_contracts(session, policy, report):
 
 
 def _phase_step_contracts(session, policy, report):
-    """Share one deadline across the 3/32 registry and seven validation mechanisms."""
+    """Share one deadline across the 4/39 registry and nine validation mechanisms."""
     helper = COMMON.load_module("core_phase_step_contracts", session.source / "scripts/core-frequency-contracts.py")
     deadline = time.monotonic() + policy["contracts_wall_seconds"]
 
@@ -9397,7 +9436,7 @@ def _execute_frequency_role(args, report, role, read_policy, contracts):
             or args.lane not in allowed_lanes
             or getattr(args, "inventory_admission", None) or getattr(args, "cohort_plan", None)):
         raise Incomplete(f"{role.label} requires its exact stable-only "
-            + ("seven" if role.selector == PHASE_STEP_SUBJECT else
+            + ("nine" if role.selector == PHASE_STEP_SUBJECT else
                "five" if role.selector == BASELINE_FEEDBACK_SUBJECT else "four") + "-owner role.")
     policy = (read_phase_step_policy(ROOT, allow_pending_rosters=args.lane == "inventory")
               if role.selector == PHASE_STEP_SUBJECT else read_policy(ROOT))
@@ -9714,6 +9753,12 @@ def _frequency_residual_failure(text):
 _PHASE_STEP_TEST_ROOT = "crates/time-core/tests/phase_plan.rs"
 _PHASE_STEP_LIFECYCLE = "crates/time-core/tests/private/phase_plan_lifecycle.rs"
 _PHASE_STEP_PRIVATE_TEST_BINDINGS = {
+    "crates/time-core/tests/private/automatic_numeric.rs": (
+        "regression::chart::roundoff::automatic::tests", "--lib", (
+            (PHASE_STEP_SUBJECTS["automatic_numeric"], "../../../../tests/private/automatic_numeric.rs", "tests"),)),
+    "crates/time-core/tests/private/automatic_comparison.rs": (
+        "reference_input::rate_delivery::phase_plan::automatic::comparison_tests", "--lib", (
+            (PHASE_STEP_SUBJECTS["automatic_selector"], "../../../../tests/private/automatic_comparison.rs", "comparison_tests"),)),
     **{f"crates/time-core/tests/private/{module}.rs": (
         module, "--test phase_plan", ((_PHASE_STEP_TEST_ROOT, f"private/{module}.rs", module),))
        for module in ("step_contracts", "step_qualification", "step_diagnostics")},
@@ -9738,7 +9783,7 @@ _PHASE_STEP_PRIVATE_TEST_BINDINGS = {
 
 
 def _phase_step_private_test_target(cause, source_root, identity, role):
-    """Resolve only the reviewed actual Step/adaptive test chains in this candidate.
+    """Resolve only reviewed Step/adaptive/automatic test chains in this candidate.
 
     Literal paths, module ancestry and Cargo targets are code-owned. Hashes come
     from the complete current source capture; no historical test bytes or
@@ -10915,7 +10960,7 @@ def frequency_cohort_union(args, report, policy, role):
     paths = getattr(args, "cohort_receipt", [])
     if args.cohort_id is not None or len(paths) != len(owners) or any(not path.is_absolute() for path in paths):
         raise Incomplete(f"{role.label} union requires "
-            + ("seven" if role.selector == PHASE_STEP_SUBJECT else
+            + ("nine" if role.selector == PHASE_STEP_SUBJECT else
                "five" if role.selector == BASELINE_FEEDBACK_SUBJECT else "four")
             + " distinct complete named-owner receipts.")
     # The custodian sees the original spelling before resolve can hide a link.
@@ -10986,7 +11031,7 @@ def frequency_cohort_union(args, report, policy, role):
 def _main_frequency_role(args, role, execute_role):
     """Keep scoped lane/cohort success distinct from complete role or product qualification."""
     report = {"status": "incomplete", "selected_lane": args.lane,
-        "scope": (("Complete selected perimeter: adaptive phase/explicit step seven-owner " if role.selector == PHASE_STEP_SUBJECT else
+        "scope": (("Complete selected perimeter: adaptive phase/explicit step/automatic nine-owner " if role.selector == PHASE_STEP_SUBJECT else
                    "Baseline-feedback five-owner " if role.selector == BASELINE_FEEDBACK_SUBJECT
                    else "Conditional frequency four-owner ") + args.lane),
         "qualification_passed": False, "native_qualification": "not performed"}

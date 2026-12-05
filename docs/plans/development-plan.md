@@ -1455,6 +1455,66 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**Current continuation:** the [receiving retained-facts/work checkpoint](../../tasks/engine-transport-pilot.md#joined-receiving-retained-factswork-oracle--5-december-2026)
+now passes706 ordinary and706 optimized Engine tests,91 doctests and the
+Windows-target compiler/Clippy row. Original pre-receiving facts/work are compared
+through real joined receiving and report projection. Its source review completed
+with a recorded21s per-review-cap overrun; coordinator closeout also exceeded
+the aggregate child deadline by75.907883s. Selected checks passed, but timing
+conformance remains incomplete.
+This source child grants no positive production mapping/Core admission or current
+trust. Continue the existing OPEN-8/R-05 current-status method/profile freeze
+before implementing its issuer; missing genuine mapping/date/scale still blocks
+the positive Core path.
+
+The [Core stop/context record](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026)
+retains the original4,500-second slice and4,473.679s consumed. Its campaign flag
+is closed; another qualification-only invocation cannot reset that incomplete
+allowance by renaming it. Explicit changed qualification allowance must preserve
+spent work, exact inputs, prior failures and unchanged90%/95% gates. The witness
+implementation is complete; do not repeat it or infer new kills from source.
+
+The prior unsigned-file refusal is preserved. A [distinct native HOST metadata method](../../tasks/s0.1-crypto-feasibility.md#native-host-metadata-method-re-entry--5-december-2026)
+now observes current policy/principal/package and CLI0.8.114.0 plus one native
+inventory ID, with no policy change or GUEST action. Actual guest ownership/boot,
+ordinary token, resources, transport and custody remain prerequisites; preserve
+the prepared guest. The [current guest check](../../tasks/s0.1-crypto-feasibility.md#current-guest-token-readiness--5-december-2026)
+subsequently observed enabled Administrators-role membership and stopped before
+any test image; a genuinely ordinary prepared principal is still required. The [current-trust method result](../../tasks/s0.1-crypto-feasibility.md#current-status-exact-evidence-method-result--5-december-2026)
+identifies public OCSP expiry data but leaves exact-response native acceptance,
+complete contexts and current-policy projection unestablished. Resolve that
+specific API/ownership seam before issuer implementation; no weakened policy or
+always-unavailable substitute is selected. Independent authorized work continues.
+David is unavailable for signing; retain verified work staged without publication.
+
+**Current selector regression checkpoint:** [actual verification and incomplete mutation gate](../../tasks/s1.3-source-selection-readiness.md#selector-regression-verification-checkpoint--5-december-2026)
+records669 ordinary and669 optimized Core tests,118 doctests and460 Python
+controls passing. Fresh all-nine line gates pass; selector690/736=93.75%.
+The fixed four source-equivalence records grant zero kills. The predecessor's
+selector105/131=80.1526717557% failure remains; the new complete selector/numeric
+mutation runs were not dispatched within the original allowance. Continue only
+through an explicitly admitted finite current mutation checkpoint, with current
+source/helper/proof/roster bindings and unchanged90%/95% gates. Other module,
+production/native/package/release obligations remain open. Verified changes stay
+staged; no signing/publication while David is unavailable.
+
+**Latest bounded checkpoint:** [current listing and staged-candidate checkpoint](../../tasks/s1.3-source-selection-readiness.md#current-listing-and-staged-candidate-checkpoint--5-december-2026)
+retains GNU660/660/118,57 Python controls, all-nine line-gate acceptance
+(selector664/736=90.217391%) and a fresh1,528-descriptor nine-file listing.
+Compiler4/39 plus27/19 evidence has qualified narrow behavioral reuse, not a
+fresh execution claim. Complete-index precommit uses the named exact-tree scan
+receipt; absent/failed evidence remains incomplete. Mutation admission/score,
+module sanitizer, production Core/Engine receiving, native/package/release
+qualification remain open. No signing/publication while David is unavailable.
+Retain prior failures, attempt deviations and consumed allowances.
+
+**Current Core admission successor:** the [nine-owner/compiler preparation](../../tasks/s1.3-source-selection-readiness.md#current-automatic-selector-admission-successor--5-december-2026)
+reconciles the automatic selector with the existing nonformal contract/validation
+registry and current metric inputs. Historical seven-owner scores and reviews
+supply no current exclusions. Fixture repair `92317c7` is signed and pushed, with complete hosted Rust/security
+success. Later local preparation remains uncommitted; its local compiler/validation
+checkpoint now passes. Current metric admission/results remain separately open.
+
 **5 December Core continuation:** the [controlled automatic selector implementation](../../tasks/s1.3-source-selection-readiness.md#automatic-selector-implementation-checkpoint--5-december-2026)
 now has a passing selected GNU checkpoint: 657 ordinary cases, 657 optimized
 cases and 118 doctests. Explicit opt-in preserves the manual profile and separates
@@ -1467,13 +1527,13 @@ critical files. The recorded repair-count overrun and all failed attempts remain
 visible. Native/production receiving, sanitizer/module qualification, P1/P2,
 package and release gates remain open; no new campaign or hold lift follows.
 
-**Current hosted continuation:** the signed selector commit `6c168c3` failed
+**Prior hosted failure and repair:** the signed selector commit `6c168c3` failed
 [47437717494](https://github.com/DavidOsipov/NevroTick/actions/runs/47437717494)
 in its Python preflight before Rust execution. The [historical-reader repair](../../tasks/s1.3-source-selection-readiness.md#hosted-preflight-reconciliation--5-december-2026)
 passes the same isolated 267-case selection locally, retains the historical
 review hashes and specifically refuses their use with changed current source.
-The successor still needs its own successful hosted run; security success and
-unchanged-input reuse of the Core checkpoint supply narrower evidence.
+The successor `92317c7` now has its own successful complete hosted Rust and
+security runs, recorded above. The failed predecessor is retained separately.
 
 **Previous published hosted readback:** exact `1cd8ac2` passed Rust run
 [47413070769](https://github.com/DavidOsipov/NevroTick/actions/runs/47413070769),
