@@ -5854,3 +5854,31 @@ actual native process policy, signed/installed MSIX and release qualification
 remain open. The changed verification manifest/checker/recipe require exact
 current-candidate readmission before dependent execution; closed metric policies
 and historical receipts gain no current pass from this source child.
+
+### B1 service libtest hosted fixture follow-up — 6 December 2026
+
+The exact `dc8bd018c3b629e9f02ba6cc6491a0fde46b707d` push passed
+[Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47575100978),
+but its [Rust product checks run](https://github.com/DavidOsipov/NevroTick/actions/runs/47575101036)
+failed in the isolated hardening-policy step before Rust execution. One of the
+117 selected Core layout/Phase-Step controls errored: the synthetic complete
+nine-receipt union identity omitted the newly admitted service-libtest source
+roster, so the unchanged reader refused its owner-custody equality. The new
+role was not a Core mutation result. The fixture now includes the same
+`WINDOWS_SERVICE_LIBTEST_SOURCES` roster as the actual equivalence copier.
+The analogous Engine equivalence copied-root fixture was also updated; its
+focused healthy control passed. The affected configured Core-layout and
+Phase-Step Python group passed **117/117** locally with `-X dev -Werror -B`.
+This corrective source candidate still needs its own hosted result.
+
+A separate local full Engine-analysis control run found **23 failing subcases
+in six methods** of the historical Stock19 reader class. Its synthetic physical
+fixtures assume the live **854-input** product identity equals an older
+**840-input** candidate. The two Engine metric policies still pin that older
+candidate, with campaigns closed; they were not rebound to make these tests
+green. The 21 physical-reader subcases stop before their intended reader
+checks, and two current/historical identity assertions also fail. A later
+bounded test-only fixture repair must keep explicit unpatched old-candidate
+refusal before receipt read and label any synthetic reader controls as such.
+These 23 failures and the absent original historical receipt remain incomplete
+evidence, not a current metric pass or a production Engine behavioral failure.

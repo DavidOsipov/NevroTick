@@ -1469,8 +1469,9 @@ before a new campaign.
 The exact `1635b3e` [hosted Rust product run](https://github.com/DavidOsipov/NevroTick/actions/runs/47572552680)
 stopped in portable-analysis setup before Rust execution. One synthetic
 equivalence fixture omitted newly bound Engine source files. The fixture repair
-passed the affected 268 Python controls locally; its own exact-candidate hosted
-result is pending. The failure and repair are recorded in the
+passed the affected 268 Python controls locally. Its hosted Rust run was
+cancelled after the succeeding source push, so it supplies no full Rust pass.
+The failure and repair are recorded in the
 [B1 task](../../tasks/build-optimization.md#b1-selected-engine-hosted-fixture-repair--6-december-2026).
 This does not change the next source slice or grant Rust/native qualification.
 
@@ -1483,12 +1484,25 @@ passed locally. This is source attribution only; current hosted Rust execution,
 the complete selected module graph, native image policy and installed package
 still need their own exact-candidate evidence.
 
+The exact `dc8bd01` [hosted Rust product run](https://github.com/DavidOsipov/NevroTick/actions/runs/47575101036)
+stopped before Rust execution on one stale synthetic Phase/Step union identity;
+Repository security passed. The [B1 task follow-up](../../tasks/build-optimization.md#b1-service-libtest-hosted-fixture-follow-up--6-december-2026)
+records the narrow copied-roster repair and local 117/117 configured control
+result. A separate historical Stock19 reader class has 23 incomplete subcase
+results because its 840-input receipt candidate is not the live 854-input
+product. Historical Engine metric bindings stay closed; no old receipt is
+promoted to this candidate. The corrective hosted result remains open.
+
 **Next independent source slice — 6 December:** continue
 [B1's current Windows image/module roster](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
-under CHECK-20/26 and W11-W05. Bind the MSIX laboratory `Inert.exe` to its
-actual C source, selected compiler/link recipe, sealed payload and activation
-owner. Keep the baseline and v3 variants, source attribution, emitted PE bytes,
-package membership and installed/native policy as separate observations. Use
+under CHECK-20/26 and W11-W05 after the hosted fixture repair. Bind the MSIX
+laboratory `Inert.exe` to its present baseline/v3 C sources, manifest, payload
+route and activation owner as a **source-only** row. The historical exact
+`build-r4.sh` recipe is unavailable here; do not infer compiler/link argv or a
+current source-to-image chain from its recorded digest. A reviewed in-repo
+recipe and producer receipt are later prerequisites for that claim. Keep source
+attribution, emitted PE bytes, package membership and installed/native policy
+as separate observations. Use
 one frozen source candidate, healthy and crossed/omitted/substituted controls,
 and independent review. Later bounded children retain the other open B1 image
 classes. This work is independent of the closed Core mutation attempt and

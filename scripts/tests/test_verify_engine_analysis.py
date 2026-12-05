@@ -280,6 +280,7 @@ class EngineAnalysisTests(unittest.TestCase):
         strict = MODULE.PRODUCT.STRICT
         role_sources: set[str] = set().union(
             strict.WINDOWS_RELEASE_ROLE_SOURCES, strict.WINDOWS_CNG_ROLE_SOURCES,
+            strict.WINDOWS_SERVICE_LIBTEST_SOURCES,
             strict.WINDOWS_ENGINE_HELPER_SOURCES, strict.WINDOWS_ALLOCATION_ROLE_SOURCES,
             strict.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
         )
