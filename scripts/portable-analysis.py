@@ -3218,7 +3218,7 @@ PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] 
         },
     },
     'AUTOMATIC-PROFILE-NORMAL-POSITIVE': {
-        'source_sha256': '9500158b7bed38926cf272198c1de8e317d661fe4d49435f7bc88934cc2bf33f',
+        'source_sha256': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
         'descriptor_sha256': 'fe03be2feb9feb21930faf099ca37f7df3d811942837bc43fbdcdb0743cf36b2',
         'diff_sha256': '78264f1787ed5460912f6c8c87b4096303b2760e6f7c3dd503975a8c6ea59ea4',
         'rationale': 'The raw profile may contain any threshold, but its immutable private '
@@ -3233,7 +3233,7 @@ PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] 
         },
     },
     'AUTOMATIC-SOURCE-CONTEXT-IDENTITY': {
-        'source_sha256': '9500158b7bed38926cf272198c1de8e317d661fe4d49435f7bc88934cc2bf33f',
+        'source_sha256': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
         'descriptor_sha256': '475309490d8cd718817b007b324debad17ce26ad27aa64623b5f8de3a052a5c0',
         'diff_sha256': '5e1bf87ca4a0293a3c1708f774addf2b89090a71acc8b30a6a287d74d6df61a7',
         'rationale': 'SourceLine has private immutable fields and its sole construction copies '
@@ -3265,9 +3265,9 @@ PHASE_STEP_AUTOMATIC_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] 
         },
     },
     'AUTOMATIC-SIGNIFICAND-HIDDEN-BIT': {
-        'source_sha256': '9500158b7bed38926cf272198c1de8e317d661fe4d49435f7bc88934cc2bf33f',
-        'descriptor_sha256': 'd6d42410eb8df9641a2547f5023c85e983a8e84819cc6a60b1da9407a4aba206',
-        'diff_sha256': '2bf7c51e6fa65d627a332dec3fcbdf0f36931ddffb97234c154ed85c4aac2f0f',
+        'source_sha256': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
+        'descriptor_sha256': '3ff8f23c673a156581d77aed7517e33d7b91e1534e57ecee5961af111a5f510c',
+        'diff_sha256': '58328b2bcd57707cf566d554022e9d75689b0ee0ddd5f767b8aaccfa15987467',
         'rationale': 'The fraction mask retains only bits 0 through 51, while 1_u64<<52 '
                      'sets only bit 52. Their disjoint operands give identical u64 results '
                      'under OR and XOR for every bit pattern reaching the expression. No '

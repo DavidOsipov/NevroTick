@@ -645,6 +645,23 @@ impl FixtureAutomaticPhaseProposal<'_> {
     pub fn requested_aggregate_rate(&self) -> f64 {
         self.issued.rates.aggregate_rate()
     }
+    /// Exact active-time constant used by the requested-rate arithmetic.
+    /// This may exceed the original remaining permission and proves no delivery.
+    #[must_use]
+    pub const fn correction_horizon(&self) -> time_domain::ActiveAwakeDurationNs {
+        self.issued.correction_horizon
+    }
+    /// Requested active duration, at most the original allowance remaining at issue.
+    /// This is independent of actual acknowledged completion and monotonic expiry.
+    #[must_use]
+    pub const fn requested_active_duration(&self) -> time_domain::ActiveAwakeDurationNs {
+        self.issued.requested_active_duration
+    }
+    /// Issuance active reading plus the requested span; no clock conversion occurs.
+    #[must_use]
+    pub const fn requested_active_deadline(&self) -> time_domain::ActiveAwakeNs {
+        self.issued.requested_active_deadline
+    }
     /// Original active cutoff, never renewed by issue.
     #[must_use]
     pub const fn active_deadline(&self) -> time_domain::ActiveAwakeNs {

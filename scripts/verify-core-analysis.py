@@ -8326,6 +8326,9 @@ PHASE_STEP_BOUND_INPUTS = tuple(dict.fromkeys((
 )))
 # Exact names observed in the ordinary/optimized automatic-selector checkpoint.
 PHASE_STEP_AUTOMATIC_REQUIRED_TESTS: frozenset[str] = frozenset({
+    'automatic_adaptive_horizon_keeps_original_permission_and_request_duration_distinct',
+    'automatic_adaptive_rate_cap_preserves_timing_and_accounts_only_actual_delivery',
+    'automatic_adaptive_known_residual_recomputes_horizon_from_actual_delivery',
     'automatic_issue_checks_coefficient_ratio_and_persistent_exact_affine_witness',
     'automatic_phase_cap_applies_to_requested_physical_intent_not_chart_debt',
     'automatic_phase_receipt_checks_both_clock_pairs_before_consuming',
@@ -9698,6 +9701,7 @@ def _frequency_assertion(source_root, identity, filename, line, column, message,
     if not 1 <= line <= len(lines) or not 1 <= column <= len(lines[line - 1]):
         raise Incomplete("Frequency assertion location is outside captured source.")
     offset = sum(map(len, lines[:line - 1])) + column - 1
+    _phase_step_automatic_assertion_owner(name, source, offset, test, role)
     # Mask comments, ordinary/raw strings and character literals, retaining offsets.
     masked = re.sub(r'r(?P<q>#{0,16})".*?"(?P=q)|//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'',
         lambda found: re.sub(r"[^\n]", " ", found[0]), source, flags=re.DOTALL)
@@ -9935,7 +9939,77 @@ _BASELINE_CHART_RESULT_SOURCES = {
 }
 
 
-_PHASE_STEP_RESULT_TESTS = {
+# Current reviewed automatic-test bytes. Earlier raw observations remain historical;
+# these bindings admit only zero-credit diagnostics in a fresh captured candidate.
+_PHASE_STEP_AUTOMATIC_RESULT_SOURCE: tuple[str, str] = (
+    "crates/time-core/tests/automatic_correction.rs",
+    "a4be7e92bff41e8756dcdd23dc7c4416fe44238ea37bcd21031d4a9c42a0196d",
+)
+_PHASE_STEP_AUTOMATIC_COMPARISON_RESULT_SOURCE: tuple[str, str] = (
+    "crates/time-core/tests/private/automatic_comparison.rs",
+    "56eab882e929b57d237a4f07d27de09fd9c3f7acae98e304ed9a3496e5d8f1eb",
+)
+
+
+def _phase_step_automatic_assertion_owner(name: str, source: str, offset: int,
+                                         test: str | None, role: ConditionedAnalysisRole | None) -> None:
+    """Keep the two strengthened automatic assertions with their actual callers.
+
+    Only the reviewed helper and second-reference assertion are covered here;
+    their unchanged exact source and unique real caller are required. This is a
+    bounded source ownership check, not a general Rust call-graph proof.
+    """
+    if _frequency_analysis_role(role).selector != PHASE_STEP_SUBJECT:
+        return
+    binding: tuple[str, str]
+    function: str
+    expected_test: str
+    first: int
+    last: int
+    if name == _PHASE_STEP_AUTOMATIC_COMPARISON_RESULT_SOURCE[0]:
+        binding = _PHASE_STEP_AUTOMATIC_COMPARISON_RESULT_SOURCE
+        if hashlib.sha256(source.encode()).hexdigest() != binding[1]:
+            raise Incomplete("Automatic assertion differs from its exact reviewed source/caller.")
+        function = "assert_original_automatic_error_source"
+        expected_test = ("reference_input::rate_delivery::phase_plan::automatic::comparison_tests::"
+                         "automatic_error_diagnostics_keep_closed_text_and_original_typed_sources")
+        helpers: list[re.Match[str]] = list(re.finditer(
+            r"(?ms)^fn " + function + r"\s*\(.*?^}", source))
+        if len(helpers) != 1:
+            raise Incomplete("Automatic assertion helper declaration differs from review.")
+        if not helpers[0].start() <= offset < helpers[0].end():
+            return
+        first, last = helpers[0].span()
+    elif name == _PHASE_STEP_AUTOMATIC_RESULT_SOURCE[0]:
+        binding = _PHASE_STEP_AUTOMATIC_RESULT_SOURCE
+        if hashlib.sha256(source.encode()).hexdigest() != binding[1]:
+            raise Incomplete("Automatic assertion differs from its exact reviewed source/caller.")
+        function = "below_threshold_update_spends_window_and_only_fresh_updates_advance_it"
+        expected_test = function
+        marker: str = "let second_admission: FixtureAutomaticReferenceAdmission ="
+        if source.count(marker) != 1:
+            raise Incomplete("Automatic second-reference assertion anchor differs from review.")
+        first = source.index("assert_eq!(", source.index(marker))
+        last = source.index("\n            );", first) + len("\n            );")
+        if not first <= offset < last:
+            return
+    else:
+        return
+    if hashlib.sha256(source.encode()).hexdigest() != binding[1] or test != expected_test:
+        raise Incomplete("Automatic assertion differs from its exact reviewed source/caller.")
+    declarations: list[re.Match[str]] = list(re.finditer(
+        r"(?ms)^#\[test\]\s*fn " + re.escape(expected_test.rsplit("::", 1)[-1]) + r"\s*\(.*?^}", source))
+    if len(declarations) != 1:
+        raise Incomplete("Automatic assertion has no unique actual declared caller.")
+    caller: re.Match[str] = declarations[0]
+    if name == _PHASE_STEP_AUTOMATIC_COMPARISON_RESULT_SOURCE[0]:
+        if len(re.findall(r"\b" + function + r"\s*\(&error\)\?;", caller[0])) != 1:
+            raise Incomplete("Automatic assertion helper has no exact call from its declared test.")
+    elif not caller.start() <= first < last <= caller.end():
+        raise Incomplete("Automatic second-reference assertion is outside its declared test.")
+
+
+_PHASE_STEP_RESULT_TESTS: dict[str, tuple[tuple[str, str], tuple[str, ...]]] = {
     "reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_arithmetic_failure_commits_final_cursor_target_and_actual_facts":
         (_PHASE_STEP_COUNTER_SOURCE, (
             'Error: Custom { kind: Other, error: "numeric failure cannot undo a Known step" }',
@@ -9949,11 +10023,94 @@ _PHASE_STEP_RESULT_TESTS = {
         (("crates/time-core/tests/private/step_diagnostics.rs",
           "3c2d2269bc5f7d734c9abfced8c0239d8823f3fb0c9441c1cb31d0fc0fe3fef9"), (
             'Error: Custom { kind: Other, error: "retirement lost its original source metadata" }',)),
+    "reference_input::rate_delivery::phase_plan::automatic::comparison_tests::automatic_error_diagnostics_keep_closed_text_and_original_typed_sources":
+        (_PHASE_STEP_AUTOMATIC_COMPARISON_RESULT_SOURCE, (
+            'Error: "configuration retains its original numerical cause"',)),
+    "raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance":
+        (_PHASE_STEP_AUTOMATIC_RESULT_SOURCE, (
+            'Error: Custom { kind: Other, error: "accepted intent error missing" }',
+            "Error: automatic correction: phase guard")),
+    "automatic_phase_receipt_checks_both_clock_pairs_before_consuming":
+        (_PHASE_STEP_AUTOMATIC_RESULT_SOURCE, (
+            'Error: Custom { kind: Other, error: "inconsistent start consumed an automatic receipt" }',
+            "Error: automatic correction: phase guard")),
+    "automatic_phase_receipt_stages_one_witness_across_both_clock_pairs":
+        (_PHASE_STEP_AUTOMATIC_RESULT_SOURCE, (
+            'Error: Custom { kind: Other, error: "changing-ratio automatic span was consumed" }',
+            "Error: automatic correction: phase guard")),
+    "current_physical_zero_and_uncertainty_overlap_issue_no_command":
+        (_PHASE_STEP_AUTOMATIC_RESULT_SOURCE, (
+            "Error: automatic correction: ambiguous threshold",
+            "Error: automatic correction: phase guard")),
+    # Declared failure paths in the new source-bound adaptive consumers. These
+    # are inconclusive observations only; none can supply a semantic kill.
+    "automatic_adaptive_horizon_keeps_original_permission_and_request_duration_distinct":
+        (_PHASE_STEP_AUTOMATIC_RESULT_SOURCE, (
+            "Error: automatic correction: phase guard",
+            'Error: Custom { kind: Other, error: "adaptive automatic Phase missing" }')),
+    "automatic_adaptive_rate_cap_preserves_timing_and_accounts_only_actual_delivery":
+        (_PHASE_STEP_AUTOMATIC_RESULT_SOURCE, (
+            "Error: automatic correction: phase guard",
+            'Error: Custom { kind: Other, error: "capped automatic Phase missing" }')),
+    "automatic_adaptive_known_residual_recomputes_horizon_from_actual_delivery":
+        (_PHASE_STEP_AUTOMATIC_RESULT_SOURCE, (
+            "Error: automatic correction: phase guard",
+            'Error: Custom { kind: Other, error: "initial adaptive Phase missing" }',
+            'Error: Custom { kind: Other, error: "residual adaptive Phase missing" }')),
+    **{name: (_PHASE_STEP_AUTOMATIC_RESULT_SOURCE, ("Error: automatic correction: phase guard",))
+       for name in (
+           "below_threshold_update_spends_window_and_only_fresh_updates_advance_it",
+           "new_reference_physical_intent_uses_original_source_line_not_fused_frequency_prior",
+           "automatic_phase_cap_applies_to_requested_physical_intent_not_chart_debt",
+           "delayed_issue_refuses_shrink_zero_and_opposition_without_retargeting_intent",
+           "known_map_failure_survives_retirement_residual_owner_and_next_unknown",
+           "known_phase_baseline_failures_retain_exact_automatic_diagnostic_after_consumption",
+           "known_phase_full_and_partial_delivery_keep_three_distinct_quantities",
+           "known_phase_overflow_retains_original_aggregate_delivery_intent_cause",
+           "known_residual_uses_remaining_intent_and_original_reference_deadlines",
+           "no_effect_retry_preserves_selected_reference_window_and_original_deadlines",
+           "opposite_chart_debt_and_physical_intent_allow_known_partial_continuation",
+           "unknown_phase_and_step_keep_historical_intent_and_terminal_cursor",
+       )},
 }
 
 
-def _phase_step_result_sections(sections, source_root, identity, mutant, diff, role):
-    """Retain six exact source/test/body pairs with zero credit for an admitted fault.
+def _phase_step_result_target(source_root: Path, identity: dict[str, str], test_source: str,
+                            test: str, role: ConditionedAnalysisRole | None) -> str:
+    """Bind an exact Result test to its private chain or conventional Cargo target.
+
+    The public exception is only automatic_correction's actual unique top-level
+    test and captured automatic-discovery manifest. No arbitrary source or module
+    prefix can acquire this Cargo target. Source hashes are checked by the caller.
+    """
+    if test_source != _PHASE_STEP_AUTOMATIC_RESULT_SOURCE[0]:
+        target: str | None = _phase_step_private_test_target(
+            {"source": test_source, "test": test}, source_root, identity, role)
+        if target is None:
+            raise Incomplete("Phase-step Result test has no reviewed Cargo target.")
+        return target
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", test) is None:
+        raise Incomplete("Phase-step public Result test has a foreign module namespace.")
+    source: str = COMMON.read_analysis_bytes(source_root / test_source, maximum=512 * 1024).decode("utf-8")
+    if len(re.findall(r"(?m)^#\[test\]\s*fn " + re.escape(test) + r"\s*\(", source)) != 1:
+        raise Incomplete("Phase-step public Result test has no unique actual test declaration.")
+    manifest_name: str = "crates/time-core/Cargo.toml"
+    expected: str | None = identity.get(manifest_name)
+    raw: bytes = COMMON.read_analysis_bytes(source_root / manifest_name, maximum=64 * 1024)
+    if type(expected) is not str or hashlib.sha256(raw).hexdigest() != expected:
+        raise Incomplete("Phase-step public Result target manifest changed or lacks capture.")
+    manifest: dict[str, object] = tomllib.loads(raw.decode("utf-8"))
+    package: object = manifest.get("package")
+    if (type(package) is not dict or package.get("name") != "time-core"
+            or package.get("autotests", True) is not True or manifest.get("test", []) != []):
+        raise Incomplete("Phase-step public Result target no longer has reviewed automatic discovery.")
+    return "--test automatic_correction"
+
+
+def _phase_step_result_sections(sections: object, source_root: Path, identity: dict[str, str],
+                                mutant: object, diff: str | None,
+                                role: ConditionedAnalysisRole | None) -> list[dict[str, str | int]]:
+    """Retain exact reviewed source/test/body pairs with zero credit for an admitted fault.
 
     Exact current source, unique test declarations and literal module ancestry
     bind these inconclusive results. The caller still requires a separate owned
@@ -9964,21 +10121,29 @@ def _phase_step_result_sections(sections, source_root, identity, mutant, diff, r
         raise Incomplete("Phase-step Result sections have an unreviewed role or finite roster.")
     if _frequency_mutation_source(source_root, identity, mutant, diff, role=role) is None:
         raise Incomplete("Phase-step Result observation lacks an actual admitted fault.")
-    observations, seen = [], set()
+    observations: list[dict[str, str | int]] = []
+    seen: set[str] = set()
+    test: str
+    body: str
+    test_source: str
+    test_sha: str
+    section: object
     for section in sections:
         if (type(section) is not dict or type(section.get("test")) is not str
                 or section["test"] in seen or section["test"] not in _PHASE_STEP_RESULT_TESTS
+                or type(section.get("body")) is not str
                 or section.get("body") not in _PHASE_STEP_RESULT_TESTS[section["test"]][1]
                 or type(section.get("section_sha256")) is not str
                 or re.fullmatch(r"[a-f0-9]{64}", section["section_sha256"]) is None):
             raise Incomplete("Phase-step Result section has an unknown, duplicate or changed test/body.")
         test, body = section["test"], section["body"]
-        (test_source, test_sha), _ = _PHASE_STEP_RESULT_TESTS[test]
-        raw = COMMON.read_analysis_bytes(source_root / test_source, maximum=512 * 1024)
+        binding: tuple[tuple[str, str], tuple[str, ...]] = _PHASE_STEP_RESULT_TESTS[test]
+        test_source, test_sha = binding[0]
+        raw: bytes = COMMON.read_analysis_bytes(source_root / test_source, maximum=512 * 1024)
         if identity.get(test_source) != test_sha or hashlib.sha256(raw).hexdigest() != test_sha:
             raise Incomplete("Phase-step Result test source differs from the reviewed branch.")
         seen.add(test)
-        target = _phase_step_private_test_target({"source": test_source, "test": test}, source_root, identity, role)
+        target: str = _phase_step_result_target(source_root, identity, test_source, test, role)
         observations.append({"test": test, "source": test_source, "source_sha256": test_sha,
             "section_sha256": section["section_sha256"], "body_sha256": hashlib.sha256(body.encode()).hexdigest(),
             "reason": "reviewed Result error is inconclusive; only separate source assertions count",
@@ -11021,7 +11186,7 @@ def frequency_cohort_union(args, report, policy, role):
     report.update(owned_output=str(args.output_dir), subjects=owners,
         candidate_sha256=policy["candidate_sha256"], source_sha256=identity,
         mutation_cohort_union=leaves, qualification_passed=True, mutation_union_passed=True,
-        full_role_qualification=False, scope=("Complete seven-owner mutation union only; coverage/contracts/native Windows remain separate."
+        full_role_qualification=False, scope=("Complete nine-owner mutation union only; coverage/contracts/native Windows remain separate."
             if role.selector == PHASE_STEP_SUBJECT else
             "Complete five-owner mutation union only; coverage/contracts/native Windows remain separate."
             if role.selector == BASELINE_FEEDBACK_SUBJECT else

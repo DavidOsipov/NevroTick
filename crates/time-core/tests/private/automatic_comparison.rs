@@ -424,9 +424,9 @@ fn entire_enclosure_threshold_equalities_and_neighbors_are_distinct() {
 
 /// Each typed diagnostic source must remain the error's original embedded object.
 /// # Errors
-/// Report an absent or differently typed required diagnostic cause.
+/// Report a differently typed required diagnostic cause.
 /// # Panics
-/// Reject substituted source objects, changed causes or unexpected leaf sources.
+/// Reject missing or substituted source objects, changed causes or leaf sources.
 fn assert_original_automatic_error_source(
     error: &FixtureAutomaticError,
 ) -> Result<(), &'static str> {
@@ -438,6 +438,19 @@ fn assert_original_automatic_error_source(
     };
 
     let linked: Option<&(dyn std::error::Error + 'static)> = error.source();
+    assert_eq!(
+        linked.is_some(),
+        matches!(
+            error,
+            FixtureAutomaticError::Configuration { .. }
+                | FixtureAutomaticError::Phase { .. }
+                | FixtureAutomaticError::Step { .. }
+                | FixtureAutomaticError::ClockMap { .. }
+                | FixtureAutomaticError::Prediction { .. }
+                | FixtureAutomaticError::IntentNumeric { .. }
+        ),
+        "typed automatic diagnostics retain their original cause; leaves have none"
+    );
     match error {
         FixtureAutomaticError::Configuration { source } => {
             let actual: &FixturePhaseNumericError = linked
@@ -504,7 +517,7 @@ fn assert_original_automatic_error_source(
 
 /// Public diagnostics keep fixed text while preserving the original typed cause.
 /// # Errors
-/// Report an absent or differently typed required diagnostic cause.
+/// Report a differently typed required diagnostic cause.
 /// # Panics
 /// Reject leaked payloads, merged error roles, lost causes or substituted links.
 #[test]

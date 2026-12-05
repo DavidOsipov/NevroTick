@@ -1455,6 +1455,46 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**Automatic/adaptive timing repair — 5 December:** the
+[LOG-01 follow-up](../../tasks/s1.3-source-selection-readiness.md#automaticadaptive-proposal-timing-repair--5-december-2026)
+now closes LOG-01 with three stored timing accessors on the actual automatic
+Phase view and genuine adaptive-owner controls. Fresh GNU672 ordinary/672
+optimized tests,118 doctests and466 Python controls pass. All nine line gates
+pass, including selector699/745; current complete207 selector and20 numeric
+campaigns are independently accepted at128/128 and14/14 adjusted viable kills.
+Three/one exact equivalents add no kills; unresolved/timeouts are zero. The
+old-API compilation and three well-typed timing substitutions fail as intended.
+Campaign admission closes after this ca36 checkpoint; the prior d415 and earlier
+failures stay historical. Seven other file campaigns and full module/native/
+package/release gates remain open. The documentation-only933afb7 pull preserves
+the exact compiled candidate and adds only existing Engine CHECK-21 and deferred
+MT-W05/MT-T13 allocation/ownership measurement duties.
+
+**Preceding d415 Core checkpoint — 5 December:** the
+[complete selector/numeric checkpoint](../../tasks/s1.3-source-selection-readiness.md#selector-and-numeric-mutation-checkpoint--5-december-2026)
+now has actual selected per-file mutation acceptance: selector128/128 and
+numeric14/14 adjusted viable kills, with three/one exact equivalents receiving
+zero kills and no unresolved variants/timeouts. Both actual787-case baselines
+match; independent raw readback covers411/43 artifacts. Fresh GNU669 ordinary,
+669 optimized,118 doctests,465 Python controls and all-nine90% line gates pass.
+The earlier failed/incomplete campaigns and all consumed work remain recorded;
+current campaign admission closes after this checkpoint. Other seven file
+campaigns, complete module/sanitizer and production/native/package/release gates
+remain open. Reconcile the seven current owners before claiming full Core
+mutation qualification; continue the independent receiving/current-status owners
+below without fabricating their missing suppliers.
+
+The prepared Sandbox remains preserved. The
+[ordinary bridge source disposition](../../tasks/s0.1-crypto-feasibility.md#ordinary-guest-bridge-source-disposition--5-december-2026)
+is partial and unintegrated: no account, image or native test was dispatched.
+Its private same-owner continuation/snapshot source is now authored but the
+first independent review requires repairs to inherited held-writer/job ordering
+and partial pipe-handle custody before further source admission. A scoped causal
+source repair is underway; no parser/compiler/runtime result or native hold lift
+is claimed. Current original-status OCSP/current-policy projection and genuine
+mapping/date/scale prerequisites remain unchanged.
+
+
 **Current continuation:** the [receiving retained-facts/work checkpoint](../../tasks/engine-transport-pilot.md#joined-receiving-retained-factswork-oracle--5-december-2026)
 now passes706 ordinary and706 optimized Engine tests,91 doctests and the
 Windows-target compiler/Clippy row. Original pre-receiving facts/work are compared
@@ -1485,7 +1525,8 @@ identifies public OCSP expiry data but leaves exact-response native acceptance,
 complete contexts and current-policy projection unestablished. Resolve that
 specific API/ownership seam before issuer implementation; no weakened policy or
 always-unavailable substitute is selected. Independent authorized work continues.
-David is unavailable for signing; retain verified work staged without publication.
+David has returned; normal signed commit/push authorization is active for verified work.
+Earlier staged-only notices below retain their historical scope.
 
 **Current selector regression checkpoint:** [actual verification and incomplete mutation gate](../../tasks/s1.3-source-selection-readiness.md#selector-regression-verification-checkpoint--5-december-2026)
 records669 ordinary and669 optimized Core tests,118 doctests and460 Python

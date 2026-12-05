@@ -10,26 +10,28 @@ use std::{error::Error, fmt, io, num::NonZeroU64};
 
 use time_core::{
     ArithmeticIssue, ArithmeticOperation, ArithmeticStage, FitError, FixtureAdaptiveChartView,
-    FixtureAdaptiveHistory, FixtureAffineChart, FixtureAutomaticCorrectionProfile,
-    FixtureAutomaticError, FixtureAutomaticProposal, FixtureAutomaticReferenceAdmission,
-    FixtureAutomaticSelection, FixtureBaselineError, FixtureChartBatch, FixtureChartDomain,
-    FixtureChartFrames, FixtureChartInterval, FixtureChartOutcome, FixtureChartProjection,
-    FixtureCombinationParameters, FixtureCombinationState, FixtureContext,
-    FixtureControllerClockMap, FixtureControllerClockMapInput, FixtureFrequencyClockAssociation,
-    FixtureFrequencyNumericError, FixtureFrequencyProfile, FixtureMinimum, FixtureObservation,
-    FixturePhaseBaseline, FixturePhaseError, FixturePhaseNow, FixturePhaseNumericError,
-    FixturePhaseNumericStep, FixturePhasePlanOwner, FixturePhaseProfile,
-    FixturePhaseReferenceAdmission, FixturePhaseResidualPermission, FixturePhaseRetirement,
-    FixturePhaseSettlement, FixturePrincipalParameters, FixturePrincipalStratum,
-    FixtureProjectedBatch, FixtureProjectedInterval, FixtureProjectionTerms,
-    FixtureRateClockContext, FixtureRateCursorStatus, FixtureRateSettlement,
-    FixtureRateSettlementCursor, FixtureRateSpan, FixtureReferenceInputError,
-    FixtureSettledRateInterval, FixtureStepCompletion, FixtureStepDirections, FixtureStepError,
-    FixtureStepFeedback, FixtureStepLimits, FixtureStepSettlement, FixtureStepUpdateWindow,
-    enclose_fixture_chart_projection, enclose_fixture_projection,
+    FixtureAdaptiveHistory, FixtureAdaptiveHorizonProfile, FixtureAffineChart,
+    FixtureAutomaticCorrectionProfile, FixtureAutomaticError, FixtureAutomaticProposal,
+    FixtureAutomaticReferenceAdmission, FixtureAutomaticSelection, FixtureBaselineError,
+    FixtureChartBatch, FixtureChartDomain, FixtureChartFrames, FixtureChartInterval,
+    FixtureChartOutcome, FixtureChartProjection, FixtureCombinationParameters,
+    FixtureCombinationState, FixtureContext, FixtureControllerClockMap,
+    FixtureControllerClockMapInput, FixtureFrequencyClockAssociation, FixtureFrequencyNumericError,
+    FixtureFrequencyProfile, FixtureMinimum, FixtureObservation, FixturePhaseBaseline,
+    FixturePhaseError, FixturePhaseNow, FixturePhaseNumericError, FixturePhaseNumericStep,
+    FixturePhasePlanOwner, FixturePhaseProfile, FixturePhaseReferenceAdmission,
+    FixturePhaseResidualPermission, FixturePhaseRetirement, FixturePhaseSettlement,
+    FixturePrincipalParameters, FixturePrincipalStratum, FixtureProjectedBatch,
+    FixtureProjectedInterval, FixtureProjectionTerms, FixtureRateClockContext,
+    FixtureRateCursorStatus, FixtureRateSettlement, FixtureRateSettlementCursor, FixtureRateSpan,
+    FixtureReferenceInputError, FixtureSettledRateInterval, FixtureStepCompletion,
+    FixtureStepDirections, FixtureStepError, FixtureStepFeedback, FixtureStepLimits,
+    FixtureStepSettlement, FixtureStepUpdateWindow, enclose_fixture_chart_projection,
+    enclose_fixture_projection,
 };
 use time_domain::{
-    ActiveAwakeNs, ExchangeArithmetic, MonotonicNs, UtcCoordinateQ32, exchange_arithmetic,
+    ActiveAwakeDurationNs, ActiveAwakeNs, ExchangeArithmetic, MonotonicNs, UtcCoordinateQ32,
+    exchange_arithmetic,
 };
 
 /// Setup failures remain distinct from the specifically asserted consumer error.
@@ -270,6 +272,48 @@ fn profile_with_cap(
         4.0,
     ))?;
     Ok(phase.with_automatic_correction(automatic))
+}
+
+/// Opt the actual automatic owner into explicit adaptive bounds and a rate cap.
+/// # Errors
+/// Preserve all duration, adaptive, automatic and finite-profile admission errors.
+fn adaptive_automatic_profile(
+    minimum_seconds: u64,
+    maximum_seconds: u64,
+    small_debt_threshold: f64,
+    transient_cap: f64,
+) -> TestResult<FixturePhaseProfile> {
+    if !(1..=64).contains(&minimum_seconds) || !(minimum_seconds..=64).contains(&maximum_seconds) {
+        return Err(io::Error::other("adaptive horizon outside fixture table").into());
+    }
+    let minimum: ActiveAwakeDurationNs =
+        ActiveAwakeNs::new(minimum_seconds * SECOND).duration_since(ActiveAwakeNs::new(0))?;
+    let maximum: ActiveAwakeDurationNs =
+        ActiveAwakeNs::new(maximum_seconds * SECOND).duration_since(ActiveAwakeNs::new(0))?;
+    let adaptive: FixtureAdaptiveHorizonProfile = product_ok(FixtureAdaptiveHorizonProfile::new(
+        4.0,
+        minimum,
+        maximum,
+        small_debt_threshold,
+    ))?;
+    let phase: FixturePhaseProfile = product_ok(FixturePhaseProfile::new(
+        ActiveAwakeNs::new(8 * SECOND).duration_since(ActiveAwakeNs::new(0))?,
+        MonotonicNs::new(32 * SECOND).duration_since(MonotonicNs::new(0))?,
+        2.0,
+        transient_cap,
+        4.0,
+    ))?;
+    let automatic: FixtureAutomaticCorrectionProfile =
+        product_ok(FixtureAutomaticCorrectionProfile::new(
+            1.0,
+            FixtureStepUpdateWindow::Disabled,
+            product_ok(FixtureStepLimits::new(1.0, FixtureStepDirections::Both))?,
+        ))?;
+    product_ok(
+        phase
+            .with_automatic_correction(automatic)
+            .with_adaptive_horizon(adaptive),
+    )
 }
 
 /// Lease S(4)=sign*5/8 with original chart epoch2, projection3 and decision4.
@@ -584,6 +628,251 @@ fn assert_reference_not_received(owner: &FixturePhasePlanOwner<'_, '_>) -> TestR
     assert_eq!(owner.active_deadline(), None);
     assert_eq!(owner.monotonic_deadline(), None);
     assert!(owner.proposal().is_none());
+    Ok(())
+}
+
+/// The adaptive time constant may lie below, at or above the original permission.
+/// First-reference area is zero, so each explicit minimum selects the horizon.
+/// With intent +/-3/8 second, the independent rates are +/-3/32, +/-3/64 and
+/// +/-3/128; permission truncates duration only, never the rate denominator.
+/// # Errors
+/// Preserve real source/producer, opt-in profile and automatic issuance failures.
+/// # Panics
+/// Reject manual-view exposure, renewed permission or substituted timing fields.
+#[test]
+fn automatic_adaptive_horizon_keeps_original_permission_and_request_duration_distinct() -> TestResult
+{
+    let cases: [(u64, u64, u64, f64, f64); 3] = [
+        (4, 4, 6, 3.0 / 32.0, 5.0 / 32.0),
+        (8, 8, 10, 3.0 / 64.0, 7.0 / 64.0),
+        (16, 8, 10, 3.0 / 128.0, 11.0 / 128.0),
+    ];
+    for sign in [-1_i8, 1] {
+        for (horizon_seconds, duration_seconds, deadline_seconds, transient, aggregate) in cases {
+            let source: Source = Source::new(0, i128::from(sign) * (5_i128 << 29), 0)?;
+            let policy: FixturePhaseProfile =
+                adaptive_automatic_profile(horizon_seconds, 16, 0.0, 2.0)?;
+            with_source_profile(sign, &source, policy, |mut owner, map, source| {
+                accepted(
+                    receive(&mut owner, source, 3, at(2, 4)?, &map)?,
+                    1,
+                    FixtureAutomaticSelection::Phase,
+                )?;
+                assert!(owner.proposal().is_none());
+                assert!(owner.step_proposal().is_none());
+                let issued: FixtureAutomaticProposal<'_> = product_ok(owner.issue_automatic(
+                    at(2, 4)?,
+                    &map,
+                    FixturePhaseResidualPermission::Allow,
+                ))?;
+                let FixtureAutomaticProposal::Phase(phase) = issued else {
+                    return Err(io::Error::other("adaptive automatic Phase missing").into());
+                };
+                let horizon: ActiveAwakeDurationNs = phase.correction_horizon();
+                let duration: ActiveAwakeDurationNs = phase.requested_active_duration();
+                let deadline: ActiveAwakeNs = phase.requested_active_deadline();
+                assert_eq!(horizon.nanoseconds(), horizon_seconds * SECOND);
+                assert_eq!(duration.nanoseconds(), duration_seconds * SECOND);
+                assert_eq!(deadline, ActiveAwakeNs::new(deadline_seconds * SECOND));
+                assert_eq!(phase.active_deadline(), ActiveAwakeNs::new(10 * SECOND));
+                assert_eq!(phase.monotonic_deadline(), MonotonicNs::new(36 * SECOND));
+                assert_eq!(phase.started().active(), ActiveAwakeNs::new(2 * SECOND));
+                assert_eq!(phase.started().monotonic(), MonotonicNs::new(4 * SECOND));
+                assert_eq!(phase.physical_intent_point(), f64::from(sign) * 3.0 / 8.0);
+                assert_eq!(
+                    phase.requested_transient_rate().to_bits(),
+                    (f64::from(sign) * transient).to_bits()
+                );
+                assert_eq!(
+                    phase.requested_aggregate_rate().to_bits(),
+                    (f64::from(sign) * aggregate).to_bits()
+                );
+                assert_eq!(phase.ordinal(), label(1)?);
+                assert_eq!(phase.emitted_round(), label(1)?);
+                assert!(owner.proposal().is_none());
+                assert!(owner.step_proposal().is_none());
+                Ok(())
+            })?;
+        }
+    }
+    Ok(())
+}
+
+/// A capped request retains its selected horizon without inventing delivered area.
+/// Intent 3/8 over four seconds asks for 3/32, capped to 1/16; the actual
+/// one-active-second aggregate 1/8 over baseline 1/16 leaves intent 5/16.
+/// # Errors
+/// Preserve actual source, issue, Known settlement and take-once resumption errors.
+/// # Panics
+/// Reject cap-derived duration, requested-as-applied credit or unsafe continuation.
+#[test]
+fn automatic_adaptive_rate_cap_preserves_timing_and_accounts_only_actual_delivery() -> TestResult {
+    for sign in [-1_i8, 1] {
+        let source: Source = Source::new(0, i128::from(sign) * (5_i128 << 29), 0)?;
+        let policy: FixturePhaseProfile = adaptive_automatic_profile(4, 16, 0.0, 1.0 / 16.0)?;
+        with_source_profile(sign, &source, policy, |mut owner, map, source| {
+            accepted(
+                receive(&mut owner, source, 3, at(2, 4)?, &map)?,
+                1,
+                FixtureAutomaticSelection::Phase,
+            )?;
+            let issued: FixtureAutomaticProposal<'_> = product_ok(owner.issue_automatic(
+                at(2, 4)?,
+                &map,
+                FixturePhaseResidualPermission::Allow,
+            ))?;
+            let FixtureAutomaticProposal::Phase(phase) = issued else {
+                return Err(io::Error::other("capped automatic Phase missing").into());
+            };
+            assert_eq!(phase.correction_horizon().nanoseconds(), 4 * SECOND);
+            assert_eq!(phase.requested_active_duration().nanoseconds(), 4 * SECOND);
+            assert_eq!(
+                phase.requested_active_deadline(),
+                ActiveAwakeNs::new(6 * SECOND)
+            );
+            assert_eq!(phase.active_deadline(), ActiveAwakeNs::new(10 * SECOND));
+            assert_eq!(phase.monotonic_deadline(), MonotonicNs::new(36 * SECOND));
+            assert_eq!(phase.requested_transient_rate(), f64::from(sign) / 16.0);
+            assert_eq!(phase.requested_aggregate_rate(), f64::from(sign) / 8.0);
+            let ordinal: NonZeroU64 = phase.ordinal();
+            assert!(owner.proposal().is_none());
+            assert!(owner.step_proposal().is_none());
+            let achieved: FixtureSettledRateInterval =
+                interval(owner.chart(), ordinal, f64::from(sign) / 8.0)?;
+            let mut retired: FixturePhaseRetirement<'_> = known(owner.settle(
+                FixtureRateSettlement::Cancelled(achieved),
+                Some(product_ok(FixturePhaseBaseline::new(
+                    f64::from(sign) / 16.0,
+                ))?),
+                at(3, 6)?,
+            ))?;
+            assert_eq!(
+                retired
+                    .automatic_status()
+                    .and_then(|status| status.intent_point()),
+                Some(f64::from(sign) * 5.0 / 16.0)
+            );
+            let mut next: FixturePhasePlanOwner<'_, '_> =
+                product_ok(retired.resume(at(3, 6)?, FixturePhaseResidualPermission::Allow))?;
+            let rebound: FixtureControllerClockMap =
+                rebound_map(next.chart(), sign, f64::from(sign) * 3.0 / 8.0)?;
+            assert!(matches!(
+                next.issue_automatic(at(3, 6)?, &rebound, FixturePhaseResidualPermission::Allow),
+                Err(FixtureAutomaticError::CurrentPhysicalBelowIntent)
+            ));
+            assert!(next.proposal().is_none());
+            assert!(next.step_proposal().is_none());
+            assert_eq!(next.cursor().next_ordinal(), Some(label(2)?));
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+/// Actual Known delivery changes adaptive selection while original permission ages.
+/// One active second, two monotonic seconds and aggregate 1/4 over baseline 1/16
+/// reduce intent 3/8 to 3/16. Crossing the explicit 1/4 small-debt threshold
+/// selects sixteen seconds; seven remaining seconds truncate only the request.
+/// # Errors
+/// Preserve genuine history, current-map admission, Known effect and resumption.
+/// # Panics
+/// Reject requested-time credit, renewed deadlines or lost residual permission.
+#[test]
+fn automatic_adaptive_known_residual_recomputes_horizon_from_actual_delivery() -> TestResult {
+    for sign in [-1_i8, 1] {
+        let gradient: i128 = i128::from(sign) * (1_i128 << 28);
+        let source: Source = Source::new(0, i128::from(sign) * (4_i128 << 29), gradient)?;
+        let policy: FixturePhaseProfile = adaptive_automatic_profile(4, 16, 1.0 / 4.0, 2.0)?;
+        with_source_profile(sign, &source, policy, |mut owner, map, source| {
+            accepted(
+                receive(&mut owner, source, 3, at(2, 4)?, &map)?,
+                1,
+                FixtureAutomaticSelection::Phase,
+            )?;
+            let issued: FixtureAutomaticProposal<'_> = product_ok(owner.issue_automatic(
+                at(2, 4)?,
+                &map,
+                FixturePhaseResidualPermission::Allow,
+            ))?;
+            let FixtureAutomaticProposal::Phase(first) = issued else {
+                return Err(io::Error::other("initial adaptive Phase missing").into());
+            };
+            assert_eq!(first.correction_horizon().nanoseconds(), 4 * SECOND);
+            assert_eq!(first.requested_active_duration().nanoseconds(), 4 * SECOND);
+            assert_eq!(
+                first.requested_active_deadline(),
+                ActiveAwakeNs::new(6 * SECOND)
+            );
+            assert_eq!(
+                first.requested_transient_rate(),
+                f64::from(sign) * 3.0 / 32.0
+            );
+            let ordinal: NonZeroU64 = first.ordinal();
+            let round: NonZeroU64 = first.emitted_round();
+            assert!(owner.proposal().is_none());
+            assert!(owner.step_proposal().is_none());
+            let achieved: FixtureSettledRateInterval =
+                interval(owner.chart(), ordinal, f64::from(sign) / 4.0)?;
+            let mut retired: FixturePhaseRetirement<'_> = known(owner.settle(
+                FixtureRateSettlement::Cancelled(achieved),
+                Some(product_ok(FixturePhaseBaseline::new(
+                    f64::from(sign) / 16.0,
+                ))?),
+                at(3, 6)?,
+            ))?;
+            assert_eq!(
+                retired
+                    .automatic_status()
+                    .and_then(|status| status.intent_point()),
+                Some(f64::from(sign) * 3.0 / 16.0)
+            );
+            let mut next: FixturePhasePlanOwner<'_, '_> =
+                product_ok(retired.resume(at(3, 6)?, FixturePhaseResidualPermission::Allow))?;
+            let rebound: FixtureControllerClockMap =
+                rebound_map(next.chart(), sign, f64::from(sign) / 2.0)?;
+            assert!(matches!(
+                next.issue_automatic(at(3, 6)?, &rebound, FixturePhaseResidualPermission::Deny),
+                Err(FixtureAutomaticError::Phase {
+                    source: FixturePhaseError::ResidualPermission
+                })
+            ));
+            assert!(next.proposal().is_none());
+            assert!(next.step_proposal().is_none());
+            assert_eq!(next.cursor().next_ordinal(), Some(label(2)?));
+            let continued: FixtureAutomaticProposal<'_> = product_ok(next.issue_automatic(
+                at(3, 6)?,
+                &rebound,
+                FixturePhaseResidualPermission::Allow,
+            ))?;
+            let FixtureAutomaticProposal::Phase(second) = continued else {
+                return Err(io::Error::other("residual adaptive Phase missing").into());
+            };
+            assert_eq!(second.correction_horizon().nanoseconds(), 16 * SECOND);
+            assert_eq!(second.requested_active_duration().nanoseconds(), 7 * SECOND);
+            assert_eq!(
+                second.requested_active_deadline(),
+                ActiveAwakeNs::new(10 * SECOND)
+            );
+            assert_eq!(second.active_deadline(), ActiveAwakeNs::new(10 * SECOND));
+            assert_eq!(second.monotonic_deadline(), MonotonicNs::new(36 * SECOND));
+            assert_eq!(second.started().active(), ActiveAwakeNs::new(3 * SECOND));
+            assert_eq!(second.started().monotonic(), MonotonicNs::new(6 * SECOND));
+            assert_eq!(second.physical_intent_point(), f64::from(sign) * 3.0 / 16.0);
+            assert_eq!(
+                second.requested_transient_rate(),
+                f64::from(sign) * 3.0 / 256.0
+            );
+            assert_eq!(
+                second.requested_aggregate_rate(),
+                f64::from(sign) * 19.0 / 256.0
+            );
+            assert_eq!(second.ordinal(), label(2)?);
+            assert_eq!(second.emitted_round(), round);
+            assert!(next.proposal().is_none());
+            assert!(next.step_proposal().is_none());
+            Ok(())
+        })?;
+    }
     Ok(())
 }
 
@@ -984,11 +1273,15 @@ fn below_threshold_update_spends_window_and_only_fresh_updates_advance_it() -> T
                 Some(label(1)?)
             );
             let second: Source = Source::new(3, 7_i128 << 29, 0)?;
-            accepted(
-                receive(&mut owner, &second, 5, at(3, 6)?, &map)?,
-                2,
-                FixtureAutomaticSelection::Step,
-            )?;
+            let second_admission: FixtureAutomaticReferenceAdmission =
+                receive(&mut owner, &second, 5, at(3, 6)?, &map)?;
+            assert_eq!(
+                owner
+                    .automatic_status()
+                    .and_then(|status| status.last_counted_round()),
+                Some(label(2)?)
+            );
+            accepted(second_admission, 2, FixtureAutomaticSelection::Step)?;
             assert_eq!(
                 owner
                     .automatic_status()

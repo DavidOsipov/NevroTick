@@ -3150,20 +3150,18 @@ _AUTOMATIC_ABS_DIFF: str = ('--- crates/time-core/src/regression/chart/roundoff/
 
 
 # Unvalidated literal actual MissedMutant descriptors/renderings, independent of review facts.
-_AUTOMATIC_SELECTOR_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMAL-POSITIVE': {'mutant': {'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:113:47: '
-                                                          'replace > with >= in profile_valid',
-                                                  'package': 'time-core',
-                                                  'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
+_AUTOMATIC_SELECTOR_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMAL-POSITIVE': {'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
                                                   'function': {'function_name': 'profile_valid',
                                                                'return_type': '-> bool',
-                                                               'span': {'start': {'line': 109,
-                                                                                  'column': 1},
-                                                                        'end': {'line': 114,
-                                                                                'column': 2}}},
-                                                  'span': {'start': {'line': 113, 'column': 47},
-                                                           'end': {'line': 113, 'column': 48}},
+                                                               'span': {'end': {'column': 2, 'line': 114},
+                                                                        'start': {'column': 1, 'line': 109}}},
+                                                  'genre': 'BinaryOperator',
+                                                  'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:113:47: '
+                                                          'replace > with >= in profile_valid',
+                                                  'package': 'time-core',
                                                   'replacement': '>=',
-                                                  'genre': 'BinaryOperator'},
+                                                  'span': {'end': {'column': 48, 'line': 113},
+                                                           'start': {'column': 47, 'line': 113}}},
                                        'diff': '--- '
                                                'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs\n'
                                                '+++ replace > with >= in profile_valid\n'
@@ -3172,66 +3170,59 @@ _AUTOMATIC_SELECTOR_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMAL-POSI
                                                '     }\n'
                                                ' }\n'
                                                ' \n'
-                                               ' /// Check the whole immutable profile at the '
-                                               'parent profile boundary.\n'
+                                               ' /// Check the whole immutable profile at the parent profile '
+                                               'boundary.\n'
                                                ' pub(super) fn profile_valid(value: '
                                                '&FixtureAutomaticCorrectionProfile) -> bool {\n'
                                                '     threshold_issue(value.threshold).is_none()\n'
-                                               '         && '
-                                               'value.limits.maximum_abs_seconds().is_normal()\n'
-                                               '-        && value.limits.maximum_abs_seconds() > '
-                                               '0.0\n'
-                                               '+        && value.limits.maximum_abs_seconds() >= '
-                                               '/* ~ changed by cargo-mutants ~ */ 0.0\n'
+                                               '         && value.limits.maximum_abs_seconds().is_normal()\n'
+                                               '-        && value.limits.maximum_abs_seconds() > 0.0\n'
+                                               '+        && value.limits.maximum_abs_seconds() >= /* ~ '
+                                               'changed by cargo-mutants ~ */ 0.0\n'
                                                ' }\n'
                                                ' \n'
                                                ' #[derive(Validate)]\n'
-                                               ' /// Mandatory whole-profile admission; Step '
-                                               'limits retain their checked owner.\n'
+                                               ' /// Mandatory whole-profile admission; Step limits retain '
+                                               'their checked owner.\n'
                                                ' struct RawProfile {\n'
                                                '     #[garde(custom(|value: '
                                                '&FixtureAutomaticCorrectionProfile, (): &()| {\n'
                                                '         if profile_valid(value) { Ok(()) }\n'
-                                               '         else { Err(garde::Error::new("invalid '
-                                               'automatic correction profile")) }\n'},
- 'AUTOMATIC-SOURCE-CONTEXT-IDENTITY': {'mutant': {'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:383:13: '
-                                                          'replace || with && in '
-                                                          'SourceLine::predict',
-                                                  'package': 'time-core',
-                                                  'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
+                                               '         else { Err(garde::Error::new("invalid automatic '
+                                               'correction profile")) }\n'},
+ 'AUTOMATIC-SOURCE-CONTEXT-IDENTITY': {'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
                                                   'function': {'function_name': 'SourceLine::predict',
                                                                'return_type': '-> '
                                                                               'Result<AutomaticPrediction, '
                                                                               'FixtureAutomaticError>',
-                                                               'span': {'start': {'line': 373,
-                                                                                  'column': 5},
-                                                                        'end': {'line': 414,
-                                                                                'column': 6}}},
-                                                  'span': {'start': {'line': 383, 'column': 13},
-                                                           'end': {'line': 383, 'column': 15}},
+                                                               'span': {'end': {'column': 6, 'line': 414},
+                                                                        'start': {'column': 5, 'line': 373}}},
+                                                  'genre': 'BinaryOperator',
+                                                  'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:383:13: '
+                                                          'replace || with && in SourceLine::predict',
+                                                  'package': 'time-core',
                                                   'replacement': '&&',
-                                                  'genre': 'BinaryOperator'},
+                                                  'span': {'end': {'column': 15, 'line': 383},
+                                                           'start': {'column': 13, 'line': 383}}},
                                        'diff': '--- '
                                                'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs\n'
                                                '+++ replace || with && in SourceLine::predict\n'
                                                '@@ -375,17 +375,17 @@\n'
-                                               '     /// Refuse original-source mismatch, expired '
-                                               'domains or numerical support.\n'
+                                               '     /// Refuse original-source mismatch, expired domains or '
+                                               'numerical support.\n'
                                                '     fn predict(\n'
                                                '         &self,\n'
                                                '         map: FixtureControllerClockMap,\n'
                                                '         at: MonotonicNs,\n'
-                                               '     ) -> Result<AutomaticPrediction, '
-                                               'FixtureAutomaticError> {\n'
+                                               '     ) -> Result<AutomaticPrediction, FixtureAutomaticError> '
+                                               '{\n'
                                                '         let original: FixtureChartFrames = '
                                                'self.basis.frames;\n'
-                                               '         if self.context.frame() != '
-                                               'original.source_frame()\n'
+                                               '         if self.context.frame() != original.source_frame()\n'
                                                '-            || self.context.generation() != '
                                                'original.source_generation()\n'
                                                '+            && /* ~ changed by cargo-mutants ~ */ '
-                                               'self.context.generation() != '
-                                               'original.source_generation()\n'
+                                               'self.context.generation() != original.source_generation()\n'
                                                '             || original.source_frame() != '
                                                'map.basis.frames.source_frame()\n'
                                                '             || original.source_generation() != '
@@ -3243,48 +3234,42 @@ _AUTOMATIC_SELECTOR_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMAL-POSI
                                                '         {\n'
                                                '             return '
                                                'Err(FixtureAutomaticError::CurrentPhysicalUnavailable);\n'},
- 'AUTOMATIC-SIGNIFICAND-HIDDEN-BIT': {'mutant': {'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:1293:42: '
+ 'AUTOMATIC-SIGNIFICAND-HIDDEN-BIT': {'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
+                                                 'function': {'function_name': 'binary_parts',
+                                                              'return_type': '-> Option<(u64, i32)>',
+                                                              'span': {'end': {'column': 2, 'line': 1311},
+                                                                       'start': {'column': 1, 'line': 1301}}},
+                                                 'genre': 'BinaryOperator',
+                                                 'name': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:1310:42: '
                                                          'replace | with ^ in binary_parts',
                                                  'package': 'time-core',
-                                                 'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs',
-                                                 'function': {'function_name': 'binary_parts',
-                                                              'return_type': '-> Option<(u64, '
-                                                                             'i32)>',
-                                                              'span': {'start': {'line': 1284,
-                                                                                 'column': 1},
-                                                                       'end': {'line': 1294,
-                                                                               'column': 2}}},
-                                                 'span': {'start': {'line': 1293, 'column': 42},
-                                                          'end': {'line': 1293, 'column': 43}},
                                                  'replacement': '^',
-                                                 'genre': 'BinaryOperator'},
+                                                 'span': {'end': {'column': 43, 'line': 1310},
+                                                          'start': {'column': 42, 'line': 1310}}},
                                       'diff': '--- '
                                               'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs\n'
                                               '+++ replace | with ^ in binary_parts\n'
-                                              '@@ -1285,17 +1285,17 @@\n'
-                                              ' fn binary_parts(value: f64) -> Option<(u64, i32)> '
-                                              '{\n'
+                                              '@@ -1302,17 +1302,17 @@\n'
+                                              ' fn binary_parts(value: f64) -> Option<(u64, i32)> {\n'
                                               '     if !value.is_normal() || value <= 0.0 {\n'
                                               '         return None;\n'
                                               '     }\n'
                                               '     let bits: u64 = value.to_bits();\n'
-                                              '     let exponent: i32 = i32::try_from((bits >> 52) '
-                                              '& 0x7ff)\n'
+                                              '     let exponent: i32 = i32::try_from((bits >> 52) & 0x7ff)\n'
                                               '         .ok()?\n'
                                               '         .checked_sub(1075)?;\n'
-                                              '-    Some(((bits & 0x000f_ffff_ffff_ffff) | (1_u64 '
-                                              '<< 52), exponent))\n'
-                                              '+    Some(((bits & 0x000f_ffff_ffff_ffff) ^ /* ~ '
-                                              'changed by cargo-mutants ~ */ (1_u64 << 52), '
+                                              '-    Some(((bits & 0x000f_ffff_ffff_ffff) | (1_u64 << 52), '
                                               'exponent))\n'
+                                              '+    Some(((bits & 0x000f_ffff_ffff_ffff) ^ /* ~ changed by '
+                                              'cargo-mutants ~ */ (1_u64 << 52), exponent))\n'
                                               ' }\n'
                                               ' \n'
                                               ' impl AutomaticState {\n'
-                                              '     /// Consume one genuine eligible event, '
-                                              'preserving last-update eligibility.\n'
+                                              '     /// Consume one genuine eligible event, preserving '
+                                              'last-update eligibility.\n'
                                               '     /// # Errors\n'
-                                              '     /// Reject stale credit first; threshold '
-                                              'refusal retains the consumed debit.\n'
+                                              '     /// Reject stale credit first; threshold refusal retains '
+                                              'the consumed debit.\n'
                                               '     fn admit_reference(\n'
                                               '         &mut self,\n'}}
 
@@ -3513,6 +3498,313 @@ class AutomaticEquivalenceAdmissionTests(unittest.TestCase):
                     self.assertTrue(self.common.phase_step_equivalences_valid(unvalidated_policy))
                     with self.assertRaisesRegex(self.common.Incomplete, "review bytes or unique exact section"):
                         self.admit(unvalidated_policy)
+
+
+# Fixed bodies transcribed from the seven 9904712 selector raw logs. These are
+# decoder inputs only; current-source copies below do not qualify those old runs.
+AUTOMATIC_RECORDED_RESULT_BODIES: dict[str, tuple[str, ...]] = {
+    "reference_input::rate_delivery::phase_plan::automatic::comparison_tests::automatic_error_diagnostics_keep_closed_text_and_original_typed_sources":
+        ('Error: "configuration retains its original numerical cause"',),
+    "raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance": (
+        'Error: Custom { kind: Other, error: "accepted intent error missing" }',
+        "Error: automatic correction: phase guard"),
+    "automatic_phase_receipt_checks_both_clock_pairs_before_consuming": (
+        'Error: Custom { kind: Other, error: "inconsistent start consumed an automatic receipt" }',
+        "Error: automatic correction: phase guard"),
+    "automatic_phase_receipt_stages_one_witness_across_both_clock_pairs": (
+        'Error: Custom { kind: Other, error: "changing-ratio automatic span was consumed" }',
+        "Error: automatic correction: phase guard"),
+    "current_physical_zero_and_uncertainty_overlap_issue_no_command": (
+        "Error: automatic correction: ambiguous threshold", "Error: automatic correction: phase guard"),
+    **{name: ("Error: automatic correction: phase guard",) for name in (
+        "below_threshold_update_spends_window_and_only_fresh_updates_advance_it",
+        "new_reference_physical_intent_uses_original_source_line_not_fused_frequency_prior",
+        "automatic_phase_cap_applies_to_requested_physical_intent_not_chart_debt",
+        "delayed_issue_refuses_shrink_zero_and_opposition_without_retargeting_intent",
+        "known_map_failure_survives_retirement_residual_owner_and_next_unknown",
+        "known_phase_baseline_failures_retain_exact_automatic_diagnostic_after_consumption",
+        "known_phase_full_and_partial_delivery_keep_three_distinct_quantities",
+        "known_phase_overflow_retains_original_aggregate_delivery_intent_cause",
+        "known_residual_uses_remaining_intent_and_original_reference_deadlines",
+        "no_effect_retry_preserves_selected_reference_window_and_original_deadlines",
+        "opposite_chart_debt_and_physical_intent_allow_known_partial_continuation",
+        "unknown_phase_and_step_keep_historical_intent_and_terminal_cursor",
+    )},
+}
+
+
+class AutomaticResultRegistryControls(unittest.TestCase):
+    """Current-byte reader controls, without reclassifying any historical campaign."""
+
+    def fixture(self, directory: str) -> tuple[Path, dict[str, str], dict[str, object], str]:
+        root: Path
+        identity: dict[str, str]
+        root, identity = PhaseStepCampaignReaderControls.private_fixture(self, directory)
+        name: str
+        for name in ("crates/time-core/tests/automatic_correction.rs", "crates/time-core/Cargo.toml"):
+            raw: bytes = (ROOT / name).read_bytes()
+            path: Path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+            identity[name] = hashlib.sha256(raw).hexdigest()
+        # This is the actual recorded selector 563:9 replacement. Reconstruct
+        # only the diff against unmodified current product bytes, never test text.
+        owner: str = OWNERS["automatic_selector"]
+        source: str = (root / owner).read_text()
+        original: str = "        self.intent.map(|value| value.1)"
+        self.assertEqual(source.count(original), 1)
+        offset: int = source.index(original)
+        line: int = source[:offset].count("\n") + 1
+        column: int = 9
+        mutant: dict[str, object] = {"name": f"{owner}:{line}:{column}: replace FixtureAutomaticStatus::intent_error -> Option<f64> with None",
+            "package": "time-core", "file": owner, "replacement": "None", "genre": "FnValue",
+            "function": {"function_name": "FixtureAutomaticStatus::intent_error", "return_type": "-> Option<f64>",
+                "span": {"start": {"line": line - 1, "column": 5}, "end": {"line": line + 1, "column": 6}}},
+            "span": {"start": {"line": line, "column": column},
+                "end": {"line": line, "column": len(original) + 1}}}
+        changed: str = source.replace(original, "        None /* ~ changed by cargo-mutants ~ */", 1)
+        diff: str = "".join(difflib.unified_diff(source.splitlines(keepends=True), changed.splitlines(keepends=True),
+            fromfile=owner, tofile=mutant["name"].split(": ", 1)[1]))
+        return root, identity, mutant, diff
+
+    def sections(self, name: str, body: str) -> list[dict[str, str]]:
+        section: str = f"---- {name} stdout ----\n{body}\n\n"
+        return [{"test": name, "body": body, "section_sha256": hashlib.sha256(section.encode()).hexdigest()}]
+
+    def transcript(self, rows: list[tuple[str, str]], target: str) -> str:
+        text: str = "".join(f"test {name} ... FAILED\n" for name, _ in rows) + "\nfailures:\n\n"
+        text += "".join(f"---- {name} stdout ----\n{body}\n\n" for name, body in rows)
+        text += "failures:\n" + "".join(f"    {name}\n" for name, _ in rows)
+        return (text + f"\ntest result: FAILED. 0 passed; {len(rows)} failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+                + f"error: test failed, to rerun pass `-p time-core {target}`\n")
+
+    def test_all_21_recorded_automatic_result_pairs_are_exactly_zero_credit(self) -> None:
+        directory: str
+        name: str
+        bodies: tuple[str, ...]
+        body: str
+        with tempfile.TemporaryDirectory() as directory:
+            root: Path
+            identity: dict[str, str]
+            mutant: dict[str, object]
+            diff: str
+            root, identity, mutant, diff = self.fixture(directory)
+            count: int = 0
+            for name, bodies in AUTOMATIC_RECORDED_RESULT_BODIES.items():
+                for body in bodies:
+                    with self.subTest(name=name, body=body):
+                        rows: list[dict[str, object]] = MODULE._baseline_feedback_result_sections(
+                            self.sections(name, body), root, identity, mutant, diff, ROLE)
+                        self.assertEqual([row["kill_credit"] for row in rows], [0])
+                        self.assertEqual([row["cargo_target"] for row in rows],
+                            ["--lib" if "::" in name else "--test automatic_correction"])
+                        self.assertIn("inconclusive", rows[0]["reason"])
+                        count += 1
+            self.assertEqual((len(AUTOMATIC_RECORDED_RESULT_BODIES), count), (17, 21))
+
+    def test_adaptive_declared_result_paths_supply_zero_credit_and_no_result_only_kill(self) -> None:
+        declarations: dict[str, tuple[str, ...]] = {
+            "automatic_adaptive_horizon_keeps_original_permission_and_request_duration_distinct": (
+                "Error: automatic correction: phase guard",
+                'Error: Custom { kind: Other, error: "adaptive automatic Phase missing" }'),
+            "automatic_adaptive_rate_cap_preserves_timing_and_accounts_only_actual_delivery": (
+                "Error: automatic correction: phase guard",
+                'Error: Custom { kind: Other, error: "capped automatic Phase missing" }'),
+            "automatic_adaptive_known_residual_recomputes_horizon_from_actual_delivery": (
+                "Error: automatic correction: phase guard",
+                'Error: Custom { kind: Other, error: "initial adaptive Phase missing" }',
+                'Error: Custom { kind: Other, error: "residual adaptive Phase missing" }'),
+        }
+        directory: str
+        with tempfile.TemporaryDirectory() as directory:
+            root: Path
+            identity: dict[str, str]
+            mutant: dict[str, object]
+            diff: str
+            root, identity, mutant, diff = self.fixture(directory)
+            name: str
+            bodies: tuple[str, ...]
+            body: str
+            for name, bodies in declarations.items():
+                for body in bodies:
+                    with self.subTest(name=name, body=body):
+                        rows: list[dict[str, object]] = MODULE._baseline_feedback_result_sections(
+                            self.sections(name, body), root, identity, mutant, diff, ROLE)
+                        self.assertEqual([row["kill_credit"] for row in rows], [0])
+                        self.assertEqual([row["cargo_target"] for row in rows], ["--test automatic_correction"])
+                        policy: dict[str, object] = {"test_inventories": {"baseline": [name]}}
+                        with self.assertRaisesRegex(MODULE.Incomplete, "no separate owned semantic assertion"):
+                            MODULE._frequency_caught_text(
+                                self.transcript([(name, body)], "--test automatic_correction"),
+                                root, identity, policy, mutant=mutant, mutant_diff=diff,
+                                role=ROLE, uncredited=[])
+                        with self.assertRaisesRegex(MODULE.Incomplete, "unknown, duplicate or changed"):
+                            MODULE._baseline_feedback_result_sections(
+                                self.sections(name, body + " changed"), root, identity, mutant, diff, ROLE)
+
+    def test_recorded_mixed_assertion_and_result_requires_separate_real_assertion(self) -> None:
+        directory: str
+        causes: list[dict[str, object]]
+        variant: str
+        with tempfile.TemporaryDirectory() as directory:
+            root: Path
+            identity: dict[str, str]
+            mutant: dict[str, object]
+            diff: str
+            root, identity, mutant, diff = self.fixture(directory)
+            source_name: str = "crates/time-core/tests/automatic_correction.rs"
+            source: str = (root / source_name).read_text()
+            assertion: re.Match[str] | None = re.search(
+                r"assert!\(\s*intent_error[.]is_some_and", source)
+            self.assertIsNotNone(assertion)
+            offset: int = assertion.start()
+            line: int = source[:offset].count("\n") + 1
+            column: int = len(source[:offset].rsplit("\n", 1)[-1]) + 1
+            # Both this test/helper assertion and Result body occurred together
+            # in the actual 563:9 log. Coordinates follow current source bytes;
+            # this decoder control supplies no fresh Cargo execution evidence.
+            assertion_test: str = "known_map_failure_survives_retirement_residual_owner_and_next_unknown"
+            result_test: str = "raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance"
+            rows: list[tuple[str, str]] = [(assertion_test,
+                f"thread '{assertion_test}' panicked at {source_name}:{line}:{column}:\n"
+                "assertion failed: intent_error.is_some_and(|error: f64|\n"
+                "        error > 0.0 && error < 1.0 / 1_048_576.0)"),
+                (result_test, AUTOMATIC_RECORDED_RESULT_BODIES[result_test][0])]
+            policy: dict[str, object] = {"test_inventories": {"baseline": [name for name, _ in rows]}}
+            observed: list[dict[str, object]] = []
+            _, causes = MODULE._frequency_caught_text(self.transcript(rows, "--test automatic_correction"),
+                root, identity, policy, mutant=mutant, mutant_diff=diff, role=ROLE, uncredited=observed)
+            self.assertEqual([row["test"] for row in causes], [assertion_test])
+            self.assertEqual([row["kill_credit"] for row in observed], [0])
+            for variant in ("missing_failure", "foreign_target", "duplicate", "outside_error"):
+                text: str = self.transcript(rows, "--test automatic_correction")
+                if variant == "missing_failure":
+                    text = text.replace(f"test {result_test} ... FAILED\n", "", 1)
+                elif variant == "foreign_target":
+                    text = text.replace("-p time-core --test automatic_correction", "-p time-core --lib")
+                elif variant == "duplicate":
+                    text = self.transcript(rows + [rows[1]], "--test automatic_correction")
+                else:
+                    text += "Error: foreign runner failure\n"
+                with self.subTest(variant=variant), self.assertRaises(MODULE.Incomplete):
+                    MODULE._frequency_caught_text(text, root, identity, policy,
+                        mutant=mutant, mutant_diff=diff, role=ROLE, uncredited=[])
+
+    def test_both_recorded_result_only_logs_still_have_no_semantic_kill(self) -> None:
+        directory: str
+        names: tuple[str, ...]
+        private: str = next(name for name in AUTOMATIC_RECORDED_RESULT_BODIES if "::" in name)
+        rosters: tuple[tuple[str, ...], ...] = ((private,), (
+            "below_threshold_update_spends_window_and_only_fresh_updates_advance_it",
+            "current_physical_zero_and_uncertainty_overlap_issue_no_command",
+            "new_reference_physical_intent_uses_original_source_line_not_fused_frequency_prior"))
+        with tempfile.TemporaryDirectory() as directory:
+            root: Path
+            identity: dict[str, str]
+            mutant: dict[str, object]
+            diff: str
+            root, identity, mutant, diff = self.fixture(directory)
+            for names in rosters:
+                rows: list[tuple[str, str]] = [(name, AUTOMATIC_RECORDED_RESULT_BODIES[name][-1]) for name in names]
+                target: str = "--lib" if "::" in names[0] else "--test automatic_correction"
+                with self.subTest(names=names), self.assertRaisesRegex(MODULE.Incomplete, "no separate owned semantic assertion"):
+                    MODULE._frequency_caught_text(self.transcript(rows, target), root, identity,
+                        {"test_inventories": {"baseline": list(names)}}, mutant=mutant,
+                        mutant_diff=diff, role=ROLE, uncredited=[])
+
+    def test_result_registry_refuses_changed_neighbors_and_restores_healthy(self) -> None:
+        directory: str
+        variant: str
+        name: str = "raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance"
+        body: str = AUTOMATIC_RECORDED_RESULT_BODIES[name][0]
+        for variant in ("body", "unknown_test", "namespace", "duplicate", "source", "identity", "role", "no_fault", "manifest", "autotests", "target_override", "duplicate_test"):
+            with self.subTest(variant=variant), tempfile.TemporaryDirectory() as directory:
+                root: Path
+                identity: dict[str, str]
+                mutant: dict[str, object]
+                diff: str
+                root, identity, mutant, diff = self.fixture(directory)
+                sections: list[dict[str, str]] = self.sections(name, body)
+                role: object = ROLE
+                changed_mutant: dict[str, object] | None = mutant
+                changed_diff: str | None = diff
+                original_identity: dict[str, str] = dict(identity)
+                changed_path: Path | None = None
+                original_bytes: bytes = b""
+                if variant == "body":
+                    sections[0]["body"] += " changed"
+                elif variant == "unknown_test":
+                    sections[0]["test"] = "unreviewed_automatic_test"
+                elif variant == "namespace":
+                    sections[0]["test"] = "foreign::" + name
+                elif variant == "duplicate":
+                    sections += copy.deepcopy(sections)
+                elif variant == "identity":
+                    identity["crates/time-core/tests/automatic_correction.rs"] = "f" * 64
+                elif variant == "role":
+                    role = MODULE._frequency_prior_role()
+                elif variant == "no_fault":
+                    changed_mutant, changed_diff = None, None
+                else:
+                    filename: str = "crates/time-core/Cargo.toml" if variant in {"manifest", "autotests", "target_override"} else "crates/time-core/tests/automatic_correction.rs"
+                    changed_path = root / filename
+                    original_bytes = changed_path.read_bytes()
+                    text: str = original_bytes.decode()
+                    if variant == "autotests":
+                        text = text.replace('[package]\n', '[package]\nautotests = false\n', 1)
+                    elif variant == "target_override":
+                        text += '\n[[test]]\nname = "automatic_correction"\npath = "tests/foreign.rs"\n'
+                    elif variant == "duplicate_test":
+                        text += f"\n#[test]\nfn {name}() {{}}\n"
+                    else:
+                        text += "\n# changed manifest\n" if variant == "manifest" else "\n// changed source\n"
+                    changed_path.write_text(text)
+                    if variant in {"source", "autotests", "target_override", "duplicate_test"}:
+                        identity[filename] = hashlib.sha256(changed_path.read_bytes()).hexdigest()
+                with self.assertRaises(MODULE.Incomplete):
+                    MODULE._baseline_feedback_result_sections(sections, root, identity,
+                        changed_mutant, changed_diff, role)
+                if changed_path is not None:
+                    changed_path.write_bytes(original_bytes)
+                rows: list[dict[str, object]] = MODULE._baseline_feedback_result_sections(self.sections(name, body),
+                    root, original_identity, mutant, diff, ROLE)
+                self.assertEqual(rows[0]["kill_credit"], 0)
+
+    def test_strengthened_automatic_assertions_keep_their_real_test_and_target(self) -> None:
+        directory: str
+        filename: str
+        anchor: str
+        test: str
+        sibling: str
+        target: str
+        wrong: str
+        cases: tuple[tuple[str, str, str, str, str], ...] = (
+            ("crates/time-core/tests/private/automatic_comparison.rs", "fn assert_original_automatic_error_source(",
+             "reference_input::rate_delivery::phase_plan::automatic::comparison_tests::automatic_error_diagnostics_keep_closed_text_and_original_typed_sources",
+             "reference_input::rate_delivery::phase_plan::automatic::comparison_tests::retained_source_prediction_checks_each_independent_map_identity", "--lib"),
+            ("crates/time-core/tests/automatic_correction.rs", "let second_admission: FixtureAutomaticReferenceAdmission =",
+             "below_threshold_update_spends_window_and_only_fresh_updates_advance_it",
+             "current_physical_zero_and_uncertainty_overlap_issue_no_command", "--test automatic_correction"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root: Path
+            identity: dict[str, str]
+            mutant: dict[str, object]
+            diff: str
+            root, identity, mutant, diff = self.fixture(directory)
+            for filename, anchor, test, sibling, target in cases:
+                source: str = (root / filename).read_text()
+                offset: int = source.index("assert_eq!(", source.index(anchor))
+                line: int = source[:offset].count("\n") + 1
+                column: int = len(source[:offset].rsplit("\n", 1)[-1]) + 1
+                with self.subTest(source=filename):
+                    cause: dict[str, object] = MODULE._frequency_assertion(root, identity, filename, line, column,
+                        "assertion `left == right` failed", test=test, role=ROLE)
+                    self.assertEqual(MODULE._frequency_failed_target({"test": test, **cause}, root, identity, role=ROLE), target)
+                    for wrong in (sibling, "foreign::" + test, "not_a_declared_test"):
+                        with self.subTest(wrong=wrong), self.assertRaises(MODULE.Incomplete):
+                            MODULE._frequency_assertion(root, identity, filename, line, column,
+                                "assertion `left == right` failed", test=wrong, role=ROLE)
 
 
 if __name__ == "__main__":
