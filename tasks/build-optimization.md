@@ -5756,3 +5756,24 @@ current-candidate and metric input bindings; closed Phase/Step and historical
 Core policies were not rebound. Their recorded results remain attributable to
 their old candidates. The coordinator owns any later current-candidate
 readmission before dependent execution.
+
+### B1 selected Engine hosted fixture repair — 6 December 2026
+
+The exact `1635b3ec6f86b30f81d5cf4f2fa92f29e59c2a2c` push passed
+Repository security but its [Rust product checks run](https://github.com/DavidOsipov/NevroTick/actions/runs/47572552680)
+failed in the isolated hardening-policy step before Rust product execution.
+The first failure was one error among 268 portable-analysis controls:
+`test_equivalence_session_copies_complete_resolution_context` copied a fixed
+older Engine source list into its synthetic checkout, omitting the newly bound
+`lib.rs` and facade source. `portable-analysis.py::Session` correctly refused
+the missing `lib.rs`; this was a test-fixture setup failure, not an Engine
+behavioral failure or a relaxation of source admission.
+
+The failing case was reproduced locally at the pushed commit. Its independent
+literal copied-role fixture now includes both newly admitted Engine sources.
+The same named case then passed, and the affected Python group passed **268/268** under
+`python3 -X dev -Werror -B -m unittest -q scripts.tests.test_portable_analysis
+scripts.tests.test_verify_service_analysis scripts.tests.test_service_journal_contracts`.
+The hosted failure remains retained against `1635b3e`; the corrective candidate
+needs its own hosted result. No Rust, Windows, native mitigation, package or
+release qualification follows from the local fixture result.

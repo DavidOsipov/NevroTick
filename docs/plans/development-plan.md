@@ -1466,6 +1466,14 @@ manifest/checker edit changes exact product candidate identity; closed Core
 metric policies retain their historical candidate and require full readmission
 before a new campaign.
 
+The exact `1635b3e` [hosted Rust product run](https://github.com/DavidOsipov/NevroTick/actions/runs/47572552680)
+stopped in portable-analysis setup before Rust execution. One synthetic
+equivalence fixture omitted newly bound Engine source files. The fixture repair
+passed the affected 268 Python controls locally; its own exact-candidate hosted
+result is pending. The failure and repair are recorded in the
+[B1 task](../../tasks/build-optimization.md#b1-selected-engine-hosted-fixture-repair--6-december-2026).
+This does not change the next source slice or grant Rust/native qualification.
+
 **Next independent source slice — 6 December:** continue
 [B1's current Windows image/module roster](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
 under CHECK-20/26 and W11-W05. Bind the service fixture's separately emitted

@@ -3012,6 +3012,7 @@ class EvidenceTests(unittest.TestCase):
             role_sources: tuple[str, ...] = (
                 "crates/nevrotick-ui/Cargo.toml", "crates/nevrotick-ui/src/main.rs",
                 "crates/nevrotick-engine/Cargo.toml", "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
+                "crates/nevrotick-engine/src/lib.rs",
                 "tools/crypto-cng-lifecycle/Cargo.toml", "tools/crypto-cng-lifecycle/src/main.rs",
                 "tools/crypto-cng-lifecycle/src/bin/init-probe.rs",
                 "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs",
@@ -3019,6 +3020,7 @@ class EvidenceTests(unittest.TestCase):
                 "tools/windows-sandbox/cng-lab-launch.ps1", "scripts/verify-engine-native.py",
                 "tools/windows-sandbox/gated-console-launcher.rs",
                 "tools/windows-sandbox/cpu-os-v3-admission.rs",
+                "tools/windows-sandbox/engine-facade-consumer.rs",
                 "policy/time-domain-windows-allocation-observer.rs",
                 "scripts/verify-time-domain-windows-allocation.py", "metadata/build_event_resource.py",
                 "metadata/event_resource_pe.py", "metadata/product.toml",
