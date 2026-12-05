@@ -713,6 +713,7 @@ class WindowsMsixInertRoleTests(unittest.TestCase):
             "tools/windows-service-fixture/msix/AppxManifest.xml",
             "tools/windows-service-fixture/msix/prepare_payload.py",
             "tools/windows-service-fixture/msix/check_package.py",
+            "tools/windows-service-fixture/msix/build_inert.py",
         ))
         role = STRICT.windows_msix_inert_role(self.root)
         self.assertEqual(role.role, "lab-msix-inert")
@@ -722,8 +723,11 @@ class WindowsMsixInertRoleTests(unittest.TestCase):
         self.assertEqual(role.v3_symbol, "inert_v3_payload")
         self.assertEqual((role.intended_baseline_cpu, role.intended_v3_cpu),
                          ("x86-64", "x86-64-v3"))
+        self.assertEqual(role.build_recipe_source, MSIX_INERT_FILES[-1])
         self.assertEqual(role.observed_evidence, "source-attribution-only")
-        self.assertIn("current-argv-unavailable", role.build_recipe_state)
+        self.assertIn("static-feasibility", role.build_recipe_state)
+        self.assertIn("final-build-pending", role.build_recipe_state)
+        self.assertIn("final-emitted-image-identity", role.required_evidence)
         self.assertEqual(role.activation_owner, "ScmFixture-Application-Inert-direct-launch")
         self.assertNotIn("prepare_artwork_payload.py", " ".join(MSIX_INERT_FILES))
         with self.assertRaises(AttributeError):
@@ -734,7 +738,9 @@ class WindowsMsixInertRoleTests(unittest.TestCase):
             ("role", "lab-engine"), ("artifact", "nevrotick-lab-s02-engine.exe"),
             ("image_class", "freestanding-clang-c-exe"),
             ("entry_source", "tools/windows-service-fixture/msix/inert_v3.c"),
-            ("intended_baseline_cpu", "x86-64-v3"), ("build_recipe_state", "reviewed"),
+            ("intended_baseline_cpu", "x86-64-v3"),
+            ("build_recipe_source", "tools/windows-service-fixture/msix/prepare_payload.py"),
+            ("build_recipe_state", "warning-free-native"),
             ("payload_producer", "tools/windows-service-fixture/msix/prepare_artwork_payload.py::main"),
             ("activation_owner", "SCM-laboratory-controller"),
             ("observed_evidence", "native-enforced"), ("required_evidence", "passed"),

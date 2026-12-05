@@ -222,6 +222,19 @@ ASCII escaping. The reader checks the complete UI source map against that
 pin before comparing shared source hashes with the service receipt. The
 separately owned UI readers and service-only inputs keep their own scope.
 
+### Build a static Inert laboratory image in WSL
+
+Run `python3 -I -B tools/windows-service-fixture/msix/build_inert.py --output
+ABSOLUTE_PRIVATE_PATH` from the repository root with a fresh output name in a
+private Linux directory. The recipe pins its selected inputs, builds the
+baseline and v3 C objects separately, and retains an unsigned PE/PDB and
+static readback receipt. Its LNK4099 exception makes this a feasibility build;
+the full warning-fatal link, role-specific `0x800` import profile, package,
+native execution and effective mitigation evidence remain open. See the
+[B1 checkpoint](../../tasks/build-optimization.md#b1-scmfixture-inert-wsl-static-recipe--6-december-2026).
+The selected xwin splat and inventory are pinned local inputs under `/mnt/c`;
+reacquire and readmit them if the Windows installation changes.
+
 ### Inspect the ScmFixture archive before native pre-start
 
 The Windows [archive reader](msix/prestart_archive_facts.cs) measures the

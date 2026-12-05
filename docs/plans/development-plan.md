@@ -1527,6 +1527,15 @@ helper source pinned separately. Strict, copied-source and product admission
 consume this closed roster. Compiler argv, emitted DLL identity, loaded modules,
 effective native policy and installed package remain unqualified.
 
+**B1 Inert static feasibility — 6 December:** the
+[current WSL recipe](../../tasks/build-optimization.md#b1-scmfixture-inert-wsl-static-recipe--6-december-2026)
+produced a source-bound unsigned PE/PDB pair with checked baseline/v3 ISA and
+static image declarations. Its ten focused controls pass. A scoped LNK4099
+exception means the full warning-fatal build is still open; B2's role-specific
+`0x800` import profile, emitted package membership, native policy and signed
+installed behavior also remain open. The strict role pins the recipe source
+without promoting this private build into final image or package evidence.
+
 **Next independent source slice — 6 December:** continue
 [B1's Windows image/module roster](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
 with the other W11 prestart managed helpers under CHECK-20/26 and W11-W05. Identify

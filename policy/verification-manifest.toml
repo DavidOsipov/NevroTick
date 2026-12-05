@@ -384,8 +384,9 @@ observed_evidence = "source-attribution-only"
 required_evidence = "emitted-and-loaded-modules-plus-effective-native-policy-pending"
 
 # ScmFixture's hidden direct-launch application is a separate C image, not a
-# third service. The historical private build-r4.sh is identified only by its
-# task receipt; this row binds current source and package routes, not its PE.
+# third service. The historical private build-r4.sh is unavailable. The current
+# WSL static recipe is pinned but has a recorded warning exception; this row
+# binds current source and package routes, not a final PE or native policy.
 [windows_msix_inert_role]
 schema_version = 1
 scope = "scmfixture-inert-application-source-binding"
@@ -400,14 +401,15 @@ v3_source = "tools/windows-service-fixture/msix/inert_v3.c"
 v3_symbol = "inert_v3_payload"
 intended_baseline_cpu = "x86-64"
 intended_v3_cpu = "x86-64-v3"
-build_recipe_state = "historical-private-build-r4-only-current-argv-unavailable"
+build_recipe_source = "tools/windows-service-fixture/msix/build_inert.py"
+build_recipe_state = "wsl-static-feasibility-warning-exception-final-build-pending"
 manifest_source = "tools/windows-service-fixture/msix/AppxManifest.xml"
 payload_producer = "tools/windows-service-fixture/msix/prepare_payload.py::main"
 package_consumer = "tools/windows-service-fixture/msix/check_package.py::read_fixture_package"
 source_state = "fixture"
 activation_owner = "ScmFixture-Application-Inert-direct-launch"
 observed_evidence = "source-attribution-only"
-required_evidence = "reviewed-build-recipe-emitted-image-package-membership-installed-activation-native-policy-pending"
+required_evidence = "warning-fatal-build-role-import-profile-final-emitted-image-identity-package-membership-installed-activation-native-policy-pending"
 source_sha256 = [
     { path = "tools/windows-service-fixture/msix/inert.c", sha256 = "a971cb8858f4525966d469e24ef9c93d4245e36425ae6bc98fd9b1929fb18e61" },
     { path = "tools/windows-service-fixture/msix/baseline_native_cpuid.h", sha256 = "a0109bb1a3a3a64e150b41bd88cd4eb19135eb9eb0e8dd323a7afe43acb77384" },
@@ -416,6 +418,7 @@ source_sha256 = [
     { path = "tools/windows-service-fixture/msix/AppxManifest.xml", sha256 = "76f52cde2c3fc40b39a2150f3529df0bcab76d99886293fef81e71e33881b41c" },
     { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "8777ba2497ed910a26fbbd5c70c74234dda4378643bbb14c6b4de654b5919bd9" },
     { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "e081ddb7dd366fd5522a1e92248d90cc50706c6d2dd238e835aa0af4e10ceb5c" },
+    { path = "tools/windows-service-fixture/msix/build_inert.py", sha256 = "f78de8573b0d178060c5615fc9e56caabadbd03daa409f5f9d92b8aa2d573de4" },
 ]
 
 # The W11 pre-start observer launches an OS-owned System32 Windows PowerShell

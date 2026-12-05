@@ -3034,6 +3034,7 @@ class EvidenceTests(unittest.TestCase):
                 "metadata/event_resource_pe.py", "metadata/product.toml",
                 "tools/windows-service-fixture/msix/prepare_payload.py",
                 "tools/windows-service-fixture/msix/check_package.py",
+                "tools/windows-service-fixture/msix/build_inert.py",
                 "tools/windows-service-fixture/msix/prestart_observer_child.cs",
                 "tools/windows-service-fixture/msix/observe_installed_identity.ps1",
                 "tools/windows-service-fixture/msix/installed_identity.psm1",

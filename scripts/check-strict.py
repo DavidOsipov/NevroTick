@@ -160,6 +160,7 @@ WINDOWS_MSIX_INERT_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/msix/AppxManifest.xml": 64 * 1024,
     "tools/windows-service-fixture/msix/prepare_payload.py": 128 * 1024,
     "tools/windows-service-fixture/msix/check_package.py": 128 * 1024,
+    "tools/windows-service-fixture/msix/build_inert.py": 64 * 1024,
 }
 WINDOWS_PRESTART_IDENTITY_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/msix/prestart_observer_child.cs": 128 * 1024,
@@ -425,6 +426,7 @@ class WindowsMsixInertRole(NamedTuple):
     v3_symbol: str
     intended_baseline_cpu: str
     intended_v3_cpu: str
+    build_recipe_source: str
     build_recipe_state: str
     manifest_source: str
     payload_producer: str
@@ -1250,10 +1252,10 @@ def windows_service_libtest_role(root: Path, inventory: dict | None = None, *,
 
 def windows_msix_inert_role(root: Path, inventory: dict | None = None, *,
                            source_snapshot: dict[str, bytes] | None = None) -> WindowsMsixInertRole:
-    """Bind the current ScmFixture C entry and package route to source only.
+    """Bind the current ScmFixture C entry, static recipe and package route to source.
 
-    The private historical build recipe is unavailable. This cannot attribute
-    any emitted PE to these sources or qualify a package or Windows activation.
+    The private historical recipe is unavailable. The current WSL recipe and
+    its separate static receipt do not qualify a final image or native launch.
     The AST checks select current shapes, not general Python dataflow; repinned
     source needs fresh review and real stager/package-reader behavior controls.
     """
@@ -1287,8 +1289,9 @@ def windows_msix_inert_role(root: Path, inventory: dict | None = None, *,
         package: ET.Element = ET.fromstring(source_snapshot[base + "AppxManifest.xml"])
         payload_tree: ast.Module = ast.parse(source_snapshot[base + "prepare_payload.py"].decode("utf-8"))
         reader_tree: ast.Module = ast.parse(source_snapshot[base + "check_package.py"].decode("utf-8"))
+        ast.parse(source_snapshot[base + "build_inert.py"].decode("utf-8"))
     except (ET.ParseError, SyntaxError, UnicodeError) as error:
-        raise ENV.Incomplete("MSIX Inert manifest or package source cannot be parsed.") from error
+        raise ENV.Incomplete("MSIX Inert manifest, package or recipe source cannot be parsed.") from error
     ns: str = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}"
     uap: str = "{http://schemas.microsoft.com/appx/manifest/uap/windows10}"
     uap10: str = "{http://schemas.microsoft.com/appx/manifest/uap/windows10/10}"
@@ -1352,11 +1355,11 @@ def windows_msix_inert_role(root: Path, inventory: dict | None = None, *,
         base + "inert.c", "inert_entry",
         (base + "inert.c", base + "baseline_native_cpuid.h", base + "inert_admission.h"),
         base + "inert_v3.c", "inert_v3_payload", "x86-64", "x86-64-v3",
-        "historical-private-build-r4-only-current-argv-unavailable",
+        base + "build_inert.py", "wsl-static-feasibility-warning-exception-final-build-pending",
         base + "AppxManifest.xml", base + "prepare_payload.py::main",
         base + "check_package.py::read_fixture_package", "fixture",
         "ScmFixture-Application-Inert-direct-launch", "source-attribution-only",
-        "reviewed-build-recipe-emitted-image-package-membership-installed-activation-native-policy-pending",
+        "warning-fatal-build-role-import-profile-final-emitted-image-identity-package-membership-installed-activation-native-policy-pending",
     )
     if inventory is None:
         try:

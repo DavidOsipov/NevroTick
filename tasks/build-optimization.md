@@ -6040,3 +6040,46 @@ new files, and invoking `test_verify` by module name caused sibling-import
 setup errors. Both setup causes were corrected before the listed passes. The
 selected source route and exact pins were checked; no PowerShell/C# compiler,
 emitted DLL, native Windows child or package was executed by this child.
+
+### B1 ScmFixture Inert WSL static recipe — 6 December 2026
+
+The current `build_inert.py` binds the four C sources, selected Clang/LLD,
+Microsoft link libraries, fixed compiler/link commands and a private copy of
+the pinned PE reader. It compiles the baseline entry separately from the v3
+body, links one unsigned `Inert.exe`, checks the matching PDB, entry, imports,
+static mitigation declarations and object/linked ISA, then publishes a fresh
+private output without replacing an occupied slot. The strict Inert source
+role now pins this recipe alongside its existing C and package routes; that
+role still grants only source attribution. The historical `build-r4.sh` and
+its earlier PE are not reconstructed by the new recipe.
+
+**Current WSL feasibility receipt:** `python3 -I -B
+tools/windows-service-fixture/msix/build_inert.py --output
+/home/david_osipov/.local/share/nevrotick/b1-inert-build-20261206/main-final`
+completed seven selected commands with exit zero. The retained `receipt.json`
+hashes to `9276717d5c86d37ce8f19c853c072b2ea4600bb467ecf04d47aaf915b4ef6def`;
+its 4,096-byte PE hashes to
+`b569bb30d237708b49b22b96a0fd620965a21fa582b1e9c2d5e87bdae1b55a38`,
+and its 90,112-byte PDB hashes to
+`488470ce198907eac8f9a7bdf3cbe4887e8d7ddd7c86af329782175816abcdb3`.
+The receipt records isolated Python, exact source/tool input hashes, final
+artifact hashes and `native_execution=false`. Ten focused Python controls
+pass; the PE/PDB and static ISA observations are bound to this private build
+path. No Windows process or MSIX package was produced by this command.
+The recipe reads the current pinned xwin splat and inventory under `/mnt/c`;
+their loss or change after a Windows reinstall stops a rerun until those
+inputs are reacquired and admitted. This receipt grants no portable toolchain
+availability claim.
+
+This is **static feasibility, not final B1/B2 hardening acceptance**. The
+selected xwin splat lacks the PDB referenced by `libcmt.lib`; the exact link
+suppresses LNK4099 while retaining `/WX` for other warnings. A fully
+warning-fatal build still needs the exact CRT companion PDB inputs. The image
+declares dependent-load flags `0xA00`; its sole observed direct import is
+`kernel32.dll`, so B2 must qualify an exact role-specific `0x800` reader and
+image profile before the strongest compatible setting is claimed. Pre-CRT
+stack-cookie behavior, complete loaded modules, effective native mitigation,
+package membership, signed installation and release remain open under B1–B5,
+W11-W05/W11-W10 and CHECK-20/26. The tool retires its launched process group;
+it does not establish custody over a tool descendant that creates a new
+session. Re-enter final image acceptance only after those independent gates.
