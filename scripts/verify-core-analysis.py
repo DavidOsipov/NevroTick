@@ -10277,7 +10277,7 @@ def _grouped_core_test_items(source: str) -> tuple[dict[str, int], tuple[tuple[s
         tests[qualified] = source.count("\n", 0, tokens[cursor][1]) + 1
     edges: list[tuple[str, str]] = []
     for index, path, module in external:
-        if scopes[index]:
+        if scopes[index] or index in nested_blocks:
             raise Incomplete("Grouped Core external module has an unreviewed inline parent.")
         edges.append((path, module))
     return tests, tuple(edges)

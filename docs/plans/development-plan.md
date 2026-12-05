@@ -1468,6 +1468,13 @@ all nine freshly generated mutation inventories. Generation observed1531
 descriptors; actual full-inventory/proof readers retain the22 reviewed source
 arguments. Campaigns remain closed. Continue with current coverage and the
 separately admitted per-owner mutation work; enumeration supplies no new score.
+The [grouped ancestry follow-up](../../tasks/s1.3-source-selection-readiness.md#grouped-ancestry-audit-follow-up--5-december-2026)
+repairs ordinary-block external-module admission with rebound-source controls.
+Its updated helper/test/task epoch has a new configured nine-owner listing and
+actual complete-inventory/closed-policy readback; the earlier captured helper
+epoch is retained separately. The current scheduling summaries also include
+the accepted CLK → PQC → KHR order. These repairs grant no mutation or native
+qualification.
 The
 [eight-worker result](../../tasks/s1.3-source-selection-readiness.md#eight-worker-complete-owner-result--5-december-2026)
 remains incomplete:470/509 variants before timeout, no accepted leaf/union and

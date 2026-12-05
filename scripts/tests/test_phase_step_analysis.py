@@ -4107,6 +4107,43 @@ class GroupedPhaseStepReaderControls(unittest.TestCase):
             identity[source] = hashlib.sha256(original).hexdigest()
             self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test integration")
 
+    def test_grouped_private_ancestry_refuses_function_and_block_edges_after_rebinding(self) -> None:
+        source: str = "crates/time-core/tests/phase_plan.rs"
+        declaration: bytes = b'#[path = "private/step_contracts.rs"]\nmod step_contracts;'
+        cause: dict[str, str] = {
+            "source": "crates/time-core/tests/private/step_contracts.rs",
+            "test": "phase_plan::step_contracts::matched_step_raw_limits_and_receipts_reject_bypasses_before_valid_issue",
+        }
+        contexts: tuple[tuple[str, bytes], ...] = (
+            ("function", b"fn fixture_local_module() {\n" + declaration + b"\n}"),
+            ("ordinary_block", b"const _: () = {\n" + declaration + b"\n};"),
+        )
+        directory: str
+        with tempfile.TemporaryDirectory() as directory:
+            root: Path
+            identity: dict[str, str]
+            _mutant: dict[str, object]
+            _diff: str
+            root, identity, _mutant, _diff = self.fixture(directory)
+            path: Path = root / source
+            original: bytes = path.read_bytes()
+            self.assertEqual(original.count(declaration), 1)
+            self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test integration")
+            context: str
+            nested: bytes
+            for context, nested in contexts:
+                with self.subTest(context=context):
+                    changed: bytes = original.replace(declaration, nested, 1)
+                    path.write_bytes(changed)
+                    # Rebind the changed source so refusal must reach declaration ancestry.
+                    identity[source] = hashlib.sha256(changed).hexdigest()
+                    with self.assertRaisesRegex(
+                            MODULE.Incomplete, "external module has an unreviewed inline parent"):
+                        MODULE._frequency_failed_target(cause, root, identity, role=ROLE)
+            path.write_bytes(original)
+            identity[source] = hashlib.sha256(original).hexdigest()
+            self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test integration")
+
     def test_grouped_public_private_and_library_results_are_exact_and_zero_credit(self) -> None:
         cases: tuple[tuple[str, str, str], ...] = (
             ("automatic_correction::raw_profile_validation_and_explicit_window_neighbors_reach_real_issuance",
