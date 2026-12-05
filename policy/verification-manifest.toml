@@ -487,6 +487,90 @@ entry_scope = "rust-entry-source-only"
 preentry_owner = "toolchain"
 runtime_policy = "pending-complete-role-qualification"
 
+# Alternative fourth Engine native diagnostic images and the separately owned
+# managed observer. These are source owners and module/build inputs to reconcile,
+# including prebuilt and OS candidates whose actual link/load is not yet proved.
+# They are not a resolved emitted or loaded module graph. The OS host and code DLL do
+# not inherit the Rust child's CPU flags or mitigation evidence.
+[windows_engine_selected_roles]
+schema_version = 1
+scope = "engine-native-selected-image-and-managed-observer-source-binding"
+
+[[windows_engine_selected_roles.roles]]
+role = "engine-tests"
+artifact = "engine-tests.exe"
+image_class = "cargo-libtest-exe"
+source_owner = "crates/nevrotick-engine/src/lib.rs"
+producer = "scripts/verify-engine-native.py::build"
+receiver = "scripts/verify-engine-native.py::native/fixed-child"
+target_cpu = "x86-64-v3"
+feature_profiles = ["no-default-features", "ke-association-prototype"]
+module_build_inputs_to_reconcile = ["Cargo.toml", "Cargo.lock", "crates/nevrotick-engine/Cargo.toml", "ntp-wire", "time-domain", "windows-platform-native", "optional-rustls-cng-crypto", "optional-rustls-platform-verifier", "prebuilt-rust-std", "prebuilt-msvc-crt", "os-provider-dlls"]
+source_state = "fixture"
+activation_owner = "ordinary-user-native-supervisor"
+observed_evidence = "source-attribution-only"
+required_evidence = "exact-emitted-and-loaded-modules-plus-effective-native-policy-pending"
+
+[[windows_engine_selected_roles.roles]]
+role = "engine-facade-consumer"
+artifact = "engine-facade-consumer.exe"
+image_class = "direct-rustc-cargo-linked-exe"
+source_owner = "tools/windows-sandbox/engine-facade-consumer.rs"
+producer = "scripts/verify-engine-native.py::build"
+receiver = "scripts/verify-engine-native.py::native/fixed-child"
+target_cpu = "x86-64-v3"
+feature_profiles = ["ke-association-prototype"]
+module_build_inputs_to_reconcile = ["Cargo.toml", "Cargo.lock", "crates/nevrotick-engine/Cargo.toml", "tools/windows-sandbox/engine-facade-consumer.rs", "linked-nevrotick-engine-library", "prebuilt-rust-std", "prebuilt-msvc-crt", "os-provider-dlls"]
+source_state = "fixture"
+activation_owner = "ordinary-user-native-supervisor"
+observed_evidence = "source-attribution-only"
+required_evidence = "exact-emitted-and-loaded-modules-plus-effective-native-policy-pending"
+
+[[windows_engine_selected_roles.roles]]
+role = "engine-powershell-host"
+artifact = "powershell.exe"
+image_class = "os-managed-host-exe"
+source_owner = "os-installed-WindowsPowerShell"
+producer = "os-installed-WindowsPowerShell"
+receiver = "scripts/verify-engine-native.py::native"
+target_cpu = "os-owned"
+feature_profiles = []
+module_build_inputs_to_reconcile = ["os-WindowsPowerShell", "os-CLR"]
+source_state = "os-owned"
+activation_owner = "ordinary-user-native-supervisor"
+observed_evidence = "source-attribution-only"
+required_evidence = "exact-host-clr-and-emitted-adapter-native-policy-pending"
+
+[[windows_engine_selected_roles.roles]]
+role = "engine-supervisor-script"
+artifact = "supervise.ps1"
+image_class = "generated-powershell-source"
+source_owner = "scripts/verify-engine-native.py::native_supervisor"
+producer = "scripts/verify-engine-native.py::native"
+receiver = "WindowsPowerShell::-File"
+target_cpu = "os-owned"
+feature_profiles = []
+module_build_inputs_to_reconcile = ["scripts/verify-engine-native.py", "scripts/verify-time-domain-windows-allocation.py", "os-WindowsPowerShell", "os-CLR"]
+source_state = "generated-fixture"
+activation_owner = "ordinary-user-native-supervisor"
+observed_evidence = "source-attribution-only"
+required_evidence = "exact-host-clr-and-emitted-adapter-native-policy-pending"
+
+[[windows_engine_selected_roles.roles]]
+role = "engine-supervisor-adapter"
+artifact = "native-supervisor-adapter.dll"
+image_class = "generated-clr-code-dll"
+source_owner = "scripts/verify-engine-native.py::native_supervisor"
+producer = "NATIVE_SUPERVISOR::Add-Type-OutputAssembly"
+receiver = "NATIVE_SUPERVISOR::Add-Type-Path"
+target_cpu = "clr-generated-unknown"
+feature_profiles = []
+module_build_inputs_to_reconcile = ["scripts/verify-engine-native.py", "scripts/verify-time-domain-windows-allocation.py", "os-WindowsPowerShell", "os-CLR", "os-csharp-compiler"]
+source_state = "generated-fixture"
+activation_owner = "ordinary-user-native-supervisor"
+observed_evidence = "source-attribution-only"
+required_evidence = "exact-host-clr-and-emitted-adapter-native-policy-pending"
+
 # One generated direct-rustc diagnostic pair. This is separate from Cargo
 # binary roles and supplies no native/runtime/product qualification.
 [windows_allocation_observer_role]

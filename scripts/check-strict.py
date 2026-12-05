@@ -151,6 +151,9 @@ WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
     "scripts/verify-engine-native.py": 256 * 1024,
     "tools/windows-sandbox/gated-console-launcher.rs": 64 * 1024,
     "tools/windows-sandbox/cpu-os-v3-admission.rs": 64 * 1024,
+    "crates/nevrotick-engine/Cargo.toml": 64 * 1024,
+    "crates/nevrotick-engine/src/lib.rs": 512 * 1024,
+    "tools/windows-sandbox/engine-facade-consumer.rs": 128 * 1024,
 }
 WINDOWS_ALLOCATION_ROLE_SOURCES: dict[str, int] = {
     "policy/time-domain-windows-allocation-observer.rs": 64 * 1024,
@@ -344,6 +347,24 @@ class WindowsEngineDiagnosticRole(NamedTuple):
     entry_scope: str
     preentry_owner: str
     runtime_policy: str
+
+
+class WindowsEngineSelectedRole(NamedTuple):
+    """Source-only image or managed-observer input in the Engine native lane."""
+
+    role: str
+    artifact: str
+    image_class: str
+    source_owner: str
+    producer: str
+    receiver: str
+    target_cpu: str
+    feature_profiles: tuple[str, ...]
+    module_build_inputs_to_reconcile: tuple[str, ...]
+    source_state: str
+    activation_owner: str
+    observed_evidence: str
+    required_evidence: str
 
 
 class WindowsEventResourceRole(NamedTuple):
@@ -745,7 +766,7 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
             for name, maximum in WINDOWS_ENGINE_HELPER_SOURCES.items()
         }
     if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_ENGINE_HELPER_SOURCES):
-        raise ENV.Incomplete("Engine helper source snapshot differs from its fixed three-file roster.")
+        raise ENV.Incomplete("Engine helper source snapshot differs from its fixed source roster.")
     for name, maximum in WINDOWS_ENGINE_HELPER_SOURCES.items():
         value: object = source_snapshot[name]
         if (type(value) is not bytes or not 0 < len(value) <= maximum
@@ -850,6 +871,109 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
     if (type(section) is not dict or type(section.get("schema_version")) is not int
             or section != wanted):
         raise ENV.Incomplete("Engine diagnostic roles differ from their closed source binding.")
+    return expected
+
+
+def windows_engine_selected_roles(root: Path, inventory: dict | None = None, *,
+                                  source_snapshot: dict[str, bytes] | None = None
+                                  ) -> dict[str, WindowsEngineSelectedRole]:
+    """Bind the two alternative Engine images and their distinct managed observer.
+
+    The existing helper and allocation readers own their producers. This table
+    names additional build-input owners; it is not an emitted/loaded module graph
+    or native mitigation result. The two main images are alternatives per run.
+    """
+    windows_engine_diagnostic_roles(root, inventory, source_snapshot=source_snapshot)
+    # Allocation's generated template is admitted by its separate managed-role
+    # reader in read_configuration; this row never promotes that host evidence.
+    manifest_name: str = "crates/nevrotick-engine/Cargo.toml"
+    manifest_source: object = (source_snapshot.get(manifest_name)
+                               if source_snapshot is not None else _windows_role_source_bytes(
+                                   root, manifest_name, maximum=64 * 1024))
+    if type(manifest_source) is not bytes:
+        raise ENV.Incomplete("Engine selected-image Cargo snapshot is not immutable bytes.")
+    try:
+        manifest: dict = tomllib.loads(manifest_source.decode("utf-8"))
+    except (UnicodeError, ValueError) as error:
+        raise ENV.Incomplete("Engine selected-image Cargo source is invalid UTF-8 TOML.") from error
+    package: object = manifest.get("package")
+    if (type(package) is not dict or package.get("name") != "nevrotick-engine"
+            or "autolib" in package or "lib" in manifest):
+        raise ENV.Incomplete("Engine selected-image implicit libtest target differs from Cargo source.")
+    for name in ("crates/nevrotick-engine/src/lib.rs",
+                 "tools/windows-sandbox/engine-facade-consumer.rs"):
+        maximum: int = WINDOWS_ENGINE_HELPER_SOURCES[name]
+        current: bytes = _windows_role_source_bytes(root, name, maximum=maximum)
+        if (source_snapshot is not None
+                and (type(source_snapshot.get(name)) is not bytes or source_snapshot[name] != current)):
+            raise ENV.Incomplete("Engine selected-image source changed after its bounded snapshot.")
+    common_features: tuple[str, ...] = ("no-default-features", "ke-association-prototype")
+    image_evidence: str = "exact-emitted-and-loaded-modules-plus-effective-native-policy-pending"
+    managed_evidence: str = "exact-host-clr-and-emitted-adapter-native-policy-pending"
+    expected: dict[str, WindowsEngineSelectedRole] = {
+        "engine-tests": WindowsEngineSelectedRole(
+            "engine-tests", "engine-tests.exe", "cargo-libtest-exe",
+            "crates/nevrotick-engine/src/lib.rs", "scripts/verify-engine-native.py::build",
+            "scripts/verify-engine-native.py::native/fixed-child", "x86-64-v3",
+            common_features, ("Cargo.toml", "Cargo.lock", "crates/nevrotick-engine/Cargo.toml",
+                              "ntp-wire", "time-domain", "windows-platform-native",
+                              "optional-rustls-cng-crypto", "optional-rustls-platform-verifier",
+                              "prebuilt-rust-std", "prebuilt-msvc-crt", "os-provider-dlls"),
+            "fixture", "ordinary-user-native-supervisor", "source-attribution-only", image_evidence),
+        "engine-facade-consumer": WindowsEngineSelectedRole(
+            "engine-facade-consumer", "engine-facade-consumer.exe",
+            "direct-rustc-cargo-linked-exe", "tools/windows-sandbox/engine-facade-consumer.rs",
+            "scripts/verify-engine-native.py::build",
+            "scripts/verify-engine-native.py::native/fixed-child", "x86-64-v3",
+            ("ke-association-prototype",), ("Cargo.toml", "Cargo.lock", "crates/nevrotick-engine/Cargo.toml",
+                              "tools/windows-sandbox/engine-facade-consumer.rs",
+                              "linked-nevrotick-engine-library", "prebuilt-rust-std",
+                              "prebuilt-msvc-crt", "os-provider-dlls"),
+            "fixture", "ordinary-user-native-supervisor", "source-attribution-only", image_evidence),
+        "engine-powershell-host": WindowsEngineSelectedRole(
+            "engine-powershell-host", "powershell.exe", "os-managed-host-exe",
+            "os-installed-WindowsPowerShell", "os-installed-WindowsPowerShell",
+            "scripts/verify-engine-native.py::native", "os-owned", (),
+            ("os-WindowsPowerShell", "os-CLR"),
+            "os-owned", "ordinary-user-native-supervisor", "source-attribution-only", managed_evidence),
+        "engine-supervisor-script": WindowsEngineSelectedRole(
+            "engine-supervisor-script", "supervise.ps1", "generated-powershell-source",
+            "scripts/verify-engine-native.py::native_supervisor",
+            "scripts/verify-engine-native.py::native",
+            "WindowsPowerShell::-File", "os-owned", (),
+            ("scripts/verify-engine-native.py", "scripts/verify-time-domain-windows-allocation.py",
+             "os-WindowsPowerShell", "os-CLR"),
+            "generated-fixture", "ordinary-user-native-supervisor", "source-attribution-only",
+            managed_evidence),
+        "engine-supervisor-adapter": WindowsEngineSelectedRole(
+            "engine-supervisor-adapter", "native-supervisor-adapter.dll", "generated-clr-code-dll",
+            "scripts/verify-engine-native.py::native_supervisor",
+            "NATIVE_SUPERVISOR::Add-Type-OutputAssembly",
+            "NATIVE_SUPERVISOR::Add-Type-Path", "clr-generated-unknown", (),
+            ("scripts/verify-engine-native.py", "scripts/verify-time-domain-windows-allocation.py",
+             "os-WindowsPowerShell", "os-CLR", "os-csharp-compiler"),
+            "generated-fixture", "ordinary-user-native-supervisor", "source-attribution-only",
+            managed_evidence),
+    }
+    if inventory is None:
+        try:
+            inventory = tomllib.loads(_windows_role_source_bytes(
+                root, "policy/verification-manifest.toml", maximum=512 * 1024).decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Engine selected-role inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("Engine selected-role inventory must be a table.")
+    section: object = inventory.get("windows_engine_selected_roles")
+    wanted: dict[str, object] = {
+        "schema_version": 1,
+        "scope": "engine-native-selected-image-and-managed-observer-source-binding",
+        "roles": [{**role._asdict(), "feature_profiles": list(role.feature_profiles),
+                   "module_build_inputs_to_reconcile": list(role.module_build_inputs_to_reconcile)}
+                  for role in expected.values()],
+    }
+    if (type(section) is not dict or type(section.get("schema_version")) is not int
+            or section != wanted):
+        raise ENV.Incomplete("Engine selected image or managed observer differs from its source owner.")
     return expected
 
 
@@ -1244,6 +1368,7 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
     windows_release_role_bindings(root, inventory, source_snapshot=role_snapshot)
     windows_cng_fixture_role_bindings(root, inventory, source_snapshot=cng_snapshot)
     windows_engine_diagnostic_roles(root, inventory, source_snapshot=engine_helper_snapshot)
+    windows_engine_selected_roles(root, inventory, source_snapshot=engine_helper_snapshot)
     windows_allocation_observer_role(root, inventory, source_snapshot=allocation_snapshot)
     windows_allocation_managed_roles(root, inventory, source_snapshot=allocation_snapshot)
     windows_event_resource_role(root, inventory, source_snapshot=event_resource_snapshot)

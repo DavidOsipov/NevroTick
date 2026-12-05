@@ -39,10 +39,9 @@ EVENT_RESOURCE_FILES: tuple[str, ...] = (
     "tools/windows-service-fixture/msix/prepare_payload.py",
     "tools/windows-service-fixture/msix/check_package.py",
 )
-ENGINE_HELPER_FILES: tuple[str, ...] = (
-    "scripts/verify-engine-native.py",
-    "tools/windows-sandbox/gated-console-launcher.rs",
-    "tools/windows-sandbox/cpu-os-v3-admission.rs",
+ENGINE_HELPER_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_ENGINE_HELPER_SOURCES)
+ENGINE_SELECTED_FILES: tuple[str, ...] = (
+    "scripts/verify-time-domain-windows-allocation.py",
 )
 
 
@@ -55,11 +54,82 @@ class WindowsReleaseRoleTests(unittest.TestCase):
         self.root: Path = Path(temporary.name)
         name: str
         for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
-                     *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES):
+                     *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES):
             destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
         self.inventory: dict = tomllib.loads((self.root / SOURCE_FILES[0]).read_text(encoding="utf-8"))
+
+    def test_engine_selected_images_and_managed_observer_are_pending_and_distinct(self) -> None:
+        roles: dict = STRICT.windows_engine_selected_roles(self.root)
+        self.assertEqual(set(roles), {"engine-tests", "engine-facade-consumer",
+                                      "engine-powershell-host", "engine-supervisor-script",
+                                      "engine-supervisor-adapter"})
+        self.assertEqual(roles["engine-tests"].image_class, "cargo-libtest-exe")
+        self.assertEqual(roles["engine-facade-consumer"].image_class,
+                         "direct-rustc-cargo-linked-exe")
+        self.assertEqual(roles["engine-tests"].target_cpu, "x86-64-v3")
+        self.assertEqual(roles["engine-tests"].feature_profiles,
+                         ("no-default-features", "ke-association-prototype"))
+        self.assertEqual(roles["engine-facade-consumer"].feature_profiles,
+                         ("ke-association-prototype",))
+        self.assertEqual(roles["engine-powershell-host"].target_cpu, "os-owned")
+        self.assertEqual(roles["engine-supervisor-adapter"].image_class,
+                         "generated-clr-code-dll")
+        self.assertEqual({role.observed_evidence for role in roles.values()},
+                         {"source-attribution-only"})
+
+    def test_engine_selected_omitted_crossed_feature_and_false_evidence_refuse(self) -> None:
+        for mutation in ("omitted", "crossed", "feature", "facade-feature", "qualified"):
+            with self.subTest(mutation=mutation):
+                changed: dict = copy.deepcopy(self.inventory)
+                rows: list[dict] = changed["windows_engine_selected_roles"]["roles"]
+                if mutation == "omitted":
+                    rows.pop()
+                elif mutation == "crossed":
+                    rows[0]["image_class"] = rows[1]["image_class"]
+                elif mutation == "feature":
+                    rows[0]["feature_profiles"] = ["ke-association-prototype"]
+                elif mutation == "facade-feature":
+                    rows[1]["feature_profiles"] = ["no-default-features", "ke-association-prototype"]
+                else:
+                    rows[0]["observed_evidence"] = "native-qualified"
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_engine_selected_roles(self.root, changed)
+        self.assertEqual(len(STRICT.windows_engine_selected_roles(self.root)), 5)
+
+    def test_engine_selected_facade_source_drift_after_capture_refuses(self) -> None:
+        snapshot: dict[str, bytes] = {
+            name: (self.root / name).read_bytes()
+            for name in STRICT.WINDOWS_ENGINE_HELPER_SOURCES
+        }
+        self.assertEqual(len(STRICT.windows_engine_selected_roles(
+            self.root, source_snapshot=snapshot)), 5)
+        facade: Path = self.root / "tools/windows-sandbox/engine-facade-consumer.rs"
+        facade.write_bytes(snapshot["tools/windows-sandbox/engine-facade-consumer.rs"]
+                           + b"\n// changed selected image source\n")
+        with patch.object(STRICT.ENV, "inspect") as inspect:
+            with self.assertRaisesRegex(STRICT.ENV.Incomplete, "source is stale"):
+                STRICT.windows_engine_selected_roles(self.root, source_snapshot=snapshot)
+            inspect.assert_not_called()
+
+    def test_engine_libtest_target_cannot_be_disabled_by_cargo(self) -> None:
+        manifest: Path = self.root / "crates/nevrotick-engine/Cargo.toml"
+        source: str = manifest.read_text()
+        self.assertEqual(len(STRICT.windows_engine_selected_roles(self.root)), 5)
+        variants: tuple[str, ...] = (
+            source.replace("[package]\n", "[package]\nautolib = false\n", 1),
+            source + '\n[lib]\npath = "src/other.rs"\n',
+        )
+        for changed in variants:
+            with self.subTest(changed=changed[-80:]):
+                self.assertNotEqual(changed, source)
+                self.assertEqual(tomllib.loads(changed)["package"]["name"], "nevrotick-engine")
+                manifest.write_text(changed)
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "libtest target"):
+                    STRICT.windows_engine_selected_roles(self.root)
+        manifest.write_text(source)
+        self.assertEqual(len(STRICT.windows_engine_selected_roles(self.root)), 5)
 
     def test_engine_helper_false_policy_is_refused_by_strict_configuration(self) -> None:
         for name in STRICT.CONFIG_FILES:
@@ -1016,6 +1086,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         name: str
         for name in (*STRICT.CONFIG_FILES, *self.ROLE_FILES, *self.CNG_FILES,
                      *self.ENGINE_FILES,
+                     *ENGINE_SELECTED_FILES,
                      *self.ALLOCATION_FILES, *EVENT_RESOURCE_FILES,
                      ".cargo/config.toml", "rust-toolchain.toml",
                      "policy/tool-manifest.json", "scripts/check-strict.py", "scripts/check-environment.py"):

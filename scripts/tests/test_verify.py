@@ -866,6 +866,7 @@ class ProductAdmissionTests(unittest.TestCase):
         for name in (*VERIFY.SOURCE_FILES, *VERIFY.STRICT.CONFIG_FILES, *VERIFY.CHECKER_FILES,
                      *VERIFY.STRICT.WINDOWS_CNG_ROLE_SOURCES,
                      *VERIFY.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
+                     "tools/windows-sandbox/engine-facade-consumer.rs",
                      *VERIFY.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
                      *VERIFY.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
                      *VERIFY.UI_TEXT_CHECKER_FILES, *VERIFY.UI_NATIVE_INPUT_CHECKER_FILES):
@@ -1009,6 +1010,19 @@ class ProductAdmissionTests(unittest.TestCase):
             run.assert_not_called()
         for directory in EXPECTED_PACKAGES.values():
             self.assertIn(directory + "/src/lib.rs", files)
+
+    def test_engine_selected_role_false_native_evidence_refuses_product_admission(self):
+        _, files = VERIFY.admit_product(self.root)
+        self.assertIn("policy/verification-manifest.toml", files)
+        path: Path = self.root / "policy/verification-manifest.toml"
+        source: str = path.read_text()
+        marker: str = 'observed_evidence = "source-attribution-only"'
+        self.assertGreaterEqual(source.count(marker), 5)
+        path.write_text(source.replace(marker, 'observed_evidence = "native-qualified"', 1))
+        with patch.object(VERIFY.ENV, "run") as run:
+            with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "Engine selected image"):
+                VERIFY.admit_product(self.root)
+            run.assert_not_called()
 
     def test_product_admission_enforces_actual_cargo_configuration_before_execution(self):
         path = self.root / ".cargo/config.toml"

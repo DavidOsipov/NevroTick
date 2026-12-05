@@ -5672,3 +5672,87 @@ identities and the independent reuse decision, SHA-256
 The failed collector and original receipts remain intact. This final task-text
 reconciliation changes no bound source or executable input; the final index and
 all source/checker bytes are re-read before signing.
+
+### B1 selected Engine native image and managed-observer source child — 6 December 2026
+
+The isolated source candidate starts at `bf26e9c91bc035cf90b098d5c62fc6c7ee844acf`.
+The new closed `windows_engine_selected_roles` section binds the Engine native
+runner's alternative fourth image, `engine-tests.exe` (Cargo libtest) or
+`engine-facade-consumer.exe` (direct `rustc` against Cargo-built Engine libraries).
+The former has no-default-features and explicit KE selections; the facade
+has the explicit KE selection only. The existing three direct-`rustc` helpers
+retain their separate diagnostic x86-64 substitution; both fourth-image paths
+retain the selected x86-64-v3 vector. A separately named OS PowerShell host,
+generated `supervise.ps1` source and generated CLR code DLL avoid transferring a
+Rust child's protection result to its observer. The reader reuses the existing
+pinned Engine producer; strict configuration separately admits the allocation
+managed-role template through its existing owner. The standalone
+strict source snapshot now includes the Engine Cargo, libtest and facade inputs.
+The new module/build-input list names **owners to reconcile**; prebuilt CRT,
+Rust std, OS/CLR and provider entries are not claimed linked, loaded, inspected
+or effectively protected.
+
+The first complete role cohort had eight failures because the temporary strict
+checkout lacked the newly read facade source; this was fixture setup, before
+the intended policy assertions. Its source copy was repaired. Independent source
+review then found a real candidate mismatch: the facade was wrongly allowed the
+no-default-features mode. The bounded source correction made it KE-only,
+added the opposite-mode negative, and included Cargo/selected source in the
+captured/final-rechecked Engine roster. The final frozen Python checks passed:
+**57** Windows role cases, **46** strict-policy cases, **50** product-admission
+cases, the standalone strict entry, syntax compilation and whitespace check.
+The controls include healthy rows, omission/crossing, wrong feature and false
+native-evidence claims through the closed reader, facade source drift after a
+captured snapshot, and false evidence refusal at `verify.py::admit_product`.
+They execute no Engine image or Windows process.
+
+The final read-only source review exposed a narrower standalone-binding gap:
+with otherwise valid Engine TOML, `autolib=false` or an explicit `[lib]`
+substitution could leave the implicit Cargo libtest row accepted by the selected
+reader. The direct `autolib=false` control first failed because no refusal was
+raised. The second bounded source repair rejects both substitutions, with the
+healthy target retained. `verify.py::admit_product` separately checks the
+Engine manifest against its exact dependency-policy SHA-256; this was not a
+demonstrated product-admission bypass. The source correction remains necessary
+for the direct/standalone B1 role claim.
+
+Exact final source commands were:
+
+```
+python3 -B -m unittest scripts.tests.test_windows_release_roles -q
+python3 -B -m unittest scripts.tests.test_strict_policy -q
+python3 -B -m unittest scripts.tests.test_verify.ProductAdmissionTests -q
+python3 -B scripts/check-strict.py
+python3 -B -m py_compile scripts/check-strict.py scripts/tests/test_windows_release_roles.py scripts/tests/test_verify.py
+git diff --check
+```
+
+All returned zero. The final raw Python logs are
+`/tmp/nevrotick-b1-selected-{roles,strict-policy,product,standalone,syntax}-20261206-final.log`;
+their SHA-256 values in that order are
+`ca2b9185b12b9a9eef71a501109e860a3277b513218fb70810cc0f5d243a287a`,
+`c0a6423620ca2adbf90fcfca680f8a071e7cd25d293cb8fd5cded88aae2f633b`,
+`05077e3807d647a67ae2d1faf738752f6aac70d9dbe2eb326e5e7c3ba0cdb6d3`,
+`b2414867b50784e676f83a31de213ad027e2c5a03ac72f22ff3745caf7105984`
+and the empty syntax log hash
+`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+The verified manifest/checker source hashes are respectively
+`0d851d75f03018c362656386393638f085d2e7a97e8ed93b29b47482176d6400`
+and `d88eb83ddfffbdd453d836969023abe80e90ea6acbca22209406d58c8cf66572`.
+The earlier unsuffixed logs remain attributable to the pre-libtest-guard candidate;
+they are superseded by these final checks.
+
+This is a **partial B1 source binding**. The broader current image census still
+needs separate owner reconciliation for the service fixture libtest executable,
+MSIX lab `Inert.exe`, W11 prestart managed helpers, CNG peer compiler output,
+UI native-test Add-Type host, the separate OS `conhost.exe` child of the Engine
+native observer, and any further direct/generated payloads. Future
+production UI, Engine, Broker, helper and updater composition remains planned.
+Exact selected Cargo normal/build/dev/optional graph, C/assembly and prebuilt
+object coverage, emitted and loaded module closure, artifact/PDB, effective
+native role policy, signed/installed package and release evidence remain open
+under B1–B5 and W11-W05/W11-W10. The changed manifest/checker invalidate exact
+current-candidate and metric input bindings; closed Phase/Step and historical
+Core policies were not rebound. Their recorded results remain attributable to
+their old candidates. The coordinator owns any later current-candidate
+readmission before dependent execution.

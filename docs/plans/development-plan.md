@@ -1455,18 +1455,30 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+**B1 source checkpoint — 6 December:** the
+[selected Engine image and managed-observer binding](../../tasks/build-optimization.md#b1-selected-engine-native-image-and-managed-observer-source-child--6-december-2026)
+distinguishes the alternative Cargo libtest/facade image, its actual feature
+selection, and the separate PowerShell, generated script and CLR adapter roles.
+The focused source controls and independent review passed. This is partial
+source attribution: the other B1 images, selected module graphs, emitted and
+loaded bytes, effective native policy and installed package remain open. The
+manifest/checker edit changes exact product candidate identity; closed Core
+metric policies retain their historical candidate and require full readmission
+before a new campaign.
+
 **Next independent source slice — 6 December:** continue
 [B1's current Windows image/module roster](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
-under CHECK-20/26 and W11-W05. Reconcile the actual workspace and standalone
-fixture manifests, selected features and direct recipes into role, image,
-activation and module/build-input rows. Mark future production images planned
-and native/effective protection evidence open. Use one frozen source candidate,
-healthy and crossed/omitted/feature-mismatched role controls, and independent
-review before claiming the source roster complete. This source work is
-independent of the closed Core mutation attempt and unresolved OPEN-8/R-05
-current-status method; coordinate any shared verification-manifest change with
-the Core policy owner before admission. The required x86-64-v3 floor and final
-image, native, signed-MSIX and release gates remain in force.
+under CHECK-20/26 and W11-W05. Bind the service fixture's separately emitted
+libtest image to its Cargo target, `cross-link-service-fixture.py` recipe and
+activation owner, while keeping its development dependency graph distinct from
+the two lab service executables. Reconcile the remaining image classes listed
+in the B1 task through later bounded children. Use one frozen source candidate,
+healthy and crossed/omitted/feature-mismatched controls, and independent review.
+This source work is independent of the closed Core mutation attempt and
+unresolved OPEN-8/R-05 current-status method; coordinate any shared
+verification-manifest change with the Core policy owner before admission. The
+required x86-64-v3 floor and final image, native, signed-MSIX and release gates
+remain in force.
 
 **Core mutation checkpoint — 6 December:** the
 [reader-cache campaign result](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026)
