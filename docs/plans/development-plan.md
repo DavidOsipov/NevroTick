@@ -1827,6 +1827,21 @@ identity/time envelope,
 completion provenance and serialized Q handoff remain the next dependent
 integration work.
 
+**Q-S09 original attempt timing source child — 6 December:** the
+[Engine timing checkpoint](../../tasks/engine-transport-pilot.md#q-s09-series-attempt-monotonic-timing-source-child--6-december-2026)
+retains each successfully registered Tokio socket's process-local monotonic
+instant and its first terminal transition with the same transferred series
+report. The receiver checks original owner identity and chronology before
+publication, including a later registration after the prior terminal;
+NotStarted positions carry no timing. Focused source controls cover genuine
+loopback ordering, timeout history, altered times, and pre-origin and
+overlapping registration refusals. This source candidate awaits exact-tree
+Rust execution. It does not supply Q's persisted attempt-start meaning, UTC or
+suspend continuity, stable producer/round IDs, completed scheduler policy,
+serialized SQLite handoff or native send evidence. Changed Engine inputs
+require re-admission before coverage or mutation campaigns; their existing
+90%/95% requirements remain in force.
+
 **S0.5 Recovery capture prerequisite — 6 December:** the
 [UI handoff](../../tasks/slint-gui-handoff.md#expanded-recovery-capture-feasibility--6-december-2026)
 identifies one missing rendered view of the contract-six five-step path.

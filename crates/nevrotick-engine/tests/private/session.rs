@@ -804,8 +804,9 @@ fn serve_public_session_checkpoint(
 /// # Errors
 /// Preserve actual missing-record, no-extra-query and same-issuer preparation failures.
 /// # Panics
-/// Fail if final control custody loses a report, invents facts/cleanup, sends
-/// after pre-send control, or changes the original reuse/retirement disposition.
+/// Fail if final control custody loses a report or its original attempt times,
+/// invents facts/cleanup, sends after pre-send control, or changes the original
+/// send disposition or reuse/retirement disposition.
 fn assert_public_session_checkpoint(
     case: PublicSessionCheckpointRace,
     report: &AcquisitionReport,
@@ -828,6 +829,18 @@ fn assert_public_session_checkpoint(
     let record = first
         .report()
         .ok_or_else(|| std::io::Error::other("actual checkpoint report missing"))?;
+    let timing: crate::SeriesAttemptTiming = first
+        .timing()
+        .ok_or_else(|| std::io::Error::other("actual checkpoint attempt timing missing"))?;
+    assert!(
+        series.origin() <= timing.registered_at() && timing.registered_at() <= timing.terminal_at(),
+        "actual checkpoint attempt changed its monotonic event order"
+    );
+    assert_eq!(
+        timing.terminal_at(),
+        record.terminal_at,
+        "series timing and terminal report lost their shared request transition"
+    );
     let committed = matches!(case, PublicSessionCheckpointRace::ReplyCommittedStop);
     let expected_status = if committed {
         crate::Status::Header
@@ -837,6 +850,16 @@ fn assert_public_session_checkpoint(
         crate::Status::Stopped
     };
     assert_eq!(record.status(), expected_status);
+    let expected_send: crate::SendDisposition = match case {
+        PublicSessionCheckpointRace::WritableStop
+        | PublicSessionCheckpointRace::WritableInvalidate => crate::SendDisposition::NotInvoked,
+        PublicSessionCheckpointRace::ReplyStop
+        | PublicSessionCheckpointRace::ReplyInvalidate
+        | PublicSessionCheckpointRace::ReplyCommittedStop => {
+            crate::SendDisposition::ConfirmedComplete
+        }
+    };
+    assert_eq!(record.send_disposition(), expected_send);
     assert_eq!(record.sent(), case.needs_reply());
     assert_eq!(record.received(), u16::from(case.needs_reply()));
     let expected_rejected = match case {
@@ -847,15 +870,24 @@ fn assert_public_session_checkpoint(
     };
     assert_eq!(record.rejected(), expected_rejected);
     assert_eq!(record.facts().is_some(), committed);
+    if let Some(facts) = record.facts() {
+        assert!(
+            timing.registered_at() <= facts.send_before().monotonic()
+                && facts.processing() <= timing.terminal_at(),
+            "committed reply facts escaped their original attempt times"
+        );
+    }
     assert!(record.io_cause().is_none());
     let remaining = if stale {
         crate::SeriesNotStartedCause::Stale
     } else {
         crate::SeriesNotStartedCause::Stopped
     };
-    assert!(later.iter().all(
-        |attempt| attempt.report().is_none() && attempt.not_started_cause() == Some(remaining)
-    ));
+    assert!(later.iter().all(|attempt| {
+        attempt.report().is_none()
+            && attempt.timing().is_none()
+            && attempt.not_started_cause() == Some(remaining)
+    }));
     assert_eq!(control.sender.receiver_count(), 0);
     peer.set_nonblocking(true)?;
     let mut bytes = [0_u8; crate::RECEIVE_BYTES];

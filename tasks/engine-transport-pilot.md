@@ -40043,11 +40043,12 @@ describe the changed Rust files. Their campaigns remain closed, and the
 if obtained, must be recorded separately from this source review.
 
 The real Q-S09 scheduler/effective-policy owner, stable producer/round IDs,
-original attempt timing and completion provenance, bounded terminal and
-supplemental handoff, serialized SQLite writer and native custody remain with
-their existing task/architecture owners. `NotInvoked` alone does not establish
-a known before-send cancellation, and `InvokedUnconfirmed` establishes neither
-OS call entry, peer delivery nor a known after-send terminal outcome.
+qualified original attempt-start/clock and completion provenance, bounded
+terminal and supplemental handoff, serialized SQLite writer and native custody
+remain with their existing task/architecture owners. `NotInvoked` alone does
+not establish a known before-send cancellation, and `InvokedUnconfirmed`
+establishes neither OS call entry, peer delivery nor a known after-send
+terminal outcome.
 
 **First hosted compile refusal — 6 December:** [PR #43's Rust product
 run](https://github.com/DavidOsipov/NevroTick/actions/runs/47672552401/job/146154793410)
@@ -40069,3 +40070,46 @@ The earlier E0425 and unused qualification errors did not recur. The focused
 repair removes the redundant method attribute and documents the actual
 error and assertion behavior. This second run remains failed; the new tree
 still needs exact-candidate compiler and test execution.
+
+### Q-S09 series attempt monotonic timing source child — 6 December 2026
+
+This bounded Engine source child retains the successful Tokio socket
+registration instant and first `LiveSlot::finish` terminal instant with each
+actual series `SlotReport`. The same request owner supplies its registration
+instant to `SeriesReceiver::issue`; its consumed terminal report supplies the
+terminal instant and existing closed cause. The receiver checks the run origin,
+request identity, each terminal after its own registration, and each later
+registration after the previous terminal before replacing one planned
+position. `SeriesAttempt::timing` is present exactly when that position
+has its transferred terminal report; later Stop or cleanup cannot rewrite it.
+The real `execute_series` loop preserves registration → issue → run → terminal
+transfer order. Private receiver fixtures may issue after a genuine terminal
+transition, so the timestamps come from the live socket owner rather than the
+receiver's later call time.
+
+These process-local monotonic instants neither qualify UTC, suspend continuity,
+Q's persisted attempt-start meaning, a producer/round/attempt ID nor an
+input-sequence or batch. A registered request is not evidence of send-API entry;
+the separate `SendDisposition` remains necessary. The added focused controls
+cover actual loopback series ordering, a genuine terminal timeout, terminal
+non-overwrite, refusal of pre-origin or overlapping registration, altered owner
+time and inverted terminal time without consuming the original completion,
+and absent timing for NotStarted positions. The Q-S09 round scheduler, completion
+provenance, effective policy, bounded writer handoff and native custody remain
+open at their existing owners.
+
+The public `PreparedAcquisition::execute` checkpoint also reads the transferred
+series through `AcquisitionReport::series()`: its real loopback control checks
+the original attempt times, report terminal identity, confirmed-send or
+pre-send disposition, committed-fact enclosure, and absence of invented timing
+on later NotStarted positions.
+
+This eight-file source/test/task/plan candidate is based on signed `a280595`
+in an isolated Linux worktree. `cargo fmt --all -- --check`,
+`python3 -B scripts/check-strict.py` and `git diff --check` passed. Rust
+compilation, Clippy, doctests and the focused behavioral controls
+have **not** run: the WSL filesystem has about 3.5 GiB free against the configured
+Engine analysis's 5 GiB startup floor. Earlier bound Engine/source-policy and
+metric receipts do not qualify these changed source bytes; exact-candidate
+re-admission and affected Rust execution remain open. No native Windows,
+statistical Q integration or release result follows from this source review.

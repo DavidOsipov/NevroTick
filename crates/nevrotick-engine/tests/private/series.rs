@@ -54,6 +54,7 @@ fn copy_owner(owner: &RequestOwner) -> RequestOwner {
         index: owner.index,
         identity: Arc::clone(&owner.identity),
         context: Arc::clone(&owner.context),
+        registered_at: owner.registered_at,
         peer: owner.peer,
         local: owner.local,
         profile: owner.profile,
@@ -116,6 +117,7 @@ fn duplicate_timeout(original: &Completion) -> Completion {
             slot: original.report.slot,
             local: original.report.local,
             outcome: TerminalOutcome::Timeout,
+            terminal_at: original.report.terminal_at,
             send_disposition: original.report.send_disposition,
             received: original.report.received,
             rejected: original.report.rejected,
@@ -158,6 +160,7 @@ fn duplicate_header(original: &Completion) -> Result<Completion, PilotError> {
                     profile: facts.profile,
                 }),
             },
+            terminal_at: original.report.terminal_at,
             send_disposition: original.report.send_disposition,
             received: original.report.received,
             rejected: original.report.rejected,
@@ -1116,6 +1119,20 @@ fn issue_boundary_neighbors(
     ));
     assert_eq!(receiver.next, 0);
     assert!(receiver.issued.is_none());
+    let mut pre_origin: RequestOwner = copy_owner(&first.owner);
+    pre_origin.registered_at = first
+        .owner
+        .context
+        .origin
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    assert!(matches!(
+        receiver.issue(pre_origin),
+        Err(PilotError::InternalState)
+    ));
+    assert_eq!(receiver.next, 0);
+    assert!(receiver.issued.is_none());
+    assert!(receiver.attempts[0].timing().is_none());
     product_ok(
         receiver.issue(copy_owner(&first.owner)),
         "valid original series owner issue was refused",
@@ -1131,6 +1148,175 @@ fn issue_boundary_neighbors(
             .issued
             .as_ref()
             .is_some_and(|issued| { Arc::ptr_eq(&issued.identity, &first.owner.identity) })
+    );
+    Ok(())
+}
+
+/// A later socket registered before the prior terminal cannot enter this series.
+/// # Errors
+/// Preserve actual socket registration, terminal transfer and receiver failures.
+/// # Panics
+/// Require refusal without mutation and acceptance of a fresh sequential neighbor.
+#[test]
+fn receiver_requires_previous_terminal_before_next_registration() -> Result<(), Box<dyn Error>> {
+    let runtime: tokio::runtime::Runtime = runtime()?;
+    let _entered = runtime.enter();
+    let shared: Arc<RunClockContext> = context();
+    let mut first: LiveSlot = sending_slot(Arc::clone(&shared))?;
+    let overlapping: LiveSlot = sending_slot(Arc::clone(&shared))?;
+    // Separate the genuine registration from the modeled terminal transition
+    // even on a coarse host clock. Neither socket sends a request.
+    std::thread::sleep(Duration::from_millis(2));
+    first.finish(TerminalOutcome::Timeout);
+    let first_terminal: Instant = first.terminal_at.ok_or(PilotError::InternalState)?;
+    assert!(overlapping.registered_at < first_terminal);
+
+    let mut receiver: SeriesReceiver = unmanaged_receiver(Arc::clone(&shared), peer(), None);
+    let quiet: Control = Control {
+        stop: false,
+        epoch: 0,
+    };
+    let first_owner: RequestOwner = RequestOwner::from_slot(0, &first);
+    receiver.issue(copy_owner(&first_owner))?;
+    receiver.receive(
+        Completion {
+            owner: first_owner,
+            report: first.into_report(0)?,
+        },
+        quiet,
+    )?;
+    let retained: SeriesAttemptTiming = receiver.attempts[0]
+        .timing()
+        .ok_or(PilotError::InternalState)?;
+    assert_eq!(retained.terminal_at(), first_terminal);
+    assert!(matches!(
+        receiver.issue(RequestOwner::from_slot(1, &overlapping)),
+        Err(PilotError::InternalState)
+    ));
+    assert_eq!(receiver.next, 1);
+    assert!(receiver.issued.is_none());
+    assert_eq!(
+        receiver.attempts[0]
+            .timing()
+            .map(SeriesAttemptTiming::terminal_at),
+        Some(first_terminal)
+    );
+    assert!(receiver.attempts[1].report().is_none());
+    assert!(receiver.attempts[1].timing().is_none());
+    drop(overlapping);
+
+    let mut sequential: LiveSlot = sending_slot(shared)?;
+    assert!(sequential.registered_at >= first_terminal);
+    let second_owner: RequestOwner = RequestOwner::from_slot(1, &sequential);
+    receiver.issue(copy_owner(&second_owner))?;
+    sequential.finish(TerminalOutcome::Timeout);
+    receiver.receive(
+        Completion {
+            owner: second_owner,
+            report: sequential.into_report(1)?,
+        },
+        quiet,
+    )?;
+    assert_eq!(receiver.next, 2);
+    assert!(receiver.issued.is_none());
+    assert_eq!(
+        receiver.attempts[0].report().map(SlotReport::status),
+        Some(Status::Timeout)
+    );
+    assert_eq!(
+        receiver.attempts[1].report().map(SlotReport::status),
+        Some(Status::Timeout)
+    );
+    assert!(
+        receiver.attempts[1]
+            .timing()
+            .is_some_and(|timing| timing.registered_at() >= first_terminal)
+    );
+    Ok(())
+}
+
+/// Retain the real registration/terminal instants and timeout cause together.
+/// # Errors
+/// Preserve socket registration, exact-time construction and transfer failures.
+/// # Panics
+/// Reject substituted chronology without consuming the genuine terminal owner.
+#[test]
+fn receiver_retains_original_monotonic_times_with_terminal_cause() -> Result<(), Box<dyn Error>> {
+    let runtime = runtime()?;
+    let _entered = runtime.enter();
+    let shared: Arc<RunClockContext> = context();
+    let mut slot: LiveSlot = sending_slot(Arc::clone(&shared))?;
+    let registered_at: Instant = slot.registered_at;
+    slot.finish(TerminalOutcome::Timeout);
+    let terminal_at: Instant = slot.terminal_at.ok_or(PilotError::InternalState)?;
+    slot.finish(TerminalOutcome::Stopped);
+    assert_eq!(slot.terminal_at, Some(terminal_at));
+    assert!(shared.origin <= registered_at && registered_at <= terminal_at);
+
+    let mut receiver: SeriesReceiver = unmanaged_receiver(shared, peer(), None);
+    let owner: RequestOwner = RequestOwner::from_slot(0, &slot);
+    let report: SlotReport = slot.into_report(0)?;
+    let completed: Completion = Completion { owner, report };
+    receiver.issue(copy_owner(&completed.owner))?;
+    let quiet: Control = Control {
+        stop: false,
+        epoch: 0,
+    };
+
+    let mut wrong_owner: Completion = duplicate_timeout(&completed);
+    wrong_owner.owner.registered_at = registered_at
+        .checked_add(Duration::from_nanos(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    assert!(matches!(
+        receiver.receive(wrong_owner, quiet),
+        Err(PilotError::InternalState)
+    ));
+    let mut wrong_terminal: Completion = duplicate_timeout(&completed);
+    wrong_terminal.report.terminal_at = registered_at
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    assert!(matches!(
+        receiver.receive(wrong_terminal, quiet),
+        Err(PilotError::InternalState)
+    ));
+    assert_eq!(receiver.next, 0);
+    assert!(receiver.issued.is_some());
+    assert!(receiver.attempts[0].timing().is_none());
+
+    receiver.receive(completed, quiet)?;
+    // A single transferred attempt cannot claim a completed three-slot series.
+    let series: SeriesReport = receiver.finish(SeriesEnd::Completed, None);
+    let first: &SeriesAttempt = &series.attempts()[0];
+    let timing: SeriesAttemptTiming = first.timing().ok_or(PilotError::InternalState)?;
+    assert_eq!(timing.registered_at(), registered_at);
+    assert_eq!(timing.terminal_at(), terminal_at);
+    assert_eq!(
+        first.report().map(SlotReport::status),
+        Some(Status::Timeout)
+    );
+    assert_eq!(first.not_started_cause(), None);
+    assert_eq!(series.end(), SeriesEnd::Failure);
+    assert_eq!(
+        series.primary_failure().map(FailureSummary::code),
+        Some("internal_state")
+    );
+    for later in &series.attempts()[1..] {
+        assert_eq!(
+            later.not_started_cause(),
+            Some(SeriesNotStartedCause::PrimaryFailure)
+        );
+        assert!(later.timing().is_none());
+    }
+    let series: SeriesReport = reconcile_cleanup(series, Err(PilotError::ControlTask), Ok(()));
+    assert_eq!(series.end(), SeriesEnd::Failure);
+    let retained: SeriesAttemptTiming = series.attempts()[0]
+        .timing()
+        .ok_or(PilotError::InternalState)?;
+    assert_eq!(retained.registered_at(), registered_at);
+    assert_eq!(retained.terminal_at(), terminal_at);
+    assert_eq!(
+        series.attempts()[0].report().map(SlotReport::status),
+        Some(Status::Timeout)
     );
     Ok(())
 }

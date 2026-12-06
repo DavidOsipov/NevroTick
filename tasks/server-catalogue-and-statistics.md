@@ -4964,9 +4964,21 @@ confirmed complete request, and a confirmed complete local send. Tokio can
 return `WouldBlock` before an OS send call, so the middle state establishes no
 syscall entry. This is the first real producer fact needed before Q-S02 can
 derive stage populations from actual acquisition. It does not itself convert
-Stop, stale policy,
-`WouldBlock`, native errors or missing completion into the fixture's two
-known cancellation categories. A real terminal envelope still needs stable
-producer/round/attempt identity, original times, effective policy generation,
-completion provenance and bounded handoff to the Q writer. The in-memory
-62-case fixture remains a separate synthetic consumer result.
+Stop, stale policy, `WouldBlock`, native errors or missing completion into the
+fixture's two known cancellation categories. A real terminal envelope still
+needs stable producer/round/attempt identity, qualified original time
+semantics, effective policy generation, completion provenance and bounded
+handoff to the Q writer.
+The in-memory 62-case fixture remains a separate synthetic consumer result.
+
+### Q-S09 Engine monotonic attempt times source seam — 6 December 2026
+
+The [Engine source child](engine-transport-pilot.md#q-s09-series-attempt-monotonic-timing-source-child--6-december-2026)
+retains each actual series socket's successful registration instant and first
+terminal transition beside its historical `SlotReport` cause through the
+existing receiver. These are process-local monotonic facts. Registration does
+not prove send, and neither instant supplies a qualified UTC mapping or Q's
+persisted attempt-start semantics. The Q-S09 scheduler/producer/round identity,
+effective-policy generation, cancellation and ambiguous-completion provenance,
+bounded terminal/supplemental handoff, SQLite writer and native custody remain
+open. The Q-S02/Q-S09 synthetic fixture results above are unchanged.

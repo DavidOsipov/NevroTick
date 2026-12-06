@@ -14,9 +14,9 @@ use std::time::{Duration, Instant, SystemTime};
 
 use nevrotick_engine::{
     ControlHandle, ControlSchedule, ExperimentalProfile, MeasurementRefusal, Rejection,
-    RelativeMeasurementRefusal, SendDisposition, SeriesConfig, SeriesEnd, SeriesNotStartedCause,
-    SeriesReport, SlotReport, SoftwareClock, Status, TransportFacts, execute_series,
-    prepare_series,
+    RelativeMeasurementRefusal, SendDisposition, SeriesAttemptTiming, SeriesConfig, SeriesEnd,
+    SeriesNotStartedCause, SeriesReport, SlotReport, SoftwareClock, Status, TransportFacts,
+    execute_series, prepare_series,
 };
 use time_domain::{RationalSign, RoundedRationalSeconds};
 
@@ -473,6 +473,7 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
         report.stop_cleanup_failure().is_none() && report.invalidate_cleanup_failure().is_none(),
         "series hid an owned timer cleanup failure",
     )?;
+    let mut previous_terminal: Option<Instant> = None;
     for (index, attempt) in report.attempts().iter().enumerate() {
         check(
             usize::from(attempt.index()) == index,
@@ -480,6 +481,21 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
         )?;
         match (attempt.report(), observed.queries[index].as_ref()) {
             (Some(record), Some(query)) => {
+                let timing: SeriesAttemptTiming = attempt
+                    .timing()
+                    .ok_or_else(|| io::Error::other("terminal request lost its original times"))?;
+                check(
+                    report.origin() <= timing.registered_at()
+                        && timing.registered_at() <= timing.terminal_at(),
+                    "series changed the original monotonic attempt order",
+                )?;
+                if let Some(previous) = previous_terminal {
+                    check(
+                        previous <= timing.registered_at(),
+                        "sequential attempt began before the previous terminal transition",
+                    )?;
+                }
+                previous_terminal = Some(timing.terminal_at());
                 check(
                     usize::from(record.slot()) == index,
                     "wrong terminal slot index",
@@ -490,6 +506,11 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
                     "report lost the actual socket endpoint",
                 )?;
                 if let Some(retained) = record.facts() {
+                    check(
+                        timing.registered_at() <= retained.send_before().monotonic()
+                            && retained.processing() <= timing.terminal_at(),
+                        "original attempt times do not enclose its retained send and commit",
+                    )?;
                     check(
                         retained.peer_endpoint() == observed.endpoint
                             && retained.local_endpoint() == query.client,
@@ -513,10 +534,16 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
                 let released = UdpSocket::bind(record.local_endpoint())?;
                 drop(released);
             }
-            (None, None) => check(
-                attempt.not_started_cause().is_some(),
-                "missing attempt had no terminal cause",
-            )?,
+            (None, None) => {
+                check(
+                    attempt.not_started_cause().is_some(),
+                    "missing attempt had no terminal cause",
+                )?;
+                check(
+                    attempt.timing().is_none(),
+                    "not-started position invented attempt times",
+                )?;
+            }
             _ => return Err(io::Error::other("query/report presence mismatch").into()),
         }
     }

@@ -100,8 +100,8 @@ pub use series::address_round::{
     prepare_address_round,
 };
 pub use series::{
-    PreparedSeries, SeriesAttempt, SeriesConfig, SeriesEnd, SeriesNotStartedCause, SeriesReport,
-    execute_series, prepare_series,
+    PreparedSeries, SeriesAttempt, SeriesAttemptTiming, SeriesConfig, SeriesEnd,
+    SeriesNotStartedCause, SeriesReport, execute_series, prepare_series,
 };
 pub use session::{
     AcquisitionError, AcquisitionReference, AcquisitionReferenceRefusal, AcquisitionReport,
@@ -913,6 +913,8 @@ pub struct SlotReport {
     local: SocketAddr,
     /// Single terminal owner outcome, inseparable from its matching payload.
     outcome: TerminalOutcome,
+    /// First terminal transition of this live socket owner on its local monotonic clock.
+    terminal_at: Instant,
     /// Send-API disposition retained by the live socket owner.
     send_disposition: SendDisposition,
     /// Selected actual datagram results, including native oversize errors, at most 64.
@@ -1134,10 +1136,14 @@ struct LiveSlot {
     identity: Arc<()>,
     /// Immutable actual-run identity and common origin for this execution's requests.
     run_context: Arc<RunClockContext>,
+    /// Local monotonic instant after successful Tokio socket registration.
+    registered_at: Instant,
     /// This prepared request's immutable experimental model and date declaration.
     profile: Option<ExperimentalProfile>,
     /// One-way sending/pending/terminal state.
     phase: Phase,
+    /// First terminal transition only; later control cannot rewrite it.
+    terminal_at: Option<Instant>,
     /// A complete native send was confirmed.
     sent: bool,
     /// Tokio's send method was entered at least once, independently of
@@ -1163,6 +1169,7 @@ impl LiveSlot {
     ) -> Result<Self, PilotError> {
         let socket = UdpSocket::from_std(value.socket)
             .map_err(|e| PilotError::Registration(IoCause::capture(&e)))?;
+        let registered_at: Instant = Instant::now();
         Ok(Self {
             #[cfg(test)]
             test_final_guard_observer: None,
@@ -1173,8 +1180,10 @@ impl LiveSlot {
             packet: value.packet,
             identity: value.identity,
             run_context,
+            registered_at,
             profile: value.profile,
             phase: Phase::Sending,
+            terminal_at: None,
             sent: false,
             send_api_invoked: false,
             received: 0,
@@ -1186,6 +1195,7 @@ impl LiveSlot {
     /// Commit a complete terminal outcome once; later outcomes cannot overwrite history.
     fn finish(&mut self, outcome: TerminalOutcome) {
         if !self.done() {
+            self.terminal_at = Some(Instant::now());
             self.phase = Phase::Done(outcome);
         }
     }
@@ -1250,16 +1260,18 @@ impl LiveSlot {
         let Phase::Done(outcome) = self.phase else {
             return Err(PilotError::InternalState);
         };
+        let terminal_at: Instant = self.terminal_at.ok_or(PilotError::InternalState)?;
         let send_disposition: SendDisposition = match (self.send_api_invoked, self.sent) {
             (false, false) => SendDisposition::NotInvoked,
             (true, false) => SendDisposition::InvokedUnconfirmed,
             (true, true) => SendDisposition::ConfirmedComplete,
             (false, true) => return Err(PilotError::InternalState),
         };
-        let report = SlotReport {
+        let report: SlotReport = SlotReport {
             slot,
             local: self.local,
             outcome,
+            terminal_at,
             send_disposition,
             received: self.received,
             rejected: self.rejected,
