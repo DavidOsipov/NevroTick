@@ -200,12 +200,14 @@ WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1": 32 * 1024,
     "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1": 32 * 1024,
     "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_watchdog_build.py": 32 * 1024,
 }
 WINDOWS_PRESTART_WATCHDOG_RELAY_CODE_PINS: dict[str, str] = {
     "prestart_deployment_watchdog.cs": "51fb7521965a51f9a47caef99fefc83c1a854f6d41136326143cc7fbf9cfdc95",
     "prestart_deployment_relay.psm1": "57ca2a6eefd753d97850b0185c417332dbc22584acbb1ca0c37eae1b2714fdf5",
     "prestart_deployment_activation.psm1": "dded1c5d9aa30b151f4d6b10c3786c58af43dd544caac4bb085b1027d2048999",
     "test_prestart_mapped_deployment.ps1": "a26536fb60a3e9429091b719ce37e83b6b6154938b47ff53e31f76766aee07ea",
+    "prestart_watchdog_build.py": "56a7d771d4385236c87b05dc01267734dc7082d9c88b861b1f1286952111e8da",
 }
 WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/msix/test_prestart_observer.ps1": 64 * 1024,
@@ -558,6 +560,7 @@ class WindowsPrestartWatchdogRelayRole(NamedTuple):
     image_class: str
     intended_csharp_sources: tuple[str, ...]
     watchdog_source: str
+    watchdog_recipe_source: str
     guardian_source: str
     relay_module_source: str
     activation_module_source: str
@@ -1901,9 +1904,10 @@ def windows_prestart_watchdog_relay_role(
 ) -> WindowsPrestartWatchdogRelayRole:
     """Bind intended watchdog inputs and the test-composed relay/activation route.
 
-    The separate compiler recipe, emitted EXE, staged relay and actual managed
-    host/load remain unobserved. Exact source pins are review triggers, not a
-    PowerShell data-flow or C# execution proof.
+    The separate recipe source is pinned; compiler/reference bytes, legal
+    compilation, emitted EXE, staged relay and actual managed host/load remain
+    unobserved. Exact source pins are review triggers, not a PowerShell data-flow
+    or C# execution proof.
     """
     if source_snapshot is None:
         source_snapshot = {
@@ -1953,6 +1957,12 @@ def windows_prestart_watchdog_relay_role(
             b"[IO.File]::WriteAllText((Join-Path $root 'job\\prestart_deployment_relay.ps1'), $entryScript, [Text.Encoding]::ASCII)",
             b"Import-Module (Join-Path $PSScriptRoot 'prestart_deployment_relay.psm1')",
         ),
+        "prestart_watchdog_build.py": (
+            b"def compiler_args() -> tuple[str, ...]:",
+            b'"/noconfig", "/target:exe", "/platform:x64"',
+            b'"/warnaserror+", "/debug-", "/nostdlib+"',
+            b'"prestart_deployment_watchdog.cs"',
+        ),
     }
     if any(source_snapshot[base + leaf].count(fragment) != 1
            for leaf, fragments in selected.items() for fragment in fragments):
@@ -1966,15 +1976,16 @@ def windows_prestart_watchdog_relay_role(
         "lab-prestart-watchdog-relay", "prestart_deployment_watchdog.exe",
         "managed-csharp-exe-source", intended_csharp_sources,
         base + "prestart_deployment_watchdog.cs",
+        base + "prestart_watchdog_build.py",
         base + "prestart_deployment_guardian.ps1",
         base + "prestart_deployment_relay.psm1",
         base + "prestart_deployment_activation.psm1",
         base + "test_prestart_mapped_deployment.ps1",
         "managed-CLR-host-unselected",
-        "intended-x64-six-csharp-inputs-compiler-recipe-pending",
+        "fixed-six-source-x64-command-plan-no-compiler-or-image",
         "test-composed-relay-entry-producer-bound-no-concrete-guest",
         "fixture", "source-attribution-only",
-        "compiler-emitted-image-staged-relay-loaded-modules-native-policy-installed-package-pending",
+        "compiler-reference-pins-legal-compile-emitted-image-staged-relay-loaded-modules-native-policy-installed-package-pending",
     )
     if inventory is None:
         try:

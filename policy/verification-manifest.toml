@@ -542,8 +542,9 @@ source_sha256 = [
 ]
 
 # A separate intended C# EXE and its fixture-generated PowerShell relay/activation
-# chain. No fixed watchdog compiler recipe, emitted image, actual staged relay entry,
-# loaded CLR module, effective policy, or installed package is admitted.
+# chain. The six-source compiler command is a source-only plan; compiler/reference
+# bytes, legal compile, emitted image, actual staged relay entry, loaded CLR
+# module, effective policy and installed package remain unadmitted.
 [windows_prestart_watchdog_relay_role]
 schema_version = 1
 scope = "w11-prestart-watchdog-relay-source-binding"
@@ -559,16 +560,17 @@ intended_csharp_sources = [
     "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs",
 ]
 watchdog_source = "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs"
+watchdog_recipe_source = "tools/windows-service-fixture/msix/prestart_watchdog_build.py"
 guardian_source = "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1"
 relay_module_source = "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1"
 activation_module_source = "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1"
 relay_entry_producer_source = "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1"
 managed_host = "managed-CLR-host-unselected"
-build_state = "intended-x64-six-csharp-inputs-compiler-recipe-pending"
+build_state = "fixed-six-source-x64-command-plan-no-compiler-or-image"
 launch_state = "test-composed-relay-entry-producer-bound-no-concrete-guest"
 source_state = "fixture"
 observed_evidence = "source-attribution-only"
-required_evidence = "compiler-emitted-image-staged-relay-loaded-modules-native-policy-installed-package-pending"
+required_evidence = "compiler-reference-pins-legal-compile-emitted-image-staged-relay-loaded-modules-native-policy-installed-package-pending"
 source_sha256 = [
     { path = "tools/windows-service-fixture/msix/prestart_actor_token.cs", sha256 = "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1" },
     { path = "tools/windows-service-fixture/msix/prestart_archive_facts.cs", sha256 = "59d22b378eca578e10f5c62a407c44571212d1b95fe41c23ab0bdfa52d4e5411" },
@@ -580,6 +582,7 @@ source_sha256 = [
     { path = "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1", sha256 = "57ca2a6eefd753d97850b0185c417332dbc22584acbb1ca0c37eae1b2714fdf5" },
     { path = "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1", sha256 = "dded1c5d9aa30b151f4d6b10c3786c58af43dd544caac4bb085b1027d2048999" },
     { path = "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1", sha256 = "a26536fb60a3e9429091b719ce37e83b6b6154938b47ff53e31f76766aee07ea" },
+    { path = "tools/windows-service-fixture/msix/prestart_watchdog_build.py", sha256 = "56a7d771d4385236c87b05dc01267734dc7082d9c88b861b1f1286952111e8da" },
 ]
 
 # Distinct fixture-generated C# EXE. Its embedded here-string is written as
