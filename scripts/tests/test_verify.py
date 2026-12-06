@@ -871,6 +871,7 @@ class ProductAdmissionTests(unittest.TestCase):
                      *VERIFY.STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES,
                      *VERIFY.STRICT.WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES,
                      *VERIFY.STRICT.WINDOWS_PRESTART_GUARDIAN_SOURCES,
+                     *VERIFY.STRICT.WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES,
                      *VERIFY.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                      "tools/windows-sandbox/engine-facade-consumer.rs",
                      *VERIFY.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
@@ -1104,6 +1105,22 @@ class ProductAdmissionTests(unittest.TestCase):
                 VERIFY.admit_product(self.root)
             execute.assert_not_called()
         manifest.write_text(original)
+        VERIFY.admit_product(self.root)
+
+    def test_product_admission_receives_watchdog_relay_source_binding(self):
+        VERIFY.admit_product(self.root)
+        path = self.root / "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1"
+        original = path.read_bytes()
+        try:
+            path.write_bytes(original.replace(
+                b"'prestart_deployment_activation.psm1'", b"'other.psm1'", 1))
+            with patch.object(VERIFY.ENV, "run") as execute:
+                with self.assertRaisesRegex(VERIFY.ENV.Incomplete,
+                                            "Pre-start watchdog/relay source route"):
+                    VERIFY.admit_product(self.root)
+                execute.assert_not_called()
+        finally:
+            path.write_bytes(original)
         VERIFY.admit_product(self.root)
 
     def test_reviewed_seven_member_graph_is_accepted(self):

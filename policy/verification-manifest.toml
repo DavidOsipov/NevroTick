@@ -541,6 +541,47 @@ source_sha256 = [
     { path = "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1", sha256 = "eec2f92476d52ba925a598cc5d7e6b7e48f06dde9a7da371dfc13e891aba1853" },
 ]
 
+# A separate intended C# EXE and its fixture-generated PowerShell relay/activation
+# chain. No fixed watchdog compiler recipe, emitted image, actual staged relay entry,
+# loaded CLR module, effective policy, or installed package is admitted.
+[windows_prestart_watchdog_relay_role]
+schema_version = 1
+scope = "w11-prestart-watchdog-relay-source-binding"
+role = "lab-prestart-watchdog-relay"
+artifact = "prestart_deployment_watchdog.exe"
+image_class = "managed-csharp-exe-source"
+intended_csharp_sources = [
+    "tools/windows-service-fixture/msix/prestart_actor_token.cs",
+    "tools/windows-service-fixture/msix/prestart_archive_facts.cs",
+    "tools/windows-service-fixture/msix/prestart_observer_child.cs",
+    "tools/windows-service-fixture/msix/prestart_scm_window.cs",
+    "tools/windows-service-fixture/msix/prestart_deployment_job.cs",
+    "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs",
+]
+watchdog_source = "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs"
+guardian_source = "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1"
+relay_module_source = "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1"
+activation_module_source = "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1"
+relay_entry_producer_source = "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1"
+managed_host = "managed-CLR-host-unselected"
+build_state = "intended-x64-six-csharp-inputs-compiler-recipe-pending"
+launch_state = "test-composed-relay-entry-producer-bound-no-concrete-guest"
+source_state = "fixture"
+observed_evidence = "source-attribution-only"
+required_evidence = "compiler-emitted-image-staged-relay-loaded-modules-native-policy-installed-package-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/prestart_actor_token.cs", sha256 = "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1" },
+    { path = "tools/windows-service-fixture/msix/prestart_archive_facts.cs", sha256 = "59d22b378eca578e10f5c62a407c44571212d1b95fe41c23ab0bdfa52d4e5411" },
+    { path = "tools/windows-service-fixture/msix/prestart_observer_child.cs", sha256 = "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581" },
+    { path = "tools/windows-service-fixture/msix/prestart_scm_window.cs", sha256 = "7e1ea7a721f45796ef6f176115029f16c7bdf9f99fb1e097aef9f4e96427629b" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_job.cs", sha256 = "5c079094f0a47e6742918f8c738258d2595faf2c1fb014b07af17538b52cb532" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1", sha256 = "eec2f92476d52ba925a598cc5d7e6b7e48f06dde9a7da371dfc13e891aba1853" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs", sha256 = "51fb7521965a51f9a47caef99fefc83c1a854f6d41136326143cc7fbf9cfdc95" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1", sha256 = "57ca2a6eefd753d97850b0185c417332dbc22584acbb1ca0c37eae1b2714fdf5" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1", sha256 = "dded1c5d9aa30b151f4d6b10c3786c58af43dd544caac4bb085b1027d2048999" },
+    { path = "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1", sha256 = "a26536fb60a3e9429091b719ce37e83b6b6154938b47ff53e31f76766aee07ea" },
+]
+
 # The standalone CNG/TLS binaries are diagnostic fixtures, outside the product
 # workspace and package. These rows bind Rust entry sources only; module closure,
 # emitted PE/PDB identity, startup policy and native behavior remain unqualified.

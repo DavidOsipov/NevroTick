@@ -53,6 +53,18 @@ MSIX_INERT_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_MSIX_INERT_SOURCES)
 PRESTART_IDENTITY_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES)
 PRESTART_DEPLOYMENT_OWNER_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES)
 PRESTART_GUARDIAN_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_PRESTART_GUARDIAN_SOURCES)
+PRESTART_WATCHDOG_RELAY_FILES: tuple[str, ...] = (
+    "tools/windows-service-fixture/msix/prestart_actor_token.cs",
+    "tools/windows-service-fixture/msix/prestart_archive_facts.cs",
+    "tools/windows-service-fixture/msix/prestart_observer_child.cs",
+    "tools/windows-service-fixture/msix/prestart_scm_window.cs",
+    "tools/windows-service-fixture/msix/prestart_deployment_job.cs",
+    "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1",
+    "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs",
+    "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1",
+    "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1",
+    "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1",
+)
 
 
 class WindowsReleaseRoleTests(unittest.TestCase):
@@ -67,7 +79,8 @@ class WindowsReleaseRoleTests(unittest.TestCase):
                      *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
                      *SERVICE_LIBTEST_FILES, *PRESTART_COMPILER_FILES,
                      *MSIX_INERT_FILES, *PRESTART_IDENTITY_FILES,
-                     *PRESTART_DEPLOYMENT_OWNER_FILES, *PRESTART_GUARDIAN_FILES):
+                     *PRESTART_DEPLOYMENT_OWNER_FILES, *PRESTART_GUARDIAN_FILES,
+                     *PRESTART_WATCHDOG_RELAY_FILES):
             destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
@@ -660,7 +673,8 @@ class WindowsServiceLibtestRoleTests(unittest.TestCase):
         for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
                      *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
                      *MSIX_INERT_FILES, *PRESTART_IDENTITY_FILES, *PRESTART_DEPLOYMENT_OWNER_FILES,
-                     *PRESTART_GUARDIAN_FILES, *PRESTART_COMPILER_FILES,
+                     *PRESTART_GUARDIAN_FILES, *PRESTART_WATCHDOG_RELAY_FILES,
+                     *PRESTART_COMPILER_FILES,
                      "tools/windows-service-fixture/Cargo.toml",
                      "tools/windows-service-fixture/src/lib.rs",
                      "tools/windows-service-fixture/src/bin/engine.rs",
@@ -1325,6 +1339,102 @@ class WindowsPrestartGuardianRoleTests(unittest.TestCase):
             STRICT.windows_prestart_guardian_role(self.root)
 
 
+class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
+    """Bind the test-composed watchdog/relay chain without an image claim."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="nevrotick-prestart-watchdog-role-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for name in ("policy/verification-manifest.toml", *PRESTART_WATCHDOG_RELAY_FILES):
+            destination = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+
+    def test_healthy_source_chain_retains_pending_image_and_native_evidence(self) -> None:
+        role = STRICT.windows_prestart_watchdog_relay_role(self.root)
+        self.assertEqual(role.role, "lab-prestart-watchdog-relay")
+        self.assertEqual(role.artifact, "prestart_deployment_watchdog.exe")
+        self.assertEqual(role.watchdog_source, PRESTART_WATCHDOG_RELAY_FILES[6])
+        self.assertEqual(role.relay_module_source, PRESTART_WATCHDOG_RELAY_FILES[7])
+        self.assertEqual(role.activation_module_source, PRESTART_WATCHDOG_RELAY_FILES[8])
+        self.assertEqual(role.relay_entry_producer_source, PRESTART_WATCHDOG_RELAY_FILES[9])
+        self.assertEqual(role.managed_host, "managed-CLR-host-unselected")
+        self.assertEqual(role.intended_csharp_sources,
+                         (*PRESTART_WATCHDOG_RELAY_FILES[:5], PRESTART_WATCHDOG_RELAY_FILES[6]))
+        self.assertEqual(role.observed_evidence, "source-attribution-only")
+        self.assertIn("intended-x64", role.build_state)
+        self.assertIn("compiler-recipe-pending", role.build_state)
+        self.assertIn("emitted-image", role.required_evidence)
+        with self.assertRaises(AttributeError):
+            role.observed_evidence = "native-qualified"
+
+    def test_omitted_crossed_and_false_evidence_refuse(self) -> None:
+        for mutation in ("omitted", "crossed", "missing-pin", "false-native"):
+            with self.subTest(mutation=mutation):
+                changed = copy.deepcopy(self.inventory)
+                if mutation == "omitted":
+                    del changed["windows_prestart_watchdog_relay_role"]
+                elif mutation == "crossed":
+                    changed["windows_prestart_watchdog_relay_role"]["relay_module_source"] = (
+                        PRESTART_WATCHDOG_RELAY_FILES[8]
+                    )
+                elif mutation == "missing-pin":
+                    changed["windows_prestart_watchdog_relay_role"]["source_sha256"].pop()
+                else:
+                    changed["windows_prestart_watchdog_relay_role"]["observed_evidence"] = "native-qualified"
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "watchdog/relay role differs"):
+                    STRICT.windows_prestart_watchdog_relay_role(self.root, changed)
+
+    def test_repinned_source_route_changes_refuse_and_restored_chain_passes(self) -> None:
+        variants = (
+            (PRESTART_WATCHDOG_RELAY_FILES[6], b"PrestartObserverChild.RunDeploymentGuardianJob(",
+             b"PrestartObserverChild.RunDeploymentOtherJob("),
+            (PRESTART_WATCHDOG_RELAY_FILES[7],
+             b"Import-Module (Join-Path $PSScriptRoot 'prestart_deployment_activation.psm1')",
+             b"Import-Module (Join-Path $PSScriptRoot 'other.psm1')"),
+            (PRESTART_WATCHDOG_RELAY_FILES[8],
+             b"[IO.Path]::Combine($Stage, 'prestart_deployment_watchdog.exe')",
+             b"[IO.Path]::Combine($Stage, 'other.exe')"),
+            (PRESTART_WATCHDOG_RELAY_FILES[7],
+             b"Import-Module (Join-Path $PSScriptRoot 'prestart_deployment_activation.psm1') -ErrorAction Stop",
+             b"<# Import-Module (Join-Path $PSScriptRoot 'prestart_deployment_activation.psm1') -ErrorAction Stop #>"),
+            (PRESTART_WATCHDOG_RELAY_FILES[8], b"$start.FileName = $watchdog",
+             b"$start.FileName = $watchdog\n    $start.FileName = 'other.exe'"),
+            (PRESTART_WATCHDOG_RELAY_FILES[9],
+             b"[IO.File]::WriteAllText((Join-Path $root 'job\\prestart_deployment_relay.ps1'),",
+             b"[IO.File]::WriteAllText((Join-Path $root 'job\\other.ps1'),"),
+        )
+        for name, before, after in variants:
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_bytes()
+                self.assertEqual(original.count(before), 1)
+                candidate = original.replace(before, after, 1)
+                path.write_bytes(candidate)
+                changed = copy.deepcopy(self.inventory)
+                for pin in changed["windows_prestart_watchdog_relay_role"]["source_sha256"]:
+                    if pin["path"] == name:
+                        pin["sha256"] = hashlib.sha256(candidate).hexdigest()
+                try:
+                    with self.assertRaisesRegex(STRICT.ENV.Incomplete, "watchdog/relay source route"):
+                        STRICT.windows_prestart_watchdog_relay_role(self.root, changed)
+                finally:
+                    path.write_bytes(original)
+        self.assertEqual(STRICT.windows_prestart_watchdog_relay_role(self.root).role,
+                         "lab-prestart-watchdog-relay")
+
+    def test_snapshot_drift_refuses(self) -> None:
+        snapshot = {name: (self.root / name).read_bytes() for name in PRESTART_WATCHDOG_RELAY_FILES}
+        self.assertEqual(STRICT.windows_prestart_watchdog_relay_role(
+            self.root, source_snapshot=snapshot).role, "lab-prestart-watchdog-relay")
+        name = PRESTART_WATCHDOG_RELAY_FILES[7]
+        (self.root / name).write_bytes(snapshot[name] + b"\n# changed after capture\n")
+        with self.assertRaisesRegex(STRICT.ENV.Incomplete, "changed after its bounded snapshot"):
+            STRICT.windows_prestart_watchdog_relay_role(self.root, source_snapshot=snapshot)
+
+
 class WindowsCngRoleTests(unittest.TestCase):
     """Bind all four CNG diagnostic targets without manufacturing runtime credit."""
 
@@ -1835,6 +1945,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
     PRESTART_IDENTITY_FILES: tuple[str, ...] = PRESTART_IDENTITY_FILES
     PRESTART_DEPLOYMENT_OWNER_FILES: tuple[str, ...] = PRESTART_DEPLOYMENT_OWNER_FILES
     PRESTART_GUARDIAN_FILES: tuple[str, ...] = PRESTART_GUARDIAN_FILES
+    PRESTART_WATCHDOG_RELAY_FILES: tuple[str, ...] = PRESTART_WATCHDOG_RELAY_FILES
     ENGINE_FILES: tuple[str, ...] = ENGINE_HELPER_FILES
     ALLOCATION_FILES: tuple[str, ...] = ALLOCATION_SOURCE_FILES
     EVENT_RESOURCE_FILES: tuple[str, ...] = EVENT_RESOURCE_FILES
@@ -1851,7 +1962,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
                      *self.MSIX_INERT_FILES,
                      *self.PRESTART_IDENTITY_FILES,
                      *self.PRESTART_DEPLOYMENT_OWNER_FILES,
-                     *self.PRESTART_GUARDIAN_FILES,
+                     *self.PRESTART_GUARDIAN_FILES, *self.PRESTART_WATCHDOG_RELAY_FILES,
                      *self.ENGINE_FILES,
                      *ENGINE_SELECTED_FILES,
                      *self.ALLOCATION_FILES, *EVENT_RESOURCE_FILES,
@@ -1892,6 +2003,9 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         guardian_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.PRESTART_GUARDIAN_FILES}
+        watchdog_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.PRESTART_WATCHDOG_RELAY_FILES}
         engine_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.ENGINE_FILES}
@@ -1913,6 +2027,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertEqual(report["prestart_identity_source_sha256"], prestart_expected)
         self.assertEqual(report["prestart_deployment_owner_source_sha256"], deployment_expected)
         self.assertEqual(report["prestart_guardian_source_sha256"], guardian_expected)
+        self.assertEqual(report["prestart_watchdog_relay_source_sha256"], watchdog_expected)
         self.assertEqual(report["engine_helper_source_sha256"], engine_expected)
         self.assertEqual(report["allocation_role_source_sha256"], allocation_expected)
         self.assertEqual(report["event_resource_role_source_sha256"], event_expected)
@@ -1931,6 +2046,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertFalse(set(prestart_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(deployment_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(guardian_expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(watchdog_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(engine_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(event_expected) & set(STRICT.CONFIG_FILES))
 
@@ -1940,7 +2056,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
                      *self.PRESTART_COMPILER_FILES,
                      *self.MSIX_INERT_FILES, *self.PRESTART_IDENTITY_FILES,
                      *self.PRESTART_DEPLOYMENT_OWNER_FILES,
-                     *self.PRESTART_GUARDIAN_FILES,
+                     *self.PRESTART_GUARDIAN_FILES, *self.PRESTART_WATCHDOG_RELAY_FILES,
                      *self.ENGINE_FILES, *self.ALLOCATION_FILES,
                      *self.EVENT_RESOURCE_FILES):
             path: Path = self.root / name

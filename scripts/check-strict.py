@@ -194,6 +194,19 @@ WINDOWS_PRESTART_GUARDIAN_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1": 16 * 1024,
 }
 WINDOWS_PRESTART_GUARDIAN_SCRIPT_SHA256: str = "eec2f92476d52ba925a598cc5d7e6b7e48f06dde9a7da371dfc13e891aba1853"
+WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES: dict[str, int] = {
+    **WINDOWS_PRESTART_GUARDIAN_SOURCES,
+    "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs": 16 * 1024,
+    "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1": 32 * 1024,
+    "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1": 32 * 1024,
+}
+WINDOWS_PRESTART_WATCHDOG_RELAY_CODE_PINS: dict[str, str] = {
+    "prestart_deployment_watchdog.cs": "51fb7521965a51f9a47caef99fefc83c1a854f6d41136326143cc7fbf9cfdc95",
+    "prestart_deployment_relay.psm1": "57ca2a6eefd753d97850b0185c417332dbc22584acbb1ca0c37eae1b2714fdf5",
+    "prestart_deployment_activation.psm1": "dded1c5d9aa30b151f4d6b10c3786c58af43dd544caac4bb085b1027d2048999",
+    "test_prestart_mapped_deployment.ps1": "a26536fb60a3e9429091b719ce37e83b6b6154938b47ff53e31f76766aee07ea",
+}
 CNG_LAB_LAUNCH_SHA256: str = "6bd32f8874abeba767b7b5cb00b229b1bdf7dff351dabc264ba76cd80c0db602"
 WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
     "scripts/verify-engine-native.py": 256 * 1024,
@@ -519,6 +532,26 @@ class WindowsPrestartGuardianRole(NamedTuple):
     scm_source: str
     job_source: str
     assembly_state: str
+    launch_state: str
+    source_state: str
+    observed_evidence: str
+    required_evidence: str
+
+
+class WindowsPrestartWatchdogRelayRole(NamedTuple):
+    """Test-composed source chain, not an emitted watchdog or loaded module."""
+
+    role: str
+    artifact: str
+    image_class: str
+    intended_csharp_sources: tuple[str, ...]
+    watchdog_source: str
+    guardian_source: str
+    relay_module_source: str
+    activation_module_source: str
+    relay_entry_producer_source: str
+    managed_host: str
+    build_state: str
     launch_state: str
     source_state: str
     observed_evidence: str
@@ -1832,6 +1865,111 @@ def windows_prestart_guardian_role(
     return role
 
 
+def windows_prestart_watchdog_relay_role(
+    root: Path, inventory: dict | None = None, *, source_snapshot: dict[str, bytes] | None = None,
+) -> WindowsPrestartWatchdogRelayRole:
+    """Bind intended watchdog inputs and the test-composed relay/activation route.
+
+    The separate compiler recipe, emitted EXE, staged relay and actual managed
+    host/load remain unobserved. Exact source pins are review triggers, not a
+    PowerShell data-flow or C# execution proof.
+    """
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES.items()
+        }
+    if (type(source_snapshot) is not dict
+            or set(source_snapshot) != set(WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES)):
+        raise ENV.Incomplete("Pre-start watchdog/relay source snapshot differs from its closed roster.")
+    for name, maximum in WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES.items():
+        value: object = source_snapshot[name]
+        if (type(value) is not bytes or not 0 < len(value) <= maximum
+                or _windows_role_source_bytes(root, name, maximum=maximum) != value):
+            raise ENV.Incomplete("Pre-start watchdog/relay source changed after its bounded snapshot.")
+
+    base: str = "tools/windows-service-fixture/msix/"
+    for leaf, expected_pin in WINDOWS_PRESTART_WATCHDOG_RELAY_CODE_PINS.items():
+        if hashlib.sha256(source_snapshot[base + leaf]).hexdigest() != expected_pin:
+            raise ENV.Incomplete("Pre-start watchdog/relay source route differs from its code-owned pin.")
+    if hashlib.sha256(source_snapshot[base + "prestart_deployment_guardian.ps1"]).hexdigest() != (
+            WINDOWS_PRESTART_GUARDIAN_SCRIPT_SHA256):
+        raise ENV.Incomplete("Pre-start watchdog/relay source route differs from its guardian pin.")
+
+    selected: dict[str, tuple[bytes, ...]] = {
+        "prestart_deployment_job.cs": (
+            b'private const string DeploymentRelayName = "prestart_deployment_relay.ps1";',
+            b"public static DeploymentJobReport RunDeploymentRelayJob(",
+        ),
+        "prestart_deployment_watchdog.cs": (
+            b"private static int Main(string[] args)",
+            b"PrestartObserverChild.RunDeploymentGuardianJob(",
+            b"return observeAccessSettlement && failedAfterWriterSettlement ? FailedAfterWriterSettlement : 1;",
+        ),
+        "prestart_deployment_relay.psm1": (
+            b"Import-Module (Join-Path $PSScriptRoot 'prestart_deployment_activation.psm1') -ErrorAction Stop",
+            b"Start-PrestartDeploymentActivation @Launch",
+            b"Export-ModuleMember -Function Invoke-PrestartMappedDeployment",
+        ),
+        "prestart_deployment_activation.psm1": (
+            b"[string]$watchdog = [IO.Path]::Combine($Stage, 'prestart_deployment_watchdog.exe')",
+            b"$start.FileName = $watchdog",
+            b"if (!$Process.Start())",
+        ),
+        "test_prestart_mapped_deployment.ps1": (
+            b"$entryScript = @'\n",
+            b"& '__TEST__' -Relay -Root '__ROOT__' -WorkTick $WorkDeadlineTick -RetireTick $RetirementDeadlineTick",
+            b"[IO.File]::WriteAllText((Join-Path $root 'job\\prestart_deployment_relay.ps1'), $entryScript, [Text.Encoding]::ASCII)",
+            b"Import-Module (Join-Path $PSScriptRoot 'prestart_deployment_relay.psm1')",
+        ),
+    }
+    if any(source_snapshot[base + leaf].count(fragment) != 1
+           for leaf, fragments in selected.items() for fragment in fragments):
+        raise ENV.Incomplete("Pre-start watchdog/relay selected source route differs.")
+
+    intended_csharp_sources: tuple[str, ...] = tuple(base + name for name in (
+        "prestart_actor_token.cs", "prestart_archive_facts.cs", "prestart_observer_child.cs",
+        "prestart_scm_window.cs", "prestart_deployment_job.cs", "prestart_deployment_watchdog.cs",
+    ))
+    role = WindowsPrestartWatchdogRelayRole(
+        "lab-prestart-watchdog-relay", "prestart_deployment_watchdog.exe",
+        "managed-csharp-exe-source", intended_csharp_sources,
+        base + "prestart_deployment_watchdog.cs",
+        base + "prestart_deployment_guardian.ps1",
+        base + "prestart_deployment_relay.psm1",
+        base + "prestart_deployment_activation.psm1",
+        base + "test_prestart_mapped_deployment.ps1",
+        "managed-CLR-host-unselected",
+        "intended-x64-six-csharp-inputs-compiler-recipe-pending",
+        "test-composed-relay-entry-producer-bound-no-concrete-guest",
+        "fixture", "source-attribution-only",
+        "compiler-emitted-image-staged-relay-loaded-modules-native-policy-installed-package-pending",
+    )
+    if inventory is None:
+        try:
+            inventory = tomllib.loads(_windows_role_source_bytes(
+                root, "policy/verification-manifest.toml", maximum=512 * 1024).decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Pre-start watchdog/relay role inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("Pre-start watchdog/relay role inventory must be a table.")
+    expected: dict[str, object] = {
+        "schema_version": 1,
+        "scope": "w11-prestart-watchdog-relay-source-binding",
+        **role._asdict(),
+        "intended_csharp_sources": list(role.intended_csharp_sources),
+        "source_sha256": [
+            {"path": name, "sha256": hashlib.sha256(source_snapshot[name]).hexdigest()}
+            for name in WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES
+        ],
+    }
+    section: object = inventory.get("windows_prestart_watchdog_relay_role")
+    if (type(section) is not dict or type(section.get("schema_version")) is not int
+            or section != expected):
+        raise ENV.Incomplete("Pre-start watchdog/relay role differs from its closed source binding.")
+    return role
+
+
 def _cng_automatic_binary_sources(root: Path) -> set[str]:
     """Enumerate Cargo's direct and directory-main auto-discovered bin entries."""
     directory: Path = root / "tools/crypto-cng-lifecycle/src/bin"
@@ -2081,6 +2219,7 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
                        prestart_identity_snapshot: dict[str, bytes] | None = None,
                        prestart_deployment_owner_snapshot: dict[str, bytes] | None = None,
                        prestart_guardian_snapshot: dict[str, bytes] | None = None,
+                       prestart_watchdog_relay_snapshot: dict[str, bytes] | None = None,
                        allocation_snapshot: dict[str, bytes] | None = None,
                        event_resource_snapshot: dict[str, bytes] | None = None,
                        engine_helper_snapshot: dict[str, bytes] | None = None) -> dict:
@@ -2141,6 +2280,7 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
     windows_prestart_identity_role(root, inventory, source_snapshot=prestart_identity_snapshot)
     windows_prestart_deployment_owner_role(root, inventory, source_snapshot=prestart_deployment_owner_snapshot)
     windows_prestart_guardian_role(root, inventory, source_snapshot=prestart_guardian_snapshot)
+    windows_prestart_watchdog_relay_role(root, inventory, source_snapshot=prestart_watchdog_relay_snapshot)
     windows_cng_fixture_role_bindings(root, inventory, source_snapshot=cng_snapshot)
     windows_engine_diagnostic_roles(root, inventory, source_snapshot=engine_helper_snapshot)
     windows_engine_selected_roles(root, inventory, source_snapshot=engine_helper_snapshot)
@@ -2902,6 +3042,10 @@ def main(argv=None) -> int:
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_PRESTART_GUARDIAN_SOURCES.items()
         }
+        prestart_watchdog_relay_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES.items()
+        }
         engine_helper_snapshot: dict[str, bytes] = {
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_ENGINE_HELPER_SOURCES.items()
@@ -2922,6 +3066,7 @@ def main(argv=None) -> int:
                                     prestart_identity_snapshot=prestart_identity_snapshot,
                                     prestart_deployment_owner_snapshot=prestart_deployment_owner_snapshot,
                                     prestart_guardian_snapshot=prestart_guardian_snapshot,
+                                    prestart_watchdog_relay_snapshot=prestart_watchdog_relay_snapshot,
                                     allocation_snapshot=allocation_snapshot,
                                     event_resource_snapshot=event_resource_snapshot,
                                     engine_helper_snapshot=engine_helper_snapshot)
@@ -2948,6 +3093,9 @@ def main(argv=None) -> int:
         }
         report["prestart_guardian_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in prestart_guardian_snapshot.items()
+        }
+        report["prestart_watchdog_relay_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in prestart_watchdog_relay_snapshot.items()
         }
         report["engine_helper_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in engine_helper_snapshot.items()
@@ -3046,6 +3194,11 @@ def main(argv=None) -> int:
             raise ENV.Incomplete("Pre-start guardian source inputs changed during the check; results are stale.")
         windows_prestart_guardian_role(ROOT, config["policy/verification-manifest.toml"],
                                        source_snapshot=prestart_guardian_snapshot)
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES[name]) != data
+               for name, data in prestart_watchdog_relay_snapshot.items()):
+            raise ENV.Incomplete("Pre-start watchdog/relay source inputs changed during the check; results are stale.")
+        windows_prestart_watchdog_relay_role(ROOT, config["policy/verification-manifest.toml"],
+                                            source_snapshot=prestart_watchdog_relay_snapshot)
         if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_ENGINE_HELPER_SOURCES[name]) != data
                for name, data in engine_helper_snapshot.items()):
             raise ENV.Incomplete("Engine helper role source inputs changed during the check; results are stale.")

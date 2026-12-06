@@ -7490,3 +7490,28 @@ owned ID. The next run should retain a self-describing bounded probe file for
 registry, both DLLs, effective network state and mapped-input refusal, plus
 the guest exit and component logs. No fresh native credit is claimed for the
 source correction.
+
+### B1 watchdog and relay source roster — 6 December 2026
+
+The separate `windows_prestart_watchdog_relay_role` binds the intended x64
+watchdog entry and six C# source inputs, the fixture script that generates the
+relay entry, the relay's activation-module import, and the activation module's
+watchdog launch. The role records the managed CLR host as unselected. Its source
+hashes and selected edges are checked by strict configuration and product
+admission, with source bytes rechecked after the captured snapshot. This is a
+bounded source relationship: the fixture composes the relay; no concrete
+non-test guest receiver or actual staged relay entry is admitted.
+
+| Stage / skill | Requirement, action and evidence | Remaining status |
+| --- | --- | --- |
+| B1 planning — `plan-code-change`, `security-build-deployment` | Trace the fixture producer through relay, activation and watchdog under CHECK-20/26 and W11-W05. Keep the six C# files as intended inputs because no fixed watchdog compiler recipe exists. | Source roster bound; compiler recipe, emitted EXE and managed host unresolved. |
+| Contract and static QA — `qa-contract-tests`, `qa-static-checks`, `qa-regression-selection` | Healthy role and strict/product admission pass. Omitted/crossed fields, false native status, repinned changed source, commented import, later watchdog-path override and post-snapshot drift refuse. | Lexical/hash checks do not prove PowerShell execution, CLR load or Windows effect. |
+| Candidate review — `qa-pre-commit` | Independent source review found no remaining material defect after the fixture producer and host-status corrections. Selected local release-role, strict-policy and product-admission suites passed 85/85, 48/48 and 234/234. The closed Core policy reader admits its source bindings and still refuses mutation dispatch. The twelve intended staged files match their worktree bytes and have no unstaged delta. | Exact source/fixture and native qualification remain separate. |
+
+The existing four-source helper DLL plan is separate from this watchdog EXE
+route. Whole-guest writable capacity, hard host output bounds, exact ordinary
+actor, mapping identity, loaded modules, effective policy, complete signed
+MSIX and release evidence remain open. The Sandbox CLI inventory failure above
+still bars a native launch. The next dependent B1 action is a reviewed hard
+capacity/actor method, then an exact compiler/image and installed-load
+qualification; this source row lifts none of those holds.

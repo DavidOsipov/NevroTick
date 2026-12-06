@@ -1757,6 +1757,16 @@ OPEN-8/R-05 current-status method; coordinate any shared verification-manifest
 change with the Core policy owner before admission. The required v3 floor and
 final image, native, signed-MSIX and release gates remain in force.
 
+**B1 watchdog/relay source row — 6 December:** the
+[watchdog and relay roster](../../tasks/build-optimization.md#b1-watchdog-and-relay-source-roster--6-december-2026)
+now binds the fixture-generated relay entry, activation import and watchdog
+source alongside six intended C# inputs. Strict/product admission and selected
+healthy/refusal controls pass; the managed host and fixed watchdog build recipe
+remain unselected. This is source-only progress. The explicit four-source helper
+native step above still awaits an OS-enforced whole-guest writable boundary,
+bounded host output and an observed ordinary actor. No native, package or
+Core mutation hold is lifted.
+
 **Core mutation checkpoint — 6 December:** the
 [closed combined-candidate binding review](../../tasks/s1.3-source-selection-readiness.md#closed-phasestep-combined-candidate-binding-review--6-december-2026)
 refreshes the 854-product fingerprint, eight protected hashes and 22 proof

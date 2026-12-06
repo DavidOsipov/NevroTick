@@ -48,6 +48,7 @@ class PolicyAdmissionTests(unittest.TestCase):
                      *STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES,
                      *STRICT.WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES,
                      *STRICT.WINDOWS_PRESTART_GUARDIAN_SOURCES,
+                     *STRICT.WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES,
                      *STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                      *STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
                      *STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES):
@@ -120,6 +121,19 @@ class PolicyAdmissionTests(unittest.TestCase):
             manifest.write_text(original.replace(
                 '[windows_prestart_guardian_role]\n', '[windows_prestart_guardian_role_omitted]\n', 1))
             self.assert_refused("Pre-start guardian role differs")
+        finally:
+            manifest.write_text(original)
+        STRICT.read_configuration(self.root)
+
+    def test_prestart_watchdog_relay_source_role_is_mandatory(self):
+        STRICT.read_configuration(self.root)
+        manifest = self.root / "policy/verification-manifest.toml"
+        original = manifest.read_text()
+        try:
+            manifest.write_text(original.replace(
+                '[windows_prestart_watchdog_relay_role]\n',
+                '[windows_prestart_watchdog_relay_role_omitted]\n', 1))
+            self.assert_refused("Pre-start watchdog/relay role differs")
         finally:
             manifest.write_text(original)
         STRICT.read_configuration(self.root)
