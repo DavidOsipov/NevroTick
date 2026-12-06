@@ -4541,6 +4541,18 @@ This establishes the guest metadata prerequisite, not successful loader
 resolution, redistribution policy or product runtime qualification. No host
 PowerShell, installation or trust/security mutation occurred.
 
+**Later distinct provisioning profile (6 December):** the
+[offline VC++ v14 template trial](build-optimization.md#offline-vc-v14-sandbox-provisioning-trial--6-december-2026)
+ran a fresh guest `LogonCommand` under its checked Administrators-role session,
+with a 600-second installer-bootstrapper limit and a read-only pinned C: input
+share.
+It reached installer exit zero and a separate exit-zero predicate checking the
+installed registry and DLL versions; the raw predicate output was not exported.
+This is not execution of the earlier unexecuted 180-second guest-`System`
+recipe above. The guest was retired after receipt export. Its provisioned
+runtime neither grants a B1 ordinary compiler actor and hard write bound nor
+qualifies product/native/package behavior.
+
 **AES cross-build accepted; native tests not run:** the unchanged AES source
 projection produced three fresh release/v3 test images and their PDBs. All five
 isolated boundary/build/LLVM commands passed with one Cargo job; independent

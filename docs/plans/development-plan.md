@@ -1722,6 +1722,15 @@ binds both WSL receipt/DLL reads to one checked directory descriptor. Its
 parent-swap control rejects replacement bytes that the former path reader
 accepted. This is source and portable fixture evidence; it supplies neither a
 hard host/guest write limit nor effective native mapping identity.
+The [capacity-method correction](../../tasks/build-optimization.md#b1-c-only-capacity-method-correction-and-owner-inventory--6-december-2026)
+records David's host/guest read-only inventory and narrows the fixed-VHDX idea:
+a small scratch volume cannot bound writes to other guest C: paths. Native
+dispatch awaits an enforceable whole-writable-guest bound or filesystem
+confinement, plus the separate hard host output cap and identity witnesses.
+The [offline VC++ Sandbox provisioning trial](../../tasks/build-optimization.md#offline-vc-v14-sandbox-provisioning-trial--6-december-2026)
+verified a pinned Microsoft-signed runtime in a fresh offline guest and retired
+that guest after evidence export. It supplies the runtime prerequisite only;
+the compiler actor, capacity, mapping and native execution holds above remain.
 The B1/W11 owner must
 qualify the mapped-object, protected-volume, writer and terminal-output method
 before dispatch. A direct host compile would supply only smoke-check evidence.

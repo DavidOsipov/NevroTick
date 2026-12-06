@@ -7334,3 +7334,117 @@ observation. The writable host share and guest-local compiler scratch still
 lack proven hard capacity limits, so B1 compiler dispatch remains held. The
 next source work is a C:-only bounded output and scratch method with exact
 volume, ACL, mapping and capacity witnesses; no D: work is selected.
+
+#### B1 C:-only capacity-method correction and owner inventory — 6 December 2026
+
+This is a feasibility update to the held pre-start compiler route, not native
+admission. David's read-only **host** PowerShell 7.7 observation reports an NTFS
+C: volume of 1,021,821,579,264 bytes with 155,826,233,344 bytes remaining and
+`New-VHD` available. His read-only **Sandbox admin** PowerShell 5.1 observation
+found no `MSFT_Volume` for C: through `Get-Volume`, but `Win32_LogicalDisk`
+reported an NTFS C: of 85,764,059,136 bytes with 82,754,932,736 bytes free.
+`New-VHD` was unavailable in the guest; `diskpart.exe` was present. These are
+owner-reported command outputs, not a successful VHDX create/attach, fixed
+capacity, mapped-object identity, or compiler-child token observation. A WSL
+host `Get-Volume` attempt timed out at 20 seconds, and a subsequent read-only
+`fsutil volume diskfree C:` attempt returned Access denied. WSL DrvFS reported
+host C: free space separately; free space is not a per-run write bound. No
+volume, share, account or host/guest policy changed in this check.
+
+Microsoft documents fixed-size VHDX volumes and C: NTFS folder mount points,
+so a dedicated fixed host output volume remains a conditional candidate.
+[`wsb share --allow-write`](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-cli#share)
+documents no folder quota. The current WSL mapped-path admission rejects the
+nested mount this host design would create; the guest owner rejects a reparse
+mount point at its scratch parent. A separate fixed guest scratch VHDX would
+bound only writes that actually land on it. The native owner sets the compiler
+child's TEMP/TMP and working directory, but launches an ordinary token without
+filesystem namespace confinement; its Job has kill-on-close, process-count and
+memory bounds, not a hard cumulative disk-write limit. The child can still
+reach other writable guest C: objects. A denied write to one outside path is a
+useful negative control, not proof that every writable path is confined.
+[Windows file access](https://learn.microsoft.com/windows/win32/fileio/file-security-and-access-rights)
+is per-object; [Job I/O notification limits](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_notification_limit_information_2#remarks)
+do not stop the process at the limit. NTFS user quotas exclude metadata and
+reparse points from charged data streams, while FSRM folder quotas are a Server
+role; neither is selected as this Sandbox guest's whole-run hard cap.
+
+**Disposition:** native B1 compiler dispatch remains held. Select and source
+review an OS-enforced boundary that covers every guest-writable object reachable
+by the compiler and descendants, or a hard bound on the entire writable guest
+backing store, alongside the separately bounded host C: output volume. The
+method must independently witness exact volume/backing identities, maximum
+capacity, primary token, ACL and other-writer exclusion, effective mapping
+before the first write, and terminal Job/transfer custody. A guest-only
+DiskPart capability probe may precede method selection but grants no capacity
+admission. After the selected boundary is source reviewed, perform an inert
+mapping and over-capacity trial with a useful outside-scratch refusal and
+healthy neighbor; the single negative path cannot replace the full boundary
+argument. `wsb exec` does not return guest process output, so removing the
+writable share without another admitted transfer path cannot export the DLL.
+No compiler child, native trust, package or release gate is credited here.
+
+#### Offline VC++ v14 Sandbox provisioning trial — 6 December 2026
+
+This is a runtime-prerequisite lab, not B1 compiler admission. The installed
+`sandbox-mcp` v1.2.0 (source commit `b5ea2b2348c157581a3991dfc6064f19655e02d5`)
+can explicitly provision `vcredist:x64` for an individual managed app run, but
+its default does not install dependencies and a fresh Sandbox does not inherit
+another guest's runtime. The tool's host cache and report distinguish a
+provisioned run from a clean-machine result. The per-user Codex MCP registration
+completed a JSON-RPC handshake reporting 27 tools, and the Windows CLI doctor
+reported all five platform checks passing; the current Codex process may need
+restart before it exposes the newly registered tools. A separate reusable
+offline `.wsb`
+profile was prepared under the operator's C: local application data at
+`NevroTick/SandboxTemplates/vcredist-v14.51.36247/`; it maps only a read-only
+installer/script directory and starts a bounded guest-local installer check at
+logon. This profile selects neither the compiler image nor B1 execution.
+
+The host input is the Microsoft-signed x64 VC++ v14 installer, file version
+14.51.36247.0, 18,731,856 bytes, SHA-256
+`843068991daaa1f73ad9f6239bce4d0f6a07a51f18c37ea2a867e9beca71295c`.
+The native trial used `.wsb` SHA-256
+`a404d430046d7ba6fa6aa846d078c9541279a7064ab3a69299f45609c970417e`
+and PowerShell source SHA-256
+`5c4b89a46af4ea7c7e56aadd01ddfe13a1d71574827ab5538c1ad899558ee236`.
+The script checks the installer hash, Microsoft Authenticode signature and
+version in the guest; it accepts an already complete same-or-newer runtime,
+otherwise invokes `/install /quiet /norestart` with a 600-second bootstrapper
+limit. Timeout, reboot-required and failed/incomplete runtime states are
+recorded without a ready result. The profile requests disabled networking,
+vGPU, audio, video, printers and clipboard; requested XML is not an effective
+state witness.
+
+The first tool-managed guest's installer command timed out, and David also
+installed VC++ in that same guest. Its later registry/DLL presence cannot be
+attributed to the timed-out command. That guest was stopped. A fresh native
+`.wsb` trial started as exact Sandbox ID
+`0713ddf2-c0bb-400f-adcf-a9b667a9c76d`. Its guest status
+`9ccd64f8-6139-46d2-986e-88eb5f2f2990` reached `ready` after an installer
+exit code 0. The host-exported `status.json` is 616 bytes with SHA-256
+`6bed885c5cdf52f54bea0b48b7fda259d2d240694cb6f80b25d71c3a5dd800b7`;
+the main Burn log SHA-256 is
+`022f351505f687de1023fef5071696713eb4f51b6724048a8ac997fed234f8cd`
+and ends in `Apply complete, result: 0x0, restart: None`. Both component MSI
+logs report successful completion. A separate `wsb exec` probe returned guest
+exit 0 after checking the installed x64 registry version/flag, both System32
+DLL versions at 14.51.36247.0, the input mapping and zero enabled network
+adapters. A fixed write attempt into the read-only input mapping raised
+`UnauthorizedAccessException`, and the host input roster remained the two
+expected files. The exact receipts are retained under the operator's C: local
+application data at
+`NevroTick/SandboxTemplates/runs/0713ddf2-c0bb-400f-adcf-a9b667a9c76d/output/`.
+The writable output share was attached only after installation to export the
+six listed receipt/probe files. It had no hard quota; the owned guest was then
+stopped and `wsb list` returned empty.
+
+**Disposition:** the fresh offline guest demonstrated this pinned VC++ runtime
+setup, with an active Administrators-role installation actor and
+provisioned-machine status.
+It does not establish a clean-machine package prerequisite, the ordinary B1
+compiler token, whole guest write confinement, bounded host output mapping,
+effective compiler image custody or native product qualification. The next B1
+action remains the capacity and actor method above; a future app-specific MCP
+run may use explicit `--provision vcredist:x64`, but its own installer result,
+guest runtime and product effects need separate readback.
