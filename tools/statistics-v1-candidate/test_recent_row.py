@@ -146,12 +146,15 @@ class RecentRowControls(unittest.TestCase):
         )
 
     def test_signed_raw_ntp_delay_preserves_value_through_write_and_read(self) -> None:
+        raw_delay_ns: int
         for raw_delay_ns in (-1, 0, 7):
             with self.subTest(raw_delay_ns=raw_delay_ns):
-                db = self.fresh_db()
-                owner = ROW.RecentRowFixture(db, HISTORY)
-                value = REG.RecentValue(REG.Metric.NTP_DELAY_NS, raw_delay_ns, None)
-                expected = observation(value)
+                db: sqlite3.Connection = self.fresh_db()
+                owner: ROW.RecentRowFixture = ROW.RecentRowFixture(db, HISTORY)
+                value: REG.RecentValue = REG.RecentValue(
+                    REG.Metric.NTP_DELAY_NS, raw_delay_ns, None,
+                )
+                expected: ROW.RecentObservation = observation(value)
 
                 self.assertEqual(owner.write_and_read_one(expected), expected)
                 self.assertEqual(
@@ -164,11 +167,11 @@ class RecentRowControls(unittest.TestCase):
                     expected,
                 )
 
-        db = self.fresh_db()
-        insert_direct(db, metric_id=int(REG.Metric.NTP_DELAY_NS), value_ns=-1)
-        db.commit()
+        stored_db: sqlite3.Connection = self.fresh_db()
+        insert_direct(stored_db, metric_id=int(REG.Metric.NTP_DELAY_NS), value_ns=-1)
+        stored_db.commit()
         self.assertEqual(
-            ROW.RecentRowFixture(db, HISTORY).read_one(
+            ROW.RecentRowFixture(stored_db, HISTORY).read_one(
                 PRODUCER, OBSERVATION, REG.Metric.NTP_DELAY_NS,
             ),
             observation(REG.RecentValue(REG.Metric.NTP_DELAY_NS, -1, None)),

@@ -4982,9 +4982,9 @@ On this exact Linux source candidate, Python 3.12.3 / SQLite 3.45.1,
 tools/statistics-v1-candidate -p 'test_*.py' -q` passed **63/63**. The new
 focused test first failed at both intended admission boundaries and passed
 after the rule correction. Current SHA-256 values are registry
-`faf936e8d00ba6a328cc85ef71b158a3d59e744904854ca2021c976cfcc40324`
+`fabbd8fc1a2f531fc229aec177b1a80a2d15eb47fed8d9f28aec134c922babae`
 and `test_recent_row.py`
-`086655e606d4e0cecbc04449de3ed9e4b991513a0710f6ddc6c5e6033eb692b3`.
+`60fcdfd6ed7cdee59b91ba395241d5fd6117d613f4a9852a48a76ba645caefa0`.
 The earlier 6 December source hashes and 62-case result above remain bound to
 their original candidates; they are not current pins or qualification results
 for these changed bytes.
