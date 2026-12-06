@@ -4428,6 +4428,60 @@ its Rust run failed strict dependency admission on yanked pin-project-lite
 before product execution. The exact owner-approved graph remedy belongs to
 [the build task](build-optimization.md#pin-project-lite-yank-remediation--2-december-2026).
 
+**Current hosted method attempt — 6 December:** exact `db5b889` passed its
+[Repository security run](https://github.com/DavidOsipov/NevroTick/actions/runs/47664256679),
+including source controls and workflow analysis. One manual
+[Windows-target method run](https://github.com/DavidOsipov/NevroTick/actions/runs/47665138670)
+then requalified the changed shared owner: all four physical retirement cases
+passed in 12.218 seconds, and the separate real exit-23 phase-failure control
+passed. Bootstrap's 27 xwin setup controls passed. Both actual nested-namespace
+subcases in `test_xwin_hosted.NamespaceSurfaceControls` then failed because the
+inner `bwrap` could not create a namespace. The dedicated nested control, Rust
+tool preparation and all advisory, dependency, SDK and compiler phases were not
+reached. This is the same class of nested denial retained in the earlier
+`a4c5c3a` hosted result below; the present artifact contains no inner AppArmor
+label/audit record, so it does not establish the exact kernel or profile cause.
+
+The final `windows-target-method.json` reports `status=incomplete`,
+`first_failure=phase-bootstrap`, original exit 1, no semantic consumer ACK,
+and successful evidence ACK, original-init cleanup ACK, monitor reap and owned
+root cleanup. Its SHA-256 is
+`50800630bf44ce3144b88096934ea3dabea25406328b080f9add9e5bccc29edd`;
+retained `bootstrap.log` is
+`759c4eaefc64b3ed34045a7996537196aa3a7dc49414a63845f42417f38bd9ac`.
+The artifact's `method-outcome.json` is explicitly a pre-cleanup snapshot;
+the final method report governs cleanup status. The sealed evidence manifest
+and report hashes were independently reconciled after the successful bounded
+artifact upload. Raw readback is under
+`~/.local/share/nevrotick/windows-target-run-47665138670-root/`;
+the complete 71,032-byte decoded job log is
+`0ff601b6d023eab85afbbb3fa14a725c71e9bbb1a1d9370b1a4759634b9f7134`.
+No same-candidate redispatch is justified. Re-entry requires a changed,
+reviewed inner-namespace policy or topology method with discriminating healthy
+and refused controls, while preserving nested isolation, physical retirement
+and retained-evidence guards. The previously reviewed same-run restrictive/
+compatible AppArmor comparison remains a candidate method, not an executed or
+required remedy. Do not disable the host-wide user-namespace policy or skip the
+failing control for a green run. The hosted compiler method, native B1 helper,
+installed policy and package/release gates remain incomplete.
+
+Read-only comparison with the [upstream `bwrap-userns-restrict`
+profile](https://gitlab.com/apparmor/apparmor/-/raw/master/profiles/apparmor/profiles/extras/bwrap-userns-restrict)
+shows why a one-line inner permission change is insufficient if that profile
+governs this runner: it stacks children with `unpriv_bwrap`, whose capability
+denial cannot be overridden by an inner executable profile. The run retained no
+actual inner AppArmor label or audit event, so this is a plausible mechanism,
+not a confirmed host-policy diagnosis. A separate trusted outer launcher and
+scoped profile would need its own security/lifecycle review and actual
+healthy/refused observations; no such method is admitted here. The next cheap
+mechanism-only observation should capture host, outer and inner AppArmor labels,
+effective capabilities, `NoNewPrivs`, seccomp and any time-matched kernel denial,
+then compare stock and candidate paths while retaining the native child's
+further-user-namespace refusal and writable-surface controls. If the nested
+worker cannot run without widening phase-payload privileges, this hosted method
+stops infeasible under the current protection constraint; it does not acquire
+an SDK to discover that later.
+
 **9 November coordinator correction and renewed owner instruction:** David
 explicitly says, “You may use Windows Sandbox.” The earlier scoped readiness
 permission was carried forward too narrowly as a blanket native stop. Reviewed

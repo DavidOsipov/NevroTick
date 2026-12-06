@@ -17,6 +17,7 @@ from registry import (  # noqa: E402 - fixed sibling under -I
 )
 from terminal_batch import (  # noqa: E402
     CommitUncertain, TerminalAttempt, TerminalBatch, TerminalBatchFixture, TerminalProducer,
+    _project,
 )
 
 
@@ -25,6 +26,13 @@ PRODUCER = b"p" * 16
 FIRST = TerminalAttempt(b"o" * 16, b"a" * 16, 79, 86, Outcome.SUCCESS, 7)
 SECOND = TerminalAttempt(b"t" * 16, b"b" * 16, 95, 108, Outcome.PEER_TIMEOUT, None)
 CLOSE_NS = 172_800_000_000_010
+
+
+def cancelled_pair() -> tuple[TerminalAttempt, TerminalAttempt]:
+    return (
+        TerminalAttempt(b"c" * 16, b"C" * 16, 99, 105, Outcome.BEFORE_SEND_CANCELLED, None),
+        TerminalAttempt(b"d" * 16, b"D" * 16, 41, 44, Outcome.AFTER_SEND_CANCELLED, None),
+    )
 
 
 class TerminalBatchControls(unittest.TestCase):
@@ -136,6 +144,188 @@ class TerminalBatchControls(unittest.TestCase):
         self.assertEqual(self.select("SELECT reason, count FROM metric_absence_count"), [(2, 1)])
         self.assertEqual(self.select("SELECT sent, received, known_missing_attempts FROM bucket_coverage"),
                          [(1, 0, 0)])
+
+    def test_known_cancellation_positions_preserve_literal_stage_truth_and_rtt_absence(self) -> None:
+        # Independent stage oracle: both are scheduled/admitted. Only the
+        # after-send cancellation reaches the sent denominator. Neither has a
+        # received response or RTT, even when completion crosses the cohort end.
+        before_send, after_send = cancelled_pair()
+        cancelled = self.producer.complete(b"1" * 16, (before_send, after_send))
+        first_receipt = self.writer.submit(cancelled)
+        preliminary = self.writer.read_rtt_window()
+        self.assertEqual((preliminary.population_count, preliminary.valid_count, preliminary.moments),
+                         (2, 0, None))
+        self.assertEqual(self.select(
+            "SELECT scheduled, admitted, sent, delivered_attempts, received, parse_valid, "
+            "protocol_valid, known_missing_attempts FROM bucket_coverage"
+        ), [(2, 2, 1, 2, 0, 0, 0, 0)])
+        self.assertEqual(self.select(
+            "SELECT input_seq, observed_ns, value_ns, absence_reason "
+            "FROM recent_observation ORDER BY input_seq"
+        ), [(1, 105, None, 2), (2, 44, None, 2)])
+        self.assertEqual(self.select("SELECT reason, count FROM metric_absence_count"), [(2, 2)])
+
+        healthy = self.producer.complete(b"2" * 16, (FIRST, SECOND))
+        second_receipt = self.writer.submit(healthy)
+        self.assertEqual((first_receipt.commit_seq, second_receipt.commit_seq), (1, 2))
+        self.assertEqual(self.select(
+            "SELECT scheduled, admitted, sent, delivered_attempts, received, parse_valid, "
+            "protocol_valid, auth_applicable, auth_checked, auth_passed, known_missing_attempts "
+            "FROM bucket_coverage"
+        ), [(4, 4, 3, 4, 1, 1, 1, 0, 0, 0, 0)])
+        self.assertEqual(self.select(
+            "SELECT stage, outcome, count FROM stage_outcome_count ORDER BY stage, outcome"
+        ), [
+            (1, 4, 4), (2, 4, 4), (3, 4, 3), (3, 7, 1),
+            (4, 1, 1), (4, 4, 1), (4, 5, 1), (4, 8, 1),
+            (5, 1, 3), (5, 4, 1), (6, 1, 3), (6, 4, 1),
+            (7, 1, 3), (7, 3, 1),
+        ])
+        self.assertEqual(self.select(
+            "SELECT population_count, valid_count, min_ns, max_ns, value_state "
+            "FROM metric_summary"
+        ), [(4, 1, 7, 7, 1)])
+        self.assertEqual(self.select("SELECT reason, count FROM metric_absence_count"), [(2, 3)])
+        for attempt in (before_send, after_send):
+            actual = self.writer.read_recent(attempt.observation_id)
+            self.assertEqual((actual.observed_ns, actual.value.value_ns, actual.value.absence),
+                             (attempt.completed_ns, None, Absence.NOT_PRODUCED))
+        self.assertEqual(self.writer.read_recent(FIRST.observation_id).value.value_ns, 7)
+        sealed = self.writer.seal_window(CLOSE_NS)
+        self.assertEqual(sealed.median, MedianPair(7, 7))
+        self.assertEqual((self.writer.read_rtt_window().population_count,
+                          self.writer.read_rtt_window().valid_count), (4, 1))
+
+        original = self.effects()
+        self.assertEqual(self.writer.submit(cancelled), first_receipt)
+        self.assertEqual(self.writer.submit(healthy), second_receipt)
+        self.assertEqual(self.effects(), original)
+        self.writer._db.execute(
+            "UPDATE stage_outcome_count SET count = 2 WHERE stage = 3 AND outcome = 7"
+        )
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-preliminary-readback$"):
+            self.writer.read_rtt_window()
+        with self.assertRaisesRegex(ValueError, "^terminal-preliminary-readback$"):
+            self.writer.submit(cancelled)
+        self.assertEqual(self.effects(), changed)
+        self.writer._db.execute(
+            "UPDATE stage_outcome_count SET count = 1 WHERE stage = 3 AND outcome = 7"
+        )
+        self.assertEqual(self.writer.read_rtt_window().median, MedianPair(7, 7))
+
+    def test_known_cancellation_batch_rolls_back_after_rows_and_can_retry(self) -> None:
+        before_send, after_send = cancelled_pair()
+        cancelled = self.producer.complete(b"1" * 16, (before_send, after_send))
+        original = self.effects()
+        reached: list[str] = []
+
+        def refuse_meta(action, table, column, database, owner):
+            if action == sqlite3.SQLITE_UPDATE and table == "q_meta" and column == "last_commit_seq":
+                reached.append(column)
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        self.writer._db.set_authorizer(refuse_meta)
+        try:
+            with self.assertRaises(sqlite3.DatabaseError):
+                self.writer.submit(cancelled)
+        finally:
+            self.writer._db.set_authorizer(None)
+        self.assertEqual(reached, ["last_commit_seq"])
+        self.assertFalse(self.writer._db.in_transaction)
+        self.assertEqual(self.effects(), original)
+        self.assertEqual(self.writer.submit(cancelled).commit_seq, 1)
+        self.assertEqual(self.writer.read_rtt_window().valid_count, 0)
+
+    def test_fresh_batch_refuses_changed_prior_stage_before_replacing_counts(self) -> None:
+        first = self.producer.complete(b"1" * 16, cancelled_pair())
+        self.assertEqual(self.writer.submit(first).commit_seq, 1)
+        second = self.producer.complete(b"2" * 16, (FIRST, SECOND))
+        self.writer._db.execute(
+            "UPDATE stage_outcome_count SET count = 2 WHERE stage = 3 AND outcome = 7"
+        )
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-preliminary-readback$"):
+            self.writer.read_rtt_window()
+        with self.assertRaisesRegex(ValueError, "^terminal-preliminary-readback$"):
+            self.writer.submit(second)
+        self.assertFalse(self.writer._db.in_transaction)
+        self.assertEqual(self.effects(), changed)
+        self.writer._db.execute(
+            "UPDATE stage_outcome_count SET count = 1 WHERE stage = 3 AND outcome = 7"
+        )
+        self.assertEqual(self.writer.submit(second).commit_seq, 2)
+        self.assertEqual(self.writer.read_rtt_window().population_count, 4)
+
+    def test_first_batch_refuses_changed_empty_window_before_replacing_counts(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer._db.execute("UPDATE aggregation_window SET population_count = 1")
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-window-readback$"):
+            self.writer.submit(first)
+        self.assertFalse(self.writer._db.in_transaction)
+        self.assertEqual(self.effects(), changed)
+        self.writer._db.execute("UPDATE aggregation_window SET population_count = 0")
+        self.assertEqual(self.writer.submit(first).commit_seq, 1)
+        self.assertEqual(self.writer.read_rtt_window().population_count, 1)
+
+    def test_first_batch_refuses_orphaned_derived_family_before_replacing_it(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        # Fabricate a same-key cohort before the frontier acknowledges any input.
+        with self.writer._transaction():
+            projection = _project(self.writer._observations(first, 1), (first,))
+            self.writer._write_population(projection, 1)
+            self.writer._execute(
+                "UPDATE aggregation_window SET population_count = 0, valid_count = 0"
+            )
+            self.writer._execute(
+                "UPDATE stage_outcome_count SET count = 2 WHERE stage = 3 AND outcome = 4"
+            )
+        self.assertEqual(self.select(
+            "SELECT stage, outcome, count FROM stage_outcome_count WHERE stage = 3"
+        ), [(3, 4, 2)])
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-empty-population$"):
+            self.writer.submit(first)
+        self.assertFalse(self.writer._db.in_transaction)
+        self.assertEqual(self.effects(), changed)
+        with self.writer._transaction():
+            for table in (
+                "stage_outcome_count", "metric_absence_count", "metric_summary",
+                "bucket_coverage", "quality_bucket",
+            ):
+                self.writer._execute(f"DELETE FROM {table} WHERE history_id = ?", (HISTORY,))
+        self.assertEqual(self.writer.submit(first).commit_seq, 1)
+        self.assertEqual(self.writer.read_rtt_window().population_count, 1)
+
+    def test_changed_source_refuses_new_batch_and_window_seal(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.assertEqual(self.writer.submit(first).commit_seq, 1)
+        self.writer._db.execute("UPDATE source_snapshot SET service_host = 'altered.invalid'")
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-source-meaning$"):
+            self.writer.read_rtt_window()
+        with self.assertRaisesRegex(ValueError, "^terminal-source-meaning$"):
+            self.writer.seal_window(CLOSE_NS)
+        second = self.producer.complete(b"2" * 16, (SECOND,))
+        with self.assertRaisesRegex(ValueError, "^terminal-source-meaning$"):
+            self.writer.submit(second)
+        self.assertFalse(self.writer._db.in_transaction)
+        self.assertEqual(self.effects(), changed)
+        self.writer._db.execute("UPDATE source_snapshot SET service_host = 'fixture.invalid'")
+        self.assertEqual(self.writer.submit(second).commit_seq, 2)
+        self.assertEqual(self.writer.seal_window(CLOSE_NS).cutoff_input_seq, 2)
+
+    def test_unknown_completion_remains_unadmitted_without_a_time_provenance_contract(self) -> None:
+        original = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-outcome$"):
+            TerminalAttempt(b"u" * 16, b"U" * 16, 1, 2, Outcome.UNKNOWN_COMPLETION, None)
+        for outcome in (Outcome.BEFORE_SEND_CANCELLED, Outcome.AFTER_SEND_CANCELLED):
+            with self.subTest(outcome=outcome):
+                with self.assertRaisesRegex(ValueError, "^terminal-outcome$"):
+                    TerminalAttempt(b"u" * 16, b"U" * 16, 1, 2, outcome, 0)
+        self.assertEqual(self.effects(), original)
 
     def test_multi_attempt_round_has_one_commit_and_oversize_does_not_consume_input(self) -> None:
         third = replace(FIRST, attempt_id=b"c" * 16, observation_id=b"u" * 16)

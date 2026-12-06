@@ -3752,3 +3752,31 @@ The current `test_ui_text_codegen.py` module passed **19/19** cases. The
 separate `python3 -B scripts/check-ui-text.py --root .` gate passed with
 **539 active / 539 used** IDs, schema 2, contract 6 and zero errors. These
 portable results leave the semantic approval and native UI gates open.
+
+### Expanded Recovery capture feasibility — 6 December 2026
+
+The existing 50-frame software capture reaches the Recovery page only with
+its local `path-expanded` property false. The contract-six five-step
+Roughtime/broker/strict-NTS copy has a source-order control, but no
+post-change rendered expanded-path observation. A bounded continuation would
+drive the real `Show path` button through the software window, add one exact
+expanded frame, update `capture.rs`, `verify.py` and its independent frame
+inventory control together, then inspect the configured capture output. This
+would remain portable presentation evidence, without claiming a broker effect,
+human critical-copy approval or native UI behavior.
+
+The read-only WSL preflight found the documented cloud Fontconfig SDK path
+`/workspace/.nevrotick-cloud/fontconfig-native-sdk.astjd5d_/work/native`
+absent. The current host `/usr/bin/pkgconf` SHA-256 is
+`7e8152db1b0c7e49d47b4b82a70dc9997b557951c5d4d938b0e7f208ce9eb10b`,
+while [the SDK policy](../policy/slint-linux-sdk.json) requires
+`37fdaa317c00805da16bc9c4c8de2300ad1e34511c33bf5e5170bf52c0e3a48e`.
+The current `libfontconfig.a` also differs from its policy pin. The
+configured `--capture-slint` lane could not admit this environment; no
+capture source was edited or executed. The earlier 4 GiB concern was a
+misattribution from a different analysis lane: this capture verifier has no
+4 GiB free-space preflight, and its separate bootstrap smoke check uses
+512 MiB. Re-entry needs the exact reviewed SDK and matching host tools, or a
+separately reviewed SDK/policy transition with its normal source, tool and
+rendered-output checks. The current native, accessibility and release gates
+stay open.

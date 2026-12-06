@@ -1,8 +1,8 @@
-"""Q-S04/Q-S09 in-memory fixture for one ordinary NTP RTT cohort.
+"""Q-S02/Q-S04/Q-S09 in-memory fixture for one ordinary NTP RTT cohort.
 
-The fixture admits a single producer, successful sent attempts and peer
-timeouts, and six retained attempts. Its finite profile exercises writes,
-one final window seal and reads of the committed population.
+The fixture admits a single producer, successful sent attempts, peer timeouts
+and known cancellation positions, and six retained attempts. Its finite profile
+exercises writes, one final window seal and reads of the committed population.
 """
 
 from collections.abc import Iterator
@@ -53,7 +53,7 @@ def _integer(value: object, minimum: int, maximum: int) -> int:
 
 @dataclass(frozen=True, slots=True)
 class TerminalAttempt:
-    """Original checked outcomes for the fixture's ordinary NTP send path."""
+    """Original known logical terminal outcomes; no native-completion claim."""
 
     observation_id: bytes
     attempt_id: bytes
@@ -67,13 +67,17 @@ class TerminalAttempt:
         _identity(self.attempt_id)
         _integer(self.started_ns, 0, _COHORT_END_NS - 1)
         _integer(self.completed_ns, self.started_ns, FINAL_WINDOW_NS - 1)
+        if type(self.outcome) is not Outcome:
+            raise ValueError("terminal-outcome")
         if self.outcome is Outcome.SUCCESS:
             _integer(self.rtt_ns, 0, self.completed_ns - self.started_ns)
-        elif self.outcome is not Outcome.PEER_TIMEOUT or self.rtt_ns is not None:
+        elif (self.outcome not in (
+            Outcome.PEER_TIMEOUT, Outcome.BEFORE_SEND_CANCELLED, Outcome.AFTER_SEND_CANCELLED
+        ) or self.rtt_ns is not None):
             raise ValueError("terminal-outcome")
 
     def value(self) -> RecentValue:
-        absence = Absence.NOT_PRODUCED if self.outcome is Outcome.PEER_TIMEOUT else None
+        absence = Absence.NOT_PRODUCED if self.outcome is not Outcome.SUCCESS else None
         return RecentValue(Metric.RTT_NS, self.rtt_ns, absence)
 
 
@@ -191,6 +195,7 @@ class _Population:
     first_commit: int
     last_input_seq: int
     amount: int
+    sent: int
     present: int
     first_observed_ns: int | None
     last_observed_ns: int | None
@@ -251,22 +256,77 @@ def _batch_identity(batch: TerminalBatch) -> tuple[bytes, bytes]:
     return batch_id, digest.digest()
 
 
-def _project(rows: tuple[RecentObservation, ...]) -> _Population:
-    """Derive one preliminary family from the owner's bounded typed RTT rows."""
+def _stage_path(outcome: Outcome) -> tuple[tuple[Stage, Outcome], ...]:
+    """Give each known logical terminal its exact reached-stage truth."""
+    prefix: tuple[tuple[Stage, Outcome], ...] = (
+        (Stage.SCHEDULED, Outcome.SUCCESS), (Stage.ADMITTED, Outcome.SUCCESS)
+    )
+    if outcome is Outcome.SUCCESS:
+        suffix: tuple[tuple[Stage, Outcome], ...] = (
+            (Stage.SENT, Outcome.SUCCESS), (Stage.RECEIVED, Outcome.SUCCESS),
+            (Stage.PARSED, Outcome.SUCCESS), (Stage.PROTOCOL_CHECKED, Outcome.SUCCESS),
+            (Stage.ESTIMATOR_CHECKED, Outcome.NOT_RUN),
+        )
+    elif outcome is Outcome.PEER_TIMEOUT:
+        suffix = (
+            (Stage.SENT, Outcome.SUCCESS), (Stage.RECEIVED, Outcome.PEER_TIMEOUT),
+            (Stage.PARSED, Outcome.NOT_REACHED), (Stage.PROTOCOL_CHECKED, Outcome.NOT_REACHED),
+            (Stage.ESTIMATOR_CHECKED, Outcome.NOT_REACHED),
+        )
+    elif outcome is Outcome.BEFORE_SEND_CANCELLED:
+        suffix = (
+            (Stage.SENT, Outcome.BEFORE_SEND_CANCELLED), (Stage.RECEIVED, Outcome.NOT_REACHED),
+            (Stage.PARSED, Outcome.NOT_REACHED), (Stage.PROTOCOL_CHECKED, Outcome.NOT_REACHED),
+            (Stage.ESTIMATOR_CHECKED, Outcome.NOT_REACHED),
+        )
+    elif outcome is Outcome.AFTER_SEND_CANCELLED:
+        suffix = (
+            (Stage.SENT, Outcome.SUCCESS), (Stage.RECEIVED, Outcome.AFTER_SEND_CANCELLED),
+            (Stage.PARSED, Outcome.NOT_REACHED), (Stage.PROTOCOL_CHECKED, Outcome.NOT_REACHED),
+            (Stage.ESTIMATOR_CHECKED, Outcome.NOT_REACHED),
+        )
+    else:
+        raise ValueError("terminal-outcome")
+    return prefix + suffix
+
+
+def _project(
+    rows: tuple[RecentObservation, ...], originals: tuple[TerminalBatch, ...],
+) -> _Population:
+    """Derive stage and RTT populations from the same original bounded inputs."""
     amount: int = len(rows)
     if not 1 <= amount <= _MAX_ATTEMPTS:
         raise ValueError("terminal-retained-population")
+    attempts: tuple[TerminalAttempt, ...] = tuple(
+        attempt for batch in originals for attempt in batch.attempts
+    )
+    if len(attempts) != amount:
+        raise ValueError("terminal-retained-originals")
     values: list[int] = []
     observations: list[int] = []
-    for row in rows:
+    sent: int = 0
+    stage_counts: dict[tuple[Stage, Outcome], int] = {}
+    for input_seq, (row, attempt) in enumerate(zip(rows, attempts, strict=True), start=1):
+        if (row.input_seq, row.observation_id, row.attempt_id, row.observed_ns, row.value) != (
+            input_seq, attempt.observation_id, attempt.attempt_id,
+            attempt.completed_ns, attempt.value(),
+        ):
+            raise ValueError("terminal-retained-originals")
         value: int | None = row.value.value_ns
         if value is not None:
             values.append(value)
             observations.append(row.observed_ns)
         elif row.value.absence is not Absence.NOT_PRODUCED:
             raise ValueError("terminal-fixture-absence")
+        if attempt.outcome is not Outcome.BEFORE_SEND_CANCELLED:
+            sent += 1
+        for stage, outcome in _stage_path(attempt.outcome):
+            key: tuple[Stage, Outcome] = (stage, outcome)
+            stage_counts[key] = stage_counts.get(key, 0) + 1
 
     present: int = len(values)
+    if present != sum(attempt.outcome is Outcome.SUCCESS for attempt in attempts):
+        raise ValueError("terminal-retained-originals")
     moments: RttMoments | None = None
     if values:
         minimum: int = min(values)
@@ -279,24 +339,16 @@ def _project(rows: tuple[RecentObservation, ...]) -> _Population:
         m2: Fraction = Fraction(present * squares - total * total, present)
         moments = RttMoments(minimum, max(values), float(mean_delta), float(m2))
 
-    missing: int = amount - present
-    stages: list[tuple[int, int, int]] = [
-        (int(stage), int(Outcome.SUCCESS), amount)
-        for stage in (Stage.SCHEDULED, Stage.ADMITTED, Stage.SENT)
-    ]
-    for stage in (Stage.RECEIVED, Stage.PARSED, Stage.PROTOCOL_CHECKED, Stage.ESTIMATOR_CHECKED):
-        positive = Outcome.NOT_RUN if stage is Stage.ESTIMATOR_CHECKED else Outcome.SUCCESS
-        negative = Outcome.PEER_TIMEOUT if stage is Stage.RECEIVED else Outcome.NOT_REACHED
-        if present:
-            stages.append((int(stage), int(positive), present))
-        if missing:
-            stages.append((int(stage), int(negative), missing))
+    stages: tuple[tuple[int, int, int], ...] = tuple(
+        (int(stage), int(outcome), count)
+        for (stage, outcome), count in sorted(stage_counts.items())
+    )
     return _Population(
-        rows[0].recorded_commit_seq, rows[-1].input_seq, amount, present,
+        rows[0].recorded_commit_seq, rows[-1].input_seq, amount, sent, present,
         min(observations, default=None), max(observations, default=None),
         max(row.observed_ns for row in rows),
         moments,
-        tuple(stages),
+        stages,
     )
 
 
@@ -561,12 +613,25 @@ class TerminalBatchFixture:
             raise ValueError("terminal-retained-originals")
         return stored
 
+    def _check_empty_population(self) -> None:
+        """Refuse unacknowledged population rows before the first append."""
+        tables: tuple[str, ...] = (
+            "batch_receipt", "quality_bucket", "bucket_coverage", "metric_summary",
+            "metric_absence_count", "stage_outcome_count", "recent_observation",
+        )
+        for table in tables:
+            if self._db.execute(
+                f"SELECT 1 FROM {table} WHERE history_id = ? LIMIT 1", (self._history,)
+            ).fetchone() is not None:
+                raise ValueError("terminal-empty-population")
+
     def submit(self, untrusted_batch: TerminalBatch) -> Acceptance:
         """Apply one terminal interval or return its exact retained receipt."""
         batch = _snapshot(untrusted_batch)
         batch_id, digest = _batch_identity(batch)
         with self._transaction():
             state: _State = self._state(self._committed)
+            self._check_context()
             commit: int = state.input_commit
             through: int = state.through
             if (batch.history_id, batch.producer_id) != (self._history, self._producer):
@@ -584,7 +649,7 @@ class TerminalBatchFixture:
                 if self._recent(first, last, commit) != expected:
                     raise ValueError("terminal-reconciled-population")
                 retained = self._retained_population(through, commit)
-                projection = _project(retained)
+                projection = _project(retained, self._issuer._issued_prefix(commit))
                 self._check_population(projection, commit)
                 seal = WindowSeal(through, state.commit, _median(retained)) if state.sealed else None
                 self._check_window(projection, seal)
@@ -600,6 +665,15 @@ class TerminalBatchFixture:
 
             next_commit = commit + 1
             previous = self._retained_population(through, commit)
+            if through:
+                previous_projection: _Population = _project(
+                    previous, self._issuer._issued_prefix(commit)
+                )
+                self._check_population(previous_projection, commit)
+                self._check_window(previous_projection, None)
+            else:
+                self._check_window(None, None)
+                self._check_empty_population()
             rows = self._observations(batch, next_commit)
             population = previous + rows
             for identities in (
@@ -608,7 +682,7 @@ class TerminalBatchFixture:
                 if len(identities) != len(population):
                     raise ValueError("terminal-duplicate-original")
             self._issuer._check_handoff(batch)
-            projection = _project(population)
+            projection = _project(population, self._issuer._issued_prefix(next_commit))
             self._write_population(projection, next_commit)
             for row in rows:
                 write_recent_in_transaction(self._db, row, self._history, next_commit)
@@ -644,10 +718,13 @@ class TerminalBatchFixture:
             state: _State = self._state(self._committed)
             if state.tip is None:
                 raise ValueError("terminal-window-no-input")
+            self._check_context()
             retained: tuple[RecentObservation, ...] = self._retained_population(
                 state.through, state.input_commit
             )
-            projection: _Population = _project(retained)
+            projection: _Population = _project(
+                retained, self._issuer._issued_prefix(state.input_commit)
+            )
             self._check_population(projection, state.input_commit)
             median: MedianPair | None = _median(retained)
             if state.sealed:
@@ -707,7 +784,7 @@ class TerminalBatchFixture:
                   scheduled = excluded.scheduled, admitted = excluded.admitted, sent = excluded.sent,
                   delivered_attempts = excluded.delivered_attempts, received = excluded.received,
                   parse_valid = excluded.parse_valid, protocol_valid = excluded.protocol_valid""",
-            (history, amount, amount, amount, amount, present, present, present)
+            (history, amount, amount, projection.sent, amount, present, present, present)
         )
         self._execute(
             """INSERT INTO metric_summary VALUES (?, 1, 1, 2, ?, ?, ?, ?, ?, ?, ?, 1, ?)
@@ -768,7 +845,8 @@ class TerminalBatchFixture:
             projection.first_observed_ns, projection.last_observed_ns, None,
             projection.completed_ns, _SEGMENT, 1, 1, 1,
             projection.first_commit, commit, 0,
-            amount, amount, amount, amount, present, present, present, 0, 0, 0, 0, 0, 0, 0, 1,
+            amount, amount, projection.sent, amount, present, present, present,
+            0, 0, 0, 0, 0, 0, 0, 1,
             amount, present, *projection.metric_fields(), 1, int(projection.value_state),
         )
         absence_rows = self._db.execute(
@@ -777,13 +855,15 @@ class TerminalBatchFixture:
         ).fetchall()
         stage_rows = self._db.execute(
             """SELECT stage, outcome, count FROM stage_outcome_count
-               WHERE history_id = ? AND bucket_id = 1 LIMIT 12""", (history,)
+               WHERE history_id = ? AND bucket_id = 1 LIMIT ?""",
+            (history, len(projection.stages) + 1),
         ).fetchall()
         if (effect != expected or absence_rows != ([(2, missing)] if missing else [])
+                or len(stage_rows) != len(projection.stages)
                 or set(stage_rows) != set(projection.stages)):
             raise ValueError("terminal-preliminary-readback")
 
-    def _check_window(self, projection: _Population, seal: WindowSeal | None) -> None:
+    def _check_window(self, projection: _Population | None, seal: WindowSeal | None) -> None:
         """Check the exact window separately from the original cohort projection."""
         effect = self._db.execute(
             """SELECT start_ns, end_ns, clock_segment_id, clock_kind, coverage_state,
@@ -793,11 +873,15 @@ class TerminalBatchFixture:
                   AND window_index = 0 AND metric_id = 1 AND metric_context_id = 2""",
             (self._history, _WINDOW),
         ).fetchone()
+        amount: int = 0 if projection is None else projection.amount
+        present: int = 0 if projection is None else projection.present
         baseline = (0, FINAL_WINDOW_NS, _SEGMENT, int(ClockKind.MONOTONIC), 3,
-                    projection.amount, projection.present)
+                    amount, present)
         if seal is None:
             expected = (*baseline, int(WindowState.OPEN), *(None,) * 9)
         else:
+            if projection is None:
+                raise ValueError("terminal-window-no-input")
             lower: int | None = None if seal.median is None else seal.median.lower_ns
             upper: int | None = None if seal.median is None else seal.median.upper_ns
             expected = (*baseline, int(WindowState.SEALED), seal.cutoff_input_seq, seal.commit_seq,
@@ -805,8 +889,8 @@ class TerminalBatchFixture:
         if effect != expected:
             raise ValueError("terminal-window-readback")
 
-    def _check_read_context(self) -> None:
-        """Verify the named fixture source and both context rows in the read snapshot."""
+    def _check_context(self) -> None:
+        """Verify the named fixture source and both contexts in this transaction."""
         source = self._db.execute(
             """SELECT definition_namespace, logical_source, endpoint_id, definition_digest,
                       catalogue_digest, protocol, service_host, service_port, label, operator_id,
@@ -841,11 +925,13 @@ class TerminalBatchFixture:
             state: _State = self._state(self._committed)
             if state.tip is None:
                 raise ValueError("terminal-window-no-input")
-            self._check_read_context()
+            self._check_context()
             retained: tuple[RecentObservation, ...] = self._retained_population(
                 state.through, state.input_commit
             )
-            projection: _Population = _project(retained)
+            projection: _Population = _project(
+                retained, self._issuer._issued_prefix(state.input_commit)
+            )
             self._check_population(projection, state.input_commit)
             seal: WindowSeal | None = (
                 WindowSeal(state.through, state.commit, _median(retained)) if state.sealed else None
@@ -884,7 +970,7 @@ class TerminalBatchFixture:
             )
             if actual.input_seq > state.through:
                 raise ValueError("terminal-observation-frontier")
-            self._check_read_context()
+            self._check_context()
             if actual not in self._issued_observations(state.input_commit):
                 raise ValueError("terminal-observation-original")
             return actual

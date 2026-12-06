@@ -4884,3 +4884,73 @@ final fixture control SHA-256 is
 The staged portable Rust receipts retain separate scope. Production scheduler,
 cross-window comparison, file-backed restart, durability, retirement and
 complete-family quota remain open.
+
+### Q-S02/Q-S09 V1 known cancellation stage fixture — 6 December 2026
+
+The [terminal producer and writer](../tools/statistics-v1-candidate/terminal_batch.py)
+now admit two **known logical** cancellation positions in the existing
+in-memory NTP RTT fixture. A before-send cancellation contributes one scheduled
+and admitted attempt, no sent attempt, no received response and no RTT. An
+after-send cancellation also contributes one sent attempt, with no received
+response or RTT. Both retain their original terminal time and an explicit
+`NOT_PRODUCED` RTT absence; neither creates an authenticated or selected
+observation. The writer derives outcome counts across the seven stages and coverage
+denominators from the issued originals. It checks the prior committed
+population and open window, the fixed source/context rows, and the empty
+window and absence of unacknowledged population rows before the first append;
+it checks the stored projection after
+the write and at read, replay and seal. The DDL, schema marker,
+producer identity, receipt/frontier and seal formats are unchanged.
+
+With cancellation admission added to an intermediate writer, the new
+[literal control](../tools/statistics-v1-candidate/test_terminal_batch.py)
+observed the old hardcoded projection count **2 sent** attempts where the
+before/after-send pair requires **1**. That RED output was not separately
+retained; the prior source hardcoded `sent = amount`. The final controls
+check the pair beside a healthy RTT and timeout, exact stage rows, absence and
+median, unchanged replay, altered stored-stage refusal, and rollback followed
+by a clean retry. `UNKNOWN_COMPLETION` remains refused at construction because
+this fixture has no trustworthy completion-time/provenance mapping for it.
+
+The final precommit challenge changed a retained stage count after the first
+accepted batch. The reader refused it, but the intermediate writer accepted
+a fresh batch and overwrote the bad count. A new fresh-append control failed
+in the 30-case terminal module with `ValueError not raised`. The writer now
+checks the previous preliminary family and open window against the issued
+originals inside the new batch transaction, before any replacement write.
+The control requires refusal with the corrupted database unchanged, then
+restores the original count and accepts the next batch.
+
+Independent follow-up found that the first batch could similarly overwrite a
+changed empty-window count and that a changed fixed source row allowed a new
+batch or seal while the reader refused it. Two further controls failed in the
+32-case terminal module with `ValueError not raised`. The writer now checks
+the empty window before its first append and validates the fixed source and
+context rows in the submit and seal transactions. Both controls require no
+database change on refusal and a healthy retry after restoring the seed.
+This is bounded fixture-state admission; Q-P03's full schema/domain and
+production storage qualification remain open.
+
+The fresh source reviewer then challenged first-append admission with an
+orphaned same-key cohort, coverage, summary and stage family while the frontier
+and empty window still appeared untouched. The writer accepted that corrupted
+family and replaced the stage count. The new 33-case control failed with
+`ValueError not raised` after checking the fault setup. First append now
+requires no unacknowledged receipt, cohort, coverage, summary, absence,
+stage or raw-observation rows for this history before writing. The control
+preserves the corrupt database on refusal and accepts a healthy first batch
+after removing the injected rows. This is a direct in-memory fault fixture;
+it does not establish a normal SQLite crash path or complete Q-P03 schema
+admission.
+
+`python3 -I -B -S -X dev -Werror -m unittest discover -s
+tools/statistics-v1-candidate -p 'test_*.py' -q` passed **62/62** on the
+current WSL checkout, Python 3.12.3 and SQLite 3.45.1. The focused terminal
+module passed **33/33**. The final writer SHA-256 is
+`dc5f38d3b69b7a773e49b47dc97e29ba9996262e807e1ff1bb95a31cc7645cce`;
+the controls SHA-256 is
+`200cf5f1e69ac7edede7835457ed6c94015f49dd2117f2ea886d3dfca7ee5a8a`.
+These are local fixture checks. The real Engine handoff, unknown completion,
+late assessment, durable file-backed operation, complete-family `B_Q`,
+native Windows behavior and release qualification retain their existing
+owners and gates.

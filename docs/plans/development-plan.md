@@ -1782,6 +1782,48 @@ wrapper/direct-launch branches, while keeping emitted bytes, implicit compiler
 inputs, staged image choice, CLR load, native policy and package status open.
 The native Sandbox hold above remains; this source row grants no qualification.
 
+**Hosted Windows-target method — 6 December:** exact `db5b889` passed
+[Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47664256679).
+The separately dispatched
+[bounded method run](https://github.com/DavidOsipov/NevroTick/actions/runs/47665138670)
+passed four original-init retirement cases and its real phase-failure control,
+then stopped in bootstrap when both nested xwin namespace subcases could not
+create a namespace. Its sealed artifact records the original failure and
+completed cleanup; SDK acquisition and compiler execution were not reached.
+The [W11 §4.19 record](../../tasks/windows11-integration.md#windows-target-compiler-method-preparation--2-december-2026)
+keeps the prior same-class failure and the changed-method re-entry conditions.
+This is no hosted Windows-target compiler pass and lifts no native B1 or package
+hold. The exact `db5b889`
+[Rust product workflow](https://github.com/DavidOsipov/NevroTick/actions/runs/47664256734)
+subsequently completed successfully, including the explicit portable KE step;
+its PR41-only service job was skipped. That Linux product result does not
+qualify the separately failed Windows-target method or native B1 execution.
+
+**Q-S02/Q-S09 known cancellation fixture — 6 December:** the
+[V1 terminal-batch checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s02q-s09-v1-known-cancellation-stage-fixture--6-december-2026)
+now distinguishes known before-send and after-send cancellation in stage,
+sent and RTT-absence counts. An intermediate writer candidate exposed the
+old hardcoded sent overcount. A final precommit control also reproduced a
+fresh append overwriting an inconsistent retained stage count; the writer
+now checks the prior family before replacement. Follow-up controls also
+closed empty-window count and fixed source/context admission gaps before
+append or seal. A further control rejects unacknowledged cohort rows before
+first append. The current in-memory V1 fixture discovery passed 62/62 on
+Python 3.12.3 and SQLite 3.45.1. This advances the finite synthetic
+producer-to-store contract. Unknown completion, real Engine/scheduler
+handoff, durable protected storage and complete-family `B_Q` remain open
+under the existing Q/W11 owners; no product or native admission follows.
+
+**S0.5 Recovery capture prerequisite — 6 December:** the
+[UI handoff](../../tasks/slint-gui-handoff.md#expanded-recovery-capture-feasibility--6-december-2026)
+identifies one missing rendered view of the contract-six five-step path.
+The exact cloud Fontconfig SDK is absent here, and the current host
+`pkgconf` differs from the reviewed SDK pin, so the configured capture
+lane was not run and no UI source was changed. Re-enter through the exact
+reviewed SDK/host inputs or a separately reviewed SDK transition; the
+source-order check and historical 50 frames provide no expanded-path
+rendered or native approval.
+
 **Core mutation checkpoint — 6 December:** the
 [closed combined-candidate binding review](../../tasks/s1.3-source-selection-readiness.md#closed-phasestep-combined-candidate-binding-review--6-december-2026)
 refreshes the 854-product fingerprint, eight protected hashes and 22 proof
