@@ -65,6 +65,8 @@ PRESTART_WATCHDOG_RELAY_FILES: tuple[str, ...] = (
     "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1",
     "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1",
 )
+PRESTART_OBSERVER_FIXTURE_FILES: tuple[str, ...] = tuple(
+    STRICT.WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES)
 
 
 class WindowsReleaseRoleTests(unittest.TestCase):
@@ -80,7 +82,7 @@ class WindowsReleaseRoleTests(unittest.TestCase):
                      *SERVICE_LIBTEST_FILES, *PRESTART_COMPILER_FILES,
                      *MSIX_INERT_FILES, *PRESTART_IDENTITY_FILES,
                      *PRESTART_DEPLOYMENT_OWNER_FILES, *PRESTART_GUARDIAN_FILES,
-                     *PRESTART_WATCHDOG_RELAY_FILES):
+                     *PRESTART_WATCHDOG_RELAY_FILES, *PRESTART_OBSERVER_FIXTURE_FILES):
             destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
@@ -674,6 +676,7 @@ class WindowsServiceLibtestRoleTests(unittest.TestCase):
                      *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
                      *MSIX_INERT_FILES, *PRESTART_IDENTITY_FILES, *PRESTART_DEPLOYMENT_OWNER_FILES,
                      *PRESTART_GUARDIAN_FILES, *PRESTART_WATCHDOG_RELAY_FILES,
+                     *PRESTART_OBSERVER_FIXTURE_FILES,
                      *PRESTART_COMPILER_FILES,
                      "tools/windows-service-fixture/Cargo.toml",
                      "tools/windows-service-fixture/src/lib.rs",
@@ -1435,6 +1438,136 @@ class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
             STRICT.windows_prestart_watchdog_relay_role(self.root, source_snapshot=snapshot)
 
 
+class WindowsPrestartObserverFixtureRoleTests(unittest.TestCase):
+    """The fixture's compiler and launch source is a distinct EXE image class."""
+
+    def setUp(self) -> None:
+        temporary: tempfile.TemporaryDirectory = tempfile.TemporaryDirectory(
+            prefix="nevrotick-observer-fixture-role-")
+        self.addCleanup(temporary.cleanup)
+        self.root: Path = Path(temporary.name)
+        for name in ("policy/verification-manifest.toml", *PRESTART_OBSERVER_FIXTURE_FILES):
+            destination: Path = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory: dict = tomllib.loads(
+            (self.root / "policy/verification-manifest.toml").read_text())
+
+    def test_healthy_fixture_exe_is_distinct_and_retains_open_compiler_inputs(self) -> None:
+        role: STRICT.WindowsPrestartObserverFixtureRole = (
+            STRICT.windows_prestart_observer_fixture_role(self.root))
+        self.assertEqual(role.role, "lab-prestart-observer-fixture-exe")
+        self.assertEqual(role.artifact, "nevrotick-prestart-observer.exe")
+        self.assertEqual(role.producer_source, PRESTART_OBSERVER_FIXTURE_FILES[0])
+        self.assertEqual(role.launcher_host_sources,
+                         (PRESTART_OBSERVER_FIXTURE_FILES[2], PRESTART_OBSERVER_FIXTURE_FILES[3],
+                          PRESTART_OBSERVER_FIXTURE_FILES[4], PRESTART_OBSERVER_FIXTURE_FILES[5]))
+        self.assertEqual(role.consumer_module_source, PRESTART_OBSERVER_FIXTURE_FILES[1])
+        self.assertEqual(role.launcher_source, PRESTART_OBSERVER_FIXTURE_FILES[3])
+        self.assertEqual(role.compiler_flags, ("/nologo", "/target:exe", "/platform:x64"))
+        self.assertIn("implicit-config-and-references-open", role.compiler_state)
+        self.assertEqual(role.launch_state,
+                         "fixture-wrapper-and-direct-csharp-start-branches-source-only")
+        self.assertEqual(role.observed_evidence, "source-attribution-only")
+        self.assertIn("emitted-image", role.required_evidence)
+        with self.assertRaises(AttributeError):
+            role.observed_evidence = "native-qualified"
+
+    def test_omitted_crossed_and_false_evidence_refuse(self) -> None:
+        for mutation in ("omitted", "crossed", "wrong-flags", "missing-pin", "false-native"):
+            with self.subTest(mutation=mutation):
+                changed: dict = copy.deepcopy(self.inventory)
+                section: dict = changed["windows_prestart_observer_fixture_role"]
+                if mutation == "omitted":
+                    del changed["windows_prestart_observer_fixture_role"]
+                elif mutation == "crossed":
+                    section["consumer_module_source"] = PRESTART_OBSERVER_FIXTURE_FILES[3]
+                elif mutation == "wrong-flags":
+                    section["compiler_flags"] = ["/nologo", "/target:exe", "/platform:anycpu"]
+                elif mutation == "missing-pin":
+                    section["source_sha256"].pop()
+                else:
+                    section["observed_evidence"] = "native-qualified"
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "observer fixture role differs"):
+                    STRICT.windows_prestart_observer_fixture_role(self.root, changed)
+
+    def test_repinned_compiler_or_consumer_change_refuses(self) -> None:
+        variants: tuple[tuple[str, bytes, bytes], ...] = (
+            (PRESTART_OBSERVER_FIXTURE_FILES[0], b"$sourceImage = Join-Path $fixtureRoot $imageName",
+             b"$sourceImage = Join-Path $fixtureRoot $otherName"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0], b"$image = Join-Path $Directory $imageName",
+             b"$image = Join-Path $Directory $otherName"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0], b"$sourcePath = Join-Path $fixtureRoot 'observer.cs'",
+             b"$sourcePath = Join-Path $fixtureRoot 'other.cs'"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0], b"/target:exe /platform:x64",
+             b"/target:exe /platform:anycpu"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0], b"$imageBytes = (Get-Item -LiteralPath $sourceImage).Length",
+             b"$imageBytes = (Get-Item -LiteralPath $otherImage).Length"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0], b"[IO.File]::Copy($sourceImage, $image)",
+             b"[IO.File]::Copy($otherImage, $image)"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0],
+             b"$imageDigest = (Get-FileHash -LiteralPath $sourceImage -Algorithm SHA256).Hash.ToLowerInvariant()",
+             b"$imageDigest = (Get-FileHash -LiteralPath $otherImage -Algorithm SHA256).Hash.ToLowerInvariant()"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0],
+             b"Invoke-PrestartObserver -Actor $Actor -ImagePath $ImagePath",
+             b"Invoke-OtherObserver -Actor $Actor -ImagePath $ImagePath"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0],
+             b"$child = [NevroTick.PrestartObserverChild]::Start($ImagePath, $imageBytes, $Digest, $Selector,\n"
+             b"                        $Actor, $clock, $TimeoutMilliseconds, $StandardUserSid, $ProvisioningUserSid)",
+             b"$child = [NevroTick.PrestartObserverChild]::Other($ImagePath, $imageBytes, $Digest, $Selector,\n"
+             b"                        $Actor, $clock, $TimeoutMilliseconds, $StandardUserSid, $ProvisioningUserSid)"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0],
+             b"$child = [NevroTick.PrestartObserverChild]::Start($ImagePath, $imageBytes, $Digest, $Selector,\n"
+             b"                        $Actor, $clock, $TimeoutMilliseconds, $StandardUserSid)",
+             b"$child = [NevroTick.PrestartObserverChild]::Other($ImagePath, $imageBytes, $Digest, $Selector,\n"
+             b"                        $Actor, $clock, $TimeoutMilliseconds, $StandardUserSid)"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0],
+             b"-ProvisioningUserSid $currentSid -DirectLauncher:$direct",
+             b"-ProvisioningUserSid $currentSid -OtherLauncher:$direct"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[1],
+             b"$launcher::Start($ImagePath, $ExpectedBytes, $ExpectedSha256, $Selector, $Actor, $Clock",
+             b"$launcher::Other($ImagePath, $ExpectedBytes, $ExpectedSha256, $Selector, $Actor, $Clock"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[3], b"public static PrestartObserverChild Start(",
+             b"public static PrestartObserverChild Other("),
+        )
+        for name, old, replacement in variants:
+            with self.subTest(name=name):
+                path: Path = self.root / name
+                original: bytes = path.read_bytes()
+                self.assertEqual(original.count(old), 1)
+                candidate: bytes = original.replace(old, replacement, 1)
+                path.write_bytes(candidate)
+                changed: dict = copy.deepcopy(self.inventory)
+                for pin in changed["windows_prestart_observer_fixture_role"]["source_sha256"]:
+                    if pin["path"] == name:
+                        pin["sha256"] = hashlib.sha256(candidate).hexdigest()
+                try:
+                    leaf: str = Path(name).name
+                    if leaf in STRICT.WINDOWS_PRESTART_OBSERVER_FIXTURE_PINS:
+                        with self.assertRaisesRegex(STRICT.ENV.Incomplete, "code-owned pin"):
+                            STRICT.windows_prestart_observer_fixture_role(self.root, changed)
+                    with patch.dict(STRICT.WINDOWS_PRESTART_OBSERVER_FIXTURE_PINS,
+                                    {leaf: hashlib.sha256(candidate).hexdigest()}
+                                    if leaf in STRICT.WINDOWS_PRESTART_OBSERVER_FIXTURE_PINS else {}):
+                        with self.assertRaisesRegex(STRICT.ENV.Incomplete,
+                                                    "selected source route differs"):
+                            STRICT.windows_prestart_observer_fixture_role(self.root, changed)
+                finally:
+                    path.write_bytes(original)
+        self.assertEqual(STRICT.windows_prestart_observer_fixture_role(self.root).role,
+                         "lab-prestart-observer-fixture-exe")
+
+    def test_snapshot_drift_refuses_after_healthy_capture(self) -> None:
+        snapshot: dict[str, bytes] = {
+            name: (self.root / name).read_bytes() for name in PRESTART_OBSERVER_FIXTURE_FILES}
+        self.assertEqual(STRICT.windows_prestart_observer_fixture_role(
+            self.root, source_snapshot=snapshot).role, "lab-prestart-observer-fixture-exe")
+        name: str = PRESTART_OBSERVER_FIXTURE_FILES[0]
+        (self.root / name).write_bytes(snapshot[name] + b"\n# changed after capture\n")
+        with self.assertRaisesRegex(STRICT.ENV.Incomplete, "changed after its bounded snapshot"):
+            STRICT.windows_prestart_observer_fixture_role(self.root, source_snapshot=snapshot)
+
+
 class WindowsCngRoleTests(unittest.TestCase):
     """Bind all four CNG diagnostic targets without manufacturing runtime credit."""
 
@@ -1946,6 +2079,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
     PRESTART_DEPLOYMENT_OWNER_FILES: tuple[str, ...] = PRESTART_DEPLOYMENT_OWNER_FILES
     PRESTART_GUARDIAN_FILES: tuple[str, ...] = PRESTART_GUARDIAN_FILES
     PRESTART_WATCHDOG_RELAY_FILES: tuple[str, ...] = PRESTART_WATCHDOG_RELAY_FILES
+    PRESTART_OBSERVER_FIXTURE_FILES: tuple[str, ...] = PRESTART_OBSERVER_FIXTURE_FILES
     ENGINE_FILES: tuple[str, ...] = ENGINE_HELPER_FILES
     ALLOCATION_FILES: tuple[str, ...] = ALLOCATION_SOURCE_FILES
     EVENT_RESOURCE_FILES: tuple[str, ...] = EVENT_RESOURCE_FILES
@@ -1963,6 +2097,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
                      *self.PRESTART_IDENTITY_FILES,
                      *self.PRESTART_DEPLOYMENT_OWNER_FILES,
                      *self.PRESTART_GUARDIAN_FILES, *self.PRESTART_WATCHDOG_RELAY_FILES,
+                     *self.PRESTART_OBSERVER_FIXTURE_FILES,
                      *self.ENGINE_FILES,
                      *ENGINE_SELECTED_FILES,
                      *self.ALLOCATION_FILES, *EVENT_RESOURCE_FILES,
@@ -2006,6 +2141,9 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         watchdog_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.PRESTART_WATCHDOG_RELAY_FILES}
+        observer_fixture_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.PRESTART_OBSERVER_FIXTURE_FILES}
         engine_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.ENGINE_FILES}
@@ -2028,6 +2166,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertEqual(report["prestart_deployment_owner_source_sha256"], deployment_expected)
         self.assertEqual(report["prestart_guardian_source_sha256"], guardian_expected)
         self.assertEqual(report["prestart_watchdog_relay_source_sha256"], watchdog_expected)
+        self.assertEqual(report["prestart_observer_fixture_source_sha256"], observer_fixture_expected)
         self.assertEqual(report["engine_helper_source_sha256"], engine_expected)
         self.assertEqual(report["allocation_role_source_sha256"], allocation_expected)
         self.assertEqual(report["event_resource_role_source_sha256"], event_expected)
@@ -2047,6 +2186,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertFalse(set(deployment_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(guardian_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(watchdog_expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(observer_fixture_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(engine_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(event_expected) & set(STRICT.CONFIG_FILES))
 
@@ -2057,6 +2197,7 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
                      *self.MSIX_INERT_FILES, *self.PRESTART_IDENTITY_FILES,
                      *self.PRESTART_DEPLOYMENT_OWNER_FILES,
                      *self.PRESTART_GUARDIAN_FILES, *self.PRESTART_WATCHDOG_RELAY_FILES,
+                     *self.PRESTART_OBSERVER_FIXTURE_FILES,
                      *self.ENGINE_FILES, *self.ALLOCATION_FILES,
                      *self.EVENT_RESOURCE_FILES):
             path: Path = self.root / name

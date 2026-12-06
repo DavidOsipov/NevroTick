@@ -7527,5 +7527,62 @@ source reader required them. The follow-up adds exactly those four fixture
 paths. The original failing test and its copied-source drift neighbor pass
 2/2 locally; the complete affected portable-analysis module passes 198/198.
 The other broad copied-root sites were complete on review. The first
-hosted failure remains recorded, and a successful exact repaired-head hosted
-run is still required for hosted acceptance. No native credit follows.
+hosted failure remains recorded. The exact repaired `f4121c8` head's
+[Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47661134368)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47661134412)
+both completed successfully. Portable product and explicit KE steps passed;
+the PR41-only service job was skipped. This closes the hosted integration
+repair for that head, not the newer observer source row or native qualification.
+
+### B1 observer fixture EXE source role — 6 December 2026
+
+The `windows_prestart_observer_fixture_role` records a separate source-only
+image class for `nevrotick-prestart-observer.exe`. The fixture's C# here-string
+is written to `observer.cs` and passed to the selected runtime `csc.exe` with
+`/nologo /target:exe /platform:x64` and an output path. The fixture then hashes
+the emitted local file, copies it to its test directory and invokes its
+observer controls. Those are source-checked edges, not an observed compiler or
+image result. The fixture exercises both `Invoke-PrestartObserver` and a direct
+`PrestartObserverChild.Start` test branch; no claim that every case traverses
+the PowerShell wrapper is made.
+
+The four external C# files in `launcher_host_sources` are **not explicitly
+passed** to that EXE compilation. `prestart_child.psm1` may load them
+through Add-Type for the launcher host; `prestart_scm_window.cs` is conditional on `Test-Path`, and
+the current source roster pins its present bytes. The Cargo service libtest
+role separately produces a hashed build artifact with its own build identity.
+An eventual staged observer path may select either image class only after
+its actual producer and bytes are established; this row does not equate their
+build outputs or authorize substitution.
+
+| Stage / skill | Requirement, action and evidence | Remaining status |
+| --- | --- | --- |
+| B1 source planning — `plan-code-change`, `security-build-deployment` | Trace fixture here-string, C# source file, x64 compiler call, hash/copy and the two launch branches. Keep source, emitted image and installed load separate under CHECK-20/26 and W11-W05. | Compiler defaults remain active because `/noconfig` is absent; referenced assembly closure, emitted bytes and staged choice remain open. |
+| Contract/static QA — `qa-test-planning`, `qa-contract-tests`, `qa-static-checks`, `qa-regression-selection` | Closed manifest/strict/product source admission and a post-snapshot bookend bind the six source files. Focused healthy/refusal cases cover omitted/crossed fields, x64 command, copy/hash/launch edges, false native status and later source drift. Rebound-source route cases reach the selected-edge refusal after updating test-local code and manifest pins. | Lexical source checks do not prove the PowerShell AST, C# compilation, CLR load, process effects or native policy. |
+| Candidate review — `qa-pre-commit` | Six new focused Python cases pass. The first broad release-role run failed 8 cases and errored 4 because older synthetic roots omitted new inputs; those copied roots are repaired. A concurrently running product suite used two different in-flight source shapes, so its one failure is not candidate evidence. On the frozen source, release-role 89/89, strict-policy 49/49, portable-analysis 198/198 and Phase/Step 113/113 pass. Direct strict admission passes. | The full product-admission module ran 235 cases with two unrelated metadata generator 10-second timeouts; both exact cases pass 2/2 in isolation. The full local module remains incomplete; hosted exact-candidate admission and native qualification remain separate. |
+
+The two frozen-run timeout cases were
+`test_msix_handoff_marks_every_observed_leaf_and_leaves_all_production_slots_open`
+and `test_msix_handoff_reconciles_both_pe_declaration_records`. Both stopped in
+their fixture's `metadata/pipeline/__main__.py generate` subprocess after its
+existing 10-second limit, before their own assertions. Their isolated 2/2 pass
+does not convert the 235-case run into an all-pass result. No observer-role
+assertion failed in that run.
+
+An independent source review found two bounded claim gaps: the direct
+C# Start call sites were not selected by the route guard, and the
+external launcher-host C# inputs were described too strongly as absent
+from implicit compiler inputs. The guard now binds both direct calls,
+the source/output aliases and a positive direct-switch fixture case;
+repinned route mutations challenge those edges. New handwritten locals
+carry explicit types, and the record says only that the external files
+are not explicitly passed to csc. After those repairs, the complete
+release-role, strict-policy, portable-analysis and Phase/Step modules
+pass 89/89, 49/49, 198/198 and 113/113 on the revised candidate. The
+focused product-admission observer case passes 1/1; the earlier full
+235-case module remains incomplete as recorded above.
+
+The earlier watchdog/relay role and four-source helper DLL remain distinct. The
+Sandbox inventory and hard whole-guest/output bounds still hold native B1
+dispatch. No Core mutation, full Windows image, package or release gate is
+lifted by this source row.

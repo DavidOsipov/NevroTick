@@ -582,6 +582,44 @@ source_sha256 = [
     { path = "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1", sha256 = "a26536fb60a3e9429091b719ce37e83b6b6154938b47ff53e31f76766aee07ea" },
 ]
 
+# Distinct fixture-generated C# EXE. Its embedded here-string is written as
+# observer.cs and passed to csc; the external C# files below are launcher-host
+# Add-Type inputs, not explicitly passed to that EXE compilation. The SCM source is loaded
+# conditionally when present; this roster pins its present bytes. Fixture cases
+# use both the PowerShell wrapper and a direct C# Start branch. A staged observer
+# path may instead select a separate Cargo libtest image. csc default
+# configuration/references and emitted/loaded/native/package facts remain open.
+[windows_prestart_observer_fixture_role]
+schema_version = 1
+scope = "w11-prestart-observer-fixture-csharp-source-binding"
+role = "lab-prestart-observer-fixture-exe"
+artifact = "nevrotick-prestart-observer.exe"
+image_class = "fixture-generated-csharp-exe"
+producer_source = "tools/windows-service-fixture/msix/test_prestart_observer.ps1"
+launcher_host_sources = [
+    "tools/windows-service-fixture/msix/prestart_actor_token.cs",
+    "tools/windows-service-fixture/msix/prestart_observer_child.cs",
+    "tools/windows-service-fixture/msix/prestart_archive_facts.cs",
+    "tools/windows-service-fixture/msix/prestart_scm_window.cs",
+]
+consumer_module_source = "tools/windows-service-fixture/msix/prestart_child.psm1"
+launcher_source = "tools/windows-service-fixture/msix/prestart_observer_child.cs"
+compiler_flags = ["/nologo", "/target:exe", "/platform:x64"]
+compiler_state = "runtime-csc-command-bound-implicit-config-and-references-open"
+host_state = "fixture-requires-x64-windows-powershell-5.1-desktop-not-observed"
+launch_state = "fixture-wrapper-and-direct-csharp-start-branches-source-only"
+source_state = "fixture"
+observed_evidence = "source-attribution-only"
+required_evidence = "compiler-config-reference-closure-emitted-image-staged-name-native-policy-installed-package-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/test_prestart_observer.ps1", sha256 = "17f50280fdc58e23e988ffdc52ee174cd802d95bb2490d4fa6fcb0134e2f733d" },
+    { path = "tools/windows-service-fixture/msix/prestart_child.psm1", sha256 = "69de289a6f9e80c9674771e57ad63a00b7ac6e3d76da111fb6b44751b4afe7d9" },
+    { path = "tools/windows-service-fixture/msix/prestart_actor_token.cs", sha256 = "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1" },
+    { path = "tools/windows-service-fixture/msix/prestart_observer_child.cs", sha256 = "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581" },
+    { path = "tools/windows-service-fixture/msix/prestart_archive_facts.cs", sha256 = "59d22b378eca578e10f5c62a407c44571212d1b95fe41c23ab0bdfa52d4e5411" },
+    { path = "tools/windows-service-fixture/msix/prestart_scm_window.cs", sha256 = "7e1ea7a721f45796ef6f176115029f16c7bdf9f99fb1e097aef9f4e96427629b" },
+]
+
 # The standalone CNG/TLS binaries are diagnostic fixtures, outside the product
 # workspace and package. These rows bind Rust entry sources only; module closure,
 # emitted PE/PDB identity, startup policy and native behavior remain unqualified.

@@ -3056,6 +3056,7 @@ class EvidenceTests(unittest.TestCase):
                 "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1",
                 "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1",
                 "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1",
+                "tools/windows-service-fixture/msix/test_prestart_observer.ps1",
             )
             for name in (*manifests, *role_sources, proof, SCOPE.policy, "scripts/portable-analysis.py",
                          "scripts/prepare-product.py", "scripts/analysis-runtime.py", "scripts/check-analysis.py",
@@ -5493,6 +5494,7 @@ class EngineSourcePolicyEquivalenceTests(unittest.TestCase):
                          *MODULE.PRODUCT.STRICT.WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_PRESTART_GUARDIAN_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES,
+                         *MODULE.PRODUCT.STRICT.WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
                          *MODULE.PRODUCT.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES):

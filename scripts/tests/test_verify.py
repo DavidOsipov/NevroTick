@@ -872,6 +872,7 @@ class ProductAdmissionTests(unittest.TestCase):
                      *VERIFY.STRICT.WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES,
                      *VERIFY.STRICT.WINDOWS_PRESTART_GUARDIAN_SOURCES,
                      *VERIFY.STRICT.WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES,
+                     *VERIFY.STRICT.WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES,
                      *VERIFY.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                      "tools/windows-sandbox/engine-facade-consumer.rs",
                      *VERIFY.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
@@ -1121,6 +1122,37 @@ class ProductAdmissionTests(unittest.TestCase):
                 execute.assert_not_called()
         finally:
             path.write_bytes(original)
+        VERIFY.admit_product(self.root)
+
+    def test_product_admission_receives_observer_fixture_source_binding(self) -> None:
+        VERIFY.admit_product(self.root)
+        path: Path = self.root / "tools/windows-service-fixture/msix/test_prestart_observer.ps1"
+        original: bytes = path.read_bytes()
+        try:
+            path.write_bytes(original.replace(b"/platform:x64", b"/platform:anycpu", 1))
+            with patch.object(VERIFY.ENV, "run") as execute:
+                with self.assertRaisesRegex(VERIFY.ENV.Incomplete,
+                                            "Pre-start observer fixture source route"):
+                    VERIFY.admit_product(self.root)
+                execute.assert_not_called()
+        finally:
+            path.write_bytes(original)
+        VERIFY.admit_product(self.root)
+
+        manifest: Path = self.root / "policy/verification-manifest.toml"
+        source: str = manifest.read_text()
+        head: str
+        section: str
+        head, section = source.split("[windows_prestart_observer_fixture_role]", 1)
+        manifest.write_text(head + "[windows_prestart_observer_fixture_role]" + section.replace(
+            'observed_evidence = "source-attribution-only"',
+            'observed_evidence = "native-qualified"', 1))
+        with patch.object(VERIFY.ENV, "run") as execute:
+            with self.assertRaisesRegex(VERIFY.ENV.Incomplete,
+                                        "Pre-start observer fixture role differs"):
+                VERIFY.admit_product(self.root)
+            execute.assert_not_called()
+        manifest.write_text(source)
         VERIFY.admit_product(self.root)
 
     def test_reviewed_seven_member_graph_is_accepted(self):

@@ -1768,7 +1768,19 @@ bounded host output and an observed ordinary actor. No native, package or
 Core mutation hold is lifted.
 The first hosted run found a handwritten copied-root fixture missing four of
 these source leaves. The owning [B1 task](../../tasks/build-optimization.md#b1-watchdog-and-relay-source-roster--6-december-2026)
-records the focused repair and retains hosted acceptance pending a new run.
+records the focused repair. The exact `f4121c8`
+[Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47661134368)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47661134412)
+both succeeded; the PR41-only job was skipped. This closes that hosted
+integration repair, while the newer observer row awaits its own CI.
+
+**B1 observer fixture EXE source row — 6 December:** the
+[owning B1 task](../../tasks/build-optimization.md#b1-observer-fixture-exe-source-role--6-december-2026)
+now distinguishes the fixture-generated C# observer EXE from the Cargo libtest
+producer. It binds the fixture's source → x64 `csc.exe` command → hash/copy and
+wrapper/direct-launch branches, while keeping emitted bytes, implicit compiler
+inputs, staged image choice, CLR load, native policy and package status open.
+The native Sandbox hold above remains; this source row grants no qualification.
 
 **Core mutation checkpoint — 6 December:** the
 [closed combined-candidate binding review](../../tasks/s1.3-source-selection-readiness.md#closed-phasestep-combined-candidate-binding-review--6-december-2026)

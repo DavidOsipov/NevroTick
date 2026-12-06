@@ -207,6 +207,18 @@ WINDOWS_PRESTART_WATCHDOG_RELAY_CODE_PINS: dict[str, str] = {
     "prestart_deployment_activation.psm1": "dded1c5d9aa30b151f4d6b10c3786c58af43dd544caac4bb085b1027d2048999",
     "test_prestart_mapped_deployment.ps1": "a26536fb60a3e9429091b719ce37e83b6b6154938b47ff53e31f76766aee07ea",
 }
+WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES: dict[str, int] = {
+    "tools/windows-service-fixture/msix/test_prestart_observer.ps1": 64 * 1024,
+    "tools/windows-service-fixture/msix/prestart_child.psm1": 64 * 1024,
+    "tools/windows-service-fixture/msix/prestart_actor_token.cs": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_observer_child.cs": 128 * 1024,
+    "tools/windows-service-fixture/msix/prestart_archive_facts.cs": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_scm_window.cs": 64 * 1024,
+}
+WINDOWS_PRESTART_OBSERVER_FIXTURE_PINS: dict[str, str] = {
+    "test_prestart_observer.ps1": "17f50280fdc58e23e988ffdc52ee174cd802d95bb2490d4fa6fcb0134e2f733d",
+    "prestart_child.psm1": "69de289a6f9e80c9674771e57ad63a00b7ac6e3d76da111fb6b44751b4afe7d9",
+}
 CNG_LAB_LAUNCH_SHA256: str = "6bd32f8874abeba767b7b5cb00b229b1bdf7dff351dabc264ba76cd80c0db602"
 WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
     "scripts/verify-engine-native.py": 256 * 1024,
@@ -552,6 +564,25 @@ class WindowsPrestartWatchdogRelayRole(NamedTuple):
     relay_entry_producer_source: str
     managed_host: str
     build_state: str
+    launch_state: str
+    source_state: str
+    observed_evidence: str
+    required_evidence: str
+
+
+class WindowsPrestartObserverFixtureRole(NamedTuple):
+    """Fixture-generated C# observer source route, not an admitted emitted EXE."""
+
+    role: str
+    artifact: str
+    image_class: str
+    producer_source: str
+    launcher_host_sources: tuple[str, ...]
+    consumer_module_source: str
+    launcher_source: str
+    compiler_flags: tuple[str, ...]
+    compiler_state: str
+    host_state: str
     launch_state: str
     source_state: str
     observed_evidence: str
@@ -1970,6 +2001,112 @@ def windows_prestart_watchdog_relay_role(
     return role
 
 
+def windows_prestart_observer_fixture_role(
+    root: Path, inventory: dict[str, object] | None = None, *,
+    source_snapshot: dict[str, bytes] | None = None,
+) -> WindowsPrestartObserverFixtureRole:
+    """Bind the fixture's C# source, x64 compiler call and observer launch route.
+
+    A later staged observer path may select this C# image or a separate Cargo
+    libtest image. This row binds only the C# fixture source route, not either
+    emitted image or the compiler's implicit inputs.
+    """
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES.items()
+        }
+    if (type(source_snapshot) is not dict
+            or set(source_snapshot) != set(WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES)):
+        raise ENV.Incomplete("Pre-start observer fixture snapshot differs from its closed roster.")
+    for name, maximum in WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES.items():
+        value: object = source_snapshot[name]
+        if (type(value) is not bytes or not 0 < len(value) <= maximum
+                or _windows_role_source_bytes(root, name, maximum=maximum) != value):
+            raise ENV.Incomplete("Pre-start observer fixture source changed after its bounded snapshot.")
+
+    base: str = "tools/windows-service-fixture/msix/"
+    for leaf, pin in WINDOWS_PRESTART_OBSERVER_FIXTURE_PINS.items():
+        if hashlib.sha256(source_snapshot[base + leaf]).hexdigest() != pin:
+            raise ENV.Incomplete("Pre-start observer fixture source route differs from its code-owned pin.")
+    selected: dict[str, tuple[bytes, ...]] = {
+        "test_prestart_observer.ps1": (
+            b"$fixtureSource = @'\n",
+            b"$imageName = 'nevrotick-prestart-observer.exe'",
+            b"$sourceImage = Join-Path $fixtureRoot $imageName",
+            b"$image = Join-Path $Directory $imageName",
+            b"[IO.File]::Copy($sourceImage, $image)",
+            b"Import-Module (Join-Path $PSScriptRoot 'prestart_child.psm1') -Force -PassThru",
+            b"$sourcePath = Join-Path $fixtureRoot 'observer.cs'",
+            b"[IO.File]::WriteAllText($sourcePath, $fixtureSource)",
+            b"$compiler = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'",
+            b'$compilerOutput = @(& $compiler /nologo /target:exe /platform:x64 "/out:$sourceImage" $sourcePath 2>&1)',
+            b"$imageBytes = (Get-Item -LiteralPath $sourceImage).Length",
+            b"$imageDigest = (Get-FileHash -LiteralPath $sourceImage -Algorithm SHA256).Hash.ToLowerInvariant()",
+            b"if ($DirectLauncher -or $RestartAfterLaunch) {",
+            b"foreach ($direct in @($false, $true)) {",
+            b"-ProvisioningUserSid $currentSid -DirectLauncher:$direct",
+            b"$child = [NevroTick.PrestartObserverChild]::Start($ImagePath, $imageBytes, $Digest, $Selector,\n"
+            b"                        $Actor, $clock, $TimeoutMilliseconds, $StandardUserSid, $ProvisioningUserSid)",
+            b"$child = [NevroTick.PrestartObserverChild]::Start($ImagePath, $imageBytes, $Digest, $Selector,\n"
+            b"                        $Actor, $clock, $TimeoutMilliseconds, $StandardUserSid)",
+            b"Invoke-PrestartObserver -Actor $Actor -ImagePath $ImagePath",
+        ),
+        "prestart_child.psm1": (
+            b"(Join-Path $PSScriptRoot 'prestart_actor_token.cs')",
+            b"(Join-Path $PSScriptRoot 'prestart_observer_child.cs')",
+            b"(Join-Path $PSScriptRoot 'prestart_archive_facts.cs')",
+            b"Test-Path -LiteralPath $scmSource -PathType Leaf",
+            b"[type[]]$types = @(Add-Type -LiteralPath $sources",
+            b"function Invoke-PrestartObserver {",
+            b"$launcher::Start($ImagePath, $ExpectedBytes, $ExpectedSha256, $Selector, $Actor, $Clock",
+        ),
+        "prestart_observer_child.cs": (b"public static PrestartObserverChild Start(",),
+    }
+    if any(source_snapshot[base + leaf].count(fragment) != 1
+           for leaf, fragments in selected.items() for fragment in fragments):
+        raise ENV.Incomplete("Pre-start observer fixture selected source route differs.")
+
+    role: WindowsPrestartObserverFixtureRole = WindowsPrestartObserverFixtureRole(
+        "lab-prestart-observer-fixture-exe", "nevrotick-prestart-observer.exe",
+        "fixture-generated-csharp-exe", base + "test_prestart_observer.ps1",
+        tuple(base + name for name in (
+            "prestart_actor_token.cs", "prestart_observer_child.cs",
+            "prestart_archive_facts.cs", "prestart_scm_window.cs")),
+        base + "prestart_child.psm1", base + "prestart_observer_child.cs",
+        ("/nologo", "/target:exe", "/platform:x64"),
+        "runtime-csc-command-bound-implicit-config-and-references-open",
+        "fixture-requires-x64-windows-powershell-5.1-desktop-not-observed",
+        "fixture-wrapper-and-direct-csharp-start-branches-source-only",
+        "fixture", "source-attribution-only",
+        "compiler-config-reference-closure-emitted-image-staged-name-native-policy-installed-package-pending",
+    )
+    if inventory is None:
+        try:
+            inventory = tomllib.loads(_windows_role_source_bytes(
+                root, "policy/verification-manifest.toml", maximum=512 * 1024).decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Pre-start observer fixture inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("Pre-start observer fixture inventory must be a table.")
+    expected: dict[str, object] = {
+        "schema_version": 1,
+        "scope": "w11-prestart-observer-fixture-csharp-source-binding",
+        **role._asdict(),
+        "launcher_host_sources": list(role.launcher_host_sources),
+        "compiler_flags": list(role.compiler_flags),
+        "source_sha256": [
+            {"path": name, "sha256": hashlib.sha256(source_snapshot[name]).hexdigest()}
+            for name in WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES
+        ],
+    }
+    section: object = inventory.get("windows_prestart_observer_fixture_role")
+    if (type(section) is not dict or type(section.get("schema_version")) is not int
+            or section != expected):
+        raise ENV.Incomplete("Pre-start observer fixture role differs from its closed source binding.")
+    return role
+
+
 def _cng_automatic_binary_sources(root: Path) -> set[str]:
     """Enumerate Cargo's direct and directory-main auto-discovered bin entries."""
     directory: Path = root / "tools/crypto-cng-lifecycle/src/bin"
@@ -2220,6 +2357,7 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
                        prestart_deployment_owner_snapshot: dict[str, bytes] | None = None,
                        prestart_guardian_snapshot: dict[str, bytes] | None = None,
                        prestart_watchdog_relay_snapshot: dict[str, bytes] | None = None,
+                       prestart_observer_fixture_snapshot: dict[str, bytes] | None = None,
                        allocation_snapshot: dict[str, bytes] | None = None,
                        event_resource_snapshot: dict[str, bytes] | None = None,
                        engine_helper_snapshot: dict[str, bytes] | None = None) -> dict:
@@ -2281,6 +2419,8 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
     windows_prestart_deployment_owner_role(root, inventory, source_snapshot=prestart_deployment_owner_snapshot)
     windows_prestart_guardian_role(root, inventory, source_snapshot=prestart_guardian_snapshot)
     windows_prestart_watchdog_relay_role(root, inventory, source_snapshot=prestart_watchdog_relay_snapshot)
+    windows_prestart_observer_fixture_role(
+        root, inventory, source_snapshot=prestart_observer_fixture_snapshot)
     windows_cng_fixture_role_bindings(root, inventory, source_snapshot=cng_snapshot)
     windows_engine_diagnostic_roles(root, inventory, source_snapshot=engine_helper_snapshot)
     windows_engine_selected_roles(root, inventory, source_snapshot=engine_helper_snapshot)
@@ -3046,6 +3186,10 @@ def main(argv=None) -> int:
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_PRESTART_WATCHDOG_RELAY_SOURCES.items()
         }
+        prestart_observer_fixture_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES.items()
+        }
         engine_helper_snapshot: dict[str, bytes] = {
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_ENGINE_HELPER_SOURCES.items()
@@ -3067,6 +3211,7 @@ def main(argv=None) -> int:
                                     prestart_deployment_owner_snapshot=prestart_deployment_owner_snapshot,
                                     prestart_guardian_snapshot=prestart_guardian_snapshot,
                                     prestart_watchdog_relay_snapshot=prestart_watchdog_relay_snapshot,
+                                    prestart_observer_fixture_snapshot=prestart_observer_fixture_snapshot,
                                     allocation_snapshot=allocation_snapshot,
                                     event_resource_snapshot=event_resource_snapshot,
                                     engine_helper_snapshot=engine_helper_snapshot)
@@ -3096,6 +3241,10 @@ def main(argv=None) -> int:
         }
         report["prestart_watchdog_relay_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in prestart_watchdog_relay_snapshot.items()
+        }
+        report["prestart_observer_fixture_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest()
+            for name, data in prestart_observer_fixture_snapshot.items()
         }
         report["engine_helper_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in engine_helper_snapshot.items()
@@ -3199,6 +3348,13 @@ def main(argv=None) -> int:
             raise ENV.Incomplete("Pre-start watchdog/relay source inputs changed during the check; results are stale.")
         windows_prestart_watchdog_relay_role(ROOT, config["policy/verification-manifest.toml"],
                                             source_snapshot=prestart_watchdog_relay_snapshot)
+        if any(_windows_role_source_bytes(
+                ROOT, name, maximum=WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES[name]) != data
+               for name, data in prestart_observer_fixture_snapshot.items()):
+            raise ENV.Incomplete("Pre-start observer fixture source inputs changed during the check; results are stale.")
+        windows_prestart_observer_fixture_role(
+            ROOT, config["policy/verification-manifest.toml"],
+            source_snapshot=prestart_observer_fixture_snapshot)
         if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_ENGINE_HELPER_SOURCES[name]) != data
                for name, data in engine_helper_snapshot.items()):
             raise ENV.Incomplete("Engine helper role source inputs changed during the check; results are stale.")
