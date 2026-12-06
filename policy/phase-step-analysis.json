@@ -1,7 +1,7 @@
 {
   "baseline_wall_seconds": 300,
   "campaigns_admitted": false,
-  "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+  "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
   "contracts_admitted": true,
   "contracts_wall_seconds": 300,
   "coverage_minimum_line_percent": 90,
@@ -61,12 +61,12 @@
     "crates/time-domain/Cargo.toml": "e0cb947e288754b7a85d3ca059f048d931bfca6d1264b7dd472fdb62569163ac",
     "crates/time-domain/src/clock.rs": "beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51",
     "policy/analysis-tools.json": "be49c57c0262415314daeb41ff06b65283a221ab2b68b3f7edf372449f152f53",
-    "policy/verification-manifest.toml": "b4f8327409faf85477ceb4d42990df07020e392ed91190cfea4a41bc2160fab5",
+    "policy/verification-manifest.toml": "09e91c5736f90f8d89102e0e0c43ffa6f54ddac9c95dc4d14680a47aad573142",
     "scripts/analysis-controls.py": "f39eb0123e279331e38b48addc5bdc61d29dcbb3e26e8c18ec99512b0affe1a0",
     "scripts/analysis-runtime.py": "0de6d23b2e52fea78ee81f038d216c962ef87511df53443984bb6e6aacb79dc9",
     "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",
     "scripts/check-environment.py": "59eaad695a1db3f2bf0d32c89f8ecd7d351c427da12b065522a8251e86b7c2d9",
-    "scripts/check-strict.py": "bd6d5b43ff4c15383282979950f877b551f12319ba244bbf39b9b2cdffc5e393",
+    "scripts/check-strict.py": "7d47d75029a2ac270b3e599229761d4b193ad9010a26de303cea9f4965cd0828",
     "scripts/core-adaptive-accounting.py": "5fb1e2b444a41574872d609da5c20663090abc112e50e6193b69317ab5815591",
     "scripts/core-adaptive-contracts.py": "f1cd559da260d3f2ce18a33ebc6c2abc83c21fc197479c43f9655ee361b5a039",
     "scripts/core-analysis-cohorts.py": "ad8c93ad84287d3f37284af36ac95043acb45b914dcd98465f50cb1dbbf6043d",
@@ -83,20 +83,20 @@
     "scripts/core-selection-accounting.py": "d9cba324bcc60102e93ade48fdba0a2810e5f3bfd8cda034159a3debe7b2fa83",
     "scripts/core-selection-contracts.py": "9ad09971c5fe86cfbc0e89b0a3cb9222768ebad8828da17bdeafe0e855663882",
     "scripts/core-test-layout.py": "9ea00668f912d64cb7985f39e12d44e566271e23b4970c1775835da48d2bb4f5",
-    "scripts/portable-analysis.py": "5e1c02871e33f3984ad881264d42776eba9feacbfd4b2cb4d95534381e02e17f",
+    "scripts/portable-analysis.py": "9fb5bccf2ab209501e6dbf376c380bb6c7ed7f52ffb2d90243d2c79a58229920",
     "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
-    "scripts/slint_dependency_profile.py": "90101b98e3bc9b0a4116c6cf4216fcce4ff6bb21f357a26c3768d89cd9bc5ac8",
+    "scripts/slint_dependency_profile.py": "4359cb7ba278845fc9585fbca75888f44fc194216df7b7bef382e8baa025d359",
     "scripts/slint_linux_sdk.py": "fb093b629e52be3cc771dc7f5d59eec9f7e74e625c000cb553004fb995760a91",
     "scripts/tests/test_core_test_layout.py": "c66ebab044fe5ef5cfba94e776422e4efbd053813aa2a68d88bfd07fb66467ba",
     "scripts/tests/test_phase_plan_analysis.py": "26e9d8cc5a79f76688c3eb9b8edf4287e99445f0a8963e4dc11d8328f0bea527",
-    "scripts/tests/test_phase_step_analysis.py": "88c70b4edac554de53690424f63a74da92c9682fee2a9ffded06de17fc0b16de",
+    "scripts/tests/test_phase_step_analysis.py": "d97dfcc4f47aee4034d490017a6315b5fac37c4af7cb465e72d9a2121f2e8206",
     "scripts/tests/test_phase_step_contracts.py": "9077467169c98368c172396e577b389101f8f3540798d39d3fb474de449b4b25",
-    "scripts/tests/test_portable_analysis.py": "ccbdaab4e3d016fdafe659b364debc591301b6ed32b1cacbb52f0c4e2ed9bbed",
-    "scripts/verify-core-analysis.py": "83c189baf3f19ce0d95cbd0b8f83cf6fdfaa31a7c3f8c72cad7b75a66ccd78a2",
+    "scripts/tests/test_portable_analysis.py": "9c32c80866c0cee0336de80a91645bce5d99f5e7e7af3f7f2bc1a72ec021548e",
+    "scripts/verify-core-analysis.py": "afb1d0b7b581fa1edbcf30f92e0cdc0f0d2ab2637d0bb074c82fd3b94ceee2d4",
     "scripts/verify-time-domain-analysis.py": "9d9fd6f24da6f0f2e9074206b994325c22e4bbd66b0359b44163ae962ac7de48",
     "scripts/verify.py": "e235a6abdd6a3fa83ed181427cda91d480f3bff358ea37c54eae7181af9a2874",
     "tasks/s0.1-chrony-ledger.json": "062074e63412fdc3fa343acc7198d049d3809f2f006282daf16166d1fb4c8db5",
-    "tasks/s1.3-source-selection-readiness.md": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f"
+    "tasks/s1.3-source-selection-readiness.md": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4"
   },
   "jobs": 6,
   "maximum_listed_per_file": 512,
@@ -106,7 +106,7 @@
   "mutation_debug_info": 0,
   "mutation_equivalences": [
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "AUTOMATIC-PROFILE-NORMAL-POSITIVE",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs",
@@ -143,7 +143,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "AUTOMATIC-PROFILE-NORMAL-POSITIVE",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "The raw profile may contain any threshold, but its immutable private FixtureStepLimits is already checked by its sole constructor: mandatory Garde and limits_rule require a strictly positive normal maximum. Its copying getter therefore makes both >0 and >=0 true. Threshold rejection, normality, evaluation order, outputs, errors and effects are unchanged over the profile boundary domain. Zero additional kills.",
@@ -151,7 +151,7 @@
       "source_sha256": "541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "AUTOMATIC-SIGNIFICAND-HIDDEN-BIT",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs",
@@ -188,7 +188,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "AUTOMATIC-SIGNIFICAND-HIDDEN-BIT",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "The fraction mask retains only bits 0 through 51, while 1_u64<<52 sets only bit 52. Their disjoint operands give identical u64 results under OR and XOR for every bit pattern reaching the expression. No overflow or rounding is introduced; raw-input refusal, checked exponent, outputs, errors and effects are unchanged. Zero additional kills.",
@@ -196,7 +196,7 @@
       "source_sha256": "541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "AUTOMATIC-SOURCE-CONTEXT-IDENTITY",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs",
@@ -233,7 +233,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "AUTOMATIC-SOURCE-CONTEXT-IDENTITY",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "SourceLine has private immutable fields and its sole construction copies the actual combined estimate source context and ControllerBasis from its chart. Mandatory complete_chart_outcome checks both source frame and generation before estimate publication; history_error also enforces the source projection mapping. Thus both leading context mismatch operands are false for every admitted SourceLine, and || and && agree. The pure total getters add no short-circuit effects; remaining map/domain guards, numerical work, refusals and lifecycle behavior are unchanged. Zero additional kills.",
@@ -241,7 +241,7 @@
       "source_sha256": "541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN",
       "mutant": {
         "file": "crates/time-core/src/regression/chart/roundoff/automatic.rs",
@@ -278,7 +278,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Only the right point passed to coefficient_addition_error loses its unary negation. That helper observes this operand solely through abs, so every admitted finite binary64 value, including both signed zeros and normal endpoints, supplies identical magnitude bits. Point subtraction, inherited errors, outward operations, first failure and checked output are unchanged; there are no state or lifecycle effects. This independently reviewed equivalence grants zero additional kills.",
@@ -286,7 +286,7 @@
       "source_sha256": "377030d4bc68970e3c6090d604504bd4e75a9b6f5b30bfa5178a671b08253ecf"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-ADAPTIVE-DISJOINT-MANTISSA",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs",
@@ -323,7 +323,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-ADAPTIVE-DISJOINT-MANTISSA",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "The fraction mask retains bits 0 through 51; the implicit bit occupies only bit 52. Disjoint operands have the same OR and XOR result for every bit pattern. The identical significand feeds the same checked exact ceiling, errors and outputs. No kill credit.",
@@ -331,7 +331,7 @@
       "source_sha256": "e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-ADAPTIVE-NORMAL-POSITIVE",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs",
@@ -368,7 +368,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-ADAPTIVE-NORMAL-POSITIVE",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Unchanged is_normal short-circuits before the changed >0 versus >=0 comparison. It excludes signed zeros, subnormals, infinities and NaNs; positive normals satisfy both comparisons and negative normals neither. Whole-profile acceptance, errors and effects are identical over raw fields. No kill credit.",
@@ -376,7 +376,7 @@
       "source_sha256": "e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-ADAPTIVE-UNREACHABLE-CEILING",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs",
@@ -413,7 +413,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-ADAPTIVE-UNREACHABLE-CEILING",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Changing ceiling>2^53 to >=2^53 differs only at exact integer ceiling 2^53, which no positive binary64 seconds input reaches. Consecutive seconds encodings 0x41612e0be826d694 and 0x41612e0be826d695 have exact scaled values 2^53-341223/262144 and 2^53+588233/1048576; they straddle the entire candidate interval. Outputs/errors/effects agree. No kill credit.",
@@ -421,7 +421,7 @@
       "source_sha256": "e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-ANCHOR-ABS-SIGN",
       "mutant": {
         "file": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
@@ -458,7 +458,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-ANCHOR-ABS-SIGN",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Only the coefficient-bound operand loses unary negation. The current coefficient_addition_error immediately takes right.abs(); abs(-x) and abs(x) have identical bits for every admitted finite x, including both signed zeros. Earlier effect admission, actual phase subtraction, zero-effect shortcut and every later checked bound/output remain identical. No kill credit.",
@@ -466,7 +466,7 @@
       "source_sha256": "9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-CLOCK-ORDER-RECHECK",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs",
@@ -503,7 +503,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-CLOCK-ORDER-RECHECK",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "The exact second || changes C||A||B to C||(A&&B): C is context mismatch, A/B the backwards-clock predicates. Context mismatch and both-backwards still reject immediately. A single backwards clock rejects via checked duration_since with the same Map error before numerical checks or witness mutation. Neither-backwards paths agree. Checked subtraction is pure and total; allocation, panic, Drop, state and custody effects do not differ. Extra bounded local arithmetic changes no existing worst-case work bound; no timing equality or kill is claimed.",
@@ -511,7 +511,7 @@
       "source_sha256": "06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-DURATION-MIN-EQUALITY",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs",
@@ -548,7 +548,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-DURATION-MIN-EQUALITY",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "The comparison changes branch only when nanosecond counts are equal. ActiveAwakeDurationNs is Copy with one private u64 field, so either branch yields the identical complete typed representation. Requested duration/deadline, checked-add errors, pending state and later effects agree. The separate correction_horizon used for rate arithmetic is unchanged. Zero additional kills.",
@@ -556,7 +556,7 @@
       "source_sha256": "06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-INTERVAL-ZERO-PRODUCT",
       "mutant": {
         "file": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
@@ -593,7 +593,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-INTERVAL-ZERO-PRODUCT",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "For both whole-zero operands the same ZERO shortcut executes; for neither the same loop executes. With exactly one whole-zero operand every endpoint pair meets the unchanged inner zero OR and returns literal +0 bounds, so reduction produces canonical ZERO without products/outward failures. Extra work is bounded to four pure pairs. No kill credit.",
@@ -601,7 +601,7 @@
       "source_sha256": "9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-ISSUED-NEGATIVE-DIRECTION",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs",
@@ -638,7 +638,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-ISSUED-NEGATIVE-DIRECTION",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Mandatory shared request admission requires abs(requested)>error>=0 for Chart and Intent construction, excluding both signed zeros. Requested <0 and <=0 therefore agree for every admitted StepIssued. Actual achieved-step predicates, earlier refusal priority and every later recorded effect remain unchanged. This approval covers only the requested-debt operand. Zero additional kills.",
@@ -646,7 +646,7 @@
       "source_sha256": "48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-ISSUED-NEGATIVE-OVERSHOOT",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs",
@@ -683,7 +683,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-ISSUED-NEGATIVE-OVERSHOOT",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Mandatory shared request admission excludes both signed-zero requested debts for Chart and Intent roles. Requested <0 and <=0 agree for every admitted StepIssued, independently of supplied Ok next-debt sign or Err debt result. Actual next-debt comparison, envelope/authority/deadline checks and all recorded effects remain unchanged. Zero additional kills.",
@@ -691,7 +691,7 @@
       "source_sha256": "48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-ISSUED-POSITIVE-DIRECTION",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs",
@@ -728,7 +728,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-ISSUED-POSITIVE-DIRECTION",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Mandatory shared prepare_step construction requires abs(requested)>error>=0 in both manual Chart and automatic Intent roles. Neither signed zero is admitted to immutable issued debt, so requested >0 and >=0 agree over operation_refusal full admitted domain. Actual achieved-step predicates, short-circuit order, refusal priority and all historical/cursor/chart/frequency/retirement effects are unchanged. Zero additional kills.",
@@ -736,7 +736,7 @@
       "source_sha256": "48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-ISSUED-POSITIVE-OVERSHOOT",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs",
@@ -773,7 +773,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-ISSUED-POSITIVE-OVERSHOOT",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Shared mandatory issuance excludes both signed-zero requested debts in manual Chart and automatic Intent roles. Requested >0 and >=0 therefore agree in every Ok(next-debt) branch; Err debt behavior is identical. No association between supplied next debt and request is assumed. Actual next-debt predicate, refusal priority and historical/cursor/chart/frequency/retirement effects remain unchanged. Zero additional kills.",
@@ -781,7 +781,7 @@
       "source_sha256": "48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-NEGATIVE-CLAMP-EQUALITY",
       "mutant": {
         "file": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs",
@@ -818,7 +818,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-NEGATIVE-CLAMP-EQUALITY",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "The sole changed case is quotient exactly equal to negative transient cap. Positive finite normal cap admission makes its negation finite, nonzero and uniquely encoded; quotient then has identical negative-cap bits. Selecting bound or quotient yields identical subsequent requests, bounds, errors and effects. No kill credit.",
@@ -826,7 +826,7 @@
       "source_sha256": "74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-POSITIVE-CLAMP-EQUALITY",
       "mutant": {
         "file": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs",
@@ -863,7 +863,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-POSITIVE-CLAMP-EQUALITY",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "The sole changed case is quotient exactly equal to the positive normal transient cap. A positive finite nonzero binary64 has one encoding per value, so selecting the cap instead of the equal quotient returns identical bits. Negative-branch order, aggregate/error arithmetic, output admission and effects agree. No kill credit.",
@@ -871,7 +871,7 @@
       "source_sha256": "74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-PROFILE-NORMAL-POSITIVE",
       "mutant": {
         "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs",
@@ -908,7 +908,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-PROFILE-NORMAL-POSITIVE",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Only the normal-cap predicate changes from >0 to >=0. The unchanged preceding is_normal rejects both signed zeros, subnormals, infinities and every NaN. Positive and negative normals therefore have identical predicates. Array iteration/short-circuit order, later adaptive/automatic callbacks, complete profile admission, errors and effects agree for every raw f64 cap input. Zero additional kills.",
@@ -916,7 +916,7 @@
       "source_sha256": "06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-RATIO-DISJOINT-MANTISSA",
       "mutant": {
         "file": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
@@ -953,7 +953,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-RATIO-DISJOINT-MANTISSA",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Hidden bit52 and the masked low52fraction bits are disjoint, so OR and XOR yield identical significands. The signed-zero shortcut, checked product, exponent, later exact comparisons, errors and effects are unchanged. No kill credit.",
@@ -961,7 +961,7 @@
       "source_sha256": "9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-RATIO-OUTWARD-REFUSAL",
       "mutant": {
         "file": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
@@ -998,7 +998,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-RATIO-OUTWARD-REFUSAL",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "The weakened outer refusal cannot accept a bad span: unchanged exact endpoint inequalities reject every observation outside the conservative outward range with the same ActiveRatioMismatch. Exact terms are at most106bits; nearby alignment needs at most107bits, so extra exact work cannot introduce a new error. Signed-zero/zero-span, raw admission, representability, outputs and effects agree. No kill credit.",
@@ -1006,7 +1006,7 @@
       "source_sha256": "9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-SETTLED-BOUND-ABS-SIGN",
       "mutant": {
         "file": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs",
@@ -1043,7 +1043,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-SETTLED-BOUND-ABS-SIGN",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "The mutation changes only the sign of total passed to the addition-error bound. Current parent coefficient_addition_error first takes its magnitude, so bound operands and bits are identical. Actual RN aggregate/base products, debt subtraction/addition, ordered failures and final checked debt are untouched, including manual chart and automatic intent callers. No kill credit.",
@@ -1051,7 +1051,7 @@
       "source_sha256": "74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa"
     },
     {
-      "candidate_sha256": "4a5649e853252d0559deeea97eaa4c0701fa3e6bd111e5f2f9b4ff4b6b7a26de",
+      "candidate_sha256": "9efa0b665337a748234358788c12ae272e0f0c0799f4a439b413ca0875503bd2",
       "id": "PHASE-STEP-STEPPED-BOUND-ABS-SIGN",
       "mutant": {
         "file": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs",
@@ -1088,7 +1088,7 @@
         "path": "tasks/s1.3-source-selection-readiness.md",
         "reviewer": "/root/current_nine_equivalence_adjudication",
         "section": "PHASE-STEP-STEPPED-BOUND-ABS-SIGN",
-        "sha256": "54aea5b260199486483a5419d5be78463bc41fa45df7d22dd7e0e5f3bfec932f",
+        "sha256": "f64115a9f615274a7586704eb22ec863180e95417d43167aad3937ffe8462fd4",
         "verdict": "independently-justified-equivalent"
       },
       "rationale": "Only unary sign in the bound-helper operand changes. The actual step subtraction and admission remain unchanged; current coefficient_addition_error immediately takes abs, so both signs give identical bounds, errors and checked debt bits over the full method domain. Manual and automatic intent callers agree. No kill credit.",

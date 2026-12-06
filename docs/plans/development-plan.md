@@ -1746,6 +1746,14 @@ change with the Core policy owner before admission. The required v3 floor and
 final image, native, signed-MSIX and release gates remain in force.
 
 **Core mutation checkpoint — 6 December:** the
+[closed combined-candidate binding review](../../tasks/s1.3-source-selection-readiness.md#closed-phasestep-combined-candidate-binding-review--6-december-2026)
+refreshes the 854-product fingerprint, eight protected hashes and 22 proof
+file/candidate references after verifying unchanged Core source, tests and proof
+sections. The policy remains closed; focused reader controls pass, while vendor
+admission, the measured interval method and a new mutation campaign remain
+open under the existing 90%/95% gates.
+
+**Earlier Core mutation checkpoint — 6 December:** the
 [reader-cache campaign result](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026)
 records an incomplete eight-worker `phase_plan` attempt: 473/509 mutant
 outcomes before the unchanged inner wall timeout, a complete 790-test baseline,
