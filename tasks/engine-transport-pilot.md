@@ -40004,3 +40004,47 @@ historical. The closed Core Phase/Step policy is rebound separately for this
 combined product candidate while retaining `campaigns_admitted=false`.
 No current mutation, full Engine, native Windows, qualified mapping/date/scale,
 positive Core, package or release result follows from these two tests.
+
+### Q-S02 original send-call disposition source child — 6 December 2026
+
+DATA-A01/Q-S02 and CHECK-7/8/25/27 require stage claims to follow the actual
+effect owner. A readiness attempt or refused pre-send capture cannot stand in
+for an entered Tokio send method. The bounded Engine source child adds a closed
+`SendDisposition` to the historical `SlotReport`: `NotInvoked`,
+`InvokedUnconfirmed`, or `ConfirmedComplete`. The sole live socket owner marks
+entry immediately before Tokio's synchronous `try_send_to` in both managed
+and unmanaged routes. Tokio can return `WouldBlock` before an OS send call;
+`InvokedUnconfirmed` therefore cannot prove syscall entry. Report transfer
+derives the disposition from that mark and the existing complete-send
+confirmation, rejecting an impossible confirmed-without-entry state. The
+existing `sent()` answer is derived from
+`ConfirmedComplete`; status, facts, policy reservation, request ownership and
+network effects retain their current paths.
+
+The focused controls include a genuine pre-send capture refusal that consumes
+one readiness attempt without entering the Tokio method, a Unix-only private
+opposite-address-family fault that enters the method and returns a native
+error, and actual successful send and Stop neighbors. The first two transfer
+the terminal report through the series receiver before asserting its public
+disposition, absent facts and zero admitted samples. The address-family fault
+changes only a private fixture destination after socket construction; it is
+not an admitted configured endpoint or native Windows observation. None of
+these tests maps a result to a Q batch, input sequence or cancellation stage.
+
+The six-file source/test candidate is based on signed `825a9ee`.
+`cargo fmt --all -- --check`, offline locked no-dependency Cargo metadata and
+`git diff --check` passed. Focused Rust compilation and execution have **not**
+run locally: the configured Engine analysis needs its exact source/roster
+re-admission and a 5 GiB free-space floor, while the WSL root currently has
+about 3.8 GiB free; the full portable row also needs its admitted SDK inputs.
+Historical series, Engine source-policy and KE analysis bindings no longer
+describe the changed Rust files. Their campaigns remain closed, and the
+90%/95% requirements remain unchanged. Exact-candidate hosted Rust results,
+if obtained, must be recorded separately from this source review.
+
+The real Q-S09 scheduler/effective-policy owner, stable producer/round IDs,
+original attempt timing and completion provenance, bounded terminal and
+supplemental handoff, serialized SQLite writer and native custody remain with
+their existing task/architecture owners. `NotInvoked` alone does not establish
+a known before-send cancellation, and `InvokedUnconfirmed` establishes neither
+OS call entry, peer delivery nor a known after-send terminal outcome.

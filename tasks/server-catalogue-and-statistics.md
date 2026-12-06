@@ -4954,3 +4954,19 @@ These are local fixture checks. The real Engine handoff, unknown completion,
 late assessment, durable file-backed operation, complete-family `B_Q`,
 native Windows behavior and release qualification retain their existing
 owners and gates.
+
+### Q-S02 Engine send-call source seam — 6 December 2026
+
+The [Engine source child](engine-transport-pilot.md#q-s02-original-send-call-disposition-source-child--6-december-2026)
+retains a typed original send-call disposition in its historical per-slot
+report. It distinguishes no entered Tokio send method, method entry without a
+confirmed complete request, and a confirmed complete local send. Tokio can
+return `WouldBlock` before an OS send call, so the middle state establishes no
+syscall entry. This is the first real producer fact needed before Q-S02 can
+derive stage populations from actual acquisition. It does not itself convert
+Stop, stale policy,
+`WouldBlock`, native errors or missing completion into the fixture's two
+known cancellation categories. A real terminal envelope still needs stable
+producer/round/attempt identity, original times, effective policy generation,
+completion provenance and bounded handoff to the Q writer. The in-memory
+62-case fixture remains a separate synthetic consumer result.

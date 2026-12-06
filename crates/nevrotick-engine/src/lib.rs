@@ -886,6 +886,23 @@ impl TerminalOutcome {
     }
 }
 
+/// Original local Tokio send-API result for one historical association.
+/// This does not establish OS syscall entry, peer receipt, statistical admission
+/// or native retirement.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[must_use = "inspect the original send-call disposition before classifying a terminal attempt"]
+pub enum SendDisposition {
+    /// This request never entered Tokio's `try_send_to` method.
+    NotInvoked,
+    /// Tokio's `try_send_to` was called, but no complete 48-byte send was confirmed.
+    /// Its `WouldBlock` path can return before an OS send call, so this does not
+    /// classify syscall entry, native delivery or completion.
+    InvokedUnconfirmed,
+    /// Tokio's send method returned the complete 48-byte request length.
+    /// This confirms only the local call result, not peer receipt or native retirement.
+    ConfirmedComplete,
+}
+
 /// Bounded historical per-association output; no packet/token formatting route.
 /// A completed result remains historical after later stop/invalidation; it
 /// confers no current confidence, sample eligibility or authentication authority.
@@ -896,8 +913,8 @@ pub struct SlotReport {
     local: SocketAddr,
     /// Single terminal owner outcome, inseparable from its matching payload.
     outcome: TerminalOutcome,
-    /// Whether a complete 48-byte native send was confirmed.
-    sent: bool,
+    /// Send-API disposition retained by the live socket owner.
+    send_disposition: SendDisposition,
     /// Selected actual datagram results, including native oversize errors, at most 64.
     received: u16,
     /// Selected datagrams not committed as header/control; at most received.
@@ -987,7 +1004,13 @@ impl SlotReport {
     /// Report whether one complete 48-byte native send was confirmed.
     #[must_use]
     pub fn sent(&self) -> bool {
-        self.sent
+        self.send_disposition == SendDisposition::ConfirmedComplete
+    }
+    /// Return the original API outcome without inferring syscall entry, peer
+    /// receipt or native completion.
+    #[must_use]
+    pub const fn send_disposition(&self) -> SendDisposition {
+        self.send_disposition
     }
     /// Return the bounded number of selected actual datagram outcomes.
     #[must_use]
@@ -1118,6 +1141,9 @@ struct LiveSlot {
     phase: Phase,
     /// A complete native send was confirmed.
     sent: bool,
+    /// Tokio's send method was entered at least once, independently of
+    /// readiness attempts and pre-send capture refusals.
+    send_api_invoked: bool,
     /// Bounded count of selected native datagram outcomes.
     received: u16,
     /// Bounded count of rejected actual datagrams.
@@ -1151,6 +1177,7 @@ impl LiveSlot {
             profile: value.profile,
             phase: Phase::Sending,
             sent: false,
+            send_api_invoked: false,
             received: 0,
             rejected: 0,
             send_attempts: 0,
@@ -1181,6 +1208,13 @@ impl LiveSlot {
     /// Report pending state and remaining declared receive-work budget.
     fn can_receive(&self) -> bool {
         matches!(&self.phase, Phase::Pending(_)) && self.received < RECEIVE_CAP
+    }
+    /// Mark entry to the original synchronous Tokio send method for both managed
+    /// and unmanaged routes. Tokio can return `WouldBlock` without an OS call;
+    /// a short return, error or `WouldBlock` confirms no complete local send.
+    fn try_send_request(&mut self) -> io::Result<usize> {
+        self.send_api_invoked = true;
+        self.socket.try_send_to(&self.packet, self.peer)
     }
     /// Admit the existing pre-send capture before the caller can reserve or send.
     /// Either reading at the original cutoff keeps expiry precedence. An inverted
@@ -1215,11 +1249,17 @@ impl LiveSlot {
         let Phase::Done(outcome) = self.phase else {
             return Err(PilotError::InternalState);
         };
+        let send_disposition: SendDisposition = match (self.send_api_invoked, self.sent) {
+            (false, false) => SendDisposition::NotInvoked,
+            (true, false) => SendDisposition::InvokedUnconfirmed,
+            (true, true) => SendDisposition::ConfirmedComplete,
+            (false, true) => return Err(PilotError::InternalState),
+        };
         let report = SlotReport {
             slot,
             local: self.local,
             outcome,
-            sent: self.sent,
+            send_disposition,
             received: self.received,
             rejected: self.rejected,
             last_rejection: self.last_rejection,
@@ -1325,7 +1365,7 @@ fn attempt_send_observing(
     if !slot.admit_send_capture(&before.software(), deadline) {
         return *state;
     }
-    let result: io::Result<usize> = slot.socket.try_send_to(&slot.packet, slot.peer);
+    let result: io::Result<usize> = slot.try_send_request();
     let after: ApplicationClockCapture = observations.capture();
     complete_send(slot, result, SendBracket { before, after });
     *state
