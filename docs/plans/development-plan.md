@@ -1753,6 +1753,14 @@ sections. The policy remains closed; focused reader controls pass, while vendor
 admission, the measured interval method and a new mutation campaign remain
 open under the existing 90%/95% gates.
 
+**Engine receiving control — 6 December:** the
+[NAK original-facts follow-up](../../tasks/engine-transport-pilot.md#nak-joined-receiving-original-facts-control--6-december-2026)
+adds one genuine NAK-then-ordinary joined case. Both selected Engine KE tests,
+final Clippy and formatting passed on the isolated source candidate. This is a
+test-source result; the Engine metric rosters and native/positive-Core gates
+remain open. The closed Core policy binds the combined product identity without
+admitting mutation.
+
 **Earlier Core mutation checkpoint — 6 December:** the
 [reader-cache campaign result](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026)
 records an incomplete eight-worker `phase_plan` attempt: 473/509 mutant

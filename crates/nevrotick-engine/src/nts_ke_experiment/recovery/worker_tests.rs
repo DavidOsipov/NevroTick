@@ -3046,6 +3046,22 @@ fn assert_pair_loopback_report(
     cutoff: Instant,
     peer: [LoopbackPeerLeg<Instant>; 2],
 ) -> Result<(), Failure> {
+    assert_pair_loopback_report_with_nak(report, expected, cutoff, peer, false)
+}
+
+/// Verify the same owned pair while binding the peer's optional NTS NAK script.
+/// # Errors
+/// Refuse a missing receipt or nonordinary terminal.
+/// # Panics
+/// Fail if the report changes identities, endpoints, cutoff, work or NAK presence.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_pair_loopback_report_with_nak(
+    report: &ManagedProtectedReport,
+    expected: &crate::SourceConfigurationSnapshot,
+    cutoff: Instant,
+    peer: [LoopbackPeerLeg<Instant>; 2],
+    sends_nak: bool,
+) -> Result<(), Failure> {
     let first: &crate::ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
     let crate::ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
         return Err(Failure::Control);
@@ -3071,7 +3087,8 @@ fn assert_pair_loopback_report(
         assert!(leg.received <= leg.sending);
         assert!(leg.sending <= receipt.received_at());
     }
-    assert_loopback_work(report, true, false);
+    assert_loopback_work(report, true, sends_nak);
+    assert_eq!(report.first_nak_at().is_some(), sends_nak);
     assert_eq!(report.power_unregistration_error(), None);
     Ok(())
 }
@@ -3157,13 +3174,26 @@ fn spawn_pair_loopback_peer<'scope, 'env>(
     socket: &'env std::net::UdpSocket,
     successor: LoopbackSuccessor,
 ) -> Result<PairPeerJoin<'scope>, Failure> {
+    spawn_pair_loopback_peer_with_nak(scope, socket, successor, false)
+}
+
+/// Start the two-leg peer with a selected correlated NTS NAK before its terminal reply.
+/// # Errors
+/// Preserve the fixture thread submission refusal.
+#[cfg(any(windows, target_os = "linux"))]
+fn spawn_pair_loopback_peer_with_nak<'scope, 'env>(
+    scope: &'scope std::thread::Scope<'scope, 'env>,
+    socket: &'env std::net::UdpSocket,
+    successor: LoopbackSuccessor,
+    sends_nak: bool,
+) -> Result<PairPeerJoin<'scope>, Failure> {
     std::thread::Builder::new()
         .spawn_scoped(scope, move || {
             serve_managed_loopback(
                 socket,
                 successor.first_reply(),
                 matches!(successor, LoopbackSuccessor::ApplyOrdinary),
-                false,
+                sends_nak,
                 || Ok(Instant::now()),
             )
         })

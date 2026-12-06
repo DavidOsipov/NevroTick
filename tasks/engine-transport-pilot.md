@@ -39969,3 +39969,38 @@ The supervisor retired its scratch. All 854 configured inputs in each Rust
 receipt match the working sources after the regression-control and documentation
 updates. Native Windows trust, positive Core admission and current metric
 qualification remain open.
+
+###### NAK joined-receiving original-facts control — 6 December 2026
+
+The receiving fixture now sends one genuine correlated NTS NAK before the
+ordinary terminal reply through the existing joined worker and receiving owner.
+Its captured original facts compare the terminal NAK mark with the retired
+driver's mark and bound that time between the first commit and terminal receive.
+The actual received invocation retains both original history allocations; the
+later report must preserve their exposed facts, the exact NAK time and charged
+driver and association work. The existing no-NAK gate case remains a healthy
+neighbor. This closes the specific nonempty-NAK receiving-oracle gap above for
+CHECK-7/8/25/26/27 and KE-HIST-01/03/04/05/06/07; it changes only test source.
+
+On a frozen 2,654-file isolated WSL source copy based on `627686e`, all copied
+source hashes matched. The admitted current vendor and pinned Rust 1.100
+profile discovered 707 Engine KE tests. The two selected receiving tests passed;
+705 other tests were intentionally filtered. The final KE-profile Clippy
+`--all-targets -D warnings` and formatting check passed. The first Clippy
+attempt rejected an enlarged existing helper for `too_many_lines`; the final
+test-only helper split repaired that source issue before the passing run.
+The retained private `engine-nak-check-20261206.iGZKTd/result.json` has SHA-256
+`464caa5f72f2624ec66d637ee950457fff5e4879011389f04f36fc85c36e2e5e`.
+The final execution log has SHA-256
+`f89b6fe4c8508527fff32e3eab4e218fb02142c566ebc8f21c878783d6295a73`.
+An independent source review found no remaining material issue in this narrow
+test patch. The current candidate Rust and dependency bytes match the tested
+test sources; this focused selection is not a full product checkpoint.
+
+Historical KE metric policies still bind their older 840-input candidate and
+the changed test files require a fresh complete roster/source review before any
+new metric admission. The Engine source-policy complete-product digest is also
+historical. The closed Core Phase/Step policy is rebound separately for this
+combined product candidate while retaining `campaigns_admitted=false`.
+No current mutation, full Engine, native Windows, qualified mapping/date/scale,
+positive Core, package or release result follows from these two tests.

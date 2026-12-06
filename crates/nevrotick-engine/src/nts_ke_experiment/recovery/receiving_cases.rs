@@ -8,9 +8,9 @@ use std::time::{Duration, Instant};
 
 use super::{
     Failure, Hooks, LoopbackSuccessor, PairConfigurations, PairLoopbackPeer, PairPeerJoin,
-    ProcessAdmission, WorkerSlot, assert_pair_loopback_report, pair_loopback_authority,
+    ProcessAdmission, WorkerSlot, assert_pair_loopback_report_with_nak, pair_loopback_authority,
     pair_loopback_config, pair_loopback_peer, pair_loopback_peers, poison_joined_receiving_stop,
-    spawn_pair_loopback_peer, submit_pair_loopback,
+    spawn_pair_loopback_peer_with_nak, submit_pair_loopback,
 };
 use crate::nts_ke_experiment::datagram::{
     ManagedProtectedHistory, ProtectedHistory, ReceivedInvocation, receive_joined,
@@ -54,6 +54,8 @@ struct ReceivingCase<'a> {
     power: &'a PowerTarget,
     /// Original independent authenticated exchange peer.
     peer: &'a PairLoopbackPeer,
+    /// Whether the peer sends one correlated NTS NAK before its ordinary terminal.
+    sends_nak: bool,
     /// Current controlled mapping issuer whose revision is bound before submission.
     mapping: &'a Arc<FixtureMappingOwner>,
     /// Exclusive cutoff shared by the peer and the actual prepared job.
@@ -85,6 +87,8 @@ impl OriginalJoinedFacts {
     /// Observe only a normally retired genuine two-ordinary-receipt producer.
     /// # Errors
     /// Refuse absent, abnormal or differently shaped joined facts without taking custody.
+    /// # Panics
+    /// Fail if the terminal NAK projection disagrees with the retired driver's mark or chronology.
     fn capture(receiving: &ReceivingOutcome) -> Result<Self, Failure> {
         let joined: &JoinedOutcome = receiving.original_joined();
         if joined.termination != Termination::Returned || !joined.retired {
@@ -103,6 +107,12 @@ impl OriginalJoinedFacts {
         };
         let first: &Arc<ManagedProtectedHistory> =
             joined.first_receipt().ok_or(Failure::Control)?;
+        let driver_nak: Option<Instant> = joined.first_nak_at();
+        assert_eq!(*first_nak_at, driver_nak);
+        if let Some(nak_at) = driver_nak {
+            assert!(first.history().committed_at() <= nak_at);
+            assert!(nak_at <= last.history().received_at());
+        }
         Ok(Self {
             histories: [Arc::clone(first), Arc::clone(last)],
             work: joined.datagram_work_snapshot().ok_or(Failure::Control)?,
@@ -238,6 +248,7 @@ fn receive_originals(
         worker,
         power,
         peer,
+        sends_nak,
         mapping,
         cutoff,
         receiving_at,
@@ -261,8 +272,12 @@ fn receive_originals(
         None => receiving,
     };
     std::thread::scope(|scope| {
-        let peer_job: PairPeerJoin<'_> =
-            spawn_pair_loopback_peer(scope, &peer.socket, LoopbackSuccessor::ApplyOrdinary)?;
+        let peer_job: PairPeerJoin<'_> = spawn_pair_loopback_peer_with_nak(
+            scope,
+            &peer.socket,
+            LoopbackSuccessor::ApplyOrdinary,
+            sends_nak,
+        )?;
         let submit = || {
             submit_pair_loopback(
                 reservation,
@@ -305,7 +320,13 @@ fn receive_originals(
         .map_err(|_| Failure::Control)?;
         let peer_history: [LoopbackPeerLeg<Instant>; 2] =
             peer_job.join().map_err(|_| Failure::Control)??;
-        assert_pair_loopback_report(&report, &peer.expected, cutoff, peer_history)?;
+        assert_pair_loopback_report_with_nak(
+            &report,
+            &peer.expected,
+            cutoff,
+            peer_history,
+            sends_nak,
+        )?;
         let originals: OriginalJoinedFacts = originals.ok_or(Failure::Control)?;
         originals.assert_report(&report)?;
         Ok((report, originals))
@@ -456,6 +477,7 @@ fn check_receiving_gates(
             worker: &worker,
             power: &power,
             peer: &peer,
+            sends_nak: false,
             mapping: &mapping,
             cutoff,
             receiving_at: None,
@@ -494,6 +516,55 @@ fn managed_joined_receiving_retains_original_gates_through_mapping_transfer() ->
     static SLOT: WorkerSlot = WorkerSlot::new();
     static ADMISSION: ProcessAdmission = ProcessAdmission::new();
     check_receiving_gates(false, &SLOT, &ADMISSION)
+}
+
+/// A genuine NTS NAK precedes the ordinary terminal through joined receiving.
+/// # Errors
+/// Preserve setup, worker, peer or receiving refusal.
+/// # Panics
+/// Fail if NAK timing, charged work or either original allocation changes.
+#[test]
+fn managed_joined_receiving_preserves_nak_and_ordinary_originals() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    let worker: ManagedWorker = ManagedWorker::new(&SLOT);
+    let power: PowerTarget = PowerTarget::new();
+    let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
+    let peer: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start.checked_add(WINDOW).ok_or(Failure::Deadline)?;
+    let mapping: Arc<FixtureMappingOwner> = Arc::new(FixtureMappingOwner::new(
+        NonZeroU64::MIN,
+        FixtureMapping::new(
+            peer.expected.clone(),
+            start..=cutoff,
+            UNCERTAINTY_LIMIT,
+            UNCERTAINTY_LIMIT,
+            WINDOW,
+        ),
+    ));
+    let (report, originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
+        &authority,
+        &ADMISSION,
+        ReceivingCase {
+            worker: &worker,
+            power: &power,
+            peer: &peer,
+            sends_nak: true,
+            mapping: &mapping,
+            cutoff,
+            receiving_at: None,
+            foreign_context: None,
+            hooks: Hooks::none(),
+            gate_control: None,
+        },
+    )?;
+    assert_admissions(&report, ProtectedReceiptAdmission::FixtureHandoff)?;
+    assert!(originals.first_nak_at.is_some());
+    assert_eq!(originals.association_work, Some((30, 29, 130_692)));
+    assert_eq!((originals.work.0, originals.work.1), (2, 2));
+    originals.assert_report(&report)?;
+    Ok(())
 }
 
 /// A poisoned original Stop wins when the actual policy cell is also contended.
@@ -565,6 +636,7 @@ fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Res
             worker: &worker,
             power: &power,
             peer: &first,
+            sends_nak: false,
             mapping: &mapping,
             cutoff,
             receiving_at: None,
@@ -581,6 +653,7 @@ fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Res
             worker: &worker,
             power: &power,
             peer: &fresh,
+            sends_nak: false,
             mapping: &mapping,
             cutoff,
             receiving_at: None,
@@ -715,6 +788,7 @@ fn check_receiving_fault(
             worker: &worker,
             power: &power,
             peer: &peer,
+            sends_nak: false,
             mapping: &mapping,
             cutoff,
             receiving_at,
