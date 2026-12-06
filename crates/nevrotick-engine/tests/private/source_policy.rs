@@ -2805,6 +2805,10 @@ fn assert_three_public_headers(
             "actual query did not commit a Header; joined peer error={peer_context:?}"
         );
         assert!(record.sent());
+        assert_eq!(
+            record.send_disposition(),
+            crate::SendDisposition::ConfirmedComplete
+        );
         assert_eq!(record.received(), 1);
         assert_eq!(record.stratum(), Some(2));
         assert!(record.facts().is_some());

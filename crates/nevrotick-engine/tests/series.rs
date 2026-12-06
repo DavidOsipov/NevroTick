@@ -14,8 +14,9 @@ use std::time::{Duration, Instant, SystemTime};
 
 use nevrotick_engine::{
     ControlHandle, ControlSchedule, ExperimentalProfile, MeasurementRefusal, Rejection,
-    RelativeMeasurementRefusal, SeriesConfig, SeriesEnd, SeriesNotStartedCause, SeriesReport,
-    SlotReport, SoftwareClock, Status, TransportFacts, execute_series, prepare_series,
+    RelativeMeasurementRefusal, SendDisposition, SeriesConfig, SeriesEnd, SeriesNotStartedCause,
+    SeriesReport, SlotReport, SoftwareClock, Status, TransportFacts, execute_series,
+    prepare_series,
 };
 use time_domain::{RationalSign, RoundedRationalSeconds};
 
@@ -885,6 +886,10 @@ fn terminal_case(
     check(
         active.facts().is_none(),
         "terminal retirement invented a reply",
+    )?;
+    check(
+        active.send_disposition() == SendDisposition::ConfirmedComplete && active.sent(),
+        "after-send retirement lost its confirmed local send",
     )?;
     let final_attempt = &report.attempts()[2];
     check(

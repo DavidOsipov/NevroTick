@@ -1834,8 +1834,8 @@ fresh append overwriting an inconsistent retained stage count; the writer
 now checks the prior family before replacement. Follow-up controls also
 closed empty-window count and fixed source/context admission gaps before
 append or seal. A further control rejects unacknowledged cohort rows before
-first append. The current in-memory V1 fixture discovery passed 62/62 on
-Python 3.12.3 and SQLite 3.45.1. This advances the finite synthetic
+first append. At that checkpoint, the in-memory V1 fixture discovery passed
+62/62 on Python 3.12.3 and SQLite 3.45.1. This advances the finite synthetic
 producer-to-store contract. Unknown completion, real Engine/scheduler
 handoff, durable protected storage and complete-family `B_Q` remain open
 under the existing Q/W11 owners; no product or native admission follows.
@@ -1848,6 +1848,21 @@ write/read. The previous 62-case fixture receipt remains historical; the
 current 63-case source candidate passed its selected in-memory suite. This
 does not make negative monotonic RTT valid or grant production acquisition,
 eligibility, durable storage or native qualification.
+
+**Q-S02 original send-call source seam — 6 December:** the
+[Engine source child](../../tasks/engine-transport-pilot.md#q-s02-original-send-call-disposition-source-child--6-december-2026)
+adds a closed historical Tokio send-method disposition at the socket owner
+and preserves it through `SlotReport` and the series receiver. Focused
+controls cover no method entry after a pre-send refusal, a faulted method call
+and confirmed-send neighbors. Tokio can return `WouldBlock` without an OS send
+call; this field does not establish syscall entry. The pre-merge `8a8201f`
+tree passed hosted portable Rust product and security checks. Later disposable WSL `e11da3b` runs caught an early-mark fault in the
+selected pre-send test and an unconfirmed-to-not-invoked projection fault in
+the selected faulted-send test. These two focused sensitivity checks supply no
+current Engine 90%/95% metric qualification. Historical metric bindings are
+invalidated and campaigns remain closed.
+Q-S09's real scheduler, original identity/time envelope, completion provenance
+and serialized Q handoff remain the next dependent integration work.
 
 **S0.5 Recovery capture prerequisite — 6 December:** the
 [UI handoff](../../tasks/slint-gui-handoff.md#expanded-recovery-capture-feasibility--6-december-2026)

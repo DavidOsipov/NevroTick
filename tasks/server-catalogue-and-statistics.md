@@ -4945,7 +4945,7 @@ admission.
 
 `python3 -I -B -S -X dev -Werror -m unittest discover -s
 tools/statistics-v1-candidate -p 'test_*.py' -q` passed **62/62** on the
-current WSL checkout, Python 3.12.3 and SQLite 3.45.1. The focused terminal
+then-current WSL checkout, Python 3.12.3 and SQLite 3.45.1. The focused terminal
 module passed **33/33**. The final writer SHA-256 is
 `dc5f38d3b69b7a773e49b47dc97e29ba9996262e807e1ff1bb95a31cc7645cce`;
 the controls SHA-256 is
@@ -4959,7 +4959,7 @@ owners and gates.
 
 An independent review of `be88084` found that the V1 candidate registry
 classified four-timestamp `NTP_DELAY_NS` as nonnegative. The same rule was
-still present at the current `825a9ee` parent. That contradicts the
+present at its then-current `825a9ee` parent. That contradicts the
 [signed raw-delay contract](../docs/windows-time-architecture.md#73-ntp-client-behavior):
 `(T4 - T1) - (T3 - T2)` can be negative before a separate interpretation or
 eligibility decision. Monotonic RTT, KE duration and defined uncertainty keep
@@ -4977,7 +4977,7 @@ checks negative, zero and positive construction, committed typed write/read,
 exact stored integer/metric identity, and independent negative stored-row
 readback. The existing negative monotonic-RTT read refusal still passes.
 
-On this exact Linux source candidate, Python 3.12.3 / SQLite 3.45.1,
+On that exact Q-S01 Linux source candidate, Python 3.12.3 / SQLite 3.45.1,
 `python3 -I -B -S -X dev -Werror -m unittest discover -s
 tools/statistics-v1-candidate -p 'test_*.py' -q` passed **63/63**. The new
 focused test first failed at both intended admission boundaries and passed
@@ -5002,3 +5002,22 @@ preserve signed raw delay separately from monotonic RTT and make any later
 sample-use decision under its own current policy. Q-P03 complete schema
 admission, Q-S06 budget, durable/native storage, Engine handoff, package and
 release gates remain open.
+
+### Q-S02 Engine send-call source seam — 6 December 2026
+
+The [Engine source child](engine-transport-pilot.md#q-s02-original-send-call-disposition-source-child--6-december-2026)
+retains a typed original send-call disposition in its historical per-slot
+report. It distinguishes no entered Tokio send method, method entry without a
+confirmed complete request, and a confirmed complete local send. Tokio can
+return `WouldBlock` before an OS send call, so the middle state establishes no
+syscall entry. This is the first real producer fact needed before Q-S02 can
+derive stage populations from actual acquisition. It does not itself convert
+Stop, stale policy, `WouldBlock`, native errors or missing completion into the
+fixture's two known cancellation categories. A real terminal envelope still
+needs stable producer/round/attempt identity, original times, effective policy
+generation, completion provenance and bounded handoff to the Q writer. The
+historical 62-case receipt and later 63-case in-memory suite are separate
+synthetic consumer evidence. The Engine's pre-merge `8a8201f` tree passed
+hosted portable Rust product and security checks. Later `e11da3b` WSL fault controls caught early send marking and a wrong
+unconfirmed-send projection in their selected tests. Current Engine metrics,
+native custody and Q handoff remain open.
