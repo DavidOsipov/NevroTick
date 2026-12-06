@@ -7515,3 +7515,17 @@ MSIX and release evidence remain open. The Sandbox CLI inventory failure above
 still bars a native launch. The next dependent B1 action is a reviewed hard
 capacity/actor method, then an exact compiler/image and installed-load
 qualification; this source row lifts none of those holds.
+
+**Hosted integration repair:** the first published source candidate
+`5d555d3` reached the portable-analysis suite in [Rust product checks run
+47660390376](https://github.com/DavidOsipov/NevroTick/actions/runs/47660390376).
+That suite reported 268 tests with one setup error: the synthetic
+`test_equivalence_session_copies_complete_resolution_context` root lacked
+`prestart_deployment_watchdog.cs`. Its handwritten fixture roster had omitted
+the four newly required watchdog/relay-only files, although the actual copied
+source reader required them. The follow-up adds exactly those four fixture
+paths. The original failing test and its copied-source drift neighbor pass
+2/2 locally; the complete affected portable-analysis module passes 198/198.
+The other broad copied-root sites were complete on review. The first
+hosted failure remains recorded, and a successful exact repaired-head hosted
+run is still required for hosted acceptance. No native credit follows.

@@ -3052,6 +3052,10 @@ class EvidenceTests(unittest.TestCase):
                 "tools/windows-service-fixture/msix/prestart_scm_window.cs",
                 "tools/windows-service-fixture/msix/prestart_deployment_job.cs",
                 "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1",
+                "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs",
+                "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1",
+                "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1",
+                "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1",
             )
             for name in (*manifests, *role_sources, proof, SCOPE.policy, "scripts/portable-analysis.py",
                          "scripts/prepare-product.py", "scripts/analysis-runtime.py", "scripts/check-analysis.py",

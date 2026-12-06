@@ -1766,6 +1766,9 @@ remain unselected. This is source-only progress. The explicit four-source helper
 native step above still awaits an OS-enforced whole-guest writable boundary,
 bounded host output and an observed ordinary actor. No native, package or
 Core mutation hold is lifted.
+The first hosted run found a handwritten copied-root fixture missing four of
+these source leaves. The owning [B1 task](../../tasks/build-optimization.md#b1-watchdog-and-relay-source-roster--6-december-2026)
+records the focused repair and retains hosted acceptance pending a new run.
 
 **Core mutation checkpoint — 6 December:** the
 [closed combined-candidate binding review](../../tasks/s1.3-source-selection-readiness.md#closed-phasestep-combined-candidate-binding-review--6-december-2026)
