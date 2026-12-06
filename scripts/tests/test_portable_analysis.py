@@ -3053,6 +3053,7 @@ class EvidenceTests(unittest.TestCase):
                 "tools/windows-service-fixture/msix/prestart_deployment_job.cs",
                 "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1",
                 "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs",
+                "tools/windows-service-fixture/msix/prestart_watchdog_build.py",
                 "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1",
                 "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1",
                 "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1",

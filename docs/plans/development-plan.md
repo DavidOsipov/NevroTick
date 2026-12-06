@@ -1782,6 +1782,32 @@ wrapper/direct-launch branches, while keeping emitted bytes, implicit compiler
 inputs, staged image choice, CLR load, native policy and package status open.
 The native Sandbox hold above remains; this source row grants no qualification.
 
+**B1 watchdog compiler-plan source checkpoint — 6 December:** the
+[bounded watchdog EXE source child](../../tasks/build-optimization.md#b1-watchdog-exe-fixed-compiler-contract-source-child--6-december-2026)
+adds a distinct fixed six-source, x64 `csc` command plan and binds its source
+through the existing B1 role manifest and strict/product admission. The actual
+fixture still copies an assumed prebuilt watchdog EXE; no compiler, references,
+emitted image, managed host or native protection was qualified. Local recipe,
+role, copied-source and strict-policy controls pass. Independent final review
+found no remaining material source issue. At that source checkpoint,
+exact-candidate hosted evidence was still open. The first hosted security scan
+failed on a public source-pin line; the owning task records the narrow repair.
+The Sandbox inventory timeout, whole-guest/output bounds, ordinary actor,
+mapping, input and output custody still prevent native B1 dispatch. B1–B5,
+W11-W05/W11-W10, v3 and signed-package gates retain their existing owners
+and holds.
+
+**Later exact-head hosted readback — 6 December:** signed replacement head
+`4bfa06f` passed [Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47678571937)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47678571884).
+The Linux portable-model job and mandatory inventory, secret-scan, workflow-policy
+and security-gate jobs succeeded. The PR41-only service job and four explicitly
+deferred CodeQL jobs were skipped; this supplies no CodeQL SAST or Windows
+qualification. The owning task preserves the earlier failed scan and local
+setup errors. Compiler/reference custody, legal compile, emitted/staged image,
+native actor and output bounds, Core/Engine metric re-admission, complete signed
+MSIX and release gates remain open.
+
 **Hosted Windows-target method — 6 December:** exact `db5b889` passed
 [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47664256679).
 The separately dispatched

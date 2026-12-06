@@ -64,6 +64,7 @@ PRESTART_WATCHDOG_RELAY_FILES: tuple[str, ...] = (
     "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1",
     "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1",
     "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1",
+    "tools/windows-service-fixture/msix/prestart_watchdog_build.py",
 )
 PRESTART_OBSERVER_FIXTURE_FILES: tuple[str, ...] = tuple(
     STRICT.WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES)
@@ -1360,6 +1361,7 @@ class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
         self.assertEqual(role.role, "lab-prestart-watchdog-relay")
         self.assertEqual(role.artifact, "prestart_deployment_watchdog.exe")
         self.assertEqual(role.watchdog_source, PRESTART_WATCHDOG_RELAY_FILES[6])
+        self.assertEqual(role.watchdog_recipe_source, PRESTART_WATCHDOG_RELAY_FILES[10])
         self.assertEqual(role.relay_module_source, PRESTART_WATCHDOG_RELAY_FILES[7])
         self.assertEqual(role.activation_module_source, PRESTART_WATCHDOG_RELAY_FILES[8])
         self.assertEqual(role.relay_entry_producer_source, PRESTART_WATCHDOG_RELAY_FILES[9])
@@ -1367,14 +1369,13 @@ class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
         self.assertEqual(role.intended_csharp_sources,
                          (*PRESTART_WATCHDOG_RELAY_FILES[:5], PRESTART_WATCHDOG_RELAY_FILES[6]))
         self.assertEqual(role.observed_evidence, "source-attribution-only")
-        self.assertIn("intended-x64", role.build_state)
-        self.assertIn("compiler-recipe-pending", role.build_state)
+        self.assertEqual(role.build_state, "fixed-six-source-x64-command-plan-no-compiler-or-image")
         self.assertIn("emitted-image", role.required_evidence)
         with self.assertRaises(AttributeError):
             role.observed_evidence = "native-qualified"
 
     def test_omitted_crossed_and_false_evidence_refuse(self) -> None:
-        for mutation in ("omitted", "crossed", "missing-pin", "false-native"):
+        for mutation in ("omitted", "crossed", "crossed-recipe", "missing-pin", "false-native"):
             with self.subTest(mutation=mutation):
                 changed = copy.deepcopy(self.inventory)
                 if mutation == "omitted":
@@ -1382,6 +1383,10 @@ class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
                 elif mutation == "crossed":
                     changed["windows_prestart_watchdog_relay_role"]["relay_module_source"] = (
                         PRESTART_WATCHDOG_RELAY_FILES[8]
+                    )
+                elif mutation == "crossed-recipe":
+                    changed["windows_prestart_watchdog_relay_role"]["watchdog_recipe_source"] = (
+                        PRESTART_WATCHDOG_RELAY_FILES[6]
                     )
                 elif mutation == "missing-pin":
                     changed["windows_prestart_watchdog_relay_role"]["source_sha256"].pop()
@@ -1392,6 +1397,8 @@ class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
 
     def test_repinned_source_route_changes_refuse_and_restored_chain_passes(self) -> None:
         variants = (
+            (PRESTART_WATCHDOG_RELAY_FILES[10], b'"/noconfig", "/target:exe", "/platform:x64"',
+             b'"/target:exe", "/platform:x64"'),
             (PRESTART_WATCHDOG_RELAY_FILES[6], b"PrestartObserverChild.RunDeploymentGuardianJob(",
              b"PrestartObserverChild.RunDeploymentOtherJob("),
             (PRESTART_WATCHDOG_RELAY_FILES[7],
