@@ -850,7 +850,7 @@ fn assert_public_session_checkpoint(
         crate::Status::Stopped
     };
     assert_eq!(record.status(), expected_status);
-    let expected_send: crate::SendDisposition = match case {
+    let expected_disposition: crate::SendDisposition = match case {
         PublicSessionCheckpointRace::WritableStop
         | PublicSessionCheckpointRace::WritableInvalidate => crate::SendDisposition::NotInvoked,
         PublicSessionCheckpointRace::ReplyStop
@@ -859,7 +859,7 @@ fn assert_public_session_checkpoint(
             crate::SendDisposition::ConfirmedComplete
         }
     };
-    assert_eq!(record.send_disposition(), expected_send);
+    assert_eq!(record.send_disposition(), expected_disposition);
     assert_eq!(record.sent(), case.needs_reply());
     assert_eq!(record.received(), u16::from(case.needs_reply()));
     let expected_rejected = match case {

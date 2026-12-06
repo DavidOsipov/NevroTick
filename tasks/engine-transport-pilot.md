@@ -40113,3 +40113,20 @@ Engine analysis's 5 GiB startup floor. Earlier bound Engine/source-policy and
 metric receipts do not qualify these changed source bytes; exact-candidate
 re-admission and affected Rust execution remain open. No native Windows,
 statistical Q integration or release result follows from this source review.
+
+**First Q-S09 hosted lint refusal — 6 December:** signed PR #45 head
+`7d22dd7412860abc4138d0f3f054fee601393849` (tree
+`6bec9f3d754a752693ccd13fd4f121809eef7634`) passed the frozen dependency
+graph, format and compiler in its [Rust product job](https://github.com/DavidOsipov/NevroTick/actions/runs/47678868902/job/146174965231),
+then failed Clippy before product tests, doctests and the explicit KE row.
+The raw job log identifies `too_many_lines` (109/100) in the series fixture's
+`common_report_checks` and `similar_names` for `expected_send` versus
+`expected_end` in the private session fixture. The Q-S09 repair extracts the
+existing chronology comparison into one test helper, preserving its ordering
+checks and messages, and renames only the expected disposition binding. Local
+format, strict-policy and diff checks passed; no local product execution or
+new hosted result qualifies the repair. The same head's
+[repository-security workflow](https://github.com/DavidOsipov/NevroTick/actions/runs/47678868950)
+passed, with its CodeQL language jobs skipped. PR #43's separate
+[successful Rust run](https://github.com/DavidOsipov/NevroTick/actions/runs/47676079693)
+qualifies its earlier `a280595` head, not this changed Q-S09 tree.

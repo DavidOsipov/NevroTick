@@ -433,6 +433,27 @@ fn facts(report: &SeriesReport, index: usize) -> Check<&TransportFacts> {
     retained.ok_or_else(|| io::Error::other("expected retained transport facts").into())
 }
 
+/// Check original registration and terminal ordering against the prior attempt.
+/// # Errors
+/// Reject altered owner times or overlap between sequential attempts.
+fn check_attempt_chronology(
+    origin: Instant,
+    timing: SeriesAttemptTiming,
+    previous_terminal: Option<Instant>,
+) -> Check<()> {
+    check(
+        origin <= timing.registered_at() && timing.registered_at() <= timing.terminal_at(),
+        "series changed the original monotonic attempt order",
+    )?;
+    if let Some(previous) = previous_terminal {
+        check(
+            previous <= timing.registered_at(),
+            "sequential attempt began before the previous terminal transition",
+        )?;
+    }
+    Ok(())
+}
+
 /// Check report indexing, zero admission, cleanup and the actually observed sockets.
 /// Successful host rebinding is limited socket-drop evidence, not Windows release.
 ///
@@ -484,17 +505,7 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
                 let timing: SeriesAttemptTiming = attempt
                     .timing()
                     .ok_or_else(|| io::Error::other("terminal request lost its original times"))?;
-                check(
-                    report.origin() <= timing.registered_at()
-                        && timing.registered_at() <= timing.terminal_at(),
-                    "series changed the original monotonic attempt order",
-                )?;
-                if let Some(previous) = previous_terminal {
-                    check(
-                        previous <= timing.registered_at(),
-                        "sequential attempt began before the previous terminal transition",
-                    )?;
-                }
+                check_attempt_chronology(report.origin(), timing, previous_terminal)?;
                 previous_terminal = Some(timing.terminal_at());
                 check(
                     usize::from(record.slot()) == index,
