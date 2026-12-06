@@ -1814,6 +1814,15 @@ producer-to-store contract. Unknown completion, real Engine/scheduler
 handoff, durable protected storage and complete-family `B_Q` remain open
 under the existing Q/W11 owners; no product or native admission follows.
 
+**Q-S01 signed raw-delay row repair — 6 December:** the
+[V1 row follow-up](../../tasks/server-catalogue-and-statistics.md#q-s01-signed-raw-delay-row-repair--6-december-2026)
+corrects the candidate registry so four-timestamp NTP delay retains negative,
+zero and positive exact values through checked construction and SQLite
+write/read. The previous 62-case fixture receipt remains historical; the
+current 63-case source candidate passed its selected in-memory suite. This
+does not make negative monotonic RTT valid or grant production acquisition,
+eligibility, durable storage or native qualification.
+
 **S0.5 Recovery capture prerequisite — 6 December:** the
 [UI handoff](../../tasks/slint-gui-handoff.md#expanded-recovery-capture-feasibility--6-december-2026)
 identifies one missing rendered view of the contract-six five-step path.

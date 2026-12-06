@@ -46,7 +46,7 @@ def admitted_db() -> sqlite3.Connection:
         (HISTORY,),
     )
     db.execute("UPDATE q_meta SET last_commit_seq = 1 WHERE singleton = 1")
-    for metric_id in (1, 4):
+    for metric_id in (1, 2, 4):
         db.execute(
             """INSERT INTO aggregation_window (
                 history_id, window_epoch_id, window_index, metric_id,
@@ -80,7 +80,7 @@ def observation(value: REG.RecentValue) -> ROW.RecentObservation:
 
 def insert_direct(
     db: sqlite3.Connection, *, bucket_id: int = 1, clock_kind: int = 1,
-    value_ns: int = 7,
+    metric_id: int = 1, value_ns: int = 7,
 ) -> None:
     """Bypass the adapter using an independently specified SQL row."""
     db.execute(
@@ -89,9 +89,9 @@ def insert_direct(
             window_epoch_id, window_index, metric_id, metric_context_id,
             observed_ns, clock_segment_id, clock_kind, value_ns,
             input_seq, recorded_commit_seq
-        ) VALUES (?, ?, ?, ?, ?, ?, 0, 1, 1, 10, ?, ?, ?, 1, 1)""",
+        ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1, 10, ?, ?, ?, 1, 1)""",
         (HISTORY, PRODUCER, OBSERVATION, ATTEMPT, bucket_id,
-         EPOCH, SEGMENT, clock_kind, value_ns),
+         EPOCH, metric_id, SEGMENT, clock_kind, value_ns),
     )
 
 
@@ -143,6 +143,38 @@ class RecentRowControls(unittest.TestCase):
         self.assertEqual(
             owner.read_one(PRODUCER, OBSERVATION, REG.Metric.WINDOWS_OFFSET_NS),
             expected,
+        )
+
+    def test_signed_raw_ntp_delay_preserves_value_through_write_and_read(self) -> None:
+        raw_delay_ns: int
+        for raw_delay_ns in (-1, 0, 7):
+            with self.subTest(raw_delay_ns=raw_delay_ns):
+                db: sqlite3.Connection = self.fresh_db()
+                owner: ROW.RecentRowFixture = ROW.RecentRowFixture(db, HISTORY)
+                value: REG.RecentValue = REG.RecentValue(
+                    REG.Metric.NTP_DELAY_NS, raw_delay_ns, None,
+                )
+                expected: ROW.RecentObservation = observation(value)
+
+                self.assertEqual(owner.write_and_read_one(expected), expected)
+                self.assertEqual(
+                    db.execute("SELECT metric_id, typeof(value_ns), value_ns "
+                               "FROM recent_observation").fetchone(),
+                    (int(REG.Metric.NTP_DELAY_NS), "integer", raw_delay_ns),
+                )
+                self.assertEqual(
+                    owner.read_one(PRODUCER, OBSERVATION, REG.Metric.NTP_DELAY_NS),
+                    expected,
+                )
+
+        stored_db: sqlite3.Connection = self.fresh_db()
+        insert_direct(stored_db, metric_id=int(REG.Metric.NTP_DELAY_NS), value_ns=-1)
+        stored_db.commit()
+        self.assertEqual(
+            ROW.RecentRowFixture(stored_db, HISTORY).read_one(
+                PRODUCER, OBSERVATION, REG.Metric.NTP_DELAY_NS,
+            ),
+            observation(REG.RecentValue(REG.Metric.NTP_DELAY_NS, -1, None)),
         )
 
     def test_bad_types_codes_and_identity_refuse_before_sql(self) -> None:

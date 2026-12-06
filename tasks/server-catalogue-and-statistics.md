@@ -4954,3 +4954,51 @@ These are local fixture checks. The real Engine handoff, unknown completion,
 late assessment, durable file-backed operation, complete-family `B_Q`,
 native Windows behavior and release qualification retain their existing
 owners and gates.
+
+### Q-S01 signed raw-delay row repair — 6 December 2026
+
+An independent review of `be88084` found that the V1 candidate registry
+classified four-timestamp `NTP_DELAY_NS` as nonnegative. The same rule was
+still present at the current `825a9ee` parent. That contradicts the
+[signed raw-delay contract](../docs/windows-time-architecture.md#73-ntp-client-behavior):
+`(T4 - T1) - (T3 - T2)` can be negative before a separate interpretation or
+eligibility decision. Monotonic RTT, KE duration and defined uncertainty keep
+their nonnegative rules. The current terminal-batch fixture produces only
+monotonic RTT; no terminal producer behavior changes here.
+
+The new one-row control seeded the metric-2 parent and reproduced the defect
+through the actual `RecentValue` constructor and a directly inserted negative
+SQLite row read by `RecentRowFixture`: both raised `negative value for
+nonnegative metric`. The focused valid neighbors were zero and positive NTP
+delay. The registry now admits signed i64 raw NTP delay while preserving exact
+integer bounds, explicit absence, and negative-RTT refusal. The DDL already
+permitted signed `value_ns`; no schema version or migration changed. The test
+checks negative, zero and positive construction, committed typed write/read,
+exact stored integer/metric identity, and independent negative stored-row
+readback. The existing negative monotonic-RTT read refusal still passes.
+
+On this exact Linux source candidate, Python 3.12.3 / SQLite 3.45.1,
+`python3 -I -B -S -X dev -Werror -m unittest discover -s
+tools/statistics-v1-candidate -p 'test_*.py' -q` passed **63/63**. The new
+focused test first failed at both intended admission boundaries and passed
+after the rule correction. Current SHA-256 values are registry
+`fabbd8fc1a2f531fc229aec177b1a80a2d15eb47fed8d9f28aec134c922babae`
+and `test_recent_row.py`
+`60fcdfd6ed7cdee59b91ba395241d5fd6117d613f4a9852a48a76ba645caefa0`.
+The earlier 6 December source hashes and 62-case result above remain bound to
+their original candidates; they are not current pins or qualification results
+for these changed bytes.
+
+A selected in-process mutation restored only the old `NTP_DELAY_NS: False`
+classification against the unchanged new test. It produced two intended
+`negative value for nonnegative metric` errors and no unrelated failure;
+the healthy rule passed that same test. This challenges the changed sign guard,
+not a generated inventory or a 95% per-file mutation score. The strict source
+checker and `git diff --check` also passed on this candidate.
+
+This is a same-thread in-memory fixture correction, not production NTP
+eligibility or statistics admission. The real acquisition-to-Q writer must
+preserve signed raw delay separately from monotonic RTT and make any later
+sample-use decision under its own current policy. Q-P03 complete schema
+admission, Q-S06 budget, durable/native storage, Engine handoff, package and
+release gates remain open.

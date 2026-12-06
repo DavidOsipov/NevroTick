@@ -229,9 +229,10 @@ _FIELDS = {
 }
 CODE_FIELDS = MappingProxyType(_FIELDS)
 
-METRIC_SIGNED = MappingProxyType({
+METRIC_SIGNED: MappingProxyType[Metric, bool] = MappingProxyType({
     Metric.RTT_NS: False,
-    Metric.NTP_DELAY_NS: False,
+    # The four-timestamp raw expression can be negative; interpretation is separate.
+    Metric.NTP_DELAY_NS: True,
     Metric.KE_DURATION_NS: False,
     Metric.WINDOWS_OFFSET_NS: True,
     Metric.QUALIFIED_RESIDUAL_NS: True,
