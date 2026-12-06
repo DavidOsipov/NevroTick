@@ -40057,4 +40057,15 @@ log identifies two source causes: `unused-qualifications` at the new managed
 `io::Result` binding, and E0425 for the new private test's unqualified
 `attempt_send_observing` call. A focused follow-up uses the existing `io`
 import and explicitly names the crate-root helper. The first run remains a
-failed result; the follow-up needs its own exact-tree compiler and test result.
+failed result; its first follow-up has a separate receipt below.
+
+**Second hosted lint refusal — 6 December:** the corrected `94a2b53` tree
+`f89c476edf8f7aeaf8a95c7e81190e016b9cccea` passed the frozen dependency
+graph, then [PR #43's Rust product job](https://github.com/DavidOsipov/NevroTick/actions/runs/47674111800/job/146159783112)
+stopped in Clippy before portable product tests. The raw log reports
+`double_must_use` on the send-disposition getter, `missing_errors_doc` on the
+send-method wrapper, and `missing_panics_doc` on the private series helper.
+The earlier E0425 and unused qualification errors did not recur. The focused
+repair removes the redundant method attribute and documents the actual
+error and assertion behavior. This second run remains failed; the new tree
+still needs exact-candidate compiler and test execution.

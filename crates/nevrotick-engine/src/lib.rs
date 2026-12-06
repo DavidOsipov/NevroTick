@@ -1008,7 +1008,6 @@ impl SlotReport {
     }
     /// Return the original API outcome without inferring syscall entry, peer
     /// receipt or native completion.
-    #[must_use]
     pub const fn send_disposition(&self) -> SendDisposition {
         self.send_disposition
     }
@@ -1212,6 +1211,8 @@ impl LiveSlot {
     /// Mark entry to the original synchronous Tokio send method for both managed
     /// and unmanaged routes. Tokio can return `WouldBlock` without an OS call;
     /// a short return, error or `WouldBlock` confirms no complete local send.
+    /// # Errors
+    /// Propagate the socket error after recording method entry.
     fn try_send_request(&mut self) -> io::Result<usize> {
         self.send_api_invoked = true;
         self.socket.try_send_to(&self.packet, self.peer)

@@ -3586,6 +3586,8 @@ fn check_final_guard_summary(
 /// acquisition or statistical admission.
 /// # Errors
 /// Preserve an original owner, report or receiving-state contradiction.
+/// # Panics
+/// Fail if the incomplete series changes its checked failure or later causes.
 fn first_terminal_in_series(
     slot: LiveSlot,
     checkpoint: Control,
