@@ -1359,6 +1359,15 @@ fn check_io_report(
 ) -> Result<(), Box<dyn Error>> {
     assert_eq!(report.status(), Status::Io);
     assert_eq!(report.sent(), matches!(case, IoCase::NativeWithoutCode));
+    assert_eq!(
+        report.send_disposition(),
+        if matches!(case, IoCase::NativeWithoutCode) {
+            SendDisposition::ConfirmedComplete
+        } else {
+            SendDisposition::NotInvoked
+        },
+        "a readiness or pre-send capture failure must not claim a native send call"
+    );
     assert_eq!((report.received(), report.rejected()), (0, 0));
     assert!(
         report.stratum().is_none() && report.facts().is_none() && report.control_code().is_none()
@@ -1390,6 +1399,7 @@ fn check_io_report(
     }
     assert_eq!(neighbor.status(), Status::Stopped);
     assert!(!neighbor.sent());
+    assert_eq!(neighbor.send_disposition(), SendDisposition::NotInvoked);
     assert!(
         neighbor.stratum().is_none()
             && neighbor.facts().is_none()

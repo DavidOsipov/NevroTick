@@ -116,7 +116,7 @@ fn duplicate_timeout(original: &Completion) -> Completion {
             slot: original.report.slot,
             local: original.report.local,
             outcome: TerminalOutcome::Timeout,
-            sent: original.report.sent,
+            send_disposition: original.report.send_disposition,
             received: original.report.received,
             rejected: original.report.rejected,
             last_rejection: original.report.last_rejection,
@@ -158,7 +158,7 @@ fn duplicate_header(original: &Completion) -> Result<Completion, PilotError> {
                     profile: facts.profile,
                 }),
             },
-            sent: original.report.sent,
+            send_disposition: original.report.send_disposition,
             received: original.report.received,
             rejected: original.report.rejected,
             last_rejection: original.report.last_rejection,
@@ -3554,6 +3554,18 @@ fn check_final_guard_summary(
         .report()
         .ok_or(PilotError::InternalState)?;
     assert_eq!(
+        first.send_disposition(),
+        match path {
+            FinalGuardPath::Reply => crate::SendDisposition::ConfirmedComplete,
+            FinalGuardPath::Writable => crate::SendDisposition::NotInvoked,
+        },
+        "the genuine final guard lost its original send-call position"
+    );
+    assert_eq!(
+        first.sent(),
+        first.send_disposition() == crate::SendDisposition::ConfirmedComplete
+    );
+    assert_eq!(
         (first.received(), first.rejected()),
         expected_counts,
         "final-guard refusal must count each selected reply exactly once"
@@ -3566,6 +3578,149 @@ fn check_final_guard_summary(
     assert_eq!(series.admitted_sample_count(), 0);
     assert_eq!(series.eligible_sample_count(), 0);
     Ok(())
+}
+
+/// Transfer one actual registered socket's terminal report through the series
+/// receiver. An attempted premature completion gives the remaining fixture
+/// positions a checked invariant failure; this helper supplies no complete
+/// acquisition or statistical admission.
+/// # Errors
+/// Preserve an original owner, report or receiving-state contradiction.
+/// # Panics
+/// Fail if the incomplete series changes its checked failure or later causes.
+fn first_terminal_in_series(
+    slot: LiveSlot,
+    checkpoint: Control,
+) -> Result<SeriesReport, PilotError> {
+    let mut receiver: SeriesReceiver =
+        unmanaged_receiver(Arc::clone(&slot.run_context), slot.peer, slot.profile);
+    receiver.issue(RequestOwner::from_slot(0, &slot))?;
+    let owner: RequestOwner = RequestOwner::from_slot(0, &slot);
+    let report: SlotReport = slot.into_report(0)?;
+    receiver.receive(Completion { owner, report }, checkpoint)?;
+    let series: SeriesReport = receiver.finish(SeriesEnd::Completed, None);
+    assert_eq!(series.collection_end(), SeriesEnd::Failure);
+    assert_eq!(
+        series
+            .primary_failure()
+            .ok_or(PilotError::InternalState)?
+            .code(),
+        "internal_state"
+    );
+    for attempt in &series.attempts()[1..] {
+        assert_eq!(
+            attempt.not_started_cause(),
+            Some(SeriesNotStartedCause::PrimaryFailure)
+        );
+    }
+    Ok(series)
+}
+
+/// A reversed pre-send capture can consume readiness budget without entering
+/// Tokio's send method. Keep that distinction through the series receiver.
+/// # Errors
+/// Preserve socket, clock-fixture and receiving failures.
+/// # Panics
+/// Require the original refusal, no send call and no invented sample.
+#[test]
+fn pre_send_capture_refusal_retains_not_invoked_in_series() -> Result<(), Box<dyn Error>> {
+    runtime()?.block_on(async {
+        use crate::source_policy::observations::{ReadCount, SendReads};
+
+        let mut slot: LiveSlot = sending_slot(context())?;
+        let deadline: Instant = Instant::now()
+            .checked_add(Duration::from_secs(2))
+            .ok_or(PilotError::DeadlineOverflow)?;
+        tokio::time::timeout(Duration::from_secs(2), slot.socket.writable()).await??;
+        let earlier: Instant = deadline
+            .checked_sub(Duration::from_nanos(2))
+            .ok_or(PilotError::DeadlineOverflow)?;
+        let later: Instant = deadline
+            .checked_sub(Duration::from_nanos(1))
+            .ok_or(PilotError::DeadlineOverflow)?;
+        let before: SoftwareClock = SoftwareClock {
+            mono: later,
+            utc: std::time::SystemTime::UNIX_EPOCH,
+            mono_after: earlier,
+        };
+        let after: SoftwareClock = SoftwareClock {
+            mono_after: later,
+            ..before
+        };
+        let (captures, count): (SendReads, ReadCount) = SendReads::fixed_raw(before, after);
+        let (_sender, control): (watch::Sender<Control>, watch::Receiver<Control>) =
+            watch::channel(Control {
+                stop: false,
+                epoch: 0,
+            });
+        let checkpoint: Control =
+            crate::attempt_send_observing(&mut slot, deadline, &control, captures);
+        assert_eq!(count.reads(), 1);
+        assert_eq!(slot.send_attempts, 1);
+        assert!(!slot.send_api_invoked);
+        assert!(matches!(
+            slot.terminal(),
+            Some(TerminalOutcome::Io(IoOutcome::PreSendCaptureOrder))
+        ));
+        let series: SeriesReport = first_terminal_in_series(slot, checkpoint)?;
+        let report: &SlotReport = series.attempts()[0]
+            .report()
+            .ok_or(PilotError::InternalState)?;
+        assert_eq!(
+            report.send_disposition(),
+            crate::SendDisposition::NotInvoked
+        );
+        assert!(!report.sent());
+        assert!(report.facts().is_none());
+        assert_eq!(series.admitted_sample_count(), 0);
+        Ok::<(), Box<dyn Error>>(())
+    })
+}
+
+/// Fault-inject an address-family mismatch after genuine socket construction so
+/// Tokio's synchronous send method returns a native error. This tests the
+/// report projection, not a valid configured route or Windows send behavior.
+/// # Errors
+/// Preserve setup, actual socket error and series receiver failures.
+/// # Panics
+/// Require one entered call with no confirmed complete send or sample.
+#[cfg(unix)]
+#[test]
+fn native_send_error_retains_invoked_unconfirmed_in_series() -> Result<(), Box<dyn Error>> {
+    runtime()?.block_on(async {
+        let mut slot: LiveSlot = sending_slot(context())?;
+        let original_peer: SocketAddr = slot.peer;
+        slot.peer = SocketAddr::from((Ipv6Addr::LOCALHOST, original_peer.port()));
+        let deadline: Instant = Instant::now()
+            .checked_add(Duration::from_secs(2))
+            .ok_or(PilotError::DeadlineOverflow)?;
+        tokio::time::timeout(Duration::from_secs(2), slot.socket.writable()).await??;
+        let (_sender, control): (watch::Sender<Control>, watch::Receiver<Control>) =
+            watch::channel(Control {
+                stop: false,
+                epoch: 0,
+            });
+        let checkpoint: Control = attempt_send(&mut slot, deadline, &control);
+        assert!(slot.send_api_invoked);
+        assert_eq!(slot.send_attempts, 1);
+        assert!(matches!(
+            slot.terminal(),
+            Some(TerminalOutcome::Io(IoOutcome::Native(_)))
+        ));
+        let series: SeriesReport = first_terminal_in_series(slot, checkpoint)?;
+        let report: &SlotReport = series.attempts()[0]
+            .report()
+            .ok_or(PilotError::InternalState)?;
+        assert_eq!(
+            report.send_disposition(),
+            crate::SendDisposition::InvokedUnconfirmed
+        );
+        assert!(!report.sent());
+        assert!(report.io_cause().is_some());
+        assert!(report.facts().is_none());
+        assert_eq!(series.admitted_sample_count(), 0);
+        Ok::<(), Box<dyn Error>>(())
+    })
 }
 
 /// A stop arriving only at the final reply guard retains a valid completion pair.

@@ -3753,7 +3753,7 @@ fn attempt_managed_send_observing(
             }
         };
     slot.send_attempts += 1;
-    let result = slot.socket.try_send_to(&slot.packet, slot.peer);
+    let result: io::Result<usize> = slot.try_send_request();
     let after = observations.capture();
     if let LiveMode::Managed(live) = &mut slot.policy.mode {
         live.pending = if matches!(&result, Ok(PACKET_BYTES)) {

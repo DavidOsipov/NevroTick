@@ -40004,3 +40004,111 @@ historical. The closed Core Phase/Step policy is rebound separately for this
 combined product candidate while retaining `campaigns_admitted=false`.
 No current mutation, full Engine, native Windows, qualified mapping/date/scale,
 positive Core, package or release result follows from these two tests.
+
+### Q-S02 original send-call disposition source child — 6 December 2026
+
+DATA-A01/Q-S02 and CHECK-7/8/25/27 require stage claims to follow the actual
+effect owner. A readiness attempt or refused pre-send capture cannot stand in
+for an entered Tokio send method. The bounded Engine source child adds a closed
+`SendDisposition` to the historical `SlotReport`: `NotInvoked`,
+`InvokedUnconfirmed`, or `ConfirmedComplete`. The sole live socket owner marks
+entry immediately before Tokio's synchronous `try_send_to` in both managed
+and unmanaged routes. Tokio can return `WouldBlock` before an OS send call;
+`InvokedUnconfirmed` therefore cannot prove syscall entry. Report transfer
+derives the disposition from that mark and the existing complete-send
+confirmation, rejecting an impossible confirmed-without-entry state. The
+existing `sent()` answer is derived from
+`ConfirmedComplete`; status, facts, policy reservation, request ownership and
+network effects retain their current paths.
+
+The focused controls include a genuine pre-send capture refusal that consumes
+one readiness attempt without entering the Tokio method, a Unix-only private
+opposite-address-family fault that enters the method and returns a native
+error, and actual successful send and Stop neighbors. The first two transfer
+the terminal report through the series receiver before asserting its public
+disposition, absent facts and zero admitted samples. The address-family fault
+changes only a private fixture destination after socket construction; it is
+not an admitted configured endpoint or native Windows observation. None of
+these tests maps a result to a Q batch, input sequence or cancellation stage.
+
+The six-file source/test candidate is based on signed `825a9ee`.
+`cargo fmt --all -- --check`, offline locked no-dependency Cargo metadata and
+`git diff --check` passed. Focused Rust compilation and execution have **not**
+run locally: the configured Engine analysis needs its exact source/roster
+re-admission and a 5 GiB free-space floor, while the WSL root currently has
+about 3.8 GiB free; the full portable row also needs its admitted SDK inputs.
+Historical series, Engine source-policy and KE analysis bindings no longer
+describe the changed Rust files. Their campaigns remain closed, and the
+90%/95% requirements remain unchanged. Exact-candidate hosted Rust results,
+if obtained, must be recorded separately from this source review.
+
+The real Q-S09 scheduler/effective-policy owner, stable producer/round IDs,
+original attempt timing and completion provenance, bounded terminal and
+supplemental handoff, serialized SQLite writer and native custody remain with
+their existing task/architecture owners. `NotInvoked` alone does not establish
+a known before-send cancellation, and `InvokedUnconfirmed` establishes neither
+OS call entry, peer delivery nor a known after-send terminal outcome.
+
+**First hosted compile refusal — 6 December:** [PR #43's Rust product
+run](https://github.com/DavidOsipov/NevroTick/actions/runs/47672552401/job/146154793410)
+checked the proposed tree `c90103e89af24816712c391510be8d4aef6800b0`
+and failed in portable product compilation before Engine tests. The raw job
+log identifies two source causes: `unused-qualifications` at the new managed
+`io::Result` binding, and E0425 for the new private test's unqualified
+`attempt_send_observing` call. A focused follow-up uses the existing `io`
+import and explicitly names the crate-root helper. The first run remains a
+failed result; its first follow-up has a separate receipt below.
+
+**Second hosted lint refusal — 6 December:** the corrected `94a2b53` tree
+`f89c476edf8f7aeaf8a95c7e81190e016b9cccea` passed the frozen dependency
+graph, then [PR #43's Rust product job](https://github.com/DavidOsipov/NevroTick/actions/runs/47674111800/job/146159783112)
+stopped in Clippy before portable product tests. The raw log reports
+`double_must_use` on the send-disposition getter, `missing_errors_doc` on the
+send-method wrapper, and `missing_panics_doc` on the private series helper.
+The earlier E0425 and unused qualification errors did not recur. The focused
+repair removes the redundant method attribute and documents the actual
+error and assertion behavior. This second run remains failed; the new tree
+still needs exact-candidate compiler and test execution.
+
+**Replacement-head hosted readback — 6 December:** signed `a280595` (tree
+`1ebbb8fa7165e43d04d8345d4181c5b0bbc8f612`) passed [Rust product
+checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47676079693)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47676079718).
+The configured portable compiler, Clippy and Engine test rows completed for
+those exact source bytes. This later success does not erase either earlier
+failed hosted attempt. It also does not supply the unrun affected-code
+mutation challenge, current 90%/95% Engine analysis, native send custody or
+the Q scheduler and writer handoff. Any later documentation-only head needs
+its own required hosted readback before merge.
+
+**Documentation-head hosted readback — 6 December:** signed `8a8201f` (tree
+`03a3ff1b0f6b6ede0176c0dfd7b7e29b5757023d`) passed [Rust product
+checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47695624808) and
+[Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47695624716).
+The PR workflow checked a synthetic merge with the same tree; its Linux
+portable compiler, Clippy, Engine product, doctest and optimized rows passed.
+This clears that head's hosted readback only. A later merged tree needs its
+own candidate checks; affected metrics, native custody and Q handoff remain open.
+
+**Focused pre-send fault control — 7 December:** on disposable WSL tree
+`c102023758502cd3e66a940e458add1a3149715e` (`e11da3b`, including separate
+Q-S09 timing work), the selected
+`series::tests::pre_send_capture_refusal_retains_not_invoked_in_series` baseline
+passed 1/1 with 286 filtered. Replacing only the `LiveSlot` initializer's
+`send_api_invoked: false` with `true` compiled, then that same test failed at
+its intended no-entry assertion (exit 101); the original test body and mark
+assignment were unchanged from `8a8201f`. The retained local `baseline43.log`
+and `fault43.log` under
+`/home/david_osipov/.local/share/nevrotick/pr43-pr45-fault-20261207/`
+hash to `c8cc8f93d4c0b6b75b0e98f3b16c9552a23a5eb262ea0d1fad33eece58e9df73`
+and `18dcf2c88b168ac1f74059d87d8ca51f818fdf93b36d53f320b4cc5fa33fa6db`.
+The selected `series::tests::native_send_error_retains_invoked_unconfirmed_in_series`
+baseline also passed 1/1. Replacing only `(true, false) =>
+SendDisposition::InvokedUnconfirmed` with `NotInvoked` compiled, then the
+selected test failed at its post-receiver disposition assertion (exit 101).
+Retained `baseline43b.log` and `fault43b.log` hash to
+`18f8bef8b30fa2479589e7e65756f0facfcca14c29a20c1f51b0b1b24b500ec6` and
+`72f6a1b3acb173053b985e512c670b21d0d2058db6b597d5a03f954c2255acc5`.
+These are two selected test-sensitivity witnesses on the later tree, not a
+generated inventory or current 90%/95% Engine result. Native Windows and Q
+integration remain open.
