@@ -3651,7 +3651,8 @@ fn pre_send_capture_refusal_retains_not_invoked_in_series() -> Result<(), Box<dy
                 stop: false,
                 epoch: 0,
             });
-        let checkpoint: Control = attempt_send_observing(&mut slot, deadline, &control, captures);
+        let checkpoint: Control =
+            crate::attempt_send_observing(&mut slot, deadline, &control, captures);
         assert_eq!(count.reads(), 1);
         assert_eq!(slot.send_attempts, 1);
         assert!(!slot.send_api_invoked);

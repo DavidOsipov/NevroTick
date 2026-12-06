@@ -40048,3 +40048,13 @@ supplemental handoff, serialized SQLite writer and native custody remain with
 their existing task/architecture owners. `NotInvoked` alone does not establish
 a known before-send cancellation, and `InvokedUnconfirmed` establishes neither
 OS call entry, peer delivery nor a known after-send terminal outcome.
+
+**First hosted compile refusal — 6 December:** [PR #43's Rust product
+run](https://github.com/DavidOsipov/NevroTick/actions/runs/47672552401/job/146154793410)
+checked the proposed tree `c90103e89af24816712c391510be8d4aef6800b0`
+and failed in portable product compilation before Engine tests. The raw job
+log identifies two source causes: `unused-qualifications` at the new managed
+`io::Result` binding, and E0425 for the new private test's unqualified
+`attempt_send_observing` call. A focused follow-up uses the existing `io`
+import and explicitly names the crate-root helper. The first run remains a
+failed result; the follow-up needs its own exact-tree compiler and test result.
