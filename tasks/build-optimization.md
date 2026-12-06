@@ -7615,7 +7615,7 @@ is claimed. The existing role remains source-only and keeps its host unselected.
 | B1 plan/security — `plan-code-change`, `security-build-deployment` | Preserve the watchdog EXE, four-source helper DLL, guardian in-memory Add-Type and fixture observer EXE as distinct image classes. The fixed command must contain the six actual watchdog inputs and the selected output name; it must not dispatch a compiler. | Source contract selected; compiler and reference bytes, legal compile, emitted image and actual host/launch are pending. |
 | Contract/static QA — `evolve-data-contracts`, `qa-contract-tests`, `qa-static-checks`, `qa-regression-selection` | Healthy six-source admission and exact command succeed. Omitted/substituted/changed/linked source and omitted/reordered/ambient/crossed command refuse; manifest role and post-snapshot checks refuse changed recipe bytes or false native status. | Focused recipe 3/3, role 4/4, copied-source portable analysis 198/198, combined release-role/strict-policy 138/138 and direct strict entry passed locally on this isolated worktree. |
 | Focused assertion sensitivity — `qa-mutation-testing` | In disposable copies of the exact recipe and six sources, remove source-hash comparison, remove command equality, or let an embedded-NUL path escape as `ValueError`. Run only the three new recipe tests for each variant. | All 3 selected faults caused their named test to fail or error; the unmodified 3/3 baseline passed. This is a selected Python sensitivity check, not a complete mutation inventory, a 95% critical-file score, or native compiler evidence. |
-| Candidate integration/review — `qa-pre-commit` | Inspect the combined script, manifest, source reader, test fixtures and this task on the final working tree. Preserve the prior hosted and native evidence at its own identity. | Independent source review found no remaining material issue after the malformed-path and status repairs. Exact-candidate hosted results remain open. A broad direct-module `test_verify` invocation ran 235 tests and had 13 unrelated `test_windows_versioninfo` import setup errors; the affected watchdog product-admission case passed. |
+| Candidate integration/review — `qa-pre-commit` | Inspect the combined script, manifest, source reader, test fixtures and this task on the final working tree. Preserve the prior hosted and native evidence at its own identity. | Independent source review found no remaining material issue after the malformed-path and status repairs. At local candidate review, exact-candidate hosted results remained open. A broad direct-module `test_verify` invocation ran 235 tests and had 13 unrelated `test_windows_versioninfo` import setup errors; the affected watchdog product-admission case passed. |
 
 The selected mutation packet is retained outside the repository at
 `~/.local/share/nevrotick/b1-watchdog-mutation-20261206.json` (SHA-256
@@ -7636,7 +7636,23 @@ and digest on separate lines and rebinds the recipe identity. Because the
 required scan includes retained Git history, the source fix must replace this
 owned draft branch's offending commit; appending a repair commit alone would
 leave the failed line in the scanned history. This first security result stays
-failed, and the replacement tree needs its own hosted scan.
+failed; at that point the replacement tree still needed its own hosted scan.
+
+**Replacement-head hosted readback — 6 December:** signed `4bfa06f` (tree
+`85b662c8e358b8bd828152d9b72a3855bc1c21de`) passed [Rust product checks
+47678571937](https://github.com/DavidOsipov/NevroTick/actions/runs/47678571937)
+and [Repository security
+47678571884](https://github.com/DavidOsipov/NevroTick/actions/runs/47678571884).
+The Linux portable-model job passed, including the affected copied-source
+control and hosted `test_verify` discovery (235/235). The PR41-only service
+job was skipped. Security inventory, full retained-history and working-tree
+Gitleaks scans, workflow policy and security gate passed; four CodeQL jobs were
+skipped under explicit deferral and supply no SAST result. This hosted pass
+does not erase the first failed scan or the earlier local direct-module
+`test_verify` setup errors. The selected mutation packet remains limited to
+three faults; no 95% critical-file score or Core/Engine metric re-admission
+is claimed. The native Sandbox, compiler/reference, actor, bounded output,
+emitted/staged image, signed-package and release gates remain open.
 
 The next dependent B1 step requires an observed ordinary compiler actor; pinned
 `csc.exe`, configuration and exact reference bytes; a legal six-source compile;
