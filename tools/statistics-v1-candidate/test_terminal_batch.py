@@ -1,0 +1,744 @@
+"""Independent producer, terminal transaction, and V1 receipt controls."""
+
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from pathlib import Path
+import sqlite3
+import sys
+import unittest
+from unittest.mock import patch
+
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from registry import (  # noqa: E402 - fixed sibling under -I
+    Absence, ClockKind, MedianPair, Metric, Outcome, RecordCoverage, WindowState,
+)
+from terminal_batch import (  # noqa: E402
+    CommitUncertain, TerminalAttempt, TerminalBatch, TerminalBatchFixture, TerminalProducer,
+)
+
+
+HISTORY = b"h" * 16
+PRODUCER = b"p" * 16
+FIRST = TerminalAttempt(b"o" * 16, b"a" * 16, 79, 86, Outcome.SUCCESS, 7)
+SECOND = TerminalAttempt(b"t" * 16, b"b" * 16, 95, 108, Outcome.PEER_TIMEOUT, None)
+CLOSE_NS = 172_800_000_000_010
+
+
+class TerminalBatchControls(unittest.TestCase):
+    def setUp(self) -> None:
+        self.producer = TerminalProducer(HISTORY, PRODUCER)
+        self.writer = TerminalBatchFixture(self.producer)
+        self.addCleanup(self.writer.close)
+
+    def select(self, sql: str) -> list[tuple[object, ...]]:
+        return self.writer._db.execute(sql).fetchall()
+
+    def effects(self) -> tuple[list[tuple[object, ...]], ...]:
+        return tuple(self.select("SELECT * FROM " + table) for table in (
+            "q_meta", "producer_frontier", "batch_receipt", "quality_bucket", "bucket_coverage",
+            "stage_outcome_count", "metric_summary", "metric_absence_count",
+            "recent_observation", "aggregation_window",
+        ))
+
+    def two_rounds(self) -> tuple[TerminalBatch, TerminalBatch]:
+        return (
+            self.producer.complete(b"1" * 16, (FIRST,)),
+            self.producer.complete(b"2" * 16, (SECOND,)),
+        )
+
+    def test_success_then_timeout_publish_exact_family_once_per_round(self) -> None:
+        first, second = self.two_rounds()
+        tracer: list[str] = []
+        self.writer._db.set_trace_callback(tracer.append)
+        try:
+            receipt1 = self.writer.submit(first)
+            self.assertEqual(
+                self.select("SELECT scheduled, received FROM bucket_coverage"), [(1, 1)]
+            )
+            receipt2 = self.writer.submit(second)
+        finally:
+            self.writer._db.set_trace_callback(None)
+        self.assertEqual(
+            [statement for statement in tracer if statement in ("BEGIN", "COMMIT", "ROLLBACK")],
+            ["BEGIN", "COMMIT", "BEGIN", "COMMIT"],
+        )
+        self.assertEqual(
+            self.select("""SELECT observation_id, attempt_id, observed_ns, value_ns, absence_reason,
+                                  input_seq, recorded_commit_seq FROM recent_observation ORDER BY input_seq"""),
+            [(b"o" * 16, b"a" * 16, 86, 7, None, 1, 1),
+             (b"t" * 16, b"b" * 16, 108, None, 2, 2, 2)],
+        )
+        self.assertEqual(
+            self.select("""SELECT first_input_seq, last_input_seq, cohort_start_ns, cohort_end_ns,
+                                  first_observation_ns, last_observation_ns, last_usable_ns,
+                                  last_completion_ns, state, created_commit_seq, last_commit_seq
+                           FROM quality_bucket"""),
+            [(1, 2, 0, 100, 86, 86, None, 108, 1, 1, 2)],
+        )
+        self.assertEqual(
+            self.select("""SELECT scheduled, admitted, sent, delivered_attempts, received, parse_valid,
+                                  protocol_valid, estimator_eligible, auth_applicable, auth_checked,
+                                  auth_passed, selection_assessed, selection_selected,
+                                  known_missing_attempts, missing_count_state FROM bucket_coverage"""),
+            [(2, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1)],
+        )
+        self.assertEqual(
+            self.select("SELECT stage, outcome, count FROM stage_outcome_count ORDER BY stage, outcome"),
+            [(1, 4, 2), (2, 4, 2), (3, 4, 2), (4, 4, 1), (4, 5, 1),
+             (5, 1, 1), (5, 4, 1), (6, 1, 1), (6, 4, 1), (7, 1, 1), (7, 3, 1)],
+        )
+        self.assertEqual(
+            self.select("""SELECT population_count, valid_count, min_ns, max_ns, anchor_ns,
+                                  mean_delta_ns, m2_ns2, value_state FROM metric_summary"""),
+            [(2, 1, 7, 7, 7, 0.0, 0.0, 1)],
+        )
+        self.assertEqual(self.select("SELECT reason, count FROM metric_absence_count"), [(2, 1)])
+        self.assertEqual(self.select(
+            "SELECT state, population_count, valid_count, median_lower_ns, median_upper_ns FROM aggregation_window"
+        ), [(1, 2, 1, None, None)])
+        self.assertEqual(
+            (receipt1.batch_id, receipt2.batch_id),
+            (bytes.fromhex("00000000000000010000000000000001"),
+             bytes.fromhex("00000000000000020000000000000002")),
+        )
+        self.assertEqual((receipt2.history_id, receipt2.producer_id), (HISTORY, PRODUCER))
+        self.assertEqual(self.select(
+            "SELECT first_input_seq, last_input_seq, commit_seq FROM batch_receipt ORDER BY commit_seq"
+        ), [(1, 1, 1), (2, 2, 2)])
+        self.assertEqual(self.select(
+            "SELECT committed_through_seq, last_batch_id, last_commit_seq FROM producer_frontier"
+        ), [(2, receipt2.batch_id, 2)])
+        self.assertEqual(self.select(
+            "SELECT last_commit_seq, retained_from_commit, coverage_state FROM q_meta"
+        ), [(2, 1, 1)])
+        present = self.writer.read_recent(FIRST.observation_id)
+        timeout = self.writer.read_recent(SECOND.observation_id)
+        self.assertEqual((present.value.metric, present.value.value_ns, present.value.absence),
+                         (Metric.RTT_NS, 7, None))
+        self.assertEqual((timeout.value.value_ns, timeout.value.absence, timeout.observed_ns),
+                         (None, Absence.NOT_PRODUCED, 108))
+
+        original = self.effects()
+        self.assertEqual(self.writer.submit(self.producer.complete(first.round_id, (FIRST,))), receipt1)
+        self.assertEqual(self.writer.submit(second), receipt2)
+        self.assertEqual(self.effects(), original)
+
+    def test_first_timeout_remains_a_complete_terminal_batch_without_rtt(self) -> None:
+        receipt = self.writer.submit(self.producer.complete(b"1" * 16, (SECOND,)))
+        self.assertEqual(receipt.commit_seq, 1)
+        self.assertEqual(
+            self.select("SELECT population_count, valid_count, anchor_ns, value_state FROM metric_summary"),
+            [(1, 0, None, 0)],
+        )
+        self.assertEqual(self.select("SELECT reason, count FROM metric_absence_count"), [(2, 1)])
+        self.assertEqual(self.select("SELECT sent, received, known_missing_attempts FROM bucket_coverage"),
+                         [(1, 0, 0)])
+
+    def test_multi_attempt_round_has_one_commit_and_oversize_does_not_consume_input(self) -> None:
+        third = replace(FIRST, attempt_id=b"c" * 16, observation_id=b"u" * 16)
+        with self.assertRaisesRegex(ValueError, "^terminal-batch-size$"):
+            self.producer.complete(b"1" * 16, (FIRST, SECOND, third))
+        batch = self.producer.complete(b"1" * 16, (FIRST, SECOND))
+        acceptance = self.writer.submit(batch)
+        self.assertEqual((acceptance.first_input_seq, acceptance.last_input_seq, acceptance.commit_seq),
+                         (1, 2, 1))
+        self.assertEqual(self.select(
+            "SELECT input_seq, recorded_commit_seq FROM recent_observation ORDER BY input_seq"
+        ), [(1, 1), (2, 1)])
+        self.assertEqual(self.select("SELECT last_commit_seq, committed_through_seq FROM producer_frontier"),
+                         [(1, 2)])
+        self.assertEqual(self.writer.submit(batch), acceptance)
+
+    def test_multiple_rtts_preserve_exact_extrema_original_times_and_preliminary_moments(self) -> None:
+        high: int = 172_799_999_999_990
+        later = TerminalAttempt(b"l" * 16, b"L" * 16, 0, high + 2, Outcome.SUCCESS, high - 1)
+        earlier = TerminalAttempt(b"e" * 16, b"E" * 16, 0, high - 3, Outcome.SUCCESS, high - 4)
+        third = TerminalAttempt(b"t" * 16, b"T" * 16, 0, high + 1, Outcome.SUCCESS, high)
+        timed_out = replace(SECOND, observation_id=b"x" * 16, completed_ns=high + 8)
+        first = self.producer.complete(b"1" * 16, (later, earlier))
+        first_receipt = self.writer.submit(first)
+        summary: str = """SELECT population_count, valid_count, min_ns, max_ns, anchor_ns,
+                                  mean_delta_ns, m2_ns2, value_state FROM metric_summary"""
+        self.assertEqual(self.select(summary), [(2, 2, high - 4, high - 1, high - 4, 1.5, 4.5, 1)])
+        second = self.producer.complete(b"2" * 16, (third, timed_out))
+        self.assertEqual(self.writer.submit(second).commit_seq, 2)
+        # Centered values 0, 3, 4 give mean 7/3 and squared deviations 26/3.
+        self.assertEqual(self.select(summary), [(4, 3, high - 4, high, high - 4, 7 / 3, 26 / 3, 1)])
+        self.assertEqual(self.select(
+            "SELECT first_observation_ns, last_observation_ns, last_completion_ns FROM quality_bucket"
+        ), [(high - 3, high + 2, high + 8)])
+        self.assertEqual(self.select(
+            "SELECT input_seq, value_ns, absence_reason FROM recent_observation ORDER BY input_seq"
+        ), [(1, high - 1, None), (2, high - 4, None), (3, high, None), (4, None, 2)])
+        self.assertEqual(self.select("SELECT reason, count FROM metric_absence_count"), [(2, 1)])
+        self.assertEqual(self.select(
+            "SELECT state, population_count, valid_count, median_lower_ns, median_upper_ns FROM aggregation_window"
+        ), [(1, 4, 3, None, None)])
+
+        original = self.effects()
+        self.assertEqual(self.writer.submit(first), first_receipt)
+        self.assertEqual(self.effects(), original)
+        self.writer._db.execute("UPDATE metric_summary SET m2_ns2 = 1.0")
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-preliminary-readback$"):
+            self.writer.submit(first)
+        self.assertEqual(self.effects(), changed)
+
+    def test_six_zero_values_are_available_and_a_seventh_attempt_is_refused(self) -> None:
+        attempts = tuple(
+            TerminalAttempt(bytes((number,)) * 16, bytes((10 + number,)) * 16,
+                            0, number, Outcome.SUCCESS, 0)
+            for number in range(1, 8)
+        )
+        for index in range(0, 6, 2):
+            batch = self.producer.complete(bytes((20 + index,)) * 16, attempts[index:index + 2])
+            self.assertEqual(self.writer.submit(batch).last_input_seq, index + 2)
+        self.assertEqual(self.select(
+            "SELECT population_count, valid_count, min_ns, max_ns, anchor_ns, mean_delta_ns, m2_ns2, value_state "
+            "FROM metric_summary"
+        ), [(6, 6, 0, 0, 0, 0.0, 0.0, 1)])
+        original = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-attempt-capacity$"):
+            self.producer.complete(b"4" * 16, (attempts[-1],))
+        self.assertEqual(self.effects(), original)
+
+    def test_wide_rtt_moment_rounds_once_at_real_field_boundary(self) -> None:
+        zero = replace(FIRST, started_ns=0, completed_ns=0, rtt_ns=0)
+        span: int = (1 << 28) - 2
+        wide = TerminalAttempt(b"w" * 16, b"W" * 16, 0, span, Outcome.SUCCESS, span)
+        self.writer.submit(self.producer.complete(b"1" * 16, (zero, wide)))
+        query: str = "SELECT mean_delta_ns, m2_ns2 FROM metric_summary"
+        mean, m2 = self.select(query)[0]
+        # span²/2 is halfway between consecutive binary64 numbers four units apart.
+        expected: int = (1 << 55) - (1 << 29)
+        self.assertEqual((mean, m2), (134_217_727.0, expected))
+        self.assertIs(type(m2), float)
+
+        adjacent = TerminalAttempt(b"x" * 16, b"X" * 16, 0, span, Outcome.SUCCESS, span - 10)
+        self.writer.submit(self.producer.complete(b"2" * 16, (adjacent,)))
+        # Direct squared deviations around the exact new mean sum to the literal M2.
+        self.assertEqual(self.select(query), [(178_956_966.0, 48_038_393_519_887_784)])
+
+    def test_changed_prior_timeout_cannot_join_a_new_or_replayed_population(self) -> None:
+        first = self.producer.complete(b"1" * 16, (SECOND,))
+        another_timeout = replace(SECOND, observation_id=b"u" * 16, attempt_id=b"c" * 16)
+        second = self.producer.complete(b"2" * 16, (FIRST, another_timeout))
+        first_receipt = self.writer.submit(first)
+        self.writer._db.execute(
+            "UPDATE recent_observation SET value_ns = 0, absence_reason = NULL WHERE input_seq = 1"
+        )
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-retained-originals$"):
+            self.writer.submit(second)
+        self.assertEqual(self.effects(), changed)
+        self.writer._db.execute(
+            "UPDATE recent_observation SET value_ns = NULL, absence_reason = 2 WHERE input_seq = 1"
+        )
+        self.assertEqual(self.writer.submit(first), first_receipt)
+        second_receipt = self.writer.submit(second)
+        self.assertEqual(self.select("SELECT population_count, valid_count FROM metric_summary"), [(3, 1)])
+        self.writer._db.execute(
+            "UPDATE recent_observation SET value_ns = 0, absence_reason = NULL WHERE input_seq = 1"
+        )
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-retained-originals$"):
+            self.writer.submit(second)
+        self.assertEqual(self.effects(), changed)
+        self.writer._db.execute(
+            "UPDATE recent_observation SET value_ns = NULL, absence_reason = 2 WHERE input_seq = 1"
+        )
+        self.assertEqual(self.writer.submit(second), second_receipt)
+
+    def test_precommit_failure_after_raw_write_rolls_all_families_back_and_can_retry(self) -> None:
+        first, second = self.two_rounds()
+        self.writer.submit(first)
+        original = self.effects()
+        reached: list[str] = []
+
+        def authorize(action, table, column, database, owner):
+            if action == sqlite3.SQLITE_UPDATE and table == "q_meta" and column == "last_commit_seq":
+                reached.append(column)
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        self.writer._db.set_authorizer(authorize)
+        try:
+            with self.assertRaises(sqlite3.DatabaseError):
+                self.writer.submit(second)
+        finally:
+            self.writer._db.set_authorizer(None)
+        self.assertEqual(reached, ["last_commit_seq"])
+        self.assertFalse(self.writer._db.in_transaction)
+        self.assertEqual(self.effects(), original)
+        self.assertEqual(self.writer.submit(second).commit_seq, 2)
+        self.assertEqual(self.effects()[8][1][-2:], (2, 2))
+
+    def test_seal_while_paused_uses_own_commit_and_preserves_terminal_replay(self) -> None:
+        slower = TerminalAttempt(b"s" * 16, b"S" * 16, 10, 50, Outcome.SUCCESS, 12)
+        first = self.producer.complete(b"1" * 16, (slower, FIRST))
+        first_receipt = self.writer.submit(first)
+        before = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-window-before-cutoff$"):
+            self.writer.seal_window(CLOSE_NS - 1)
+        self.assertEqual(self.effects(), before)
+
+        second = self.producer.complete(b"2" * 16, (SECOND,))
+        with self.assertRaisesRegex(ValueError, "^terminal-window-pending-input$"):
+            self.writer.seal_window(CLOSE_NS)
+        self.assertEqual(self.effects(), before)
+        self.writer.submit(second)
+        before = self.effects()
+
+        sealed = self.writer.seal_window(CLOSE_NS)
+        self.assertEqual((sealed.cutoff_input_seq, sealed.commit_seq, sealed.median), (3, 3, MedianPair(7, 12)))
+        self.assertEqual(self.select("SELECT last_commit_seq FROM q_meta"), [(3,)])
+        self.assertEqual(self.select(
+            """SELECT state, coverage_state, population_count, valid_count, cutoff_input_seq, sealed_commit_seq,
+                      median_lower_ns, median_upper_ns, min_ns, max_ns, anchor_ns, mean_delta_ns, m2_ns2
+               FROM aggregation_window"""
+        ), [(3, 3, 3, 2, 3, 3, 7, 12, 7, 12, 7, 2.5, 12.5)])
+        original = self.effects()
+        self.assertEqual(original[1:-1], before[1:-1])
+        self.assertEqual(self.writer.read_recent(FIRST.observation_id).value.value_ns, 7)
+
+        statements: list[str] = []
+        self.writer._db.set_trace_callback(statements.append)
+        try:
+            self.assertEqual(self.writer.seal_window(CLOSE_NS + 1), sealed)
+            self.assertEqual(self.writer.submit(first), first_receipt)
+        finally:
+            self.writer._db.set_trace_callback(None)
+        self.assertFalse(any(sql.startswith(("UPDATE", "INSERT", "DELETE")) for sql in statements))
+        late = replace(SECOND, observation_id=b"l" * 16, attempt_id=b"L" * 16)
+        with self.assertRaisesRegex(ValueError, "^terminal-window-sealed$"):
+            self.writer.submit(self.producer.complete(b"3" * 16, (late,)))
+        self.assertEqual(self.effects(), original)
+
+    def test_sealed_odd_median_and_all_absence_preserve_distinct_populations(self) -> None:
+        for values, expected in (((11, 1, 2), MedianPair(2, 2)), ((), None)):
+            with self.subTest(values=values):
+                producer = TerminalProducer(HISTORY, PRODUCER)
+                writer = TerminalBatchFixture(producer)
+                self.addCleanup(writer.close)
+                attempts = tuple(
+                    TerminalAttempt(bytes((n,)) * 16, bytes((n + 10,)) * 16, 1, 20, Outcome.SUCCESS, value)
+                    for n, value in enumerate(values, start=1)
+                ) + (SECOND,)
+                for offset in range(0, len(attempts), 2):
+                    writer.submit(producer.complete(bytes((offset,)) * 16, attempts[offset:offset + 2]))
+                sealed = writer.seal_window(CLOSE_NS)
+                self.assertEqual(sealed.median, expected)
+                self.assertEqual(writer._db.execute(
+                    "SELECT population_count, valid_count, median_lower_ns, median_upper_ns FROM aggregation_window"
+                ).fetchone(), (4, 3, 2, 2) if values else (1, 0, None, None))
+                selected = writer.read_rtt_window()
+                self.assertEqual(selected.median, expected)
+                self.assertEqual((selected.population_count, selected.valid_count),
+                                 (len(values) + 1, len(values)))
+                self.assertEqual(selected.moments is None, not values)
+
+    def test_reader_selects_one_committed_population_before_and_after_seal(self) -> None:
+        with self.assertRaisesRegex(ValueError, "^terminal-window-no-input$"):
+            self.writer.read_rtt_window()
+        longer = replace(FIRST, observation_id=b"l" * 16, attempt_id=b"L" * 16,
+                         started_ns=70, rtt_ns=12)
+        first = self.producer.complete(b"1" * 16, (FIRST, longer))
+        self.writer.submit(first)
+        pending = self.producer.complete(b"2" * 16, (SECOND,))
+        before = self.effects()
+        statements: list[str] = []
+        self.writer._db.set_trace_callback(statements.append)
+        try:
+            preliminary = self.writer.read_rtt_window()
+        finally:
+            self.writer._db.set_trace_callback(None)
+        self.assertEqual((statements[0], statements[-1]), ("BEGIN", "COMMIT"))
+        self.assertTrue(all(statement.lstrip().startswith("SELECT") for statement in statements[1:-1]))
+        self.assertEqual(preliminary.state, WindowState.OPEN)
+        self.assertEqual(
+            (preliminary.history_id, preliminary.producer_id, preliminary.window_epoch_id,
+             preliminary.clock_segment_id, preliminary.clock_kind, preliminary.schema_version,
+             preliminary.compatibility_revision, preliminary.evaluator_revision,
+             preliminary.start_ns, preliminary.end_ns, preliminary.coverage,
+             preliminary.through_input_seq, preliminary.input_commit_seq, preliminary.commit_seq,
+             preliminary.population_count, preliminary.valid_count, preliminary.median),
+            (HISTORY, PRODUCER, b"w" * 16, b"s" * 16, ClockKind.MONOTONIC, (0, 1),
+             1, 1, 0, 100, RecordCoverage.COMPLETE, 2, 1, 1, 2, 2, None),
+        )
+        moments = preliminary.moments
+        self.assertIsNotNone(moments)
+        self.assertEqual(
+            (moments.minimum_ns, moments.maximum_ns, moments.mean_delta_ns, moments.m2_ns2),
+            (7, 12, 2.5, 12.5),
+        )
+        self.assertEqual(self.effects(), before)
+
+        self.writer.submit(pending)
+        self.writer.seal_window(CLOSE_NS)
+        before = self.effects()
+        selected = self.writer.read_rtt_window()
+        self.assertEqual(
+            (selected.state, selected.start_ns, selected.end_ns, selected.coverage,
+             selected.through_input_seq, selected.input_commit_seq, selected.commit_seq,
+             selected.population_count, selected.valid_count, selected.median),
+            (WindowState.SEALED, 0, 172_800_000_000_000, RecordCoverage.UNKNOWN,
+             3, 2, 3, 3, 2, MedianPair(7, 12)),
+        )
+        self.assertEqual(selected.moments, moments)
+        self.assertEqual(self.writer.read_recent(FIRST.observation_id).value.value_ns, 7)
+        self.assertEqual(self.effects(), before)
+
+    def test_window_read_refuses_well_shaped_context_and_summary_substitutions(self) -> None:
+        longer = replace(FIRST, observation_id=b"l" * 16, attempt_id=b"L" * 16,
+                         started_ns=70, rtt_ns=12)
+        first = self.producer.complete(b"1" * 16, (FIRST, longer))
+        self.writer.submit(first)
+        healthy = self.writer.read_rtt_window()
+        for change, restore, error in (
+            ("UPDATE aggregate_context SET evaluator_revision = 2",
+             "UPDATE aggregate_context SET evaluator_revision = 1",
+             "terminal-context-meaning"),
+            ("UPDATE source_snapshot SET endpoint_id = 'different'",
+             "UPDATE source_snapshot SET endpoint_id = 'fixture'",
+             "terminal-source-meaning"),
+            ("UPDATE metric_summary SET min_ns = 6",
+             "UPDATE metric_summary SET min_ns = 7",
+             "terminal-preliminary-readback"),
+            ("UPDATE quality_bucket SET window_width_ns = 101",
+             "UPDATE quality_bucket SET window_width_ns = 100",
+             "terminal-preliminary-readback"),
+        ):
+            with self.subTest(change=change):
+                self.writer._db.execute(change)
+                before = self.effects()
+                with self.assertRaisesRegex(ValueError, f"^{error}$"):
+                    self.writer.read_rtt_window()
+                self.assertEqual(self.effects(), before)
+                self.writer._db.execute(restore)
+                self.assertEqual(self.writer.read_rtt_window(), healthy)
+
+        pending = self.producer.complete(b"2" * 16, (SECOND,))
+        self.writer.submit(pending)
+        self.writer.seal_window(CLOSE_NS)
+        healthy = self.writer.read_rtt_window()
+        self.writer._db.execute("UPDATE aggregation_window SET median_lower_ns = 8")
+        before = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-window-readback$"):
+            self.writer.read_rtt_window()
+        self.assertEqual(self.effects(), before)
+        self.writer._db.execute("UPDATE aggregation_window SET median_lower_ns = 7")
+        self.assertEqual(self.writer.read_rtt_window(), healthy)
+
+    def test_window_read_binds_tip_and_excludes_unattributable_retained_rows(self) -> None:
+        first, _ = self.two_rounds()
+        receipt = self.writer.submit(first)
+        healthy = self.writer.read_rtt_window()
+        self.writer._db.execute("UPDATE producer_frontier SET last_batch_digest = ?", (b"D" * 32,))
+        self.writer._db.execute("UPDATE batch_receipt SET content_digest = ?", (b"D" * 32,))
+        with self.assertRaisesRegex(ValueError, "^terminal-receipt-original$"):
+            self.writer.read_rtt_window()
+        self.writer._db.execute("UPDATE producer_frontier SET last_batch_digest = ?", (receipt.content_digest,))
+        self.writer._db.execute("UPDATE batch_receipt SET content_digest = ?", (receipt.content_digest,))
+        self.assertEqual(self.writer.read_rtt_window(), healthy)
+
+        extra = b"x" * 16
+        self.writer._db.execute(
+            """INSERT INTO recent_observation
+               SELECT history_id, producer_id, ?, ?, bucket_id, window_epoch_id, window_index, metric_id,
+                      metric_context_id, observed_ns, clock_segment_id, clock_kind, value_ns,
+                      absence_reason, 2, recorded_commit_seq
+               FROM recent_observation WHERE observation_id = ?""",
+            (extra, b"y" * 16, FIRST.observation_id),
+        )
+        before = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-retained-population$"):
+            self.writer.read_rtt_window()
+        self.assertEqual(self.effects(), before)
+        self.writer._db.execute("DELETE FROM recent_observation WHERE observation_id = ?", (extra,))
+        self.assertEqual(self.writer.read_rtt_window(), healthy)
+
+    def test_window_read_does_not_publish_after_transaction_completion_error(self) -> None:
+        first, _ = self.two_rounds()
+        self.writer.submit(first)
+        self.assertEqual(self.writer.read_rtt_window().population_count, 1)
+        before = self.effects()
+        execute = self.writer._execute
+
+        def lose_acknowledgement(sql: str, values: tuple[object, ...] = ()) -> None:
+            execute(sql, values)
+            if sql == "COMMIT":
+                raise sqlite3.OperationalError("controlled read completion failure")
+
+        with patch.object(self.writer, "_execute", side_effect=lose_acknowledgement):
+            with self.assertRaisesRegex(CommitUncertain, "^terminal-commit-uncertain$"):
+                self.writer.read_rtt_window()
+        self.assertEqual(self.effects(), before)
+        with self.assertRaisesRegex(ValueError, "^terminal-owner-unavailable$"):
+            self.writer.read_rtt_window()
+
+    def test_window_read_refuses_coherent_seal_without_owner_completion(self) -> None:
+        first, pending = self.two_rounds()
+        self.writer.submit(first)
+        preliminary = self.writer.read_rtt_window()
+        self.assertEqual((preliminary.state, preliminary.commit_seq), (WindowState.OPEN, 1))
+        with self.assertRaisesRegex(ValueError, "^terminal-window-pending-input$"):
+            self.writer.seal_window(CLOSE_NS)
+        self.writer._db.execute(
+            """UPDATE aggregation_window SET state = 3, cutoff_input_seq = 1, sealed_commit_seq = 2,
+               median_lower_ns = 7, median_upper_ns = 7, min_ns = 7, max_ns = 7, anchor_ns = 7,
+               mean_delta_ns = 0, m2_ns2 = 0"""
+        )
+        self.writer._db.execute("UPDATE q_meta SET last_commit_seq = 2")
+        before = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-owner-frontier$"):
+            self.writer.read_rtt_window()
+        self.assertEqual(self.effects(), before)
+        self.writer._db.execute(
+            """UPDATE aggregation_window SET state = 1, cutoff_input_seq = NULL, sealed_commit_seq = NULL,
+               median_lower_ns = NULL, median_upper_ns = NULL, min_ns = NULL, max_ns = NULL,
+               anchor_ns = NULL, mean_delta_ns = NULL, m2_ns2 = NULL"""
+        )
+        self.writer._db.execute("UPDATE q_meta SET last_commit_seq = 1")
+        self.assertEqual(self.writer.read_rtt_window(), preliminary)
+        self.writer.submit(pending)
+        self.assertEqual(self.writer.seal_window(CLOSE_NS).commit_seq, 3)
+        self.assertEqual(self.writer.read_rtt_window().state, WindowState.SEALED)
+
+    def test_window_read_refuses_coherent_reopening_after_owner_seal(self) -> None:
+        writer = self.writer
+        writer.submit(self.producer.complete(b"1" * 16, (FIRST,)))
+        writer.seal_window(CLOSE_NS)
+        sealed = writer.read_rtt_window()
+        self.assertEqual((sealed.state, sealed.commit_seq), (WindowState.SEALED, 2))
+        writer._db.execute(
+            """UPDATE aggregation_window SET state = 1, cutoff_input_seq = NULL, sealed_commit_seq = NULL,
+               median_lower_ns = NULL, median_upper_ns = NULL, min_ns = NULL, max_ns = NULL,
+               anchor_ns = NULL, mean_delta_ns = NULL, m2_ns2 = NULL"""
+        )
+        writer._db.execute("UPDATE q_meta SET last_commit_seq = 1")
+        with self.assertRaisesRegex(ValueError, "^terminal-owner-frontier$"):
+            writer.read_rtt_window()
+        self.assertEqual(writer._db.execute("SELECT state FROM aggregation_window").fetchone(), (1,))
+        writer._db.execute(
+            """UPDATE aggregation_window SET state = 3, cutoff_input_seq = 1, sealed_commit_seq = 2,
+               median_lower_ns = 7, median_upper_ns = 7, min_ns = 7, max_ns = 7, anchor_ns = 7,
+               mean_delta_ns = 0, m2_ns2 = 0"""
+        )
+        writer._db.execute("UPDATE q_meta SET last_commit_seq = 2")
+        self.assertEqual(writer.read_rtt_window(), sealed)
+
+    def test_changed_final_median_refuses_before_commit_and_allows_clean_retry(self) -> None:
+        slower = TerminalAttempt(b"s" * 16, b"S" * 16, 10, 50, Outcome.SUCCESS, 12)
+        batch = self.producer.complete(b"1" * 16, (slower, FIRST))
+        self.writer.submit(batch)
+        before = self.effects()
+        execute = self.writer._execute
+        reached: list[tuple[object, ...]] = []
+
+        def corrupt_final(sql: str, values: tuple[object, ...] = ()) -> None:
+            execute(sql, values)
+            if sql.startswith("UPDATE q_meta"):
+                reached.extend(self.select("SELECT state, median_lower_ns, median_upper_ns FROM aggregation_window"))
+                execute("UPDATE aggregation_window SET median_upper_ns = 7")
+
+        with patch.object(self.writer, "_execute", side_effect=corrupt_final):
+            with self.assertRaisesRegex(ValueError, "^terminal-window-readback$"):
+                self.writer.seal_window(CLOSE_NS)
+        self.assertEqual(reached, [(3, 7, 12)])
+        self.assertEqual(self.effects(), before)
+        sealed = self.writer.seal_window(CLOSE_NS)
+        self.assertEqual(sealed.median, MedianPair(7, 12))
+
+        self.writer._db.execute("UPDATE aggregation_window SET median_upper_ns = 7")
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-window-readback$"):
+            self.writer.seal_window(CLOSE_NS)
+        with self.assertRaisesRegex(ValueError, "^terminal-window-readback$"):
+            self.writer.submit(batch)
+        self.assertEqual(self.effects(), changed)
+
+    def test_seal_requires_input_and_makes_owner_unavailable_on_commit_uncertainty(self) -> None:
+        empty = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-window-no-input$"):
+            self.writer.seal_window(CLOSE_NS)
+        self.assertEqual(self.effects(), empty)
+
+        batch = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(batch)
+        execute = self.writer._execute
+
+        def lose_commit_result(sql: str, values: tuple[object, ...] = ()) -> None:
+            execute(sql, values)
+            if sql == "COMMIT":
+                raise sqlite3.OperationalError("deliberate missing seal commit result")
+
+        with patch.object(self.writer, "_execute", side_effect=lose_commit_result):
+            with self.assertRaisesRegex(CommitUncertain, "^terminal-commit-uncertain$"):
+                self.writer.seal_window(CLOSE_NS)
+        self.assertFalse(self.writer._db.in_transaction)
+        self.assertEqual(self.select("SELECT state, sealed_commit_seq FROM aggregation_window"), [(3, 2)])
+        for action in (lambda: self.writer.seal_window(CLOSE_NS), lambda: self.writer.submit(batch)):
+            with self.assertRaisesRegex(ValueError, "^terminal-owner-unavailable$"):
+                action()
+
+    def test_foreign_thread_cannot_issue_input_or_change_sealing_owner(self) -> None:
+        before = self.effects()
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            for action in (
+                lambda: self.producer.complete(b"1" * 16, (FIRST,)),
+                lambda: TerminalBatchFixture(self.producer),
+                lambda: self.writer.seal_window(CLOSE_NS),
+                self.writer.read_rtt_window,
+                self.writer.close,
+            ):
+                with self.assertRaisesRegex(ValueError, "^terminal-issuer-thread$"):
+                    worker.submit(action).result(timeout=2)
+            self.assertEqual(self.effects(), before)
+            batch = self.producer.complete(b"1" * 16, (FIRST,))
+            self.writer.submit(batch)
+            execute = self.writer._execute
+            reached: list[tuple[object, ...]] = []
+
+            def issue_during_seal(sql: str, values: tuple[object, ...] = ()) -> None:
+                execute(sql, values)
+                if sql.startswith("UPDATE aggregation_window SET state = 3"):
+                    reached.extend(self.select("SELECT state FROM aggregation_window"))
+                    with self.assertRaisesRegex(ValueError, "^terminal-issuer-thread$"):
+                        worker.submit(self.producer.complete, b"2" * 16, (SECOND,)).result(timeout=2)
+                    with self.assertRaisesRegex(ValueError, "^terminal-transaction-active$"):
+                        self.writer.read_rtt_window()
+
+            with patch.object(self.writer, "_execute", side_effect=issue_during_seal):
+                self.assertEqual(self.writer.seal_window(CLOSE_NS).median, MedianPair(7, 7))
+            self.assertEqual(reached, [(3,)])
+
+    def test_changed_preliminary_readback_rolls_back(self) -> None:
+        first, _ = self.two_rounds()
+        original = self.effects()
+        run = self.writer._execute
+
+        def change_summary(sql, values=()):
+            run(sql, values)
+            if sql.startswith("UPDATE q_meta"):
+                run("UPDATE metric_summary SET min_ns = 6")
+
+        with patch.object(self.writer, "_execute", side_effect=change_summary):
+            with self.assertRaisesRegex(ValueError, "^terminal-preliminary-readback$"):
+                self.writer.submit(first)
+        self.assertEqual(self.effects(), original)
+        self.assertEqual(self.writer.submit(first).commit_seq, 1)
+
+    def test_replay_checks_current_preliminary_without_rewriting_it(self) -> None:
+        first, second = self.two_rounds()
+        original = self.writer.submit(first)
+        self.writer.submit(second)
+        self.writer._db.execute("UPDATE metric_summary SET min_ns = 6")
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-preliminary-readback$"):
+            self.writer.submit(first)
+        self.assertEqual(self.effects(), changed)
+        self.writer._db.execute("UPDATE metric_summary SET min_ns = 7")
+        self.assertEqual(self.writer.submit(first), original)
+
+    def test_point_reader_refuses_observation_beyond_the_committed_frontier(self) -> None:
+        first, _ = self.two_rounds()
+        self.writer.submit(first)
+        self.writer._db.execute("UPDATE recent_observation SET input_seq = 2")
+        with self.assertRaisesRegex(ValueError, "^terminal-observation-frontier$"):
+            self.writer.read_recent(FIRST.observation_id)
+        self.writer._db.execute("UPDATE recent_observation SET input_seq = 1")
+        self.assertEqual(self.writer.read_recent(FIRST.observation_id).input_seq, 1)
+
+    def test_point_reader_refuses_a_valid_value_different_from_the_original(self) -> None:
+        first, second = self.two_rounds()
+        self.writer.submit(first)
+        self.writer.submit(second)
+        healthy = self.writer.read_recent(FIRST.observation_id)
+        self.writer._db.execute(
+            "UPDATE recent_observation SET value_ns = 6 WHERE observation_id = ?",
+            (FIRST.observation_id,),
+        )
+        before = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-observation-original$"):
+            self.writer.read_recent(FIRST.observation_id)
+        self.assertEqual(self.effects(), before)
+        self.assertEqual(self.writer.read_recent(SECOND.observation_id).value.absence, Absence.NOT_PRODUCED)
+        self.writer._db.execute(
+            "UPDATE recent_observation SET value_ns = 7 WHERE observation_id = ?",
+            (FIRST.observation_id,),
+        )
+        self.assertEqual(self.writer.read_recent(FIRST.observation_id), healthy)
+
+    def test_lost_reply_and_receipt_pruning_preserve_frontier(self) -> None:
+        first, second = self.two_rounds()
+        self.writer.submit(first)
+        self.writer.submit(second)  # The consumer loses this acknowledgement.
+        state = self.effects()
+        recovered = self.writer.submit(second)
+        self.assertEqual((recovered.first_input_seq, recovered.commit_seq), (2, 2))
+        self.assertEqual(self.effects(), state)
+        third = replace(SECOND, attempt_id=b"c" * 16, observation_id=b"u" * 16)
+        self.writer.submit(self.producer.complete(b"3" * 16, (third,)))
+        new_state = self.effects()
+        self.assertEqual(self.select("SELECT commit_seq FROM batch_receipt ORDER BY commit_seq"), [(2,), (3,)])
+        with self.assertRaisesRegex(ValueError, "^terminal-reconciliation-unavailable$"):
+            self.writer.submit(first)
+        self.assertEqual(self.writer.submit(second), recovered)
+        self.assertEqual(self.effects(), new_state)
+
+    def test_refuses_conflict_gap_and_resequenced_terminal_original(self) -> None:
+        first, second = self.two_rounds()
+        self.writer.submit(first)
+        original = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-conflicting-round$"):
+            self.producer.complete(first.round_id, (replace(FIRST, started_ns=77),))
+        for invalid, reason in (
+            (replace(first, attempts=(replace(FIRST, started_ns=77),)), "terminal-conflicting-batch"),
+            (replace(second, first_input_seq=3), "terminal-sequence-gap"),
+            (replace(second, attempts=(replace(SECOND, attempt_id=FIRST.attempt_id),)),
+             "terminal-duplicate-original"),
+            (replace(second, round_id=first.round_id), "terminal-issuer-meaning"),
+            (replace(second, round_id=b"x" * 16), "terminal-issuer-meaning"),
+            (replace(second, producer_id=b"x" * 16), "terminal-current-producer"),
+        ):
+            with self.subTest(reason=reason):
+                with self.assertRaisesRegex(ValueError, f"^{reason}$"):
+                    self.writer.submit(invalid)
+                self.assertEqual(self.effects(), original)
+        self.assertEqual(self.writer.submit(second).commit_seq, 2)
+
+    def test_commit_refusal_poisoning_and_commit_with_missing_result(self) -> None:
+        first, _ = self.two_rounds()
+        for completes in (False, True):
+            with self.subTest(completes=completes):
+                writer = TerminalBatchFixture(self.producer)
+                self.addCleanup(writer.close)
+                run = writer._execute
+                reached: list[bool] = []
+
+                def uncertain(sql, values=()):
+                    if sql == "COMMIT":
+                        if completes:
+                            run(sql, values)
+                        reached.append(writer._db.in_transaction)
+                        raise sqlite3.OperationalError("deliberate missing commit result")
+                    run(sql, values)
+
+                with patch.object(writer, "_execute", side_effect=uncertain):
+                    with self.assertRaisesRegex(CommitUncertain, "^terminal-commit-uncertain$"):
+                        writer.submit(first)
+                self.assertEqual(reached, [not completes])
+                self.assertFalse(writer._db.in_transaction)
+                self.assertEqual(writer._db.execute("SELECT last_commit_seq FROM q_meta").fetchone(),
+                                 (int(completes),))
+                self.assertEqual(writer._db.execute("SELECT count(*) FROM recent_observation").fetchone(),
+                                 (int(completes),))
+                with self.assertRaisesRegex(ValueError, "^terminal-owner-unavailable$"):
+                    writer.submit(first)
+
+
+if __name__ == "__main__":
+    unittest.main()

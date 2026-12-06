@@ -152,6 +152,10 @@ WINDOWS_SERVICE_LIBTEST_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/src/lib.rs": 512 * 1024,
     "scripts/cross-link-service-fixture.py": 128 * 1024,
 }
+WINDOWS_PRESTART_COMPILER_SOURCES: dict[str, int] = {
+    "tools/windows-service-fixture/Cargo.toml": 64 * 1024,
+    "tools/windows-service-fixture/src/bin/prestart_compiler_owner.rs": 128 * 1024,
+}
 WINDOWS_MSIX_INERT_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/msix/inert.c": 16 * 1024,
     "tools/windows-service-fixture/msix/baseline_native_cpuid.h": 16 * 1024,
@@ -168,6 +172,28 @@ WINDOWS_PRESTART_IDENTITY_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/msix/installed_identity.psm1": 32 * 1024,
     "tools/windows-service-fixture/msix/prestart_image_path.cs": 16 * 1024,
 }
+WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES: dict[str, int] = {
+    "tools/windows-service-fixture/msix/prestart_deployment_owner.py": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_deployment_owner.ps1.in": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_mapped_deployment.py": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_deployment_activation.py": 16 * 1024,
+    "tools/windows-service-fixture/msix/prestart_deployment_session.psm1": 64 * 1024,
+    "tools/windows-service-fixture/msix/prestart_child.psm1": 64 * 1024,
+    "tools/windows-service-fixture/msix/prestart_helper_build.py": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_actor_token.cs": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_observer_child.cs": 128 * 1024,
+    "tools/windows-service-fixture/msix/prestart_archive_facts.cs": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_scm_window.cs": 64 * 1024,
+}
+WINDOWS_PRESTART_GUARDIAN_SOURCES: dict[str, int] = {
+    "tools/windows-service-fixture/msix/prestart_actor_token.cs": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_archive_facts.cs": 32 * 1024,
+    "tools/windows-service-fixture/msix/prestart_observer_child.cs": 128 * 1024,
+    "tools/windows-service-fixture/msix/prestart_scm_window.cs": 64 * 1024,
+    "tools/windows-service-fixture/msix/prestart_deployment_job.cs": 64 * 1024,
+    "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1": 16 * 1024,
+}
+WINDOWS_PRESTART_GUARDIAN_SCRIPT_SHA256: str = "eec2f92476d52ba925a598cc5d7e6b7e48f06dde9a7da371dfc13e891aba1853"
 CNG_LAB_LAUNCH_SHA256: str = "6bd32f8874abeba767b7b5cb00b229b1bdf7dff351dabc264ba76cd80c0db602"
 WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
     "scripts/verify-engine-native.py": 256 * 1024,
@@ -450,6 +476,51 @@ class WindowsPrestartIdentityRole(NamedTuple):
     intended_helper_source: str
     source_state: str
     build_recipe_state: str
+    observed_evidence: str
+    required_evidence: str
+
+
+class WindowsPrestartDeploymentOwnerRole(NamedTuple):
+    """Candidate authoring/host sources with only a test-composed path."""
+
+    role: str
+    image_class: str
+    intended_entry_name: str
+    renderer_source: str
+    template_source: str
+    mapped_attempt_source: str
+    activation_publisher_source: str
+    declared_session_module: str
+    session_module_source: str
+    child_module_source: str
+    helper_recipe_source: str
+    helper_actor_source: str
+    helper_observer_source: str
+    helper_archive_source: str
+    helper_scm_source: str
+    helper_build_state: str
+    guest_activation_state: str
+    downstream_module_state: str
+    source_state: str
+    observed_evidence: str
+    required_evidence: str
+
+
+class WindowsPrestartGuardianRole(NamedTuple):
+    """Test-composed guardian Add-Type source route, not an emitted CLR image."""
+
+    role: str
+    image_class: str
+    host_image: str
+    guardian_script_source: str
+    actor_source: str
+    archive_source: str
+    observer_source: str
+    scm_source: str
+    job_source: str
+    assembly_state: str
+    launch_state: str
+    source_state: str
     observed_evidence: str
     required_evidence: str
 
@@ -1157,6 +1228,37 @@ def windows_lab_service_role_bindings(root: Path, inventory: dict | None = None
                                   scope="standalone-laboratory-service-source-binding", expected=expected)
 
 
+def windows_prestart_compiler_role_bindings(
+        root: Path, inventory: dict | None = None, *,
+        source_snapshot: dict[str, bytes] | None = None) -> dict[str, WindowsReleaseRole]:
+    """Bind the distinct diagnostic compiler entry without service authority.
+
+    This identifies source and an intended Cargo target only. It grants no
+    cross-built image, effective Windows policy, compiler execution or DLL pin.
+    """
+    if source_snapshot is not None and (type(source_snapshot) is not dict
+                                        or set(source_snapshot) != set(WINDOWS_PRESTART_COMPILER_SOURCES)):
+        raise ENV.Incomplete("Pre-start compiler source snapshot differs from the fixed roster.")
+    if source_snapshot is not None and any(
+            type(source_snapshot[name]) is not bytes
+            or len(source_snapshot[name]) > maximum
+            for name, maximum in WINDOWS_PRESTART_COMPILER_SOURCES.items()):
+        raise ENV.Incomplete("Pre-start compiler source snapshot exceeds its exact byte bounds.")
+    expected: dict[str, WindowsReleaseRole] = {
+        "prestart-compiler-owner": WindowsReleaseRole(
+            "prestart-compiler-owner", "prestart-compiler-owner.exe",
+            "nevrotick-windows-service-fixture", "tools/windows-service-fixture/Cargo.toml",
+            "tools/windows-service-fixture/src/bin/prestart_compiler_owner.rs",
+            "declared-bin", (), "console", "fixture", "ordinary-user-sandbox-controller",
+            "rust-entry-source-only", "scripts/cross-link-service-fixture.py:run/prestart-link",
+            "pending-complete-role-qualification"),
+    }
+    return _windows_role_bindings(
+        root, inventory, section_name="windows_prestart_compiler_role",
+        scope="standalone-prestart-compiler-diagnostic-source-binding", expected=expected,
+        source_snapshot=source_snapshot)
+
+
 def windows_service_libtest_role(root: Path, inventory: dict | None = None, *,
                                 source_snapshot: dict[str, bytes] | None = None
                                 ) -> WindowsServiceLibtestRole:
@@ -1327,10 +1429,23 @@ def windows_msix_inert_role(root: Path, inventory: dict | None = None, *,
     main: list[ast.FunctionDef] = [node for node in payload_tree.body
                                    if isinstance(node, ast.FunctionDef) and node.name == "main"]
     assignment: ast.stmt = ast.parse(
-        'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, args.inert_sha256)').body[0]
+        'payload["Inert.exe"] = inert_image(args.inert.absolute(), '
+        'args.inert_receipt_sha256, args.inert_sha256)').body[0]
     staged: ast.stmt = ast.parse('report = stage_payload(args.output, payload, sdk_source)').body[0]
     if len(main) != 1:
         raise ENV.Incomplete("MSIX Inert pinned payload producer differs.")
+    receipt_options: list[ast.Call] = [
+        node for node in ast.walk(main[0])
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name) and node.func.value.id == "parser"
+        and node.func.attr == "add_argument" and node.args
+        and isinstance(node.args[0], ast.Constant)
+        and node.args[0].value == "--inert-receipt-sha256"
+    ]
+    if (len(receipt_options) != 1
+            or not any(keyword.arg == "required" and isinstance(keyword.value, ast.Constant)
+                       and keyword.value.value is True for keyword in receipt_options[0].keywords)):
+        raise ENV.Incomplete("MSIX Inert build receipt selection must be mandatory.")
     writes: list[ast.Subscript] = [node for node in ast.walk(main[0])
                                    if isinstance(node, ast.Subscript)
                                    and isinstance(node.ctx, (ast.Store, ast.Del))
@@ -1355,11 +1470,11 @@ def windows_msix_inert_role(root: Path, inventory: dict | None = None, *,
         base + "inert.c", "inert_entry",
         (base + "inert.c", base + "baseline_native_cpuid.h", base + "inert_admission.h"),
         base + "inert_v3.c", "inert_v3_payload", "x86-64", "x86-64-v3",
-        base + "build_inert.py", "wsl-static-feasibility-warning-exception-final-build-pending",
+        base + "build_inert.py", "wsl-static-feasibility-warning-fatal-final-build-pending",
         base + "AppxManifest.xml", base + "prepare_payload.py::main",
         base + "check_package.py::read_fixture_package", "fixture",
         "ScmFixture-Application-Inert-direct-launch", "source-attribution-only",
-        "warning-fatal-build-role-import-profile-final-emitted-image-identity-package-membership-installed-activation-native-policy-pending",
+        "role-import-profile-final-emitted-image-identity-package-membership-installed-activation-native-policy-pending",
     )
     if inventory is None:
         try:
@@ -1477,6 +1592,243 @@ def windows_prestart_identity_role(root: Path, inventory: dict | None = None, *,
     if (type(section) is not dict or type(section.get("schema_version")) is not int
             or section != expected):
         raise ENV.Incomplete("Pre-start identity role differs from its closed source binding.")
+    return role
+
+
+def windows_prestart_deployment_owner_role(
+    root: Path, inventory: dict | None = None, *, source_snapshot: dict[str, bytes] | None = None,
+) -> WindowsPrestartDeploymentOwnerRole:
+    """Bind candidate renderer, host, imported modules and helper source plan.
+
+    Exact pins and fragments require review after any source change. They do
+    not establish a concrete MappedRelayGuest, guest receiver, emitted helper
+    assembly, rendered/staged bytes or native policy.
+    """
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES.items()
+        }
+    if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES):
+        raise ENV.Incomplete("Pre-start deployment owner source snapshot differs from its closed roster.")
+    for name, maximum in WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES.items():
+        value: object = source_snapshot[name]
+        if (type(value) is not bytes or not 0 < len(value) <= maximum
+                or _windows_role_source_bytes(root, name, maximum=maximum) != value):
+            raise ENV.Incomplete("Pre-start deployment owner source changed after its bounded snapshot.")
+
+    base: str = "tools/windows-service-fixture/msix/"
+    selected: dict[str, tuple[bytes, ...]] = {
+        "prestart_deployment_owner.py": (
+            b"contents, pin = render_deployment_owner(",
+            b"expected_payload_sha256=inputs.expected_payload_sha256, full_prestart=True,",
+            b"return self._guest.start(RenderedDeploymentOwner(run, contents, pin), deadline, retirement_deadline)",
+            b'template.name == "prestart_deployment_owner.ps1.in"',
+            b'entry: bytes = b"".join(block if line == _BINDINGS else line for line in lines)',
+        ),
+        "prestart_deployment_owner.ps1.in": (
+            b"# PRESTART_DEPLOYMENT_BINDINGS\n",
+            b"[string]$sessionPath = [IO.Path]::Combine($PSScriptRoot, 'prestart_deployment_session.psm1')",
+            b"$null = Import-Module -Name $sessionPath -DisableNameChecking",
+            b"prestart_deployment_session\\Invoke-PrestartDeploymentOwner -RunId $RunId -Clock $clock",
+        ),
+        "prestart_mapped_deployment.py": (
+            b"class MappedRelayGuest(Protocol):",
+            b"require(self._guest.prepare(entry.run, deadline, retirement_deadline) is None,",
+            b"publish_deployment_activation(self._in, entry, deadline, retirement_deadline)",
+        ),
+        "prestart_deployment_activation.py": (
+            b'f"nevrotick-prestart-activation-v1 {entry.run.id} {entry.pin.size} {entry.pin.sha256}\\n"',
+            b"stream.write(entry.contents)",
+            b'os.close(os.open(_LEAF + ".commit", access, 0o600, dir_fd=mapping))',
+        ),
+        "prestart_deployment_session.psm1": (
+            b"Import-Module (Join-Path $PSScriptRoot 'prestart_child.psm1') -Scope Local -DisableNameChecking -ErrorAction Stop",
+            b"function Invoke-PrestartDeploymentOwner {",
+            b"prestart_child\\Import-PrestartDeploymentHelpers `\n            -Path ([IO.Path]::Combine($PSScriptRoot, 'prestart_deployment_helpers.dll'))",
+        ),
+        "prestart_child.psm1": (
+            b"$script:PrestartDeploymentAssemblyName = 'prestart_deployment_helpers'",
+            b"function Import-PrestartDeploymentHelpers {",
+            b"[Reflection.Assembly]$assembly = [Reflection.Assembly]::Load($bytes)",
+            b"[type[]]$types = @(Add-Type -LiteralPath $sources",
+        ),
+        "prestart_helper_build.py": (
+            b'OUTPUT_NAME = "prestart_deployment_helpers.dll"',
+            b'"prestart_actor_token.cs",\n        "'
+            b'b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1"',
+            b'("prestart_observer_child.cs", "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581")',
+            b'("prestart_archive_facts.cs", "59d22b378eca578e10f5c62a407c44571212d1b95fe41c23ab0bdfa52d4e5411")',
+            b'("prestart_scm_window.cs", "7e1ea7a721f45796ef6f176115029f16c7bdf9f99fb1e097aef9f4e96427629b")',
+            b'def admit_sources(source_directory: Path) -> tuple[FilePin, ...]:',
+            b'def compiler_args() -> tuple[str, ...]:',
+            b'FRAMEWORK64: str = r"C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319"',
+            b'"mscorlib.dll", "System.dll", "System.Core.dll", "System.Security.dll",',
+            b'"/nologo", "/noconfig", "/target:library", "/platform:x64"',
+            b'"/warnaserror+", "/debug-", "/nostdlib+",',
+            b'*("/reference:" + FRAMEWORK64 + "\\\\" + name for name in FRAMEWORK_REFERENCES)',
+            b'def admit_output(output_directory: Path, expected: FilePin) -> bytes:',
+        ),
+        "prestart_actor_token.cs": (b"public sealed class PrestartActor : IDisposable",),
+        "prestart_observer_child.cs": (b"public sealed partial class PrestartObserverChild : IDisposable",),
+        "prestart_archive_facts.cs": (b"public sealed class PrestartArchiveFacts",),
+        "prestart_scm_window.cs": (b"public sealed class PrestartScmWindow : IDisposable",),
+    }
+    if (set(selected) != {name.removeprefix(base) for name in WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES}
+            or any(source_snapshot[base + name].count(fragment) != 1
+                   for name, fragments in selected.items() for fragment in fragments)):
+        raise ENV.Incomplete("Pre-start deployment owner selected host source differs.")
+
+    role = WindowsPrestartDeploymentOwnerRole(
+        "lab-prestart-deployment-owner-entry", "rendered-powershell-script-source",
+        "prestart_deployment_owner.ps1", base + "prestart_deployment_owner.py",
+        base + "prestart_deployment_owner.ps1.in", base + "prestart_mapped_deployment.py",
+        base + "prestart_deployment_activation.py", "prestart_deployment_session.psm1",
+        base + "prestart_deployment_session.psm1", base + "prestart_child.psm1",
+        base + "prestart_helper_build.py", base + "prestart_actor_token.cs",
+        base + "prestart_observer_child.cs", base + "prestart_archive_facts.cs",
+        base + "prestart_scm_window.cs",
+        "fixed-command-plan-and-output-admission-source-only",
+        "test-composed-host-attempt-concrete-guest-and-installed-activation-pending",
+        "session-child-source-bound-helper-emission-and-loaded-module-closure-pending",
+        "fixture", "source-attribution-only",
+        "guest-receiver-helper-source-to-dll-rendered-staged-bytes-loaded-modules-native-policy-installed-package-pending",
+    )
+    if inventory is None:
+        try:
+            inventory = tomllib.loads(_windows_role_source_bytes(
+                root, "policy/verification-manifest.toml", maximum=512 * 1024).decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Pre-start deployment owner inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("Pre-start deployment owner inventory must be a table.")
+    expected: dict[str, object] = {
+        "schema_version": 1,
+        "scope": "w11-prestart-rendered-deployment-owner-source-binding",
+        **role._asdict(),
+        "source_sha256": [
+            {"path": name, "sha256": hashlib.sha256(source_snapshot[name]).hexdigest()}
+            for name in WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES
+        ],
+    }
+    section: object = inventory.get("windows_prestart_deployment_owner_role")
+    if (type(section) is not dict or type(section.get("schema_version")) is not int
+            or section != expected):
+        raise ENV.Incomplete("Pre-start deployment owner role differs from its closed source binding.")
+    return role
+
+
+def windows_prestart_guardian_role(
+    root: Path, inventory: dict | None = None, *, source_snapshot: dict[str, bytes] | None = None,
+) -> WindowsPrestartGuardianRole:
+    """Bind the test-composed guardian's distinct in-memory Add-Type route.
+
+    The fixed four-source DLL plan is a different compilation. This route has
+    a fifth C# input and no OutputAssembly; source binding cannot attribute a
+    generated assembly, concrete guest launch or effective native policy.
+    """
+    if source_snapshot is None:
+        source_snapshot = {
+            name: _windows_role_source_bytes(root, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_GUARDIAN_SOURCES.items()
+        }
+    if type(source_snapshot) is not dict or set(source_snapshot) != set(WINDOWS_PRESTART_GUARDIAN_SOURCES):
+        raise ENV.Incomplete("Pre-start guardian source snapshot differs from its closed roster.")
+    for name, maximum in WINDOWS_PRESTART_GUARDIAN_SOURCES.items():
+        value: object = source_snapshot[name]
+        if (type(value) is not bytes or not 0 < len(value) <= maximum
+                or _windows_role_source_bytes(root, name, maximum=maximum) != value):
+            raise ENV.Incomplete("Pre-start guardian source changed after its bounded snapshot.")
+
+    base: str = "tools/windows-service-fixture/msix/"
+    guardian: bytes = source_snapshot[base + "prestart_deployment_guardian.ps1"]
+    ordered_inputs: bytes = (
+        b"[string[]]$names = @('prestart_actor_token.cs', 'prestart_archive_facts.cs',\n"
+        b"        'prestart_observer_child.cs', 'prestart_scm_window.cs', 'prestart_deployment_job.cs')"
+    )
+    add_type: bytes = (
+        b"    Add-Type -LiteralPath $sources -ReferencedAssemblies "
+        b"@('System.dll', 'System.Core.dll', 'System.Security.dll') -WarningAction Stop"
+    )
+    source_pipeline: bytes = (
+        ordered_inputs + b"\n"
+        b"    [string[]]$sources = @($names | ForEach-Object { Join-Path $PSScriptRoot $_ })\n"
+        + add_type
+    )
+    if (guardian.count(source_pipeline) != 1 or guardian.count(b"Add-Type ") != 1
+            or add_type not in guardian.splitlines() or guardian.count(b"$names") != 2
+            or guardian.count(b"$sources") != 2):
+        raise ENV.Incomplete("Pre-start guardian Add-Type roster differs.")
+    selected: dict[str, tuple[bytes, ...]] = {
+        "prestart_actor_token.cs": (b"public sealed class PrestartActor : IDisposable",),
+        "prestart_archive_facts.cs": (b"public sealed class PrestartArchiveFacts",),
+        "prestart_observer_child.cs": (
+            b"public sealed partial class PrestartObserverChild : IDisposable",
+            b'private const string PowerShellName = "powershell.exe";',
+        ),
+        "prestart_scm_window.cs": (b"public sealed class PrestartScmWindow : IDisposable",),
+        "prestart_deployment_job.cs": (
+            b"private const string DeploymentGuardianName = \"prestart_deployment_guardian.ps1\";",
+            b"private const string DeploymentRelayName = \"prestart_deployment_relay.ps1\";",
+            b"public static DeploymentJobReport RunDeploymentOwnerJob(",
+            b"public static DeploymentJobReport RunDeploymentGuardianJob(",
+            b"public static DeploymentJobReport RunDeploymentRelayJob(",
+            b"CheckLocalPath(entryPath, relay ? DeploymentRelayName :",
+            b"guardian == null ? DeploymentEntryName : DeploymentGuardianName);",
+            b"string systemDirectory = Environment.SystemDirectory;",
+            b"string powerShellDirectory = systemDirectory + @\"\\WindowsPowerShell\\v1.0\";",
+            b"image = new HeldFile(powerShellPath, powerShellBytes, powerShellSha256, resolveSystemSpelling: true);",
+            b'" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ',
+            b"if (!CreateProcessW(image.Path, command, IntPtr.Zero, IntPtr.Zero, true,",
+        ),
+        "prestart_deployment_guardian.ps1": (
+            b"$PSVersionTable.PSEdition -cne 'Desktop'",
+            b"![Environment]::Is64BitProcess",
+            b"[string[]]$sources = @($names | ForEach-Object { Join-Path $PSScriptRoot $_ })",
+            b"Add-Type -LiteralPath $sources -ReferencedAssemblies @('System.dll', 'System.Core.dll', 'System.Security.dll') -WarningAction Stop",
+            b"[NevroTick.PrestartObserverChild]::RunDeploymentOwnerJob($EntryPath, $EntryBytes, $EntrySha256,",
+            b"if ($record.owner_exit -eq 0 -and $record.job_empty -and !$record.recovered -and",
+        ),
+    }
+    if (set(selected) != {name.removeprefix(base) for name in WINDOWS_PRESTART_GUARDIAN_SOURCES}
+            or any(source_snapshot[base + name].count(fragment) != 1
+                   for name, fragments in selected.items() for fragment in fragments)):
+        raise ENV.Incomplete("Pre-start guardian selected source route differs.")
+    if hashlib.sha256(guardian).hexdigest() != WINDOWS_PRESTART_GUARDIAN_SCRIPT_SHA256:
+        raise ENV.Incomplete("Pre-start guardian script differs from its code-owned source pin.")
+
+    role = WindowsPrestartGuardianRole(
+        "lab-prestart-guardian-add-type", "powershell-hosted-in-memory-clr-source",
+        "Environment.SystemDirectory\\WindowsPowerShell\\v1.0\\powershell.exe",
+        base + "prestart_deployment_guardian.ps1", base + "prestart_actor_token.cs",
+        base + "prestart_archive_facts.cs", base + "prestart_observer_child.cs",
+        base + "prestart_scm_window.cs", base + "prestart_deployment_job.cs",
+        "in-memory-add-type-no-outputassembly-source-only",
+        "guardian-entry-test-composed-activation-and-relay-only",
+        "fixture", "source-attribution-only",
+        "guardian-clr-assembly-watchdog-image-staged-scripts-loaded-modules-native-policy-installed-package-pending",
+    )
+    if inventory is None:
+        try:
+            inventory = tomllib.loads(_windows_role_source_bytes(
+                root, "policy/verification-manifest.toml", maximum=512 * 1024).decode("utf-8"))
+        except (UnicodeError, ValueError) as error:
+            raise ENV.Incomplete("Pre-start guardian role inventory is invalid UTF-8 TOML.") from error
+    if type(inventory) is not dict:
+        raise ENV.Incomplete("Pre-start guardian role inventory must be a table.")
+    expected: dict[str, object] = {
+        "schema_version": 1,
+        "scope": "w11-prestart-guardian-runtime-add-type-source-binding",
+        **role._asdict(),
+        "source_sha256": [
+            {"path": name, "sha256": hashlib.sha256(source_snapshot[name]).hexdigest()}
+            for name in WINDOWS_PRESTART_GUARDIAN_SOURCES
+        ],
+    }
+    section: object = inventory.get("windows_prestart_guardian_role")
+    if (type(section) is not dict or type(section.get("schema_version")) is not int
+            or section != expected):
+        raise ENV.Incomplete("Pre-start guardian role differs from its closed source binding.")
     return role
 
 
@@ -1724,8 +2076,11 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
                        role_snapshot: dict[str, bytes] | None = None,
                        cng_snapshot: dict[str, bytes] | None = None,
                        service_libtest_snapshot: dict[str, bytes] | None = None,
+                       prestart_compiler_snapshot: dict[str, bytes] | None = None,
                        msix_inert_snapshot: dict[str, bytes] | None = None,
                        prestart_identity_snapshot: dict[str, bytes] | None = None,
+                       prestart_deployment_owner_snapshot: dict[str, bytes] | None = None,
+                       prestart_guardian_snapshot: dict[str, bytes] | None = None,
                        allocation_snapshot: dict[str, bytes] | None = None,
                        event_resource_snapshot: dict[str, bytes] | None = None,
                        engine_helper_snapshot: dict[str, bytes] | None = None) -> dict:
@@ -1780,8 +2135,12 @@ def read_configuration(root: Path, snapshot: dict | None = None, *,
         raise ENV.Incomplete("Verification policy must retain reviewed per-module/file thresholds.")
     windows_release_role_bindings(root, inventory, source_snapshot=role_snapshot)
     windows_service_libtest_role(root, inventory, source_snapshot=service_libtest_snapshot)
+    windows_prestart_compiler_role_bindings(root, inventory,
+                                            source_snapshot=prestart_compiler_snapshot)
     windows_msix_inert_role(root, inventory, source_snapshot=msix_inert_snapshot)
     windows_prestart_identity_role(root, inventory, source_snapshot=prestart_identity_snapshot)
+    windows_prestart_deployment_owner_role(root, inventory, source_snapshot=prestart_deployment_owner_snapshot)
+    windows_prestart_guardian_role(root, inventory, source_snapshot=prestart_guardian_snapshot)
     windows_cng_fixture_role_bindings(root, inventory, source_snapshot=cng_snapshot)
     windows_engine_diagnostic_roles(root, inventory, source_snapshot=engine_helper_snapshot)
     windows_engine_selected_roles(root, inventory, source_snapshot=engine_helper_snapshot)
@@ -2523,6 +2882,10 @@ def main(argv=None) -> int:
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_SERVICE_LIBTEST_SOURCES.items()
         }
+        prestart_compiler_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_COMPILER_SOURCES.items()
+        }
         msix_inert_snapshot: dict[str, bytes] = {
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_MSIX_INERT_SOURCES.items()
@@ -2530,6 +2893,14 @@ def main(argv=None) -> int:
         prestart_identity_snapshot: dict[str, bytes] = {
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
             for name, maximum in WINDOWS_PRESTART_IDENTITY_SOURCES.items()
+        }
+        prestart_deployment_owner_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES.items()
+        }
+        prestart_guardian_snapshot: dict[str, bytes] = {
+            name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
+            for name, maximum in WINDOWS_PRESTART_GUARDIAN_SOURCES.items()
         }
         engine_helper_snapshot: dict[str, bytes] = {
             name: _windows_role_source_bytes(ROOT, name, maximum=maximum)
@@ -2546,8 +2917,11 @@ def main(argv=None) -> int:
         config = read_configuration(ROOT, snapshot, role_snapshot=role_snapshot,
                                     cng_snapshot=cng_snapshot,
                                     service_libtest_snapshot=service_libtest_snapshot,
+                                    prestart_compiler_snapshot=prestart_compiler_snapshot,
                                     msix_inert_snapshot=msix_inert_snapshot,
                                     prestart_identity_snapshot=prestart_identity_snapshot,
+                                    prestart_deployment_owner_snapshot=prestart_deployment_owner_snapshot,
+                                    prestart_guardian_snapshot=prestart_guardian_snapshot,
                                     allocation_snapshot=allocation_snapshot,
                                     event_resource_snapshot=event_resource_snapshot,
                                     engine_helper_snapshot=engine_helper_snapshot)
@@ -2560,11 +2934,20 @@ def main(argv=None) -> int:
         report["service_libtest_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in service_libtest_snapshot.items()
         }
+        report["prestart_compiler_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in prestart_compiler_snapshot.items()
+        }
         report["msix_inert_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in msix_inert_snapshot.items()
         }
         report["prestart_identity_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in prestart_identity_snapshot.items()
+        }
+        report["prestart_deployment_owner_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in prestart_deployment_owner_snapshot.items()
+        }
+        report["prestart_guardian_source_sha256"] = {
+            name: hashlib.sha256(data).hexdigest() for name, data in prestart_guardian_snapshot.items()
         }
         report["engine_helper_source_sha256"] = {
             name: hashlib.sha256(data).hexdigest() for name, data in engine_helper_snapshot.items()
@@ -2637,6 +3020,12 @@ def main(argv=None) -> int:
             raise ENV.Incomplete("Service libtest source inputs changed during the check; results are stale.")
         windows_service_libtest_role(ROOT, config["policy/verification-manifest.toml"],
                                      source_snapshot=service_libtest_snapshot)
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_PRESTART_COMPILER_SOURCES[name]) != data
+               for name, data in prestart_compiler_snapshot.items()):
+            raise ENV.Incomplete("Pre-start compiler source inputs changed during the check; results are stale.")
+        windows_prestart_compiler_role_bindings(
+            ROOT, config["policy/verification-manifest.toml"],
+            source_snapshot=prestart_compiler_snapshot)
         if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_MSIX_INERT_SOURCES[name]) != data
                for name, data in msix_inert_snapshot.items()):
             raise ENV.Incomplete("MSIX Inert source inputs changed during the check; results are stale.")
@@ -2647,6 +3036,16 @@ def main(argv=None) -> int:
             raise ENV.Incomplete("Pre-start identity source inputs changed during the check; results are stale.")
         windows_prestart_identity_role(ROOT, config["policy/verification-manifest.toml"],
                                       source_snapshot=prestart_identity_snapshot)
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES[name]) != data
+               for name, data in prestart_deployment_owner_snapshot.items()):
+            raise ENV.Incomplete("Pre-start deployment owner source inputs changed during the check; results are stale.")
+        windows_prestart_deployment_owner_role(ROOT, config["policy/verification-manifest.toml"],
+                                               source_snapshot=prestart_deployment_owner_snapshot)
+        if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_PRESTART_GUARDIAN_SOURCES[name]) != data
+               for name, data in prestart_guardian_snapshot.items()):
+            raise ENV.Incomplete("Pre-start guardian source inputs changed during the check; results are stale.")
+        windows_prestart_guardian_role(ROOT, config["policy/verification-manifest.toml"],
+                                       source_snapshot=prestart_guardian_snapshot)
         if any(_windows_role_source_bytes(ROOT, name, maximum=WINDOWS_ENGINE_HELPER_SOURCES[name]) != data
                for name, data in engine_helper_snapshot.items()):
             raise ENV.Incomplete("Engine helper role source inputs changed during the check; results are stale.")

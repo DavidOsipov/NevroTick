@@ -866,8 +866,11 @@ class ProductAdmissionTests(unittest.TestCase):
         for name in (*VERIFY.SOURCE_FILES, *VERIFY.STRICT.CONFIG_FILES, *VERIFY.CHECKER_FILES,
                      *VERIFY.STRICT.WINDOWS_CNG_ROLE_SOURCES,
                      *VERIFY.STRICT.WINDOWS_SERVICE_LIBTEST_SOURCES,
+                     *VERIFY.STRICT.WINDOWS_PRESTART_COMPILER_SOURCES,
                      *VERIFY.STRICT.WINDOWS_MSIX_INERT_SOURCES,
                      *VERIFY.STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES,
+                     *VERIFY.STRICT.WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES,
+                     *VERIFY.STRICT.WINDOWS_PRESTART_GUARDIAN_SOURCES,
                      *VERIFY.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                      "tools/windows-sandbox/engine-facade-consumer.rs",
                      *VERIFY.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
@@ -1021,6 +1024,86 @@ class ProductAdmissionTests(unittest.TestCase):
                 execute.assert_not_called()
         finally:
             path.write_bytes(original)
+        VERIFY.admit_product(self.root)
+
+    def test_product_admission_receives_deployment_owner_source_binding(self):
+        VERIFY.admit_product(self.root)
+        for name in (
+            "tools/windows-service-fixture/msix/prestart_deployment_owner.ps1.in",
+            "tools/windows-service-fixture/msix/prestart_deployment_session.psm1",
+            "tools/windows-service-fixture/msix/prestart_child.psm1",
+            "tools/windows-service-fixture/msix/prestart_helper_build.py",
+            "tools/windows-service-fixture/msix/prestart_actor_token.cs",
+            "tools/windows-service-fixture/msix/prestart_observer_child.cs",
+            "tools/windows-service-fixture/msix/prestart_archive_facts.cs",
+            "tools/windows-service-fixture/msix/prestart_scm_window.cs",
+        ):
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_bytes()
+                try:
+                    path.write_bytes(original + b"\n# wrong source after role capture\n")
+                    with patch.object(VERIFY.ENV, "run") as execute:
+                        # The observer source is also in the earlier installed-identity role.
+                        refusal = ("Pre-start identity role differs" if name.endswith("prestart_observer_child.cs")
+                                   else "Pre-start deployment owner role differs")
+                        with self.assertRaisesRegex(VERIFY.ENV.Incomplete,
+                                                    refusal):
+                            VERIFY.admit_product(self.root)
+                        execute.assert_not_called()
+                finally:
+                    path.write_bytes(original)
+        VERIFY.admit_product(self.root)
+
+        manifest = self.root / "policy/verification-manifest.toml"
+        text = manifest.read_text()
+        header, selected = text.split("[windows_prestart_deployment_owner_role]", 1)
+        for before, after in (
+            ('role = "lab-prestart-deployment-owner-entry"', 'role = "lab-prestart-installed-identity"'),
+            ('observed_evidence = "source-attribution-only"', 'observed_evidence = "native-qualified"'),
+        ):
+            with self.subTest(before=before):
+                self.assertIn(before, selected)
+                manifest.write_text(header + "[windows_prestart_deployment_owner_role]" +
+                                    selected.replace(before, after, 1))
+                with patch.object(VERIFY.ENV, "run") as execute:
+                    with self.assertRaisesRegex(VERIFY.ENV.Incomplete,
+                                                "Pre-start deployment owner role differs"):
+                        VERIFY.admit_product(self.root)
+                    execute.assert_not_called()
+        manifest.write_text(text)
+        VERIFY.admit_product(self.root)
+
+    def test_product_admission_receives_guardian_add_type_source_binding(self):
+        VERIFY.admit_product(self.root)
+        for name in (
+            "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1",
+            "tools/windows-service-fixture/msix/prestart_deployment_job.cs",
+        ):
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_bytes()
+                try:
+                    path.write_bytes(original + b"\n# source changed after role capture\n")
+                    with patch.object(VERIFY.ENV, "run") as execute:
+                        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "Pre-start"):
+                            VERIFY.admit_product(self.root)
+                        execute.assert_not_called()
+                finally:
+                    path.write_bytes(original)
+        VERIFY.admit_product(self.root)
+
+        manifest = self.root / "policy/verification-manifest.toml"
+        original = manifest.read_text()
+        head, section = original.split("[windows_prestart_guardian_role]", 1)
+        manifest.write_text(head + "[windows_prestart_guardian_role]" + section.replace(
+            'observed_evidence = "source-attribution-only"',
+            'observed_evidence = "native-qualified"', 1))
+        with patch.object(VERIFY.ENV, "run") as execute:
+            with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "Pre-start guardian role differs"):
+                VERIFY.admit_product(self.root)
+            execute.assert_not_called()
+        manifest.write_text(original)
         VERIFY.admit_product(self.root)
 
     def test_reviewed_seven_member_graph_is_accepted(self):

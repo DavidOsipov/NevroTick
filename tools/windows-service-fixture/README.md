@@ -21,14 +21,20 @@ they provide no console service fallback.
 
 ## Prepare the disabled-service MSIX pack inputs from WSL
 
-Supply the fixed two-role linker receipt, its expected digest, the admitted
-inert launcher and the previously admitted MakeAppx input directory. Use a
-fresh output path under an owned external parent.
+Supply the guarded fixed two-role linker receipt and its expected digest.
+Keep the matching service PE/PDB pairs, both maps and `service-entry.obj`
+in its export directory. The stager verifies both baseline entries before
+publishing fresh pack inputs. Supply the admitted Inert build's `Inert.exe`,
+its independently selected build-receipt digest and the previously admitted
+MakeAppx input directory. Keep `receipt.json`, `Inert.exe` and `Inert.pdb`
+together in the private build directory. Use a fresh output path under an
+owned external parent.
 
 ```sh
 python3 -I -B tools/windows-service-fixture/msix/prepare_payload.py \
   --receipt "$role_link_receipt" --receipt-sha256 "$role_link_sha256" \
   --inert "$inert_launcher" --inert-sha256 "$inert_sha256" \
+  --inert-receipt-sha256 "$inert_build_receipt_sha256" \
   --sdk-source "$makeappx_inputs" --output "$pack_input_output"
 ```
 
@@ -38,6 +44,13 @@ packer. Omitting `--sdk-source` emits just the payload tree and its file
 digests. Exit 3 means rename completed with unconfirmed durability, path
 or descriptor cleanup. Reconcile the retained tree before attempting
 another output.
+The Inert receipt digest must be selected from the admitted build evidence,
+independently of the files being staged. A freshly fabricated receipt and its
+matching caller-supplied digest do not prove source provenance. Before
+publication, the stager checks the held PE/PDB pair, source and recipe pins,
+recorded tool and library pins, exact command vectors, declared build limits,
+and the static System32-only image profile. Package membership, installed
+activation, runtime modules, effective native policy and signing remain open.
 The [S0.6 task](../../tasks/windows11-integration.md#publish-the-disabled-service-pack-inputs-as-one-tree--22-november-2026)
 records the pinned inputs, independent archive controls and Windows gates.
 
@@ -228,10 +241,14 @@ Run `python3 -I -B tools/windows-service-fixture/msix/build_inert.py --output
 ABSOLUTE_PRIVATE_PATH` from the repository root with a fresh output name in a
 private Linux directory. The recipe pins its selected inputs, builds the
 baseline and v3 C objects separately, and retains an unsigned PE/PDB and
-static readback receipt. Its LNK4099 exception makes this a feasibility build;
-the full warning-fatal link, role-specific `0x800` import profile, package,
-native execution and effective mitigation evidence remain open. See the
-[B1 checkpoint](../../tasks/build-optimization.md#b1-scmfixture-inert-wsl-static-recipe--6-december-2026).
+static readback receipt. It links with `/WX` and `0x800` and checks that exact
+load profile beside the sole `kernel32.dll` direct import. Supply the exact
+type-server companion at
+`~/.local/share/nevrotick/inert-crt-symbols/libcmt.amd64.pdb`. The recipe
+verifies its pin and places it beside the privately copied `libcmt.lib`
+for linking. Complete runtime module closure, package, native execution and
+effective mitigations retain separate evidence. See the
+[warning-fatal link checkpoint](../../tasks/build-optimization.md#inert-warning-fatal-link-with-the-original-type-server-pdb--6-december-2026).
 The selected xwin splat and inventory are pinned local inputs under `/mnt/c`;
 reacquire and readmit them if the Windows installation changes.
 
@@ -387,6 +404,20 @@ entire cooperative owner lifetime, including wire retirement. Its second
 cutoff bounds forced recovery. The WSL caller supplies private stdin and
 stdout, retains separate diagnostics and observes the original guardian
 through `GuardedDeploymentProcess`.
+
+The [helper build contract](msix/prestart_helper_build.py) pins the four C#
+sources needed by this deployment child, fixes the Framework64 C# compiler
+arguments, and reads back only a separately pinned candidate DLL from the
+output directory supplied by the build owner. It does not launch the compiler.
+The command selects `/nostdlib+` and absolute Framework64 paths for
+`mscorlib.dll`, `System.dll`, `System.Core.dll` and `System.Security.dll`.
+The later Windows build owner must admit the actual compiler and each selected
+assembly byte identity, retain its process/job and scratch lifetime, and
+independently pin and inspect the emitted DLL before use. The fifth
+`prestart_deployment_job.cs` source belongs to the guardian's separate
+in-memory assembly and is outside this DLL plan. Source
+binding here does not qualify CLR type meaning, installed load or native
+mitigation state.
 
 For an independent cutoff, build the x64
 [`prestart_deployment_watchdog.exe`](msix/prestart_deployment_watchdog.cs)
@@ -649,6 +680,55 @@ For readback of already owned captures, use `join_prestart` in
 joined checks and preserve the raw service-type observations.
 The [fixture task](../../tasks/windows11-integration.md#bind-disabled-scm-roles-to-their-installed-msix-images)
 records the companion's path and file controls and the held setup.
+
+### B1 diagnostic compiler owner and Sandbox transfer
+
+The standalone diagnostic [`prestart-compiler-owner`](src/bin/prestart_compiler_owner.rs)
+is a third binary, separate from the two fixed SCM hosts above. Its source
+accepts one canonical nonzero run UUID and implements an ordinary-user check,
+fixed Framework64 four-source compilation in a bounded private job, and an
+`OutputObservedOnly` receipt. It selects only `prestart_deployment_helpers.dll`
+and `receipt.json` for the guest output share; the receipt is not an independent
+expected DLL pin.
+
+The separate [`prestart-link` lane](../../scripts/cross-link-service-fixture.py)
+selects only this diagnostic Cargo binary and binds the checked source role at
+the root and in the copied build source. It accepts one release Cargo artifact,
+one matching linker output, and one statically checked PE/PDB pair before an
+atomic artifact-directory export. The receipt is written separately; a late
+receipt-write failure leaves any exported pair unqualified and requires a new
+label after owned cleanup. The two SCM-host `link` lane remains separate. This lane
+produces cross-built image evidence only; it neither runs the image nor grants
+native actor, mapped-share, module-load or package qualification. A current
+six-command graph and twelve-command `privilege-checkpoint` for the exact source
+and index epoch are prerequisites before the configured link command.
+When Cargo's linker writes an intermediate EXE/PDB under its exact package
+build-output directory, the lane requires that pair to match Cargo's final
+EXE/PDB bytes and retains both paths through the prepublication bookends. The
+export contains only Cargo's final pair.
+
+The WSL [`share_plan`](../windows-sandbox/prestart_helper_mapping.py) reader
+prepares fixed read-only input and writable output `wsb share` arguments from
+the pinned source roster and an empty, separate output directory. It does not
+apply the mappings. The WSL [`admit_owner_output`](msix/prestart_helper_build.py)
+reader accepts exactly the DLL and receipt together, checks their shared byte
+identity, and requires independently selected run, DLL, compiler and reference
+pins. It reads both leaves through one held, checked directory descriptor.
+Supply the reference hashes in the fixed order `mscorlib.dll`,
+`System.dll`, `System.Core.dll`, `System.Security.dll`. Collect the tool pins
+from admitted inputs outside the output transfer. A real Sandbox run still needs an
+admitted ordinary-user actor, effective share and protected-work identity,
+compiler/reference byte admission, host/job custody, independent DLL pinning,
+and held transfer readback. No native B1, installed-load, production-service
+or package qualification follows from this source preparation.
+
+The inert [diagnostic image handoff](../windows-sandbox/prestart_compiler_image.py)
+checks a selected current-index cross-link receipt and its private EXE/PDB pair
+against a separately prepared, exact one-EXE host directory. It returns a third
+read-only image share and the fixed guest executable with its single-use
+Sandbox/run UUID argument. The launch owner must admit the ordinary-user actor,
+recheck current source and mappings, retain protected bytes through launch,
+and observe the terminal child and output. The planner performs no native effects.
 
 ## Fixture contracts and execution
 

@@ -51,7 +51,8 @@ PACKAGE = "nevrotick-windows-service-fixture"
 LIBRARY = "nevrotick_windows_service_fixture"
 FIXTURE_TARGETS = {LIBRARY: ("lib", "src/lib.rs"), "entrypoints": ("test", "tests/entrypoints.rs"),
                    "nevrotick-lab-s02-engine": ("bin", "src/bin/engine.rs"),
-                   "nevrotick-lab-s02-broker": ("bin", "src/bin/broker.rs")}
+                   "nevrotick-lab-s02-broker": ("bin", "src/bin/broker.rs"),
+                   "prestart-compiler-owner": ("bin", "src/bin/prestart_compiler_owner.rs")}
 NATIVE_SUBJECTS = {"host": "src/host.rs", "error": "src/error.rs", "diagnostics": "src/diagnostics.rs"}
 SUBJECTS = {**NATIVE_SUBJECTS, "engine_worker": "src/engine_worker.rs",
             "diagnostics_thread": "src/diagnostics_thread.rs"}
@@ -1164,7 +1165,7 @@ def fixture_build_artifacts(output: str, root: str, *, subject_file: str | None 
                     and item.get("filenames") == [executable],
                     "Fixture Build lacks the selected test executable.")
         observed[role] = executable
-    require(finished and set(observed) == expected, "Fixture Build lacks completion or seven distinct target roles.")
+    require(finished and set(observed) == expected, "Fixture Build lacks completion or nine distinct target roles.")
     return observed
 
 
@@ -1181,7 +1182,9 @@ def fixture_test_runtime(output: str, root: str, built: dict, *, complete: bool,
     tested = fixture_build_artifacts(output[:boundary], root, allow_cached=True)
     library = "nevrotick_windows_service_fixture"
     sources = {library: "unittests src/lib.rs", "nevrotick-lab-s02-engine": "unittests src/bin/engine.rs",
-               "nevrotick-lab-s02-broker": "unittests src/bin/broker.rs", "entrypoints": "tests/entrypoints.rs"}
+               "nevrotick-lab-s02-broker": "unittests src/bin/broker.rs",
+               "prestart-compiler-owner": "unittests src/bin/prestart_compiler_owner.rs",
+               "entrypoints": "tests/entrypoints.rs"}
     programs = {}
     for name, source in sources.items():
         path = tested[(name, True)]
@@ -1229,7 +1232,7 @@ def fixture_test_runtime(output: str, root: str, built: dict, *, complete: bool,
 
 
 def fresh_fixture_build(output: str) -> int:
-    """A package-cleaned replay must emit seven rebuilt fixture roles; dependencies may be cached."""
+    """A package-cleaned replay must emit nine rebuilt fixture roles; dependencies may be cached."""
     return len(fixture_build_artifacts(output, "/work/source/" + Q.TOOL))
 
 

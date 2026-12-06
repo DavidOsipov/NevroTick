@@ -20,6 +20,9 @@ _OPTIONAL = 0x98
 _SECTION = 0x188
 _LOAD = 0x240
 _IMAGE_BASE = 0x140000000
+_TLS_INDEX_RVA = 0x2000
+_TLS_INDEX_FIELD = 0x4B0
+_TLS_INDEX_RELOCATION = 0x22C
 _UI_GUID = bytes.fromhex("78563412bc9af0de123456789abcdef0")
 _OBSERVE_GUID = bytes.fromhex("21436587a9cb0fed21436587a9cbed0f")
 _MSF_BLOCK_SIZE = 4096
@@ -57,6 +60,24 @@ def _image(subsystem: int, *, pdb_path: str = "test_pilot.pdb",
     pdb = b"RSDS" + guid + struct.pack("<I", age) + pdb_path.encode("ascii") + b"\0"
     put("IIII", 0x328, 2, len(pdb), 0x1150, 0x350)
     image[0x350:0x350 + len(pdb)] = pdb
+    return image
+
+
+def _with_tls(image: bytearray, *, callback_rva: int = 0x12C8) -> bytearray:
+    """Add inert TLS metadata with a distinct DWORD in zero-filled writable storage."""
+    struct.pack_into("<H", image, 0x86, 2)
+    struct.pack_into("<I", image, _OPTIONAL + 16, 0x1010)
+    struct.pack_into("<I", image, _OPTIONAL + 56, 0x3000)
+    second = _SECTION + 40
+    struct.pack_into("<8sIIII", image, second, b".data", 4, _TLS_INDEX_RVA, 0, 0)
+    struct.pack_into("<I", image, second + 36, 0xC0000080)
+    struct.pack_into("<II", image, _OPTIONAL + 112 + 9 * 8, 0x12A0, 40)
+    callback_va = _IMAGE_BASE + callback_rva if callback_rva else 0
+    struct.pack_into("<QQQQII", image, 0x4A0, _IMAGE_BASE + 0x1300, _IMAGE_BASE + 0x1308,
+                     _IMAGE_BASE + _TLS_INDEX_RVA, callback_va, 0, 0)
+    struct.pack_into("<I", image, _OPTIONAL + 112 + 5 * 8 + 4, 16)
+    struct.pack_into("<II4H", image, 0x220, 0x1000, 16, 0xA010,
+                     0xA2B8 if callback_rva else 0, 0xA2B0, 0)
     return image
 
 
@@ -156,6 +177,64 @@ class WindowsPeTests(unittest.TestCase):
                 self.assertEqual(readback["codeview_guid"], "12345678-9abc-def0-1234-56789abcdef0")
                 self.assertEqual(readback["codeview_age"], 1)
 
+    def test_system32_only_profile_is_exact_and_keeps_the_existing_default(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            image_path: Path = Path(directory) / "Inert.exe"
+            symbols_path: Path = Path(directory) / "Inert.pdb"
+            image: bytearray = with_import_modules(
+                _image(3, pdb_path="Inert.pdb"), direct=("kernel32.dll",))
+            struct.pack_into("<I", image, _OPTIONAL + 16, 0x1010)
+            struct.pack_into("<H", image, _LOAD + 78, 0x800)
+            image_path.write_bytes(image)
+            symbols_path.write_bytes(_pdb())
+            readback = PE.pe_readback(
+                image_path, subsystem="console", imports=True, load_profile="system32-only")
+            self.assertEqual(readback["dependent_load_flags"], 0x800)
+            self.assertEqual(readback["direct_import_descriptors"], 1)
+            self.assertEqual(PE.service_preentry_declarations(bytes(image))["direct_import_modules"],
+                             ["kernel32.dll"])
+            pair, _, _ = PE.read_export_pair(
+                image_path, symbols_path, subsystem="console", load_profile="system32-only")
+            self.assertEqual(pair[0], bytes(image))
+            symbols_path.write_bytes(_pdb(guid=_OBSERVE_GUID))
+            with self.assertRaisesRegex(ValueError, "PDB GUID or age differs"):
+                PE.read_export_pair(
+                    image_path, symbols_path, subsystem="console", load_profile="system32-only")
+            symbols_path.write_bytes(_pdb())
+            with self.assertRaisesRegex(ValueError, "Restrictive dependent-load"):
+                PE.pe_readback(image_path, subsystem="console")
+            with self.assertRaisesRegex(ValueError, "Restrictive dependent-load"):
+                PE.read_export_pair(image_path, symbols_path, subsystem="console")
+
+            for flags in (0xA00, 0x200, 0xA20, 0):
+                with self.subTest(flags=flags):
+                    wrong = bytearray(image)
+                    struct.pack_into("<H", wrong, _LOAD + 78, flags)
+                    image_path.write_bytes(wrong)
+                    with self.assertRaisesRegex(ValueError, "Restrictive dependent-load"):
+                        PE.pe_readback(image_path, subsystem="console",
+                                       load_profile="system32-only")
+            struct.pack_into("<H", image, _LOAD + 78, 0xA00)
+            image_path.write_bytes(image)
+            self.assertEqual(PE.pe_readback(image_path, subsystem="console")["dependent_load_flags"],
+                             0xA00)
+            for profile in ("unknown", True, 0x800, None):
+                with self.subTest(profile=profile), self.assertRaisesRegex(
+                    ValueError, "Unknown selected dependent-load profile"
+                ):
+                    missing_image: Path = Path(directory) / "missing.exe"
+                    missing_symbols: Path = Path(directory) / "missing.pdb"
+                    PE.pe_readback(missing_image, subsystem="console",
+                                   load_profile=profile)
+                with self.subTest(pair_profile=profile), self.assertRaisesRegex(
+                    ValueError, "Unknown selected dependent-load profile"
+                ):
+                    PE.read_export_pair(missing_image, missing_symbols,
+                                        subsystem="console", load_profile=profile)
+            image_path.write_bytes(image[:32])
+            with self.assertRaisesRegex(ValueError, "PE has no complete DOS header"):
+                PE.pe_readback(image_path, subsystem="console", load_profile="system32-only")
+
     def test_ui_resources_require_the_fixed_file_backed_tree(self) -> None:
         version: bytes = b"version data"
         manifest: bytes = b"manifest data"
@@ -236,27 +315,19 @@ class WindowsPeTests(unittest.TestCase):
         expected: dict[str, object] = {"entry_rva": 0x1010, "image_base": _IMAGE_BASE,
                                        "tls_callback_table_rva": 0, "direct_import_modules": ["kernel32.dll"]}
         self.assertEqual(PE.service_preentry_declarations(bytes(image)), expected)
-        struct.pack_into("<II", image, _OPTIONAL + 112 + 9 * 8, 0x12A0, 40)
         # The loader may retain a nonempty TLS template and an index word.
-        struct.pack_into("<QQQQII", image, 0x4A0, _IMAGE_BASE + 0x1300, _IMAGE_BASE + 0x1308,
-                         _IMAGE_BASE + 0x1308, 0, 0, 0)
-        self.assertEqual(PE.service_preentry_declarations(bytes(image)), expected)
-        struct.pack_into("<Q", image, 0x4B8, _IMAGE_BASE + 0x12C8)
-        struct.pack_into("<H", image, 0x22A, 0xA2B8)
-        self.assertEqual(PE.service_preentry_declarations(bytes(image)),
+        self.assertEqual(PE.service_preentry_declarations(bytes(_with_tls(image, callback_rva=0))), expected)
+        self.assertEqual(PE.service_preentry_declarations(bytes(_with_tls(image))),
                          {**expected, "tls_callback_table_rva": 0x12C8})
 
     def test_service_preentry_refuses_callbacks_and_unbacked_callback_words(self) -> None:
-        image: bytearray = _image(3)
-        struct.pack_into("<I", image, _OPTIONAL + 16, 0x1010)
-        struct.pack_into("<II", image, _OPTIONAL + 112 + 9 * 8, 0x12A0, 40)
-        struct.pack_into("<Q", image, 0x4B8, _IMAGE_BASE + 0x12C8)
-        struct.pack_into("<H", image, 0x22A, 0xA2B8)
+        image: bytearray = _with_tls(_image(3))
         self.assertEqual(PE.service_preentry_declarations(bytes(image))["tls_callback_table_rva"], 0x12C8)
         for offset, pointer, reason in (
             (0x4C8, _IMAGE_BASE + 0x1010, "refuses pre-entry TLS callbacks"),
             (0x4B8, _IMAGE_BASE - 8, "TLS callback table lies outside the image"),
-            (0x4B8, _IMAGE_BASE + 0x2000, "TLS callback table lies outside the image"),
+            (0x4B8, _IMAGE_BASE + 0x3000, "TLS callback table lies outside the image"),
+            (0x4B8, _IMAGE_BASE + 0x2000, "TLS callback table exceeds its file-backed section"),
             (0x4B8, _IMAGE_BASE + 0x13FC, "TLS callback table exceeds its file-backed section"),
         ):
             with self.subTest(offset=offset, pointer=pointer), self.assertRaisesRegex(ValueError, reason):
@@ -268,11 +339,7 @@ class WindowsPeTests(unittest.TestCase):
             PE.service_preentry_declarations(bytes(image))
 
     def test_service_preentry_requires_an_unrelocated_empty_callback_slot(self) -> None:
-        image: bytearray = _image(3)
-        struct.pack_into("<I", image, _OPTIONAL + 16, 0x1010)
-        struct.pack_into("<II", image, _OPTIONAL + 112 + 9 * 8, 0x12A0, 40)
-        struct.pack_into("<Q", image, 0x4B8, _IMAGE_BASE + 0x12C8)
-        struct.pack_into("<H", image, 0x22A, 0xA2B8)
+        image: bytearray = _with_tls(_image(3))
         controls: tuple[tuple[int, str], ...] = (
             (0xA2C0, ""),  # The preceding pointer ends at the start of the callback slot.
             (0xA2D0, ""),  # The following pointer is outside the slot.
@@ -290,21 +357,19 @@ class WindowsPeTests(unittest.TestCase):
                 else:
                     self.assertEqual(PE.service_preentry_declarations(bytes(image))["tls_callback_table_rva"],
                                      0x12C8)
-        struct.pack_into("<I", image, 0x224, 16)
+        struct.pack_into("<I", image, 0x224, 20)
         with self.assertRaisesRegex(ValueError, "Invalid service relocation block"):
             PE.service_preentry_declarations(bytes(image))
 
     def test_service_preentry_requires_the_original_callback_field_after_relocation(self) -> None:
-        image: bytearray = _image(3)
-        struct.pack_into("<I", image, _OPTIONAL + 16, 0x1010)
-        struct.pack_into("<II", image, _OPTIONAL + 112 + 9 * 8, 0x12A0, 40)
+        image: bytearray = _with_tls(_image(3))
         controls: tuple[tuple[int, tuple[int, int], str], ...] = (
             (0, (0xA010, 0), ""),
             (0, (0xA2B8, 0), "Invalid relocation of the service TLS callback field"),
             (0x12C8, (0xA010, 0xA2B8), ""),
             (0x12C8, (0xA010, 0), "callback field lacks a base relocation"),
             (0x12C8, (0xA2B8, 0xA2B8), "Invalid relocation of the service TLS callback field"),
-            (0x12C8, (0xA2B7, 0xA2B8), "Invalid relocation of the service TLS callback field"),
+            (0x12C8, (0xA2B9, 0xA2B8), "Invalid relocation of the service TLS callback field"),
         )
         for callback, entries, reason in controls:
             with self.subTest(callback=callback, entries=entries):
@@ -316,6 +381,43 @@ class WindowsPeTests(unittest.TestCase):
                 else:
                     self.assertEqual(PE.service_preentry_declarations(bytes(image))["tls_callback_table_rva"],
                                      callback)
+
+    def test_service_preentry_requires_disjoint_writable_tls_index_storage(self) -> None:
+        image: bytearray = _with_tls(_image(3))
+        observed = PE.service_preentry_declarations(bytes(image))
+        self.assertEqual(observed["tls_callback_table_rva"], 0x12C8)
+        for pointer, reason in (
+            (0, "TLS index storage lies outside the image"),
+            (_IMAGE_BASE + 0x3000, "TLS index storage lies outside the image"),
+            (_IMAGE_BASE + 0x12B8, "TLS index storage overlaps the TLS directory or callback slot"),
+            (_IMAGE_BASE + 0x12C8, "TLS index storage overlaps the TLS directory or callback slot"),
+            (_IMAGE_BASE + 0x1308, "TLS index storage must be in one writable data section"),
+            (_IMAGE_BASE + _TLS_INDEX_RVA + 4, "TLS index storage must be in one writable data section"),
+        ):
+            with self.subTest(pointer=pointer), self.assertRaisesRegex(ValueError, reason):
+                wrong: bytearray = bytearray(image)
+                struct.pack_into("<Q", wrong, _TLS_INDEX_FIELD, pointer)
+                PE.service_preentry_declarations(bytes(wrong))
+        partial: bytearray = bytearray(image)
+        struct.pack_into("<I", partial, _SECTION + 40 + 8, 6)
+        struct.pack_into("<Q", partial, _TLS_INDEX_FIELD, _IMAGE_BASE + _TLS_INDEX_RVA + 4)
+        with self.assertRaisesRegex(ValueError, "TLS index storage must be in one writable data section"):
+            PE.service_preentry_declarations(bytes(partial))
+        self.assertEqual(PE.service_preentry_declarations(bytes(image)), observed)
+
+    def test_service_preentry_requires_one_exact_tls_index_field_relocation(self) -> None:
+        image: bytearray = _with_tls(_image(3))
+        observed = PE.service_preentry_declarations(bytes(image))
+        for entries, reason in (
+            ((0xA2AF, 0xA2B0), "Invalid relocation of the service TLS index field"),
+            ((0xA2B0, 0xA2B0), "Invalid relocation of the service TLS index field"),
+            ((0, 0), "TLS index field lacks a base relocation"),
+        ):
+            with self.subTest(entries=entries), self.assertRaisesRegex(ValueError, reason):
+                wrong: bytearray = bytearray(image)
+                struct.pack_into("<2H", wrong, _TLS_INDEX_RELOCATION, *entries)
+                PE.service_preentry_declarations(bytes(wrong))
+        self.assertEqual(PE.service_preentry_declarations(bytes(image)), observed)
 
     def test_service_preentry_refuses_missing_or_nonexecutable_entry_and_delay_imports(self) -> None:
         image: bytearray = _image(3)
@@ -387,18 +489,67 @@ class WindowsPeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "subsystem changed"):
             PE.ui_preentry_declarations(bytes(crossed), map_text, object_sha256=gate_digest)
 
+    def test_linked_preentry_binds_the_tls_index_to_its_original_crt_symbol(self) -> None:
+        gate_digest: str = "b" * 64
+        tls_row: str = (
+            r" 0002:00000000 _tls_index 0000000140002000 msvcrt:D:\crt\tlssup.obj"
+        )
+        for subsystem, gate, origin in (
+            (2, "nevrotick_ui_entry", f"nevrotick-ui-entry-{gate_digest}.obj"),
+            (3, "nevrotick_service_entry", "service-entry.obj"),
+        ):
+            with self.subTest(subsystem=subsystem):
+                image: bytearray = _with_tls(_image(subsystem))
+                struct.pack_into("<I", image, _SECTION + 40 + 8, 8)
+                map_text: str = "\n".join((
+                    " Preferred load address is 0000000140000000",
+                    "  Address   Publics by Value   Rva+Base   Lib:Object",
+                    f" 0001:00000010 {gate} 0000000140001010 {origin}",
+                    " 0001:00000050 mainCRTStartup 0000000140001050 msvcrt:exe_main.obj",
+                    tls_row,
+                    " entry point at 0001:00000010",
+                ))
+
+                def read(data: bytes, mapping: str) -> dict[str, object]:
+                    if subsystem == 2:
+                        return PE.ui_preentry_declarations(data, mapping, object_sha256=gate_digest)
+                    return PE.service_link_preentry_declarations(data, mapping)
+
+                baseline: dict[str, object] = read(bytes(image), map_text)
+                self.assertEqual(set(baseline), {
+                    "entry_rva", "image_base", "tls_callback_table_rva",
+                    "direct_import_modules", "crt_startup_rva",
+                })
+                neighboring: bytearray = bytearray(image)
+                struct.pack_into("<Q", neighboring, _TLS_INDEX_FIELD, _IMAGE_BASE + _TLS_INDEX_RVA + 4)
+                if subsystem == 3:
+                    self.assertEqual(PE.service_preentry_declarations(bytes(neighboring)),
+                                     PE.service_preentry_declarations(bytes(image)))
+                with self.assertRaisesRegex(ValueError, "TLS index differs from the linked CRT symbol"):
+                    read(bytes(neighboring), map_text)
+                for replacement, reason in (
+                    ("", "_tls_index public symbol is absent or ambiguous"),
+                    (tls_row + "\n" + tls_row, "_tls_index public symbol is absent or ambiguous"),
+                    (tls_row.replace("0002:00000000", "0001:00000000"),
+                     "TLS index differs from the linked CRT symbol"),
+                    (tls_row.replace("0000000140002000", "0000000140002004"),
+                     "TLS index differs from the linked CRT symbol"),
+                    (tls_row.replace("tlssup.obj", "separate.obj"), "TLS index CRT origin differs"),
+                    (tls_row.replace("msvcrt:", "othercrt:"), "TLS index CRT origin differs"),
+                ):
+                    with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                        read(bytes(image), map_text.replace(tls_row, replacement))
+                self.assertEqual(read(bytes(image), map_text), baseline)
+
     def test_ui_preentry_checks_callbacks_and_delay_imports_before_returning_a_gate(self) -> None:
-        image: bytearray = _image(2)
-        struct.pack_into("<I", image, _OPTIONAL + 16, 0x1010)
-        struct.pack_into("<II", image, _OPTIONAL + 112 + 9 * 8, 0x12A0, 40)
-        struct.pack_into("<Q", image, 0x4B8, _IMAGE_BASE + 0x12C8)
-        struct.pack_into("<H", image, 0x22A, 0xA2B8)
+        image: bytearray = _with_tls(_image(2))
         gate_digest: str = "b" * 64
         map_text: str = "\n".join((
             " Preferred load address is 0000000140000000",
             "  Address         Publics by Value              Rva+Base               Lib:Object",
             f" 0001:00000010 nevrotick_ui_entry 0000000140001010 nevrotick-ui-entry-{gate_digest}.obj",
             " 0001:00000050 mainCRTStartup 0000000140001050 msvcrt:exe_main.obj",
+            " 0002:00000000 _tls_index 0000000140002000 msvcrt:tlssup.obj",
             " entry point at         0001:00000010",
             " Static symbols",
             "",

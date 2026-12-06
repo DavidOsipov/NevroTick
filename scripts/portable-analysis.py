@@ -1104,10 +1104,8 @@ def require_current_candidate(root: Path, identity: dict[str, str]) -> None:
         raise Incomplete("The complete candidate input set changed during analysis.")
 
 
-def equivalence_source_inputs(dependency_policy: dict, equivalences: list[dict]) -> tuple[str, ...]:
-    """Capture prerequisites for re-admitting reviewed equivalences from a copy."""
-    if not equivalences:
-        return ()
+def product_recheck_source_inputs(dependency_policy: dict) -> tuple[str, ...]:
+    """Return source prerequisites outside the ordinary product census."""
     resolution: dict | None = dependency_policy.get("cooldown_admission", {}).get("resolution")
     # Product admission reads the complete approved manifest context, including
     # standalone manifests outside the product source identity.
@@ -1119,13 +1117,23 @@ def equivalence_source_inputs(dependency_policy: dict, equivalences: list[dict])
         *PRODUCT.STRICT.WINDOWS_RELEASE_ROLE_SOURCES,
         *PRODUCT.STRICT.WINDOWS_CNG_ROLE_SOURCES,
         *PRODUCT.STRICT.WINDOWS_SERVICE_LIBTEST_SOURCES,
+        *PRODUCT.STRICT.WINDOWS_PRESTART_COMPILER_SOURCES,
         *PRODUCT.STRICT.WINDOWS_MSIX_INERT_SOURCES,
         *PRODUCT.STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES,
+        *PRODUCT.STRICT.WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES,
+        *PRODUCT.STRICT.WINDOWS_PRESTART_GUARDIAN_SOURCES,
         *PRODUCT.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
         *PRODUCT.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
         *PRODUCT.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
     )
-    return tuple(dict.fromkeys((*manifests, *role_sources,
+    return tuple(dict.fromkeys((*manifests, *role_sources)))
+
+
+def equivalence_source_inputs(dependency_policy: dict, equivalences: list[dict]) -> tuple[str, ...]:
+    """Capture prerequisites for re-admitting reviewed equivalences from a copy."""
+    if not equivalences:
+        return ()
+    return tuple(dict.fromkeys((*product_recheck_source_inputs(dependency_policy),
                                 *(entry["proof"]["path"] for entry in equivalences))))
 
 

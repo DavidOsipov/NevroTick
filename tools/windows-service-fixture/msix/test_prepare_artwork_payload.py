@@ -989,7 +989,8 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         standalone_output: Path = linked / "payload"
         standalone: list[str] = [
             "prepare_payload", "--receipt", str(self.role_receipt), "--receipt-sha256", arguments[-1],
-            "--inert", str(self.inert), "--inert-sha256", self.inert_pin, "--output", str(standalone_output),
+            "--inert", str(self.inert), "--inert-sha256", self.inert_pin,
+            "--inert-receipt-sha256", "0" * 64, "--output", str(standalone_output),
         ]
         out: io.StringIO = io.StringIO()
         err: io.StringIO = io.StringIO()

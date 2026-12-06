@@ -48,8 +48,11 @@ SERVICE_LIBTEST_FILES: tuple[str, ...] = (
     "tools/windows-service-fixture/src/lib.rs",
     "scripts/cross-link-service-fixture.py",
 )
+PRESTART_COMPILER_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_PRESTART_COMPILER_SOURCES)
 MSIX_INERT_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_MSIX_INERT_SOURCES)
 PRESTART_IDENTITY_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES)
+PRESTART_DEPLOYMENT_OWNER_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES)
+PRESTART_GUARDIAN_FILES: tuple[str, ...] = tuple(STRICT.WINDOWS_PRESTART_GUARDIAN_SOURCES)
 
 
 class WindowsReleaseRoleTests(unittest.TestCase):
@@ -62,7 +65,9 @@ class WindowsReleaseRoleTests(unittest.TestCase):
         name: str
         for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
                      *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
-                     *SERVICE_LIBTEST_FILES, *MSIX_INERT_FILES, *PRESTART_IDENTITY_FILES):
+                     *SERVICE_LIBTEST_FILES, *PRESTART_COMPILER_FILES,
+                     *MSIX_INERT_FILES, *PRESTART_IDENTITY_FILES,
+                     *PRESTART_DEPLOYMENT_OWNER_FILES, *PRESTART_GUARDIAN_FILES):
             destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
@@ -577,6 +582,74 @@ class WindowsLabServiceRoleTests(unittest.TestCase):
         self.refused(self.inventory)
 
 
+class WindowsPrestartCompilerRoleTests(unittest.TestCase):
+    """Keep the first-helper compiler image distinct from SCM service roles."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="nevrotick-prestart-compiler-role-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for name in ("policy/verification-manifest.toml", *PRESTART_COMPILER_FILES,
+                     "tools/windows-service-fixture/src/bin/engine.rs",
+                     "tools/windows-service-fixture/src/bin/broker.rs"):
+            destination = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+
+    def test_healthy_source_role_is_diagnostic_and_pending(self) -> None:
+        bound = STRICT.windows_prestart_compiler_role_bindings(self.root)
+        self.assertEqual(set(bound), {"prestart-compiler-owner"})
+        role = bound["prestart-compiler-owner"]
+        self.assertEqual(role.artifact, "prestart-compiler-owner.exe")
+        self.assertEqual(role.entry_source,
+                         "tools/windows-service-fixture/src/bin/prestart_compiler_owner.rs")
+        self.assertEqual(role.activation_owner, "ordinary-user-sandbox-controller")
+        self.assertEqual(role.preentry_owner, "scripts/cross-link-service-fixture.py:run/prestart-link")
+        self.assertEqual(role.runtime_policy, "pending-complete-role-qualification")
+        self.assertEqual(set(STRICT.windows_lab_service_role_bindings(self.root)),
+                         {"lab-engine", "lab-broker"})
+
+    def test_wrong_roster_claim_and_target_refuse(self) -> None:
+        for field, value in (("role", "lab-engine"), ("artifact", "nevrotick-lab-s02-engine.exe"),
+                             ("activation_owner", "SCM-laboratory-controller"),
+                             ("preentry_owner", "toolchain"),
+                             ("runtime_policy", "enforced"), ("schema_version", True)):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.inventory)
+                section = changed["windows_prestart_compiler_role"]
+                if field == "schema_version":
+                    section[field] = value
+                else:
+                    section["roles"][0][field] = value
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_prestart_compiler_role_bindings(self.root, changed)
+        changed = copy.deepcopy(self.inventory)
+        del changed["windows_prestart_compiler_role"]
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_prestart_compiler_role_bindings(self.root, changed)
+        manifest = self.root / "tools/windows-service-fixture/Cargo.toml"
+        original = manifest.read_text()
+        manifest.write_text(original.replace('name = "prestart-compiler-owner"',
+                                             'name = "substituted-owner"', 1))
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_prestart_compiler_role_bindings(self.root)
+
+    def test_source_snapshot_requires_complete_exact_bytes(self) -> None:
+        snapshot = {name: (self.root / name).read_bytes() for name in PRESTART_COMPILER_FILES}
+        self.assertEqual(set(STRICT.windows_prestart_compiler_role_bindings(
+            self.root, source_snapshot=snapshot)), {"prestart-compiler-owner"})
+        source = "tools/windows-service-fixture/src/bin/prestart_compiler_owner.rs"
+        for changed in ({source: snapshot[source]},
+                        {**snapshot, source: bytearray(snapshot[source])},
+                        {**snapshot, source: b"x" * (128 * 1024 + 1)}):
+            with self.assertRaises(STRICT.ENV.Incomplete):
+                STRICT.windows_prestart_compiler_role_bindings(self.root, source_snapshot=changed)
+        (self.root / source).unlink()
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_prestart_compiler_role_bindings(self.root)
+
+
 class WindowsServiceLibtestRoleTests(unittest.TestCase):
     """Challenge the separate Cargo library-test image and strict consumer."""
 
@@ -586,7 +659,8 @@ class WindowsServiceLibtestRoleTests(unittest.TestCase):
         self.root = Path(temporary.name)
         for name in (*SOURCE_FILES, *CNG_SOURCE_FILES, *ALLOCATION_SOURCE_FILES,
                      *EVENT_RESOURCE_FILES, *ENGINE_HELPER_FILES, *ENGINE_SELECTED_FILES,
-                     *MSIX_INERT_FILES, *PRESTART_IDENTITY_FILES,
+                     *MSIX_INERT_FILES, *PRESTART_IDENTITY_FILES, *PRESTART_DEPLOYMENT_OWNER_FILES,
+                     *PRESTART_GUARDIAN_FILES, *PRESTART_COMPILER_FILES,
                      "tools/windows-service-fixture/Cargo.toml",
                      "tools/windows-service-fixture/src/lib.rs",
                      "tools/windows-service-fixture/src/bin/engine.rs",
@@ -726,6 +800,7 @@ class WindowsMsixInertRoleTests(unittest.TestCase):
         self.assertEqual(role.build_recipe_source, MSIX_INERT_FILES[-1])
         self.assertEqual(role.observed_evidence, "source-attribution-only")
         self.assertIn("static-feasibility", role.build_recipe_state)
+        self.assertIn("warning-fatal", role.build_recipe_state)
         self.assertIn("final-build-pending", role.build_recipe_state)
         self.assertIn("final-emitted-image-identity", role.required_evidence)
         self.assertEqual(role.activation_owner, "ScmFixture-Application-Inert-direct-launch")
@@ -741,6 +816,7 @@ class WindowsMsixInertRoleTests(unittest.TestCase):
             ("intended_baseline_cpu", "x86-64-v3"),
             ("build_recipe_source", "tools/windows-service-fixture/msix/prepare_payload.py"),
             ("build_recipe_state", "warning-free-native"),
+            ("build_recipe_state", "wsl-static-feasibility-warning-exception-final-build-pending"),
             ("payload_producer", "tools/windows-service-fixture/msix/prepare_artwork_payload.py::main"),
             ("activation_owner", "SCM-laboratory-controller"),
             ("observed_evidence", "native-enforced"), ("required_evidence", "passed"),
@@ -793,12 +869,23 @@ class WindowsMsixInertRoleTests(unittest.TestCase):
              b'Executable="nevrotick-lab-s02-engine.exe"',
              b'Executable="nevrotick-lab-s02-other.exe"'),
             ("tools/windows-service-fixture/msix/prepare_payload.py",
-             b'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, args.inert_sha256)',
-             b'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, "0" * 64)'),
+             b'parser.add_argument("--inert-receipt-sha256", required=True,',
+             b'parser.add_argument("--inert-receipt-sha256", required=False,'),
             ("tools/windows-service-fixture/msix/prepare_payload.py",
-             b'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, args.inert_sha256)',
-             b'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, args.inert_sha256)\n'
+             b'payload["Inert.exe"] = inert_image(args.inert.absolute(), '
+             b'args.inert_receipt_sha256, args.inert_sha256)',
+             b'payload["Inert.exe"] = read_bound(args.inert.absolute(), 64 * 1024, args.inert_sha256)'),
+            ("tools/windows-service-fixture/msix/prepare_payload.py",
+             b'payload["Inert.exe"] = inert_image(args.inert.absolute(), '
+             b'args.inert_receipt_sha256, args.inert_sha256)',
+             b'payload["Inert.exe"] = inert_image(args.inert.absolute(), '
+             b'args.inert_receipt_sha256, args.inert_sha256)\n'
              b'        payload["Inert.exe"] = b"substituted after pinned read"'),
+            ("tools/windows-service-fixture/msix/prepare_payload.py",
+             b'payload["Inert.exe"] = inert_image(args.inert.absolute(), '
+             b'args.inert_receipt_sha256, args.inert_sha256)',
+             b'payload["Inert.exe"] = inert_image(args.inert.absolute(), '
+             b'"0" * 64, args.inert_sha256)'),
             ("tools/windows-service-fixture/msix/prepare_payload.py",
              b'report = stage_payload(args.output, payload, sdk_source)',
              b'report = stage_payload(args.output, {}, sdk_source)'),
@@ -927,6 +1014,315 @@ class WindowsPrestartIdentityRoleTests(unittest.TestCase):
                 path.write_bytes(original)
         self.assertEqual(STRICT.windows_prestart_identity_role(self.root).role,
                          "lab-prestart-installed-identity")
+
+
+class WindowsPrestartDeploymentOwnerRoleTests(unittest.TestCase):
+    """Bind candidate host sources without claiming a concrete guest owner."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="nevrotick-prestart-owner-role-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for name in ("policy/verification-manifest.toml", *PRESTART_DEPLOYMENT_OWNER_FILES):
+            destination = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+
+    def test_healthy_test_composed_host_sources_keep_guest_pending(self) -> None:
+        role = STRICT.windows_prestart_deployment_owner_role(self.root)
+        self.assertEqual(role.role, "lab-prestart-deployment-owner-entry")
+        self.assertEqual(role.image_class, "rendered-powershell-script-source")
+        self.assertEqual(role.intended_entry_name, "prestart_deployment_owner.ps1")
+        self.assertEqual(role.renderer_source, PRESTART_DEPLOYMENT_OWNER_FILES[0])
+        self.assertEqual(role.template_source, PRESTART_DEPLOYMENT_OWNER_FILES[1])
+        self.assertEqual(role.mapped_attempt_source, PRESTART_DEPLOYMENT_OWNER_FILES[2])
+        self.assertEqual(role.activation_publisher_source, PRESTART_DEPLOYMENT_OWNER_FILES[3])
+        self.assertEqual(role.declared_session_module, "prestart_deployment_session.psm1")
+        self.assertEqual(role.session_module_source, "tools/windows-service-fixture/msix/prestart_deployment_session.psm1")
+        self.assertEqual(role.child_module_source, "tools/windows-service-fixture/msix/prestart_child.psm1")
+        self.assertEqual(role.helper_recipe_source, "tools/windows-service-fixture/msix/prestart_helper_build.py")
+        self.assertEqual(tuple(getattr(role, field) for field in (
+            "helper_actor_source", "helper_observer_source", "helper_archive_source",
+            "helper_scm_source")), PRESTART_DEPLOYMENT_OWNER_FILES[7:11])
+        self.assertEqual(role.helper_build_state, "fixed-command-plan-and-output-admission-source-only")
+        self.assertIn("test-composed-host-attempt", role.guest_activation_state)
+        self.assertIn("session-child-source-bound", role.downstream_module_state)
+        self.assertIn("helper-emission", role.downstream_module_state)
+        self.assertIn("helper-source-to-dll", role.required_evidence)
+        self.assertEqual(role.observed_evidence, "source-attribution-only")
+        self.assertIn("guest-receiver", role.required_evidence)
+        self.assertIn("rendered-staged-bytes", role.required_evidence)
+        self.assertFalse(hasattr(role, "host_image"))
+        with self.assertRaises(AttributeError):
+            role.intended_entry_name = "other.ps1"
+
+    def test_omitted_crossed_wrong_type_and_false_qualification_refuse(self) -> None:
+        for field, replacement in (
+            ("renderer_source", PRESTART_DEPLOYMENT_OWNER_FILES[1]),
+            ("template_source", PRESTART_DEPLOYMENT_OWNER_FILES[0]),
+            ("activation_publisher_source", PRESTART_DEPLOYMENT_OWNER_FILES[2]),
+            ("mapped_attempt_source", PRESTART_DEPLOYMENT_OWNER_FILES[3]),
+            ("declared_session_module", "other.psm1"),
+            ("session_module_source", PRESTART_DEPLOYMENT_OWNER_FILES[5]),
+            ("child_module_source", PRESTART_DEPLOYMENT_OWNER_FILES[4]),
+            ("helper_recipe_source", PRESTART_DEPLOYMENT_OWNER_FILES[7]),
+            ("helper_actor_source", PRESTART_DEPLOYMENT_OWNER_FILES[8]),
+            ("helper_observer_source", PRESTART_DEPLOYMENT_OWNER_FILES[7]),
+            ("helper_archive_source", PRESTART_DEPLOYMENT_OWNER_FILES[10]),
+            ("helper_scm_source", PRESTART_DEPLOYMENT_OWNER_FILES[9]),
+            ("helper_build_state", "helper-dll-native-qualified"),
+            ("guest_activation_state", "installed-activation-qualified"),
+            ("downstream_module_state", "module-closure-qualified"),
+            ("intended_entry_name", "other.ps1"), ("host_image", "pwsh.exe"),
+            ("source_state", "product"), ("observed_evidence", "native-qualified"),
+            ("required_evidence", "passed"), ("schema_version", True),
+            ("schema_version", 1.0), ("unknown", "allowed"),
+        ):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.inventory)
+                changed["windows_prestart_deployment_owner_role"][field] = replacement
+                with self.assertRaises(STRICT.ENV.Incomplete):
+                    STRICT.windows_prestart_deployment_owner_role(self.root, changed)
+        for replacement in (None, self.inventory["windows_prestart_identity_role"]):
+            changed = copy.deepcopy(self.inventory)
+            if replacement is None:
+                del changed["windows_prestart_deployment_owner_role"]
+            else:
+                changed["windows_prestart_deployment_owner_role"] = replacement
+            with self.assertRaises(STRICT.ENV.Incomplete):
+                STRICT.windows_prestart_deployment_owner_role(self.root, changed)
+
+    def test_snapshot_digest_and_post_snapshot_drift_refuse(self) -> None:
+        snapshot = {name: (self.root / name).read_bytes() for name in PRESTART_DEPLOYMENT_OWNER_FILES}
+        self.assertEqual(STRICT.windows_prestart_deployment_owner_role(
+            self.root, source_snapshot=snapshot).role, "lab-prestart-deployment-owner-entry")
+        for changed in (
+            {PRESTART_DEPLOYMENT_OWNER_FILES[0]: snapshot[PRESTART_DEPLOYMENT_OWNER_FILES[0]]},
+            {**snapshot, PRESTART_DEPLOYMENT_OWNER_FILES[0]: bytearray(snapshot[PRESTART_DEPLOYMENT_OWNER_FILES[0]])},
+            {**snapshot, PRESTART_DEPLOYMENT_OWNER_FILES[1]: b"x" * (32 * 1024 + 1)},
+        ):
+            with self.assertRaises(STRICT.ENV.Incomplete):
+                STRICT.windows_prestart_deployment_owner_role(self.root, source_snapshot=changed)
+        changed_inventory = copy.deepcopy(self.inventory)
+        changed_inventory["windows_prestart_deployment_owner_role"]["source_sha256"][0]["sha256"] = "0" * 64
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_prestart_deployment_owner_role(self.root, changed_inventory)
+        name = PRESTART_DEPLOYMENT_OWNER_FILES[-1]
+        (self.root / name).write_bytes(snapshot[name] + b"\n# changed after capture\n")
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_prestart_deployment_owner_role(self.root, source_snapshot=snapshot)
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_prestart_deployment_owner_role(self.root)
+
+    def test_repinned_selected_route_changes_refuse(self) -> None:
+        base = "tools/windows-service-fixture/msix/"
+        variants = (
+            (base + "prestart_deployment_owner.py", b'entry: bytes = b"".join(block if line == _BINDINGS else line for line in lines)',
+             b'entry: bytes = source'),
+            (base + "prestart_deployment_owner.py", b"full_prestart=True,", b"full_prestart=False,"),
+            (base + "prestart_deployment_owner.ps1.in", b"$null = Import-Module -Name $sessionPath -DisableNameChecking",
+             b"$null = Import-Module -Name 'other.psm1' -DisableNameChecking"),
+            (base + "prestart_mapped_deployment.py",
+             b"publish_deployment_activation(self._in, entry, deadline, retirement_deadline)",
+             b"publish_deployment_activation(self._out, entry, deadline, retirement_deadline)"),
+            (base + "prestart_mapped_deployment.py", b"class MappedRelayGuest(Protocol):",
+             b"class MappedRelayGuest:",),
+            (base + "prestart_deployment_activation.py", b"stream.write(entry.contents)", b"stream.write(b'other')"),
+            (base + "prestart_deployment_session.psm1",
+             b"Import-Module (Join-Path $PSScriptRoot 'prestart_child.psm1')",
+             b"Import-Module (Join-Path $PSScriptRoot 'other.psm1')"),
+            (base + "prestart_deployment_session.psm1",
+             b"-Path ([IO.Path]::Combine($PSScriptRoot, 'prestart_deployment_helpers.dll'))",
+             b"-Path ([IO.Path]::Combine($PSScriptRoot, 'other.dll'))"),
+            (base + "prestart_child.psm1",
+             b"$script:PrestartDeploymentAssemblyName = 'prestart_deployment_helpers'",
+             b"$script:PrestartDeploymentAssemblyName = 'other'"),
+            (base + "prestart_child.psm1",
+             b"[Reflection.Assembly]$assembly = [Reflection.Assembly]::Load($bytes)",
+             b"[Reflection.Assembly]$assembly = [Reflection.Assembly]::LoadFile($Path)"),
+            (base + "prestart_helper_build.py",
+             b'"/warnaserror+", "/debug-", "/nostdlib+",',
+             b'"/warnaserror-", "/debug-", "/nostdlib+",'),
+            (base + "prestart_helper_build.py",
+             b'"mscorlib.dll", "System.dll", "System.Core.dll", "System.Security.dll",',
+             b'"mscorlib.dll", "System.Net.dll", "System.Core.dll", "System.Security.dll",'),
+            (base + "prestart_helper_build.py",
+             b'def admit_output(output_directory: Path, expected: FilePin) -> bytes:',
+             b'def admit_unchecked_output(output_directory: Path, expected: FilePin) -> bytes:'),
+            (base + "prestart_helper_build.py",
+             b'"prestart_actor_token.cs",\n        "'
+             b'b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1"',
+             b'"prestart_actor_token.cs",\n        "'
+             b'0000000000000000000000000000000000000000000000000000000000000000"'),
+            (base + "prestart_actor_token.cs", b"public sealed class PrestartActor : IDisposable",
+             b"public class PrestartActor : IDisposable"),
+            (base + "prestart_observer_child.cs", b"public sealed partial class PrestartObserverChild : IDisposable",
+             b"public partial class PrestartObserverChild : IDisposable"),
+            (base + "prestart_archive_facts.cs", b"public sealed class PrestartArchiveFacts",
+             b"public class PrestartArchiveFacts"),
+            (base + "prestart_scm_window.cs", b"public sealed class PrestartScmWindow : IDisposable",
+             b"public class PrestartScmWindow : IDisposable"),
+        )
+        for name, before, after in variants:
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_bytes()
+                self.assertEqual(original.count(before), 1)
+                candidate = original.replace(before, after, 1)
+                path.write_bytes(candidate)
+                changed = copy.deepcopy(self.inventory)
+                for item in changed["windows_prestart_deployment_owner_role"]["source_sha256"]:
+                    if item["path"] == name:
+                        item["sha256"] = hashlib.sha256(candidate).hexdigest()
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "selected host source"):
+                    STRICT.windows_prestart_deployment_owner_role(self.root, changed)
+                path.write_bytes(original)
+        self.assertEqual(STRICT.windows_prestart_deployment_owner_role(self.root).role,
+                         "lab-prestart-deployment-owner-entry")
+
+
+class WindowsPrestartGuardianRoleTests(unittest.TestCase):
+    """Bind the five-input in-memory route without awarding CLR or native credit."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="nevrotick-prestart-guardian-role-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for name in ("policy/verification-manifest.toml", *PRESTART_GUARDIAN_FILES):
+            destination = self.root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.inventory = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+
+    def test_healthy_roster_is_distinct_and_source_only(self) -> None:
+        self.assertEqual(PRESTART_GUARDIAN_FILES, (
+            "tools/windows-service-fixture/msix/prestart_actor_token.cs",
+            "tools/windows-service-fixture/msix/prestart_archive_facts.cs",
+            "tools/windows-service-fixture/msix/prestart_observer_child.cs",
+            "tools/windows-service-fixture/msix/prestart_scm_window.cs",
+            "tools/windows-service-fixture/msix/prestart_deployment_job.cs",
+            "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1",
+        ))
+        role = STRICT.windows_prestart_guardian_role(self.root)
+        self.assertEqual(role.role, "lab-prestart-guardian-add-type")
+        self.assertEqual(role.image_class, "powershell-hosted-in-memory-clr-source")
+        self.assertEqual(role.job_source, PRESTART_GUARDIAN_FILES[4])
+        self.assertEqual(role.guardian_script_source, PRESTART_GUARDIAN_FILES[5])
+        self.assertEqual(role.assembly_state, "in-memory-add-type-no-outputassembly-source-only")
+        self.assertIn("test-composed", role.launch_state)
+        self.assertEqual(role.observed_evidence, "source-attribution-only")
+        self.assertIn("loaded-modules", role.required_evidence)
+        with self.assertRaises(AttributeError):
+            role.observed_evidence = "native-qualified"
+
+    def test_omitted_crossed_and_false_native_manifest_refuse(self) -> None:
+        for field, replacement in (
+            ("job_source", PRESTART_GUARDIAN_FILES[3]),
+            ("guardian_script_source", PRESTART_GUARDIAN_FILES[4]),
+            ("host_image", "pwsh.exe"),
+            ("assembly_state", "precompiled-dll-qualified"),
+            ("observed_evidence", "native-qualified"),
+            ("required_evidence", "passed"),
+            ("schema_version", True),
+            ("unknown", "allowed"),
+        ):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(self.inventory)
+                changed["windows_prestart_guardian_role"][field] = replacement
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "guardian role differs"):
+                    STRICT.windows_prestart_guardian_role(self.root, changed)
+        for operation in ("omit-role", "omit-job-pin", "cross-job-pin"):
+            with self.subTest(operation=operation):
+                changed = copy.deepcopy(self.inventory)
+                if operation == "omit-role":
+                    del changed["windows_prestart_guardian_role"]
+                elif operation == "omit-job-pin":
+                    changed["windows_prestart_guardian_role"]["source_sha256"].pop(4)
+                else:
+                    changed["windows_prestart_guardian_role"]["source_sha256"][4]["path"] = PRESTART_GUARDIAN_FILES[3]
+                with self.assertRaisesRegex(STRICT.ENV.Incomplete, "guardian role differs"):
+                    STRICT.windows_prestart_guardian_role(self.root, changed)
+
+    def test_repinned_guardian_and_job_route_changes_refuse(self) -> None:
+        guardian = PRESTART_GUARDIAN_FILES[5]
+        job = PRESTART_GUARDIAN_FILES[4]
+        variants = (
+            (guardian, b"'prestart_scm_window.cs', 'prestart_deployment_job.cs')",
+             b"'prestart_scm_window.cs')"),
+            (guardian, b"'prestart_scm_window.cs', 'prestart_deployment_job.cs')",
+             b"'prestart_deployment_job.cs', 'prestart_scm_window.cs')"),
+            (guardian, b"    Add-Type -LiteralPath $sources -ReferencedAssemblies",
+             b"    $sources = @()\n    Add-Type -LiteralPath $sources -ReferencedAssemblies"),
+            (guardian, b"    [string[]]$sources =",
+             b"    Set-Variable -Name names -Value @('other.cs')\n    [string[]]$sources ="),
+            (guardian, b"-WarningAction Stop\n", b"-WarningAction Stop -OutputAssembly 'wrong.dll'\n"),
+            (guardian, b"[NevroTick.PrestartObserverChild]::RunDeploymentOwnerJob(",
+             b"[NevroTick.PrestartObserverChild]::RunDeploymentOtherJob("),
+            (job, b"public static DeploymentJobReport RunDeploymentOwnerJob(",
+             b"public static DeploymentJobReport RunDeploymentOtherJob("),
+            (job, b'private const string DeploymentGuardianName = "prestart_deployment_guardian.ps1";',
+             b'private const string DeploymentGuardianName = "other.ps1";'),
+        )
+        for name, before, after in variants:
+            with self.subTest(name=name, before=before):
+                path = self.root / name
+                original = path.read_bytes()
+                self.assertEqual(original.count(before), 1)
+                candidate = original.replace(before, after, 1)
+                path.write_bytes(candidate)
+                changed = copy.deepcopy(self.inventory)
+                for pin in changed["windows_prestart_guardian_role"]["source_sha256"]:
+                    if pin["path"] == name:
+                        pin["sha256"] = hashlib.sha256(candidate).hexdigest()
+                try:
+                    with self.assertRaisesRegex(STRICT.ENV.Incomplete, "guardian (Add-Type roster|selected source route)"):
+                        STRICT.windows_prestart_guardian_role(self.root, changed)
+                finally:
+                    path.write_bytes(original)
+        self.assertEqual(STRICT.windows_prestart_guardian_role(self.root).role,
+                         "lab-prestart-guardian-add-type")
+
+    def test_repinned_comment_spanning_entire_add_type_block_refuses(self) -> None:
+        name = PRESTART_GUARDIAN_FILES[5]
+        path = self.root / name
+        original = path.read_bytes()
+        opening = b"    [string[]]$names = @('prestart_actor_token.cs'"
+        add_type = (b"    Add-Type -LiteralPath $sources -ReferencedAssemblies "
+                    b"@('System.dll', 'System.Core.dll', 'System.Security.dll') -WarningAction Stop\n")
+        self.assertEqual(original.count(opening), 1)
+        self.assertEqual(original.count(add_type), 1)
+        changed_source = original.replace(opening, b"    <#\n" + opening, 1).replace(
+            add_type, add_type + b"    #>\n", 1)
+        path.write_bytes(changed_source)
+        changed = copy.deepcopy(self.inventory)
+        for pin in changed["windows_prestart_guardian_role"]["source_sha256"]:
+            if pin["path"] == name:
+                pin["sha256"] = hashlib.sha256(changed_source).hexdigest()
+        with self.assertRaisesRegex(STRICT.ENV.Incomplete, "code-owned source pin"):
+            STRICT.windows_prestart_guardian_role(self.root, changed)
+
+    def test_snapshot_shape_digest_and_post_snapshot_drift_refuse(self) -> None:
+        snapshot = {name: (self.root / name).read_bytes() for name in PRESTART_GUARDIAN_FILES}
+        self.assertEqual(STRICT.windows_prestart_guardian_role(
+            self.root, source_snapshot=snapshot).role, "lab-prestart-guardian-add-type")
+        for changed in (
+            {PRESTART_GUARDIAN_FILES[0]: snapshot[PRESTART_GUARDIAN_FILES[0]]},
+            {**snapshot, PRESTART_GUARDIAN_FILES[4]: bytearray(snapshot[PRESTART_GUARDIAN_FILES[4]])},
+            {**snapshot, PRESTART_GUARDIAN_FILES[5]: b"x" * (16 * 1024 + 1)},
+        ):
+            with self.assertRaises(STRICT.ENV.Incomplete):
+                STRICT.windows_prestart_guardian_role(self.root, source_snapshot=changed)
+        changed_inventory = copy.deepcopy(self.inventory)
+        changed_inventory["windows_prestart_guardian_role"]["source_sha256"][4]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(STRICT.ENV.Incomplete, "guardian role differs"):
+            STRICT.windows_prestart_guardian_role(self.root, changed_inventory)
+        job = PRESTART_GUARDIAN_FILES[4]
+        (self.root / job).write_bytes(snapshot[job] + b"\n// changed after capture\n")
+        with self.assertRaisesRegex(STRICT.ENV.Incomplete, "changed after its bounded snapshot"):
+            STRICT.windows_prestart_guardian_role(self.root, source_snapshot=snapshot)
+        with self.assertRaises(STRICT.ENV.Incomplete):
+            STRICT.windows_prestart_guardian_role(self.root)
 
 
 class WindowsCngRoleTests(unittest.TestCase):
@@ -1434,8 +1830,11 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
     )
     CNG_FILES: tuple[str, ...] = CNG_SOURCE_FILES
     SERVICE_LIBTEST_FILES: tuple[str, ...] = SERVICE_LIBTEST_FILES
+    PRESTART_COMPILER_FILES: tuple[str, ...] = PRESTART_COMPILER_FILES
     MSIX_INERT_FILES: tuple[str, ...] = MSIX_INERT_FILES
     PRESTART_IDENTITY_FILES: tuple[str, ...] = PRESTART_IDENTITY_FILES
+    PRESTART_DEPLOYMENT_OWNER_FILES: tuple[str, ...] = PRESTART_DEPLOYMENT_OWNER_FILES
+    PRESTART_GUARDIAN_FILES: tuple[str, ...] = PRESTART_GUARDIAN_FILES
     ENGINE_FILES: tuple[str, ...] = ENGINE_HELPER_FILES
     ALLOCATION_FILES: tuple[str, ...] = ALLOCATION_SOURCE_FILES
     EVENT_RESOURCE_FILES: tuple[str, ...] = EVENT_RESOURCE_FILES
@@ -1448,8 +1847,11 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.receipt: Path = private / "receipt.json"
         name: str
         for name in (*STRICT.CONFIG_FILES, *self.ROLE_FILES, *self.CNG_FILES,
-                     *self.SERVICE_LIBTEST_FILES, *self.MSIX_INERT_FILES,
+                     *self.SERVICE_LIBTEST_FILES, *self.PRESTART_COMPILER_FILES,
+                     *self.MSIX_INERT_FILES,
                      *self.PRESTART_IDENTITY_FILES,
+                     *self.PRESTART_DEPLOYMENT_OWNER_FILES,
+                     *self.PRESTART_GUARDIAN_FILES,
                      *self.ENGINE_FILES,
                      *ENGINE_SELECTED_FILES,
                      *self.ALLOCATION_FILES, *EVENT_RESOURCE_FILES,
@@ -1475,12 +1877,21 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         service_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.SERVICE_LIBTEST_FILES}
+        compiler_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.PRESTART_COMPILER_FILES}
         inert_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.MSIX_INERT_FILES}
         prestart_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.PRESTART_IDENTITY_FILES}
+        deployment_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.PRESTART_DEPLOYMENT_OWNER_FILES}
+        guardian_expected: dict[str, str] = {
+            name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            for name in self.PRESTART_GUARDIAN_FILES}
         engine_expected: dict[str, str] = {
             name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
             for name in self.ENGINE_FILES}
@@ -1497,8 +1908,11 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertEqual(report["role_source_sha256"], expected)
         self.assertEqual(report["cng_role_source_sha256"], cng_expected)
         self.assertEqual(report["service_libtest_source_sha256"], service_expected)
+        self.assertEqual(report["prestart_compiler_source_sha256"], compiler_expected)
         self.assertEqual(report["msix_inert_source_sha256"], inert_expected)
         self.assertEqual(report["prestart_identity_source_sha256"], prestart_expected)
+        self.assertEqual(report["prestart_deployment_owner_source_sha256"], deployment_expected)
+        self.assertEqual(report["prestart_guardian_source_sha256"], guardian_expected)
         self.assertEqual(report["engine_helper_source_sha256"], engine_expected)
         self.assertEqual(report["allocation_role_source_sha256"], allocation_expected)
         self.assertEqual(report["event_resource_role_source_sha256"], event_expected)
@@ -1512,15 +1926,21 @@ class StandaloneRoleCustodyTests(unittest.TestCase):
         self.assertFalse(set(expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(cng_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(service_expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(compiler_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(inert_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(prestart_expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(deployment_expected) & set(STRICT.CONFIG_FILES))
+        self.assertFalse(set(guardian_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(engine_expected) & set(STRICT.CONFIG_FILES))
         self.assertFalse(set(event_expected) & set(STRICT.CONFIG_FILES))
 
     def test_each_post_admission_edit_refuses_and_restored_sources_work(self) -> None:
         name: str
         for name in (*self.ROLE_FILES, *self.CNG_FILES, *self.SERVICE_LIBTEST_FILES,
+                     *self.PRESTART_COMPILER_FILES,
                      *self.MSIX_INERT_FILES, *self.PRESTART_IDENTITY_FILES,
+                     *self.PRESTART_DEPLOYMENT_OWNER_FILES,
+                     *self.PRESTART_GUARDIAN_FILES,
                      *self.ENGINE_FILES, *self.ALLOCATION_FILES,
                      *self.EVENT_RESOURCE_FILES):
             path: Path = self.root / name

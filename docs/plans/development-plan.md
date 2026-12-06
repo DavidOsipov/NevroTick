@@ -1531,16 +1531,213 @@ effective native policy and installed package remain unqualified.
 [current WSL recipe](../../tasks/build-optimization.md#b1-scmfixture-inert-wsl-static-recipe--6-december-2026)
 produced a source-bound unsigned PE/PDB pair with checked baseline/v3 ISA and
 static image declarations. Its ten focused controls pass. A scoped LNK4099
-exception means the full warning-fatal build is still open; B2's role-specific
-`0x800` import profile, emitted package membership, native policy and signed
-installed behavior also remain open. The strict role pins the recipe source
-without promoting this private build into final image or package evidence.
+exception means the full warning-fatal build is still open; at that checkpoint
+B2's role-specific `0x800` import profile, emitted package membership, native
+policy and signed installed behavior also remained open. The strict role pins
+the recipe source without promoting this private build into final image or
+package evidence.
+
+**B2 Inert static profile — 6 December:** the
+[System32-only source child](../../tasks/build-optimization.md#b2-inert-system32-only-static-profile--6-december-2026)
+keeps the common PE reader's `0xA00` default for other roles and selects an
+exact `0x800` profile for the Inert recipe. A fresh isolated WSL build
+recorded the emitted flag, sole `kernel32.dll` direct import, zero delay
+imports and matching PE/PDB; focused reader and recipe controls pass. This is
+static/source evidence. The scoped LNK4099 exception, complete runtime
+module closure, final package, native policy and signed installed operation
+remain open under B1–B5 and W11-W05/W11-W10.
+
+**B1 ScmFixture Inert payload handoff — 6 December:** the
+[receipt-bound stager](../../tasks/build-optimization.md#b1-scmfixture-inert-receipt-to-payload-handoff--6-december-2026)
+now requires a separately selected static build-receipt digest and checks the
+held Inert PE/PDB pair against current source, recipe and reader pins before
+payload publication. The affected portable suites and strict admission pass;
+the retained B2 pair passes the new static reader. The historical ArtworkLab
+route remains separate. Receipt selection is not compiler authentication or
+package qualification; warning-fatal build, loaded modules, native policy,
+signed installed package and release evidence remain open.
+The [receipt command and tool follow-up](../../tasks/build-optimization.md#inert-build-receipt-command-and-tool-reconciliation--6-december-2026)
+now rejects a repinned receipt whose compiler, linker, or inspection vectors
+contradict the fixed recipe. It checks the selected tool and library digests,
+Python invocation and declared limits before payload publication. The retained
+B2 PE/PDB pair passes the revised stager.
+The [guarded ScmFixture handoff](../../tasks/build-optimization.md#guarded-service-handoff-for-fresh-scmfixture-staging--6-december-2026)
+now requires the entry object and both service maps before publishing pack
+inputs. The actual stager refused the unguarded control and accepted the
+retained guarded exports.
+The [current guarded link and pack-input checkpoint](../../tasks/build-optimization.md#current-guarded-scmfixture-link-and-pack-inputs--6-december-2026)
+then passed all 22 configured WSL commands and independently checked both
+emitted service pairs. Fresh pack inputs use those pairs and the scoped B2
+Inert image. The MakeAppx invocation and archive readback remain the next
+package step after native admission, followed by signing and installed checks.
+The [exact service entry readback](../../tasks/build-optimization.md#exact-scmfixture-pre-crt-entry-readback--6-december-2026)
+confirmed empty executable TLS callback tables, the emitted refusal and CRT
+edges, and unchanged direct import declarations. Module initializers and
+installed startup retain separate native checks. The [warning-fatal Inert
+checkpoint](../../tasks/build-optimization.md#inert-warning-fatal-link-with-the-original-type-server-pdb--6-december-2026)
+now supplies the freshly staged Inert image and pack-input inventory. Both
+guarded service images and all six SDK inputs keep their original byte pins.
+The [TLS index follow-up](../../tasks/build-optimization.md#pe-pre-entry-tls-index-admission--6-december-2026)
+checks the loader's index storage separately from the callback metadata.
+The guarded service and Slint exports passed readback. The Inert receipt and
+pack-input inventory now bind the updated reader. Native packing and loader
+observations retain their existing prerequisites.
+
+The [linked CRT TLS index follow-up](../../tasks/build-optimization.md#linked-crt-tls-index-readback--6-december-2026)
+now ties the guarded UI and both service PE index pointers to the original
+`_tls_index` public in their pinned linker maps. The three retained pairs
+passed fresh readback, and neighboring in-memory pointers refused. A new
+warning-fatal Inert static receipt and 13-file pack-input inventory bind the
+updated reader. This is WSL static evidence; native MakeAppx, loader
+initialization, installed startup, signing and package qualification remain
+open under the existing W11-W05/W11-W10 owners.
+
+**B1 rendered deployment-owner source checkpoint — 6 December:** the
+[rendered-entry source child](../../tasks/build-optimization.md#b1-w11-rendered-pre-start-deployment-owner-source-child--6-december-2026)
+pins four candidate authoring/host sources: the full-mode Python renderer,
+template, conditional mapped attempt and activation publisher. Strict and
+product admission bind their source bytes and selected fragments, with explicit
+test-composed and missing concrete guest/installed-activation status. The
+PowerShell relay entry is test-generated, the receiver is not connected by a
+concrete guest owner, and the template's declared session import has further
+unclosed `prestart_child.psm1` dependency. This row claims no connected
+host-to-guest route or fixed OS host image. Emitted/staged script bytes, CLR
+compilation, loaded modules, effective native policy and installed package
+remain open. The isolated local source checkpoint passed the affected 432
+Python cases and standalone strict entry; no Windows or package qualification
+ran. W11-W05 owns the concrete guest activation and module-closure next step.
+
+**B1 imported module source follow-up — 6 December:** the
+[PowerShell module-chain source child](../../tasks/build-optimization.md#b1-w11-pre-start-imported-module-source-follow-up--6-december-2026)
+adds the directly imported session and child modules to that six-source role.
+Strict and product admission now pin the template-to-session-to-child source
+relationship and selected precompiled-helper load fragments. The separate
+`Add-Type` branch is identified as source, without attributing a produced DLL
+to it. The concrete mapped guest, helper compiler/output identity, staged entry,
+actual loaded modules, native policy and installed MSIX remain open. The earlier
+four-source checkpoint stays scoped to its original candidate and tests.
+
+**B1 helper compiler-contract source child — 6 December:** the
+[fixed helper source plan](../../tasks/build-optimization.md#b1-w11-pre-start-helper-compiler-contract-source-child--6-december-2026)
+pins four C# inputs and one x64 Framework64 compiler argument sequence; its
+readback requires an independently pinned fixed-name DLL. The rendered-owner
+role now binds the plan and source files through strict/product admission.
+No compiler, reference assembly, process or emitted DLL was admitted or run
+in this source child. The historical private helper digest supplies no current
+source-to-DLL attribution, and the native/installed holds remain.
+
+**B1 guardian runtime Add-Type source child — 6 December:** the
+[separate six-source role](../../tasks/build-optimization.md#b1-w11-pre-start-guardian-runtime-add-type-source-child--6-december-2026)
+binds `prestart_deployment_guardian.ps1` to its ordered four existing helper
+C# inputs plus `prestart_deployment_job.cs`. Strict/product admission pins the
+guardian script in checker code and the manifest, and checks its literal
+adjacent names-to-Add-Type block. This lexical source gate does not prove
+PowerShell data flow or CLR execution. The job source names the
+fixed PowerShell guardian/relay launch entries; upstream activation and relay
+remain test-composed. No named DLL, loaded CLR module, concrete guest receiver,
+staged script, watchdog image, native policy or installed package is qualified.
+This is another partial B1/CHECK-20/26 source checkpoint.
 
 **Next independent source slice — 6 December:** continue
 [B1's Windows image/module roster](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
-with the other W11 prestart managed helpers under CHECK-20/26 and W11-W05. Identify
-each actual generator, source and launch owner before naming emitted CLR or
-PowerShell artifacts; keep source, emitted bytes, loaded modules and native
+with W11 pre-start emitted/loaded helper evidence under CHECK-20/26 and
+W11-W05. The [helper-method feasibility check](../../tasks/build-optimization.md#b1-pre-start-helper-native-method-feasibility--6-december-2026)
+found no admitted first compiler owner. Prepare and independently review a
+fixed native owner for the four-source role and its image/build route before
+guest execution. The
+[source-feasibility follow-up](../../tasks/build-optimization.md#b1-pre-start-helper-native-method-feasibility--6-december-2026)
+found no concrete guest owner image/build/export route or fixed work and receipt
+locations at that earlier checkpoint. The [source-route reassessment](../../tasks/build-optimization.md#b1-pre-start-helper-native-method-feasibility--6-december-2026)
+supersedes the initial C choice after finding that the retained xwin inventory
+pins no SDK headers. The selected source route is one fixed diagnostic Rust
+owner in the standalone service fixture, with narrow local Win32 calls and no
+product native façade. Its source and feature graph are development-checked;
+the Windows-target image, PE/PDB and role-specific v3/hardening profile remain
+unadmitted. A C fallback needs a pinned header or reviewed ABI closure. Bind
+the owner image/export, guest actor and protected staging/work/output/receipt locations,
+compiler/reference identities and host/guest run correlation before guest
+execution. No admitted compiler-owner image exists yet.
+One [read-only preserved-guest predicate](../../tasks/build-optimization.md#b1-pre-start-helper-native-method-feasibility--6-december-2026)
+observed an Administrator setup actor and presence of Framework64 `csc.exe`
+and four named assemblies, while both proposed mapping directories were absent.
+It supplies no byte, reference-resolution, owner-image or native-custody credit.
+The fixed helper command now explicitly names those four absolute references
+and disables implicit `mscorlib` selection; the guest still needs an admitted
+legal compile and exact held assembly identities.
+The [fixed share-plan source child](../../tasks/build-optimization.md#b1-pre-start-helper-native-method-feasibility--6-december-2026)
+prepares two exact read-only-input/writable-output `wsb share` argument vectors
+and has seven focused WSL controls. It has not shared a directory or observed
+the guest mapping. Re-admit the mapped objects, source bytes and output custody
+at the actual share effect before any compiler dispatch. The fixed two-leaf
+owner-output reader checks `receipt.json` against the same DLL bytes and a
+separately selected expected `FilePin`; the existing DLL-only reader remains
+available for a dedicated transfer directory. Neither is native qualification.
+The [helper pin readback follow-up](../../tasks/build-optimization.md#independent-compiler-input-pins-in-helper-readback--6-december-2026)
+also requires an independently selected compiler digest and ordered reference
+digests. Their actual held bytes remain a native method prerequisite.
+The diagnostic Rust compiler owner now has a passing guarded six-command
+GNU/MSVC graph, fixture formatting, GNU/Windows-target Clippy and host fixture
+test on the final source candidate. The source-role and WSL reader controls pass.
+The separate `prestart-link` export lane now binds this diagnostic target with
+root/copied role admission, exact Cargo and linker attribution, static PE/PDB
+readback and atomic WSL publication. The two SCM hosts retain their own lane.
+The source-only recipe grants no native role status; a bound graph and privilege
+checkpoint are required for each exact image-export candidate.
+The [later B1 static image checkpoint](../../tasks/build-optimization.md#diagnostic-image-static-cross-link-checkpoint--6-december-2026)
+records a passing WSL cross-link and independent PE/PDB readback for its exact
+earlier staged tree. This roadmap update changes the index epoch; re-admit
+before dependent image use. Native actor, mapping, compiler, DLL and complete
+package gates remain open.
+The [diagnostic image handoff source checkpoint](../../tasks/build-optimization.md#b1-diagnostic-image-handoff-source-checkpoint--6-december-2026)
+now prepares an exact third read-only image share and fixed guest command without
+dispatch. It requires a fresh current-index image receipt before use; the prior
+static receipt retains credit only for its recorded tree. The preserved guest's
+ordinary actor, effective shares, protected work, compiler/reference and terminal
+custody still gate any native run.
+The [native actor/output feasibility card](../../tasks/build-optimization.md#b1-native-actor-and-bounded-output-method-feasibility--6-december-2026)
+records a fresh static image readback, then stops native dispatch: the preserved
+Sandbox `ExistingLogin` token had active Administrators membership, its fixed
+route has no documented ordinary-user selector, and a writable host folder has no selected
+hard quota. David selected one bounded standard-user sign-in feasibility trial
+in the preserved guest; its first read-only `ExistingLogin` predicate still
+observed active Administrators membership. The guest has no Switch user / Other
+user route, so that trial stopped without account changes. A disposable VM was
+considered as another way to obtain an ordinary Windows user. Its read-only
+[preflight](../../tasks/build-optimization.md#vm-preflight-and-sandbox-only-reassessment--6-december-2026)
+is blocked on Hyper-V inventory authority, owned media and current memory
+headroom. The preserved Sandbox can still be used if a guest-local ordinary
+child launcher and a hard C:-host output bound are separately source-bound and
+observed. David confirmed the replacement instance. The
+[read-only guest check](../../tasks/build-optimization.md#confirmed-sandbox-secondary-logon-check--6-december-2026)
+observed an Administrator session and a stopped Secondary Logon service with
+Manual or Automatic startup. David's original PowerShell session reported
+`WDAGUtilityAccount` with High integrity and enabled Administrators membership.
+The guest-local Run as trial then opened a separate Medium-integrity
+`NevroTickB1Trial` shell with no Administrators membership. The native compiler
+still needs its exact process-token check. The
+[image handoff](../../tasks/build-optimization.md#b1-ordinary-user-handoff-data--6-december-2026)
+now supplies only the fixed executable and UUID for that guest launch.
+The [held output-reader follow-up](../../tasks/build-optimization.md#held-b1-output-transfer-readback--6-december-2026)
+binds both WSL receipt/DLL reads to one checked directory descriptor. Its
+parent-swap control rejects replacement bytes that the former path reader
+accepted. This is source and portable fixture evidence; it supplies neither a
+hard host/guest write limit nor effective native mapping identity.
+The B1/W11 owner must
+qualify the mapped-object, protected-volume, writer and terminal-output method
+before dispatch. A direct host compile would supply only smoke-check evidence.
+The task and roadmap
+changes invalidate the static receipt for current-index image use. Its earlier
+source and artifact evidence remains scoped.
+The independent source review found and repaired missing DACL-protection
+admission for pre-existing containers; effective ACL, actor, whole-run resource, writer, reference
+and transfer custody remain open. A clean first DLL is observed-only;
+the later load still requires separately selected expected bytes and admitted
+transfer. After those prerequisites are bound, run the plan in the owned guest and independently
+admit compiler, references and output before attributing its
+emitted DLL; separately attribute the guardian's runtime
+five-source in-memory CLR assembly and watchdog image before any runtime claim;
+trace each actual generator, source and launch owner before naming other
+PowerShell artifacts. Keep source, emitted bytes, loaded modules and native
 policy separate. Use one frozen source candidate, healthy and crossed/omitted
 controls, and independent review. Other B1 image classes remain open. This
 work is independent of the closed Core mutation attempt and unresolved
@@ -1561,12 +1758,39 @@ then ended
 an independent fault case showed that the private observer can report a
 terminated wrapper as live. No instrumented campaign ran. Retained monotonic
 phase records justify investigation but do not identify a CPU, scheduler or
-I/O cause. A separate method decision must account for this failed source
-stage before any new Core mutation allocation. Keep
+I/O cause. The
+[owned-observer method decision](../../tasks/s1.3-source-selection-readiness.md#grouped-core-owned-observer-method-decision--6-december-2026)
+accounts for the failed source stage and defines one finite source/measurement
+stage with an owned launch and terminal join. It authorizes no mutation
+campaign. That [source stage also stopped incomplete](../../tasks/s1.3-source-selection-readiness.md#grouped-core-owned-observer-source-stage-stop--6-december-2026)
+after one correction: a nonregular terminal directory is treated as pending,
+and no owned-child CPU measurement or mutation attempt ran. Another method
+decision was required before measurement. The
+[diagnostic-completeness revision](../../tasks/s1.3-source-selection-readiness.md#grouped-core-diagnostic-completeness-method-revision--6-december-2026)
+now defines a distinct, finite source stage for file-type admission and
+owned-process versus optional context telemetry; it still authorizes no
+mutation campaign. Its
+[source-stage result](../../tasks/s1.3-source-selection-readiness.md#grouped-core-diagnostic-completeness-method-revision--6-december-2026)
+is incomplete after the allowed correction: a reported error after creating
+the terminal hardlink can leave a one-link success receipt before parent sync.
+No owned-child measurement ran. Keep
 exact source/tool/vendor admission, 90%/95% and 1200/90/60
 limits, the 5 GiB floor, and native/module/sanitizer/Engine-Core/MSIX/release
 gates. The exact `719dc3d` hosted Rust and security workflows succeeded;
 those workflows supply no mutation score.
+
+The [method reassessment](../../tasks/s1.3-source-selection-readiness.md#grouped-core-diagnostic-completeness-method-revision--6-december-2026)
+checked the retained raw phase durations and outer exit. Build dominates the
+completed work, but neither those totals nor a whole-run sidecar identifies
+the late slowdown. This WSL owner has no delegated cgroup for isolated
+interval accounting. The three observer source stages remain unadmitted;
+diagnostic work re-enters only on an available, independently controlled
+owner-isolated method. No mutation allowance or gate changes follow.
+The [Docker terminal-accounting check](../../tasks/s1.3-source-selection-readiness.md#docker-terminal-accounting-stop--6-december-2026)
+ruled out fresh counter reads after removal of the container's cgroup. The
+retained-parent alternative needs an authorized dedicated parent with both CPU
+and I/O accounting and an admitted runner. No diagnostic container ran. The
+Core task retains the bounded control, re-entry condition and closed campaign gate.
 
 **Earlier Core mutation reader checkpoint — 5 December:** the
 [grouped artifact-reader checkpoint](../../tasks/s1.3-source-selection-readiness.md#grouped-mutation-artifact-reader-timeout-and-causal-repair--5-december-2026)
@@ -1699,8 +1923,21 @@ subsequently observed enabled Administrators-role membership and stopped before
 any test image; a genuinely ordinary prepared principal is still required. The [current-trust method result](../../tasks/s0.1-crypto-feasibility.md#current-status-exact-evidence-method-result--5-december-2026)
 identifies public OCSP expiry data but leaves exact-response native acceptance,
 complete contexts and current-policy projection unestablished. Resolve that
-specific API/ownership seam before issuer implementation; no weakened policy or
-always-unavailable substitute is selected. Independent authorized work continues.
+specific API/ownership seam before issuer implementation. The [exact OCSP
+signature and selection review](../../tasks/s0.1-crypto-feasibility.md#open-8-exact-ocsp-signature-and-selection-review--6-december-2026)
+identifies a documented Windows signature operation on exact signed bytes and
+narrows the next native experiment to response selection and expiry. Current
+Windows status for that same object and all required contexts remains open.
+The [public OCSP fixtures](../../tasks/s0.1-crypto-feasibility.md#public-ocsp-response-selection-fixtures--6-december-2026)
+now supply independently verified same-CertID responses with distinct signed
+expiries, an intermediate response and a valid response for the wrong leaf.
+Re-admit their time window and the native selection method before using them.
+The [staged portable checkpoint](../../tasks/engine-transport-pilot.md#copied-product-admission-and-staged-portable-checkpoint--6-december-2026)
+repairs copied admission of the new Windows role sources. It records passing
+default and explicit Engine KE GNU Rust rows, 43 focused controls, and complete
+198-case portable-analysis and 113-case Phase/Step control suites. Native
+Windows status selection and current metric admission remain open.
+Independent authorized work continues.
 David has returned; normal signed commit/push authorization is active for verified work.
 Earlier staged-only notices below retain their historical scope.
 
@@ -7334,8 +7571,9 @@ permission is selected. The task routes retained C/E composition, withdrawal,
 cold-start, usable-group, resource, history and recovery scenarios to their
 existing owners before dependent work. Any later measurement or implementation
 needs its concrete contract, candidate and existing admission.
-The separate no-raw preparation card now qualifies owner-selected SQLite Q0,
-including workload-derived hard complete-family ceiling and bounded cleanup.
+The separate no-raw preparation card prepares qualification of owner-selected
+SQLite Q0 under its historical 10,000,000-byte complete-family fixture ceiling,
+including bounded cleanup controls.
 Capacity, cleanup/replay and refusal controls stay inside the existing finite
 preparation; Q-J is historical/reference material and applicable recorded findings
 remain open. The [Q schema candidate](statistics-sqlite-schema.md) supplies
@@ -7351,6 +7589,27 @@ seven admitted controls passed after a discriminating replay of the repaired
 both-context redefinition. These are development results for that subset; the full schema, useful multi-value
 moments, writer/cycle/receipt integration and quota/native qualification remain
 open. No production consumer/runtime adoption or age/scoring policy follows.
+The [6 December V1 physical-schema checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s01q-s06-v1-physical-schema-source-checkpoint--6-december-2026)
+adds a separate 14-table `STRICT` source candidate, closed-code registry and
+six passing in-memory controls. It selects no numeric `B_Q`, durability profile,
+late cutoff or production writer; the source and workload worksheet route the
+next bounded file-backed admission under Q-S01/Q-S06.
+The [single-row fixture](../../tasks/server-catalogue-and-statistics.md#q-s01-single-recent-observation-row-fixture--6-december-2026)
+adds typed write/read, direct parent binding and rollback checks for one recent
+observation in memory. Thirteen focused controls passed. The terminal batch
+owner now has a [checked in-memory connection and shared row operations](../../tasks/server-catalogue-and-statistics.md#q-p03-v1-sqlite-connection-and-row-transaction-checkpoint--6-december-2026).
+The [bounded terminal fixture](../../tasks/server-catalogue-and-statistics.md#q-s04q-s09-v1-terminal-batch-fixture--6-december-2026)
+then composes those operations with one synthetic producer's successful and
+timed-out attempts, summary, coverage, receipt and frontier. All 39 focused
+V1-candidate controls passed. The [multi-RTT follow-up](../../tasks/server-catalogue-and-statistics.md#q-s03q-s04-v1-preliminary-rtt-moments--6-december-2026)
+adds preliminary moments for the same bounded open cohort. The [window seal](../../tasks/server-catalogue-and-statistics.md#q-s03q-s04-v1-retained-population-window-seal--6-december-2026)
+derives exact median endpoints and moments from original retained rows in one
+distinct fixture transaction. It preserves the producer frontier and receipts.
+The [committed RTT reader](../../tasks/server-catalogue-and-statistics.md#q-s03q-s04q-p03-v1-committed-rtt-readback--6-december-2026)
+returns one checked preliminary or sealed view. It verifies the retained
+observations and their context before publication. All 55 fixture controls
+passed. The real synchronization-round producer, product cutoff and
+retirement, file-backed operation and native gates remain open.
 The [accepted protection direction](../nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026)
 and [task §13](../../tasks/server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026)
 add complete-family owner/access isolation, strict SQLite/typed admission,

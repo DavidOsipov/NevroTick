@@ -4592,3 +4592,295 @@ refusal-only fixture cannot close them. Import applicable cases when the related
 consumer is implemented or qualified; retain development §7 ordering, S2.2's
 controlled scope, S2.3's selected but unfinished restoration, existing numerical
 policies and all scoped holds.
+
+## Q-S01/Q-S06 V1 physical-schema source checkpoint — 6 December 2026
+
+The separate [V1 candidate DDL](../tools/statistics-v1-candidate/schema.sql),
+[code-owned registry](../tools/statistics-v1-candidate/registry.py) and
+[focused controls](../tools/statistics-v1-candidate/test_schema.py) map the
+12 §3 logical families plus `recent_observation` and `aggregation_window` to
+14 SQLite `STRICT` tables. This is a version-0.1 source candidate, deliberately
+separate from Q0's in-memory schema-1.x fixture and not a product storage ABI.
+It adds history-scoped keys, local presence/shape checks, and selected query and
+retirement indexes. The registry closes candidate enum codes, checks exact
+signed-64-bit recent values and lossless median endpoints, and distinguishes
+recent raw, short preliminary and disjoint final populations. Undecided
+diagnostic event-state codes remain NULL-only; this candidate cannot record
+those variants until their meanings are frozen.
+
+Independent semantic and QA reviews found and repaired missing logical event
+columns, a wrong generation-coverage label, exclusion of same-commit event
+evaluation, inverted qualified UTC enclosures, ambiguous final-summary counts,
+and three SQLite `CHECK` clauses that admitted `NULL` in required fields. A
+bucket-orphan control now detects removal of the recent-row parent FK. The
+final candidate passed the focused command
+`python3 -I -B -S tools/statistics-v1-candidate/test_schema.py -v`: **6/6** on host Python
+3.12.3 / SQLite 3.45.1. The final source SHA-256 values are DDL
+`31cd420e6b33d0ae08fd2221d5dfe6b330d12e69e14868f5e75544f9c2122c40`, registry
+`e320f781256ee1ca57f4a5c80d74b5244455c685ee9a219c9ec27806d8603877`
+and controls `316f8ec2cfbf3c0bd7a53b19e44f16754592e3fc1d847d029f8eb1417192747a`.
+The checks use an in-memory SQLite connection with verified foreign keys; no
+Engine SQLite dependency, product writer, file-backed run, native protection or
+durability result follows. SQLite `STRICT` still permits lossless coercion;
+the registry is not yet the mandatory typed write/read constructor. Cross-row
+population, 48-hour chronology, exact-median calculation, seal/retirement and
+current authority remain with their actual future owner.
+
+**Workload worksheet before a production `B_Q` decision:** bind the exact
+candidate, SQLite build/effective journal/sync/temp settings and filesystem
+allocation unit; record supported active sources, actual scheduled/manual/
+recovery rounds, attempts/retries, terminal and distinct late facts, context
+churn, finite late cutoff, reader/queue caps and older-summary horizon. For each
+terminal, late, seal, cleanup and recovery phase, count rows/indexes and
+allocated bytes, writes/flushes and bounded CPU/wall work. Charge main/index,
+journal/WAL/SHM, temporary, staging, orphan, retired and held files plus
+transaction/cleanup/recovery reserve inside the same complete-family peak.
+Exercise a useful fitting batch and cleanup beside over-limit refusal, pinned
+reader, interruption/reopen and preservation of frontier/context/coverage,
+valid acquisition and mandatory E. The often quoted 16 sources every 60 seconds
+gives **46,080 illustrative source slots in 48 hours before retries**; it does
+not select cadence or imply a count of rounds or transactions. The 100 MB
+evaluation candidate and Q0's historical 10,000,000-byte fixture cap are not V1 `B_Q`.
+
+**Status and re-entry:** Q-S01 has a reviewed source candidate and focused
+in-memory controls, not full typed admission or a frozen product schema. Q-S06
+has a workload/accounting worksheet, not an enforceable quota or file-backed
+peak result. Freeze actual producer/workload bounds, enum variants, late cutoff,
+summary retention, SQLite/durability profile and complete-family quota method
+before a V1 file-backed qualification trial. A finite exploratory fixture
+may use its own stop ceiling without promoting that number to product policy.
+Existing Q-P, DATA, native Windows, package and release gates remain open.
+
+### Q-S01 single recent-observation row fixture — 6 December 2026
+
+The [one-row adapter](../tools/statistics-v1-candidate/recent_row.py) takes
+one immutable, checked observation in a fixture connection prepared from the
+candidate schema. It checks the selected history and recorded commit sequence,
+ties the row to the producer and clock of its bucket and the clock of its
+aggregation window, then reads back the inserted row before committing.
+Readback returns only after COMMIT. Failure during COMMIT makes the fixture
+unusable, attempts rollback, and preserves the original error.
+
+Independent reviews found a parent-binding omission and an open transaction
+after failed COMMIT. The repaired controls distinguish mismatched parents,
+an orphan inserted with foreign keys off, unknown stored codes, exact integers
+above 2⁵³, a signed offset, explicit absence, and changed readback. An independent
+SQLite trace reached COMMIT before ROLLBACK on a deferred foreign-key failure
+and confirmed both inserted rows were absent after rollback. The final controls
+give the cohort its own coverage context. Under Python 3.12.3 and SQLite 3.45.1,
+`python3 -I -B -S tools/statistics-v1-candidate/test_recent_row.py -v` passed
+13/13 and the existing `test_schema.py` passed 6/6 with the same flags.
+Adapter SHA-256 is
+`248d522fa5e9bb4f1b2a5ab8cf231bfba20da7d9fdef000b29e13b7b86f3043d` and
+[row controls](../tools/statistics-v1-candidate/test_recent_row.py) SHA-256 is
+`f0a5d16cae186dfa2e02c9005e7062069314371c5cbc468635101ef91633eb79`.
+
+The fixture trusts the test-supplied DDL. Full Q-P03 schema verification and
+cross-row context or population admission remain open. For terminal batch
+integration, the writer must own the single transaction and validate the row
+alongside the summaries, coverage, receipt and frontier before publication.
+This separate one-row fixture supplies exact-value and refusal evidence for
+that integration. Q-S06/Q-S08 file protection, quota, durability and native
+qualification retain their existing prerequisites.
+
+### Q-P03 V1 SQLite connection and row transaction checkpoint — 6 December 2026
+
+The [connection factory](../tools/statistics-v1-candidate/connection.py)
+creates a private, same-thread in-memory SQLite connection with explicit SQL
+transactions. It holds reads to the reviewed 32 KiB fixture bound and admits
+the exact checked-in DDL digest before opening SQLite. It checks the normalized
+catalog, including implicit indexes, against that DDL. It verifies foreign-key
+enforcement and defensive mode, disables trusted schema, views, triggers and
+extension loading, and refuses database-scope and effective setting drift at
+admission. Statement and row length limits apply to this fixture. They supply
+no complete-family or execution-time bound.
+
+The row adapter's shared insert and readback now require an open transaction.
+They leave the decision to commit or roll back with the caller. An independent
+control observes the new row before rollback and its absence afterward. A
+review found that applying the same unpinned DDL to the reference and return
+connections could accept a weakened schema. The repaired factory refuses that
+substitution before any SQLite connection is opened, as confirmed by an
+independent replay. Its normal path also pairs exact typed readback with a
+foreign-key refusal.
+
+Under Python 3.12.3 / SQLite 3.45.1, the isolated Python checks with `-I -B -S`
+passed 9/9 connection controls, 14/14 row controls and 6/6 schema controls.
+The exact source pins for this checkpoint are:
+
+| File | SHA-256 |
+| --- | --- |
+| `connection.py` | `023476dfe46e25d2bc31ede086add5232cf02c294780123ed5cba240f7445d1f` |
+| `test_connection.py` | `c0073c421186d32e4b091ec598b3c9d281b3bb143dd5bf92503360f18b601443` |
+| `recent_row.py` | `27dd748fc5e4f5f036de213381176ed02737a083647e246b94e1e254c4791f11` |
+| `test_recent_row.py` | `9c048cf11ac814a10d62adc2a7076552dc0da4e9689e7c7664a7d1fd4b5a35ec` |
+
+The factory's schema admission applies to fresh databases built from the exact
+LF bytes. File-backed open/migration, acquisition-to-writer cadence, native
+protection, durability, recovery and the Q-S06 budget remain open. The
+connection and row methods are available to the Q-S04/Q-S09 terminal writer
+fixture, whose transaction must still be checked as a complete producer-to-store
+operation before claiming batch integration.
+
+### Q-S04/Q-S09 V1 terminal batch fixture — 6 December 2026
+
+The [terminal producer and writer](../tools/statistics-v1-candidate/terminal_batch.py)
+compose the checked connection and row operations on one same-thread SQLite
+owner. This fixture admits one registered producer, one NTP RTT cohort, at
+most two attempts per round, six attempts in total, one valid RTT and two
+retained receipts. It derives coverage, stage/absence counts, the zero- or
+one-value preliminary summary and open window counts from the same attempts.
+Original attempt and observation identities remain distinct. A timeout that
+completes past the short cohort boundary stays with its start cohort and
+records absence for RTT.
+
+The writer accepts only a batch the registered producer issued, assigns its
+commit identity, and checks the observations, cohort, counts, window, receipt,
+frontier and generation after the writes and before COMMIT. It returns an
+acceptance only after COMMIT. Exact replay checks the retained original rows
+and current cumulative family without another write. A failed precommit
+operation rolls back, and uncertain COMMIT makes the owner unusable. Independent
+review reproduced a late summary change escaping the initial readback. The
+final controls alter the summary after the metadata write, require refusal and
+rollback, and require replay to refuse a changed current summary without
+rewriting it.
+
+`python3 -I -B -S -m unittest discover -s tools/statistics-v1-candidate -p 'test_*.py' -v`
+passed **39/39** on Python 3.12.3 / SQLite 3.45.1, including all ten
+[terminal controls](../tools/statistics-v1-candidate/test_terminal_batch.py).
+The configured `python3 -B scripts/check-strict.py` passed its bootstrap scope.
+`terminal_batch.py` SHA-256 is
+`af65c71448977fc4fde8d20af65c17dacb3b4b50cdf46f107f30125dbb215203`; controls
+SHA-256 is `72ae737dfb5783f3013c115c6b865331b8464b4cdbf0b3a1170a75909a976543`.
+
+This establishes the transaction boundary for the finite synthetic producer.
+The existing scheduler and Engine owners still need an actual terminal handoff
+with broader stage and population admission. Multi-value moments, late
+assessments, rotation, restart, native file protection, durability and `B_Q`
+remain open under their existing owners.
+
+### Q-S03/Q-S04 V1 preliminary RTT moments — 6 December 2026
+
+The [terminal writer](../tools/statistics-v1-candidate/terminal_batch.py)
+now accepts any number of valid RTTs within its existing six-attempt cohort
+and two-attempt batch limits. It keeps timestamps and extrema as exact
+integers, anchors at the minimum RTT, and rounds the exact centered mean
+delta and sum of squared deviations once per SQLite REAL field. First and
+last observation times use original successful completions even when input
+and completion order differ. Last terminal completion also includes timeouts.
+The open 48-hour window carries counts with both median endpoints unset.
+
+Independent review identified a retained-row substitution exposed by the
+expanded population: a stored timeout could look like a valid zero RTT in a
+later batch. The writer now compares every retained raw row with the live
+producer's bounded original prefix before a new append or a receipt replay.
+The control changes only the older row, observes both refusals without a
+database change, restores it, and checks the original and new receipts.
+The prefix comparison uses one adjacent issued interval per commit and
+retains its source when a receipt is pruned.
+
+The three new multi-value controls failed at the old single-value guard;
+the retained-timeout control separately failed when run before the prefix
+check. After repair, all **43** V1 fixture controls passed in isolated WSL
+with CPython 3.12.3, SQLite 3.45.1 and
+`python3 -I -B -S -X dev -Werror -m unittest discover -s /fixture -p 'test_*.py' -v`.
+The controls include exact zero, fractional and wide moments, a binary64
+tie, the six-attempt boundary, and replay after a changed stored moment.
+The terminal writer SHA-256 is
+`869f1befedb5e356f4a13d9e4e1c14eb495728a80737e23fca5311d333f7ea81` and
+the [controls](../tools/statistics-v1-candidate/test_terminal_batch.py) are
+`d570c99ff6d0647a7b198f782c308bc7612170ecc27b2a659aaeb5cbe1681b35`.
+
+This check covers one open NTP RTT cohort in the in-memory fixture. The
+existing owners retain the real terminal producer handoff, late assessment,
+final-window sealing and median, restart, durability, native file protection
+and complete-family `B_Q` obligations.
+
+### Q-S03/Q-S04 V1 retained-population window seal — 6 December 2026
+
+The [in-memory writer](../tools/statistics-v1-candidate/terminal_batch.py)
+seals one fixed 48-hour window in its own transaction after the fixture's
+elapsed cutoff of 48 hours plus 10 ns. The fixture requires an attributable
+committed input and refuses to seal with an unsubmitted issued round. It
+rechecks the complete retained population against the original producer before
+calculating the two exact central integer endpoints and the centered moments.
+Timeouts remain in the population count and contribute no metric value. An
+all-timeout window has empty metric fields and coverage remains unknown.
+
+The window seal advances `q_meta.last_commit_seq` once. It retains the producer
+frontier, raw rows, preliminary counts and exact batch receipts. A repeated seal
+or retained batch replay revalidates the final summary without another write.
+A new batch for the sealed window is refused. The fixture makes no retirement
+or combined raw-and-summary consumer claim.
+
+Independent review found that producer issuance on a different thread could
+race the pending-round guard. The producer now binds issuance and writer
+operations to its creation thread. A real worker tries to issue a round after
+the seal updates its window row and before COMMIT, and receives the exact
+thread refusal. The source also refuses a writer attachment or a close on a
+foreign thread. The new seal controls first failed at the missing seal entry
+point. The foreign-thread control separately failed before the ownership guard.
+
+All **48** fixture tests passed in isolated WSL on CPython 3.12.3 with SQLite
+3.45.1. The checks cover early close, pending input, empty input refusal, odd
+and even endpoints, timeout exclusion, an altered median before COMMIT and
+on replay, and loss of the seal COMMIT acknowledgement. An uncertain COMMIT
+returns no acceptance and makes the fixture owner unavailable even when the
+SQL change took effect. The terminal writer SHA-256 is
+`e825fc61fe37de5c2030969a8f62e042b7f886f11a85f14f72bf261609fbbbd6` and
+[controls](../tools/statistics-v1-candidate/test_terminal_batch.py) SHA-256 is
+`e2cbf346b3b6591415d17a996adf897b67b00b5f5325e70c1f1d9bc54aed8e0d`.
+
+The 10 ns allowance and supplied elapsed value belong to this fixture. The
+actual scheduler and producer handoff, product cutoff and empty-window
+handling, cross-segment chronology, multi-window comparison, restart,
+durability, normal raw retirement and `B_Q` remain with their existing owners.
+
+### Q-S03/Q-S04/Q-P03 V1 committed RTT readback — 6 December 2026
+
+The [terminal fixture](../tools/statistics-v1-candidate/terminal_batch.py)
+publishes one checked RTT view at the committed frontier. Before seal, it
+returns the short attempt-start cohort with preliminary moments and no
+median. After seal, it returns the fixed 48-hour bounds, unknown time
+coverage and the exact median endpoints. It preserves the distinct input
+and publication commits. A timeout contributes to the population count and
+has no numeric value. A read during an active transaction, an empty store or
+an uncertain commit produces no view.
+
+Inside one read transaction, the owner checks the admitted source and both
+context rows, compares the tip digest with the issued round, and binds the
+complete fixed-window rows to their original population. It verifies the
+preliminary projection and the stored window before returning. A changed
+sealed summary stops publication. The point reader now also requires the
+requested typed row to match its original issued observation. Both reads
+use a SELECT-only transaction.
+
+Independent review identified that coherent changes to the stored window and
+metadata could fabricate a seal or reopen a sealed fixture. Both controls
+reproduced publication on the first candidate. The live owner now keeps the
+input and publication commits it acknowledged. Writes check the prospective
+frontier during readback and advance the live frontier after successful
+COMMIT. Reads and replays check the live frontier. A lost COMMIT acknowledgement
+leaves the owner unavailable.
+
+| Stage and skill | Action and evidence |
+| --- | --- |
+| Scope and contract — `plan-code-change`, `evolve-data-contracts` | OD-04 §6.7.5 and schema §§2–2.1 govern one checked fixture view. The existing write, seal and point APIs retain their legitimate uses. The exact DDL, schema marker and persisted format are unchanged. |
+| Composition — `qa-contract-tests`, `qa-state-concurrency-lifecycle` | A valid stored 6 ns replaced an issued 7 ns and the predecessor published it. The final control observes refusal, an unaffected neighboring timeout and recovery after restoration. Paired view controls cover altered source/context, receipt digest, short-cohort width, extra raw rows, stored extrema and median, read re-entry, lost completion, false seal and false reopening. |
+| Verification — `qa-test-planning`, `qa-regression-selection` | All **55** fixture tests passed on the exact frozen copy in isolated WSL, with Python 3.12.3 and SQLite 3.45.1. The initial full run refused a test update at the DDL constraint, before the reader. The final control changes the median within its stored extrema to reach the intended guard. The actual population query used `recent_by_window` and a seven-key limit for six admitted attempts. |
+| Independent review — `qa-independent-review` | A fresh-context reviewer identified the false seal and reopening, inspected both reproduced failures and the final frozen patch and checked the owner update after transaction completion. The follow-up found no remaining material issue within the live fixture read boundary. |
+| Integration readiness — `qa-subagent-dispatch`, `plan-code-change` | Independent source tracing confirmed the Engine pilot provides joined series facts with statistical admission unavailable. The real round owner still needs effective policy generation, stable producer/round identity, bounded terminal and supplemental handoff, and outstanding native completion custody before Q can consume an actual terminal batch. |
+
+Private evidence is under
+`~/.local/share/nevrotick/q-window-read-20261206.pWqd1Rpr`.
+`full-frozen-final.log` SHA-256 is
+`4054b92296bf5bb8439d451d271e0541be815d25b37bdbf638294e8bdebd657f`.
+`owner-frontier-red.log` preserves both reproduced failures and has SHA-256
+`2ab3c1d87009e6e2b2b43e5519e11e1e4b327b6dabc443df3f252ceb3e3dd183`.
+Final writer SHA-256 is
+`9819e432424047742c6915af96857e2e4a23462aa2e55fd38726fe209b1fb2ec` and
+final fixture control SHA-256 is
+`5043dd251a5f3bf6bb9070ce48414f2a933f8ad83d6bf5e60bf0db323350d376`.
+The staged portable Rust receipts retain separate scope. Production scheduler,
+cross-window comparison, file-backed restart, durability, retirement and
+complete-family quota remain open.

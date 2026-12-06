@@ -5940,8 +5940,9 @@ shapes: an arbitrary repinned Python edit, including alias or `update` writes,
 needs fresh source review and real stager/reader behavioral controls. It is no
 general dataflow or image-byte preservation proof. Its seven source pins reject
 an omitted, crossed, substituted or changed input at strict and product admission
-boundary. The current stager accepts a supplied image only against the caller's
-exact SHA-256 and retains its bytes in the private payload. That digest does
+boundary. At that checkpoint, the stager accepted a supplied image only against
+the caller's exact SHA-256 and retained its bytes in the private payload. That
+digest does
 **not** establish which C sources produced the image. The historical
 `build-r4.sh` is named by SHA-256 in the W11 task, but the script and exact
 compiler/link arguments are unavailable in this checkout. Clang 18.1.3,
@@ -6074,12 +6075,1262 @@ availability claim.
 This is **static feasibility, not final B1/B2 hardening acceptance**. The
 selected xwin splat lacks the PDB referenced by `libcmt.lib`; the exact link
 suppresses LNK4099 while retaining `/WX` for other warnings. A fully
-warning-fatal build still needs the exact CRT companion PDB inputs. The image
-declares dependent-load flags `0xA00`; its sole observed direct import is
-`kernel32.dll`, so B2 must qualify an exact role-specific `0x800` reader and
-image profile before the strongest compatible setting is claimed. Pre-CRT
+warning-fatal build still needs the exact CRT companion PDB inputs. The
+original image declared dependent-load flags `0xA00`; its sole observed
+direct import was `kernel32.dll`. The following B2 source child selects
+and statically reads back an exact `0x800` Inert profile. Pre-CRT
 stack-cookie behavior, complete loaded modules, effective native mitigation,
 package membership, signed installation and release remain open under B1–B5,
 W11-W05/W11-W10 and CHECK-20/26. The tool retires its launched process group;
 it does not establish custody over a tool descendant that creates a new
 session. Re-enter final image acceptance only after those independent gates.
+
+### B2 Inert System32 only static profile — 6 December 2026
+
+The identified Inert C image has one observed direct import, `kernel32.dll`,
+and no delay imports. Hardening §6.3 requires System32-only static-import
+search when the actual dependency closure permits it. The common
+`scripts/windows_pe.py` reader now has two closed exact profiles: existing
+callers retain the default `0xA00`; only the Inert recipe selects
+`system32-only`, requiring `0x800` in both bounded PE readback and
+matching PE/PDB admission. Unknown profiles, a weaker or crossed flag, and
+incomplete image/PDB structures refuse. The recipe links
+`/dependentloadflag:0x800` and independently checks the emitted flag,
+sole direct import and no pre-entry TLS or delay import before publishing its
+private WSL output. The strict Inert role rebinds the exact recipe bytes;
+the recipe pins and privately copies the changed reader bytes.
+
+**Isolated WSL source candidate:** the recipe completed seven fixed commands
+from the `9fcc687` source plus this B2 patch, publishing
+`/home/david_osipov/.local/share/nevrotick/b2-inert-build-20261206/final-800b`
+without native execution. Its `receipt.json` SHA-256 is
+`753836f4c314eec87c65b97aa6d7d0d3448c32ab5295404e2f1c07093ac82812`.
+The 4,096-byte PE SHA-256 is
+`7c0f933c2be9b672630dec7f6eb79ac268107cbdc5c9f78a70e8043dafe36ee3`;
+the 90,112-byte matching PDB SHA-256 is
+`c346b2ab7238cdf184db654687bf8785761a50ea0b0c9b6a9fda213538dd1951`.
+Independent LLVM text readback reports `DependentLoadFlags: 0x800` and
+`KERNEL32.dll`; the bounded PE reader reports AMD64/PE32+, CFG and strict
+CET declarations, relocations, one direct import, zero delay imports and the
+matching CodeView/PDB identity. The 26 reader and 10 recipe controls passed,
+including exact-profile crossings and default-`0xA00` preservation.
+
+This finishes only the Inert **source/static-profile child**. The selected
+link still suppresses LNK4099 for missing CRT PDB data; full warning-fatal
+emission, complete legitimate/delayed/explicit runtime module closure,
+final package bytes, effective native policy and signed installed operation
+remain open. The common reader's byte change invalidates any exact-source
+receipt that included it; prior results remain bound to their original
+candidates, and current product/metric admission requires its normal source
+reconciliation. Other executable roles continue to require `0xA00` until
+their own justified profile is selected. No Windows native action or hold lift
+follows from this WSL result.
+
+### B1 ScmFixture Inert receipt-to-payload handoff — 6 December 2026
+
+The later B2 recipe makes a source-bound static PE/PDB receipt available. The
+ScmFixture payload stager previously accepted any bounded `Inert.exe` when its
+caller supplied the matching image SHA-256. That image pin alone did not tie
+the staged bytes to the current C/recipe source. This CHECK-20/26,
+W11-W05/W11-W10 source slice makes the adjacent build receipt and its
+independently selected SHA-256 mandatory for the ScmFixture route. Before any
+payload publication, the stager holds the private build directory, reads its
+single-link `receipt.json`, `Inert.exe` and `Inert.pdb`, checks the selected
+source/recipe/PE-reader pins, exact receipt profile and command/artifact
+rosters, then rechecks the held pair's digest, size, CodeView/PDB identity,
+System32-only declarations and the receipt's recorded ISA shape. The image's
+caller pin must also agree. The strict source role now requires the mandatory
+receipt option and the one receipt-consuming Inert assignment. The separate
+historical ArtworkLab Inert mode retains its fixed old digest and scope.
+
+The retained B2 receipt
+`753836f4c314eec87c65b97aa6d7d0d3448c32ab5295404e2f1c07093ac82812`
+admitted its recorded 4,096-byte image through the new static reader against
+the literal image digest above. This checks current reader compatibility with
+those private bytes; the caller-provided pin is not an authentication source.
+The updated self-contained stager controls passed 25/25, including a
+repinned false source claim, wrong image hash, changed image with a matching
+new caller hash, receipt tamper, crossed PDB, missing receipt option and
+restored healthy neighbors. Fresh review found that a Boolean `log_bytes`
+could equal a zero-length integer log; exact integer admission and a repinned
+Boolean refusal/healthy-restoration control repaired that narrow parser defect
+before freeze. The affected ArtworkLab, release-role and strict
+policy suites passed 37/37, 78/78 and 47/47; standalone strict admission
+passed. These are portable source/fixture results on the staged candidate.
+
+The build receipt records a selected WSL feasibility run with LNK4099 still
+suppressed. The stager does not independently execute compiler commands,
+reinspect object/map/log bytes or authenticate a newly supplied receipt.
+Package readback checks authored
+members against the staged input set; it does not independently prove the
+build receipt's provenance. Complete warning-fatal output, loaded modules,
+signed package membership, installed activation, effective native policy and
+release qualification remain open under B1–B5 and W11-W05/W11-W10. No native
+Windows operation or hold lift follows from this handoff.
+
+#### Inert build-receipt command and tool reconciliation — 6 December 2026
+
+The former ScmFixture stager accepted the selected receipt digest and command
+labels while allowing arbitrary nonempty command arguments. Exchanging the
+baseline and v3 compiler vectors and supplying the recomputed receipt hash
+still published the payload through its actual CLI. The repaired stager
+compares all seven recorded compiler, linker and inspection vectors with the
+fixed recipe. It also checks the eleven selected tool/library pins, the xwin
+library root from the pinned configuration, recorded Python invocation and
+five typed limit fields. It interprets historical paths as receipt text, so
+staging need not reopen the isolated build checkout or tool paths.
+
+The repaired CLI refused the crossed commands before creating a payload and
+accepted the restored healthy receipt. Independent readback admitted retained
+B2 receipt `753836f4c314eec87c65b97aa6d7d0d3448c32ab5295404e2f1c07093ac82812`
+and returned the recorded 4,096-byte PE
+`7c0f933c2be9b672630dec7f6eb79ac268107cbdc5c9f78a70e8043dafe36ee3`
+with its matching PDB. The retained recipe digest is unchanged. Selected
+Python checks passed 27 ScmFixture stager, 37 ArtworkLab stager, 33 package
+reader, 10 Inert builder and 8 affected release-role controls. Strict
+bootstrap admission passed with the rebound source role. Stager SHA-256 is
+`e204e6aa01c804ac832a66521b098ada908696f1894706310b3a2aac409f9b4b` and
+stager controls SHA-256 is
+`f941b436e5efc0a329586790d0eca6b072c85116e365a522d7a7891ab5d8793e`.
+
+The receipt check establishes consistency of the selected static build
+profile. The historical compiler and non-staged logs, objects and linker map
+were not executed or independently read from that receipt. Exact signed
+membership, installed activation, loaded modules, effective policy and the
+warning-fatal build remain open under the existing B1–B5 and W11 owners.
+
+#### Guarded service handoff for fresh ScmFixture staging — 6 December 2026
+
+The [selected S0.6 per-role profile](../docs/plans/windows-msix-store.md#v3-admission-at-activation)
+requires the baseline gate for both fixed service entry points. The fresh
+staging CLI used the historical role reader's default and published both
+images when the selected receipt lacked guard evidence. The downstream
+MakeAppx input set and archive reader bind payload bytes. They receive no role
+map or entry-object evidence. The stager now selects the existing guarded
+reader before publication. Its direct-reader default remains available for
+retained evidence.
+
+The actual CLI regression supplied a correct pin for an export with both
+guard records removed. The earlier CLI exited 0 and published. The repaired
+CLI exits 1 for the expected guard refusal, leaves no payload and accepts
+the restored guarded receipt, both PE/PDB pairs, both maps and the shared
+entry object. Focused ScmFixture (28) and ArtworkLab (37) controls passed.
+The stager SHA-256 is
+`a8f7a49c0240fd0e516611c74f5d6f11c306d5cbf25274041ef184824ea65b97` and its
+tests SHA-256 is `4f7257d2ad55712400fbc701a7946ec02f6de83efd03d66e6532f4efff965fc1`.
+
+An actual WSL pack-input staging run used the retained guarded two-role link
+export, the B2 Inert build and the six admitted SDK files. Independent readback
+matched all seven authored files and six SDK inputs. The private record in
+`~/.local/share/nevrotick/w11-guarded-retained-pack-inputs-20261206.t9zyuugs/`
+includes `handoff-readback.json` (SHA-256
+`894faa841fb82bcc6ccfd89036612c45baf65a55cfd73ddd5ebff3edcd142302`). Its
+input-set SHA-256 is `6c58f991bb2af62597629a1369135f2a290924c73945922593a27cf7946d2ac7`.
+The service binaries retain their original source binding. W11-W10 still owns
+current-candidate role linking, MakeAppx and archive readback before signed
+installation, effective protections and release qualification. No Windows
+process ran during this staging check.
+
+#### Current guarded ScmFixture link and pack inputs — 6 December 2026
+
+W11-W05/W11-W10, S0.6 and CHECK-19/20/26. The configured offline WSL lane
+bound staged tree `ffa66274de3c764e9c89df49e7623cadeace9e4a` and 1,830 source
+inputs with digest
+`aa3e7c8c822c36e5105748bfd1992005ac6234cb4feb873d05164f7cc8aa9060`.
+The graph, privilege checkpoint and guarded link passed all 6, 12 and 4
+commands, respectively. The ordinary and optimized modes each passed 100
+Windows-platform and 227 service-fixture cases. Windows platform passed 37
+doctests. The journal parent cases launched their internal worker separately
+from the ordinary fixture roster.
+
+Independent readback reconciled all source hashes, command and index
+bookends, both PE/PDB pairs, both entry maps, the shared entry object and
+the two LLVM reports. Both 226,304-byte AMD64 console images declare `0xA00`
+dependent-load flags. The map identifies the baseline entry and original
+CRT for each role. Both images also declare a TLS callback table. Actual
+pre-entry module and callback behavior remains a separate native checkpoint.
+The run passed the configured 4 GiB free-space and 1 GiB available-memory
+checks. The owned scratch was retired after terminal receipt and artifact
+readback.
+
+| Configured receipt | SHA-256 |
+| --- | --- |
+| `w11-scmfixture-guarded-graph-20261206.json` | `1bf3277cada77ba2d061735cbc17c646d0a3891bc2f6bf18ac1621f292aebb0a` |
+| `w11-scmfixture-guarded-checkpoint-20261206.json` | `808bc2fc22b6f01ab041148cc0e8594cb16928d258d0baedd0da1b1e03dcc0e3` |
+| `cross-w11-scmfixture-guarded-link-20261206.json` | `9318095f788666b282b509948ce77f8ba91cccb26064a6f32cdc470abe7e6cf5` |
+
+The fresh outputs supplied both service binaries to the existing stager.
+The B2 Inert image retains its scoped static build evidence and warning
+exception. The seven authored files and six pinned SDK inputs matched their
+independent digests and the manifest check passed. The input set is
+`~/.local/share/nevrotick/w11-scmfixture-current-20261206.0_vi9b1r/pack-inputs/input-set.json`,
+SHA-256 `ffc69d1c7e65fb0c516527a1ea1c93ca840753f57b43f1aff8dd77362473d338`.
+The sibling `pack-input-readback.json` has SHA-256
+`ffb9f49c948bd8da17533431aa905ca5b34c7437581aa8e934285a461d635a93`.
+This documentation follows the frozen link epoch. The exact pack-input set
+is ready for a separately admitted MakeAppx invocation and independent
+archive readback. Signing, installed behavior, warning-fatal Inert build
+and complete product package qualification remain open.
+
+#### Exact ScmFixture pre-CRT entry readback — 6 December 2026
+
+B1/B3, CHECK-19/20/26. For the two exact guarded images above, the TLS directory
+points to RVA `0x2ef60`. The first eight-byte table slot is zero, which
+terminates the array. One `DIR64` relocation covers the table address field at
+RVA `0x2ea78`, and none overlaps the null slot. The maps attribute the table
+to `msvcrt:tlssup.obj`. Thus the two executables have zero local loader TLS
+callbacks. The separate CRT TLS getters are on the `mainCRTStartup` path.
+[Microsoft PE TLS directory](https://learn.microsoft.com/windows/win32/debug/pe-format#the-tls-directory)
+
+The two emitted 162-byte entry bodies are identical, SHA-256
+`b85101eef98d300257409e23065f18f003ac220d7bb31caefbdfabf1073365ff`.
+Reversing the five exact REL32 fixups matches the shared COFF object's text.
+The linked guard checks CPUID availability and the required masks before
+executing `XGETBV`, then checks XCR0 before the direct `mainCRTStartup` edge.
+Every failed predicate bypasses the CRT and reaches `kernel32.dll!ExitProcess`
+with status 50. The independent object and linked unwind readbacks show no
+stack-cookie or exception-handler helper reference in the pre-CRT gate. Pinned
+LLVM logs and command vectors under
+`~/.local/share/nevrotick/w11-service-precrt-readback-20261206.l_6jot_1/`
+are bound by `commands.json` SHA-256
+`8575120dee1951fcf411b50b8496c5229e9780f9bd53b0062fe66977d77e0d1d`.
+The first isolated inspection refused before decoding because its environment
+omitted the pinned LLVM library path. Repeating with that read-only path passed.
+
+Each image's 26 direct import descriptors and 110 symbol rows match its own
+retained 30 November guarded link in order. Twenty-two entries are API-set
+contracts. The other declared names are `kernel32.dll`, `advapi32.dll`,
+`ntdll.dll` and `vcruntime140.dll`. The independent `imports.json` under
+`~/.local/share/nevrotick/w11-service-import-readback-20261206.w9pz9q9g/`
+has SHA-256 `b8cd2ce4dbc9f6e3b3041f88c128a5c1c002fcd4c77dfc204881c18fa0067171`.
+Require actual module resolution and backing identity, initializer behavior,
+cold CPU/OS refusal and installed SCM activation under the selected profiles.
+VC runtime delivery retains its existing owner decision. [Windows API sets](https://learn.microsoft.com/windows/win32/apiindex/windows-apisets)
+
+#### Inert warning-fatal link with the original type-server PDB — 6 December 2026
+
+The retained Microsoft CRT acquisition pins the 65,954,407-byte Desktop
+payload SHA-256 `b86f502f4092c11af0c99de3e1b535da17d0116af07e8b18dfec58e0b514485c`.
+The exact reacquisition supplied the previously admitted member
+`Contents/VC/Tools/MSVC/14.51.36231/lib/x64/libcmt.amd64.pdb`, SHA-256
+`b9a941afdf078e9caeb04fdfc7fafbea16404e9fd2aee349d71515d5a9af9885`.
+The private 323,584-byte companion is retained under
+`~/.local/share/nevrotick/inert-crt-symbols/`. The download archive was retired
+after verification and extraction.
+
+An isolated two-arm link kept the retained B2 Inert objects, the pinned
+`libcmt` and `kernel32` libraries, `/WX`, and the `0x800` dependent-load
+profile. With warning suppression removed, LLD refused the missing companion
+with LNK4099. Supplying the exact PDB beside the copied `libcmt.lib` yielded
+exit zero and an empty linker log. Independent readback checks the matching
+program PE/PDB, the sole `kernel32.dll` import and empty pre-entry TLS. Both
+arms and command vectors are in the private
+`w11-inert-warning-fatal-discriminator-20261206.21utddbn/comparison.json`,
+SHA-256 `89b7e8440e12540df514e351af3a4489409f6605b60df396515746d59e5729b7`.
+This comparison used the original object bytes. Native and installed policy
+qualification retain their existing gates.
+
+The maintained Inert builder now admits the companion as its nineteenth
+input, verifies the private CRT copies at link admission and final readback,
+then retires them before publication. The independent stager checks the
+companion pin and the complete warning-fatal link vector. Missing and crossed
+PDB pins, reintroduced suppression and copied input drift refuse. The strict
+source role binds the new recipe and receiving bytes.
+
+The actual seven-command recipe passed in the network-isolated WSL namespace.
+The linker log was empty, and the independent reader matched the 4,096-byte
+PE and 368,640-byte PDB at the `0x800` System32-only profile. The new image was
+staged with the same separately verified guarded service exports and six SDK
+inputs. Independent readback matched all 13 staged files and the manifest.
+
+| File under `~/.local/share/nevrotick/w11-b2-inert-warning-fatal-20261206.KnJk7inQ/` | SHA-256 |
+| --- | --- |
+| `inert/receipt.json` | `df5b1f9868bdad3b7332ad1588e6ee105a0dce0d45e3ce29a384636117d324b1` |
+| `inert/Inert.exe` | `872fe91e88cd482a7c0dee3100f5ad7fa83a12b0dcd19f88579b8d099b434c34` |
+| `inert/Inert.pdb` | `c33528351b94f7ede07b826b4209bcf5c038f0440d39c76e50fbcd2956f852db` |
+| `pack-inputs/input-set.json` | `7ad48065336f8d6f691d865112de4f032b0c019f93bbe67a856aadae53b52055` |
+| `pack-input-readback.json` | `770e2b976b79ee12e84a96c9df00c95ccf1805e1f88236010d4d3faaeb23904b` |
+
+The rebuilt Inert and new input set supersede the earlier B2 pack-input
+selection. The earlier PE/PDB and pack inputs retain their original bindings.
+The guarded service and SDK inputs retain their verified byte identities.
+MakeAppx, signing, runtime module closure and installed qualification remain
+open. The bytes were built and staged in WSL.
+
+#### PE pre-entry TLS index admission — 6 December 2026
+
+The shared WSL reader formerly checked the callback pointer and its empty
+slot through base relocation without checking the writable location where
+Windows stores the TLS index. Both the service and UI pre-entry readers now
+require a complete index DWORD in one writable mapped section, within its
+declared virtual extent. The index storage must be separate from the TLS
+directory and any callback terminator. The reader requires one exact
+`DIR64` relocation for the address-of-index field and retains the existing
+callback relocation checks. [Microsoft PE TLS directory](https://learn.microsoft.com/windows/win32/debug/pe-format#the-tls-directory)
+
+Ten in-memory malformed cases passed the predecessor and refused at their
+intended index checks after the repair. The healthy zero-filled index,
+no-TLS and empty-callback cases retained acceptance. All 28 focused PE
+controls passed. Exact public-reader replay admitted both fresh guarded
+ScmFixture service exports and the retained 30 November guarded Slint
+export. The service index is file-backed. Slint places its index in the
+zero-filled tail of `.data`, so file-backed index storage would reject a
+healthy image. The returned pre-entry record shape stays the same.
+
+The warning-fatal Inert recipe bound the updated PE reader and passed all
+seven WSL commands. Its TLS directory remains absent. The maintained stager
+accepted that output and read back the seven authored and six SDK files with
+the same guarded service pair. The updated input set under
+`~/.local/share/nevrotick/w11-tls-index-inert-20261206.qe5WZEJd/pack-inputs/input-set.json`
+has SHA-256 `01f724e0fc42828ef751a2ecd187ea8e43adc800f4ad51978047585807740baa`.
+The build receipt SHA-256 is
+`920d225a7c08ebd158f36d954ec0cd076c34642ad120a140cf15154db6ba5e1d` and the
+sibling `readback.json` SHA-256 is
+`245c1cefd172ba7db05ddf0c0486e0e9b7c94bee4480c83606472e6320692e61`.
+The pre-entry observations remain static. The admitted native MakeAppx
+invocation, actual loader initialization and installed startup still need
+their own evidence.
+
+#### Linked CRT TLS index readback — 6 December 2026
+
+The earlier PE check accepted a TLS address-of-index that pointed to a
+neighboring writable DWORD while the guarded linker map still identified the
+CRT's original `_tls_index`. The linked UI and service readers now require
+one exact `_tls_index` public, matching the image address and section offset,
+from the `msvcrt` `tlssup.obj` member. The mapless service structural reader,
+images without TLS, and the public pre-entry record shape retain their
+existing contracts. [Microsoft's PE TLS directory](https://learn.microsoft.com/windows/win32/debug/pe-format#the-tls-directory)
+defines the address where the loader writes the TLS index.
+
+The healthy synthetic cases and the neighboring-DWORD refusal run through
+both linked public readers. A separate read-only replay admitted the retained
+guarded Slint UI, Engine and Broker PE/map pairs against their original
+pinned artifact digests and refused that same in-memory pointer change for
+each pair. The replay checked that all previously published pre-entry fields
+remained identical. Its raw JSON log is
+`~/.local/share/nevrotick/linked-tls-index-20261206.ATEjYzYO/artifact-readback.log`,
+SHA-256 `78e56c15fecdcdee300453aeb06d4c313d728923831c9ac15ec576f32911ceb3`.
+The corrected reader hashes to
+`7101d57ee2a349355d5d24c9f0cbd5c4de26d53ecf8a6e2968bd62793ecc6a59`.
+
+The staged-index snapshot plus this four-file source repair passed these
+selected isolated WSL suites with no skips: PE 29, Inert builder 11, service
+cross-link 42, payload staging 28, artwork staging 37 and MSIX handoff 13,
+for **160/160**. Logs are named `windows-pe.log`, `inert-builder.log`,
+`service-cross-link.log`, `prepare-payload.log`, `prepare-artwork.log` and
+`verify-msix.log` under the same private evidence directory. The first
+builder and cross-link invocations stopped at test import because the
+isolated namespace had no home-directory lookup; binding public account
+records read-only fixed that setup. The first Inert build invocation stopped
+before Python because its read-only root lacked a `/repo` mountpoint; the
+corrected mount used the existing checkout path.
+The source-only strict workspace gate passed on the current candidate;
+`strict-current.json` in the same evidence directory hashes to
+`05c8b2b35581ce9b8450d9ba2cdcb1759fafc2ed1eda57814a5ade201d0fbf57`.
+The verification manifest's new Inert recipe pin matches the actual recipe
+bytes. Its changed manifest bytes invalidate earlier complete portable
+verification receipts for the present candidate; those receipts retain credit
+only for their original tested tree.
+The four exact MSIX Inert source-role controls also passed from the complete
+staged snapshot; `release-inert-role.log` in the same evidence directory has
+SHA-256 `9451b320e7db2d3b429f05d82384e161157687d03204b534d16576b9a9c6e234`.
+
+The warning-fatal WSL Inert recipe then completed its seven selected
+commands with exit zero. The new static-only receipt at
+`~/.local/share/nevrotick/w11-linked-tls-inert-20261206.xmP2QB4J/inert/receipt.json`
+has SHA-256
+`1aacc77aab1905ee7ba25143954dfaac35311526514c551e1de6a94d1860b5b4`.
+The new unsigned `Inert.exe` hashes to
+`c0ada8fe0023a40a5cb59afc14c7da4a09c06a4950da14618841052151df31ee`;
+its PDB hashes to
+`40c50e0271d5ad7efc048e682ad2461aef9fdb90ae1a4809ad76e3229698fd78`.
+The maintained stager accepted that receipt, the unchanged guarded service
+pair and six pinned SDK files. Independent readback matched all seven payload
+and six SDK hashes; the fresh `pack-inputs/input-set.json` hashes to
+`f11741a598e19ffb0d4a68f6dfbe1ea60a52d84eba87141e541e7f387a182f7f`.
+This refresh is WSL static/package-input evidence. MakeAppx, actual loader
+behavior, installed service startup, signing and release remain open under
+their existing native and package owners.
+
+### B1 W11 rendered pre-start deployment-owner source child — 6 December 2026
+
+This finite CHECK-20/26 and W11-W05 slice records four **candidate
+authoring/host sources** for the rendered `prestart_deployment_owner.ps1` entry:
+the Python renderer, its `.ps1.in` template, the conditional mapped attempt,
+and the activation publisher. The renderer creates an entry and pin from the
+template; the mapped attempt can publish those bytes after a guest's `prepare`
+call. That `MappedRelayGuest` is only a `Protocol`; this checkout has no
+concrete non-test guest implementation, and `MappedDeploymentAttempt` is
+composed only by a test. The native test generates its relay PowerShell entry.
+The [W11 task's installed-attempt continuation](windows11-integration.md#bind-full-pre-start-rendering-to-the-original-role-launches)
+explicitly still requires a concrete guest activation owner. This row does
+not assert a connected host-to-guest receiver or installed activation.
+
+`plan-code-change` and `security-build-deployment` bound the one-role scope;
+`evolve-data-contracts` and `qa-contract-tests` require exact field/source
+admission and a real product consumer; `qa-static-checks` requires healthy,
+omitted, crossed, wrong-type, false-qualification, repinned selected-route and
+post-snapshot controls. The checker reads the four bounded regular sources,
+requires their exact ordered digests and selected authoring/host fragments,
+and rechecks bytes after the strict snapshot. The role explicitly fixes the
+test-composed host attempt and pending concrete guest/installed activation
+state. The template declares an import of `prestart_deployment_session.psm1`,
+but this row does not pin that module or its further `prestart_child.psm1`
+import. The downstream module roster remains open. The PowerShell receiver,
+relay, watchdog, guardian and C# job sources were traced as candidate
+downstream owners, without claiming that the publisher reaches them in an
+installed run. Fragment checks are source sentinels, not Python or PowerShell
+semantic parsing. A repinned edit outside those fragments needs fresh review.
+
+The strict configuration reader and `verify.py::admit_product` consume this
+bounded source declaration before product work. The standalone strict report
+records its exact source hashes. No host image is bound by this row. A concrete
+guest owner and its exact receiver/relay/guardian/watchdog/module chain must be
+admitted before this can become an integrated route. Rendered/staged byte
+identity, actual CLR compilation and loaded modules, effective native policy,
+complete signed MSIX and release qualification remain open under B1–B5,
+W11-W05/W11-W10 and their existing native holds. OD-10's formal hold remains.
+
+**Isolated source checkpoint:** the four dedicated healthy/refusal controls pass.
+The full role, strict-policy, product-admission and copied-root Engine analysis
+selections passed **73/73**, **46/46**, **53/53** and **229/229** respectively.
+The existing Python renderer, activation publisher and mapped-attempt test
+composition selections passed **31/31** from the MSIX fixture directory. These five
+disjoint selections total **432/432** local Python cases. The standalone
+`python3 -B scripts/check-strict.py` entry, syntax compilation and
+`git diff --check` also returned zero. Product admission refused a changed
+template, a crossed owner role and a false native-evidence claim before any
+product command; the healthy copied source passed. These tests do not supply
+the missing concrete guest. No PowerShell/C# compiler, Windows process,
+rendered/staged script, compiled CLR image or package ran in this child.
+
+### B1 W11 pre-start imported-module source follow-up — 6 December 2026
+
+The rendered owner template holds and imports `prestart_deployment_session.psm1`.
+That module directly imports `prestart_child.psm1` and, in the full-mode entry,
+asks the child module to load the named `prestart_deployment_helpers.dll` from
+its separately pinned bytes before actor work. This is a real source-level
+parent/import chain even though `MappedDeploymentAttempt` is composed only in
+tests and `MappedRelayGuest` has no concrete non-test implementation.
+
+The strict role now pins the two module sources alongside the earlier four
+renderer/template/conditional-host sources. It checks exact bounded hashes,
+the selected session-to-child import and helper path, and the child's named
+assembly and byte-array load. Repinned changes to those selected fragments
+refuse; product admission also refuses changed module bytes before executing
+product commands. The child module contains a separate `Add-Type` branch with
+C# sources, but this row does not claim which compiled bytes it emits or whether
+the installed path reaches that branch. No current source producer of the
+precompiled helper DLL was found. The historical private helper bytes in the
+Windows task do not bind this source candidate to an emitted DLL. The module
+source relationship is now bound; helper source-to-DLL attribution and loaded
+module closure remain open.
+
+This follow-up changes the still-unpublished strict role schema-1 candidate;
+there is no old external data or reader to migrate. The earlier four-source
+checkpoint remains a historical observation of its exact candidate. The next
+B1 action is to identify a concrete guest/guardian/receiver owner and the
+helper compiler recipe, then compare emitted/staged bytes against the pinned
+sources and require the actual native loaded-module observations under W11-W05.
+No host image, installed activation, native policy, package membership or
+release qualification follows from these source sentinels. Existing W11 native
+holds and OD-10 formal deferral remain.
+
+**Isolated source verification:** after an expected focused RED for the missing
+module fields, the six-source candidate passed the complete role suite 73/73,
+strict-policy controls 46/46, product-admission controls 53/53 and copied-root
+Engine analysis controls 229/229: **401/401 selected Python cases**. The
+product-admission case now rejects changes to each template/session/child file
+before any product command, while the repinned source controls reject changed
+import/helper-load fragments. Standalone `python3 -B scripts/check-strict.py`
+passed, and `git diff --check` passed before handoff. These results establish
+source-reader sensitivity and copied-root composition only; no PowerShell
+parser, C# compiler, helper DLL, Windows process or package was executed.
+
+### B1 W11 pre-start helper compiler-contract source child — 6 December 2026
+
+The full-mode child requires a named `prestart_deployment_helpers.dll` with
+four public sealed types. The new
+[`prestart_helper_build.py`](../tools/windows-service-fixture/msix/prestart_helper_build.py)
+binds the exact four current C# source bytes, returns one fixed Framework64
+`csc` argument sequence for an x64 library with `/nostdlib+` and four absolute
+assembly references, and admits a single fixed-name output only against an
+independently supplied length and SHA-256. It does not execute a compiler or
+admit its executable/reference assembly bytes. The
+fifth guardian/relay job source is a separate in-memory assembly route and
+is not silently included in this DLL plan. The existing rendered-owner role
+now pins the helper plan and four source files along with its six prior
+sources. Strict/product admission and repinned selected-fragment controls
+refuse omitted, crossed or drifted source declarations.
+
+This is **source preparation only**. No current compiler, reference-assembly,
+Windows job or output artifact is admitted here; no emitted CLR bytes were
+observed or compared to the historical private helper DLL. The real build
+owner must use a fresh protected work directory with no outside writers,
+recheck staged source bytes at the compiler effect, record the actual tool and
+four explicitly selected reference identities, observe the exact command and process/descendant
+settlement, and supply an independent expected output pin before claiming
+source-to-DLL attribution. Then the existing child and package owners must
+qualify actual CLR load, type closure, mapped guest activation, installed
+identity, native policy and complete signed MSIX. The current W11-W05 hold
+and B1–B5 image/module work remain in force.
+
+**Isolated source checkpoint:** the five new helper-plan controls passed,
+including current-source, omitted/crossed/changed-source, exact-command,
+foreign-output and wrong-pin cases. The full role, strict-policy,
+product-admission and copied-root Engine analysis selections passed 73/73,
+46/46, 53/53 and 229/229 respectively: **406/406 selected Python cases**
+including the five helper controls. Direct strict admission passed. These are
+portable checks of a source/readback seam, not a C# compilation or native
+Windows receipt. The complete combined staged candidate requires its own
+final verification after integration.
+
+### B1 W11 pre-start guardian runtime Add-Type source child — 6 December 2026
+
+The full-mode guardian has a **separate** runtime compilation route from the
+fixed four-source `prestart_deployment_helpers.dll` plan. Its PowerShell source
+lists, for `Add-Type -LiteralPath`, `prestart_actor_token.cs`,
+`prestart_archive_facts.cs`, `prestart_observer_child.cs`,
+`prestart_scm_window.cs` and `prestart_deployment_job.cs` beside
+`prestart_deployment_guardian.ps1`. That call names `System.dll`,
+`System.Core.dll` and `System.Security.dll`, specifies no `-OutputAssembly`, then the script calls
+`PrestartObserverChild.RunDeploymentOwnerJob`. The job source selects the fixed
+System32 Windows PowerShell path and checks the guardian or relay entry name
+before its `-File` launch. This source route is an in-memory CLR assembly role,
+not an extension of the four-source output-DLL plan.
+
+The distinct `windows_prestart_guardian_role` binds exactly those six source
+files, their SHA-256 bytes, ordered Add-Type inputs, host/reference/entry
+fragments and source-only status in strict and product admission. A changed
+file requires reviewed manifest repinning; source fragments alone are not a
+compiler, CLR load or semantic behavior proof. The surrounding route remains
+test-composed: `test_prestart_mapped_deployment.ps1` generates a relay entry and
+copies guardian inputs; `prestart_deployment_relay.psm1` imports
+`prestart_deployment_activation.psm1`, which starts the watchdog; the watchdog
+source calls `RunDeploymentGuardianJob`. These are traced launch identities,
+not an admitted concrete guest receiver or staged script inventory.
+
+| Stage and skill | CHECK-20/26 action and observed evidence | Remaining owner/condition |
+| --- | --- | --- |
+| Planning and build security — `plan-code-change`, `security-build-deployment` | Traced the five-input Add-Type route and kept its in-memory image class separate from the fixed helper DLL and test-composed upstream launch. | W11-W05 must identify the concrete guest and exact staged/loaded host and helper inputs. |
+| Contract and static QA — `qa-contract-tests`, `qa-static-checks` | Strict/product admission binds the six-file manifest and rejects omitted/reordered/changed fifth input, stale source snapshots and false native status before product runner work; current healthy source remains admitted. | Actual compiler/reference resolution, in-memory CLR assembly/load and watchdog image need independent evidence. |
+| Candidate review — `qa-pre-commit` | The frozen staged baseline and this source-only patch are reviewed separately; focused checks and final candidate identity are recorded below. | B1–B5 module graph, native runtime/mitigation, installed complete MSIX and hosted qualification remain open. |
+
+**Isolated source checkpoint:** the initial whole release-role selection failed
+9/77 cases because two copied fixture roots omitted the new job source; those
+cases stopped before their intended assertions. The copied rosters and standalone
+receipt expectation were repaired, then `scripts.tests.test_windows_release_roles`
+passed 77/77. `scripts.tests.test_strict_policy` passed 47/47,
+`scripts.tests.test_verify.ProductAdmissionTests` passed 54/54, direct
+`scripts/check-strict.py` passed, and `git diff --check` passed. These are local
+Python source/admission checks. No `Add-Type`, compiler, Windows, emitted DLL,
+native mitigation or package run occurred. At that checkpoint the combined
+candidate still needed strict/product and hosted checks; this row does not
+close B1, CHECK-20/26 or W11-W05. Those 77/47/54 checks belong to the prior
+`29102b20f8de4ea9edf1f6441330ce3b7c206108` source candidate.
+
+**Independent source-checker follow-up:** a copied guardian script could
+override `$sources = @()` immediately before its unchanged Add-Type and pass
+after only the manifest digest was repinned. A block comment spanning the
+unchanged names-to-Add-Type text could also pass. The first exact mutation was
+reproduced through the role and failed its new direct control before repair;
+the whole-block comment failed its own direct control before repair. The
+checker now requires the literal adjacent names → sources → Add-Type block,
+bounded variable occurrences and one exact Add-Type line. It also pins the
+guardian script SHA-256 in checker code, so a manifest-only repin cannot admit
+any changed guardian script. The direct controls cover the empty-source
+override, a `Set-Variable` reassignment, a whole-block comment and the
+unchanged healthy route. This is a bounded lexical source check, not a
+PowerShell parser or proof of executed data flow, CLR compilation, load or
+native protection. The corrected direct role class passed 5/5 locally; the
+standalone receipt neighbor passed 1/1, the focused strict/product consumers
+passed 2/2, direct `scripts/check-strict.py` passed and `git diff --check`
+passed. Hosted checks for the repaired candidate remain open.
+
+**Integrated staged readback:** with the repaired checker and the other staged
+B1/B2 and Core source changes present, the complete release-role,
+strict-policy and product-admission selections passed 78/78, 47/47 and 54/54.
+Standalone `scripts/check-strict.py` also passed. These are portable source and
+admission results; no hosted run or native/CLR/package qualification is credited
+to this uncommitted candidate.
+One copied-root Engine equivalence control initially stopped during setup
+because its fixture omitted the new job source. After adding the guardian
+roster to that copied root, the exact control passed and the affected
+`EngineAnalysisTests` class passed 45/45; the setup error received no test
+credit.
+
+### B1 pre-start helper native-method feasibility — 6 December 2026
+
+The next emitted-DLL step still lacks an admitted **first compiler owner**.
+The fixed four-source `prestart_helper_build.py` produces an exact command and
+checks independently pinned output, but launches no compiler. The C# job owner
+in `prestart_deployment_job.cs` belongs to the separate guardian `Add-Type`
+route; using it to build the first helper DLL would require the same unowned
+compilation. The existing direct `csc` test invocation and the PRI controller's
+real-`wsb.exe` refusal provide no substitute descendant custody. A prior fixed
+compiler-owner design for a different inert bridge remained source-only and
+has no admitted image/build supplier for this selected helper role.
+
+A read-only host preflight observed Sandbox CLI `0.8.114.0` and one instance
+matching the retained prepared-guest identity. Windows build `26300` was x64
+with 6,306,700 KiB free physical memory at that observation. No guest command,
+compiler, `Add-Type`, target test or Sandbox lifecycle mutation ran. The earlier
+guest token observation was Administrator setup; current guest compiler,
+reference bytes, runtime and output identities remain unknown.
+Host inventory and memory establish neither a usable compiler nor an ordinary
+guest actor.
+
+The next **source-only** slice is a fixed native compiler owner for this exact
+four-file role, with an independently admissible owner image/build route and
+bounded process/descendant/stream/scratch retirement. Review its source and
+healthy/refused contracts before any guest execution. Emitted-DLL attribution
+then requires the concrete owned guest, current compiler and four selected
+reference identities, protected work and output, the actual command/terminal
+receipt and an independent output pin. CLR load, guardian in-memory assembly,
+watchdog image, native policy and complete signed MSIX remain separate gates.
+This feasibility result uses `plan-code-change` and `manage-windows-sandbox`;
+it authorizes no native hold lift or new target execution.
+
+A private `b1-prestart-helper-compiler-20261206/owner-protocol.md` source
+proposal (SHA-256
+`dc4e2a1fe6f1b97805eda32e950f8c46e664e0f7619dd344584e4d7596b0df55`)
+sets out one fixed compiler/job/receipt route. Independent challenge corrected
+two proposed controls: `/warnaserror+` makes a reached warning a nonzero
+failure, and the WSL `admit_output` reader cannot inspect guest output without
+an admitted held-file readback and guest-to-WSL byte transfer. A post-build
+self-hash is only an observation; the expected `FilePin` must be separately
+reviewed. The protocol is design-only, with no owner code, build, test or
+native evidence. A clean compile with only observed output is recorded as
+`OutputObservedOnly`, without DLL admission. Its image supplier, reference
+resolution, transfer and host
+dispatch custody remain open.
+
+Two independent source-feasibility traces of the current checkout found no
+fixed guest compiler entry, owner image/build/export supplier, protected guest
+work-root/receipt paths, or actual Framework64 reference-resolution witness
+for this four-source role. The existing PowerShell `csc.exe` call builds a
+different observer fixture; the guardian `Add-Type` job cannot bootstrap this
+DLL. A permanently refusing guest binary or uncallable native adapter would
+leave the required healthy owner/effect contract unimplemented, so no such
+scaffold was added and no guest operation ran. Select and source-bind one exact
+owner image/build/export route, fixed existing-guest work/staging/output and
+receipt locations, actor and host/guest correlation before implementing that
+owner. Guest compiler/reference closure, bounded native custody, transferred
+output and an independent expected DLL pin still require their own admission.
+
+**Source-method selection:** use one fixed native C diagnostic owner at
+`tools/windows-service-fixture/msix/prestart_compiler_owner.c`, with a separate
+pinned WSL LLVM 18/xwin recipe at
+`tools/windows-service-fixture/msix/build_prestart_compiler_owner.py` producing
+`PrestartCompilerOwner.exe` and its PDB. These are proposed files and outputs,
+not present or admitted artifacts. The Inert build demonstrates only the tool
+route; its image pin and mitigation profile do not transfer. Do not add a
+second `windows-platform-native` Rust process owner. The C owner must enforce
+the exact four-source roster and closed `prestart_helper_build.py` command,
+hold the actual compiler and reference identities, create its original child
+inside a bounded nonbreakaway job at creation with an explicit inherited-handle
+list, and observe exit, descendant/stream/handle
+retirement before reporting completion. A clean first DLL may be recorded as
+`OutputObservedOnly`; its own hash is no independent expected pin. The WSL
+`admit_output` and later load gate require an independently selected DLL pin
+and admitted guest-held readback and guest-to-WSL byte transfer.
+
+This selects a source implementation route, **not** guest dispatch. Before
+implementing the effect, source-bind the owner build/export and choose the
+preserved guest's actor, protected staging/work/output/receipt locations,
+compiler configuration and exact reference resolution, and
+host/guest run correlation. Review a healthy compile path and omitted/crossed
+input, changed command, child-creation, timeout and retirement refusals before
+native use. No current owner source, build, guest receipt or output pin is
+credited by this selection; B1, CHECK-20/26, W11-W05/W11-W10 and final package
+gates remain open.
+
+**Source-route reassessment:** the C selection above is superseded before
+implementation. The installed xwin inventory pins 529 files but no headers;
+the Inert recipe uses only a few handwritten imports. A C owner for process
+creation, job assignment, inherited handles and retirement would need a newly
+admitted transitive SDK-header closure or separately reviewed ABI declarations.
+The smaller leading source candidate is one diagnostic Rust binary in the
+standalone `tools/windows-service-fixture` crate, provisionally
+`src/bin/prestart_compiler_owner.rs`, with its narrow unsafe Win32 calls owned
+there rather than in a product `windows-platform-native` façade. That crate
+already selects `windows-sys` 0.61.2 and has reviewed local unsafe patterns;
+the JobObjects feature and any other required bindings still need exact
+locked-graph admission. First establish a fixed contract and Windows-target
+compile/static PE/PDB readback for this distinct image, including its own v3
+and hardening profile. C remains a fallback only after its header/ABI route is
+bounded and pinned. Neither candidate may execute in the guest before actor,
+protected locations, compiler/reference closure, host/guest correlation and
+native process custody are admitted. An observed first DLL remains observed-only
+until independent expected bytes and transfer/readback are established.
+
+**Preserved-guest read-only predicate, 6 December:** the registered Sandbox CLI
+0.8.114.0 addressed only the retained instance
+`24b56a8b-c025-4725-9d52-7dd49b6241fb`. One `ExistingLogin` PowerShell
+predicate returned host exit 0, guest `ExitCode: 49` and empty host stderr in
+2.5 seconds. Its fixed exit bits were Administrator membership 1, System token
+2, `C:\SandboxInput` directory 4, `C:\SandboxOutput` directory 8, Framework64
+`csc.exe` leaf 16, and presence of `mscorlib.dll`, `System.dll`,
+`System.Core.dll` and `System.Security.dll` in that Framework64 directory 32.
+Thus the observed setup actor had Administrator membership, was not System,
+and the named compiler/reference files existed; neither proposed mapping
+existed. The command only queried these predicates and created no guest child
+of its own, staged file, compiler output, service or policy change. A file's
+presence proves no bytes, ownership, exact reference resolution or protected
+work root. Current boot identity, effective source/output mapping, host/guest
+dispatch custody and an ordinary-user actor remain unqualified. Select and
+admit the exact protected shares and private guest work/receipt locations
+before invoking any compiler-owner image; do not treat this bitmask as a native
+build or B1 qualification receipt.
+
+**Explicit helper reference plan, 6 December:** the fixed four-source
+`prestart_helper_build.py` now selects `/nostdlib+` and four absolute
+Framework64 references, including `mscorlib.dll`. The exact command, source
+pin and selected strict fragment were rebound; the focused source contract
+and a rebound-source wrong-assembly control check the intended distinction.
+This resolves the plan's implicit/relative reference ambiguity in source only.
+The preserved guest has not executed the command, and presence of the four
+assembly names does not establish their bytes or legal compiler resolution.
+The first compiler owner, protected shares, actor, terminal job custody,
+independent DLL pin and native/package evidence remain open.
+
+**Fixed share-plan source child, 6 December:**
+`tools/windows-sandbox/prestart_helper_mapping.py::share_plan` now prepares
+only two fixed `wsb share` argument vectors for one canonical run UUID. It
+requires a direct C: or D: DrvFS input directory containing exactly `source/`
+with the four pinned C# leaves, and a separate empty output directory. It
+reuses the existing checked Windows path conversion, including ambiguous-name
+and covering-mount refusal. Seven focused mapping controls and seven helper
+build controls pass in WSL. This is a source plan, not an effective mapping or
+permission to dispatch: no `wsb share` or guest compiler command ran. The
+effect owner must retain and re-admit the actual directory/file identities and
+bytes immediately at sharing, observe the guest's mapped objects, and exclude
+concurrent writers; a returned argument tuple alone has no such custody. The
+guest output share is intended to hold `receipt.json` and the observed DLL;
+the WSL `admit_owner_output` consumer requires exactly those two leaves, checks
+the fixed receipt meaning against the same held DLL bytes, and requires a
+separately selected expected `FilePin`. The existing `admit_output` consumer
+still requires a DLL-only directory. Neither reader proves effective mapping
+or native source/tool/job custody. The preserved guest still lacks both shares
+and an admitted ordinary-user compiler actor.
+
+**Diagnostic Rust-owner source child, 6 December:** the third diagnostic binary in
+the standalone fixture now implements a fixed four-source Framework64 compiler
+route. A Windows-target offline check passed against an already admitted vendor
+tree, and source review found creation-time job/three-handle custody, suspended
+child identity checks, terminal process/pipe observation, and an observed-only
+receipt. Reviewer-found close-failure and post-create work-root cleanup paths
+were corrected before this checkpoint. A final source review also found that
+the four pre-existing share/private-parent directories needed an explicit
+`SE_DACL_PROTECTED` check; the corrected owner checks the control bit on the
+same captured security descriptor as its owner/ACE checks. Source and file
+leaves may still inherit from those protected parents. The final source is
+SHA-256 `c778a44c11abae27f15525a4550ce05b96f340bc501ea5c635a0e2748f56efef`.
+This is cross-target source evidence: the prepared guest has not executed the
+image. Host-side same-account writer exclusion, a whole-attempt watchdog,
+a guest scratch/TEMP storage bound,
+independent compiler/reference and DLL pins, actual mapped-object identity,
+ordinary actor and held native readback remain prerequisites. No B1 native or
+MSIX acceptance is claimed.
+
+The guarded product and standalone fixture resolutions are retained under the
+private `b1-graph-20261206-ok_z5wzn/output/` packet. Their receipt hashes are
+`fdabe1228c5bd1747f187ac2abddded131fafb16ec581838d7c31fbf26fe3e7a`
+and `1928aa2352ff7da8eca32eb307e2ff148d50b6963f03336d1aa293921e7e81bd`.
+The generated root lock matches the current 610-package lock with no package
+delta. The 38-package fixture resolution changes only the already approved
+`pin-project-lite` 0.2.17 → 0.2.19 exception; the generated lock matches the
+current fixture lock. The current policy and root-admission readers pass their
+focused controls. These are graph/source admissions, not compiler or native
+results.
+
+The final candidate's configured private graph receipt
+`artifacts/windows-services/recovery-20261107-v1/b1-prestart-compiler-graph-20261206f.json`
+passed all six frozen/offline GNU/MSVC metadata and tree commands with source
+and index bookends; its SHA-256 is
+`4ed36e3e913ea1944887a9d6a5c7cd0bb9d56abab3f3923423bebc4c15b021a5`.
+The bound fixture format, GNU fixture Clippy, fixture test and Windows-target
+Clippy lanes each passed their selected command. Their retained receipt hashes
+are respectively `05a06b750e693250f5728867f149aee4023e6db7fa448d03f22ac4ba62a7d9f6`,
+`a2d043c396ff6bc0be53c89d95d62b09f859f7ae986652f886387707b2bdbea9`,
+`6cb01f87bc2bd0d80db4357b49b35a809c79f16436a4a98ff9672ded2df64ecd`
+and `b22b891cf9308bc4d63ca084b09cba0b7211ab522a4290ca57904823b089cea9`.
+The two failed GNU Clippy attempts remain retained with their original diagnostics;
+the final source uses an explicit host-only `drop(run_id)`. Focused WSL controls
+passed: mapping 7/7, helper build/readback 7/7, Windows source roles 81/81 and
+strict policy 47/47. The native image, v3/hardening profile, actual actor and
+job/share/output behavior, installed load and complete signed MSIX remain open.
+
+**Separate diagnostic image export lane, 6 December:**
+`scripts/cross-link-service-fixture.py prestart-link` now selects the checked
+`prestart-compiler-owner` source role without adding a third SCM host. The
+source role names this lane as its intended pre-entry build owner while keeping
+`rust-entry-source-only` and `pending-complete-role-qualification`. The lane
+requires the root and copied-source bindings, one exact release Cargo artifact,
+one matching linker `/out`, and one static PE/PDB pair with the default console
+dependent-load declaration before atomic artifact-directory export. The final
+receipt is a separate write; a failed write can leave an unqualified orphan
+pair, which has no B1 image credit. It accepts either
+exact Rust PDB basename spelling only when the independent PE/PDB reader finds
+one matching pair. Focused fake-build controls cover the healthy export,
+changed source/profile/role, missing or crossed output, hardening mismatch,
+and rollback. The old `link` and `libtest-link` selections remain distinct.
+The current source-only cross-link control module passed 42/42 cases; the changed
+role-binding module passed 81/81. A fake build does not establish actual Cargo
+filenames, image bytes or a native process.
+
+The previous graph and fixture receipts above belong to the earlier staged
+source/index epoch. This new link recipe and documentation change require a
+fresh six-command graph and bound twelve-command privilege checkpoint before
+any configured `prestart-link` execution; the fixture-test roster pin was
+reconciled to 227 executed names with SHA-256
+`28a5c2cb266009c57b249d3b0f4e46d6adb47484a1f23f49f0f8c37c3606a7ab`.
+At this source-only checkpoint, no compiler-owner Windows image had been
+emitted or admitted. The ordinary Sandbox actor, actual share identities, protected scratch
+and descendants, compiler/reference bytes, independent expected DLL pin,
+native transfer/readback and complete signed MSIX remain open under B1–B5.
+
+The first configured `prestart-link` attempt on that staged epoch stopped before
+Cargo or linker execution with `The platform-test executed test roster changed.`
+Its incomplete receipt has zero commands and is retained as
+`cross-b1-prestart-link-image-20261206a.json`. The bound twelve-command source
+checkpoint itself passed. Independent name partitioning showed that its 100
+ordinary and 100 optimized platform tests equal the prior 70-name roster plus
+27 new journal integration and three journal contract tests; the remaining 70
+hash to the old pin. Its 37 platform doctests equal the prior 28 plus nine
+journal doctests; the remaining 28 also hash to the old pin. The two platform
+roster constants were rebound to the exact current successful names,
+`36650cc49af975c31316d54659aecaa9fded575552dd6f1ad0de177246a90c85`
+and `fad585ce77b37b838ced8afb09c3611580fd4325ae5c5e77276a04d4f49330d9`.
+No old name was dropped or renamed. Because this recipe edit changes the source
+and index epoch, the earlier graph/checkpoint cannot authorize a later link;
+new bound receipts are required. The failed attempt grants no image credit.
+
+A second configured attempt used a fresh six-command graph and twelve-command
+checkpoint, then compiled the diagnostic target successfully. The link reader
+refused before export because Cargo attributed the final
+`release/prestart-compiler-owner.exe` while its single linker invocation wrote
+`release/build/nevrotick-windows-service-fixture/<16-hex>/out/prestart_compiler_owner.exe`.
+The final and intermediate EXEs had identical SHA-256
+`5a6e2eef4ebc615f055eb8af9ff4fdb1de9ca61d58aa2c4cecae6110aa64a7f9`;
+their PDBs both had
+`5ee00b61f07fea37a26c0eed3b91d950ce829f28c64c286b15cc28f41d0a337c`.
+The strict static PE/PDB reader accepted the final pair with the required
+`0xA00` load flags, but that diagnostic readback does not override the
+incomplete `cross-b1-prestart-link-image-20261206b.json` receipt. The repaired
+reader accepts only the exact bounded Cargo intermediate layout or the direct
+final path; it checks both PE/PDB pairs' full bytes, rejects hidden response
+files and rechecks the four files before export. Mocked healthy and crossed,
+missing, changed-byte, malformed-path and late-drift controls pass. This is a
+second causal repair. Its one planned fresh replay is recorded below. The
+private emitted bytes had no admitted export or native result at this second
+attempt.
+
+### Diagnostic image static cross-link checkpoint — 6 December 2026
+
+The final configured replay passed on staged tree
+`61382dcd459fdb39742bf1e04282b4a4c500d5aa` and complete source-map digest
+`b345b921b4f40a80f50c4d5288c319954cb5ffa6482cc9967d69fd1d1bed5cbd`.
+The fresh graph passed six commands (receipt SHA-256
+`5d21888ba923e02b1012e663866066e0d5e8bb29ecefb19b425ac94b84ea6b97`),
+and its bound privilege checkpoint passed twelve (receipt SHA-256
+`d8df32de04216039929d6cd825dd6f767e581651a9d5b0084f4ec1c85ccb98bb`).
+The `prestart-link` receipt
+`artifacts/windows-services/recovery-20261107-v1/cross-b1-prestart-link-image-20261206c.json`
+is SHA-256 `42746742f26679c3f19bee6aedfa1ffd96ead1c5d4efd3431d90c0c770c24f1c`:
+two actual commands passed, source/index bookends passed, and one bound
+diagnostic pair was exported. Independent readback matched the Cargo final,
+linker intermediate and exported EXE SHA-256
+`9c16859c466db48bd2eee84797a0ea6692e2e70a7be3e8c9046512a5ca09db9b`
+and PDB SHA-256
+`5ee00b61f07fea37a26c0eed3b91d950ce829f28c64c286b15cc28f41d0a337c`.
+The PE/PDB reader reproduced the CodeView identity and exact `0xA00` console
+dependent-load declaration. The earlier incomplete `a` and `b` receipts retain
+their first failure and one-command result respectively.
+
+This task/plan status addendum was written after the successful run. It changes
+the staged index epoch, so the `c` receipt remains exact evidence for the tree
+above; the newly staged documentation candidate needs source/index re-admission
+before any dependent image-use claim. This is WSL cross-build and static
+readback evidence only. The preserved Sandbox still lacks an admitted ordinary
+actor and both mapped shares. Actual image launch, compiler/reference identity,
+complete descendant and output custody, emitted-DLL transfer and independent
+pin, native load, installed package and release remain open. No B1 or CHECK
+acceptance is promoted by the static image result.
+
+### B1 diagnostic image handoff source checkpoint — 6 December 2026
+
+The inert [`prestart_compiler_image.py`](../tools/windows-sandbox/prestart_compiler_image.py)
+prepares a third, read-only Sandbox share containing only the diagnostic
+`prestart-compiler-owner.exe`. The PDB stays in private WSL artifact custody.
+The reader requires an independently selected cross-link receipt digest,
+candidate digest and EXE/PDB digests; compares the receipt with this main
+checkout's exact staged index; checks the exported pair and a separately
+prepared one-leaf host image directory; and refuses overlapping, linked or
+ambiguous mapped paths. One canonical UUID names both the Sandbox instance and
+the guest's private attempt. The returned command selects only `ExistingLogin`
+and the fixed mapped image. A failed or uncertain attempt does not authorize
+reuse of that UUID. The existing source/output share contract remains separate.
+
+This helper invokes no Windows command and stages no host file. Its portable
+controls cover the healthy fixed requests, wrong receipt/index/command meaning,
+crossed or changed exports, wrong share roster and post-plan drift. Its index
+check binds the staged candidate, not unstaged worktree bytes. The focused
+image handoff module passed 10/10 controls under Python 3.12 with
+`-X dev -Werror -I -B`; the unchanged source share and output reader modules
+each passed 7/7. Independent scoped source review found no material defect.
+The actual share/exec owner must first re-admit configured current source and prerequisite
+receipts, keep the host image and source bytes protected through each effect,
+observe effective guest mappings and an ordinary actor, and establish private
+work, terminal descendant and bounded output custody. The earlier `c` image
+receipt fails the new current-index requirement; it remains historical static
+evidence until a fresh exact-candidate cross-link succeeds. The read-only CLI
+inventory still identifies the preserved Sandbox
+`24b56a8b-c025-4725-9d52-7dd49b6241fb` under client `0.8.114.0`;
+no guest token, share or native compiler predicate was rerun. The last admitted
+guest predicate remains Administrator with neither required mapping. No native
+B1, CHECK-20/26, installed package or release gate is closed.
+
+### B1 exact image readback and refusal-effect correction — 6 December 2026
+
+After the handoff source checkpoint, a fresh configured six-command graph,
+twelve-command privilege checkpoint and two-command `prestart-link` all passed
+for staged tree `494e3532b023e306c6ca5a84a228ba58ea7c82c7`. Their private
+receipts under `artifacts/windows-services/recovery-20261107-v1/` are,
+respectively, `b1-prestart-handoff-graph-20261206a.json` (SHA-256
+`4f4e19ca1b7abf65df6f0391a09ca811109f2edd2aba44a549e97540c5c707e4`),
+`b1-prestart-handoff-checkpoint-20261206a.json` (SHA-256
+`51b75b5163a6344d0c566cc63b7a711d79a29b9974dbd04be4f06b3bb0c166cf`),
+and `cross-cross-b1-prestart-handoff-image-20261206a.json` (SHA-256
+`4fa7effb9775a2586cacc0fe4e296d53330a0ebc5c1c094f146269afe9dbe629`).
+All three bind candidate digest
+`2541a6ec0fd517338d5dc31dc1c9aede4bdde763ad246c559bb896e40a84fad3`;
+the cross-link also passed exact source/index bookends. Independent static
+readback matched the exported diagnostic EXE at 234,496 bytes, SHA-256
+`ca7d82c6ad3044a507ee3a6f892af18c97103d524e8307b85630afac19efc6de`,
+and PDB at 1,314,816 bytes, SHA-256
+`5ee00b61f07fea37a26c0eed3b91d950ce829f28c64c286b15cc28f41d0a337c`.
+The PE/PDB pair carried one matching CodeView identity, a console subsystem
+and the selected `0xA00` dependent-load declaration. This is WSL static
+image evidence; it establishes no guest execution or helper DLL.
+
+Independent source review then found that the diagnostic owner wrote a
+`Refused` receipt even if output-share admission had rejected an unprotected
+directory. The owner now completes actor, input, output and source admission,
+including held compiler/reference capture, before the path that may emit a
+failure receipt. A preadmission
+refusal reports its bounded stage to stderr and creates no output file. This
+change invalidates the exact staged-index binding of the image receipt above;
+re-run configured source/privilege/cross-link admission on the final staged
+candidate before any dependent image use. The source correction has no native
+runtime credit yet.
+
+Native dispatch remains held: the preserved `ExistingLogin` was observed as
+Administrator; no supported ordinary-user actor has been demonstrated. A
+read-only host ACL check also found that the proposed C: staging parent
+inherits a reader ACE, so any dedicated input/image/output root needs a
+reviewed protected Windows DACL before bytes are copied. No C: staging or
+Sandbox mutation occurred in this checkpoint. Effective guest mapping and
+private-parent identity, exclusion of concurrent writers, held output-directory
+identity across DLL and receipt writes, aggregate Windows process custody and
+a hard host output quota remain separate prerequisites. `wsb` sharing or
+execution is not authorized by static image readback; B1, CHECK-20/26,
+installed package and release qualification remain open.
+
+### B1 native actor and bounded-output method feasibility — 6 December 2026
+
+The repaired diagnostic-owner candidate passed a fresh configured six-command
+graph, twelve-command privilege checkpoint and two-command `prestart-link` on
+staged tree `7007a5f97f22872a2b4dc606267ab88bc12deaaa`. The private receipts
+are `b1-prestart-repair-graph-20261206a.json` (SHA-256
+`753602e5a242c55f9ff9dc4df213a128557d67e39ee8ff70a7433b950b815db6`),
+`b1-prestart-repair-checkpoint-20261206a.json` (SHA-256
+`07bb7d6a8c9b33336d759d73a8f484636e72fbe0af5eb4bde7aaf29848ec2344`)
+and `cross-b1-prestart-repair-image-20261206a.json` (SHA-256
+`0d1582b46261e727c102e47328e471c86beac2189f1534da6b9199f6e2ba796f`).
+All twenty commands passed with exact source/index bookends and candidate digest
+`7194af281c85965b152f113a29f5e7a0783b03b67184ad1c336283dff75e3dad`.
+The receipts carry 1,830 source-map hashes. Independent readback matched the
+1,000 paths present as blobs in that staged Git tree; the other 830 entries
+name generated or ignored fixture files and were not independently rehashed in
+this review. Independent readback also matched the exported diagnostic EXE
+(233,472 bytes, SHA-256
+`3ebd3d90eb103ed2bf4d029b3e3709ce0ebbedff34bce0c768d7a92ba1644e03`)
+and PDB (1,314,816 bytes, SHA-256
+`fdbe20054753f1fb79bf6784e17ccf3a2865d4607a63a0106315dcdc53a15ba6`).
+The PE/PDB reader accepted their matching CodeView identity, console subsystem
+and selected `0xA00` dependent-load declaration. These are static WSL results;
+this task update changes the staged index, so the receipts are not current-index
+image-use admission after it is staged. No native execution occurred.
+
+**Actor method — requires owner decision.** The installed Sandbox CLI 0.8.114.0
+offers only `ExistingLogin` and `System` for `exec`; the fixed image plan uses
+`ExistingLogin` directly. The preserved guest's last observed `ExistingLogin`
+predicate had active Administrators membership and a non-SYSTEM token; that
+observation does not identify the account name or elevation type. The
+diagnostic owner requires a genuine medium-integrity
+ordinary primary token with `TokenElevationTypeDefault`, no active
+Administrators SID and no thread impersonation; a filtered administrator or
+SYSTEM cannot satisfy that contract. Microsoft documents no arbitrary-user
+selector for [`wsb exec`](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-cli)
+or account selector in the
+[Sandbox configuration](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file).
+One option is a bounded guest-only standard-account/sign-in feasibility trial,
+but support for switching the managed Sandbox session is unestablished and the
+prepared guest state must be preserved. A credentialed child launch would
+change the fixed handoff and needs its own credential and process-custody
+contract. Another candidate is an owned disposable Windows VM signed
+in as a standard user, with a newly bound controller instead of `wsb share`/
+`exec`. David owns the equipment/guest-state choice; the B1/W11 owner must
+observe the intended process's exact primary-token predicates before using
+either method. No account, login, image launch or guest setting changed here.
+
+**Output method — feasible design, not qualification.** `wsb share
+--allow-write` exposes a host folder but documents no folder quota. A dedicated
+fixed-size host VHDX/NTFS volume with a protected, initially empty run directory
+is a candidate hard capacity boundary; sharing that directory as
+`C:\SandboxOutput` and collecting only the bounded DLL and receipt still need
+native validation. The current resolver admits direct C:/D: DrvFS mounts, so a
+selected new drive needs a narrow volume-to-VHDX identity witness and the same
+nonlink, overlap, ACL and recheck rules. A post-run collector must hold both
+guest-produced file identities, refuse extra/reparse/partial outputs and copy
+the exact bytes to private WSL custody. The DLL's self-hash or owner receipt is
+not an independent expected DLL pin. Windows' documented
+[VHD management](https://learn.microsoft.com/en-us/windows-server/storage/disk-management/manage-virtual-hard-disks)
+supports a finite host volume; the combination with this Sandbox share and
+actual capacity behavior remains unobserved. No VHDX, host staging root, share
+or output transfer was created in this pass.
+
+**Stop and re-entry.** The present fixed Sandbox route is blocked for native B1
+because no ordinary actor is admitted; the output-volume method is not yet
+implemented or observed. Select one actor environment and an independently
+owned bounded-output method before host staging or guest dispatch. One finite
+method trial must show the genuine actor token, effective mapped object and
+protected ACL, hard output capacity, bounded Windows descendant completion,
+and exact two-file readback; wrong actor, crossed mapping and over-capacity
+neighbors must refuse without a compiler child or unbounded host write. A
+successful method trial is not a helper-DLL pin, package or release pass.
+Re-admit the exact current staged source/image after this documentation change
+only when a dependent image use is ready. B1, CHECK-20/26, W11-W05/W11-W10 and
+the complete signed-MSIX gate remain open. Independent V1 work continues.
+
+#### Selected ordinary-actor sign-in feasibility trial — 6 December 2026
+
+David selected one bounded standard-user sign-in trial in the preserved
+Sandbox, rather than changing the fixed compiler handoff or selecting a new VM.
+The installed CLI still exposes only `ExistingLogin` and `System` for `exec`,
+and `connect` has no account selector. A host read-only inventory returned only
+the retained instance `24b56a8b-c025-4725-9d52-7dd49b6241fb`; current host
+available physical memory was 5,296,456 KiB. One read-only, no-script-file
+`ExistingLogin` guest role predicate returned host exit 0, guest `ExitCode: 41`
+in 2.3 seconds, meaning active Administrators membership. This establishes
+neither the account name nor the full B1 primary-token predicates. Private WSL
+trial and predicate records are under
+`/home/david_osipov/.local/share/nevrotick/b1-actor-trial-20261206a/`, with
+SHA-256 `f9de41034e549390f9953f9f22adddff8c903a24680b3d9a344768fa34316de5`
+and `f89a3ca9d11a3aac1548be263cb89127719ea1773334a499598a4b925ae72447`,
+respectively. No host security, guest account, share, compiler, helper or
+service state changed.
+
+The next prerequisite is a visible guest **Switch user / Other user** route,
+guest-UI credential entry and a credible return to the
+existing session. A user observation is pending. If those conditions hold, the
+trial is limited to one unique guest-local passworded standard account, one
+switch/sign-in attempt and one read-only `ExistingLogin` identity dispatch.
+The exact resulting process SID must match that account and lack active
+Administrators membership. Do not place a password in CLI arguments, mapped
+files, task text or receipts; the Sandbox remote client necessarily transports
+guest-UI keystrokes. If the managed Sandbox session reconnects to its
+original account, sign-in requires RDP/policy changes, or the return path is
+uncertain, stop and preserve the guest. Cleanup of the trial account occurs
+only after verifying the original session; uncertain cleanup remains recorded
+and must not be disguised by destroying the prepared instance. This trial
+selects no compiler dispatch and lifts no B1/output/native/package gate.
+
+The owner then observed that **Switch user / Other user is unavailable** in
+the prepared Sandbox. The selected sign-in trial stopped before creating an
+account or changing any guest policy; no sign-in or second identity dispatch
+occurred. The private `outcome.json` has SHA-256
+`dd03cf08619904f240dfaf239927fa849937a8ca98da95b358e6f972dbf69445`.
+A later read-only `wsb list --raw` ended in a `localhost:80` gRPC timeout, so
+current inventory is unconfirmed; this trial neither stopped nor reset the
+preserved guest. David selected the disposable standard-user Windows VM route
+for the next B1 actor method. Check installed VM tooling, owned media, host
+headroom and a protected bounded output route before creating or starting a
+VM. The current Sandbox sign-in route is closed at this stop; B1 native
+compiler dispatch remains held.
+
+#### VM preflight and Sandbox-only reassessment — 6 December 2026
+
+The disposable VM was one candidate for providing an ordinary Windows user. A
+read-only Windows host preflight found Hyper-V installed, but `Get-VMHost`,
+`Get-VM` and `Get-VMSwitch` each returned permission denied under the current
+medium-integrity token, whose Administrators membership is deny-only. No ISO or
+VHD(X) appeared in the bounded top-level accessible Downloads, Documents and
+Desktop locations or the checked C: VM roots; this is not a complete media
+inventory. At 07:02:35 UTC, host available RAM was 3.11 GiB and C: free space
+was 154.98 GiB; an earlier RAM sample was 1.72 GiB. The observed RAM was below
+the [Windows 11 guest's 4 GiB minimum](https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements)
+before host overhead. Two `vmwp` processes were observed but not attributed to
+owned VMs. No VM, Sandbox, account, disk or host policy was changed. This VM
+route is **blocked at preflight** until an already authorized Hyper-V owner can
+identify an owned guest or media and remeasure headroom.
+
+The prepared Sandbox remains possible. Its [CLI](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-cli)
+offers only `ExistingLogin` and `System`, so the current direct image plan
+cannot launch a genuine standard-user actor. The documented
+[`CreateProcessWithLogonW`](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithlogonw)
+could launch a guest-local standard account without switching the desktop;
+`LOGON_NETCREDENTIALS_ONLY` does not change the local token. This has not been
+tried. The next bounded read-only guest observation is the Secondary Logon
+service state. A positive result would support a token feasibility trial. A
+source-bound launcher must keep the password guest-only and out of arguments,
+files and receipts, bind the exact child and ordinary primary token, and own
+job, stream and terminal cleanup. The new account's Log On Locally right,
+desktop access and actual mapped-share ACLs are unobserved. A read-only retry
+of `wsb list --raw` succeeded but listed a different ID from the earlier
+prepared guest, so the operator must establish the current instance's
+ownership before any guest command. No command targeted the newly listed ID.
+
+A direct development compile on the main Windows system could check whether
+its installed compiler accepts the four helper sources. B1 additionally
+requires the ordinary primary token, bounded process and write custody, and
+independent readback of the emitted DLL from the admitted invocation. The
+existing static cross-link covers the diagnostic EXE. The host compile smoke
+check remains optional and has not been run.
+
+The current C:-host `wsb share --allow-write` has no documented folder quota.
+A fixed-size VHDX mounted beneath C: is a candidate mapped-output cap, but
+the present WSL path and image admission reject linked/nested mounts and do
+not bind VHDX, volume, directory and capacity identities. A plain C: folder
+has no hard cap, and a capped mapped folder would not bound guest-local
+compiler scratch under `C:\ProgramData`. Do not use D: for this work. A
+narrow reviewed C:-only mapping/collector method and separate scratch bound
+precede any compiler child. No Sandbox was stopped or reset. B1,
+CHECK-20/26, W11-W05/W11-W10, native image and complete MSIX gates remain
+open. Independent V1 source work continues without a broad mutation campaign.
+
+#### Confirmed Sandbox Secondary Logon check — 6 December 2026
+
+David confirmed the open Sandbox, and the current user's Windows inventory
+returned only `23770e3b-ccd0-4cdd-9c18-7b2ae9955ab9`. At 07:27:13 UTC one
+read-only `ExistingLogin` predicate addressed that ID. The host CLI exited 0
+with empty stderr in 5.429 seconds, and the guest returned `ExitCode: 53`.
+The predicate encodes active Administrators membership as `+10` and a stopped
+Secondary Logon service with Manual or Automatic startup as `+3` on base
+`40`. The result leaves the account's ordinary primary-token predicates open.
+The private WSL receipt is
+`b1-sandbox-readiness-20261206.w89m7y0f/predicate.json` under
+`~/.local/share/nevrotick/`, SHA-256
+`9883739c07e32fa8f42708f590a51d4dcb6124750d3e1b0f7c7df0df2ad7c75a`.
+The predicate changed no account, service, share, compiler or host policy.
+
+The next test is one built-in Run as attempt inside the confirmed guest. The
+operator creates a fresh local Standard user, supplies the password only at
+the guest prompt, and compares the child `whoami /user` and `/groups` output
+with the intended account, medium integrity and absence of Administrators.
+Observe the result before retiring the child and trial account. Stop if the
+account already exists, the service stays unavailable, or launch or cleanup is
+uncertain. The documented [Secondary Logon prerequisite](https://learn.microsoft.com/en-us/troubleshoot/windows-server/shell-experience/use-run-as-feature)
+does not establish that Run as will start the stopped service on this guest.
+The test authorizes no service configuration change, compiler, or writable
+host mapping. A successful observation would support a later source-bound
+actor handoff. The full B1 token, job, scratch and output requirements remain.
+
+David supplied `whoami` and `whoami /groups` output from the guest's original
+PowerShell session. It identified `WDAGUtilityAccount`, enabled Administrators
+membership and High Mandatory Level. The separate Run as Command Prompt then
+reported the `NevroTickB1Trial` local account, `BUILTIN\Users`, Medium Mandatory
+Level (`S-1-16-8192`) and no Administrators entry. Both observations are
+operator-supplied command output. This establishes a working guest-local
+standard-user shell. The exact compiler-owner process still needs its own
+primary-token and thread checks, independent file pins, protected share and
+bounded output evidence before native dispatch.
+
+#### Independent compiler input pins in helper readback — 6 December 2026
+
+The earlier WSL `admit_owner_output` reader checked the syntax of the observed
+compiler and reference digests. A synthetic receipt with substituted compiler
+or reference hashes still returned the exact independently pinned DLL. The
+reader now requires a separately selected compiler SHA-256 and the four
+reference SHA-256 values in `FRAMEWORK_REFERENCES` order, alongside the run
+and DLL pins. The receipt schema and `OutputObservedOnly` meaning remain.
+
+The actual reader refused validly formatted compiler replacement, reordered
+references and a substituted reference with the original run and output pins
+held fixed. Malformed expected pins refused before reading receipt or DLL.
+The healthy receipt passed before and after the replacements. Eight focused
+helper controls passed. Verification-manifest source admission now binds the
+updated reader.
+
+The current preserved guest observation establishes the five Framework64
+paths' presence. The native owner hashes and holds the named compiler and
+references around its effect, then records those observed digests. A future
+caller needs independently admitted expected bytes from a trusted matching
+installation inventory or an independently controlled pre-dispatch observation
+outside the output transfer. Effective reference resolution, actual native
+operation, output pin selection and loaded modules retain separate checks.
+
+#### B1 ordinary-user handoff data — 6 December 2026
+
+The original image planner emitted a `wsb exec --run-as ExistingLogin` request.
+Microsoft's [Sandbox CLI](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-cli#exec)
+selects the active session for that option. In the observed guest this is
+the elevated `WDAGUtilityAccount` desktop. The Run as trial opens a separate
+standard-user child without replacing the desktop session.
+
+The [image planner](../tools/windows-sandbox/prestart_compiler_image.py) now
+supplies the fixed guest executable and its one canonical UUID argument.
+The same UUID binds the three share requests, the native attempt directory
+and the output receipt. The source controls require the exact guest argument
+vector, refuse a crossed executable or UUID on recheck, and observe zero
+subprocess invocations. The old planner failed the healthy argument-vector
+expectation. All 11 image-planner controls passed after the repair.
+
+The [Microsoft configuration reference](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file#logon-command)
+documents `LogonCommand` under the container account after sign-in. The offline
+`NevroTick-B1-StandardUser.wsb` profile starts guest-local account creation and
+opens a second Command Prompt under that account after interactive password
+entry. The profile has no host mappings or App Control settings. XML readback
+confirmed the expected command and isolation settings. The exact profile has
+SHA-256 `20024eb618c490faefd19fa73871ff50077d8ea82e1bc93a559a072bbbc22ebb`.
+The manual commands worked in the observed guest. Startup from the file still
+needs a fresh guest trial. Keep the existing guest for the independent
+Framework64 fingerprint observation. Before a compiler launch, the effect
+owner needs exact process token checks, C:-only protected effective mappings,
+separately bounded private scratch and output, and terminal job custody. No
+native dispatch ran in this source checkpoint.
+
+#### Held B1 output-transfer readback — 6 December 2026
+
+The WSL `admit_owner_output` reader previously reopened the output path for
+inventory, receipt and DLL reads. A focused synthetic control renamed its
+parent between the first inventory and the reads, then restored it before the
+final path bookend. The original output directory's own metadata remained
+unchanged, and the old reader accepted a replacement DLL and matching receipt
+from the other directory. The control failed against the old reader with
+`Incomplete not raised`; a direct output-directory rename was separately
+rejected by the old `ctime` bookend.
+
+The reader now holds one no-follow directory descriptor, checks its entry and
+exit identity against the direct path, and performs both exact inventories and
+both bounded no-follow leaf reads relative to that descriptor. It retains the
+independently selected run, DLL, compiler and reference pins, the receipt
+schema, and the `OutputObservedOnly` meaning. The parent-swap control now
+refuses the crossed DLL; linked leaves, an oversized receipt, a partial DLL
+and a restored healthy pair are also checked. Both the held and the pre-existing
+single-file reader close an opened leaf if stream construction fails; fault
+controls observed descriptor closure while preserving the primary refusal.
+The focused helper suite passed 11/11 under Python 3.12 in WSL with
+`-I -B -X dev -Werror`; this is portable
+readback evidence, not a native Sandbox execution. The exact reader source is
+pinned by `policy/verification-manifest.toml`.
+
+This closes only same-call WSL receipt/DLL transfer consistency. No actual
+guest-to-WSL collector has used this path. Effective Sandbox mapping identity,
+same-account writer exclusion, independently admitted Framework64 bytes,
+the compiler-owner primary token and terminal job custody still need native
+observation. The writable host share and guest-local compiler scratch still
+lack proven hard capacity limits, so B1 compiler dispatch remains held. The
+next source work is a C:-only bounded output and scratch method with exact
+volume, ACL, mapping and capacity witnesses; no D: work is selected.

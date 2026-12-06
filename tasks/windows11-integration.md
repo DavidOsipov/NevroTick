@@ -29300,6 +29300,25 @@ MSI switch, copied helper or persistent unowned component follows. Preparation
 can proceed alongside the current Core/Engine order without repeating completed
 research or reopening unrelated execution holds.
 
+#### Read-only staging and dependency observations — 6 December 2026
+
+For the existing A/B removal discriminator, the independent observer can
+use `GetStagedPackagePathByFullName` with each known full package name. The
+documented lookup succeeds for staged content regardless of registration for
+the current user. Record the path result alongside separate observations of
+the removal and registration scope. [Microsoft staged-path contract](https://learn.microsoft.com/windows/win32/api/appmodel/nf-appmodel-getstagedpackagepathbyfullname)
+
+For an admitted dependency ID and the actual task principal,
+`GetResolvedPackageFullNameForPackageDependency` can observe which full name
+the dependency would resolve to without adding a process-graph reference.
+Retain success with NULL output as unresolved. This gives the removal test
+a way to compare surviving A with the prospective resolution to B while
+keeping the observer out of the retention mechanism. The provisioner and
+task principal still need effective access and protected no-login activation.
+Independently observe the exact invoked image, current authority, durable
+settlement and final retirement. This source check selected no invoker and
+performed no Windows operation. [Microsoft dependency-resolution contract](https://learn.microsoft.com/windows/win32/api/appmodel/nf-appmodel-getresolvedpackagefullnameforpackagedependency)
+
 #### ArtworkLab dependency target preparation — 30 November 2026
 
 W11-W10/S0.6/P6 and CHECK-16/18/26. The guarded ArtworkLab stager and the
@@ -29342,6 +29361,19 @@ handoff and guarded link receipts/map, service link receipts or the native
 PRI readback and dump. The staging route needs those original inputs from
 authorized retained custody, or a newly admitted same-source UI/service
 build with the PRI outcome. No native tool or package ran during SDK recovery.
+
+**Current MakeAppx activation inputs — 6 December 2026.** Static readback of
+the warning-fatal ScmFixture pack-input set matches all seven authored files
+and six SDK files. MakeAppx's 752-byte embedded manifest declares `amd64`,
+`asInvoker`, `uiAccess=false`, and an AppxPackaging assembly dependency.
+The staged AppxPackaging manifest binds its DLL and names OpcServices as a
+dependency. The second staged manifest binds the OpcServices DLL. These three
+executable components are AMD64. The I386 MUI is a resource satellite with
+zero entry RVA, no executable sections and no imports. This extends the
+exact static input evidence for later pack admission. Inspect the actual
+loaded SDK DLLs and effective dependency backing identities in the admitted
+offline guest. The present prepared Sandbox is needed for the operator's
+actor trial. [Windows side-by-side assemblies](https://learn.microsoft.com/windows/win32/sbscs/about-side-by-side-assemblies-)
 
 **MakePRI input recovery.** The same verified BuildTools archive yielded the
 x64 `makepri.exe` and `mrmsupport.dll` under `artwork-pri-sdk-20261130.LJs49TrI/`.

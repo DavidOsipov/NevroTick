@@ -2740,6 +2740,45 @@ retain qualified mapping as a production-admission dependency while the current
 source child advances separately from held physical qualification; this card
 activates no retry campaign or durable-store experiment.
 
+##### Mandatory source restriction implementation boundary — 6 December 2026
+
+The first production integration is the admitted DENY/RSTR transition in
+[`PolicyState::control`](../crates/nevrotick-engine/src/source_policy.rs).
+Both the managed non-NTS receive and protected `DatagramAuthorityGuard`
+reach it after final correlation and policy admission. Keep the two direct
+source and destination restrictions in one committed transition. Fence both
+affected records before releasing short policy custody while completion is
+unresolved. Admit the exact durable transition before a terminal handling
+result. Reject obsolete completion and preserve the no-send meaning of a
+record marked unavailable by revision or epoch exhaustion. File work must run
+outside the short policy guard.
+
+Admit recovered E state before publishing any send-capable bindings. Check
+the current source and any already selected endpoint in
+`configuration::check_preview`, then both records at the shared `reserve`
+immediately before either UDP effect. Bind authorized targeted `reenable` to
+the installed policy and the committed record revision. The existing
+[`SourceIdentity`](../crates/nevrotick-engine/src/source_policy.rs) and its
+configuration and policy revisions have process-local scope. OPEN-CAT-01/02
+and the machine-policy owner must supply stable logical identities, including
+removal and reintroduction. `EndpointKey::new` supplies the exact remote
+address, port and required zone normalization. The lifecycle owner must
+establish zone continuity across interface reassignment and reboot; a
+catalogue endpoint definition or KE name cannot supply that exact key.
+[DATA-21 storage ownership](../docs/plans/server-catalogue-storage-tables.md#4-table-c--mandatory-state-diagnostics-and-other-owners)
+[Catalogue identity contract](../docs/plans/server-catalogue-binary-format.md#42-stable-identities-references-and-normalization)
+
+At the actual sender after restart, admit a direct restriction on A at E.
+Require A at another destination F and an alias B at E to refuse, with B at
+F eligible under its existing guards. Clearing only E may allow B at E and
+must preserve A's restriction. Pair the case with reordered configuration,
+split or uncertain commit, incompatible identity, stale clearance, exhausted
+state and missing E versus explicitly provisioned empty E. Retain RATE
+floor and allowance proof under their existing epoch rules. The next source
+stage requires the stable identity issuer and the DATA-21 writer's finite
+commit, recovery and capacity contract. This read-only source review supplies
+no stored-state, restart or native qualification.
+
 ### Documentation integration and review receipt
 
 **Candidate:** base `8a66af924c509e898a9bab9bb3282f11b24fba93`, with additive
@@ -39878,3 +39917,55 @@ supplies only secret-scan/staged-byte evidence. No commit, push or signature
 prompt is attempted. The next source dependency remains the existing strict-trust
 method/profile freeze; native readiness and genuine positive Core suppliers
 retain their separate blocked/open conditions.
+
+###### Copied product admission and staged portable checkpoint — 6 December 2026
+
+The staged verifier controls reached the real copied-source admission in the
+Engine equivalence fixture and refused a missing pre-start compiler source.
+Two ProductAdmission controls separately reached the same refusal. The
+analysis copier was also missing the pre-start compiler, deployment-owner and
+guardian source rosters outside the ordinary product census. The copier now
+includes all strict role inputs along with the standalone manifest context.
+The Engine fixture uses that same input inventory, then re-admits the copied
+tree through the unmocked product reader. The Phase/Step union and supplemental
+analysis-source controls require the expanded inventory on their actual paths.
+The closed metric policies and retained evidence bindings keep their original
+bytes. No campaign ran.
+
+The initial selected WSL run reported 38 successful verifier controls and one
+copied-source error. An expanded run returned 137 before finishing. A focused
+final selection passed **43/43** including the copied Engine, product,
+dependency metadata and both Phase/Step composition paths. Under
+`~/.local/share/nevrotick/verified-staged-portable-20261206.zfve495b`, the
+`copied-role-controls-focused.log` SHA-256 is
+`976c302c910d302a9eb3b42a9ed0fef26e7f2da50378196bc4987a82973c4285`.
+
+The normal configured default portable Rust row passed all **52** steps in
+500.802 seconds under the reviewed isolated four-CPU RAM-scratch method.
+The runner executed **1,706 ordinary tests, 403 doctests and 1,124 optimized
+tests**. The frozen Git tree was `bcc169533034c19bee9cb666f1c4b25f6c6a1aab`.
+All 854 configured source hashes matched at closeout and exclude the
+subsequent supplemental analysis-reader/test changes. The `portable-default-ram.json`
+receipt in the same evidence directory has SHA-256
+`25a323ffc713ada316d80f2c6df3d61b00596738835ed7cd991804dddca95355`.
+
+The complete Phase/Step analysis module passed **113/113**. On that frozen
+tree, the complete portable-analysis module passed 197 cases and failed the
+literal copy-roster control. The independent expected roster lacked thirteen
+strict role inputs. With those paths added, the complete module passed
+**198/198**. Under `~/.local/share/nevrotick/verified-staged-ke-20261206.lbkyuayt`,
+the SHA-256 of `test_phase_step_analysis.log` is
+`aa66fe273eaa86421691f995b333d28cc3734b75f6a8c0c9adc871635c45de48`.
+The SHA-256 of `test_portable_analysis-repair.log` is
+`98409610af51ed8740bd6805e0d42d4c72522e509a87f681845f52f431da9a01`.
+
+The configured explicit Engine KE portable row passed all **53** steps in
+587.903 seconds using the same isolated four-CPU RAM-scratch method. It
+executed **2,094 ordinary tests, 404 doctests and 1,512 optimized tests** on
+frozen Git tree `d9a7cfc71b0be7d57d1008c3ecf908742c2aa35b`. The receipt
+`portable-ke-ram.json` in the same evidence directory has SHA-256
+`623fa4d99c5264dd4d7c181ed8a32edd1eec4211b64fe4f5aba6f5354f87ca76`.
+The supervisor retired its scratch. All 854 configured inputs in each Rust
+receipt match the working sources after the regression-control and documentation
+updates. Native Windows trust, positive Core admission and current metric
+qualification remain open.

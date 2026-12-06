@@ -7,6 +7,21 @@ Earlier dated receipts retain their exact historical scope. This records design,
 **Document:** NV-Q-SCHEMA-001, revision 0.4.
 **Status:** concrete design candidate, updated 30 November 2026; no implemented database,
 stable storage ABI, admitted dependency or executed qualification is claimed.
+**6 December 2026 source checkpoint:** a separate [V1 physical candidate](../../tools/statistics-v1-candidate/schema.sql)
+and [closed-code registry](../../tools/statistics-v1-candidate/registry.py) now map the
+12 logical families plus recent observations and 48-hour final windows. The
+[focused controls](../../tools/statistics-v1-candidate/test_schema.py) establish
+selected in-memory SQLite shape and refusal behavior. The
+[one-row fixture](../../tools/statistics-v1-candidate/recent_row.py) now checks
+typed recent-observation values and direct parent bindings on insert and
+readback. The [connection factory](../../tools/statistics-v1-candidate/connection.py)
+checks the reviewed DDL and effective SQLite settings for fresh in-memory
+fixture databases. The [terminal batch fixture](../../tools/statistics-v1-candidate/terminal_batch.py)
+joins typed observations, preliminary counts and summaries, receipts and the
+frontier for a single bounded synthetic NTP cohort. Full typed batch admission,
+the frozen product schema, §7's
+workload-derived complete-family ceiling, durability and native protection
+remain open under the existing task.
 **Owner:** the existing engine statistics writer and
 [catalogue/statistics task](../../tasks/server-catalogue-and-statistics.md).
 **Authority:** [OD-04 §6.7/6.7.1](../nevrotick-owner-decisions.md#67-sqlite-advisory-statistics--29-november-2026)

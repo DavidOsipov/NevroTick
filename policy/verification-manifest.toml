@@ -357,6 +357,28 @@ entry_scope = "rust-entry-source-only"
 preentry_owner = "scripts/cross-link-service-fixture.py:run"
 runtime_policy = "pending-complete-role-qualification"
 
+# The first-helper compiler owner is a distinct diagnostic target in the same
+# standalone crate. This row binds source only; it is not an SCM service image,
+# cross-built image admission, effective native policy or permission to run.
+[windows_prestart_compiler_role]
+schema_version = 1
+scope = "standalone-prestart-compiler-diagnostic-source-binding"
+
+[[windows_prestart_compiler_role.roles]]
+role = "prestart-compiler-owner"
+artifact = "prestart-compiler-owner.exe"
+package = "nevrotick-windows-service-fixture"
+cargo_manifest = "tools/windows-service-fixture/Cargo.toml"
+entry_source = "tools/windows-service-fixture/src/bin/prestart_compiler_owner.rs"
+cargo_target = "declared-bin"
+required_features = []
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "ordinary-user-sandbox-controller"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "scripts/cross-link-service-fixture.py:run/prestart-link"
+runtime_policy = "pending-complete-role-qualification"
+
 # The Cargo library-test image is a separate diagnostic executable, never a
 # third SCM service. Its private hash is the same in both output path components.
 # The normal service graph and this development test graph have separate owners;
@@ -385,8 +407,8 @@ required_evidence = "emitted-and-loaded-modules-plus-effective-native-policy-pen
 
 # ScmFixture's hidden direct-launch application is a separate C image, not a
 # third service. The historical private build-r4.sh is unavailable. The current
-# WSL static recipe is pinned but has a recorded warning exception; this row
-# binds current source and package routes, not a final PE or native policy.
+# WSL static recipe requires the pinned CRT type-server PDB and fatal linker
+# warnings. This row binds current source and package routes.
 [windows_msix_inert_role]
 schema_version = 1
 scope = "scmfixture-inert-application-source-binding"
@@ -402,23 +424,23 @@ v3_symbol = "inert_v3_payload"
 intended_baseline_cpu = "x86-64"
 intended_v3_cpu = "x86-64-v3"
 build_recipe_source = "tools/windows-service-fixture/msix/build_inert.py"
-build_recipe_state = "wsl-static-feasibility-warning-exception-final-build-pending"
+build_recipe_state = "wsl-static-feasibility-warning-fatal-final-build-pending"
 manifest_source = "tools/windows-service-fixture/msix/AppxManifest.xml"
 payload_producer = "tools/windows-service-fixture/msix/prepare_payload.py::main"
 package_consumer = "tools/windows-service-fixture/msix/check_package.py::read_fixture_package"
 source_state = "fixture"
 activation_owner = "ScmFixture-Application-Inert-direct-launch"
 observed_evidence = "source-attribution-only"
-required_evidence = "warning-fatal-build-role-import-profile-final-emitted-image-identity-package-membership-installed-activation-native-policy-pending"
+required_evidence = "role-import-profile-final-emitted-image-identity-package-membership-installed-activation-native-policy-pending"
 source_sha256 = [
     { path = "tools/windows-service-fixture/msix/inert.c", sha256 = "a971cb8858f4525966d469e24ef9c93d4245e36425ae6bc98fd9b1929fb18e61" },
     { path = "tools/windows-service-fixture/msix/baseline_native_cpuid.h", sha256 = "a0109bb1a3a3a64e150b41bd88cd4eb19135eb9eb0e8dd323a7afe43acb77384" },
     { path = "tools/windows-service-fixture/msix/inert_admission.h", sha256 = "91ee558b6f4b8de80a1f339461437a4a0c84b93fa599c07c25f6344e51f93a47" },
     { path = "tools/windows-service-fixture/msix/inert_v3.c", sha256 = "e3dc8af8e931437fb825e8e5b1c916a0b7b7ca5ae61e8bdbf66b772f2234050d" },
     { path = "tools/windows-service-fixture/msix/AppxManifest.xml", sha256 = "76f52cde2c3fc40b39a2150f3529df0bcab76d99886293fef81e71e33881b41c" },
-    { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "8777ba2497ed910a26fbbd5c70c74234dda4378643bbb14c6b4de654b5919bd9" },
+    { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "8abe4c945d035211d25eb3bb13e38f3cd2a51b1549e40de03983d38fd99caf85" },
     { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "e081ddb7dd366fd5522a1e92248d90cc50706c6d2dd238e835aa0af4e10ceb5c" },
-    { path = "tools/windows-service-fixture/msix/build_inert.py", sha256 = "f78de8573b0d178060c5615fc9e56caabadbd03daa409f5f9d92b8aa2d573de4" },
+    { path = "tools/windows-service-fixture/msix/build_inert.py", sha256 = "0593a3f9ab5d59ddda34dd89c3abe727f9a4a3ed36fde249d12fc4b04822bf25" },
 ]
 
 # The W11 pre-start observer launches an OS-owned System32 Windows PowerShell
@@ -444,6 +466,79 @@ source_sha256 = [
     { path = "tools/windows-service-fixture/msix/observe_installed_identity.ps1", sha256 = "fd40c68fddf45eec359a50dca4cbba240847418bf22643fcd7a0562aa34775d2" },
     { path = "tools/windows-service-fixture/msix/installed_identity.psm1", sha256 = "4bcddd0bc825e55dc460eaf1c0b597f099f4b9249fb64287a9663732cc1825a0" },
     { path = "tools/windows-service-fixture/msix/prestart_image_path.cs", sha256 = "631a9be9ad47afdf0d148c634bd5ea483bb6baa1cfa3852d54099fd799b21f06" },
+]
+
+# The full-mode W11 pre-start deployment owner is a candidate rendered
+# PowerShell entry. Host sources, imported modules and the fixed four-source
+# helper compiler plan have a test-composed path only. No concrete guest owner,
+# independently observed compiler/tool/reference inputs, emitted helper DLL,
+# installed activation, rendered/staged script identity or native policy is qualified.
+[windows_prestart_deployment_owner_role]
+schema_version = 1
+scope = "w11-prestart-rendered-deployment-owner-source-binding"
+role = "lab-prestart-deployment-owner-entry"
+image_class = "rendered-powershell-script-source"
+intended_entry_name = "prestart_deployment_owner.ps1"
+renderer_source = "tools/windows-service-fixture/msix/prestart_deployment_owner.py"
+template_source = "tools/windows-service-fixture/msix/prestart_deployment_owner.ps1.in"
+mapped_attempt_source = "tools/windows-service-fixture/msix/prestart_mapped_deployment.py"
+activation_publisher_source = "tools/windows-service-fixture/msix/prestart_deployment_activation.py"
+declared_session_module = "prestart_deployment_session.psm1"
+session_module_source = "tools/windows-service-fixture/msix/prestart_deployment_session.psm1"
+child_module_source = "tools/windows-service-fixture/msix/prestart_child.psm1"
+helper_recipe_source = "tools/windows-service-fixture/msix/prestart_helper_build.py"
+helper_actor_source = "tools/windows-service-fixture/msix/prestart_actor_token.cs"
+helper_observer_source = "tools/windows-service-fixture/msix/prestart_observer_child.cs"
+helper_archive_source = "tools/windows-service-fixture/msix/prestart_archive_facts.cs"
+helper_scm_source = "tools/windows-service-fixture/msix/prestart_scm_window.cs"
+helper_build_state = "fixed-command-plan-and-output-admission-source-only"
+guest_activation_state = "test-composed-host-attempt-concrete-guest-and-installed-activation-pending"
+downstream_module_state = "session-child-source-bound-helper-emission-and-loaded-module-closure-pending"
+source_state = "fixture"
+observed_evidence = "source-attribution-only"
+required_evidence = "guest-receiver-helper-source-to-dll-rendered-staged-bytes-loaded-modules-native-policy-installed-package-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_owner.py", sha256 = "036df0f4af4bee333f3dc35c62f4ada675b74f44adfaf9c386a1f7e03ab59280" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_owner.ps1.in", sha256 = "2268c4513cf6101d3765133e025dbd8fb26fa0aa333bd81b4de13fa2606f0956" },
+    { path = "tools/windows-service-fixture/msix/prestart_mapped_deployment.py", sha256 = "355495a4ea5456dab24ee7d865a12ab542d7f57c1676b48525131a6b8e8affce" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_activation.py", sha256 = "6381836c19917e1bdbac2a3cecb01dc3cfb1556f844eccf52cc6af4a97b0d324" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_session.psm1", sha256 = "695fc5df5fb60fd13be067246a17974511dc7181dba67854e8bce41ddd8d6676" },
+    { path = "tools/windows-service-fixture/msix/prestart_child.psm1", sha256 = "69de289a6f9e80c9674771e57ad63a00b7ac6e3d76da111fb6b44751b4afe7d9" },
+    { path = "tools/windows-service-fixture/msix/prestart_helper_build.py", sha256 = "6a139d24f7b243934ddf6e05dc1aa45f0a71022ccc36935d4a29635dea667f62" },
+    { path = "tools/windows-service-fixture/msix/prestart_actor_token.cs", sha256 = "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1" },
+    { path = "tools/windows-service-fixture/msix/prestart_observer_child.cs", sha256 = "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581" },
+    { path = "tools/windows-service-fixture/msix/prestart_archive_facts.cs", sha256 = "59d22b378eca578e10f5c62a407c44571212d1b95fe41c23ab0bdfa52d4e5411" },
+    { path = "tools/windows-service-fixture/msix/prestart_scm_window.cs", sha256 = "7e1ea7a721f45796ef6f176115029f16c7bdf9f99fb1e097aef9f4e96427629b" },
+]
+
+# The guardian has its own runtime Add-Type source route: the four named helper
+# inputs plus prestart_deployment_job.cs, compiled in memory by PowerShell.
+# The upstream activation/relay is test-composed; no emitted CLR image, staged
+# script, concrete guest receiver or installed/native protection is admitted.
+[windows_prestart_guardian_role]
+schema_version = 1
+scope = "w11-prestart-guardian-runtime-add-type-source-binding"
+role = "lab-prestart-guardian-add-type"
+image_class = "powershell-hosted-in-memory-clr-source"
+host_image = "Environment.SystemDirectory\\WindowsPowerShell\\v1.0\\powershell.exe"
+guardian_script_source = "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1"
+actor_source = "tools/windows-service-fixture/msix/prestart_actor_token.cs"
+archive_source = "tools/windows-service-fixture/msix/prestart_archive_facts.cs"
+observer_source = "tools/windows-service-fixture/msix/prestart_observer_child.cs"
+scm_source = "tools/windows-service-fixture/msix/prestart_scm_window.cs"
+job_source = "tools/windows-service-fixture/msix/prestart_deployment_job.cs"
+assembly_state = "in-memory-add-type-no-outputassembly-source-only"
+launch_state = "guardian-entry-test-composed-activation-and-relay-only"
+source_state = "fixture"
+observed_evidence = "source-attribution-only"
+required_evidence = "guardian-clr-assembly-watchdog-image-staged-scripts-loaded-modules-native-policy-installed-package-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/prestart_actor_token.cs", sha256 = "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1" },
+    { path = "tools/windows-service-fixture/msix/prestart_archive_facts.cs", sha256 = "59d22b378eca578e10f5c62a407c44571212d1b95fe41c23ab0bdfa52d4e5411" },
+    { path = "tools/windows-service-fixture/msix/prestart_observer_child.cs", sha256 = "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581" },
+    { path = "tools/windows-service-fixture/msix/prestart_scm_window.cs", sha256 = "7e1ea7a721f45796ef6f176115029f16c7bdf9f99fb1e097aef9f4e96427629b" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_job.cs", sha256 = "5c079094f0a47e6742918f8c738258d2595faf2c1fb014b07af17538b52cb532" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1", sha256 = "eec2f92476d52ba925a598cc5d7e6b7e48f06dde9a7da371dfc13e891aba1853" },
 ]
 
 # The standalone CNG/TLS binaries are diagnostic fixtures, outside the product

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-link fixed inert lab images or the service fixture library's libtest.
+"""Cross-link fixed lab images, the service libtest or prestart diagnostic.
 
 Linux execution only. Never execute, sign, install or package a Windows image.
 Authoritative code, raw records and copied PE/PDB outputs stay in the checkout;
@@ -37,6 +37,7 @@ C = Q.C
 Incomplete = Q.Incomplete
 TARGET = "x86_64-pc-windows-msvc"
 BINS = ("nevrotick-lab-s02-engine", "nevrotick-lab-s02-broker")
+PRESTART_BIN = "prestart-compiler-owner"
 FIXTURE_PACKAGE = "nevrotick-windows-service-fixture"
 FIXTURE_LIBRARY = "nevrotick_windows_service_fixture"
 LIBRARY_SCOPES = ("crt/lib/x86_64", "sdk/lib/um/x86_64", "sdk/lib/ucrt/x86_64")
@@ -83,9 +84,9 @@ METRICS_EXPORT_HELPER = "scripts/run-service-analysis.py"
 # The fixture roster includes the portable original-read reply-binding control.
 # Platform and fixture doctest scopes retain their independently reviewed roster.
 SOURCE_TEST_ROSTERS = {
-    "fixture-test": "0e17b55258c0834c4f1c2a2ee00ba23867dae1b5dc4f20b9b4f15b7af4e9b826",
-    "platform-test": "f7bd2453a7c5ad3084791c92c2093d2c49a2c81047efec2d2d2350bda4de01b2",
-    "platform-doc": "a4773395aa848cd76e6793dff9a9c9c5feaa2d7f7c6fa2ae70412c897972d780",
+    "fixture-test": "28a5c2cb266009c57b249d3b0f4e46d6adb47484a1f23f49f0f8c37c3606a7ab",
+    "platform-test": "36650cc49af975c31316d54659aecaa9fded575552dd6f1ad0de177246a90c85",
+    "platform-doc": "fad585ce77b37b838ced8afb09c3611580fd4325ae5c5e77276a04d4f49330d9",
     "fixture-doc": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
 }
 
@@ -216,6 +217,32 @@ def service_libtest_binding(source: Path) -> C.PRODUCT.STRICT.WindowsServiceLibt
     return binding
 
 
+def prestart_compiler_binding(source: Path) -> C.PRODUCT.STRICT.WindowsReleaseRole:
+    """Receive the distinct diagnostic source role before any build effects."""
+    try:
+        bindings: dict[str, C.PRODUCT.STRICT.WindowsReleaseRole] = (
+            C.PRODUCT.STRICT.windows_prestart_compiler_role_bindings(source))
+    except C.PRODUCT.STRICT.ENV.Incomplete as error:
+        raise Incomplete(str(error)) from error
+    Q.require(type(bindings) is dict and set(bindings) == {PRESTART_BIN},
+              "Cross-link requires the checked prestart compiler role alone.")
+    binding = bindings[PRESTART_BIN]
+    Q.require(type(binding) is C.PRODUCT.STRICT.WindowsReleaseRole
+              and binding.role == PRESTART_BIN
+              and binding.artifact == PRESTART_BIN + ".exe"
+              and binding.package == FIXTURE_PACKAGE
+              and binding.cargo_manifest == Q.MANIFEST
+              and binding.entry_source == Q.TOOL + "/src/bin/prestart_compiler_owner.rs"
+              and binding.cargo_target == "declared-bin" and binding.required_features == ()
+              and binding.subsystem == "console" and binding.source_state == "fixture"
+              and binding.activation_owner == "ordinary-user-sandbox-controller"
+              and binding.entry_scope == "rust-entry-source-only"
+              and binding.preentry_owner == SELF + ":run/prestart-link"
+              and binding.runtime_policy == "pending-complete-role-qualification",
+              "Checked prestart compiler role differs from the selected cross-link target.")
+    return binding
+
+
 def read_guarded_service_entry(data: bytes, map_text: str) -> dict[str, object]:
     """Bind the raw entry, zero pre-entry callbacks and existing CRT symbol."""
     try:
@@ -274,6 +301,56 @@ def libtest_artifact(output, work, binding: C.PRODUCT.STRICT.WindowsServiceLibte
     return image, found
 
 
+def prestart_compiler_artifact(output: str, work: Path,
+                               binding: C.PRODUCT.STRICT.WindowsReleaseRole) -> tuple[Path, dict[str, object]]:
+    """Require one fresh release binary attributed to the checked prestart source."""
+    package_root: str = "/work/source/" + Path(binding.cargo_manifest).parent.as_posix()
+    executable: str = f"/work/target/{TARGET}/release/{PRESTART_BIN}.exe"
+    symbol_paths: tuple[str, str] = (str(Path(executable).with_suffix(".pdb")),
+                                    str(Path(executable).with_name(PRESTART_BIN.replace("-", "_") + ".pdb")))
+    allowed_filenames: list[list[str]] = [[executable]]
+    for symbol_path in symbol_paths:
+        allowed_filenames.extend(([executable, symbol_path], [symbol_path, executable]))
+    found: dict[str, object] | None = None
+    finished: bool = False
+    for line in output.splitlines():
+        if not line.startswith("{"):
+            continue
+        decoded: object = C.ANALYSIS.decode(line.encode("utf-8"))
+        if type(decoded) is not dict:
+            raise Incomplete("Cargo emitted a non-object prestart JSON record.")
+        item: dict[str, object] = decoded
+        Q.require(not finished, "Cargo emitted JSON after prestart build completion.")
+        if item.get("reason") == "build-finished":
+            Q.require(item.get("success") is True, "Cargo reports unsuccessful prestart compilation.")
+            finished = True
+        if item.get("reason") != "compiler-artifact" or item.get("executable") is None:
+            continue
+        Q.require(found is None, "Expected one actual emitted prestart compiler executable.")
+        target: object = item.get("target")
+        profile: object = item.get("profile")
+        Q.require(item.get("package_id") == f"path+file://{package_root}#{binding.package}@0.0.0"
+                  and item.get("manifest_path") == package_root + "/Cargo.toml"
+                  and type(target) is dict and target.get("name") == PRESTART_BIN
+                  and target.get("kind") == target.get("crate_types") == ["bin"]
+                  and target.get("src_path") == "/work/source/" + binding.entry_source
+                  and target.get("edition") == "2024"
+                  and type(profile) is dict and profile.get("test") is False
+                  and profile.get("opt_level") == "3" and profile.get("debug_assertions") is False
+                  and profile.get("overflow_checks") is True
+                  and type(profile.get("debuginfo")) is int and profile["debuginfo"] == 1
+                  and item.get("features") == [] and item.get("fresh") is False
+                  and item.get("executable") == executable
+                  and item.get("filenames") in allowed_filenames,
+                  "Prestart compiler Cargo source, path or release profile differs from the admitted target.")
+        found = item
+    Q.require(finished and found is not None, "Expected one actual emitted prestart compiler executable.")
+    image: Path = work / Path(executable).relative_to("/work")
+    Q.require(image.is_file() and image.resolve(strict=True) == image,
+              "Prestart compiler output path must resolve to the private emitted executable.")
+    return image, found
+
+
 def require_disk_headroom(stage, *, pending_bytes=0):
     """Keep the checkout's reserve after any pending artifact copies."""
     available = shutil.disk_usage(ROOT).free
@@ -292,7 +369,8 @@ def run(args):
     """Admit current source/SDK/tools, then perform only the explicitly selected Linux lane."""
     Q.no_ambient_flags()
     core_policy = Q.disable_core_dumps()
-    Q.require(args.lane in ("ready", "link", "libtest-link"), "Unknown service cross-link lane.")
+    Q.require(args.lane in ("ready", "link", "libtest-link", "prestart-link"),
+              "Unknown service cross-link lane.")
     baseline_entry: bool = getattr(args, "baseline_entry", False)
     Q.require(type(baseline_entry) is bool, "Baseline entry selection must be a boolean.")
     Q.require(not baseline_entry or args.lane == "link",
@@ -302,6 +380,8 @@ def run(args):
         service_role_bindings(ROOT) if args.lane in ("ready", "link") else {})
     root_libtest_role: C.PRODUCT.STRICT.WindowsServiceLibtestRole | None = (
         service_libtest_binding(ROOT) if args.lane == "libtest-link" else None)
+    root_prestart_role: C.PRODUCT.STRICT.WindowsReleaseRole | None = (
+        prestart_compiler_binding(ROOT) if args.lane == "prestart-link" else None)
     destination = Q.RECORDS / ("cross-" + args.label + ".json")
     Q.require(not destination.exists() and not destination.is_symlink(), "A prior cross-link record already exists.")
     require_disk_headroom("admission")
@@ -401,6 +481,7 @@ def run(args):
         wrapper.chmod(0o500)
         wrapper_sha = C.PRODUCT.sha256(wrapper)
         record["linker_prefix_argv"] = paths
+        prestart_pair_hashes: dict[Path, str] = {}
         vendor_map = C.PRODUCT.admit_vendor(vendor, policy)
         record["vendor"] = {"path": str(vendor), "inventory_sha256": Q.canonical(vendor_map)}
         Q.require(checkpoint["vendor"] == {**record["vendor"], "files": len(vendor_map)},
@@ -419,6 +500,10 @@ def run(args):
             service_libtest_binding(source) if args.lane == "libtest-link" else None)
         Q.require(source_libtest_role == root_libtest_role,
                   "Copied service libtest role differs from admitted source.")
+        source_prestart_role: C.PRODUCT.STRICT.WindowsReleaseRole | None = (
+            prestart_compiler_binding(source) if args.lane == "prestart-link" else None)
+        Q.require(source_prestart_role == root_prestart_role,
+                  "Copied prestart compiler role differs from admitted source.")
         (work / "cargo-home").mkdir(mode=0o700)
         config = work / "cargo-home/config.toml"
         config.write_text('[source.crates-io]\nreplace-with="reviewed"\n[source.reviewed]\ndirectory=' + json.dumps(str(vendor)) + '\n')
@@ -435,6 +520,10 @@ def run(args):
                       and C.PRODUCT.sha256(config) == config_sha and C.PRODUCT.sha256(wrapper) == wrapper_sha,
                       "Cross recipe, sealed configuration or linker changed.")
             Q.require(Q.index_identity() == record["index_before"], "Staging bytes changed during cross lane.")
+            Q.require(all(path.is_file() and path.resolve(strict=True) == path
+                          and C.PRODUCT.sha256(path) == digest
+                          for path, digest in prestart_pair_hashes.items()),
+                      "Prestart linker or Cargo output pair changed after readback.")
             if baseline_entry:
                 Q.require(all(path.resolve(strict=True) == path and C.PRODUCT.sha256(path) == digest
                               for path, digest in BASELINE_CLANG_INPUTS.items())
@@ -475,6 +564,7 @@ def run(args):
             succeeded = all(result["exit_code"] == 0 for result in results)
         else:
             libtest = args.lane == "libtest-link"
+            prestart = args.lane == "prestart-link"
             if baseline_entry:
                 produced = execute([str(BASELINE_CLANG), "--no-default-config", "--target=" + TARGET, "-std=c17", "-O2",
                     "-Wall", "-Wextra", "-Werror", "-Wpedantic", "-ffreestanding", "-fno-lto",
@@ -487,13 +577,15 @@ def run(args):
                                                                 for path, digest in BASELINE_CLANG_INPUTS.items()},
                                            "object_sha256": entry_sha256}
             subcommand = "test" if libtest else "build"
-            selection = ["--lib", "--no-run"] if libtest else ["--bin", BINS[0], "--bin", BINS[1]]
+            selection = (["--lib", "--no-run"] if libtest else
+                         ["--bin", PRESTART_BIN] if prestart else
+                         ["--bin", BINS[0], "--bin", BINS[1]])
             command = [str(stable / "bin/cargo"), "--verbose", "--verbose", "--config", f'target.{TARGET}.linker="/work/linker"',
                        subcommand, "--manifest-path", "/work/source/" + Q.MANIFEST, "--release", "--target", TARGET,
                        "--frozen", "--offline", "--jobs", "1", *selection,
                        "--message-format=json-render-diagnostics"]
             result = execute(command)
-            if libtest:
+            if libtest or prestart:
                 namespace_argv = result.get("command")
                 Q.require(type(namespace_argv) is list and namespace_argv[-len(command) - 1:] == ["--", *command],
                           "The executed namespace argv differs from the ordered Cargo command.")
@@ -504,6 +596,11 @@ def run(args):
                     image, artifact = libtest_artifact(result["output"], work, source_libtest_role)
                     emitted = {FIXTURE_LIBRARY: image}
                     record["cargo_libtest_artifact"] = artifact
+                elif prestart:
+                    Q.require(source_prestart_role is not None, "Prestart compiler source role is missing.")
+                    image, artifact = prestart_compiler_artifact(result["output"], work, source_prestart_role)
+                    emitted = {PRESTART_BIN: image}
+                    record["cargo_prestart_artifact"] = artifact
                 else:
                     emitted = {}
                     for line in result["output"].splitlines():
@@ -528,6 +625,51 @@ def run(args):
                     linked = [argument[5:] for argument in calls[0] if argument.lower().startswith("/out:")]
                     Q.require(linked == [artifact["executable"]],
                               "The linker output differs from the Cargo-attributed fixture libtest.")
+                elif prestart:
+                    Q.require(not any(argument.startswith("@") for argument in calls[0]),
+                              "Prestart linker response files are not admitted.")
+                    linked = [argument[5:] for argument in calls[0] if argument.lower().startswith("/out:")]
+                    Q.require(len(linked) == 1, "The prestart linker has no single Cargo-attributed output.")
+                    linked_output: str = linked[0]
+                    if linked_output != artifact["executable"]:
+                        expected_intermediate: str = (
+                            rf"/work/target/{TARGET}/release/build/{FIXTURE_PACKAGE}/"
+                            r"[0-9a-f]{16}/out/prestart_compiler_owner\.exe")
+                        Q.require(re.fullmatch(expected_intermediate, linked_output) is not None,
+                                  "The linker output differs from the Cargo-attributed prestart compiler.")
+                        linked_image: Path = work / Path(linked_output).relative_to("/work")
+                        linked_pdb: Path = linked_image.with_suffix(".pdb")
+                        final_image: Path = emitted[PRESTART_BIN]
+                        final_pdb_names: set[str] = {PRESTART_BIN + ".pdb",
+                                                     PRESTART_BIN.replace("-", "_") + ".pdb"}
+                        final_pdbs: list[Path] = [final_image.parent / name for name in final_pdb_names
+                                                  if (final_image.parent / name).is_file()]
+                        Q.require(len(final_pdbs) == 1 and not final_pdbs[0].is_symlink(),
+                                  "Matching emitted PDB is missing or ambiguous.")
+                        final_pdb: Path = final_pdbs[0]
+                        Q.require(all(path.is_file() and path.resolve(strict=True) == path
+                                      for path in (linked_image, linked_pdb, final_image, final_pdb)),
+                                  "Prestart linker or Cargo output pair is missing or redirected.")
+                        try:
+                            linked_image_pair, linked_symbol_pair, linked_identity = PE.read_export_pair(
+                                linked_image, linked_pdb, subsystem="console")
+                            final_image_pair, final_symbol_pair, final_identity = PE.read_export_pair(
+                                final_image, final_pdb, subsystem="console")
+                        except ValueError as error:
+                            raise Incomplete(str(error)) from error
+                        Q.require(linked_image_pair[0] == final_image_pair[0]
+                                  and linked_symbol_pair[0] == final_symbol_pair[0]
+                                  and linked_identity == final_identity,
+                                  "The prestart linker PE/PDB bytes differ from Cargo's final pair.")
+                        prestart_pair_hashes.update(((linked_image, linked_image_pair[1]),
+                                                     (linked_pdb, linked_symbol_pair[1]),
+                                                     (final_image, final_image_pair[1]),
+                                                     (final_pdb, final_symbol_pair[1])))
+                        record["prestart_linker_pair"] = {
+                            "image": linked_output, "image_sha256": linked_image_pair[1],
+                            "pdb": str(Path("/work") / linked_pdb.relative_to(work)),
+                            "pdb_sha256": linked_symbol_pair[1],
+                        }
                 record["actual_linker_argv"] = calls
                 artifacts = Q.RECORDS / ("cross-" + args.label + "-artifacts")
                 staging = tempfile.TemporaryDirectory(prefix=".cross-publish-", dir=Q.RECORDS)
@@ -582,7 +724,14 @@ def run(args):
                                            "pdb": str((artifacts / pdb.name).relative_to(ROOT)),
                                            "pdb_sha256": symbol_identity["sha256"], "pdb_identity": symbol_identity,
                                            "raw_pe": readback}
-                    if not libtest:
+                    if prestart:
+                        Q.require(source_prestart_role is not None, "Prestart compiler source role is missing.")
+                        source_role = dict(source_prestart_role._asdict())
+                        source_role["required_features"] = list(source_prestart_role.required_features)
+                        artifact_rows[name]["source_role"] = source_role
+                        artifact_rows[name]["selected_preentry_owner"] = source_prestart_role.preentry_owner
+                        record["selected_link_recipe"] = source_prestart_role.preentry_owner
+                    elif not libtest:
                         binding: C.PRODUCT.STRICT.WindowsReleaseRole = source_roles[name]
                         source_role: dict[str, object] = dict(binding._asdict())
                         source_role["required_features"] = list(binding.required_features)
@@ -647,9 +796,9 @@ def run(args):
 
 
 def main():
-    """Select readiness, fixed compositions or the isolated fixture libtest."""
+    """Select readiness, fixed service roles, the libtest or the prestart diagnostic."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("lane", choices=("ready", "link", "libtest-link"))
+    parser.add_argument("lane", choices=("ready", "link", "libtest-link", "prestart-link"))
     parser.add_argument("--baseline-entry", action="store_true",
                         help="Use the admitted baseline-first startup for both fixed service roles")
     parser.add_argument("--label", required=True)

@@ -792,10 +792,14 @@ Sources: [UI entry](../crates/nevrotick-ui/startup/cpu_entry.c),
 [`verify.py`](../scripts/verify.py) and
 [`cross-link-service-fixture.py`](../scripts/cross-link-service-fixture.py). [C51]
 
-The [common PE reader](../scripts/windows_pe.py) currently admits executables
-and requires `DependentLoadFlags=0xA00`. Extend the existing artifact owner with
-role/image-kind requirements when admitting a compatible `0x800` image or a
-code-bearing DLL; do not weaken the common executable gate globally. Keep the
+The [common PE reader](../scripts/windows_pe.py) defaults to exact
+`DependentLoadFlags=0xA00` for existing executable consumers. The Inert
+laboratory recipe selects its closed `system32-only` profile and requires
+exact `0x800` for its PE and matching PE/PDB readback; this static source
+result does not qualify complete runtime module closure or the final package.
+Extend the existing artifact owner with role/image-kind requirements before
+admitting another `0x800` image or a code-bearing DLL; do not weaken the common
+executable default. Keep the
 resource-only gate separate: `/NOENTRY` alone is not proof of no executable
 content, and its current unsigned fixture reader rejects a signed
 representation. The optional resource archive route and signed-base fixture

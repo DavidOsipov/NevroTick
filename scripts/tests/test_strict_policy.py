@@ -43,8 +43,11 @@ class PolicyAdmissionTests(unittest.TestCase):
                      "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
                      *STRICT.WINDOWS_CNG_ROLE_SOURCES,
                      *STRICT.WINDOWS_SERVICE_LIBTEST_SOURCES,
+                     *STRICT.WINDOWS_PRESTART_COMPILER_SOURCES,
                      *STRICT.WINDOWS_MSIX_INERT_SOURCES,
                      *STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES,
+                     *STRICT.WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES,
+                     *STRICT.WINDOWS_PRESTART_GUARDIAN_SOURCES,
                      *STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
                      *STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
                      *STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES):
@@ -107,6 +110,18 @@ class PolicyAdmissionTests(unittest.TestCase):
                 with self.assertRaisesRegex(STRICT.ENV.Incomplete, "Allocation managed roles differ"):
                     STRICT.read_configuration(self.root)
         manifest.write_text(original, encoding="utf-8")
+        STRICT.read_configuration(self.root)
+
+    def test_prestart_guardian_source_role_is_mandatory(self):
+        STRICT.read_configuration(self.root)
+        manifest = self.root / "policy/verification-manifest.toml"
+        original = manifest.read_text()
+        try:
+            manifest.write_text(original.replace(
+                '[windows_prestart_guardian_role]\n', '[windows_prestart_guardian_role_omitted]\n', 1))
+            self.assert_refused("Pre-start guardian role differs")
+        finally:
+            manifest.write_text(original)
         STRICT.read_configuration(self.root)
 
     def test_pure_role_configuration_retains_shared_strict_settings(self):

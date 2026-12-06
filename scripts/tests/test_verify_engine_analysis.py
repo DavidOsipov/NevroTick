@@ -274,20 +274,8 @@ class EngineAnalysisTests(unittest.TestCase):
     def equivalence_fixture(self, root):
         """Use real product/source admission with synthetic, explicitly scoped E controls."""
         dependency, current = MODULE.PRODUCT.admit_product(ROOT)
-        cooldown = dependency.get("cooldown_admission", {}).get("resolution")
-        resolution_manifests = set(cooldown["manifests_sha256"]) if cooldown else set()
-        # Strict role admission consumes source files outside the product census.
-        strict = MODULE.PRODUCT.STRICT
-        role_sources: set[str] = set().union(
-            strict.WINDOWS_RELEASE_ROLE_SOURCES, strict.WINDOWS_CNG_ROLE_SOURCES,
-            strict.WINDOWS_SERVICE_LIBTEST_SOURCES,
-            strict.WINDOWS_MSIX_INERT_SOURCES,
-            strict.WINDOWS_PRESTART_IDENTITY_SOURCES,
-            strict.WINDOWS_ENGINE_HELPER_SOURCES, strict.WINDOWS_ALLOCATION_ROLE_SOURCES,
-            strict.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
-        )
-        for name in sorted(set(current) | set(MODULE.BOUND_INPUTS) | {MODULE.POLICY}
-                           | resolution_manifests | role_sources):
+        recheck_inputs = set(MODULE.COMMON.product_recheck_source_inputs(dependency))
+        for name in sorted(set(current) | set(MODULE.BOUND_INPUTS) | {MODULE.POLICY} | recheck_inputs):
             target = root / name; target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)
         _, identity = MODULE.PRODUCT.admit_product(root)

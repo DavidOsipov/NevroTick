@@ -2211,8 +2211,11 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             *MODULE.PRODUCT.STRICT.WINDOWS_RELEASE_ROLE_SOURCES,
             *MODULE.PRODUCT.STRICT.WINDOWS_CNG_ROLE_SOURCES,
             *MODULE.PRODUCT.STRICT.WINDOWS_SERVICE_LIBTEST_SOURCES,
+            *MODULE.PRODUCT.STRICT.WINDOWS_PRESTART_COMPILER_SOURCES,
             *MODULE.PRODUCT.STRICT.WINDOWS_MSIX_INERT_SOURCES,
             *MODULE.PRODUCT.STRICT.WINDOWS_PRESTART_IDENTITY_SOURCES,
+            *MODULE.PRODUCT.STRICT.WINDOWS_PRESTART_DEPLOYMENT_OWNER_SOURCES,
+            *MODULE.PRODUCT.STRICT.WINDOWS_PRESTART_GUARDIAN_SOURCES,
             *MODULE.PRODUCT.STRICT.WINDOWS_ENGINE_HELPER_SOURCES,
             *MODULE.PRODUCT.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
             *MODULE.PRODUCT.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
@@ -4147,6 +4150,122 @@ class GroupedPhaseStepReaderControls(unittest.TestCase):
             path.write_bytes(original)
             identity[source] = hashlib.sha256(original).hexdigest()
             self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--test integration")
+
+    def test_grouped_macro_delimiters_cannot_supply_external_module_ownership(self) -> None:
+        source: str = "crates/time-core/tests/phase_plan.rs"
+        declaration: bytes = b'#[path = "private/step_contracts.rs"]\nmod step_contracts;'
+        cause: dict[str, str] = {
+            "source": "crates/time-core/tests/private/step_contracts.rs",
+            "test": "phase_plan::step_contracts::matched_step_known_actual_violations_remain_owned_historical_facts",
+        }
+        ordinary: bytes = (
+            b"\nmacro_rules! ordinary_fixture { ($value:expr) => { $value }; }\n"
+            b"const _: i32 = ordinary_fixture!(1);\n"
+            b"const _: i32 = ordinary_fixture![1];\n"
+            b"const _: i32 = ordinary_fixture!{1};\n"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, mutant, diff = self.fixture(directory)
+            path: Path = root / source
+            original: bytes = path.read_bytes()
+            self.assertEqual(original.count(declaration), 1)
+            private_row: tuple[str, str] = self.failure_rows(root)[1]
+            transcript: str = self.transcript([private_row])
+            policy: dict[str, object] = {"test_inventories": {"baseline": [private_row[0]]}}
+
+            def receive() -> None:
+                self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE),
+                                 "--test integration")
+                _outside, causes = MODULE._frequency_caught_text(
+                    transcript, root, identity, policy, mutant=mutant,
+                    mutant_diff=diff, role=ROLE, uncredited=[])
+                self.assertEqual([(item["test"], item["source"]) for item in causes],
+                                 [(private_row[0], cause["source"])])
+
+            receive()
+            healthy: bytes = original + ordinary
+            path.write_bytes(healthy)
+            identity[source] = hashlib.sha256(healthy).hexdigest()
+            receive()
+            for opening, closing in ((b"(", b")"), (b"[", b"]"), (b"{", b"}")):
+                with self.subTest(delimiter=opening):
+                    changed: bytes = healthy.replace(
+                        declaration,
+                        b"macro_rules! discard_fixture { ($($tokens:tt)*) => {}; }\n"
+                        + b"discard_fixture!" + opening + declaration + closing + b";", 1)
+                    path.write_bytes(changed)
+                    # A rebound digest forces the source declaration reader to decide.
+                    identity[source] = hashlib.sha256(changed).hexdigest()
+                    with self.subTest(receiver="failed_target"), self.assertRaisesRegex(
+                            MODULE.Incomplete, "module.*context|external module.*parent"):
+                        MODULE._frequency_failed_target(cause, root, identity, role=ROLE)
+                    with self.subTest(receiver="caught_text"), self.assertRaisesRegex(
+                            MODULE.Incomplete, "module.*context|external module.*parent"):
+                        MODULE._frequency_caught_text(
+                            transcript, root, identity, policy, mutant=mutant,
+                            mutant_diff=diff, role=ROLE, uncredited=[])
+            path.write_bytes(original)
+            identity[source] = hashlib.sha256(original).hexdigest()
+            receive()
+
+    def test_grouped_macro_delimiters_cannot_supply_test_declarations(self) -> None:
+        source: str = "crates/time-core/tests/retained_runs.rs"
+        function: str = "maximum_combined_window_and_prefix_boundary"
+        marker: bytes = ("#[test]\nfn " + function).encode()
+        cause: dict[str, str] = {"source": source, "test": "retained_runs::" + function}
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, _mutant, _diff = self.fixture(directory)
+            path: Path = root / source
+            original: bytes = path.read_bytes()
+            self.assertEqual(original.count(marker), 1)
+
+            def receive() -> None:
+                self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE),
+                                 "--test integration")
+                text: str = path.read_text()
+                start: int = text.index(marker.decode())
+                assert_at: int = text.index("assert_eq!(", start)
+                before: str = text[:assert_at]
+                line: int = before.count("\n") + 1
+                column: int = len(before.rsplit("\n", 1)[-1]) + 1
+                body: str = (f"thread '{cause['test']}' panicked at {source}:{line}:{column}:\n"
+                             "assertion `left == right` failed")
+                transcript: str = self.transcript([(cause["test"], body)])
+                policy: dict[str, object] = {"test_inventories": {"baseline": [cause["test"]]}}
+                _outside, causes = MODULE._frequency_caught_text(
+                    transcript, root, identity, policy, role=ROLE, uncredited=[])
+                self.assertEqual([(item["test"], item["source"]) for item in causes],
+                                 [(cause["test"], source)])
+
+            receive()
+            for opening, closing in ((b"(", b")"), (b"[", b"]"), (b"{", b"}")):
+                with self.subTest(delimiter=opening):
+                    prefix, item = original.split(marker, 1)
+                    changed: bytes = (
+                        prefix + b"macro_rules! discard_fixture { ($($tokens:tt)*) => {}; }\n"
+                        + b"discard_fixture!" + opening + marker + item.rstrip() + closing + b";\n")
+                    path.write_bytes(changed)
+                    identity[source] = hashlib.sha256(changed).hexdigest()
+                    with self.subTest(receiver="failed_target"), self.assertRaisesRegex(
+                            MODULE.Incomplete, "test.*context"):
+                        MODULE._frequency_failed_target(cause, root, identity, role=ROLE)
+                    text: str = changed.decode()
+                    start: int = text.index(marker.decode())
+                    assert_at: int = text.index("assert_eq!(", start)
+                    before: str = text[:assert_at]
+                    line: int = before.count("\n") + 1
+                    column: int = len(before.rsplit("\n", 1)[-1]) + 1
+                    body: str = (f"thread '{cause['test']}' panicked at {source}:{line}:{column}:\n"
+                                 "assertion `left == right` failed")
+                    transcript: str = self.transcript([(cause["test"], body)])
+                    policy: dict[str, object] = {"test_inventories": {"baseline": [cause["test"]]}}
+                    with self.subTest(receiver="caught_text"), self.assertRaisesRegex(
+                            MODULE.Incomplete, "test.*context"):
+                        MODULE._frequency_caught_text(
+                            transcript, root, identity, policy, role=ROLE, uncredited=[])
+            path.write_bytes(original)
+            identity[source] = hashlib.sha256(original).hexdigest()
+            receive()
 
     def test_grouped_parse_cache_still_checks_capture_and_rebound_source(self) -> None:
         source: str = "crates/time-core/tests/phase_plan.rs"

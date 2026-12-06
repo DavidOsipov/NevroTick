@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import errno
+import json
 import os
 from pathlib import Path
 import shutil
@@ -85,12 +86,20 @@ class BuildInertControls(unittest.TestCase):
         self.assertIn("/pdbaltpath:Inert.pdb", plan["link"])
         self.assertIn("/fixed:no", plan["link"])
         self.assertIn("/largeaddressaware", plan["link"])
+        self.assertIn("/dependentloadflag:0x800", plan["link"])
+        self.assertNotIn("/dependentloadflag:0xA00", plan["link"])
+        self.assertIn("/wx", plan["link"])
+        self.assertFalse(any(arg.lower().startswith("/ignore:") for arg in plan["link"]))
+        self.assertEqual(plan["link"][-2:], ("crt/libcmt.lib", str(sdk / "sdk/lib/um/x86_64/kernel32.Lib")))
         cases = (
             ("baseline", tuple("-march=x86-64-v3" if arg == "-march=x86-64" else arg
                                for arg in plan["baseline"])),
             ("v3", tuple(arg for arg in plan["v3"] if arg != "-fno-lto")),
             ("link", tuple(arg for arg in plan["link"] if arg != "/guard:cf")),
+            ("link", tuple("/dependentloadflag:0xA00" if arg == "/dependentloadflag:0x800" else arg
+                           for arg in plan["link"])),
             ("link", (*plan["link"], "@foreign.rsp")),
+            ("link", (*plan["link"], "/ignore:4099")),
             ("link", tuple("/entry:foreign" if arg == "/entry:inert_entry" else arg
                             for arg in plan["link"])),
         )
@@ -103,12 +112,82 @@ class BuildInertControls(unittest.TestCase):
                     build_inert.execute(sdk, stage, altered, work)
                 self.assertEqual(list(work.iterdir()), [], "Rejected command must create no log or child output")
 
+    def test_private_crt_copies_are_bookended_and_retired(self) -> None:
+        for case in ("healthy", "missing", "before-link", "after-link"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                parent = Path(directory)
+                output = parent / "candidate"
+                sdk = parent / "splat"
+                library = sdk / build_inert.CRT_LIBRARY
+                library.parent.mkdir(parents=True)
+                library.write_bytes(b"library")
+                symbols = parent / "libcmt.amd64.pdb"
+                pdb_bytes = b"companion"
+                if case != "missing":
+                    symbols.write_bytes(pdb_bytes)
+                pins = {library: build_inert.hashlib.sha256(b"library").hexdigest(),
+                        symbols: build_inert.hashlib.sha256(pdb_bytes).hexdigest()}
+                artifacts = {name: name.encode() for name in
+                             ("inert.obj", "inert_v3.obj", "Inert.exe", "Inert.pdb", "Inert.map")}
+                observations = {"pair_sha256": {
+                    "image": build_inert.hashlib.sha256(artifacts["Inert.exe"]).hexdigest(),
+                    "pdb": build_inert.hashlib.sha256(artifacts["Inert.pdb"]).hexdigest(),
+                }}
+                stages: list[str] = []
+
+                def execute(root: Path, stage: str, argv: tuple[str, ...], work: Path) -> dict:
+                    self.assertEqual(root, sdk)
+                    stages.append(stage)
+                    copied_symbols = work / "crt/libcmt.amd64.pdb"
+                    if stage == "v3" and case == "before-link":
+                        copied_symbols.write_bytes(b"different")
+                    if stage == "link":
+                        self.assertEqual((work / argv[-2]).read_bytes(), b"library")
+                        self.assertEqual(copied_symbols.read_bytes(), pdb_bytes)
+                        for name, data in artifacts.items():
+                            (work / name).write_bytes(data)
+                        if case == "after-link":
+                            copied_symbols.write_bytes(b"different")
+                    (work / (stage + ".log")).touch()
+                    return {"stage": stage}
+
+                with (patch.object(build_inert, "CRT_TYPE_SERVER_PDB", symbols),
+                      patch.object(build_inert, "admitted_inputs", return_value=(sdk, pins.copy())),
+                      patch.object(build_inert, "headroom"),
+                      patch.object(build_inert, "execute", side_effect=execute),
+                      patch.object(build_inert, "inspect_artifacts", return_value=observations)):
+                    if case == "healthy":
+                        build_inert.build(output)
+                        self.assertFalse((output / "crt").exists())
+                        receipt = json.loads((output / "receipt.json").read_bytes())
+                        self.assertEqual(receipt["input_sha256"][str(symbols)], pins[symbols])
+                        self.assertEqual(receipt["warning_limit"],
+                                         "Linker warnings are fatal with /WX; the pinned CRT type-server PDB is present.")
+                    elif case == "missing":
+                        with self.assertRaises(FileNotFoundError):
+                            build_inert.build(output)
+                        self.assertEqual(stages, [])
+                    else:
+                        stage = " bookend" if case == "after-link" else ""
+                        with self.assertRaisesRegex(build_inert.Incomplete,
+                                                    f"Copied Inert CRT input{stage} changed"):
+                            build_inert.build(output)
+                        self.assertEqual("link" in stages, case == "after-link")
+                if case != "healthy":
+                    self.assertFalse(output.exists())
+                self.assertEqual(list(parent.glob(".inert-build-*")), [])
+                self.assertEqual(library.read_bytes(), b"library")
+                if case != "missing":
+                    self.assertEqual(symbols.read_bytes(), pdb_bytes)
+
     def test_actual_current_source_and_recipe_pins(self) -> None:
         source = {build_inert.SOURCE_DIR / name: value for name, value in build_inert.SOURCE_PINS.items()}
         build_inert.admit_pins(source, maximum=64 * 1024, subject="Inert source")
         self.assertEqual(set(build_inert.SOURCE_PINS), {
             "inert.c", "inert_v3.c", "inert_admission.h", "baseline_native_cpuid.h"
         })
+        self.assertEqual(build_inert.digest(build_inert.PE_READER, maximum=128 * 1024),
+                         build_inert.PE_READER_PIN)
         self.assertEqual(build_inert.SELF, RECIPE)
 
     def test_actual_build_admission_refuses_source_or_tool_drift_before_output(self) -> None:

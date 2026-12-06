@@ -33156,7 +33156,7 @@
     "resolution": {
       "scope": "product",
       "baseline_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
-      "baseline_admission_sha256": "472c14557b03b2a730e122b091585be1b2d03ebcf4fe438785859ae3e288707e",
+      "baseline_admission_sha256": "768070ba8317185e078cffe793455326327077898dbadc994c449a20bb8fcced",
       "retained_exception_decisions": [
         "OD-04-CURVE25519-DALEK-20261202",
         "OD-04-PIN-PROJECT-LITE-20261202",
@@ -33165,7 +33165,7 @@
       "acquisition_filesystem": {
         "bytes": 536870912,
         "inodes": 16384,
-        "device": 129
+        "device": 113
       },
       "baseline_registry_sha256": "dd7b718f15f4c573a99c22c77778e3f064c5a10e1e422210f48170e473c8d060",
       "candidate_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
@@ -33174,9 +33174,9 @@
       "operation": "workspace",
       "package": null,
       "version": null,
-      "started_utc": "2026-12-05T14:00:50Z",
-      "finished_utc": "2026-12-05T14:00:56Z",
-      "cutoff_utc": "2026-11-21T14:00:50Z",
+      "started_utc": "2026-12-06T03:45:50Z",
+      "finished_utc": "2026-12-06T03:45:56Z",
+      "cutoff_utc": "2026-11-22T03:45:50Z",
       "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
       "configuration_sha256": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
       "manifests_sha256": {
@@ -33201,7 +33201,7 @@
         "tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/upstream/Cargo.toml": "e3cc8a4ba76111e7c153d31ff28988117442c8f6b522b3f3b1efde9fba4509f2",
         "tools/state-guidance/engine/Cargo.toml": "24977c21e8278af8296af5600446f0272640f442c8a8729df3c7593facf5f077",
         "tools/state-guidance/harness/Cargo.toml": "9f53c09ee2f7730ead9694b28e67293f790edb723c31217bdcff6a561a942ea5",
-        "tools/windows-service-fixture/Cargo.toml": "0f11dd49ef3049dc14438d7915938bb5888e4718cd3fc5e8b2c5e727b1c692d7"
+        "tools/windows-service-fixture/Cargo.toml": "dfefc98e518812300628a660a4ce2428248804460126f979107ba300a04b9873"
       },
       "command": [
         "/toolchain/bin/cargo",
@@ -33214,8 +33214,8 @@
       "removed": [],
       "publication": [],
       "exception": null,
-      "metadata_inventory_sha256": "ccda94902e4758e2922a256f4400bbb1bf8ac228ec289a984a38217087928ed0",
-      "result_sha256": "64a519e08b1dc4f609123749f0f6d750e131d7436067282e83675ac37359a322",
+      "metadata_inventory_sha256": "04214ecfc6b7e2a4b3c40dbb3a7b4df428ef3444fbea543e4fd541c4a77969e4",
+      "result_sha256": "cb62d6faf948a96c92dba85aabc64bd2a4df95d1347070a489e4e55aafa6d7a9",
       "generated_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
       "proposed_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085"
     }

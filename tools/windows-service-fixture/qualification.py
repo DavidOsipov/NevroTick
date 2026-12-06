@@ -40,8 +40,9 @@ RECORDS = ROOT / "artifacts/windows-services/recovery-20261107-v1"
 CACHE = Path.home() / ".local/share/nevrotick/service-verification-cache-20261107-v1"
 TARGETS = ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc")
 FEATURES = [
-    "Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem",
-    "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Services", "Win32_System_Threading",
+    "Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_JobObjects",
+    "Win32_System_Pipes", "Win32_System_Services", "Win32_System_Threading",
 ]
 OLD_FEATURES = ["Win32_Foundation", "Win32_System_Services"]
 WINDOWS_DEV_FEATURES = ["Win32_Security_Authorization", "Win32_System_Diagnostics_Etw", "Win32_System_Time"]
@@ -447,7 +448,8 @@ def manifest_admission(policy):
             },
         }},
         "bin": [{"name": "nevrotick-lab-s02-engine", "path": "src/bin/engine.rs"},
-                {"name": "nevrotick-lab-s02-broker", "path": "src/bin/broker.rs"}],
+                {"name": "nevrotick-lab-s02-broker", "path": "src/bin/broker.rs"},
+                {"name": "prestart-compiler-owner", "path": "src/bin/prestart_compiler_owner.rs"}],
         "lints": {"workspace": True},
         "profile": {key: fragment["profile"][key] for key in ("release", "verify-release")},
     }
@@ -548,6 +550,7 @@ def local_targets(package):
             "nevrotick_windows_service_fixture": (["lib"], ["lib"], "src/lib.rs"),
             "nevrotick-lab-s02-engine": (["bin"], ["bin"], "src/bin/engine.rs"),
             "nevrotick-lab-s02-broker": (["bin"], ["bin"], "src/bin/broker.rs"),
+            "prestart-compiler-owner": (["bin"], ["bin"], "src/bin/prestart_compiler_owner.rs"),
             "entrypoints": (["test"], ["bin"], "tests/entrypoints.rs"),
         }
     else:
@@ -564,7 +567,7 @@ def local_targets(package):
     for target in package["targets"]:
         require(target["name"] not in actual and not target.get("required-features"), "Duplicate or gated local target.")
         actual[target["name"]] = (target["kind"], target["crate_types"], target["src_path"])
-    require(actual == expected, "Local metadata target set differs from the two fixed compositions and declared tests.")
+    require(actual == expected, "Local metadata target set differs from the fixed fixture compositions and declared tests.")
 
 
 def graph_row(policy, target, metadata_output, tree_output, development_tree_output):

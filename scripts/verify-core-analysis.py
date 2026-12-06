@@ -10204,6 +10204,28 @@ def _grouped_core_test_items(source: str) -> tuple[Mapping[str, int], tuple[tupl
     """Parse exact source text once; callers still recheck captured bytes and digest."""
     tokens: list[tuple[str, int, bool]] = _grouped_core_test_tokens(source)
     values: list[str] = [token[0] for token in tokens]
+    # A declaration inside a parenthesized or bracketed token tree cannot own
+    # source before macro expansion. Keep the ordinary brace/module scan below;
+    # it already distinguishes inline modules from all other brace blocks.
+    delimited_context: set[int] = set()
+    delimiters: list[str] = []
+    nonbrace_depth: int = 0
+    closing_opening: dict[str, str] = {")": "(", "]": "[", "}": "{"}
+    for index, value in enumerate(values):
+        if nonbrace_depth:
+            delimited_context.add(index)
+        if value in ("(", "[", "{"):
+            delimiters.append(value)
+            if value != "{":
+                nonbrace_depth += 1
+        elif value in closing_opening:
+            if not delimiters or delimiters[-1] != closing_opening[value]:
+                raise Incomplete("Grouped Core source has unbalanced declaration delimiters.")
+            delimiters.pop()
+            if value != "}":
+                nonbrace_depth -= 1
+    if delimiters:
+        raise Incomplete("Grouped Core source has unfinished declaration delimiters.")
     openings: dict[int, str] = {}
     external: list[tuple[int, str, str]] = []
     index: int
@@ -10211,6 +10233,8 @@ def _grouped_core_test_items(source: str) -> tuple[Mapping[str, int], tuple[tupl
     for index, value in enumerate(values):
         if value != "mod":
             continue
+        if index in delimited_context:
+            raise Incomplete("Grouped Core module has an unreviewed delimiter context.")
         if index + 2 >= len(values):
             raise Incomplete("Grouped Core source has an unfinished module declaration.")
         if index > 0 and values[index - 1] in {"pub", ")"}:
@@ -10254,7 +10278,7 @@ def _grouped_core_test_items(source: str) -> tuple[Mapping[str, int], tuple[tupl
     for index in range(max(0, len(values) - 3)):
         if values[index:index + 4] != ["#", "[", "test", "]"]:
             continue
-        if index in nested_blocks or _grouped_core_item_attributes(values, index):
+        if index in nested_blocks or index in delimited_context or _grouped_core_item_attributes(values, index):
             raise Incomplete("Grouped Core test has an inactive, nested or unknown declaration context.")
         cursor: int = index + 4
         while values[cursor:cursor + 2] == ["#", "["]:

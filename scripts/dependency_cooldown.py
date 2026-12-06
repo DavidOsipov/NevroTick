@@ -44,6 +44,13 @@ APPROVED_EXCEPTIONS: dict[str, str] = {
 # same code review as the existing policy pin. This stores no duplicate graph.
 # Prior concrete exception IDs stay attached to that exact accepted checkpoint.
 APPROVED_BASELINES: dict[str, dict] = {
+    # Reproduce the unchanged root lock after the distinct pre-start compiler
+    # fixture target and two Windows binding features were reviewed.
+    'f56f1966d7428409d11ca691e91e5b4ac15ccd3ed45656b00f132f9be3a16857': {
+        'lockfile_sha256': '62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085',
+        'registry_sha256': 'dd7b718f15f4c573a99c22c77778e3f064c5a10e1e422210f48170e473c8d060',
+        'exception_decisions': ['OD-04-CURVE25519-DALEK-20261202', 'OD-04-PIN-PROJECT-LITE-20261202', 'OD-04-URL-20261124'],
+    },
     # Reproduce the unchanged graph for the reviewed grouped Core test target.
     '768070ba8317185e078cffe793455326327077898dbadc994c449a20bb8fcced': {
         'lockfile_sha256': '62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085',

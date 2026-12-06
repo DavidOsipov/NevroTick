@@ -450,7 +450,9 @@ class ManifestTypeAdmissionTests(unittest.TestCase):
     """The fixed standalone graph card admits exact TOML scalar types."""
 
     def test_false_boolean_leaves_do_not_accept_zero_aliases(self):
-        policy, _ = Q.C.PRODUCT.admit_product(Q.ROOT)
+        # This scalar-card control uses reviewed policy data without claiming
+        # that the modified manifest has passed current root graph admission.
+        policy = json.loads((Q.ROOT / "policy/ui-m0-dependencies.json").read_text())
         with tempfile.TemporaryDirectory(prefix="service-manifest-types-") as directory:
             root = Path(directory)
             for name in (Q.MANIFEST, Q.TOOL + "/Cargo.lock", "policy/rust-workspace.toml"):
@@ -471,6 +473,37 @@ class ManifestTypeAdmissionTests(unittest.TestCase):
                             Q.manifest_admission(policy)
                 manifest.write_text(original)
                 self.assertIn("windows_dev_features", Q.manifest_admission(policy))
+
+    def test_compiler_owner_manifest_requires_exact_bin_and_normal_features(self):
+        policy = json.loads((Q.ROOT / "policy/ui-m0-dependencies.json").read_text())
+        with tempfile.TemporaryDirectory(prefix="service-compiler-manifest-") as directory:
+            root = Path(directory)
+            for name in (Q.MANIFEST, Q.TOOL + "/Cargo.lock", "policy/rust-workspace.toml"):
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(Q.ROOT / name, target)
+            manifest = root / Q.MANIFEST
+            original = manifest.read_text()
+            bin_card = ('[[bin]]\nname = "prestart-compiler-owner"\n'
+                        'path = "src/bin/prestart_compiler_owner.rs"\n\n')
+            with patch.object(Q, "ROOT", root):
+                admitted = Q.manifest_admission(policy)
+                self.assertTrue({"Win32_Security_Cryptography", "Win32_System_JobObjects"}
+                                <= set(admitted["added_features"]))
+                defects = {
+                    "missing-bin": original.replace(bin_card, "", 1),
+                    "wrong-bin-source": original.replace(
+                        'path = "src/bin/prestart_compiler_owner.rs"',
+                        'path = "src/bin/engine.rs"', 1),
+                    "missing-cryptography": original.replace(', "Win32_Security_Cryptography"', "", 1),
+                    "missing-job-objects": original.replace(', "Win32_System_JobObjects"', "", 1),
+                }
+                for defect, altered in defects.items():
+                    with self.subTest(defect=defect):
+                        self.assertNotEqual(altered, original)
+                        manifest.write_text(altered)
+                        with self.assertRaisesRegex(Q.Incomplete, "fixed source card"):
+                            Q.manifest_admission(policy)
 
 
 class LocalTargetAdmissionTests(unittest.TestCase):
@@ -545,6 +578,7 @@ class EngineCompositionGraphTests(unittest.TestCase):
                 ("nevrotick_windows_service_fixture", "lib", "lib", "src/lib.rs"),
                 ("nevrotick-lab-s02-engine", "bin", "bin", "src/bin/engine.rs"),
                 ("nevrotick-lab-s02-broker", "bin", "bin", "src/bin/broker.rs"),
+                ("prestart-compiler-owner", "bin", "bin", "src/bin/prestart_compiler_owner.rs"),
                 ("entrypoints", "test", "bin", "tests/entrypoints.rs")],
             "windows-platform": [("windows_platform", "lib", "lib", "src/lib.rs"),
                 *[(name, "test", "bin", "tests/" + name + ".rs") for name in (
@@ -639,9 +673,10 @@ class EngineCompositionGraphTests(unittest.TestCase):
         data["resolve"]["nodes"][0]["deps"].append({"pkg": leaf, "dep_kinds": [
             {"kind": None, "target": "cfg(windows)"},
         ]})
-        normal_features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Storage",
-                           "Win32_Storage_FileSystem", "Win32_System", "Win32_System_IO",
-                           "Win32_System_Pipes", "Win32_System_Services", "Win32_System_Threading"]
+        normal_features = ["Win32", "Win32_Foundation", "Win32_Security",
+                           "Win32_Security_Cryptography", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System",
+                           "Win32_System_IO", "Win32_System_JobObjects", "Win32_System_Pipes",
+                           "Win32_System_Services", "Win32_System_Threading"]
         test_features = sorted([*normal_features, "Win32_Security_Authorization", "Win32_System_Diagnostics",
                                 "Win32_System_Diagnostics_Etw", "Win32_System_Time"])
         for name, version, features in (("windows-link", "0.2.1", []),
@@ -715,7 +750,8 @@ class EngineCompositionGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(Q.Incomplete, "feature contexts"):
             self.receive((policy, data, development.split("[dev-dependencies]", 1)[0], development), Q.TARGETS[1])
         # Test-only availability must not mask a missing production binding.
-        for missing in ("Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes"):
+        for missing in ("Win32_Security_Cryptography", "Win32_Storage_FileSystem",
+                        "Win32_System_IO", "Win32_System_JobObjects", "Win32_System_Pipes"):
             with self.subTest(missing=missing), self.assertRaisesRegex(Q.Incomplete, "feature contexts"):
                 missing_normal = normal_tree.replace(f",{missing},", ",")
                 self.assertNotEqual(missing_normal, normal_tree)
@@ -812,6 +848,25 @@ class EngineCompositionGraphTests(unittest.TestCase):
                     targets.remove(diagnostic)
                 elif defect == "foreign-source":
                     diagnostic["src_path"] = "/work/source/crates/windows-platform/tests/service.rs"
+                elif defect == "wrong-kind":
+                    diagnostic["kind"] = ["example"]
+                else:
+                    diagnostic["required-features"] = ["unadmitted-profile"]
+                with self.assertRaisesRegex(Q.Incomplete, "target set|gated local target"):
+                    self.receive(fixture)
+
+    def test_compiler_owner_is_a_distinct_fixed_diagnostic_target(self):
+        """The third bin cannot be omitted, redirected, relabeled or feature-gated."""
+        self.assertTrue(self.receive(self.fixture())["engine_in_tests"])
+        for defect in ("absent", "foreign-source", "wrong-kind", "gated"):
+            with self.subTest(defect=defect):
+                fixture = self.fixture()
+                targets = fixture[1]["packages"][0]["targets"]
+                diagnostic = next(target for target in targets if target["name"] == "prestart-compiler-owner")
+                if defect == "absent":
+                    targets.remove(diagnostic)
+                elif defect == "foreign-source":
+                    diagnostic["src_path"] = "/work/source/tools/windows-service-fixture/src/bin/engine.rs"
                 elif defect == "wrong-kind":
                     diagnostic["kind"] = ["example"]
                 else:

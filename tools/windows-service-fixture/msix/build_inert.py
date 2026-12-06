@@ -31,7 +31,7 @@ import subprocess
 import tempfile
 import time
 from types import ModuleType
-from typing import TypedDict
+from typing import BinaryIO, TypedDict
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -44,7 +44,7 @@ SOURCE_PINS: dict[str, str] = {
     "baseline_native_cpuid.h": "a0109bb1a3a3a64e150b41bd88cd4eb19135eb9eb0e8dd323a7afe43acb77384",
 }
 PE_READER = ROOT / "scripts/windows_pe.py"
-PE_READER_PIN = "d11a271a1e5a63d0b9ecec7189f5bf20a11460e1137ab4d767adaa29684c6af5"
+PE_READER_PIN = "7101d57ee2a349355d5d24c9f0cbd5c4de26d53ecf8a6e2968bd62793ecc6a59"
 
 CLANG = Path("/usr/lib/llvm-18/bin/clang")
 LLVM_ROOT = Path("/usr/lib/llvm-18/lib")
@@ -52,6 +52,10 @@ RUST_LLVM = Path.home() / ".rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/l
 XWIN_CONFIG = Path.home() / ".local/share/nevrotick/xwin.json"
 XWIN_INVENTORY = Path("/mnt/c/Users/perso/AppData/Local/NevroTick/ui-m0/xwin-installed-inventory.json")
 XWIN_BINARY = Path.home() / ".cargo/bin/xwin"
+CRT_LIBRARY = "crt/lib/x86_64/libcmt.lib"
+CRT_TYPE_SERVER_PDB = Path.home() / ".local/share/nevrotick/inert-crt-symbols/libcmt.amd64.pdb"
+CRT_TYPE_SERVER_PDB_PIN = "b9a941afdf078e9caeb04fdfc7fafbea16404e9fd2aee349d71515d5a9af9885"
+CRT_INPUT_LIMIT = 16 * 1024 * 1024
 TOOL_PINS: dict[Path, str] = {
     CLANG: "8ef402d453d1ba4902e4ee0f0f847f6cfa01400c95aa43c24e97818b9c0e3f45",
     LLVM_ROOT / "libclang-cpp.so.18.1": "b9592746f7f8ff1156680fb1fad5faf5486df7a67aca8327cc959463416c6718",
@@ -64,7 +68,7 @@ TOOL_PINS: dict[Path, str] = {
     XWIN_INVENTORY: "48114afe26f3995c60e75d93204b95ee09b5245d54c129271df3b2e4ca4c7cf9",
 }
 LIBRARY_PINS: dict[str, str] = {
-    "crt/lib/x86_64/libcmt.lib": "d4cc4c224455825dec1669f9ad6a9872a4f5b37ed1daae1fd0b9044d7650d908",
+    CRT_LIBRARY: "d4cc4c224455825dec1669f9ad6a9872a4f5b37ed1daae1fd0b9044d7650d908",
     "sdk/lib/um/x86_64/kernel32.Lib": "8ba8dab9adec752047d4f136852e8136d01836bff39bbb56a20ac5f2d56415d8",
 }
 MIN_FREE = 4 * 1024 ** 3
@@ -113,8 +117,8 @@ def require(condition: bool, message: str) -> None:
         raise Incomplete(message)
 
 
-def digest(path: Path, *, maximum: int, allow_empty: bool = False) -> str:
-    """Hash one ordinary, bounded, nonlinked input or output file."""
+def digest(path: Path, *, maximum: int, allow_empty: bool = False, copy_to: BinaryIO | None = None) -> str:
+    """Hash one ordinary, bounded, nonlinked file, optionally copying the held bytes."""
     first = path.lstat()
     require(stat.S_ISREG(first.st_mode) and (allow_empty or first.st_size > 0)
             and first.st_size <= maximum, f"Invalid file type or size: {path.name}")
@@ -129,6 +133,8 @@ def digest(path: Path, *, maximum: int, allow_empty: bool = False) -> str:
             block = stream.read(min(remaining, 1024 * 1024))
             require(bool(block), f"File extent changed: {path.name}")
             sha.update(block)
+            if copy_to is not None:
+                copy_to.write(block)
             remaining -= len(block)
         require(not stream.read(1), f"File extent changed: {path.name}")
         after = os.fstat(stream.fileno())
@@ -184,8 +190,10 @@ def admitted_inputs() -> tuple[Path, dict[Path, str]]:
     libraries = {root / name: expected for name, expected in LIBRARY_PINS.items()}
     require(all(inventory["files"].get(name) == expected for name, expected in LIBRARY_PINS.items()),
             "Selected Microsoft libraries differ from their acquisition inventory.")
-    admit_pins(libraries, maximum=16 * 1024 * 1024, subject="Microsoft library")
-    return root, {**source, PE_READER: PE_READER_PIN, **TOOL_PINS, **libraries,
+    admit_pins(libraries, maximum=CRT_INPUT_LIMIT, subject="Microsoft library")
+    symbols = {CRT_TYPE_SERVER_PDB: CRT_TYPE_SERVER_PDB_PIN}
+    admit_pins(symbols, maximum=CRT_INPUT_LIMIT, subject="Inert CRT type-server PDB")
+    return root, {**source, PE_READER: PE_READER_PIN, **TOOL_PINS, **libraries, **symbols,
                   SELF: digest(SELF, maximum=64 * 1024)}
 
 
@@ -194,17 +202,15 @@ def command_plan(root: Path) -> tuple[tuple[str, tuple[str, ...]], ...]:
     return (
         ("baseline", (*COMMON_C, "-march=x86-64", "-c", "source/inert.c", "-o", "inert.obj")),
         ("v3", (*COMMON_C, "-march=x86-64-v3", "-c", "source/inert_v3.c", "-o", "inert_v3.obj")),
-        # This selected xwin splat lacks the PDB referenced by libcmt objects.
-        # /ignore:4099 suppresses that warning class and loses its external
-        # type/debug data; /WX still rejects other warning classes.
+        # LLD resolves the CRT type-server PDB beside the private archive copy.
         ("link", (str(RUST_LLVM / "rust-lld"), "-flavor", "link", "/nologo", "/machine:x64",
                   "/subsystem:console", "/entry:inert_entry", "/out:Inert.exe", "/pdb:Inert.pdb",
                   "/pdbaltpath:Inert.pdb", "/debug:full", "/map:Inert.map", "/guard:cf",
                   "/cetcompat", "/cetcompatstrict",
                   "/dynamicbase", "/nxcompat", "/highentropyva", "/fixed:no",
-                  "/largeaddressaware", "/dependentloadflag:0xA00",
-                  "/opt:ref", "/opt:icf", "/incremental:no", "/wx", "/ignore:4099", "/nodefaultlib",
-                  "inert.obj", "inert_v3.obj", str(root / "crt/lib/x86_64/libcmt.lib"),
+                  "/largeaddressaware", "/dependentloadflag:0x800",
+                  "/opt:ref", "/opt:icf", "/incremental:no", "/wx", "/nodefaultlib",
+                  "inert.obj", "inert_v3.obj", "crt/libcmt.lib",
                   str(root / "sdk/lib/um/x86_64/kernel32.Lib"))),
         ("pe-inspect", (str(RUST_LLVM / "llvm-readobj"), "--file-headers", "--coff-load-config",
                         "--coff-debug-directory", "--coff-imports", "Inert.exe")),
@@ -339,13 +345,16 @@ def inspect_artifacts(work: Path) -> dict[str, object]:
     reader = load_reader(work)
     image, symbols = work / "Inert.exe", work / "Inert.pdb"
     try:
-        pe = reader.pe_readback(image, subsystem="console", imports=True)
-        pair, symbol, pdb = reader.read_export_pair(image, symbols, subsystem="console")
+        pe = reader.pe_readback(image, subsystem="console", imports=True,
+                                load_profile="system32-only")
+        pair, symbol, pdb = reader.read_export_pair(
+            image, symbols, subsystem="console", load_profile="system32-only")
         preentry = reader.service_preentry_declarations(pair[0])
     except ValueError as error:
         raise Incomplete(str(error)) from error
     require_pdb_path(pe)
-    require(pair[1] == pe["image_sha256"] and preentry["direct_import_modules"] == ["kernel32.dll"]
+    require(pair[1] == pe["image_sha256"] and pe["dependent_load_flags"] == 0x800
+            and preentry["direct_import_modules"] == ["kernel32.dll"]
             and preentry["tls_callback_table_rva"] == 0, "Inert PE entry/import/PDB declarations changed.")
     baseline = (work / "baseline-isa.log").read_text()
     v3 = (work / "v3-isa.log").read_text()
@@ -405,8 +414,20 @@ def build(output: Path) -> None:
             shutil.copyfile(SOURCE_DIR / name, source / name)
         admit_pins({source / name: value for name, value in SOURCE_PINS.items()},
                    maximum=64 * 1024, subject="Copied Inert source")
+        crt = temporary / "crt"
+        crt.mkdir(mode=0o700)
+        copied_crt: dict[Path, str] = {}
+        for original in (root / CRT_LIBRARY, CRT_TYPE_SERVER_PDB):
+            destination = crt / original.name
+            expected_pin = admitted[original]
+            with destination.open("xb") as copy:
+                require(digest(original, maximum=CRT_INPUT_LIMIT, copy_to=copy) == expected_pin,
+                        f"Inert CRT input changed during copy: {original.name}")
+            copied_crt[destination] = expected_pin
         commands: list[CommandRecord] = []
         for stage, argv in command_plan(root):
+            if stage == "link":
+                admit_pins(copied_crt, maximum=CRT_INPUT_LIMIT, subject="Copied Inert CRT input")
             commands.append(execute(root, stage, argv, temporary))
         observations = inspect_artifacts(temporary)
         admit_pins(admitted, maximum=256 * 1024 * 1024, subject="Inert source/tool bookend")
@@ -414,6 +435,10 @@ def build(output: Path) -> None:
                    maximum=64 * 1024, subject="Copied Inert source bookend")
         admit_pins({reader_dir / "windows_pe.py": PE_READER_PIN},
                    maximum=128 * 1024, subject="Copied Inert PE reader bookend")
+        admit_pins(copied_crt, maximum=CRT_INPUT_LIMIT, subject="Copied Inert CRT input bookend")
+        for path in copied_crt:
+            path.unlink()
+        crt.rmdir()
         expected = {"inert.obj", "inert_v3.obj", "Inert.exe", "Inert.pdb", "Inert.map",
                     *(stage + ".log" for stage, _ in command_plan(root))}
         require({item.name for item in temporary.iterdir()} == expected | {"source", "reader"}
@@ -427,7 +452,7 @@ def build(output: Path) -> None:
         require_observed_pair(artifacts, observations)
         receipt = {"schema_version": 1, "scope": "WSL feasibility cross-build and static PE/PDB/ISA only",
                    "status": "feasibility-static-only", "native_execution": False,
-                   "warning_limit": "LNK4099 is suppressed for this selected xwin CRT; final warning-free B1/B2 hardening is unqualified.",
+                   "warning_limit": "Linker warnings are fatal with /WX; the pinned CRT type-server PDB is present.",
                    "interpreter": interpreter,
                    "source_sha256": SOURCE_PINS,
                    "input_sha256": {str(path): value for path, value in admitted.items()},

@@ -16,7 +16,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 from uuid import UUID
 
-from test_windows_pe import _image, _OBSERVE_GUID, _OPTIONAL, _pdb, _UI_GUID, _ui_resource_image, with_import_modules
+from test_windows_pe import _image, _LOAD, _OBSERVE_GUID, _OPTIONAL, _pdb, _UI_GUID, _ui_resource_image, with_import_modules
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
@@ -54,6 +54,36 @@ class ServiceLibtestCopiedSource(unittest.TestCase):
             self.assertEqual(role.role, "lab-service-libtest")
             self.assertEqual(role.entry_source, "tools/windows-service-fixture/src/lib.rs")
             self.assertEqual(role.observed_evidence, "source-attribution-only")
+
+
+class PrestartCompilerCopiedSource(unittest.TestCase):
+    """Use the actual checked reader on the original and a complete copied source."""
+
+    def test_current_identity_supplies_distinct_prestart_binding(self) -> None:
+        _, identity = CROSS.Q.source_identity()
+        required = (
+            "policy/verification-manifest.toml",
+            "tools/windows-service-fixture/Cargo.toml",
+            "tools/windows-service-fixture/src/bin/prestart_compiler_owner.rs",
+            CROSS.SELF,
+        )
+        self.assertTrue(set(required).issubset(identity))
+        original = CROSS.prestart_compiler_binding(ROOT)
+        with tempfile.TemporaryDirectory(prefix="prestart-compiler-copied-source-") as directory:
+            source = Path(directory) / "source"
+            source.mkdir()
+            with self.assertRaises(CROSS.Incomplete):
+                CROSS.prestart_compiler_binding(source)
+            for name in required:
+                target = source / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, target)
+                self.assertEqual(CROSS.C.PRODUCT.sha256(target), identity[name])
+            copied = CROSS.prestart_compiler_binding(source)
+        self.assertEqual(copied, original)
+        self.assertEqual(copied.role, CROSS.PRESTART_BIN)
+        self.assertEqual(copied.preentry_owner, CROSS.SELF + ":run/prestart-link")
+        self.assertEqual(copied.runtime_policy, "pending-complete-role-qualification")
 
 
 class BaselineServiceEntryReadback(unittest.TestCase):
@@ -184,6 +214,17 @@ class ServiceArtifactExport(unittest.TestCase):
         )
         self.libtest_admission: MagicMock = self.enterContext(patch.object(
             CROSS.C.PRODUCT.STRICT, "windows_service_libtest_role", return_value=self.libtest_binding,
+        ))
+        self.prestart_role = CROSS.C.PRODUCT.STRICT.WindowsReleaseRole(
+            CROSS.PRESTART_BIN, CROSS.PRESTART_BIN + ".exe", CROSS.FIXTURE_PACKAGE,
+            CROSS.Q.MANIFEST, CROSS.Q.TOOL + "/src/bin/prestart_compiler_owner.rs",
+            "declared-bin", (), "console", "fixture", "ordinary-user-sandbox-controller",
+            "rust-entry-source-only", CROSS.SELF + ":run/prestart-link",
+            "pending-complete-role-qualification",
+        )
+        self.prestart_admission: MagicMock = self.enterContext(patch.object(
+            CROSS.C.PRODUCT.STRICT, "windows_prestart_compiler_role_bindings",
+            return_value={CROSS.PRESTART_BIN: self.prestart_role},
         ))
         for object_, name, replacement in (
             (CROSS, "ROOT", self.root),
@@ -596,6 +637,230 @@ class ServiceArtifactExport(unittest.TestCase):
 
     def test_libtest_link_publishes_only_the_bound_hashed_artifact_pair(self):
         self.run_libtest_link("healthy-libtest")
+
+    def run_prestart_link(self, label: str, *, fault: str | None = None,
+                          relocated: bool = False, intermediate: bool = False,
+                          underscored_pdb: bool = False) -> dict[str, object]:
+        """Exercise the new lane through its command, JSON, ledger and actual PE/PDB readers."""
+        self.prestart_admission.reset_mock()
+        name = CROSS.PRESTART_BIN
+        package_root = "/work/source/tools/windows-service-fixture"
+        release = Path("target") / CROSS.TARGET / "release"
+        image = release / (name + ".exe")
+        symbols = image.with_name((name.replace("-", "_") if underscored_pdb or fault == "underscore-pdb"
+                                   else name) + ".pdb")
+        linked_image = (release / "build" / CROSS.FIXTURE_PACKAGE / "0123456789abcdef" /
+                        "out/prestart_compiler_owner.exe")
+        linked_symbols = linked_image.with_suffix(".pdb")
+        emitted = str(Path("/work") / image)
+        symbol_emitted = str(Path("/work") / symbols)
+        linked_emitted = str(Path("/work") / linked_image)
+        image_bytes = _image(3, pdb_path="different.pdb" if fault == "pdb-name" else symbols.name,
+                             guid=_UI_GUID)
+        if fault == "hardening":
+            struct.pack_into("<H", image_bytes, _LOAD + 78, 0x800)
+        symbol_bytes = _pdb(guid=_OBSERVE_GUID if fault == "pdb-guid" else _UI_GUID)
+        cargo = [
+            str(self.stable / "bin/cargo"), "--verbose", "--verbose", "--config",
+            f'target.{CROSS.TARGET}.linker="/work/linker"', "build", "--manifest-path",
+            package_root + "/Cargo.toml", "--release", "--target", CROSS.TARGET,
+            "--frozen", "--offline", "--jobs", "1", "--bin", name,
+            "--message-format=json-render-diagnostics",
+        ]
+        artifact = {
+            "reason": "compiler-artifact",
+            "package_id": f"path+file://{package_root}#{CROSS.FIXTURE_PACKAGE}@0.0.0",
+            "manifest_path": package_root + "/Cargo.toml",
+            "target": {"name": name, "kind": ["bin"], "crate_types": ["bin"],
+                       "src_path": package_root + "/src/bin/prestart_compiler_owner.rs",
+                       "edition": "2024"},
+            "profile": {"opt_level": "3", "debug_assertions": False,
+                        "overflow_checks": True, "debuginfo": 1, "test": False},
+            "features": [], "fresh": False,
+            "executable": emitted, "filenames": [emitted, symbol_emitted],
+        }
+
+        def execute(root: Path, work: Path, command: list[str], **_kwargs: object) -> dict[str, object]:
+            self.assertEqual(root, self.root)
+            if command[0] != cargo[0]:
+                self.assertEqual(command, [
+                    str(self.llvm / "llvm-readobj"), "--file-headers", "--coff-load-config",
+                    "--coff-debug-directory", "--coff-imports", emitted,
+                ])
+                if fault == "intermediate-drift":
+                    (work / linked_symbols).write_bytes(_pdb(guid=_UI_GUID, age=2))
+                return {"exit_code": 0, "failure": None, "output": "inspected " + image.name}
+            self.assertEqual(command, cargo)
+            (work / release).mkdir(parents=True)
+            (work / image).write_bytes(image_bytes)
+            (work / symbols).write_bytes(symbol_bytes)
+            if intermediate:
+                (work / linked_image).parent.mkdir(parents=True)
+                linked_image_bytes = (_image(3, pdb_path=linked_symbols.name, guid=_OBSERVE_GUID)
+                                      if fault == "intermediate-image" else image_bytes)
+                if fault == "intermediate-corrupt":
+                    linked_image_bytes = b"broken"
+                linked_symbol_bytes = (_pdb(guid=_OBSERVE_GUID)
+                                       if fault in ("intermediate-image", "intermediate-pdb") else symbol_bytes)
+                if fault == "intermediate-pdb-same-identity":
+                    linked_symbol_bytes = bytearray(symbol_bytes)
+                    linked_symbol_bytes[-1] ^= 1
+                (work / linked_image).write_bytes(linked_image_bytes)
+                if fault != "intermediate-missing":
+                    (work / linked_symbols).write_bytes(linked_symbol_bytes)
+            if fault == "extra-symbols":
+                (work / image.with_name(name.replace("-", "_") + ".pdb")).write_bytes(symbol_bytes)
+            ledger = [str(self.llvm / "rust-lld"), "-flavor", "link"]
+            ledger.extend("/libpath:" + str(self.libraries / scope) for scope in CROSS.LIBRARY_SCOPES)
+            linked_output = linked_emitted
+            if fault == "intermediate-wrong-hash":
+                linked_output = linked_output.replace("0123456789abcdef", "g" * 16)
+            if fault == "intermediate-wrong-package":
+                linked_output = linked_output.replace(CROSS.FIXTURE_PACKAGE, "other-package")
+            if fault == "intermediate-wrong-basename":
+                linked_output = linked_output.replace("prestart_compiler_owner.exe", "other.exe")
+            ledger.append("/OUT:" + ("/work/other.exe" if fault == "link-output" else
+                                     linked_output if intermediate else emitted))
+            if fault == "intermediate-response":
+                ledger.append("@/work/hidden-link.rsp")
+            ledger_rows = [ledger, ledger] if fault == "extra-ledger" else [ledger]
+            (work / "linker-calls.jsonl").write_text("\n".join(map(json.dumps, ledger_rows)) + "\n")
+            if fault == "other-source":
+                artifact["target"]["src_path"] = package_root + "/src/bin/other.rs"
+            if fault == "other-package":
+                artifact["package_id"] += "-other"
+            if fault == "wrong-profile":
+                artifact["profile"]["overflow_checks"] = False
+            rows = [artifact, artifact] if fault == "extra-artifact" else [artifact]
+            if fault != "missing-completion":
+                rows.append({"reason": "build-finished", "success": True})
+            return {"exit_code": 0, "failure": None, "output": "\n".join(map(json.dumps, rows)),
+                    "command": ["sandbox", "--", *(reversed(command) if fault == "argv-tail" else command)]}
+
+        runtime = self.relocated_runtime(label, execute) if relocated else patch.object(
+            CROSS.C.RUNTIME, "run", side_effect=execute,
+        )
+        with runtime:
+            status = CROSS.run(SimpleNamespace(
+                label=label, lane="prestart-link", source_checkpoint=self.checkpoint,
+                sdk_config=self.sdk, sdk_inventory=self.sdk_inventory, vendor_dir=self.vendor,
+                scratch_root=self.scratch if relocated else None,
+            ))
+        self.assertEqual(status, "passed")
+        receipt = self.receipt(label)
+        self.assertTrue(receipt["bookends_passed"])
+        self.assertTrue(receipt["index_bytes_unchanged"])
+        self.assertFalse(receipt["native_execution"])
+        self.assertEqual(receipt["target_cpu"], "x86-64-v3")
+        self.assertEqual(len(receipt["commands"]), 2)
+        self.assertEqual(receipt["commands"][0]["argv"], cargo)
+        self.assertEqual(receipt["commands"][0]["command"][-len(cargo) - 1:], ["--", *cargo])
+        self.assertEqual(receipt["selected_link_recipe"], CROSS.SELF + ":run/prestart-link")
+        self.assertEqual(len(receipt["actual_linker_argv"]), 1)
+        if intermediate:
+            pair = receipt["prestart_linker_pair"]
+            self.assertEqual(pair["image"], linked_emitted)
+            self.assertEqual(pair["pdb"], str(Path("/work") / linked_symbols))
+            self.assertEqual(pair["image_sha256"], hashlib.sha256(image_bytes).hexdigest())
+            self.assertEqual(pair["pdb_sha256"], hashlib.sha256(symbol_bytes).hexdigest())
+        else:
+            self.assertNotIn("prestart_linker_pair", receipt)
+        self.assertEqual(set(receipt["artifacts"]), {name})
+        export = receipt["artifacts"][name]
+        self.assertEqual(export["source_role"]["role"], name)
+        self.assertEqual(export["source_role"]["entry_source"],
+                         "tools/windows-service-fixture/src/bin/prestart_compiler_owner.rs")
+        self.assertEqual(export["source_role"]["activation_owner"], "ordinary-user-sandbox-controller")
+        self.assertEqual(export["source_role"]["runtime_policy"], "pending-complete-role-qualification")
+        self.assertEqual(export["selected_preentry_owner"], receipt["selected_link_recipe"])
+        self.assertEqual(export["raw_pe"]["dependent_load_flags"], 0xA00)
+        directory = self.records / ("cross-" + label + "-artifacts")
+        self.assertEqual({path.name for path in directory.iterdir()},
+                         {image.name, symbols.name, name + "-llvm-readobj.txt"})
+        self.assertEqual((directory / image.name).read_bytes(), image_bytes)
+        self.assertEqual((directory / symbols.name).read_bytes(), symbol_bytes)
+        self.assertEqual(export["image_sha256"], hashlib.sha256(image_bytes).hexdigest())
+        self.assertEqual(export["pdb_sha256"], hashlib.sha256(symbol_bytes).hexdigest())
+        self.role_admission.assert_not_called()
+        self.libtest_admission.assert_not_called()
+        self.assertEqual([call.args for call in self.prestart_admission.call_args_list],
+                         [(self.root,), ((self.scratch if relocated else self.cache) /
+                                        ("cross-" + label) / "source",)])
+        return receipt
+
+    def test_prestart_link_exports_one_bound_pair_and_relocated_neighbor(self) -> None:
+        self.run_prestart_link("prestart-healthy")
+        receipt = self.run_prestart_link("prestart-relocated", relocated=True)
+        self.assertEqual(receipt["work"], str(self.scratch / "cross-prestart-relocated"))
+        self.run_prestart_link("prestart-underscore-pdb", fault="underscore-pdb")
+        self.run_prestart_link("prestart-intermediate", intermediate=True, underscored_pdb=True)
+
+    def test_prestart_link_refuses_wrong_artifact_link_and_pair_without_export(self) -> None:
+        cases = {
+            "other-source": "Cargo source, path or release profile",
+            "other-package": "Cargo source, path or release profile",
+            "wrong-profile": "Cargo source, path or release profile",
+            "extra-artifact": "one actual emitted",
+            "missing-completion": "one actual emitted",
+            "link-output": "linker output differs",
+            "extra-ledger": "linker call ledger differs",
+            "argv-tail": "ordered Cargo command",
+            "pdb-name": "matching PDB basename",
+            "pdb-guid": "PDB GUID or age",
+            "extra-symbols": "missing or ambiguous",
+            "hardening": "Restrictive dependent-load declaration",
+        }
+        for fault, reason in cases.items():
+            with self.subTest(fault=fault), self.assertRaisesRegex(CROSS.Incomplete, reason):
+                self.run_prestart_link("prestart-" + fault, fault=fault)
+            receipt = self.receipt("prestart-" + fault)
+            self.assertEqual(receipt["status"], "incomplete")
+            self.assertFalse(receipt["bookends_passed"])
+            self.assertFalse(receipt["native_execution"])
+            self.assertNotIn("artifacts", receipt)
+            self.assertFalse((self.records / ("cross-prestart-" + fault + "-artifacts")).exists())
+        self.run_prestart_link("prestart-restored")
+
+    def test_prestart_intermediate_requires_exact_path_and_identical_pairs(self) -> None:
+        cases = {
+            "intermediate-wrong-hash": "linker output differs",
+            "intermediate-wrong-package": "linker output differs",
+            "intermediate-wrong-basename": "linker output differs",
+            "intermediate-image": "linker PE/PDB bytes differ",
+            "intermediate-pdb": "PDB GUID or age",
+            "intermediate-pdb-same-identity": "linker PE/PDB bytes differ",
+            "intermediate-missing": "missing or redirected",
+            "intermediate-corrupt": "PE has no complete DOS header",
+            "intermediate-response": "response files are not admitted",
+            "intermediate-drift": "output pair changed after readback",
+        }
+        for fault, reason in cases.items():
+            with self.subTest(fault=fault), self.assertRaisesRegex(CROSS.Incomplete, reason):
+                self.run_prestart_link("prestart-" + fault, fault=fault,
+                                       intermediate=True, underscored_pdb=True)
+            receipt = self.receipt("prestart-" + fault)
+            self.assertEqual(receipt["status"], "incomplete")
+            self.assertFalse(receipt["bookends_passed"])
+            self.assertNotIn("artifacts", receipt)
+            self.assertFalse((self.records / ("cross-prestart-" + fault + "-artifacts")).exists())
+        self.run_prestart_link("prestart-intermediate-restored", intermediate=True,
+                               underscored_pdb=True)
+
+    def test_prestart_binding_refuses_before_work_and_copied_drift_before_cargo(self) -> None:
+        self.prestart_admission.return_value = {CROSS.PRESTART_BIN: self.prestart_role._replace(artifact="other.exe")}
+        with self.assertRaisesRegex(CROSS.Incomplete, "selected cross-link target"):
+            self.run_prestart_link("prestart-wrong-role")
+        self.assertFalse(self.cache.exists())
+        self.assertEqual({path.name for path in self.records.iterdir()}, {"source.json"})
+        changed = self.prestart_role._replace(runtime_policy="claimed-native-pass")
+        self.prestart_admission.side_effect = [
+            {CROSS.PRESTART_BIN: self.prestart_role}, {CROSS.PRESTART_BIN: changed},
+        ]
+        with self.assertRaisesRegex(CROSS.Incomplete, "selected cross-link target"):
+            self.run_prestart_link("prestart-copied-drift")
+        self.assertEqual(self.prestart_admission.call_count, 2)
+        self.assertEqual(self.receipt("prestart-copied-drift")["commands"], [])
+        self.assertFalse((self.records / "cross-prestart-copied-drift-artifacts").exists())
 
     @contextlib.contextmanager
     def relocated_runtime(self, label, execute):

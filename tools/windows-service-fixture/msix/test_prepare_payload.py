@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import stat
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -21,7 +22,75 @@ import check_package as package_reader
 from metadata.tests.test_pipeline import SourceFixture
 
 sys.path.insert(0, str(producer.ROOT / "scripts/tests"))
-from test_windows_pe import _image, _OBSERVE_GUID, _pdb, _UI_GUID
+from test_windows_pe import (_image, _LOAD, _OBSERVE_GUID, _OPTIONAL, _pdb,
+                             _UI_GUID, with_import_modules)
+
+
+def write_inert_static_build(build: Path) -> tuple[bytes, dict[str, object]]:
+    """Make a self-contained static reader fixture, never a compiler receipt."""
+    from test_build_inert import build_inert
+
+    build.mkdir(mode=0o700)
+    image_path = build / "Inert.exe"
+    symbols_path = build / "Inert.pdb"
+    image = with_import_modules(_image(3, pdb_path="Inert.pdb"), direct=("kernel32.dll",))
+    struct.pack_into("<I", image, _OPTIONAL + 16, 0x1010)
+    struct.pack_into("<H", image, _LOAD + 78, 0x800)
+    image_path.write_bytes(image)
+    symbols_path.write_bytes(_pdb())
+    pair, pdb_pair, pdb = producer.read_export_pair(
+        image_path, symbols_path, subsystem="console", load_profile="system32-only")
+    sources = {name: sha256((producer.HERE / name).read_bytes()).hexdigest()
+               for name in producer.INERT_SOURCES}
+    reader_pin = sha256((producer.ROOT / "scripts/windows_pe.py").read_bytes()).hexdigest()
+    recipe_pin = sha256((producer.HERE / "build_inert.py").read_bytes()).hexdigest()
+    inputs = {str(producer.HERE / name): pin for name, pin in sources.items()}
+    inputs[str(producer.HERE / "build_inert.py")] = recipe_pin
+    inputs[str(producer.ROOT / "scripts/windows_pe.py")] = reader_pin
+    splat: Path = Path("/mnt/c/Users/perso/AppData/Local/NevroTick/xwin-cache/splat")
+    inputs.update({str(path): pin for path, pin in build_inert.TOOL_PINS.items()})
+    inputs.update({str(splat / name): pin for name, pin in build_inert.LIBRARY_PINS.items()})
+    inputs[str(build_inert.CRT_TYPE_SERVER_PDB)] = build_inert.CRT_TYPE_SERVER_PDB_PIN
+    inputs["/fixture/python3.12"] = "b" * 64
+    empty = sha256(b"").hexdigest()
+    artifacts: dict[str, dict[str, str | int]] = {
+        name: {"sha256": empty, "bytes": 0} for name in producer.INERT_ARTIFACTS}
+    artifacts["Inert.exe"] = {"sha256": pair[1], "bytes": len(pair[0])}
+    artifacts["Inert.pdb"] = {"sha256": pdb_pair[1], "bytes": len(pdb_pair[0])}
+    commands: list[dict[str, object]] = [
+        {"stage": stage, "argv": list(argv), "exit_code": 0, "log_sha256": empty, "log_bytes": 0}
+        for stage, argv in build_inert.command_plan(splat)
+    ]
+    script_argv: list[str] = ["tools/windows-service-fixture/msix/build_inert.py", "--output",
+                              "/fixture/original-output"]
+    preentry = producer.service_preentry_declarations(pair[0])
+    entry_va = preentry["image_base"] + preentry["entry_rva"]
+    receipt: dict[str, object] = {
+        "schema_version": 1, "scope": producer.INERT_RECEIPT_SCOPE,
+        "status": "feasibility-static-only", "native_execution": False,
+        "warning_limit": producer.INERT_WARNING_LIMIT,
+        "interpreter": {"executable": "/fixture/python3", "resolved_executable": "/fixture/python3.12",
+                        "executable_sha256": "b" * 64, "process_argv": ["python3", "-I", "-B", *script_argv],
+                        "script_argv": script_argv, "isolated": 1, "optimize": 0,
+                        "dont_write_bytecode": 1},
+        "source_sha256": sources, "input_sha256": inputs,
+        "pe_reader_sha256": reader_pin, "copied_pe_reader_sha256": reader_pin,
+        "commands": commands, "artifacts": artifacts,
+        "observations": {
+            "pe": producer.pe_image_declarations(pair[0], image_path, subsystem="console",
+                                                       imports=True, load_profile="system32-only"),
+            "pdb": pdb, "preentry": preentry,
+            "isa": {"baseline_object_has_entry": True, "baseline_has_no_avx2_marker": True,
+                    "v3_object_has_expected_avx2_markers": True,
+                    "linked_image_has_v3_markers": True,
+                    "entry_va": entry_va, "v3_va": entry_va + 0x100},
+            "pair_sha256": {"image": pair[1], "pdb": pdb_pair[1]},
+        }, "limits": {"command_wall_seconds": build_inert.TIMEOUT, "core_bytes": 0,
+                      "disk_floor_bytes": build_inert.MIN_FREE, "log_bytes": build_inert.MAX_OUTPUT,
+                      "memory_floor_bytes": build_inert.MIN_MEMORY},
+    }
+    (build / "receipt.json").write_bytes(json.dumps(receipt, sort_keys=True).encode())
+    return pair[0], receipt
 
 
 class InertSourceStagingTests(unittest.TestCase):
@@ -29,15 +98,15 @@ class InertSourceStagingTests(unittest.TestCase):
 
     def test_wrong_inert_pin_refuses_before_publication_and_healthy_neighbor_stages(self) -> None:
         base = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nevrotick-inert-stage-")))
-        inputs = base / "inputs"
-        inputs.mkdir()
-        image = inputs / "inert.exe"
-        payload = b"inert source-binding control; no Windows execution"
-        image.write_bytes(payload)
+        inputs = base / "inert-build"
+        payload, _ = write_inert_static_build(inputs)
+        image = inputs / "Inert.exe"
+        receipt_pin = sha256((inputs / "receipt.json").read_bytes()).hexdigest()
         output = base / "payload"
         argv = [str(producer.HERE / "prepare_payload.py"),
                 "--receipt", str(inputs / "roles.json"), "--receipt-sha256", "0" * 64,
                 "--inert", str(image), "--inert-sha256", "0" * 64,
+                "--inert-receipt-sha256", receipt_pin,
                 "--output", str(output)]
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -48,7 +117,7 @@ class InertSourceStagingTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as refused:
                 producer.main()
         self.assertEqual(refused.exception.code, 1)
-        self.assertIn("Fixture input hash or size differs", stderr.getvalue())
+        self.assertIn("Inert PE/PDB differs from the selected build receipt", stderr.getvalue())
         self.assertFalse(output.exists())
 
         argv[argv.index("--inert-sha256") + 1] = sha256(payload).hexdigest()
@@ -61,6 +130,174 @@ class InertSourceStagingTests(unittest.TestCase):
         self.assertEqual((output / "Inert.exe").read_bytes(), payload)
         self.assertEqual(json.loads(stdout.getvalue())["Inert.exe"], sha256(payload).hexdigest())
         package_reader.check_manifest((output / "AppxManifest.xml").read_bytes())
+
+    def test_recomputed_arbitrary_image_hash_cannot_replace_receipted_image(self) -> None:
+        base = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nevrotick-inert-cross-")))
+        original, _ = write_inert_static_build(base / "build")
+        altered = bytearray(original)
+        altered[0x590] ^= 1
+        image_path = base / "build/Inert.exe"
+        image_path.write_bytes(altered)
+        with self.assertRaisesRegex(ValueError, "Inert PE/PDB differs from the selected build receipt"):
+            producer.inert_image(image_path, sha256((base / "build/receipt.json").read_bytes()).hexdigest(),
+                                 sha256(altered).hexdigest())
+
+    def test_repinned_receipt_with_false_source_claim_refuses_then_restored_receipt_admits(self) -> None:
+        base = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nevrotick-inert-source-")))
+        image, receipt = write_inert_static_build(base / "build")
+        image_path = base / "build/Inert.exe"
+        receipt_path = base / "build/receipt.json"
+        healthy_bytes = receipt_path.read_bytes()
+        source_pins = receipt["source_sha256"]
+        self.assertIsInstance(source_pins, dict)
+        source_pins["inert.c"] = "0" * 64
+        changed_bytes = json.dumps(receipt, sort_keys=True).encode()
+        self.assertNotEqual(sha256(changed_bytes).digest(), sha256(healthy_bytes).digest())
+        receipt_path.write_bytes(changed_bytes)
+        with self.assertRaisesRegex(ValueError, "Inert source or build-input inventory differs"):
+            producer.inert_image(image_path, sha256(changed_bytes).hexdigest(), sha256(image).hexdigest())
+        receipt_path.write_bytes(healthy_bytes)
+        self.assertEqual(producer.inert_image(
+            image_path, sha256(healthy_bytes).hexdigest(), sha256(image).hexdigest()), image)
+
+    def test_repinned_boolean_log_length_refuses_without_integer_alias(self) -> None:
+        base = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nevrotick-inert-log-type-")))
+        image, receipt = write_inert_static_build(base / "build")
+        image_path = base / "build/Inert.exe"
+        receipt_path = base / "build/receipt.json"
+        healthy_bytes = receipt_path.read_bytes()
+        commands = receipt["commands"]
+        self.assertIsInstance(commands, list)
+        self.assertIsInstance(commands[0], dict)
+        self.assertEqual(commands[0]["log_bytes"], 0)
+        commands[0]["log_bytes"] = False
+        changed_bytes = json.dumps(receipt, sort_keys=True).encode()
+        receipt_path.write_bytes(changed_bytes)
+        with self.assertRaisesRegex(ValueError, "Inert build command or log attribution differs"):
+            producer.inert_image(image_path, sha256(changed_bytes).hexdigest(), sha256(image).hexdigest())
+        receipt_path.write_bytes(healthy_bytes)
+        self.assertEqual(producer.inert_image(
+            image_path, sha256(healthy_bytes).hexdigest(), sha256(image).hexdigest()), image)
+
+    def test_cli_refuses_repinned_receipt_for_a_different_build_command(self) -> None:
+        base: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nevrotick-inert-command-")))
+        build: Path = base / "build"
+        image, receipt = write_inert_static_build(build)
+        commands = receipt["commands"]
+        self.assertIsInstance(commands, list)
+        self.assertIsInstance(commands[0], dict)
+        self.assertIsInstance(commands[1], dict)
+        commands[0]["argv"] = commands[1]["argv"]
+        changed: bytes = json.dumps(receipt, sort_keys=True).encode()
+        (build / "receipt.json").write_bytes(changed)
+        output: Path = base / "payload"
+        argv: list[str] = [str(producer.HERE / "prepare_payload.py"),
+                           "--receipt", str(build / "roles.json"), "--receipt-sha256", "0" * 64,
+                           "--inert", str(build / "Inert.exe"), "--inert-sha256", sha256(image).hexdigest(),
+                           "--inert-receipt-sha256", sha256(changed).hexdigest(), "--output", str(output)]
+        stdout: io.StringIO = io.StringIO()
+        stderr: io.StringIO = io.StringIO()
+        with (patch.object(sys, "argv", argv),
+              patch.object(producer, "role_images", return_value={
+                  stem + ".exe": stem.encode("ascii") for stem in producer.BINS}),
+              redirect_stdout(stdout), redirect_stderr(stderr),
+              self.assertRaises(SystemExit) as refused):
+            producer.main()
+        self.assertEqual(refused.exception.code, 1)
+        self.assertIn("Inert build command or log attribution differs", stderr.getvalue())
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertFalse(output.exists())
+
+    def test_receipt_requires_the_build_tool_library_and_wrapper_roles(self) -> None:
+        base: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nevrotick-inert-roles-")))
+        build: Path = base / "build"
+        image, _ = write_inert_static_build(build)
+        receipt_path: Path = build / "receipt.json"
+        healthy: bytes = receipt_path.read_bytes()
+        for case, reason in (
+            ("compiler", "Inert build tool or library roles differ"),
+            ("library", "Inert build tool or library roles differ"),
+            ("missing-crt-pdb", "Inert source or build-input inventory differs from current source"),
+            ("wrong-crt-pdb-type", "Inert source or build-input inventory differs from current source"),
+            ("crossed-crt-pdb", "Inert build tool or library roles differ"),
+            ("warning-suppression", "Inert build command or log attribution differs"),
+            ("wrapper", "Inert recorded interpreter argv differs"),
+            ("limits", "Inert build limits differ"),
+        ):
+            with self.subTest(case=case):
+                receipt: dict[str, object] = json.loads(healthy)
+                inputs: object = receipt["input_sha256"]
+                commands: object = receipt["commands"]
+                interpreter: object = receipt["interpreter"]
+                limits: object = receipt["limits"]
+                self.assertIsInstance(inputs, dict)
+                self.assertIsInstance(commands, list)
+                self.assertIsInstance(interpreter, dict)
+                self.assertIsInstance(limits, dict)
+                crt_pdb: str = next(name for name in inputs if name.endswith("/inert-crt-symbols/libcmt.amd64.pdb"))
+                if case == "compiler":
+                    inputs["/usr/lib/llvm-18/bin/clang"] = "0" * 64
+                elif case == "library":
+                    crt: str = next(name for name in inputs if name.endswith("/crt/lib/x86_64/libcmt.lib"))
+                    kernel: str = commands[2]["argv"][-1]
+                    for prior in (crt, kernel):
+                        replacement: str = "/other-splat/" + prior.partition("/splat/")[2]
+                        inputs[replacement] = inputs.pop(prior)
+                    commands[2]["argv"][-1] = "/other-splat/" + kernel.partition("/splat/")[2]
+                elif case == "missing-crt-pdb":
+                    del inputs[crt_pdb]
+                elif case == "wrong-crt-pdb-type":
+                    inputs[crt_pdb] = False
+                elif case == "crossed-crt-pdb":
+                    inputs[crt_pdb] = receipt["artifacts"]["Inert.pdb"]["sha256"]
+                elif case == "warning-suppression":
+                    commands[2]["argv"].insert(commands[2]["argv"].index("/wx") + 1, "/ignore:4099")
+                elif case == "wrapper":
+                    interpreter["script_argv"][0] = []
+                    interpreter["process_argv"][-3] = []
+                else:
+                    limits["core_bytes"] = False
+                changed: bytes = json.dumps(receipt, sort_keys=True).encode()
+                receipt_path.write_bytes(changed)
+                with self.assertRaisesRegex(ValueError, reason):
+                    producer.inert_image(build / "Inert.exe", sha256(changed).hexdigest(), sha256(image).hexdigest())
+
+        receipt_path.write_bytes(healthy)
+        self.assertEqual(producer.inert_image(
+            build / "Inert.exe", sha256(healthy).hexdigest(), sha256(image).hexdigest()), image)
+
+    def test_cli_requires_independent_inert_receipt_pin_before_publication(self) -> None:
+        base = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nevrotick-inert-pin-")))
+        image, _ = write_inert_static_build(base / "build")
+        output = base / "payload"
+        argv = [str(producer.HERE / "prepare_payload.py"),
+                "--receipt", str(base / "roles.json"), "--receipt-sha256", "0" * 64,
+                "--inert", str(base / "build/Inert.exe"), "--inert-sha256", sha256(image).hexdigest(),
+                "--output", str(output)]
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (patch.object(sys, "argv", argv), redirect_stdout(stdout), redirect_stderr(stderr),
+              self.assertRaises(SystemExit) as refused):
+            producer.main()
+        self.assertEqual(refused.exception.code, 2)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("--inert-receipt-sha256", stderr.getvalue())
+        self.assertFalse(output.exists())
+
+    def test_receipt_tamper_and_crossed_pdb_refuse(self) -> None:
+        base = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nevrotick-inert-pair-")))
+        image, receipt = write_inert_static_build(base / "build")
+        image_path = base / "build/Inert.exe"
+        receipt_path = base / "build/receipt.json"
+        original_pin = sha256(receipt_path.read_bytes()).hexdigest()
+        receipt_path.write_bytes(receipt_path.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "Inert build receipt SHA-256 differs"):
+            producer.inert_image(image_path, original_pin, sha256(image).hexdigest())
+        receipt_path.write_bytes(json.dumps(receipt, sort_keys=True).encode())
+        (base / "build/Inert.pdb").write_bytes(_pdb(guid=_OBSERVE_GUID))
+        with self.assertRaisesRegex(ValueError, "Windows PDB GUID or age differs"):
+            producer.inert_image(image_path, sha256(receipt_path.read_bytes()).hexdigest(),
+                                 sha256(image).hexdigest())
 
 
 def write_guarded_role_export(linked: Path) -> tuple[
@@ -132,6 +369,42 @@ class GuardedRoleTests(unittest.TestCase):
         self.assertEqual(producer.role_images(self.receipt, pin), self.images)
         with self.assertRaisesRegex(ValueError, "Expected a guarded two-role link receipt"):
             producer.role_images(self.receipt, pin, require_baseline_entry=True)
+
+    def test_fresh_scmfixture_cli_requires_both_guarded_service_roles(self) -> None:
+        build: Path = self.receipt.parent / "inert-build"
+        inert, _ = write_inert_static_build(build)
+        guarded_pin: str = self.pin()
+        guarded_receipt: bytes = self.receipt.read_bytes()
+        self.report.pop("baseline_entry")
+        for row in self.rows.values():
+            row.pop("raw_pe")
+        legacy_pin: str = self.pin()
+        external: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="nevrotick-guarded-pack-")))
+        output: Path = external / "payload"
+        argv: list[str] = [sys.executable, "-I", "-B", str(producer.HERE / "prepare_payload.py"),
+                           "--receipt", str(self.receipt), "--receipt-sha256", legacy_pin,
+                           "--inert", str(build / "Inert.exe"), "--inert-sha256", sha256(inert).hexdigest(),
+                           "--inert-receipt-sha256", sha256((build / "receipt.json").read_bytes()).hexdigest(),
+                           "--output", str(output)]
+        refused: subprocess.CompletedProcess[str] = subprocess.run(
+            argv, capture_output=True, text=True, timeout=10, check=False,
+        )
+        self.assertEqual(refused.returncode, 1, refused)
+        self.assertIn("Expected a guarded two-role link receipt.", refused.stderr)
+        self.assertEqual(refused.stdout, "")
+        self.assertFalse(output.exists())
+
+        self.receipt.write_bytes(guarded_receipt)
+        argv[argv.index("--receipt-sha256") + 1] = guarded_pin
+        accepted: subprocess.CompletedProcess[str] = subprocess.run(
+            argv, capture_output=True, text=True, timeout=10, check=False,
+        )
+        self.assertEqual(accepted.returncode, 0, accepted)
+        self.assertEqual(accepted.stderr, "")
+        self.assertEqual((output / "Inert.exe").read_bytes(), inert)
+        for name, image in self.images.items():
+            self.assertEqual((output / name).read_bytes(), image)
+        package_reader.check_manifest((output / "AppxManifest.xml").read_bytes())
 
     def test_guarded_roles_bind_exact_sidecars_and_raw_pe_facts(self) -> None:
         pin: str = self.pin()
@@ -442,8 +715,9 @@ class EventResourceTests(SourceFixture):
             "readback": self.readback,
         }
         self.write_receipt()
-        self.inert = self.base / "inert.exe"
-        self.inert.write_bytes(b"inert application")
+        self.inert_build = self.base / "inert-build"
+        write_inert_static_build(self.inert_build)
+        self.inert = self.inert_build / "Inert.exe"
         self.pack = self.base / "pack"
         self.role_images = {name + ".exe": name.encode() for name in producer.BINS}
 
@@ -461,6 +735,7 @@ class EventResourceTests(SourceFixture):
         args = [str(producer.HERE / "prepare_payload.py"),
                 "--receipt", str(self.base / "roles/unused.json"), "--receipt-sha256", "0" * 64,
                 "--inert", str(self.inert), "--inert-sha256", sha256(self.inert.read_bytes()).hexdigest(),
+                "--inert-receipt-sha256", sha256((self.inert_build / "receipt.json").read_bytes()).hexdigest(),
                 "--output", str(output or self.pack), *options]
         stdout, stderr = io.StringIO(), io.StringIO()
         with (

@@ -25,7 +25,7 @@ serde_json = { version = "=1.0.154", default-features = false, features = ["std"
 
 [target.'cfg(windows)'.dependencies]
 windows-platform-native = { version = "=0.0.0", path = "../../crates/windows-platform-native" }
-windows-sys = { version = "=0.61.2", default-features = false, features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Services", "Win32_System_Threading"] }
+windows-sys = { version = "=0.61.2", default-features = false, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Services", "Win32_System_Threading"] }
 
 # Private observers and pipe controls add Windows-only library-test bindings.
 [target.'cfg(windows)'.dev-dependencies]
@@ -38,6 +38,10 @@ path = "src/bin/engine.rs"
 [[bin]]
 name = "nevrotick-lab-s02-broker"
 path = "src/bin/broker.rs"
+
+[[bin]]
+name = "prestart-compiler-owner"
+path = "src/bin/prestart_compiler_owner.rs"
 
 [lints]
 workspace = true

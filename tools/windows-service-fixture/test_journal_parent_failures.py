@@ -106,8 +106,10 @@ def artifact_rows(root: str, *, fresh: bool = False) -> list[dict[str, object]]:
         ("nevrotick_windows_service_fixture", "lib", "src/lib.rs", False),
         ("nevrotick-lab-s02-engine", "bin", "src/bin/engine.rs", False),
         ("nevrotick-lab-s02-broker", "bin", "src/bin/broker.rs", False),
+        ("prestart-compiler-owner", "bin", "src/bin/prestart_compiler_owner.rs", False),
         ("nevrotick-lab-s02-engine", "bin", "src/bin/engine.rs", True),
         ("nevrotick-lab-s02-broker", "bin", "src/bin/broker.rs", True),
+        ("prestart-compiler-owner", "bin", "src/bin/prestart_compiler_owner.rs", True),
         ("entrypoints", "test", "tests/entrypoints.rs", True),
     )
     result: list[dict[str, object]] = []
@@ -139,9 +141,10 @@ def launch(*, verbose: bool = False) -> str:
 def fixture_output(body: str, *, footer: str = DIRECT_FOOTER, complete: bool = False) -> str:
     blocks: list[str] = [build_output(fresh=True), launch() + body]
     if complete:
-        sources: tuple[str, ...] = ("unittests src/bin/engine.rs", "unittests src/bin/broker.rs", "tests/entrypoints.rs")
+        sources: tuple[str, ...] = ("unittests src/bin/engine.rs", "unittests src/bin/broker.rs",
+                                    "unittests src/bin/prestart_compiler_owner.rs", "tests/entrypoints.rs")
         rows: list[dict[str, object]] = artifact_rows("/work/source/tools/windows-service-fixture")
-        for source, row in zip(sources, (rows[4], rows[5], rows[6]), strict=True):
+        for source, row in zip(sources, (rows[5], rows[6], rows[7], rows[8]), strict=True):
             blocks.append(f"     Running {source} ({row['executable']})\n"
                           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; "
                           "0 filtered out; finished in 0.00s\n")

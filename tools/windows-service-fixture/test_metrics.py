@@ -94,13 +94,15 @@ def outcomes(summary="CaughtMutant"):
 
 
 def fixture_artifacts(root="/work/native-source/tools/windows-service-fixture", *, cfg_only=False):
-    """Author the two library profiles, four binaries and entrypoints independently of the reader."""
+    """Author two library profiles, six bin profiles and entrypoints independently of the reader."""
     roles = (("nevrotick_windows_service_fixture", "lib", "src/lib.rs", True),
              ("nevrotick_windows_service_fixture", "lib", "src/lib.rs", False),
              ("nevrotick-lab-s02-engine", "bin", "src/bin/engine.rs", False),
              ("nevrotick-lab-s02-broker", "bin", "src/bin/broker.rs", False),
+             ("prestart-compiler-owner", "bin", "src/bin/prestart_compiler_owner.rs", False),
              ("nevrotick-lab-s02-engine", "bin", "src/bin/engine.rs", True),
              ("nevrotick-lab-s02-broker", "bin", "src/bin/broker.rs", True),
+             ("prestart-compiler-owner", "bin", "src/bin/prestart_compiler_owner.rs", True),
              ("entrypoints", "test", "tests/entrypoints.rs", True))
     rows = []
     for index, (name, kind, source, test) in enumerate(roles):
@@ -133,7 +135,8 @@ def fixture_test_output(body, *, verbose=False, complete=False, test_rows=None):
     rows = fixture_artifacts(root)
     test_rows = [{**item, "fresh": True} for item in rows] if test_rows is None else test_rows
     sources = ("unittests src/lib.rs", "unittests src/bin/engine.rs",
-               "unittests src/bin/broker.rs", "tests/entrypoints.rs")
+               "unittests src/bin/broker.rs", "unittests src/bin/prestart_compiler_owner.rs",
+               "tests/entrypoints.rs")
     runs = []
     for source, item in zip(sources, [row for row in rows if row["profile"]["test"]], strict=True):
         path = item["executable"]
@@ -276,6 +279,7 @@ class FixtureMetricControls(unittest.TestCase):
                 roles.extend([
                     ("unittests src/bin/broker.rs", "nevrotick_lab_s02_broker", ()),
                     ("unittests src/bin/engine.rs", "nevrotick_lab_s02_engine", ()),
+                    ("unittests src/bin/prestart_compiler_owner.rs", "prestart_compiler_owner", ()),
                     ("tests/entrypoints.rs", "entrypoints", ("failed_cleanup",)),
                 ])
             return "\n".join(
@@ -310,6 +314,25 @@ class FixtureMetricControls(unittest.TestCase):
             receipt = self._ordinary_receipt(lane)
             with self.subTest(lane=lane):
                 self.assertEqual(self._receive_ordinary(receipt), ["failed_cleanup", "healthy_owner"])
+
+    def test_ordinary_receipt_requires_diagnostic_launch_and_result(self):
+        receipt = self._ordinary_receipt("fixture-test")
+        row = receipt["commands"][0]
+        output = row["output"]
+        start = output.index("     Running unittests src/bin/prestart_compiler_owner.rs")
+        end = output.index("     Running tests/entrypoints.rs", start)
+        diagnostic = output[start:end]
+        for defect, altered in (
+            ("missing launch", output[:start] + output[end:]),
+            ("wrong executable", output[:start] + diagnostic.replace(
+                "prestart_compiler_owner-", "nevrotick_lab_s02_engine-", 1) + output[end:]),
+            ("missing result", output[:start] + diagnostic.replace("test result: ok.", "", 1) + output[end:]),
+        ):
+            with self.subTest(defect=defect):
+                self.assertNotEqual(altered, output)
+                changed = {**row, "output": altered}
+                with self.assertRaises(M.Incomplete):
+                    self._receive_ordinary(receipt, commands=[changed])
 
     def test_ordinary_receipt_refuses_changed_commands_and_custody(self):
         for lane in ("fixture-test", "privilege-checkpoint"):
@@ -957,7 +980,7 @@ class FixtureMetricControls(unittest.TestCase):
                          "/work/source/tools/windows-service-fixture/Cargo.toml", "--target-dir", "/work/target",
                          "-p", "nevrotick-windows-service-fixture", "--frozen", "--offline"])
         rows = fixture_artifacts("/work/source/tools/windows-service-fixture")
-        self.assertEqual(M.fresh_fixture_build(build_messages(rows)), 7)
+        self.assertEqual(M.fresh_fixture_build(build_messages(rows)), 9)
         for offset in range(len(rows)):
             changed = copy.deepcopy(rows)
             changed[offset]["fresh"] = True
