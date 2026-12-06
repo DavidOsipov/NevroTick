@@ -1,0 +1,2 @@
+install-vcredist-template.ps1 -text whitespace=cr-at-eol
+NevroTick-VCpp-v14-lab.wsb.in -text whitespace=cr-at-eol

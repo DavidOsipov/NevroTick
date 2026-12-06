@@ -1731,6 +1731,9 @@ The [offline VC++ Sandbox provisioning trial](../../tasks/build-optimization.md#
 verified a pinned Microsoft-signed runtime in a fresh offline guest and retired
 that guest after evidence export. It supplies the runtime prerequisite only;
 the compiler actor, capacity, mapping and native execution holds above remain.
+The subsequent template status-marker correction is source-checked but awaits
+a fresh native run: Sandbox inventory timed out before another guest could be
+owned. Keep the earlier runtime trial bound to its original script bytes.
 The B1/W11 owner must
 qualify the mapped-object, protected-volume, writer and terminal-output method
 before dispatch. A direct host compile would supply only smoke-check evidence.

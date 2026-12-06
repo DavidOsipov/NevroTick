@@ -1248,6 +1248,91 @@ Primary references: [SDK downloads](https://learn.microsoft.com/en-us/windows/ap
 [GFlags commands](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/gflags-commands),
 [AppVerifier FAQ](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/application-verifier-faqs).
 
+## sandbox-mcp and Windows Sandbox labs
+
+As observed on 6 December 2026, the optional
+[sandbox-mcp v1.2.0 release](https://github.com/shanselman/sandbox-mcp/releases/tag/v1.2.0)
+is installed on this workstation from its Windows x64 archive (SHA-256
+`e0fb22207acf904bc1d8fb8da7c990f73554dbb9465c7e87a53c988eed2adecb`);
+the MCP initialization reported 27 tools. The
+[B1 provisioning checkpoint](tasks/build-optimization.md#offline-vc-v14-sandbox-provisioning-trial--6-december-2026)
+records its source identity, the separate native VC++ trial and their limits.
+Codex has a per-user `sandbox-mcp` stdio registration. Windows launchers are
+under `%LOCALAPPDATA%\NevroTick\bin\` as `sandbox-mcp-nevrotick.cmd` and
+`sbx-nevrotick.cmd`. They set `SANDBOX_MCP_HOME` to
+`%LOCALAPPDATA%\NevroTick\SandboxMcpState` and restrict
+`SANDBOX_MCP_ALLOWED_ROOTS` to the dedicated `SandboxMcpInput` directory and
+the state cache's `cache\redistributables` directory. The second root is needed
+for the tool's verified installer cache to pass its own copy-in check. Confirm
+the local registration with `codex mcp get sandbox-mcp`; an already-running
+Codex client may need a restart before the new MCP tools appear. This
+workstation setup is not an application or release dependency. After a Windows
+reinstall, verify the installation, launcher paths and MCP registration again.
+
+Read-only local availability checks from a Windows Command Prompt:
+
+```cmd
+"%LOCALAPPDATA%\NevroTick\bin\sbx-nevrotick.cmd" version
+"%LOCALAPPDATA%\NevroTick\bin\sbx-nevrotick.cmd" doctor --json
+"%LOCALAPPDATA%\NevroTick\bin\sbx-nevrotick.cmd" status --json
+```
+
+Use the [Sandbox management skill](.agents/skills/environment/manage-windows-sandbox/SKILL.md)
+and current task/hold before choosing the MCP, its `sbx` CLI or native `wsb`.
+`sbx deps <host-app.exe|folder>` is a static **host** dependency inventory; it
+does not run the app or prove guest runtime availability. The default `sbx run`
+installs no dependency. For a selected, owned app run, explicit
+`--provision vcredist:x64` (or another reviewed supported component) asks the
+tool to acquire, verify and install that prerequisite in the guest. `sbx
+provision <host-app> --provision vcredist:x64` operates only on its already
+started guest; it does not create or adopt one. `--provision auto` uses static
+diagnosis and can refuse unsupported requests;
+select an exact reviewed component for this pinned VC++ lab. The report retains
+installer source/signature, actual guest exit, runtime readback and
+`PROVISIONED`/`cleanMachine: false` provenance. A cached file is reverified;
+mutable download aliases still need a recorded exact digest. Guest optional
+components and dynamic dependencies need their own checks. The tool's default
+guest networking is enabled; selecting its offline startup can change guest
+Smart App Control state. Observe effective policy, not just requested settings.
+
+For a fresh guest that needs VC++ before any app is selected, the separate
+[offline `.wsb` source profile](tools/windows-sandbox/vcredist-v14-lab/README.md)
+runs a pinned installer check through `LogonCommand`.
+Its source template uses an `INPUT_HOST_PATH` placeholder. Render a full,
+checked C: host path, verify the input directory's exact two-file roster and
+installer/script hashes, reject links, ambiguous expansion syntax and covering
+mounts, and record the rendered XML hash before launch. Do not put
+`%LOCALAPPDATA%` or another variable in `HostFolder`: expansion by the Windows
+consumer can select a different directory from the one checked. The profile
+maps only that input read-only and writes its status inside the guest. The
+tested machine-specific rendering and native result are recorded in the B1
+checkpoint. A different rendering or later installer is a new candidate. Each
+fresh Sandbox starts without prior runtime installations; this profile and
+MCP provisioning both create **provisioned** lab guests, not clean-machine
+package evidence. `LogonCommand` can begin before `wsb start` returns its
+Sandbox ID. This profile is therefore restricted to disposable prerequisite
+setup; it does not satisfy B1's pre-effect ID custody. Freeze its source and
+configuration before launch, capture the returned ID immediately, and treat
+startup without an attributable ID as incomplete.
+
+Before an explicitly dispatched guest effect, record the exact owned Sandbox
+ID, actor, candidate bytes, host headroom and selected time/output bounds. The
+MCP cannot attach to
+an existing unowned guest; do not use force-stop or recreate an owner-prepared
+session to make a tool work. With native `wsb`, pass the explicit ID and
+`ExistingLogin` or `System` as appropriate; `ExistingLogin` does not establish
+an ordinary-user primary token, and `System` is only for a bounded privileged
+setup step. Verify host dispatch and guest `ExitCode`
+separately from registry/DLL, mapped-object, network and product observations.
+Product/native qualification needs an independently bounded writable host
+output method. For a disposable provisioning receipt, bound the export command,
+check the exact roster and retire the guest promptly; such a share supplies no
+B1 output-cap credit. Close the owned guest after collecting receipts
+and confirm the final inventory. The [W11 handoff](tasks/windows11-integration.md#419-owner-ready-sandbox-scope--3-november-2026)
+and [B1 capacity method](tasks/build-optimization.md#b1-c-only-capacity-method-correction-and-owner-inventory--6-december-2026)
+retain their native actor, whole-guest write and host-output holds. A VC++
+prerequisite pass lifts none of them.
+
 ## Windows development route
 
 The selected route is **LLVM + xwin in WSL**, retaining the documented MSVC ABI.

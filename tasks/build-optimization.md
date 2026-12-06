@@ -7400,6 +7400,18 @@ profile was prepared under the operator's C: local application data at
 `NevroTick/SandboxTemplates/vcredist-v14.51.36247/`; it maps only a read-only
 installer/script directory and starts a bounded guest-local installer check at
 logon. This profile selects neither the compiler image nor B1 execution.
+The portable [template and guest script](../tools/windows-sandbox/vcredist-v14-lab/README.md)
+are retained without the installer binary. Replacing the template's sole
+`INPUT_HOST_PATH` placeholder with the exact inspected C: input path reproduced
+the native-trial `.wsb` byte for byte. The original retained script matched
+that trial; the later source correction below has a different hash and no
+native result yet. A later rendered path or installer needs its own identity
+and effective mapping checks.
+Its `LogonCommand` can start before `wsb start` returns an ID, so it is limited
+to disposable prerequisite setup and does not satisfy B1's pre-effect ID
+custody. The source/configuration was frozen before launch and the returned
+exact ID was captured for cleanup; startup without an attributable ID would
+remain incomplete.
 
 The host input is the Microsoft-signed x64 VC++ v14 installer, file version
 14.51.36247.0, 18,731,856 bytes, SHA-256
@@ -7409,7 +7421,8 @@ The native trial used `.wsb` SHA-256
 and PowerShell source SHA-256
 `5c4b89a46af4ea7c7e56aadd01ddfe13a1d71574827ab5538c1ad899558ee236`.
 The script checks the installer hash, Microsoft Authenticode signature and
-version in the guest; it accepts an already complete same-or-newer runtime,
+version in the guest; its already-present shortcut samples the installed x64
+registry entry and two named DLL versions, not the complete runtime package,
 otherwise invokes `/install /quiet /norestart` with a 600-second bootstrapper
 limit. Timeout, reboot-required and failed/incomplete runtime states are
 recorded without a ready result. The profile requests disabled networking,
@@ -7430,7 +7443,10 @@ and ends in `Apply complete, result: 0x0, restart: None`. Both component MSI
 logs report successful completion. A separate `wsb exec` probe returned guest
 exit 0 after checking the installed x64 registry version/flag, both System32
 DLL versions at 14.51.36247.0, the input mapping and zero enabled network
-adapters. A fixed write attempt into the read-only input mapping raised
+adapters. The exact encoded predicate command and raw output were not retained
+in the six exported files, so that check is a recorded session observation;
+the exported status, registry probe and installer logs have narrower direct
+readback. A fixed write attempt into the read-only input mapping raised
 `UnauthorizedAccessException`, and the host input roster remained the two
 expected files. The exact receipts are retained under the operator's C: local
 application data at
@@ -7448,3 +7464,29 @@ effective compiler image custody or native product qualification. The next B1
 action remains the capacity and actor method above; a future app-specific MCP
 run may use explicit `--provision vcredist:x64`, but its own installer result,
 guest runtime and product effects need separate readback.
+
+**Source correction and rerun preflight:** a fresh review found that the
+original script set `installerExecuted=true` before `Start-Process`, making a
+launch failure look like execution. Its already-present shortcut could label a
+registry-plus-two-DLL sentinel `ready` without establishing the complete
+runtime. The retained source now sets the execution marker only after process
+creation and reports `preexisting-sampled` with exit 3 for that shortcut;
+`ready` requires a successful installer exit and sampled postcheck. Its
+SHA-256 is
+`633870c06eb7aae769eb53ff3fafcc520046ebc0d8fb892560fa37244c427222`.
+The script and input copy match; PowerShell 5.1 AST parsing, the exact XML
+render, the pinned installer and closed two-file roster pass. The prior native
+receipt retains its original script hash and does not qualify this revision.
+The planned fresh guest rerun stopped at preflight: native `wsb list --raw`
+returned `StatusCode=Cancelled` after about 30 seconds, and MCP `sbx status`
+timed out at 20 seconds. David closed his guest, but the same inventory failure
+persisted. One exact user-owned `WindowsSandboxServer.exe` control-process
+restart did not restore the API; no new guest or installer process was started.
+That restart exceeded the Sandbox skill's normal guest-only teardown boundary;
+no further host control-process action is selected for this attempt.
+Hyper-V/HCS inventory was unavailable to the ordinary host token. Do not retry
+native launch until the CLI reports an empty inventory and can return an exact
+owned ID. The next run should retain a self-describing bounded probe file for
+registry, both DLLs, effective network state and mapped-input refusal, plus
+the guest exit and component logs. No fresh native credit is claimed for the
+source correction.

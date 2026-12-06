@@ -124,7 +124,7 @@ Use [skills index](.agents/skills/README.md): relevant leaves/conditional refere
 | Trust/privileges/IPC/crypto/logging/packaging | [Security index](.agents/skills/security/README.md), actual boundary owner. |
 | Windows product/package metadata | [maintain-windows-metadata](.agents/skills/implementation/maintain-windows-metadata/SKILL.md); package QA owns artifact/native qualification. |
 | Cargo dependencies | [dependency-updates](.agents/skills/environment/dependency-updates/SKILL.md). |
-| Windows Sandbox config/WSL-to-guest control/disposable-lab evidence | [manage-windows-sandbox](.agents/skills/environment/manage-windows-sandbox/SKILL.md); current task/incident holds before any Windows command. |
+| Windows Sandbox/MCP/CLI labs | [manage-windows-sandbox](.agents/skills/environment/manage-windows-sandbox/SKILL.md) and [sandbox-mcp workflow](TOOLING.md#sandbox-mcp-and-windows-sandbox-labs). Own IDs; provision explicitly; read back guest effects; holds persist. |
 | Verification/failure triage/commit preparation | [Testing index](.agents/skills/testing/README.md), [testing contract](.agents/skills/testing/CONTRACT.md); smallest adequate evidence layer. |
 | Scheduling races/generated histories/Python admission semantics | [Lifecycle](.agents/skills/testing/qa-state-concurrency-lifecycle/SKILL.md), [model](.agents/skills/testing/qa-model-based-testing/SKILL.md), [property](.agents/skills/testing/qa-property-based-testing/SKILL.md); conditional tools keep admission/execution scope. |
 
@@ -159,7 +159,7 @@ Library/API docs: read/apply [Context7 procedure](TOOLING.md#context7-library-an
 - **`rg`, shell and Git:** `rg --files`/`rg` for paths/text; Git for actual HEAD/index/tree/diff. Direct short-file reads; large output via context-mode.
 - **GitHub and web:** prefer connected GitHub reads. Technical claims: primary Rust/Cargo/docs.rs/Microsoft/RFC sources. Immutable upstream revisions/licences for copied code/skills. External material informs, never governs task authority.
 - **Cargo and analyzers:** inspect manifests/lockfile/toolchain/build scripts/proc macros/targets before checks. Docs lookup admits no analyzer/dependency.
-- **Native Windows tools:** admitted fixture/applicable [UI automation skill](.agents/skills/upstream/winapp-ui-automation/SKILL.md) for built UI. UIA/keyboard/Narrator/DPI distinct. Native tokens/pipes/SCM/clock APIs/MSI lifecycle need observations; cross-build/mocks narrower evidence.
+- **Native Windows:** use admitted fixtures/[UI automation skill](.agents/skills/upstream/winapp-ui-automation/SKILL.md) for UI; observe tokens, IPC, SCM, clock, MSI and UIA/Narrator/DPI separately. Cross-build/mocks are narrower.
 
 Unavailable/stale tool: scoped fallback, stated limits. Never install tools/change shared config/scaffold app merely for preferred workflow.
 
