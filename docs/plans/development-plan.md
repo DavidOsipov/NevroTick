@@ -2264,6 +2264,13 @@ trust. Continue the existing OPEN-8/R-05 current-status method/profile freeze
 before implementing its issuer; missing genuine mapping/date/scale still blocks
 the positive Core path.
 
+**OPEN-8 evidence checkpoint — 7 December:** the
+[current-status task](../../tasks/s0.1-crypto-feasibility.md#open-8-typed-crl-evidence-control--7-december-2026)
+defines a Windows CRL control for typed evidence and signed expiry readback.
+The [offline OCSP successor](../../tasks/s0.1-crypto-feasibility.md#open-8-offline-signature-and-responder-controls--7-december-2026)
+adds verified signature and responder-authorization refusals for the exact
+target. Native status-object selection and current grant issuance remain open.
+
 The [Core stop/context record](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026)
 retains the original4,500-second slice and4,473.679s consumed. Its campaign flag
 is closed; another qualification-only invocation cannot reset that incomplete
