@@ -647,7 +647,7 @@ fn blackhole_then_reply(first_ip: IpAddr, second_ip: IpAddr) -> Check<()> {
     let (prepared, _control) = prepare_address_round(config)?;
     let schedule = product_ok(ControlSchedule::new(None, None), "quiet schedule refused")?;
     let responder = ReplyPeer::spawn(second, ReplyKind::Ordinary)?;
-    let started = Instant::now();
+    let started: Instant = Instant::now();
     let result = execute_address_round(prepared, &schedule);
     let seen = responder.finish();
     let (report, seen) = joined_result(result, seen)?;
@@ -667,6 +667,11 @@ fn blackhole_then_reply(first_ip: IpAddr, second_ip: IpAddr) -> Check<()> {
     assert_eq!(second_report.peer(), peers[1]);
     assert_eq!(second_report.report().status(), Status::Header);
     assert_eq!(second_report.report().stratum(), Some(2));
+    assert!(started <= first_report.registered_at());
+    assert!(first_report.registered_at() <= first_report.terminal_at());
+    assert!(first_report.terminal_at() <= second_report.registered_at());
+    assert!(second_report.registered_at() <= seen.received);
+    assert!(seen.received <= second_report.terminal_at());
     let (first_count, first_token) = observe_queries(&first)?;
     assert_eq!(
         first_count, 1,
@@ -855,18 +860,22 @@ fn configured_round_binds_exact_revision_before_endpoint_publication() -> Check<
     let (prepared, _): (PreparedAddressRound, ControlHandle) = bound
         .prepare_before(cutoff)?
         .ok_or(PilotError::InternalState)?;
+    let started: Instant = Instant::now();
     let report: AddressRoundReport = execute_round_with_reply(
         prepared,
         &ControlSchedule::new(None, None)?,
         ReplyPeer::spawn(second, ReplyKind::Ordinary)?,
     )?;
     assert_eq!(report.round_end(), AddressRoundEnd::Reply);
-    assert_eq!(report.attempts().len(), 1);
-    assert_eq!(report.attempts()[0].peer(), peers[1]);
-    let facts: &crate::TransportFacts = report.attempts()[0]
-        .report()
-        .facts()
-        .ok_or(PilotError::InternalState)?;
+    let [attempt]: &[AddressAttempt] = report.attempts() else {
+        return Err(PilotError::InternalState.into());
+    };
+    assert_eq!(attempt.peer(), peers[1]);
+    let facts: &crate::TransportFacts =
+        attempt.report().facts().ok_or(PilotError::InternalState)?;
+    assert!(started <= attempt.registered_at());
+    assert!(attempt.registered_at() <= facts.send_before().monotonic());
+    assert!(facts.processing() <= attempt.terminal_at());
     assert!(facts
         .source_configuration()
         .is_some_and(|actual: &SourceConfigurationSnapshot| actual.same_configuration(&current)));
@@ -997,6 +1006,7 @@ fn configured_round_late_execution_retires_before_driver_admission() -> Check<()
         );
         assert!(report.attempts().is_empty());
         assert!(report.policy_refusals().is_empty());
+        assert!(report.bind_refusals().is_empty());
         assert!(report.primary_error().is_none());
         assert!(report.cleanup_errors().iter().all(Option::is_none));
     }
@@ -1034,12 +1044,20 @@ fn configured_round_original_cutoff_clamps_a_running_request() -> Check<()> {
         .ok_or(PilotError::InternalState)?;
     let schedule: ControlSchedule =
         ControlSchedule::new(Some(Duration::from_secs(2)), Some(Duration::from_secs(2)))?;
+    let started: Instant = Instant::now();
     let report: AddressRoundReport = execute_address_round(prepared, &schedule)?;
+    let returned: Instant = Instant::now();
     assert_eq!(observe_queries(&first)?.0, 1);
     assert_eq!(observe_queries(&second)?.0, 0);
     assert_eq!(report.round_end(), AddressRoundEnd::Deadline);
-    assert_eq!(report.attempts().len(), 1);
-    assert_eq!(report.attempts()[0].peer(), peers[0]);
+    let [attempt]: &[AddressAttempt] = report.attempts() else {
+        return Err(PilotError::InternalState.into());
+    };
+    assert_eq!(attempt.peer(), peers[0]);
+    assert_eq!(attempt.report().status(), Status::Timeout);
+    assert!(attempt.report().facts().is_none());
+    assert!(started <= attempt.registered_at() && attempt.registered_at() < cutoff);
+    assert!(cutoff <= attempt.terminal_at() && attempt.terminal_at() <= returned);
     assert!(report.cleanup_errors().iter().all(Option::is_none));
     Ok(())
 }
@@ -4603,7 +4621,7 @@ fn managed_round_receiving_rejects_downgraded_and_foreign_bindings_before_send()
 
 /// One synthetic receiving proposal after genuine managed header completion.
 #[derive(Clone, Copy)]
-enum SourceTransferProposal {
+enum AddressTransferProposal {
     /// Preserve the genuine final commit's original managed identity.
     Original,
     /// Preserve original history despite a later configuration replacement.
@@ -4614,6 +4632,8 @@ enum SourceTransferProposal {
     Foreign,
     /// Remove only the managed provenance, without changing its actual header.
     Missing,
+    /// Move the terminal reading one nanosecond before socket registration.
+    ReversedTiming,
 }
 
 /// Admit native fixture observations only after the actual peer has been joined.
@@ -4667,11 +4687,14 @@ fn assert_source_transfer_history(
     source: &crate::SourceHandle,
     peer: SocketAddr,
     observed: u8,
+    (registered_at, terminal_at): (Instant, Instant),
 ) {
     assert_eq!(observed, 2);
     assert_eq!(report.attempts().len(), 1);
     let accepted = &report.attempts()[0];
     assert_eq!(accepted.peer(), peer);
+    assert_eq!(accepted.registered_at(), registered_at);
+    assert_eq!(accepted.terminal_at(), terminal_at);
     assert_eq!(accepted.report().status(), Status::Header);
     assert_eq!(
         (accepted.report().received(), accepted.report().rejected()),
@@ -4684,20 +4707,30 @@ fn assert_source_transfer_history(
     }));
 }
 
-/// Challenge historical receiving context after one genuine, joined native result.
+/// Prepare one controlled transfer from a real terminal request after peer join.
 /// # Errors
-/// Preserve actual configuration replacement and bound source/endpoint failures.
+/// Preserve original chronology, configuration and bound source/endpoint failures.
 /// # Panics
 /// Reject missing original provenance or a replacement that reuses its identity.
-fn propose_source_transfer_history(
-    facts: &mut crate::TransportFacts,
-    proposal: SourceTransferProposal,
+fn propose_address_transfer_history(
+    slot: &mut LiveSlot,
+    proposal: AddressTransferProposal,
     authority: &mut crate::SourcePolicyAuthority,
     original_configuration: &crate::SourceConfigurationSnapshot,
     source: &crate::SourceHandle,
     foreign: &crate::SourceHandle,
     peer: SocketAddr,
 ) -> Check<()> {
+    if matches!(proposal, AddressTransferProposal::ReversedTiming) {
+        slot.terminal_at = Some(
+            slot.registered_at
+                .checked_sub(Duration::from_nanos(1))
+                .ok_or(PilotError::DeadlineOverflow)?,
+        );
+    }
+    let crate::Phase::Done(TerminalOutcome::Header { facts, .. }) = &mut slot.phase else {
+        return Err("genuine ordinary terminal result lost its facts".into());
+    };
     assert!(
         facts
             .source_identity()
@@ -4710,8 +4743,8 @@ fn propose_source_transfer_history(
     );
     if matches!(
         proposal,
-        SourceTransferProposal::OriginalAfterReplacement
-            | SourceTransferProposal::ReplacedConfiguration
+        AddressTransferProposal::OriginalAfterReplacement
+            | AddressTransferProposal::ReplacedConfiguration
     ) {
         let replacement = authority.replace_source_configuration(
             original_configuration,
@@ -4721,14 +4754,16 @@ fn propose_source_transfer_history(
     }
     // These are synthetic transfer inputs, not different native acquisitions.
     match proposal {
-        SourceTransferProposal::Original | SourceTransferProposal::OriginalAfterReplacement => {}
-        SourceTransferProposal::ReplacedConfiguration => {
+        AddressTransferProposal::Original
+        | AddressTransferProposal::OriginalAfterReplacement
+        | AddressTransferProposal::ReversedTiming => {}
+        AddressTransferProposal::ReplacedConfiguration => {
             facts.source_context = SourceMode::Managed(source.bind(peer)?).source_context();
         }
-        SourceTransferProposal::Foreign => {
+        AddressTransferProposal::Foreign => {
             facts.source_context = SourceMode::Managed(foreign.bind(peer)?).source_context();
         }
-        SourceTransferProposal::Missing => facts.source_context = None,
+        AddressTransferProposal::Missing => facts.source_context = None,
     }
     Ok(())
 }
@@ -4737,8 +4772,8 @@ fn propose_source_transfer_history(
 /// # Errors
 /// Preserve allocation, setup, native I/O, runtime and joined peer failures.
 /// # Panics
-/// Refuse misplaced provenance before adopting history or acknowledging progress.
-fn source_transfer_case(proposal: SourceTransferProposal) -> Check<()> {
+/// Refuse misplaced provenance or reversed timing before adopting history or acknowledging progress.
+fn source_transfer_case(proposal: AddressTransferProposal) -> Check<()> {
     let mut authority = crate::source_policy::isolated_authority(crate::SourcePolicyLimits::new(
         2,
         2,
@@ -4788,11 +4823,12 @@ fn source_transfer_case(proposal: SourceTransferProposal) -> Check<()> {
     });
     let joined = responder.finish();
     let mut slot = joined_source_transfer_slot(produced, joined, plan.request_end)?;
-    let crate::Phase::Done(TerminalOutcome::Header { facts, .. }) = &mut slot.phase else {
-        return Err("genuine ordinary terminal result lost its facts".into());
-    };
-    propose_source_transfer_history(
-        facts,
+    let timing: (Instant, Instant) = (
+        slot.registered_at,
+        slot.terminal_at.ok_or(PilotError::InternalState)?,
+    );
+    propose_address_transfer_history(
+        &mut slot,
         proposal,
         &mut authority,
         &original_configuration,
@@ -4811,13 +4847,14 @@ fn source_transfer_case(proposal: SourceTransferProposal) -> Check<()> {
         &mut |_, _| observed += 1,
     );
     match proposal {
-        SourceTransferProposal::Original | SourceTransferProposal::OriginalAfterReplacement => {
+        AddressTransferProposal::Original | AddressTransferProposal::OriginalAfterReplacement => {
             assert_eq!(transferred?, Some(AddressRoundEnd::Reply));
-            assert_source_transfer_history(&report, &source, peers[0], observed);
+            assert_source_transfer_history(&report, &source, peers[0], observed, timing);
         }
-        SourceTransferProposal::Foreign
-        | SourceTransferProposal::Missing
-        | SourceTransferProposal::ReplacedConfiguration => {
+        AddressTransferProposal::Foreign
+        | AddressTransferProposal::Missing
+        | AddressTransferProposal::ReplacedConfiguration
+        | AddressTransferProposal::ReversedTiming => {
             assert!(matches!(transferred, Err(PilotError::InternalState)));
             assert_eq!(observed, 0);
             assert!(report.attempts().is_empty() && report.policy_refusals().is_empty());
@@ -4835,19 +4872,20 @@ fn source_transfer_case(proposal: SourceTransferProposal) -> Check<()> {
     Ok(())
 }
 
-/// Source substitution cannot adopt history, finish the cursor or start fallback.
+/// Source substitution or reversed timing cannot adopt history or release the cursor.
 /// # Errors
 /// Preserve each independent phase's actual setup, native, runtime and peer errors.
 /// # Panics
-/// Reject foreign/absent facts while preserving the genuine transfer neighbor.
+/// Reject substituted facts while preserving the genuine transfer neighbor.
 #[test]
 fn managed_source_provenance_address_transfer_binds_the_original_candidate() -> Check<()> {
     for proposal in [
-        SourceTransferProposal::Original,
-        SourceTransferProposal::OriginalAfterReplacement,
-        SourceTransferProposal::ReplacedConfiguration,
-        SourceTransferProposal::Foreign,
-        SourceTransferProposal::Missing,
+        AddressTransferProposal::Original,
+        AddressTransferProposal::OriginalAfterReplacement,
+        AddressTransferProposal::ReplacedConfiguration,
+        AddressTransferProposal::Foreign,
+        AddressTransferProposal::Missing,
+        AddressTransferProposal::ReversedTiming,
     ] {
         source_transfer_case(proposal)?;
     }

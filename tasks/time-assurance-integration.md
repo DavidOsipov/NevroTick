@@ -5106,3 +5106,47 @@ AVX-512 compatibility and upstream documentation observations remain recorded in
 the build child. Final source/current dependency checks are pending. This
 source/graph adoption does not admit Roughtime portable/native execution, select
 new backend flags, complete metrics or establish production clock authority.
+
+### TA-W02/04 cadence activation handoff — 7 December 2026
+
+The first Engine-side cadence slice consumes saved-policy and commit observations from the
+existing S3.2/S3.3 machine-policy owner. [Architecture §8.6](../docs/windows-time-architecture.md#86-exceptional-recovery-and-synchronization-period-scheduling--29-november-2026)
+requires one ordinary/recovery schedule. [§12.2](../docs/windows-time-architecture.md#122-configuration-semantics)
+distinguishes saved policy, effective acquisition and an unresolved outcome.
+On `154f491`, the [Slint interval action](../crates/nevrotick-ui/src/slint_host.rs)
+updates process-local preferences. The Engine's
+[`AcquisitionSession::prepare_before`](../crates/nevrotick-engine/src/session.rs)
+can consume an inner work cutoff, and the Windows service fixture can execute
+one bounded acquisition. The workspace still needs the production policy issuer
+and the ordinary-round caller. A GUI value, service Running state or a
+per-source configuration snapshot supplies neither of those inputs.
+
+**First contract candidate.** The service authorizes a cadence-only command
+against the current expected revision. Its checked interval, original operation,
+policy owner and predecessor remain bound through commit and reconciliation.
+Use the existing protected-policy authorization. An ordinary-user edit grant,
+if needed, requires a separate decision. The Engine owns effective activation:
+an acknowledgement follows installation of the schedule for the exact saved
+revision in the current qualified monotonic frame. Status reads that same owner.
+Keep at most one unresolved cadence operation and one unfinished round in the
+initial interface. The first implementation must preserve these observations:
+
+| Independent input and reached boundary | Required result |
+| --- | --- |
+| A is effective. An authorized cadence-only A-to-B command arrives while `W=0` or unknown. Its interval and expected revision are valid. | The service can save B under its own guards. The roster, quorum and peer restrictions retain their state. A neighboring quorum or combined-source Apply refuses for working-set insufficiency or missing evidence. |
+| A draft, cancelled authorization or proven precommit refusal for the original edit. | Preserve the existing effective schedule and any earlier unresolved state. No new revision or round is published by this result. |
+| The service confirms B saved, but Engine activation is applying. | Report saved B and hold affected new rounds until current Engine activation is confirmed. A saved revision alone cannot settle effective-state reconciliation. |
+| Commit or activation is indeterminate, including a lost reply. | Preserve independently known saved facts and hold affected new rounds. Resolve uncertain commit by S3.3 readback of the original operation. Resolve uncertain activation from the current Engine owner for the original operation, exact saved revision and current clock frame. If B is already effective, readback resolves the uncertainty without repeating activation. Foreign, stale or replayed acknowledgements cannot settle it. |
+| A round remains in flight when B becomes effective. | Retain A's original identity, cutoff and completion custody. Settle A's history once. It cannot move B's next deadline or grant a second, overlapping round. Recheck current authority at send/connect and current-result admission/publication, as well as current revision, continuity, peer floors, pause/postponement and aggregate limits before new round admission. Earlier history supplies no authority for an old-revision effect or current evidence. |
+| Trusted fixture coordinates one tick before and at an independently prescribed due time, followed by repeated overdue triggers. A later frame is unknown. | The outer time check first refuses, then allows one claim under current guards. Coalesce further triggers. Invalidate coordinates from the withdrawn frame. A reconciled revision and qualified frame restore useful eligibility. An outer due reading cannot substitute for the inner request cutoff. |
+
+**Implementation split.** Prepare the parameterized Engine activation/admission
+contract with the existing TA-C04/05/16 controls and connect it to a bounded
+round consumer. Freeze the shipping Automatic-period supplier, Custom range,
+initial and revised deadline rules, and service clock-frame continuity before
+enabling recurring production use. Test candidate periods and deadlines are
+independent fixture inputs. Only the actual protected S3.2/S3.3 handler and
+durable readback can establish service authority or commit certainty. This
+planning checkpoint supports source implementation and local regression
+selection. The service, wire schema, timing defaults, durable state,
+scheduler-to-Q and native exits remain open.

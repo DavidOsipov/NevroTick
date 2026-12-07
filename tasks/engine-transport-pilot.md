@@ -40430,3 +40430,38 @@ outside its scope. The existing Engine 90%/95% checkpoints remain open.
 still requires the scheduler and reconciled effective policy, durable
 producer/round/attempt/assessment identity, qualified original attempt time and
 completion evidence, bounded serialized handoff and native custody. Complete MSIX and release acceptance remain open.
+
+### Q-S09 address candidate monotonic timing — 7 December 2026
+
+The [address-round receiver](../crates/nevrotick-engine/src/address_round.rs)
+now exposes the existing local monotonic registration and first logical
+terminal readings on `AddressAttempt`. It takes registration from the actual
+`LiveSlot` and borrows the terminal reading already owned by its transferred
+`SlotReport`. Reversed chronology refuses before appending an attempt or
+acknowledging the cursor. Rejected setup and never-started candidates continue
+to produce no terminal attempt. The original timeout and send classification
+retain their separate meaning. Both readings are process-local observations.
+The persisted attempt-start contract, qualified time mapping and native
+completion custody remain open under Q-S09 and W11.
+
+The selected [component and contract controls](../crates/nevrotick-engine/tests/private/address_round.rs)
+exercise the receiving operation after a genuine joined reply and compare both
+published readings to the originating slot. A one-nanosecond reversal in that
+same transfer must refuse with the cursor and report unadvanced. Actual loopback
+controls retain the reply's send/processing bracket, order timeout then fallback,
+and bound the first timeout at the original cutoff. Early Stop, expiry and
+invalidation retain the traffic-free and empty terminal-attempt controls.
+Independent source review of the report and checked transfer passed. The
+selected checks are local Engine evidence for DATA-09/10 and CHECK-25/27.
+
+The configured isolated WSL explicit KE Engine row passed **12/12 stages**,
+including formatting, graph admission, compiler, Clippy, **713 ordinary** and
+**713 optimized tests**, and **91 doctests**. Both reconciled test inventories
+include the seven affected cases. The run matched all 854 captured source
+inputs and its admitted tool and vendor bytes at both ends, and retired its
+private scratch after 209.052 seconds. The receipt SHA-256 is
+`70de3b82cf52af4e3cd4842363ef656b1c62fa9d488534b65d9960f85547960f`.
+
+The next production dependency is the [TA-W02/04 cadence activation handoff](time-assurance-integration.md#ta-w0204-cadence-activation-handoff--7-december-2026).
+The actual scheduler, authoritative stable IDs, durable serialized Q handoff,
+Engine metric qualification, native Windows and release gates remain open.

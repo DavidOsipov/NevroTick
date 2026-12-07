@@ -2033,6 +2033,18 @@ passed 713 ordinary tests and 91 doctests. Production Q still depends on the
 TA-W02/04 effective-policy and scheduler cadence contract, followed by stable
 identity, qualified timing and bounded writer handoff.
 
+**Q-S09 address candidate history — 7 December:** the [Engine receiver](../../tasks/engine-transport-pilot.md#q-s09-address-candidate-monotonic-timing--7-december-2026)
+keeps an attempted address's local registration and first terminal instants
+with its original slot report. Pre-registration refusals expose no such
+attempt. This supplies the original two readings for later Q integration.
+
+**Q-S09 cadence handoff — 7 December:** the [TA-W02/04 source contract](../../tasks/time-assurance-integration.md#ta-w0204-cadence-activation-handoff--7-december-2026)
+defines the next Engine boundary from the service's saved-policy observation
+to a confirmed effective revision and one guarded ordinary/recovery schedule.
+The production issuer, cadence defaults, deadline rules and qualified clock
+frame remain open. The parameterized Engine contract can proceed through the
+paired confirmed, applying, indeterminate and in-flight cases.
+
 **Root dependency checkpoint — 7 December:** the
 [hosted Rust dependency gate](https://github.com/DavidOsipov/NevroTick/actions/runs/47810927691/job/146600934954)
 refused the locked `serde_json 1.0.154` before product compilation. David

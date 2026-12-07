@@ -494,6 +494,8 @@ impl AddressBindRefusal {
 pub struct AddressAttempt {
     /// Checked destination consumed by this actual socket owner.
     peer: SocketAddr,
+    /// Local monotonic reading after this socket's successful Tokio registration.
+    registered_at: Instant,
     /// Historical terminal report; it is never promoted to source admission.
     report: SlotReport,
 }
@@ -509,6 +511,20 @@ impl AddressAttempt {
     #[must_use]
     pub fn report(&self) -> &SlotReport {
         &self.report
+    }
+
+    /// Return the local monotonic instant after this socket registered with Tokio.
+    /// Registration alone establishes neither send entry nor a persistent attempt start.
+    #[must_use]
+    pub const fn registered_at(&self) -> Instant {
+        self.registered_at
+    }
+
+    /// Return the same socket owner's first logical terminal transition.
+    /// The local monotonic reading grants neither native completion nor a UTC mapping.
+    #[must_use]
+    pub const fn terminal_at(&self) -> Instant {
+        self.report.terminal_at
     }
 }
 
@@ -1025,10 +1041,10 @@ where
     Ok(end.or(refused_end))
 }
 
-/// Transfer actual socket retirement and its historical terminal facts exactly once.
+/// Transfer actual socket retirement, original timing and terminal facts exactly once.
 /// Cursor acknowledgement and fresh summary follow the real report/drop transfer.
 /// # Errors
-/// Preserve report/cursor contradictions and the captured original policy cause.
+/// Refuse reversed timing and report/cursor contradictions; retain the original policy cause.
 fn transfer_candidate_report<O>(
     slot: LiveSlot,
     claim: progress::Claim<'_, '_>,
@@ -1040,8 +1056,12 @@ fn transfer_candidate_report<O>(
 where
     O: FnMut(u8, RoundCheckpoint),
 {
-    let (index, peer, _) = claim.parts();
-    let completed = slot.into_report(index)?;
+    let (index, peer, _): (u8, SocketAddr, Instant) = claim.parts();
+    let registered_at: Instant = slot.registered_at;
+    let completed: SlotReport = slot.into_report(index)?;
+    if completed.terminal_at < registered_at {
+        return Err(PilotError::InternalState);
+    }
     if completed.facts().is_some_and(|facts| {
         !crate::source_policy::SourceContext::same_optional(
             facts.source_context.as_ref(),
@@ -1054,6 +1074,7 @@ where
     let policy_cause = completed.source_policy_refusal();
     report.attempts.push(AddressAttempt {
         peer,
+        registered_at,
         report: completed,
     });
     claim.finish(index)?;
