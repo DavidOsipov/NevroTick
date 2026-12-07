@@ -1,13 +1,14 @@
-"""Q-S02/Q-S04/Q-S09 in-memory fixture for one ordinary NTP RTT cohort.
+"""Q-S02/Q-S04/Q-S05/Q-S09 in-memory fixture for two ordinary NTP RTT cohorts.
 
 The fixture admits a single producer, successful sent attempts, peer timeouts
-and known cancellation positions, and six retained attempts. Its finite profile
-exercises writes, one final window seal and reads of the committed population.
+and known cancellation positions, and six retained attempts. Each round stays
+within one attempt-start cohort. Its finite profile exercises writes, one final
+window seal and checked reads of the committed populations.
 """
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 from hashlib import sha256
 import sqlite3
@@ -34,11 +35,13 @@ _MAX_INPUTS = _MAX_ATTEMPTS + _MAX_ASSESSMENTS
 _MAX_BATCH = 2
 _RECEIPTS = 2
 _COHORT_END_NS = 100
+_MAX_COHORTS = 2
 _FIXTURE_CLOSE_NS = FINAL_WINDOW_NS + 10
 _COMPATIBILITY_REVISION = 1
 _EVALUATOR_REVISION = 1
 _SEGMENT = b"s" * 16
 _WINDOW = b"w" * 16
+EventKey = tuple[int, bytes, int]
 
 
 def _identity(value: object) -> bytes:
@@ -51,6 +54,11 @@ def _integer(value: object, minimum: int, maximum: int) -> int:
     if type(value) is not int or not minimum <= value <= maximum:
         raise ValueError("terminal-integer")
     return value
+
+
+def _cohort_index(started_ns: int) -> int:
+    """The fixture's two disjoint attempt-start cohorts, never completion order."""
+    return started_ns // _COHORT_END_NS
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +75,7 @@ class TerminalAttempt:
     def __post_init__(self) -> None:
         _identity(self.observation_id)
         _identity(self.attempt_id)
-        _integer(self.started_ns, 0, _COHORT_END_NS - 1)
+        _integer(self.started_ns, 0, _MAX_COHORTS * _COHORT_END_NS - 1)
         _integer(self.completed_ns, self.started_ns, FINAL_WINDOW_NS - 1)
         if type(self.outcome) is not Outcome:
             raise ValueError("terminal-outcome")
@@ -102,6 +110,10 @@ class TerminalBatch:
         _integer(self.first_input_seq, 1, I64_MAX - len(self.attempts) + 1)
         if any(type(attempt) is not TerminalAttempt for attempt in self.attempts):
             raise ValueError("terminal-attempt-type")
+        for attempt in self.attempts:
+            attempt.__post_init__()
+        if len({_cohort_index(attempt.started_ns) for attempt in self.attempts}) != 1:
+            raise ValueError("terminal-round-cohort")
         for identities in (
             {_identity(attempt.attempt_id) for attempt in self.attempts},
             {_identity(attempt.observation_id) for attempt in self.attempts},
@@ -214,16 +226,92 @@ class RttWindowView:
 
 
 @dataclass(frozen=True, slots=True)
+class LatestHealth:
+    """One advisory original cohort in this fixture's exact comparison domain."""
+
+    history_id: bytes
+    producer_id: bytes
+    coverage_context_id: int
+    bucket_id: int
+    clock_segment_id: bytes
+    clock_kind: ClockKind
+    window_index: int
+    window_width_ns: int
+    cohort_start_ns: int
+    cohort_end_ns: int
+    first_input_seq: int
+    last_input_seq: int
+    first_observation_ns: int | None
+    last_observation_ns: int | None
+    last_usable_ns: int | None
+    last_completion_ns: int
+    population_count: int
+    valid_count: int
+    value_state: ValueState
+    moments: RttMoments | None
+    coverage: RecordCoverage
+    selection_assessed: int
+    created_commit_seq: int
+    last_commit_seq: int
+    age_ns: None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RecentExplanation:
+    """One checked summary event; its age has no qualified time mapping."""
+
+    history_id: bytes
+    producer_id: bytes
+    event_seq: int
+    context_id: int
+    bucket_id: int
+    kind: EventKind
+    reason: EventReason
+    event_ns: int
+    clock_segment_id: bytes
+    clock_kind: ClockKind
+    recorded_commit_seq: int
+    evaluated_commit_seq: int
+    basis_first_seq: int
+    basis_last_seq: int
+    known_basis_count: int
+    reconstruction: Reconstruction
+    age_ns: None = None
+
+    def key(self) -> EventKey:
+        return self.recorded_commit_seq, self.producer_id, self.event_seq
+
+
+@dataclass(frozen=True, slots=True)
+class _EventCursor:
+    """Seek with one owner-issued key proof in a fixed committed query scope."""
+
+    history_id: bytes
+    context_id: int
+    clock_segment_id: bytes
+    commit_seq: int
+    key: EventKey
+    _proof: object = field(repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class RecentExplanationPage:
+    events: tuple[RecentExplanation, ...]
+    next_cursor: _EventCursor | None
+
+
+@dataclass(frozen=True, slots=True)
 class _Population:
-    """Checked projection for this fixture's one bounded open cohort."""
+    """Checked RTT population for a short cohort or the complete final window."""
 
     first_commit: int
     last_input_seq: int
     amount: int
     sent: int
     present: int
-    first_observed_ns: int | None
-    last_observed_ns: int | None
+    first_observed_ns: int
+    last_observed_ns: int
+    last_usable_ns: int | None
     completed_ns: int
     moments: RttMoments | None
     stages: tuple[tuple[int, int, int], ...]
@@ -242,6 +330,20 @@ class _Population:
             return None, None, None, None, None
         return (moments.minimum_ns, moments.maximum_ns, moments.minimum_ns,
                 moments.mean_delta_ns, moments.m2_ns2)
+
+
+@dataclass(frozen=True, slots=True)
+class _CohortProjection:
+    index: int
+    first_input_seq: int
+    last_input_seq: int
+    last_commit_seq: int
+    selection_assessed: int
+    population: _Population
+
+    @property
+    def bucket_id(self) -> int:
+        return self.index + 1
 
 
 class CommitUncertain(RuntimeError):
@@ -360,7 +462,7 @@ def _project(
     if len(attempts) != amount:
         raise ValueError("terminal-retained-originals")
     values: list[int] = []
-    observations: list[int] = []
+    usable_observations: list[int] = []
     sent: int = 0
     stage_counts: dict[tuple[Stage, Outcome], int] = {}
     positions: tuple[int, ...] = tuple(
@@ -377,7 +479,7 @@ def _project(
         value: int | None = row.value.value_ns
         if value is not None:
             values.append(value)
-            observations.append(row.observed_ns)
+            usable_observations.append(row.observed_ns)
         elif row.value.absence is not Absence.NOT_PRODUCED:
             raise ValueError("terminal-fixture-absence")
         if attempt.outcome is not Outcome.BEFORE_SEND_CANCELLED:
@@ -407,7 +509,8 @@ def _project(
     )
     return _Population(
         rows[0].recorded_commit_seq, rows[-1].input_seq, amount, sent, present,
-        min(observations, default=None), max(observations, default=None),
+        min(row.observed_ns for row in rows), max(row.observed_ns for row in rows),
+        max(usable_observations, default=None),
         max(row.observed_ns for row in rows),
         moments,
         stages,
@@ -541,6 +644,8 @@ class TerminalBatchFixture:
         self._issuer = producer
         self._history = producer._history
         self._producer = producer._producer
+        self._cursor_frontier: int = -1
+        self._issued_proofs: dict[EventKey, object] = {}
         self._db = _open_candidate()
         self._available = True
         self._committed: _CommitFrontier = _CommitFrontier(0, 0)
@@ -709,7 +814,8 @@ class TerminalBatchFixture:
                     (assessment.input_seq, assessment.input_seq, recorded_commit))):
                 raise ValueError("terminal-assessment-receipt")
             expected.append((
-                self._history, self._producer, assessment.input_seq, 1, 1,
+                self._history, self._producer, assessment.input_seq, 1,
+                _cohort_index(original.attempts[0].started_ns) + 1,
                 int(EventKind.ASSESSMENT_SUMMARY), int(EventReason.INSUFFICIENT_EVIDENCE),
                 assessment.event_ns, _SEGMENT, int(ClockKind.MONOTONIC),
                 recorded_commit, original_commit,
@@ -779,7 +885,8 @@ class TerminalBatchFixture:
         return tuple(
             RecentObservation(
                 self._history, self._producer, attempt.observation_id, attempt.attempt_id,
-                1, _WINDOW, 0, 2, attempt.completed_ns, _SEGMENT, ClockKind.MONOTONIC,
+                _cohort_index(attempt.started_ns) + 1, _WINDOW, 0, 2,
+                attempt.completed_ns, _SEGMENT, ClockKind.MONOTONIC,
                 attempt.value(), input_seq, commit,
             )
             for input_seq, attempt in enumerate(batch.attempts, start=batch.first_input_seq)
@@ -793,6 +900,49 @@ class TerminalBatchFixture:
             if type(fact) is TerminalBatch
             for row in self._observations(fact, original_commit)
         )
+
+    def _cohorts(
+        self, rows: tuple[RecentObservation, ...], input_commit: int,
+    ) -> tuple[_CohortProjection, ...]:
+        """Partition the bounded original window by issued attempt-start cohort."""
+        facts: tuple[TerminalBatch | LateAssessment, ...] = self._issuer._inputs[:input_commit]
+        results: list[_CohortProjection] = []
+        covered: int = 0
+        for index in range(_MAX_COHORTS):
+            originals: tuple[TerminalBatch, ...] = tuple(
+                fact for fact in facts if type(fact) is TerminalBatch
+                and _cohort_index(fact.attempts[0].started_ns) == index
+            )
+            if not originals:
+                continue
+            selected: tuple[RecentObservation, ...] = tuple(
+                row for row in rows if row.bucket_id == index + 1
+            )
+            projection: _Population = _project(selected, originals)
+            assigned: tuple[tuple[int, TerminalBatch | LateAssessment], ...] = tuple(
+                (commit, fact) for commit, fact in enumerate(facts, start=1)
+                if (type(fact) is TerminalBatch
+                    and _cohort_index(fact.attempts[0].started_ns) == index)
+                or (type(fact) is LateAssessment and _cohort_index(
+                    self._issuer._rounds[fact.round_id].attempts[0].started_ns
+                ) == index)
+            )
+            assessments: tuple[LateAssessment, ...] = tuple(
+                fact for _, fact in assigned if type(fact) is LateAssessment
+            )
+            last_seq: int = max(
+                (fact.first_input_seq + len(fact.attempts) - 1
+                 if type(fact) is TerminalBatch else fact.input_seq)
+                for _, fact in assigned
+            )
+            results.append(_CohortProjection(
+                index, originals[0].first_input_seq, last_seq,
+                assigned[-1][0], len(assessments), projection,
+            ))
+            covered += len(selected)
+        if covered != len(rows):
+            raise ValueError("terminal-retained-population")
+        return tuple(results)
 
     def _retained_population(self, through: int, commit: int) -> tuple[RecentObservation, ...]:
         """Admit the complete fixed-window population against the issued prefix."""
@@ -974,9 +1124,10 @@ class TerminalBatchFixture:
             original: TerminalBatch = self._issuer._rounds[assessment.round_id]
             self._execute(
                 """INSERT INTO diagnostic_event VALUES (
-                     ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                     ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                      NULL, NULL, NULL, NULL, NULL, ?, ?)""",
                 (self._history, self._producer, assessment.input_seq,
+                 _cohort_index(original.attempts[0].started_ns) + 1,
                  int(EventKind.ASSESSMENT_SUMMARY), int(EventReason.INSUFFICIENT_EVIDENCE),
                  assessment.event_ns, _SEGMENT, int(ClockKind.MONOTONIC),
                  next_commit, original_commit, assessment.basis_first_seq,
@@ -985,12 +1136,14 @@ class TerminalBatchFixture:
             )
             self._execute(
                 """UPDATE bucket_coverage SET selection_assessed = selection_assessed + 1
-                   WHERE history_id = ? AND bucket_id = 1""", (self._history,)
+                   WHERE history_id = ? AND bucket_id = ?""",
+                (self._history, _cohort_index(original.attempts[0].started_ns) + 1),
             )
             self._execute(
                 """UPDATE quality_bucket SET last_input_seq = ?, last_commit_seq = ?
-                   WHERE history_id = ? AND bucket_id = 1 AND state = 1""",
-                (assessment.input_seq, next_commit, self._history),
+                   WHERE history_id = ? AND bucket_id = ? AND state = 1""",
+                (assessment.input_seq, next_commit, self._history,
+                 _cohort_index(original.attempts[0].started_ns) + 1),
             )
             self._execute("INSERT INTO batch_receipt VALUES (?, ?, ?, ?, ?, ?, ?)",
                           (self._history, self._producer, batch_id, assessment.input_seq,
@@ -1069,110 +1222,151 @@ class TerminalBatchFixture:
         return seal
 
     def _write_population(self, projection: _Population, commit: int) -> None:
-        """Write the affected cohort, keeping original bounds and creation identity."""
+        """Write the changed short cohort and the separate 48h window counts."""
         history = self._history
-        amount: int = projection.amount
-        present: int = projection.present
+        fact: TerminalBatch | LateAssessment = self._issuer._issued_fact(commit)
+        if type(fact) is not TerminalBatch:
+            raise ValueError("terminal-issuer-meaning")
+        index: int = _cohort_index(fact.attempts[0].started_ns)
+        matching: tuple[_CohortProjection, ...] = tuple(
+            cohort for cohort in self._cohorts(self._issued_observations(commit), commit)
+            if cohort.index == index
+        )
+        if len(matching) != 1:
+            raise ValueError("terminal-retained-population")
+        cohort: _CohortProjection = matching[0]
+        part: _Population = cohort.population
+        amount: int = part.amount
+        present: int = part.present
         self._execute(
             """INSERT INTO quality_bucket (
                   history_id, bucket_id, producer_id, coverage_context_id, window_index,
                   window_width_ns, cohort_start_ns, cohort_end_ns, first_input_seq, last_input_seq,
-                  first_observation_ns, last_observation_ns, last_completion_ns, clock_segment_id,
+                  first_observation_ns, last_observation_ns, last_usable_ns,
+                  last_completion_ns, clock_segment_id,
                   clock_kind, state, coverage_state, created_commit_seq, last_commit_seq, calendar_state
-               ) VALUES (?, 1, ?, 1, 0, ?, 0, ?, 1, ?, ?, ?, ?, ?, 1, 1, 1, ?, ?, 0)
+               ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, ?, 0)
                ON CONFLICT (history_id, bucket_id) DO UPDATE SET
                   last_input_seq = excluded.last_input_seq, first_observation_ns = excluded.first_observation_ns,
                   last_observation_ns = excluded.last_observation_ns,
+                  last_usable_ns = excluded.last_usable_ns,
                   last_completion_ns = excluded.last_completion_ns, last_commit_seq = excluded.last_commit_seq""",
-            (history, self._producer, _COHORT_END_NS, _COHORT_END_NS, projection.last_input_seq,
-             projection.first_observed_ns, projection.last_observed_ns, projection.completed_ns,
-             _SEGMENT, projection.first_commit, commit)
+            (history, cohort.bucket_id, self._producer, index, _COHORT_END_NS,
+             index * _COHORT_END_NS, (index + 1) * _COHORT_END_NS,
+             cohort.first_input_seq, cohort.last_input_seq,
+             part.first_observed_ns, part.last_observed_ns, part.last_usable_ns,
+             part.completed_ns, _SEGMENT, part.first_commit, cohort.last_commit_seq)
         )
         self._execute(
-            """INSERT INTO bucket_coverage VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, 1)
+            """INSERT INTO bucket_coverage VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, 1)
                ON CONFLICT (history_id, bucket_id) DO UPDATE SET
                   scheduled = excluded.scheduled, admitted = excluded.admitted, sent = excluded.sent,
                   delivered_attempts = excluded.delivered_attempts, received = excluded.received,
                   parse_valid = excluded.parse_valid, protocol_valid = excluded.protocol_valid""",
-            (history, amount, amount, projection.sent, amount, present, present, present)
+            (history, cohort.bucket_id, amount, amount, part.sent, amount, present, present, present)
         )
         self._execute(
-            """INSERT INTO metric_summary VALUES (?, 1, 1, 2, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+            """INSERT INTO metric_summary VALUES (?, ?, 1, 2, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                ON CONFLICT (history_id, bucket_id, metric_id, metric_context_id) DO UPDATE SET
                   population_count = excluded.population_count, valid_count = excluded.valid_count,
                   min_ns = excluded.min_ns, max_ns = excluded.max_ns, anchor_ns = excluded.anchor_ns,
                   mean_delta_ns = excluded.mean_delta_ns, m2_ns2 = excluded.m2_ns2,
                   value_state = excluded.value_state""",
-            (history, amount, present, *projection.metric_fields(), int(projection.value_state))
+            (history, cohort.bucket_id, amount, present, *part.metric_fields(),
+             int(part.value_state))
         )
-        if projection.missing:
+        if part.missing:
             self._execute(
-                """INSERT INTO metric_absence_count VALUES (?, 1, 1, 2, 2, ?)
+                """INSERT INTO metric_absence_count VALUES (?, ?, 1, 2, 2, ?)
                    ON CONFLICT (history_id, bucket_id, metric_id, metric_context_id, reason)
-                   DO UPDATE SET count = excluded.count""", (history, projection.missing)
+                   DO UPDATE SET count = excluded.count""",
+                (history, cohort.bucket_id, part.missing)
             )
-        for stage, outcome, count in projection.stages:
+        for stage, outcome, count in part.stages:
             self._execute(
-                """INSERT INTO stage_outcome_count VALUES (?, 1, ?, ?, ?)
+                """INSERT INTO stage_outcome_count VALUES (?, ?, ?, ?, ?)
                    ON CONFLICT (history_id, bucket_id, stage, outcome)
-                   DO UPDATE SET count = excluded.count""", (history, stage, outcome, count)
+                   DO UPDATE SET count = excluded.count""",
+                (history, cohort.bucket_id, stage, outcome, count)
             )
         self._execute(
             """UPDATE aggregation_window SET population_count = ?, valid_count = ?
                WHERE history_id = ? AND window_epoch_id = ? AND window_index = 0
                   AND metric_id = 1 AND metric_context_id = 2 AND state = 1""",
-            (amount, present, history, _WINDOW)
+            (projection.amount, projection.present, history, _WINDOW)
         )
 
     def _check_population(self, projection: _Population, commit: int) -> None:
-        """Compare the complete affected projection after the last SQL mutation."""
-        history = self._history
-        amount: int = projection.amount
-        present: int = projection.present
-        missing = projection.missing
-        effect = self._db.execute(
-            """SELECT b.producer_id, b.coverage_context_id, b.window_index, b.window_width_ns,
-                      b.cohort_start_ns, b.cohort_end_ns,
-                      b.first_input_seq, b.last_input_seq, b.first_observation_ns,
-                      b.last_observation_ns, b.last_usable_ns, b.last_completion_ns,
-                      b.clock_segment_id, b.clock_kind, b.state, b.coverage_state,
-                      b.created_commit_seq, b.last_commit_seq, b.calendar_state,
-                      c.scheduled, c.admitted, c.sent, c.delivered_attempts, c.received,
-                      c.parse_valid, c.protocol_valid, c.estimator_eligible, c.auth_applicable,
-                      c.auth_checked, c.auth_passed, c.selection_assessed, c.selection_selected,
-                      c.known_missing_attempts, c.missing_count_state,
-                      m.population_count, m.valid_count, m.min_ns, m.max_ns, m.anchor_ns,
-                      m.mean_delta_ns, m.m2_ns2, m.representation_revision, m.value_state
-               FROM quality_bucket b
-               JOIN bucket_coverage c USING (history_id, bucket_id)
-               JOIN metric_summary m USING (history_id, bucket_id)
-               WHERE b.history_id = ? AND b.bucket_id = 1 AND m.metric_id = 1
-                  AND m.metric_context_id = 2""",
-            (history,),
-        ).fetchone()
-        expected = (
-            self._producer, 1, 0, _COHORT_END_NS, 0, _COHORT_END_NS, 1,
-            self._issuer._last_seq_for_commit(commit),
-            projection.first_observed_ns, projection.last_observed_ns, None,
-            projection.completed_ns, _SEGMENT, 1, 1, 1,
-            projection.first_commit, commit, 0,
-            amount, amount, projection.sent, amount, present, present, present,
-            0, 0, 0, 0, len(self._issuer._issued_assessments(commit)), 0, 0, 1,
-            amount, present, *projection.metric_fields(), 1, int(projection.value_state),
+        """Admit every issued short-cohort family, including an older revised one."""
+        history: bytes = self._history
+        cohorts: tuple[_CohortProjection, ...] = self._cohorts(
+            self._issued_observations(commit), commit
         )
-        absence_rows = self._db.execute(
-            """SELECT reason, count FROM metric_absence_count WHERE history_id = ? AND bucket_id = 1
-               AND metric_id = 1 AND metric_context_id = 2 LIMIT 2""", (history,)
+        roster = self._db.execute(
+            "SELECT bucket_id FROM quality_bucket WHERE history_id = ? ORDER BY bucket_id LIMIT ?",
+            (history, _MAX_COHORTS + 1),
         ).fetchall()
-        stage_rows = self._db.execute(
-            """SELECT stage, outcome, count FROM stage_outcome_count
-               WHERE history_id = ? AND bucket_id = 1 LIMIT ?""",
-            (history, len(projection.stages) + 1),
+        metric_roster = self._db.execute(
+            """SELECT bucket_id, metric_id, metric_context_id FROM metric_summary
+               WHERE history_id = ? ORDER BY bucket_id, metric_id, metric_context_id LIMIT ?""",
+            (history, _MAX_COHORTS + 1),
         ).fetchall()
-        if (effect != expected or absence_rows != ([(2, missing)] if missing else [])
-                or len(stage_rows) != len(projection.stages)
-                or set(stage_rows) != set(projection.stages)):
+        if (roster != [(cohort.bucket_id,) for cohort in cohorts]
+                or metric_roster != [(cohort.bucket_id, 1, 2) for cohort in cohorts]
+                or sum(cohort.population.amount for cohort in cohorts) != projection.amount
+                or sum(cohort.population.present for cohort in cohorts) != projection.present):
             raise ValueError("terminal-preliminary-readback")
+        for cohort in cohorts:
+            part: _Population = cohort.population
+            amount: int = part.amount
+            present: int = part.present
+            effect = self._db.execute(
+                """SELECT b.producer_id, b.coverage_context_id, b.window_index, b.window_width_ns,
+                          b.cohort_start_ns, b.cohort_end_ns,
+                          b.first_input_seq, b.last_input_seq, b.first_observation_ns,
+                          b.last_observation_ns, b.last_usable_ns, b.last_completion_ns,
+                          b.clock_segment_id, b.clock_kind, b.state, b.coverage_state,
+                          b.created_commit_seq, b.last_commit_seq, b.calendar_state,
+                          c.scheduled, c.admitted, c.sent, c.delivered_attempts, c.received,
+                          c.parse_valid, c.protocol_valid, c.estimator_eligible, c.auth_applicable,
+                          c.auth_checked, c.auth_passed, c.selection_assessed, c.selection_selected,
+                          c.known_missing_attempts, c.missing_count_state,
+                          m.population_count, m.valid_count, m.min_ns, m.max_ns, m.anchor_ns,
+                          m.mean_delta_ns, m.m2_ns2, m.representation_revision, m.value_state
+                   FROM quality_bucket b
+                   JOIN bucket_coverage c USING (history_id, bucket_id)
+                   JOIN metric_summary m USING (history_id, bucket_id)
+                   WHERE b.history_id = ? AND b.bucket_id = ? AND m.metric_id = 1
+                      AND m.metric_context_id = 2""",
+                (history, cohort.bucket_id),
+            ).fetchone()
+            expected = (
+                self._producer, 1, cohort.index, _COHORT_END_NS,
+                cohort.index * _COHORT_END_NS, (cohort.index + 1) * _COHORT_END_NS,
+                cohort.first_input_seq, cohort.last_input_seq,
+                part.first_observed_ns, part.last_observed_ns, part.last_usable_ns,
+                part.completed_ns, _SEGMENT, 1, 1, 1,
+                part.first_commit, cohort.last_commit_seq, 0,
+                amount, amount, part.sent, amount, present, present, present,
+                0, 0, 0, 0, cohort.selection_assessed, 0, 0, 1,
+                amount, present, *part.metric_fields(), 1, int(part.value_state),
+            )
+            absence_rows = self._db.execute(
+                """SELECT reason, count FROM metric_absence_count
+                   WHERE history_id = ? AND bucket_id = ? AND metric_id = 1
+                     AND metric_context_id = 2 LIMIT 2""",
+                (history, cohort.bucket_id),
+            ).fetchall()
+            stage_rows = self._db.execute(
+                """SELECT stage, outcome, count FROM stage_outcome_count
+                   WHERE history_id = ? AND bucket_id = ? LIMIT ?""",
+                (history, cohort.bucket_id, len(part.stages) + 1),
+            ).fetchall()
+            if (effect != expected
+                    or absence_rows != ([(2, part.missing)] if part.missing else [])
+                    or len(stage_rows) != len(part.stages)
+                    or set(stage_rows) != set(part.stages)):
+                raise ValueError("terminal-preliminary-readback")
 
     def _check_window(self, projection: _Population | None, seal: WindowSeal | None) -> None:
         """Check the exact window separately from the original cohort projection."""
@@ -1230,8 +1424,72 @@ class TerminalBatchFixture:
         if contexts != expected:
             raise ValueError("terminal-context-meaning")
 
+    def read_latest_health(
+        self, history_id: bytes, producer_id: bytes, coverage_context_id: int,
+        clock_segment_id: bytes, window_width_ns: int,
+    ) -> LatestHealth | None:
+        """Select the newest original attempt cohort within one fixed fixture domain.
+
+        This is advisory history. Its monotonic instants have no qualified
+        present-time age, authentication or clock-effect authority.
+        """
+        history: bytes = _identity(history_id)
+        producer: bytes = _identity(producer_id)
+        context: int = _integer(coverage_context_id, 1, 2)
+        segment: bytes = _identity(clock_segment_id)
+        width: int = _integer(window_width_ns, 1, I64_MAX)
+        with self._transaction():
+            state: _State = self._state(self._committed)
+            self._check_context()
+            if (history, producer, context, segment) != (
+                self._history, self._producer, 1, _SEGMENT
+            ):
+                raise ValueError("terminal-health-domain")
+            if state.tip is None:
+                self._check_empty_population()
+                self._check_window(None, None)
+                return None
+            retained: tuple[RecentObservation, ...] = self._retained_population(
+                state.through, state.input_commit
+            )
+            window: _Population = _project(
+                retained, self._issuer._issued_prefix(state.input_commit)
+            )
+            self._check_population(window, state.input_commit)
+            seal: WindowSeal | None = (
+                WindowSeal(state.through, state.commit, _median(retained))
+                if state.sealed else None
+            )
+            self._check_window(window, seal)
+            selected = self._db.execute(
+                """SELECT bucket_id FROM quality_bucket
+                   WHERE history_id = ? AND producer_id = ? AND coverage_context_id = ?
+                     AND clock_segment_id = ? AND clock_kind = ? AND window_width_ns = ?
+                   ORDER BY window_index DESC LIMIT 1""",
+                (history, producer, context, segment, int(ClockKind.MONOTONIC), width),
+            ).fetchone()
+            if selected is None:
+                return None
+            cohorts: tuple[_CohortProjection, ...] = self._cohorts(
+                retained, state.input_commit
+            )
+            cohort: _CohortProjection = cohorts[-1]
+            if selected != (cohort.bucket_id,) or width != _COHORT_END_NS:
+                raise ValueError("terminal-health-family")
+            part: _Population = cohort.population
+            return LatestHealth(
+                history, producer, context, cohort.bucket_id, segment,
+                ClockKind.MONOTONIC, cohort.index, _COHORT_END_NS,
+                cohort.index * _COHORT_END_NS, (cohort.index + 1) * _COHORT_END_NS,
+                cohort.first_input_seq, cohort.last_input_seq,
+                part.first_observed_ns, part.last_observed_ns, part.last_usable_ns,
+                part.completed_ns, part.amount, part.present, part.value_state,
+                part.moments, RecordCoverage.COMPLETE, cohort.selection_assessed,
+                part.first_commit, cohort.last_commit_seq,
+            )
+
     def read_rtt_window(self) -> RttWindowView:
-        """Return the committed short-cohort view or its fixed-window replacement."""
+        """Return the bounded open prefix or its sealed 48h window replacement."""
         with self._transaction():
             state: _State = self._state(self._committed)
             if state.tip is None:
@@ -1244,6 +1502,9 @@ class TerminalBatchFixture:
                 retained, self._issuer._issued_prefix(state.input_commit)
             )
             self._check_population(projection, state.input_commit)
+            cohorts: tuple[_CohortProjection, ...] = self._cohorts(
+                retained, state.input_commit
+            )
             seal: WindowSeal | None = (
                 WindowSeal(state.through, state.commit, _median(retained)) if state.sealed else None
             )
@@ -1259,8 +1520,11 @@ class TerminalBatchFixture:
                 evaluator_revision=_EVALUATOR_REVISION,
                 state=WindowState.OPEN if seal is None else WindowState.SEALED,
                 start_ns=0,
-                end_ns=_COHORT_END_NS if seal is None else FINAL_WINDOW_NS,
-                coverage=RecordCoverage.COMPLETE if seal is None else RecordCoverage.UNKNOWN,
+                end_ns=(cohorts[-1].index + 1) * _COHORT_END_NS
+                if seal is None else FINAL_WINDOW_NS,
+                coverage=(RecordCoverage.COMPLETE if len(cohorts) == 1
+                          and cohorts[0].index == 0 and seal is None
+                          else RecordCoverage.UNKNOWN),
                 through_input_seq=state.through,
                 input_commit_seq=state.input_commit,
                 commit_seq=state.commit,
@@ -1296,6 +1560,126 @@ class TerminalBatchFixture:
                 _snapshot_assessment(assessment)
                 for assessment in self._issuer._issued_assessments(state.input_commit)
             )
+
+    def _event_anchor(
+        self, raw: object, history: bytes, context: int, segment: bytes,
+        commit: int, available: dict[EventKey, RecentExplanation],
+    ) -> EventKey:
+        """Refuse a forged, foreign or stale cursor before reading a page."""
+        if type(raw) is not _EventCursor:
+            raise ValueError("terminal-event-cursor")
+        try:
+            cursor_history: bytes = raw.history_id
+            cursor_context: int = raw.context_id
+            cursor_segment: bytes = raw.clock_segment_id
+            cursor_commit: int = raw.commit_seq
+            cursor_key: EventKey = raw.key
+            cursor_proof: object = raw._proof
+        except AttributeError:
+            raise ValueError("terminal-event-cursor") from None
+        if (type(cursor_history) is not bytes or type(cursor_context) is not int
+                or type(cursor_segment) is not bytes or type(cursor_commit) is not int
+                or cursor_history != history or cursor_context != context
+                or cursor_segment != segment or cursor_commit != commit
+                or type(cursor_key) is not tuple or len(cursor_key) != 3):
+            raise ValueError("terminal-event-cursor")
+        try:
+            key: EventKey = (
+                _integer(cursor_key[0], 1, _MAX_INPUTS),
+                _identity(cursor_key[1]),
+                _integer(cursor_key[2], 1, _MAX_INPUTS),
+            )
+        except ValueError:
+            raise ValueError("terminal-event-cursor") from None
+        proof: object | None = self._issued_proofs.get(key)
+        if key not in available or proof is None or proof is not cursor_proof:
+            raise ValueError("terminal-event-cursor")
+        return key
+
+    def read_recent_explanations(
+        self, history_id: bytes, context_id: int, clock_segment_id: bytes,
+        *, limit: int, after: object = None,
+    ) -> RecentExplanationPage:
+        """Page checked summary facts by recording order, not event or evaluation time.
+
+        The finite live-issuer fixture has no qualified present-time mapping;
+        every published event's age remains unknown. A cursor is valid only
+        while the exact committed frontier and query scope stay unchanged.
+        """
+        history: bytes = _identity(history_id)
+        context: int = _integer(context_id, 1, 2)
+        segment: bytes = _identity(clock_segment_id)
+        if type(limit) is not int or not 1 <= limit <= _MAX_ASSESSMENTS:
+            raise ValueError("terminal-event-limit")
+        with self._transaction():
+            state: _State = self._state(self._committed)
+            self._check_context()
+            if (history, context, segment) != (self._history, 1, _SEGMENT):
+                raise ValueError("terminal-event-domain")
+            if state.tip is None:
+                self._check_empty_population()
+                self._check_window(None, None)
+            else:
+                retained: tuple[RecentObservation, ...] = self._retained_population(
+                    state.through, state.input_commit
+                )
+                projection: _Population = _project(
+                    retained, self._issuer._issued_prefix(state.input_commit)
+                )
+                self._check_population(projection, state.input_commit)
+                seal: WindowSeal | None = (
+                    WindowSeal(state.through, state.commit, _median(retained))
+                    if state.sealed else None
+                )
+                self._check_window(projection, seal)
+
+            if state.commit != self._cursor_frontier:
+                self._issued_proofs.clear()
+                self._cursor_frontier = state.commit
+
+            available: dict[EventKey, RecentExplanation] = {}
+            for assessment in self._issuer._issued_assessments(state.input_commit):
+                recorded: int = self._issuer._inputs.index(assessment) + 1
+                original_commit: int = self._issuer._commit_for_round(assessment.round_id)
+                original: TerminalBatch = self._issuer._rounds[assessment.round_id]
+                event = RecentExplanation(
+                    self._history, self._producer, assessment.input_seq, 1,
+                    _cohort_index(original.attempts[0].started_ns) + 1,
+                    EventKind.ASSESSMENT_SUMMARY, EventReason.INSUFFICIENT_EVIDENCE,
+                    assessment.event_ns, _SEGMENT, ClockKind.MONOTONIC,
+                    recorded, original_commit, assessment.basis_first_seq,
+                    assessment.basis_last_seq, len(original.attempts),
+                    Reconstruction.SUMMARY_ONLY,
+                )
+                available[event.key()] = event
+
+            query: str = ("SELECT recorded_commit_seq, producer_id, event_seq "
+                          "FROM diagnostic_event WHERE history_id = ? AND context_id = ?")
+            values: tuple[object, ...] = (history, context)
+            if after is not None:
+                anchor: EventKey = self._event_anchor(
+                    after, history, context, segment, state.commit, available
+                )
+                query += (" AND (recorded_commit_seq < ? OR "
+                          "(recorded_commit_seq = ? AND (producer_id > ? OR "
+                          "(producer_id = ? AND event_seq > ?))))")
+                values += (anchor[0], anchor[0], anchor[1], anchor[1], anchor[2])
+            rows: list[tuple[object, ...]] = self._db.execute(
+                query + " ORDER BY recorded_commit_seq DESC, producer_id, event_seq LIMIT ?",
+                values + (limit + 1,),
+            ).fetchall()
+            if any(row not in available for row in rows):
+                raise ValueError("terminal-event-page")
+            events: tuple[RecentExplanation, ...] = tuple(available[row] for row in rows[:limit])
+            cursor: _EventCursor | None = None
+            if len(rows) > limit:
+                key: EventKey = events[-1].key()
+                proof: object | None = self._issued_proofs.get(key)
+                if proof is None:
+                    proof = object()
+                    self._issued_proofs[key] = proof
+                cursor = _EventCursor(history, context, segment, state.commit, key, proof)
+            return RecentExplanationPage(events, cursor)
 
     def read_recent(self, observation_id: bytes) -> RecentObservation:
         """Read an original persisted observation through the same admission boundary."""

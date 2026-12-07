@@ -13,7 +13,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from registry import (  # noqa: E402 - fixed sibling under -I
-    FINAL_WINDOW_NS, Absence, ClockKind, MedianPair, Metric, Outcome, RecordCoverage, WindowState,
+    FINAL_WINDOW_NS, Absence, ClockKind, EventKind, EventReason, MedianPair, Metric, Outcome,
+    Reconstruction, RecordCoverage, ValueState, WindowState,
 )
 from terminal_batch import (  # noqa: E402
     CommitUncertain, TerminalAttempt, TerminalBatch, TerminalBatchFixture, TerminalProducer,
@@ -48,7 +49,7 @@ class TerminalBatchControls(unittest.TestCase):
         return tuple(self.select("SELECT * FROM " + table) for table in (
             "q_meta", "producer_frontier", "batch_receipt", "quality_bucket", "bucket_coverage",
             "stage_outcome_count", "metric_summary", "metric_absence_count",
-            "recent_observation", "coverage_gap", "aggregation_window",
+            "recent_observation", "diagnostic_event", "coverage_gap", "aggregation_window",
         ))
 
     def insert_stream_gap(self) -> None:
@@ -64,6 +65,352 @@ class TerminalBatchControls(unittest.TestCase):
             self.producer.complete(b"1" * 16, (FIRST,)),
             self.producer.complete(b"2" * 16, (SECOND,)),
         )
+
+    def test_latest_health_keeps_newer_failed_cohort_after_late_older_assessment(self) -> None:
+        self.assertIsNone(self.writer.read_latest_health(HISTORY, PRODUCER, 1, b"s" * 16, 100))
+        newer_failure = TerminalAttempt(
+            b"n" * 16, b"N" * 16, 120, 135, Outcome.PEER_TIMEOUT, None
+        )
+        older = self.producer.complete(b"1" * 16, (FIRST,))
+        newer = self.producer.complete(b"2" * 16, (newer_failure,))
+        self.writer.submit(older)
+        self.writer.submit(newer)
+        before = self.effects()
+        selected = self.writer.read_latest_health(HISTORY, PRODUCER, 1, b"s" * 16, 100)
+        self.assertIsNotNone(selected)
+        self.assertEqual((selected.bucket_id, selected.cohort_start_ns, selected.cohort_end_ns,
+                          selected.population_count, selected.valid_count,
+                          selected.first_observation_ns, selected.last_observation_ns,
+                          selected.last_usable_ns, selected.last_completion_ns,
+                          selected.value_state, selected.moments, selected.coverage,
+                          selected.last_commit_seq, selected.age_ns),
+                         (2, 100, 200, 1, 0, 135, 135, None, 135,
+                          ValueState.NO_VALID_VALUES, None, RecordCoverage.COMPLETE, 2, None))
+        assessment = self.producer.assess(b"e" * 16, older.round_id, 140)
+        self.writer.submit(assessment, elapsed_ns=141)
+        self.assertEqual(self.writer.read_latest_health(
+            HISTORY, PRODUCER, 1, b"s" * 16, 100), selected)
+        self.assertEqual(self.select(
+            "SELECT bucket_id, window_index, first_input_seq, last_input_seq, "
+            "last_usable_ns, last_commit_seq FROM quality_bucket ORDER BY bucket_id"
+        ), [(1, 0, 1, 3, 86, 3), (2, 1, 2, 2, None, 2)])
+        self.assertEqual(self.select(
+            "SELECT bucket_id, selection_assessed FROM bucket_coverage ORDER BY bucket_id"
+        ), [(1, 1), (2, 0)])
+        self.assertEqual(self.select("SELECT bucket_id FROM diagnostic_event"), [(1,)])
+        self.assertEqual(self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1
+        ).events[0].bucket_id, 1)
+        window = self.writer.read_rtt_window()
+        self.assertEqual((window.end_ns, window.coverage, window.population_count,
+                          window.valid_count),
+                         (200, RecordCoverage.UNKNOWN, 2, 1))
+        self.assertNotEqual(self.effects(), before)
+        settled = self.effects()
+        changes = self.writer._db.total_changes
+        self.assertEqual(self.writer.read_latest_health(
+            HISTORY, PRODUCER, 1, b"s" * 16, 100), selected)
+        self.assertEqual(self.effects(), settled)
+        self.assertEqual(self.writer._db.total_changes, changes)
+        self.assertEqual(self.select(
+            "SELECT bucket_id FROM quality_bucket ORDER BY last_commit_seq DESC"
+        )[0], (1,))
+        self.assertEqual(self.select(
+            "SELECT bucket_id FROM quality_bucket ORDER BY last_usable_ns DESC"
+        )[0], (1,))
+
+    def test_original_cohort_order_survives_later_older_round(self) -> None:
+        newer = TerminalAttempt(b"n" * 16, b"N" * 16, 120, 135, Outcome.PEER_TIMEOUT, None)
+        self.writer.submit(self.producer.complete(b"2" * 16, (newer,)))
+        self.writer.submit(self.producer.complete(b"1" * 16, (FIRST,)))
+        selected = self.writer.read_latest_health(HISTORY, PRODUCER, 1, b"s" * 16, 100)
+        self.assertIsNotNone(selected)
+        self.assertEqual((selected.bucket_id, selected.cohort_start_ns,
+                          selected.last_commit_seq, selected.valid_count), (2, 100, 1, 0))
+        self.assertEqual(self.select(
+            "SELECT bucket_id, first_input_seq, last_input_seq, last_commit_seq "
+            "FROM quality_bucket ORDER BY bucket_id"
+        ), [(1, 2, 2, 2), (2, 1, 1, 1)])
+        self.assertEqual(self.writer.read_rtt_window().population_count, 2)
+
+    def test_two_cohort_fixture_requires_one_start_cohort_per_round(self) -> None:
+        boundary = TerminalAttempt(b"n" * 16, b"N" * 16, 100, 110,
+                                   Outcome.PEER_TIMEOUT, None)
+        with self.assertRaisesRegex(ValueError, "^terminal-round-cohort$"):
+            self.producer.complete(b"m" * 16, (FIRST, boundary))
+        self.assertEqual(self.producer._next_input_seq, 1)
+        malformed = TerminalAttempt(b"x" * 16, b"X" * 16, 100, 110,
+                                    Outcome.PEER_TIMEOUT, None)
+        object.__setattr__(malformed, "started_ns", "bad")
+        with self.assertRaisesRegex(ValueError, "^terminal-integer$"):
+            self.producer.complete(b"x" * 16, (malformed,))
+        self.assertEqual((self.producer._next_input_seq, self.producer._inputs), (1, []))
+        self.writer.submit(self.producer.complete(b"2" * 16, (boundary,)))
+        selected = self.writer.read_latest_health(HISTORY, PRODUCER, 1, b"s" * 16, 100)
+        self.assertIsNotNone(selected)
+        self.assertEqual((selected.bucket_id, selected.cohort_start_ns,
+                          selected.first_observation_ns, selected.last_usable_ns),
+                         (2, 100, 110, None))
+
+    def test_latest_health_reads_healthy_b_and_refuses_changed_selected_family(self) -> None:
+        newer_success = TerminalAttempt(b"n" * 16, b"N" * 16, 120, 135, Outcome.SUCCESS, 15)
+        self.writer.submit(self.producer.complete(b"1" * 16, (FIRST,)))
+        self.writer.submit(self.producer.complete(b"2" * 16, (newer_success,)))
+        before = self.effects()
+        changes = self.writer._db.total_changes
+        selected = self.writer.read_latest_health(HISTORY, PRODUCER, 1, b"s" * 16, 100)
+        self.assertIsNotNone(selected)
+        self.assertEqual((selected.bucket_id, selected.valid_count, selected.last_usable_ns,
+                          selected.value_state, selected.last_commit_seq),
+                         (2, 1, 135, ValueState.AVAILABLE, 2))
+        self.assertIsNotNone(selected.moments)
+        self.assertEqual((selected.moments.minimum_ns, selected.moments.maximum_ns), (15, 15))
+        self.assertEqual(self.effects(), before)
+        self.assertEqual(self.writer._db.total_changes, changes)
+        self.writer._db.execute(
+            "UPDATE quality_bucket SET last_completion_ns = 136 WHERE bucket_id = 2"
+        )
+        damaged = self.effects()
+        damaged_changes = self.writer._db.total_changes
+        with self.assertRaisesRegex(ValueError, "^terminal-preliminary-readback$"):
+            self.writer.read_latest_health(HISTORY, PRODUCER, 1, b"s" * 16, 100)
+        self.assertEqual(self.effects(), damaged)
+        self.assertEqual(self.writer._db.total_changes, damaged_changes)
+        self.writer._db.execute(
+            "UPDATE quality_bucket SET last_completion_ns = 135 WHERE bucket_id = 2"
+        )
+        changes = self.writer._db.total_changes
+        self.assertEqual(self.writer.read_latest_health(
+            HISTORY, PRODUCER, 1, b"s" * 16, 100), selected)
+        for query in (
+            (b"x" * 16, PRODUCER, 1, b"s" * 16, 100),
+            (HISTORY, b"x" * 16, 1, b"s" * 16, 100),
+            (HISTORY, PRODUCER, 2, b"s" * 16, 100),
+            (HISTORY, PRODUCER, 1, b"x" * 16, 100),
+        ):
+            with self.subTest(query=query):
+                with self.assertRaisesRegex(ValueError, "^terminal-health-domain$"):
+                    self.writer.read_latest_health(*query)
+        with self.assertRaisesRegex(ValueError, "^terminal-integer$"):
+            self.writer.read_latest_health(HISTORY, PRODUCER, 1, b"s" * 16, 0)
+        self.assertIsNone(self.writer.read_latest_health(
+            HISTORY, PRODUCER, 1, b"s" * 16, 101))
+        self.assertEqual(self.effects(), before)
+        self.assertEqual(self.writer._db.total_changes, changes)
+        self.assertEqual(self.writer.seal_window(CLOSE_NS).median, MedianPair(7, 15))
+        self.assertEqual(self.writer.read_latest_health(
+            HISTORY, PRODUCER, 1, b"s" * 16, 100), selected)
+
+    def test_recent_explanations_page_by_recording_not_event_or_evaluation_time(self) -> None:
+        self.assertEqual(self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1
+        ).events, ())
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        older_record = self.producer.assess(b"e" * 16, first.round_id, 130)
+        newer_record = self.producer.assess(b"f" * 16, first.round_id, 120)
+        self.writer.submit(older_record, elapsed_ns=131)
+        self.writer.submit(newer_record, elapsed_ns=132)
+        before = self.effects()
+        changes = self.writer._db.total_changes
+
+        first_page = self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1
+        )
+        self.assertEqual(len(first_page.events), 1)
+        newer = first_page.events[0]
+        self.assertEqual((newer.event_seq, newer.event_ns, newer.recorded_commit_seq,
+                          newer.evaluated_commit_seq, newer.basis_first_seq,
+                          newer.basis_last_seq, newer.age_ns),
+                         (newer_record.input_seq, 120, 3, 1, 1, 1, None))
+        self.assertEqual((newer.context_id, newer.kind, newer.reason, newer.clock_kind,
+                          newer.reconstruction, newer.known_basis_count),
+                         (1, EventKind.ASSESSMENT_SUMMARY,
+                          EventReason.INSUFFICIENT_EVIDENCE, ClockKind.MONOTONIC,
+                          Reconstruction.SUMMARY_ONLY, 1))
+        self.assertIsNotNone(first_page.next_cursor)
+        second_page = self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1, after=first_page.next_cursor
+        )
+        self.assertEqual(len(second_page.events), 1)
+        older = second_page.events[0]
+        self.assertEqual((older.event_seq, older.event_ns, older.recorded_commit_seq,
+                          older.evaluated_commit_seq, older.age_ns),
+                         (older_record.input_seq, 130, 2, 1, None))
+        self.assertIsNone(second_page.next_cursor)
+        complete_page = self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=2
+        )
+        self.assertEqual(complete_page.events, (newer, older))
+        self.assertIsNone(complete_page.next_cursor)
+        self.assertEqual(self.writer.read_assessments(), (older_record, newer_record))
+        self.assertEqual(self.effects(), before)
+        self.assertEqual(self.writer._db.total_changes, changes)
+        self.assertFalse(self.writer._db.in_transaction)
+
+    def test_recent_explanations_refuse_foreign_domain_cursor_and_changed_rows(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        assessment = self.producer.assess(b"e" * 16, first.round_id, 120)
+        self.writer.submit(assessment, elapsed_ns=121)
+        before = self.effects()
+        changes = self.writer._db.total_changes
+        for reason, history, context, segment, limit in (
+            ("terminal-event-domain", b"x" * 16, 1, b"s" * 16, 1),
+            ("terminal-event-domain", HISTORY, 2, b"s" * 16, 1),
+            ("terminal-event-domain", HISTORY, 1, b"x" * 16, 1),
+            ("terminal-event-limit", HISTORY, 1, b"s" * 16, 0),
+            ("terminal-event-limit", HISTORY, 1, b"s" * 16, True),
+            ("terminal-event-limit", HISTORY, 1, b"s" * 16, 3),
+        ):
+            with self.subTest(history=history, context=context, segment=segment, limit=limit):
+                with self.assertRaisesRegex(ValueError, f"^{reason}$"):
+                    self.writer.read_recent_explanations(history, context, segment, limit=limit)
+        with self.assertRaisesRegex(ValueError, "^terminal-event-cursor$"):
+            self.writer.read_recent_explanations(HISTORY, 1, b"s" * 16, limit=1,
+                                                 after=(2, PRODUCER, 2))
+        self.assertEqual(self.effects(), before)
+        self.assertEqual(self.writer._db.total_changes, changes)
+
+        for column, changed, original in (
+            ("reason", 2, 1),
+            ("event_ns", 119, 120),
+            ("evaluated_commit_seq", 2, 1),
+        ):
+            with self.subTest(column=column):
+                self.writer._db.execute(
+                    f"UPDATE diagnostic_event SET {column} = ?", (changed,)
+                ).close()
+                tampered = self.effects()
+                with self.assertRaisesRegex(ValueError, "^terminal-assessment-readback$"):
+                    self.writer.read_recent_explanations(HISTORY, 1, b"s" * 16, limit=1)
+                self.assertEqual(self.effects(), tampered)
+                self.assertFalse(self.writer._db.in_transaction)
+                self.writer._db.execute(
+                    f"UPDATE diagnostic_event SET {column} = ?", (original,)
+                ).close()
+        self.assertEqual(self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1
+        ).events[0].event_seq, assessment.input_seq)
+
+        extra: list[object] = list(self.select("SELECT * FROM diagnostic_event")[0])
+        extra[2] = 8
+        self.writer._db.execute(
+            "INSERT INTO diagnostic_event VALUES (" + ",".join("?" for _ in extra) + ")",
+            extra,
+        ).close()
+        with self.assertRaisesRegex(ValueError, "^terminal-assessment-readback$"):
+            self.writer.read_recent_explanations(HISTORY, 1, b"s" * 16, limit=1)
+        self.writer._db.execute("DELETE FROM diagnostic_event WHERE event_seq = 8").close()
+        self.assertEqual(self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1
+        ).events[0].event_seq, assessment.input_seq)
+
+    def test_recent_explanation_cursor_is_owner_and_frontier_bound(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        a = self.producer.assess(b"e" * 16, first.round_id, 130)
+        b = self.producer.assess(b"f" * 16, first.round_id, 120)
+        self.writer.submit(a, elapsed_ns=131)
+        self.writer.submit(b, elapsed_ns=132)
+        page = self.writer.read_recent_explanations(HISTORY, 1, b"s" * 16, limit=1)
+        cursor = page.next_cursor
+        self.assertIsNotNone(cursor)
+        assert cursor is not None
+        repeated = self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1
+        ).next_cursor
+        self.assertIsNot(repeated, cursor)
+        self.assertEqual(repeated, cursor)
+
+        foreign = TerminalBatchFixture(TerminalProducer(HISTORY, PRODUCER))
+        self.addCleanup(foreign.close)
+        with self.assertRaisesRegex(ValueError, "^terminal-event-cursor$"):
+            foreign.read_recent_explanations(HISTORY, 1, b"s" * 16, limit=1, after=cursor)
+        with self.assertRaisesRegex(ValueError, "^terminal-event-cursor$"):
+            self.writer.read_recent_explanations(
+                HISTORY, 1, b"s" * 16, limit=1,
+                after=replace(cursor, key=(1, PRODUCER, 1)),
+            )
+        older_key = self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1, after=cursor
+        ).events[0].key()
+        with self.assertRaisesRegex(ValueError, "^terminal-event-cursor$"):
+            self.writer.read_recent_explanations(
+                HISTORY, 1, b"s" * 16, limit=1,
+                after=replace(cursor, key=older_key),
+            )
+        self.assertEqual(self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1, after=replace(cursor)
+        ).events[0].key(), older_key)
+        with self.assertRaisesRegex(ValueError, "^terminal-event-cursor$"):
+            self.writer.read_recent_explanations(
+                HISTORY, 1, b"s" * 16, limit=1,
+                after=replace(cursor, context_id=True),
+            )
+        object.__setattr__(cursor, "key", older_key)
+        with self.assertRaisesRegex(ValueError, "^terminal-event-cursor$"):
+            self.writer.read_recent_explanations(
+                HISTORY, 1, b"s" * 16, limit=1, after=cursor
+            )
+        fresh = self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1
+        ).next_cursor
+        self.assertIsNotNone(fresh)
+        assert fresh is not None
+        self.assertIsNot(fresh, cursor)
+        self.assertEqual(fresh.key, page.events[0].key())
+        self.assertEqual(self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1, after=fresh
+        ).events[0].key(), older_key)
+        cursor = fresh
+        second = self.producer.complete(b"2" * 16, (SECOND,))
+        self.writer.submit(second)
+        committed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-event-cursor$"):
+            self.writer.read_recent_explanations(HISTORY, 1, b"s" * 16, limit=1, after=cursor)
+        self.assertEqual(self.effects(), committed)
+        fresh_cursor = self.writer.read_recent_explanations(
+            HISTORY, 1, b"s" * 16, limit=1
+        ).next_cursor
+        self.assertIsNotNone(fresh_cursor)
+        self.writer.seal_window(CLOSE_NS)
+        sealed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-event-cursor$"):
+            self.writer.read_recent_explanations(
+                HISTORY, 1, b"s" * 16, limit=1, after=fresh_cursor
+            )
+        self.assertEqual(self.effects(), sealed)
+        self.assertFalse(self.writer._db.in_transaction)
+
+    def test_recent_explanation_missing_cursor_slot_refuses_and_fresh_page_works(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        a = self.producer.assess(b"e" * 16, first.round_id, 130)
+        b = self.producer.assess(b"f" * 16, first.round_id, 120)
+        self.writer.submit(a, elapsed_ns=131)
+        self.writer.submit(b, elapsed_ns=132)
+        before = self.effects()
+
+        for slot in ("_proof", "key", "history_id"):
+            with self.subTest(slot=slot):
+                cursor = self.writer.read_recent_explanations(
+                    HISTORY, 1, b"s" * 16, limit=1
+                ).next_cursor
+                assert cursor is not None
+                object.__delattr__(cursor, slot)
+                with self.assertRaisesRegex(ValueError, "^terminal-event-cursor$"):
+                    self.writer.read_recent_explanations(
+                        HISTORY, 1, b"s" * 16, limit=1, after=cursor
+                    )
+                fresh = self.writer.read_recent_explanations(
+                    HISTORY, 1, b"s" * 16, limit=1
+                ).next_cursor
+                self.assertEqual(self.writer.read_recent_explanations(
+                    HISTORY, 1, b"s" * 16, limit=1, after=fresh
+                ).events[0].event_seq, a.input_seq)
+        self.assertEqual(self.effects(), before)
+        self.assertFalse(self.writer._db.in_transaction)
 
     def test_late_assessment_without_next_round_publishes_one_supplemental_input(self) -> None:
         first = self.producer.complete(b"1" * 16, (FIRST,))
@@ -319,7 +666,7 @@ class TerminalBatchControls(unittest.TestCase):
                                   first_observation_ns, last_observation_ns, last_usable_ns,
                                   last_completion_ns, state, created_commit_seq, last_commit_seq
                            FROM quality_bucket"""),
-            [(1, 2, 0, 100, 86, 86, None, 108, 1, 1, 2)],
+            [(1, 2, 0, 100, 86, 108, 86, 108, 1, 1, 2)],
         )
         self.assertEqual(
             self.select("""SELECT scheduled, admitted, sent, delivered_attempts, received, parse_valid,
@@ -693,8 +1040,9 @@ class TerminalBatchControls(unittest.TestCase):
         # Centered values 0, 3, 4 give mean 7/3 and squared deviations 26/3.
         self.assertEqual(self.select(summary), [(4, 3, high - 4, high, high - 4, 7 / 3, 26 / 3, 1)])
         self.assertEqual(self.select(
-            "SELECT first_observation_ns, last_observation_ns, last_completion_ns FROM quality_bucket"
-        ), [(high - 3, high + 2, high + 8)])
+            "SELECT first_observation_ns, last_observation_ns, last_usable_ns, "
+            "last_completion_ns FROM quality_bucket"
+        ), [(high - 3, high + 8, high + 2, high + 8)])
         self.assertEqual(self.select(
             "SELECT input_seq, value_ns, absence_reason FROM recent_observation ORDER BY input_seq"
         ), [(1, high - 1, None), (2, high - 4, None), (3, high, None), (4, None, 2)])

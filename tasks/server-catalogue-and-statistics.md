@@ -5192,3 +5192,101 @@ The 76-case result above remains bound to its earlier source. Neither changed
 file belongs to the retained Rust/dependency receipt maps; their mapped bytes
 must still match before reuse. Real Engine/scheduler handoff, durable storage,
 complete-family budget, native protection and release gates remain open.
+
+### Q-S05 V1 recent-explanation page fixture — 7 December 2026
+
+The finite V1 terminal writer now exposes a typed, read-only page of its
+committed insufficient-evidence assessment events. A page selects at most two
+events by `(recorded_commit_seq DESC, producer_id, event_seq)`, with a cursor
+bound to the issuing owner, history, selected aggregate context, clock segment and exact
+committed frontier. The original monotonic event time and earlier evaluation
+commit remain separate. Age is explicitly unknown: this in-memory fixture has
+no qualified current-time mapping. A new input or seal invalidates an older
+cursor instead of silently mixing snapshots. The owner retains at most two
+private issuance proofs for its current frontier. When another page exists,
+the reader returns a fresh cursor bound to the proof for its exact key;
+replacing or mutating its key cannot skip an event or poison a later healthy
+page.
+
+The page executes inside the existing writer transaction. Its common frontier
+and complete event readback compare every stored event with the live issuer's
+facts, including rows outside the requested page. It also checks the seeded
+source/context, complete retained RTT population and current window before
+returning anything. The new controls put two events with reversed event times
+and the same older evaluation basis on separate one-event pages; a two-event
+page gives the same recording order. Invalid domain/limit/cursor, a foreign or
+stale or altered cursor, a cursor with a missing field, schema-valid changed
+event fields and an unissued extra event all refuse. Restoring a changed row
+or obtaining a fresh cursor restores a useful read. Reads leave SQLite
+content and the transaction state unchanged.
+
+This is a **portable, same-thread fixture consumer** for the existing
+two-assessment profile, not a production event reader or a new age authority.
+On the changed candidate, `python3 -I -B -S -X dev -Werror -m unittest discover
+-s tools/statistics-v1-candidate -p 'test_*.py' -v` passed **81/81** under
+Python 3.12.3; the complete selected log SHA-256 is
+`6474dbb615091b3df8884b78c8e315e4f176df000ba61cf0896d524a9af904c5`.
+The strict bootstrap checker and `git diff --check` passed. The reader and
+control SHA-256 identities are
+`639137a9889b303b3f8db869ef77d28ea8b1ef41bb01217499b6fd0d7a4ae5df`
+and `7fc33bc573db7bbea0aa8bfcd94c30dcf9482b9471eba858ff56c9fd5e7c6478`.
+The earlier Q0 event fixture retains its own source/evidence. Q-S05 still needs
+the actual bounded product projection, source/segment comparison rules, gap
+and health consumers, plus Q-S06 quota/durability/native storage and the Q-S09
+real producer handoff. No mutation, native Windows or release qualification is
+claimed by this page control.
+
+### Q-S05 V1 original-cohort latest-health fixture — 7 December 2026
+
+The same-thread [terminal fixture](../tools/statistics-v1-candidate/terminal_batch.py)
+now admits at most two synthetic, disjoint width-100 attempt-start cohorts
+inside its one 48-hour retained window. Its six-attempt/two-assessment limits
+remain. A round's at most two attempts must start in one short cohort; mixed-
+cohort rounds remain outside this fixture profile, not a proposed product
+refusal. Original rounds may arrive out of cohort order. The typed recent row,
+short bucket, coverage, RTT summary, stage/absence counts and late assessment
+event all use the original attempt cohort. The final window retains one count
+per original attempt across both short cohorts.
+
+The bounded `read_latest_health` call uses the existing transaction and
+complete producer/frontier, retained-observation, short-family and final-window
+readbacks. It requires the exact current fixture history, producer, coverage
+context and clock segment, then selects the greatest original `window_index`
+at the requested width. The selected result carries the original half-open
+cohort bounds, attempt/valid counts, RTT state/moments, original observation and
+completion instants, and its separate last-mutation revision. Observation
+bounds include failed attempts; `last_usable_ns` includes only a successful
+RTT and stays NULL for an all-failure cohort. Age remains unknown because this
+fixture has no qualified current-time mapping. An older cohort's usable RTT is
+not silently substituted into a newer failed cohort. A separate last-known-
+usable view and product source/segment/age policy remain open.
+With both cohorts present, the open RTT reader labels its bounded `[0, 200)`
+preliminary prefix as coverage unknown; the sealed read retains the actual
+48-hour final-window boundary.
+
+The independent [controls](../tools/statistics-v1-candidate/test_terminal_batch.py)
+first failed on the absent reader and second-cohort admission. They now check
+A success → B all failure → late assessment of A: A's mutation revision and
+assessment count advance while B remains latest, with no valid RTT. Both
+`last_commit_seq` and `last_usable_ns` would wrongly select A. The controls
+also cover healthy B, B stored before an older A round, the exact start
+boundary, the finite mixed-round refusal, A's event/bucket link, an intact A
+beside a schema-valid corrupted B, wrong comparison domains, an absent width,
+read-only calls and a two-cohort final seal. A forged malformed attempt is
+revalidated before cohort arithmetic and cannot change the issuer state. The old
+one-cohort fixture remains
+executable with the corrected distinction between last observation and last
+usable time.
+
+The focused RED run failed two new controls at their intended source seams.
+After the repair, `python3 -I -B -S -X dev -Werror -m unittest discover -s
+tools/statistics-v1-candidate -p 'test_*.py' -q` passed **85/85** under Python
+3.12.3 / SQLite 3.45.1; `git diff --check` passed. Source and control SHA-256
+values are `df97c579777c887b1042f06a0c9997b4f0557fe584b62002f7814f4a93781d9b`
+and `cd37c9f3f9dbba39e0b88e52602b15e84048953bc38a529f6232fb2ac5100cef`.
+The source is an in-memory fixture, with no changed DDL or persisted old
+generation to migrate; its synthetic 100-ns width selects no product cadence.
+The staged recent-page receipt above retains its earlier source identity.
+Actual Engine/scheduler handoff, mixed-cohort production batches, gap and
+cross-segment consumers, qualified age, file durability/B_Q, native storage
+and release evidence remain open.
