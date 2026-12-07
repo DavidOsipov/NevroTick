@@ -40465,3 +40465,396 @@ private scratch after 209.052 seconds. The receipt SHA-256 is
 The next production dependency is the [TA-W02/04 cadence activation handoff](time-assurance-integration.md#ta-w0204-cadence-activation-handoff--7-december-2026).
 The actual scheduler, authoritative stable IDs, durable serialized Q handoff,
 Engine metric qualification, native Windows and release gates remain open.
+
+### Q-S09 original address-round source context — 7 December 2026
+
+The [address-round report](../crates/nevrotick-engine/src/address_round.rs)
+now exposes the originally bound managed identity and configuration even
+on reported setup failures and when an early Stop, invalidation or deadline prevents every
+attempt. A managed round prepared without a configuration retains only its
+source identity. An unmanaged round has neither. The configuration describes
+the authorized address envelope. The attempt and refusal records still
+describe actual candidate work.
+
+The [atomic binding owner](../crates/nevrotick-engine/src/source_policy.rs)
+requires a first endpoint in each issued round and keeps the two remaining
+positions bounded. All endpoints share the captured source context. Each
+report copies that immutable context from its own prepared round. After a
+joined refresh, the successor retains its newly selected membership while
+the original report retains the earlier membership. History carries no
+live policy cell, timer, permit, clock mapping or send capability.
+
+For DATA-09/10 and CHECK-25/27, the Rust implementation and contract review
+traced every report constructor. The component controls read the public
+getters after a genuine reply, a rejected old revision, an unconfigured
+managed bind failure, an unmanaged reply and a retired cadence round.
+The joined refresh control compares both reports with separately checked
+issued bindings. It distinguishes changed membership under the same
+source and configuration. The independent source review confirmed those
+paths and the absence of retained active authority.
+
+Configured isolated GNU Engine checks passed on the same 856 product inputs.
+The default profile ran 338 ordinary,
+338 optimized and 92 doctests.
+Explicit KE ran 727 ordinary, 727 optimized
+and 93 doctests. Each executable row reconciled all seven selected
+regression identities. Both Windows-target compiler and Clippy profiles
+passed. The two earlier GNU attempts stopped at unused qualifications and
+the refresh test length. The first Windows wrapper stopped at a stale
+scope assumption about the inherited planning note. The successor pinned
+that exact note separately and preserved the compiler inputs and checks.
+All attempts remain in the original elapsed work record.
+
+Private verification receipts live under
+`~/.local/share/nevrotick/q-s09-round-source-evidence-20261207.wh09egze/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `engine-r3/verification.json` | `a8cda04da78989146a6033bc3ed7f13d28e6af38abae0f4fc740a8f4ae54ba4c` |
+| `engine-ke-r3/verification.json` | `59a944c80dcd51700681840c1f3f12354dbbf038a597c895d333719f5f28cf8d` |
+| `engine-release-r3/verification.json` | `1418e46cd8bf2f257d500300852a45b526a0ce132940b8b098a963be8cc00abe` |
+| `engine-ke-release-r3/verification.json` | `bd3c0ed0d0b3acb907e7a285ca682f96a1f606898e0dde60adeca2d0bc3d53e6` |
+| `windows-r4/verification.json` | `1e8ded731cb12aed631a705a2bc48f00d7208b3a4da593940f2c9ccea93f1a7a` |
+
+Q-S09 still needs the protected policy issuer, authoritative stable IDs,
+qualified time and actual completion custody, and serialized statistics
+handoff. Native execution and the affected Engine metric gates retain
+their own evidence.
+
+### S2.1 joined receiving checks original power evidence — 7 December 2026
+
+For W11-W01 and CHECK-6/11/25/27, the [single and paired receiver](../crates/nevrotick-engine/src/nts_ke_experiment/mod.rs)
+carries the original active power binding through the synchronous transfer
+of both ordinary receipts. It uses the exact original Stop scope to check
+the [binding](../crates/nevrotick-engine/src/nts_ke_experiment/power_target.rs)
+under the target gate. The receiving decision keeps target, Stop and source
+policy in that order. Worker join, closing native reads and observer
+unregistration take place outside the outer gate. The receiver compares its
+own original association and source while those gates are held.
+
+Delivered invalidation and unavailable power evidence produce
+`PowerInvalidated` and `PowerUnavailable` respectively. Both preserve the
+normally joined history and charged work. A foreign binding records
+`ForeignReceipt`. With usable power evidence, the original control,
+identity, policy and time checks still govern. The power check ends at
+receipt transfer. A later event can still appear in the separate
+retirement observation.
+
+The [component controls](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs)
+use actual worker joins and loopback packets. They inspect all three gates
+at each healthy fixture transfer and poison the actual target after join
+while Stop remains available. Both receipts then refuse before reaching
+the mapping fixture. The separate foreign-scope control checks exact Stop
+identity. The paired resume case preserves both original receipts and
+work, reports the first job's invalidation, and leaves the fresh job at
+`MappingUnavailable`. The existing foreign receipt controls still reach
+their separate original identity and source checks. Independent source
+review confirmed the two entry points, their lock order and the boundary
+between receipt transfer and later retirement.
+
+The configured isolated WSL rows agree on all 856 product inputs.
+The default Engine profile passed 338 ordinary cases and
+92 doctests. Explicit KE passed 729 ordinary and
+729 optimized cases and 93 doctests. Both KE inventories
+include all five selected controls. Both Windows-target compiler and Clippy
+profiles passed. The first GNU attempts
+stopped on a test-only lease borrow, a value-type lint and incomplete
+test module names. The former now borrows in the actual joined transfer,
+the unit-valued test selector is copyable, and the final names were taken
+from the configured nextest listing. The incomplete receipts retain those
+first outcomes and their spent time.
+
+Private verification receipts live under
+`~/.local/share/nevrotick/engine-core-power-evidence-20261207.oabnyclf/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `engine-r6/verification.json` | `bd81b09b2ad4436ba5687c29bd0d433c930b96050e31cbe1704d74ac8089b59b` |
+| `engine-ke-r6/verification.json` | `30a9799b524e3227437e6f3f1d482dfd7e281fcd27037975da9d3247b4c1372f` |
+| `engine-ke-release-r6/verification.json` | `d6314b77745c1eaa78eabf4d282e7db8f9913265edeb42698f70506684f79dfe` |
+| `windows-r6/verification.json` | `39515b662de512581f851a9f2ae1beab8b9dea0ac213b0be96cd79119b72ecc9` |
+
+The existing clock-mapping issuer, independent capture reference,
+full-exchange uncertainty and date/scale, and native current-trust
+obligations still gate positive Core admission. No physical suspend,
+trust grant or Engine metric campaign ran for this source change.
+
+### S2.1 joined receiving checks the original exclusive cutoff — 7 December 2026
+
+The [managed loopback worker test](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs)
+takes the original checked job cutoff before submission. Both cases start a
+fresh worker and join the two original committed receipts. The test sets only
+the final receiving observation. With a sample one nanosecond before the
+cutoff, both receipts reach `MappingUnavailable`. At exact equality, both
+report `Deadline`. These cases use the real joined no-mapping path and keep
+the checks for original facts, diagnostics, work accounting and slot retirement.
+The two pre-join observations still require `NotReady`. No production code
+changed.
+
+For W11-W01 and CHECK-6/11/25/27, source review confirmed the original cutoff
+and the independently expected outcomes. The selected GNU explicit KE lane
+passed 730 ordinary tests and 93 doctests. Discovery and execution included
+the cutoff case and both original commit and worker-retirement controls.
+The matching Windows-target KE metadata, compiler and Clippy checks passed
+on all 856 identical product inputs. They compiled the test without starting
+Windows or linking a new native artifact.
+
+The retained vendor map matched all 29,772 files across 595 package roles
+after offline reconstruction. The first formatting result lost its source
+bookend during source completion. The subsequent check passed on frozen
+inputs. The first GNU run stopped at the test helper's line limit. The
+repaired helper reused both pre-join `NotReady` assertions in their original
+positions, which independent review confirmed.
+
+Private receipts are under
+`~/.local/share/nevrotick/engine-joined-cutoff-20261207.35p2du0n/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `vendor-restored.json` | `a24a656677ba056308d12fe1dde65266b42a0b01ddea58b5931c399cb2eabcdb` |
+| `format-r1/verification.json` | `46ba20848f829935391199acf7e337ab795c0a7dce5aaee5aa04e34a7d9edd82` |
+| `engine-ke-r1/verification.json` | `e76121f6fbcef04bd141e88dc177a0735057126cc9cb5888b4de462c5fc64857` |
+| `engine-ke-r2/verification.json` | `af5fc44707e94f6410272fa5d8b054bcb4fea0939499bccf847540c48e6d6f5f` |
+| `windows-ke-r1/verification.json` | `c5bd7b7694e18445c5b29b9ffedd6ddaa7b4a3b7a1f8956b67337a25b5bf45d2` |
+
+Native Windows behavior, calibrated mapping and date/scale, current trust and
+positive Engine-to-Core admission retain their existing prerequisites. Engine
+metric receipts retain their earlier test inventories and candidate identities.
+
+### Q-S09 registered address without a terminal report — 7 December 2026
+
+The [address round](../crates/nevrotick-engine/src/address_round.rs) now retains
+the original candidate index, peer and process-local registration time when
+the terminal report cannot be transferred. A successful transfer replaces
+that registration record with the terminal attempt. A refusal before socket
+registration leaves the new field empty. Cadence and refresh carry the owned
+round report through their existing paths.
+
+For Q-S09 and DATA-10, the [managed loopback control](../crates/nevrotick-engine/tests/private/address_round.rs)
+uses the original slot after a real reply. It checks the exact registration
+after missing terminal time, reversed chronology and missing or changed
+source provenance. Terminal history stays empty and the cursor remains
+unacknowledged. The healthy transfer retains its terminal report and clears
+the unreported registration. Pre-driver late, stopped and stale cases expose
+no registration. Independent source review checked the actual round caller
+and propagation through cadence and refresh.
+
+The configured isolated GNU default profile passed 339 ordinary tests and
+94 doctests. Explicit KE passed 731 ordinary tests and 95 doctests. Both ran
+the address transfer, pre-driver refusal and cadence receipt controls. The
+Windows-target compiler and Clippy passed in both profiles. All three rows
+match the same 856 product inputs from staged tree
+`bcc3f7f9431c9b870438065dc3dc5f0ab8f047e7` before this documentation update.
+Formatting passed. Private receipts are under
+`~/.local/share/nevrotick/address-unreported-20261207.vl1n_p7i/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `vendor-restored.json` | `cabbcbe0eccc61d92a1b6638648454e1712c3624aafaa5339c499f36fbc995de` |
+| `format-r1/verification.json` | `559397b9044adcafb760fedd692da81eef460dc4da80676a941dc1ad39d0eb09` |
+| `engine-default-r1/verification.json` | `459b8a4f10a2ffb5d75a8048526004b6276745507f3fb2f0f4fba9f210204ae4` |
+| `engine-ke-r1/verification.json` | `11d19b13a9eba021c3b1338300c89e05b53771c195d1e89d7a9a9d17710df1c7` |
+| `windows-r1/verification.json` | `14f6d155db63e0177ba0e2bc068b62ae8dc1c8d8b441ff2aaef3416f202e1acb` |
+
+This field supplies local registration history only. Send disposition,
+terminal outcome and loss remain unclassified for the unreported candidate.
+The Q scheduler still owns persisted identity, qualified time and serialized
+statistics handoff. Native execution, optimized execution on this tree and
+current Engine metric qualification remain open.
+
+### S2.1 joined receiving checks original Windows clock reads — 7 December 2026
+
+For W11-W01 and CHECK-6/7/11/25/27, the [joined receiver](../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs)
+now uses the opening and closing leap-presentation and adjustment readings
+from the same managed Windows invocation. The reads take place at the
+existing boundaries outside the target, Stop and source locks. Both original
+ordinary receipts use the same read result. Power, Stop, receipt identity,
+source policy and the original exclusive cutoff retain their precedence.
+Missing or failed reads, an unsupported presentation and a change to any
+of the three adjustment fields produce a typed receiving refusal.
+
+The raw observations, packet histories and charged work remain available
+in the original report. That report still checks its separate power
+observation through retirement before timing export. Equal successful
+Compatibility readings reach `MappingUnavailable`. They provide no
+calibration or full-exchange continuity evidence.
+
+The [paired-worker controls](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs)
+check both receipt dispositions, an unchanged healthy pair, each adjustment
+field, missing and failed readings, unsupported presentation, and precedence
+when power invalidation coincides with a failed closing read. The
+presentation-refusal control retains the original authenticated terminal
+DENY and checks the earlier ordinary receipt. Independent review traced both
+receiving and export through their actual owners. The existing portable
+cutoff, Stop and policy controls exercise those guards separately.
+
+On staged product tree `09993c468ff00299cf3bc0ed494278815d734733`, configured GNU default passed 339
+ordinary tests and 94 doctests. Explicit KE passed 731 ordinary tests and
+95 doctests. Both Windows-target compiler and Clippy profiles passed.
+Formatting passed, and the three final rows match all 856 product inputs.
+The first Windows compilation stopped on an unnecessary type qualification
+in its Windows-only test block. The correction changes just that name.
+The Windows-only fault controls were compiled without native execution.
+Optimized and metric qualification remain open for this tree.
+
+Private receipts are under
+`~/.local/share/nevrotick/engine-clock-receiving-20261207.rltcnwgf/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `vendor-admitted.json` | `781c0880e8dff92e2b204b65a9fa1d31d2569434d0dde53f37ab2311f448151c` |
+| `format-r2/verification.json` | `141b26157e9c361c8848cc5a64272a39c001a9bacfb733639c54372631e9503c` |
+| `engine-default-r2/verification.json` | `d8c32ebddfb26dd93ad481092e2a6db7ff0d7dbc3e931d79decc55ccd699332f` |
+| `engine-ke-r2/verification.json` | `301f137da849797d4b9a51ec6deeac6e639e6a32ca729774a3b6de5c93097506` |
+| `windows-r1/verification.json` | `252a671b4325db679add439c5229b3dff9946c9b8a56d197b8c99c15a2178546` |
+| `windows-r2/verification.json` | `952632fb9a324664027a13e93601ff8e7da88bb5c606edd1565ab13c16ffae66` |
+
+Production Engine-to-Core admission still requires the qualified mapping
+and withdrawal issuer, independent date and scale, and native current trust.
+The physical-reference hold and its existing re-entry rule still apply.
+
+### S2.1 per-receipt Windows capture check — 8 December 2026
+
+S2.1/W11-W01, TQ-01/09 and CHECK-7/25. The [joined receipt receiver](../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs)
+checks each ordinary receipt's own pre-send, send-return and selected
+receive-return observations. It reuses the checked application span after
+power, current control/source policy, the original cutoff, and the original
+job-wide Windows reads. An unusable triplet reports the typed `NativeCaptures`
+refusal alongside the original receipt and spent work. An ordered triplet
+with a common QPC frequency reaches `MappingUnavailable`. This check takes
+no new readings and grants no calibrated mapping or Core admission.
+
+The Windows fault control supplies missing captures and distinct read
+refusals to the receiving decision and verifies that the earlier job-wide
+refusal wins. The native loopback control requires both healthy original
+spans to reach `MappingUnavailable` and checks their placement against an
+independent peer. Both controls compiled and await native execution. The
+fault control exercises the decision helper. Mixed healthy/refused capture
+inputs through the actual two-receipt join remain to be exercised. Independent
+source review traced both original histories through the joined receiver.
+
+Configured GNU default passed 339 ordinary tests and 94 doctests. Explicit
+KE passed 733 ordinary tests and 95 doctests, including the checked triplet
+ordering, frequency and joined cutoff controls. Formatting and both
+Windows-target compiler and Clippy rows passed. The three final rows bind
+all 856 product inputs in tree `29fe451fe280f2ae9025b21ef7bae97d262a97f6`.
+The private receipts are under `~/.local/share/nevrotick/s21-native-capture-4kbj4591/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `format-r1/verification.json` | `ab8fe1a1ba0c0efd0ad087bc9bdba54ece4d510470650c8a3264a823f30ef849` |
+| `engine-default-r1/verification.json` | `5f86e50709b1268ce1f03df41fae6ffe3eb27f17a481933d692257f5cabca805` |
+| `engine-ke-r1/verification.json` | `c673440c5088f3bc46f02ff175d0861198188c9d4f0826c05e74c420d30f8c00` |
+| `windows-r1/verification.json` | `765c18f7f78092632c641a8d4bc259bdbda483de8c437ba8b768ab6bf54ca1d9` |
+
+The [reference trial](windows11-integration.md#v1-reference-routing-and-documentation-reconciliation--27-november-2026)
+retains its hold and re-entry rule. The first production Engine-to-Core
+sample still needs mapping and withdrawal authority, independent date/scale
+and quality evidence, and current trust. Optimized, metric, and native
+qualification retain their existing scope and owners.
+
+### S2.1 joined Windows capture pair — 8 December 2026
+
+S2.1/W11-W01, TQ-01/09 and CHECK-7/25. The [joined owner](../crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs)
+retains each original checked span until it can compare the two ordinary
+receipts of this job. Only receipts that reached native-span validation
+can contribute. It checks frequency before comparing the first receive-return
+end with the successor pre-send start. Equality is allowed. A different
+frequency or reversed boundary records a typed job-level refusal. A missing,
+refused, non-ordinary, or fixture-only leg leaves the comparison unevaluated.
+The [joined report](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs)
+retains the pair result beside the individual decisions and work. This is
+a historical comparison. Current authority, observation through retirement,
+physical continuity and calibrated mapping still need their own checks.
+The historical timing exporter retains its separate raw-capture and
+retirement checks.
+
+The portable comparison control covers touching, ordered, reversed and
+unequal-frequency cases, including signed extremes and failure precedence.
+The Windows joined controls cover an ordinary pair, missing or late context,
+and job-wide clock and power refusals. The Windows controls compiled.
+Mixed native triplets and both cross-receipt refusals remain unobserved at a
+native join. Independent source review traced the original custody and
+receiving order. The first GNU compiler pass refused a public enum whose
+re-export was missing in the test build. The next pass found a local test alias
+and a non-Windows single-variant match rejected by configured Clippy.
+The final candidate corrects all three diagnostics.
+
+Configured GNU default passed 339 ordinary tests and 94 doctests. Explicit
+KE passed 734 ordinary tests and 95 doctests. Formatting and both
+Windows-target compiler and Clippy profiles passed. The final three rows
+bind all 856 product inputs on tree `82fcd53104da4aeb2aab45468f7b58d302914fc0`.
+Private receipts are under `~/.local/share/nevrotick/s21-joined-qpc-pair-qyajb5kj/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `engine-ke-r1/verification.json` | `2b95c3a0e76acc270c52274ea568ea4fb52c15b4199177560b662354ba956e8a` |
+| `engine-ke-r2/verification.json` | `f350a317570ad4c0792de18d0cb3ebd271a83b318a0dae6cbb0b4c009b00b634` |
+| `format-r3/verification.json` | `83c39d1acb4c169345a17ba3e4a5e35a4ccdf441557dbb856853a82c3623fed3` |
+| `engine-default-r1/verification.json` | `7dd664727164c6c465292ab8c7251c4feba85dd9157991377dc161d65f3b737d` |
+| `engine-ke-r3/verification.json` | `ee611c028696d5eeafc731eefd46a037756e314f8f529802a7f6648f0c4dc217` |
+| `windows-r1/verification.json` | `a04a2aed437e3dd57cf6a28b5a850aca40f25a8f8069783204b9373568f31612` |
+
+The [W11-W01 reference hold](windows11-integration.md#v1-reference-routing-and-documentation-reconciliation--27-november-2026)
+continues. The first production sample still requires the mapping and
+withdrawal issuer, independent date/scale and quality evidence, and current
+trust. Native execution, optimized qualification and current metric evidence
+retain their existing owners and prerequisites.
+
+### S2.1 controlled mapping expiry at joined receiving — 8 December 2026
+
+S2.1/W11-W01, TQ-09 and CHECK-7/25. The
+[controlled mapping owner](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture.rs)
+now requires every original capture edge and the final receiving instant to
+lie in the same half-open mapping interval. It checks the final instant
+under the original issuer and revision guard, after the original job
+checks. An expired mapping leaves both histories and their work charges
+intact. The [W11 receiver contract](windows11-integration.md#w11-w01-application-timing-reference-trial--20-november-2026)
+retains separate calibrated, native and production history requirements.
+
+The boundary controls accept a capture exactly at the lower endpoint and
+refuse a capture ending exactly at expiry. The real joined control keeps
+both original captures and commits within the mapping. It accepts both
+receipts one nanosecond before mapping expiry and refuses both at equality.
+The job's cutoff is one second later. Exact-history and charge assertions
+check both the joined originals and the final report. The predecessor
+failed both targeted assertions. The first candidate compiled and stopped
+on Clippy's test-helper length limit. A scoped helper split preserved the
+case selection and assertions, and independent source review found no
+remaining material issue.
+
+The configured explicit KE GNU check passed all nine stages, including 736
+ordinary tests and 95 doctests. The Windows-target explicit KE check passed
+all five static stages, including compiler and Clippy. Both rows match 856
+product inputs. The change is gated to the controlled KE tests. The prior
+default profile result retains its original source identity.
+
+Private receipts are under
+`~/.local/share/nevrotick/tq09-mapping-expiry-20261208.fI6Imjgs/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `predecessor-r1/verification.json` | `238a8dbee6c5ddfe01efe246b49d0934c486410b5e59d1e7bf276049a5648943` |
+| `engine-ke-r1/verification.json` | `c4891b37d80cdcee694f9312ed5fc9fcb11d56393a20833ca8d704840c478d8b` |
+| `engine-ke-r2/verification.json` | `236ddb3b835631488147fec08aa602f7137f11e59ec2ed92fe400138df38290f` |
+| `windows-r1/verification.json` | `87ffe2f4677e8bb03203612b495fb37c23115f5571be1c9fbef31b1374d4596a` |
+
+Native Windows behavior, physical calibration, production mapping and
+withdrawal, current trust, and the first Core history insertion retain
+their existing gates. No optimized or metric campaign ran for this change.
+
+### S2.1 LI=0 joined receiving control — 8 December 2026
+
+[CodeRabbit's PR #47 review](https://github.com/DavidOsipov/NevroTick/pull/47#discussion_r4832296846)
+identified a missing zero-indicator case on known leap days. The joined
+receiving test now requires LI=0 to remain silent with no transmitted event
+on both a known insertion day and a known deletion day. The same joined
+cases retain a contradictory or corroborating LI=2 successor, respectively.
+
+The configured GNU explicit KE development run passed all nine stages,
+including the selected joined test, 736 ordinary tests and 95 doctests.
+The receipt binds 856 product inputs and records scratch retirement.
+SHA-256 `ea75ebf0b1e39c04a645a594ab2f7538d258fc02a710a1f4dcfa00372eaa0b57`
+identifies `review-ke/ke-r1/verification.json` in the private
+`nevrotick-pr47-fixture-20261208.1b3zWNvk` packet. This change adds
+test coverage. Native, optimized and metric results remain separate.

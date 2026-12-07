@@ -226,6 +226,14 @@ class RttWindowView:
 
 
 @dataclass(frozen=True, slots=True)
+class LastKnownUsableRtt:
+    """One original usable RTT in the checked comparison domain, with unknown age."""
+
+    observation: RecentObservation
+    age_ns: None = field(init=False, default=None)
+
+
+@dataclass(frozen=True, slots=True)
 class LatestHealth:
     """One advisory original cohort in this fixture's exact comparison domain."""
 
@@ -254,6 +262,7 @@ class LatestHealth:
     created_commit_seq: int
     last_commit_seq: int
     age_ns: None = None
+    last_known_usable_rtt: LastKnownUsableRtt | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1302,11 +1311,11 @@ class TerminalBatchFixture:
         cohorts: tuple[_CohortProjection, ...] = self._cohorts(
             self._issued_observations(commit), commit
         )
-        roster = self._db.execute(
+        roster: list[tuple[object]] = self._db.execute(
             "SELECT bucket_id FROM quality_bucket WHERE history_id = ? ORDER BY bucket_id LIMIT ?",
             (history, _MAX_COHORTS + 1),
         ).fetchall()
-        metric_roster = self._db.execute(
+        metric_roster: list[tuple[object, object, object]] = self._db.execute(
             """SELECT bucket_id, metric_id, metric_context_id FROM metric_summary
                WHERE history_id = ? ORDER BY bucket_id, metric_id, metric_context_id LIMIT ?""",
             (history, _MAX_COHORTS + 1),
@@ -1432,6 +1441,8 @@ class TerminalBatchFixture:
 
         This is advisory history. Its monotonic instants have no qualified
         present-time age, authentication or clock-effect authority.
+        The last known usable RTT is a separate retained observation ordered
+        by original observation time. Input sequence only breaks equal-time ties.
         """
         history: bytes = _identity(history_id)
         producer: bytes = _identity(producer_id)
@@ -1461,7 +1472,7 @@ class TerminalBatchFixture:
                 if state.sealed else None
             )
             self._check_window(window, seal)
-            selected = self._db.execute(
+            selected: tuple[object] | None = self._db.execute(
                 """SELECT bucket_id FROM quality_bucket
                    WHERE history_id = ? AND producer_id = ? AND coverage_context_id = ?
                      AND clock_segment_id = ? AND clock_kind = ? AND window_width_ns = ?
@@ -1477,6 +1488,11 @@ class TerminalBatchFixture:
             if selected != (cohort.bucket_id,) or width != _COHORT_END_NS:
                 raise ValueError("terminal-health-family")
             part: _Population = cohort.population
+            latest_usable: RecentObservation | None = max(
+                (row for row in retained if row.value.value_ns is not None),
+                key=lambda row: (row.observed_ns, row.input_seq),
+                default=None,
+            )
             return LatestHealth(
                 history, producer, context, cohort.bucket_id, segment,
                 ClockKind.MONOTONIC, cohort.index, _COHORT_END_NS,
@@ -1486,6 +1502,9 @@ class TerminalBatchFixture:
                 part.completed_ns, part.amount, part.present, part.value_state,
                 part.moments, RecordCoverage.COMPLETE, cohort.selection_assessed,
                 part.first_commit, cohort.last_commit_seq,
+                last_known_usable_rtt=(
+                    LastKnownUsableRtt(latest_usable) if latest_usable is not None else None
+                ),
             )
 
     def read_rtt_window(self) -> RttWindowView:
@@ -1642,7 +1661,7 @@ class TerminalBatchFixture:
                 recorded: int = self._issuer._inputs.index(assessment) + 1
                 original_commit: int = self._issuer._commit_for_round(assessment.round_id)
                 original: TerminalBatch = self._issuer._rounds[assessment.round_id]
-                event = RecentExplanation(
+                event: RecentExplanation = RecentExplanation(
                     self._history, self._producer, assessment.input_seq, 1,
                     _cohort_index(original.attempts[0].started_ns) + 1,
                     EventKind.ASSESSMENT_SUMMARY, EventReason.INSUFFICIENT_EVIDENCE,

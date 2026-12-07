@@ -18,9 +18,10 @@ pub use coordinate::{MAX_COORDINATE_TICKS, MIN_COORDINATE_TICKS, UtcCoordinateQ3
 pub use era::{EraWindow, unfold_ntp};
 pub use exchange::{ExchangeArithmetic, PhaseOffsetQ33, SignedRoundTripQ32, exchange_arithmetic};
 pub use leap::{
-    LEAP_BASELINE_NTP_SECONDS, LeapContinuousFrom, LeapDataIdentity, LeapDateScope, LeapError,
-    LeapEventKnowledge, LeapFutureExpiry, LeapHistoryBefore, LeapInterpretation, LeapKnowledge,
-    LeapOffsetKnowledge, MAX_LEAP_NTP_SECONDS, MAX_LEAP_RECORDS, bundled_leap_knowledge,
+    LEAP_BASELINE_NTP_SECONDS, LeapAtDayEnd, LeapContinuousFrom, LeapDataIdentity, LeapDateScope,
+    LeapError, LeapEventKnowledge, LeapFutureExpiry, LeapHistoryBefore, LeapInterpretation,
+    LeapKnowledge, LeapOffsetKnowledge, MAX_LEAP_NTP_SECONDS, MAX_LEAP_RECORDS,
+    bundled_leap_knowledge,
 };
 pub use rational_seconds::{RationalSecondsError, RationalSign, RoundedRationalSeconds};
 pub use rounding::{RoundedPhaseOffsetNs, RoundedRoundTripNs};

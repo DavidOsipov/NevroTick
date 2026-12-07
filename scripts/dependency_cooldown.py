@@ -21,6 +21,7 @@ import re
 import shutil
 import tempfile
 import tomllib
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
@@ -32,6 +33,10 @@ SERVICE_FIXTURE_LOCK: str = "tools/windows-service-fixture/Cargo.lock"
 SERVICE_FIXTURE_BASELINE_LOCK: str = "7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd"
 SERVICE_FIXTURE_BASELINE_REGISTRY: str = "c923d4de22058e3da1f0e2d2d3f530958a12d6e51ab60774296e410be68d88a7"
 SERVICE_FIXTURE_EXCEPTION: str = "OD-04-PIN-PROJECT-LITE-FIXTURE-20261202"
+SERVICE_FIXTURE_CURRENT_LOCK: str = "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb"
+SERVICE_FIXTURE_CURRENT_REGISTRY: str = "3e6c156e8b6a01d058113290cb12a3e6b57400c30f8ae60a7ac62f369ff4a465"
+# Canonical hash of the admitted PPL resolution whose emitted lock is above.
+SERVICE_FIXTURE_CURRENT_RESOLUTION: str = "f0db356a1c3a660f48d765581d945f90e688631dc5a2215b7b7947fe1357f8dd"
 SERDE_JSON_EXCEPTION: str = "OD-04-SERDE-JSON-20261207"
 SERDE_JSON_MANIFEST: str = "crates/nevrotick-ui/Cargo.toml"
 # Only an individually accepted OD-04 decision may add its complete immutable
@@ -391,6 +396,26 @@ def _index_path(name):
     return name[:2] + "/" + name[2:4] + "/" + name
 
 
+class ServiceFixtureCheckpoint(NamedTuple):
+    """The exact fixture baseline and its historical resolver lineage."""
+
+    lockfile_sha256: str
+    registry_sha256: str
+    prior_resolution_sha256: str | None
+    retained_decisions: tuple[str, ...]
+
+
+def service_fixture_checkpoint(exception: object) -> ServiceFixtureCheckpoint:
+    """Separate ordinary successors from the fixed historical PPL reproduction."""
+    if exception is None:
+        return ServiceFixtureCheckpoint(
+            SERVICE_FIXTURE_CURRENT_LOCK, SERVICE_FIXTURE_CURRENT_REGISTRY,
+            SERVICE_FIXTURE_CURRENT_RESOLUTION, (SERVICE_FIXTURE_EXCEPTION,),
+        )
+    validate_exception(exception, scope="service-fixture")
+    return ServiceFixtureCheckpoint(SERVICE_FIXTURE_BASELINE_LOCK, SERVICE_FIXTURE_BASELINE_REGISTRY, None, ())
+
+
 def validate_resolution(record, candidate, *, scope="product", baseline_lock=None,
                         baseline_registry=None) -> None:
     """Verify complete delta reconstruction and every newly selected age."""
@@ -410,12 +435,15 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
                 or baseline_registry is not None and baseline_registry != checkpoint["registry_sha256"]):
             raise Incomplete("Resolution substitutes its approved baseline or prior exception scope.")
         baseline_lock, baseline_registry = checkpoint["lockfile_sha256"], checkpoint["registry_sha256"]
-    elif scope not in {"standalone", "service-fixture"} or record["baseline_admission_sha256"] is not None or record["retained_exception_decisions"]:
-        raise Incomplete("Standalone selection cannot claim product baseline authority.")
-    if scope == "service-fixture":
-        if (baseline_lock != SERVICE_FIXTURE_BASELINE_LOCK or baseline_registry != SERVICE_FIXTURE_BASELINE_REGISTRY
+    elif scope == "service-fixture":
+        fixture: ServiceFixtureCheckpoint = service_fixture_checkpoint(record["exception"])
+        if (baseline_lock != fixture.lockfile_sha256 or baseline_registry != fixture.registry_sha256
+                or record["baseline_admission_sha256"] != fixture.prior_resolution_sha256
+                or record["retained_exception_decisions"] != list(fixture.retained_decisions)
                 or type(record["manifests_sha256"]) is not dict or SERVICE_FIXTURE_MANIFEST not in record["manifests_sha256"]):
-            raise Incomplete("Service fixture resolution substitutes its fixed historical baseline/manifest.")
+            raise Incomplete("Service fixture resolution substitutes its retained baseline/manifest or exception history.")
+    elif scope != "standalone" or record["baseline_admission_sha256"] is not None or record["retained_exception_decisions"]:
+        raise Incomplete("Standalone selection cannot claim product baseline authority.")
     if (record["scope"] != scope or record["baseline_lockfile_sha256"] != baseline_lock
             or record["baseline_registry_sha256"] != baseline_registry
             or type(record["exit_code"]) is not int or record["exit_code"] != 0 or record["failure"] is not None):
@@ -783,13 +811,25 @@ def resolve(args):
     else:
         baseline = snapshot.CUSTODY.read_file(args.baseline_lock, maximum=MAX_LOCK_BYTES)
     baseline_registry = registry_records(baseline)
+    baseline_admission_sha256: str | None = None
+    retained_exceptions: list[str] = []
+    accepted_policy_bytes: bytes | None = None
+    accepted_fixture_bytes: bytes | None = None
+    exception: object = (_strict_json(snapshot.CUSTODY.read_file(args.exception, maximum=MAX_RECORD_BYTES))
+                         if args.exception is not None else None)
     if args.scope == "service-fixture":
-        if (hashlib.sha256(baseline).hexdigest() != SERVICE_FIXTURE_BASELINE_LOCK
-                or original.get(lock_name) != SERVICE_FIXTURE_BASELINE_LOCK
-                or canonical(baseline_registry) != SERVICE_FIXTURE_BASELINE_REGISTRY
+        fixture: ServiceFixtureCheckpoint = service_fixture_checkpoint(exception)
+        if (hashlib.sha256(baseline).hexdigest() != fixture.lockfile_sha256
+                or original.get(lock_name) != fixture.lockfile_sha256
+                or canonical(baseline_registry) != fixture.registry_sha256
                 or SERVICE_FIXTURE_MANIFEST not in manifests):
             raise Incomplete("Service fixture requires its exact retained nested baseline lock/manifest.")
-    baseline_admission_sha256, retained_exceptions, accepted_policy_bytes = None, [], None
+        if exception is None:
+            accepted_fixture_bytes = read_input(ROOT / SERVICE_FIXTURE_LOCK, MAX_LOCK_BYTES)
+            if accepted_fixture_bytes != baseline:
+                raise Incomplete("Ordinary service fixture resolution must start at the current accepted lock.")
+        baseline_admission_sha256 = fixture.prior_resolution_sha256
+        retained_exceptions = list(fixture.retained_decisions)
     if args.scope == "product":
         owner = _load("cooldown_current_policy_owner", ROOT / "scripts/slint_dependency_profile.py")
         accepted_policy_bytes = read_input(ROOT / "policy/ui-m0-dependencies.json", MAX_RECORD_BYTES)
@@ -807,11 +847,9 @@ def resolve(args):
                 if args.proposed_lock is not None else None)
     if proposed is not None:
         lock_document(proposed)
-    exception = (_strict_json(snapshot.CUSTODY.read_file(args.exception, maximum=MAX_RECORD_BYTES))
-                 if args.exception is not None else None)
     command: list[str] = resolution_command("/toolchain/bin/cargo", args.operation, args.package, args.version, scope=args.scope)
     if exception is not None:
-        validate_exception(exception, scope=args.scope)
+        exception = validate_exception(exception, scope=args.scope)
         if (args.operation != "precise" or args.package != exception["requested_package"]
                 or args.version != exception["requested_version"]):
             raise Incomplete("Urgent receipt does not name this precise child invocation.")
@@ -883,7 +921,8 @@ def resolve(args):
                 raise Incomplete("Imported proposal changed during reproduction.")
             if (read_input(ROOT / "policy/tool-manifest.json", MAX_RECORD_BYTES) != tool_policy_bytes
                     or any(digest_input(ROOT / name, MAX_RECORD_BYTES) != digest for name, digest in producer_inputs.items())
-                    or accepted_policy_bytes is not None and read_input(ROOT / "policy/ui-m0-dependencies.json", MAX_RECORD_BYTES) != accepted_policy_bytes):
+                    or accepted_policy_bytes is not None and read_input(ROOT / "policy/ui-m0-dependencies.json", MAX_RECORD_BYTES) != accepted_policy_bytes
+                    or accepted_fixture_bytes is not None and read_input(ROOT / SERVICE_FIXTURE_LOCK, MAX_LOCK_BYTES) != accepted_fixture_bytes):
                 raise Incomplete("Resolution producer/tool/accepted-policy inputs changed during acquisition.")
             for name in ("cargo", "rustc"):
                 _tool_digest(toolchain / "bin" / name, policy["rust"]["linux_binary_sha256"][name])

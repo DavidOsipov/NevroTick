@@ -5,14 +5,33 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use super::datagram::{ManagedProtectedHistory, PendingJoinedOrdinary};
+use super::power_target::{ActivePower, ManagedPowerObservation};
 use super::{Control, ScopeGuard, StopScope};
+#[cfg(windows)]
+use super::{ManagedClockRead, ProtectedTimingObservationRefusal, check_managed_clock_reads};
 use crate::SourcePolicyError;
 use crate::source_policy::{ConfiguredKePreview, KePreviewPolicyGuard, ProtectedReceiptPolicy};
+#[cfg(windows)]
+use crate::{
+    ProtectedNativeCaptureRefusal, ProtectedNativeCaptureSpan, ProtectedNativeClockObservation,
+};
 
 #[cfg(test)]
 mod fixture;
 #[cfg(test)]
-pub(super) use fixture::{FixtureMapping, FixtureMappingOwner};
+pub(super) use fixture::{FixtureLeap, FixtureMapping, FixtureMappingOwner};
+
+/// What the original leap indicator establishes under the controlled calendar.
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FixtureLeapWarning {
+    /// No warning was issued.
+    Silent,
+    /// The warning agrees with the signed event at the claim day's end.
+    Corroborated,
+    /// Coverage is absent at the possible month-end described by the warning.
+    Uncovered,
+}
 
 /// The receiving decision for an original, joined ordinary protected receipt.
 ///
@@ -25,12 +44,22 @@ pub enum ProtectedReceiptAdmission {
     NotEvaluated,
     /// The actual acquisition scope stopped or lost its control gate.
     ControlUnavailable,
+    /// Delivery invalidated the original power binding before receipt transfer.
+    PowerInvalidated,
+    /// The original power binding could not be observed at receipt transfer.
+    PowerUnavailable,
     /// The receipt does not carry this invocation's original authority.
     ForeignReceipt,
     /// The original acceptance, commit and final read fail the lifetime bound.
     Deadline,
     /// The live source or endpoint policy refused receiving.
     SourcePolicy(SourcePolicyError),
+    /// The original Windows presentation or adjustment observations refused timing use.
+    #[cfg(windows)]
+    ClockObservations(ProtectedTimingObservationRefusal),
+    /// This receipt lacks a usable span of original Windows packet captures.
+    #[cfg(windows)]
+    NativeCaptures(ProtectedNativeCaptureRefusal),
     /// No qualified read-side mapping was available.
     MappingUnavailable,
     /// The controlled supplier withdrew the original revision before receipt transfer.
@@ -39,7 +68,7 @@ pub enum ProtectedReceiptAdmission {
     /// The controlled supplier issued evidence for a different source definition.
     #[cfg(test)]
     ForeignMapping,
-    /// The original capture span exceeds the controlled validity interval.
+    /// An original capture edge or the guarded receiving time falls outside the mapping window.
     #[cfg(test)]
     MappingValidity,
     /// The controlled error exceeds the independent allowance.
@@ -51,6 +80,39 @@ pub enum ProtectedReceiptAdmission {
     /// The controlled fixture received this original receipt exactly once.
     #[cfg(test)]
     FixtureHandoff,
+    /// The controlled exchange retained a compatible claim and separate span knowledge.
+    #[cfg(test)]
+    FixtureLeapCompatible(FixtureLeapWarning, time_domain::LeapEventKnowledge),
+    /// This fixture requires an explicit unsmeared declaration.
+    #[cfg(test)]
+    FixtureLeapUnknownScale,
+    /// The original source declared a smeared scale.
+    #[cfg(test)]
+    FixtureLeapSmeared,
+    /// Original peer timestamps cannot be reconciled with the declared fixture windows.
+    #[cfg(test)]
+    FixtureLeapPeerTime,
+    /// The original nonzero claim has more than one possible UTC day.
+    #[cfg(test)]
+    FixtureLeapAmbiguousDay,
+    /// The original warning conflicts with the controlled calendar or is unusable.
+    #[cfg(test)]
+    FixtureLeapClaimRefused,
+    /// The full possible exchange crosses a known or possible uncovered event.
+    #[cfg(test)]
+    FixtureLeapCrossing,
+    /// The full possible exchange touches the independently supplied inclusive guard.
+    #[cfg(test)]
+    FixtureLeapGuard,
+}
+
+/// An evaluated decision, or a checked original span awaiting the pair comparison.
+enum ReceivingDecision {
+    /// Only this disposition is available for the original receipt.
+    Complete(ProtectedReceiptAdmission),
+    /// Current guards accepted this receipt's native captures for comparison.
+    #[cfg(windows)]
+    CheckedSpan(ProtectedNativeCaptureSpan),
 }
 
 /// One original ordinary history moved through the joined receiving decision.
@@ -58,14 +120,41 @@ pub enum ProtectedReceiptAdmission {
 pub(super) struct ReceivedOrdinaryReceipt {
     /// Original immutable facts, with neither a live policy owner nor a socket.
     history: Arc<ManagedProtectedHistory>,
-    /// Disposition evaluated exactly once during transfer at joined take.
-    admission: ProtectedReceiptAdmission,
+    /// Decision evaluated exactly once during transfer at joined take.
+    decision: ReceivingDecision,
 }
 
 impl ReceivedOrdinaryReceipt {
+    /// Record the non-native disposition without manufacturing a capture span.
+    fn with_admission(
+        history: Arc<ManagedProtectedHistory>,
+        admission: ProtectedReceiptAdmission,
+    ) -> Self {
+        Self {
+            history,
+            decision: ReceivingDecision::Complete(admission),
+        }
+    }
+
+    /// Borrow the actual checked span from this receipt's own decision.
+    #[cfg(windows)]
+    pub(super) fn native_capture(&self) -> Option<&ProtectedNativeCaptureSpan> {
+        match &self.decision {
+            ReceivingDecision::CheckedSpan(span) => Some(span),
+            ReceivingDecision::Complete(_) => None,
+        }
+    }
+
     /// Consume the completed receiving decision for historical report projection.
     pub(super) fn into_parts(self) -> (Arc<ManagedProtectedHistory>, ProtectedReceiptAdmission) {
-        (self.history, self.admission)
+        #[cfg(windows)]
+        let admission: ProtectedReceiptAdmission = match self.decision {
+            ReceivingDecision::Complete(admission) => admission,
+            ReceivingDecision::CheckedSpan(_) => ProtectedReceiptAdmission::MappingUnavailable,
+        };
+        #[cfg(not(windows))]
+        let ReceivingDecision::Complete(admission): ReceivingDecision = self.decision;
+        (self.history, admission)
     }
 
     /// Inspect original facts in the joined component assertions.
@@ -76,10 +165,10 @@ impl ReceivedOrdinaryReceipt {
 
     /// Consume a genuine receipt when the collector has no original authority.
     pub(super) fn without_context(receipt: PendingJoinedOrdinary) -> Self {
-        Self {
-            history: receipt.into_history(),
-            admission: ProtectedReceiptAdmission::ControlUnavailable,
-        }
+        Self::with_admission(
+            receipt.into_history(),
+            ProtectedReceiptAdmission::ControlUnavailable,
+        )
     }
 }
 
@@ -99,6 +188,93 @@ pub(super) struct ManagedReceivingContext {
     /// Independent monotonic observation consumed only at the final guarded point.
     #[cfg(test)]
     observed_at: Option<Instant>,
+}
+
+/// Original receiving context paired with its live power binding.
+pub(super) enum ManagedReceiving<'a> {
+    /// Observe the actual binding while transferring both receipts.
+    Observed {
+        /// Original receipt, Stop and source owner.
+        context: &'a ManagedReceivingContext,
+        /// Exact binding installed before the original acquisition.
+        power: &'a ActivePower<'a>,
+    },
+    /// Exercise the controlled receiving boundary in tests with no registered observer.
+    #[cfg(test)]
+    Controlled(&'a ManagedReceivingContext),
+}
+
+impl ManagedReceiving<'_> {
+    /// Run the joined receipt transfer while serialized with the observed binding.
+    /// Compare only the original clock reads, outside the power gate.
+    pub(super) fn while_observed<T>(
+        self,
+        #[cfg(windows)] clock_reads: Option<[ManagedClockRead; 2]>,
+        receive: impl FnOnce(GuardedReceiving<'_>) -> T,
+    ) -> T {
+        match self {
+            Self::Observed { context, power } => {
+                #[cfg(windows)]
+                let clock_check: Result<(), ProtectedTimingObservationRefusal> =
+                    check_managed_clock_reads(clock_reads);
+                power.while_observed(
+                    &context.scope,
+                    |observation: Option<ManagedPowerObservation>| {
+                        let refusal: Option<ProtectedReceiptAdmission> = match observation {
+                            Some(ManagedPowerObservation::NoEventObserved) => None,
+                            Some(ManagedPowerObservation::Invalidated) => {
+                                Some(ProtectedReceiptAdmission::PowerInvalidated)
+                            }
+                            Some(ManagedPowerObservation::Unavailable) => {
+                                Some(ProtectedReceiptAdmission::PowerUnavailable)
+                            }
+                            None => Some(ProtectedReceiptAdmission::ForeignReceipt),
+                        };
+                        receive(GuardedReceiving {
+                            context,
+                            refusal,
+                            #[cfg(windows)]
+                            clock_check,
+                        })
+                    },
+                )
+            }
+            #[cfg(test)]
+            Self::Controlled(context) => receive(GuardedReceiving {
+                context,
+                refusal: None,
+                #[cfg(windows)]
+                clock_check: Ok(()),
+            }),
+        }
+    }
+}
+
+/// Receipt decision reachable only inside the original observation transaction.
+pub(super) struct GuardedReceiving<'a> {
+    /// Original association, Stop and source authorities.
+    context: &'a ManagedReceivingContext,
+    /// A power refusal preserves the original facts without consulting mapping.
+    refusal: Option<ProtectedReceiptAdmission>,
+    /// Checked result from the exact opening and closing Windows observations.
+    #[cfg(windows)]
+    clock_check: Result<(), ProtectedTimingObservationRefusal>,
+}
+
+impl GuardedReceiving<'_> {
+    /// Transfer the original receipt or retain it alongside the power refusal.
+    pub(super) fn receive(&self, receipt: PendingJoinedOrdinary) -> ReceivedOrdinaryReceipt {
+        match self.refusal {
+            Some(admission) => {
+                ReceivedOrdinaryReceipt::with_admission(receipt.into_history(), admission)
+            }
+            None => self.context.receive(
+                receipt,
+                #[cfg(windows)]
+                self.clock_check,
+            ),
+        }
+    }
 }
 
 /// Keep both gate owners through the decision. Drop Stop before policy releases.
@@ -126,29 +302,39 @@ impl ManagedReceivingContext {
 
     /// Move the receipt once under the original scope and source policy gates.
     /// A refusal neither changes the original facts nor restores spent work.
-    pub(super) fn receive(&self, receipt: PendingJoinedOrdinary) -> ReceivedOrdinaryReceipt {
+    fn receive(
+        &self,
+        receipt: PendingJoinedOrdinary,
+        #[cfg(windows)] clock_check: Result<(), ProtectedTimingObservationRefusal>,
+    ) -> ReceivedOrdinaryReceipt {
         let guards: ReceivingGuards<'_> = match self.lock() {
             Ok(guards) => guards,
             Err(admission) => {
-                return ReceivedOrdinaryReceipt {
-                    history: receipt.into_history(),
-                    admission,
-                };
+                return ReceivedOrdinaryReceipt::with_admission(receipt.into_history(), admission);
             }
         };
         let history: Arc<ManagedProtectedHistory> = receipt.into_history();
         if let Err(admission) = self.check_current(&guards, &history) {
-            return ReceivedOrdinaryReceipt { history, admission };
+            return ReceivedOrdinaryReceipt::with_admission(history, admission);
         }
         #[cfg(test)]
         if let Some(fixture) = &self.fixture {
             return fixture.receive(self, history);
         }
-        let admission: ProtectedReceiptAdmission = match self.receiving_time(&history) {
-            Ok(_) => ProtectedReceiptAdmission::MappingUnavailable,
-            Err(refusal) => refusal,
+        let decision: ReceivingDecision = match self.receiving_time(&history) {
+            #[cfg(windows)]
+            Ok(_) => {
+                match check_windows_mapping_inputs(clock_check, history.history().native_captures())
+                {
+                    Ok(span) => ReceivingDecision::CheckedSpan(span),
+                    Err(refusal) => ReceivingDecision::Complete(refusal),
+                }
+            }
+            #[cfg(not(windows))]
+            Ok(_) => ReceivingDecision::Complete(ProtectedReceiptAdmission::MappingUnavailable),
+            Err(refusal) => ReceivingDecision::Complete(refusal),
         };
-        ReceivedOrdinaryReceipt { history, admission }
+        ReceivedOrdinaryReceipt { history, decision }
     }
 
     /// Bind only an actual current fixture revision to this prepared receipt owner.
@@ -225,5 +411,61 @@ impl ManagedReceivingContext {
             return Err(ProtectedReceiptAdmission::Deadline);
         }
         Ok(now)
+    }
+}
+
+/// Check the original job-wide Windows reads and each receipt's own capture span.
+/// A checked span is necessary for a mapping lease. No clock is read here.
+/// # Errors
+/// Preserve the earlier job-wide refusal, then the original capture refusal.
+#[cfg(windows)]
+fn check_windows_mapping_inputs(
+    clock_check: Result<(), ProtectedTimingObservationRefusal>,
+    captures: [Option<ProtectedNativeClockObservation>; 3],
+) -> Result<ProtectedNativeCaptureSpan, ProtectedReceiptAdmission> {
+    clock_check.map_err(ProtectedReceiptAdmission::ClockObservations)?;
+    ProtectedNativeCaptureSpan::from_observations(captures)
+        .map_err(ProtectedReceiptAdmission::NativeCaptures)
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::{
+        ProtectedNativeCaptureRefusal, ProtectedNativeClockObservation, ProtectedReceiptAdmission,
+        ProtectedTimingObservationRefusal, check_windows_mapping_inputs,
+    };
+    use windows_platform_native::ClockReadError;
+
+    /// Retain the original job-wide refusal, then the first unusable packet capture.
+    /// # Panics
+    /// Fail if missing or refused coordinates reach the mapping decision or take
+    /// precedence over the already refused job-wide clock observations.
+    #[test]
+    fn windows_mapping_requires_original_packet_captures_after_job_clock_checks() {
+        let before: ClockReadError = ClockReadError::Before(5);
+        let after: ClockReadError = ClockReadError::After(9);
+        let failed_reads: [Option<ProtectedNativeClockObservation>; 3] = [
+            Some(ProtectedNativeClockObservation::ReadRefused(before)),
+            Some(ProtectedNativeClockObservation::ReadRefused(after)),
+            None,
+        ];
+        let unavailable: ProtectedTimingObservationRefusal =
+            ProtectedTimingObservationRefusal::PresentationUnavailable;
+        assert_eq!(
+            check_windows_mapping_inputs(Err(unavailable), failed_reads).err(),
+            Some(ProtectedReceiptAdmission::ClockObservations(unavailable)),
+        );
+        assert_eq!(
+            check_windows_mapping_inputs(Ok(()), failed_reads).err(),
+            Some(ProtectedReceiptAdmission::NativeCaptures(
+                ProtectedNativeCaptureRefusal::ReadRefused(before,)
+            )),
+        );
+        assert_eq!(
+            check_windows_mapping_inputs(Ok(()), [None, failed_reads[0], failed_reads[1]]).err(),
+            Some(ProtectedReceiptAdmission::NativeCaptures(
+                ProtectedNativeCaptureRefusal::Absent
+            )),
+        );
     }
 }

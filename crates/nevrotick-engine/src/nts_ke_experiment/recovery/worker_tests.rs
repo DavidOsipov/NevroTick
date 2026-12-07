@@ -2212,6 +2212,10 @@ enum LoopbackReceivingEvent {
     AtFirstCommit,
     /// Observe the first receipt one nanosecond before its original commit.
     BeforeFirstCommit,
+    /// Observe both receipts one nanosecond before the original job cutoff.
+    BeforeOriginalCutoff,
+    /// Observe both receipts at the exact original job cutoff.
+    AtOriginalCutoff,
 }
 
 /// Select the peer script and the receiving-side event independently.
@@ -2262,7 +2266,9 @@ impl LoopbackScenario {
             | LoopbackReceivingEvent::StopPoisoned
             | LoopbackReceivingEvent::WithoutContext
             | LoopbackReceivingEvent::AtFirstCommit
-            | LoopbackReceivingEvent::BeforeFirstCommit => {
+            | LoopbackReceivingEvent::BeforeFirstCommit
+            | LoopbackReceivingEvent::BeforeOriginalCutoff
+            | LoopbackReceivingEvent::AtOriginalCutoff => {
                 if deny_applied {
                     [4, 4]
                 } else {
@@ -2564,6 +2570,18 @@ fn prepare_loopback_invocation(
     })
 }
 
+/// Check the real take before a successful worker join.
+/// # Panics
+/// Fail if the slot allows an early take or reports an unrelated refusal.
+#[cfg(any(windows, target_os = "linux"))]
+#[track_caller]
+fn assert_loopback_receiving_pending(slot: &WorkerSlot) {
+    assert!(matches!(
+        slot.take_for_receiving(),
+        Err(CollectError::NotReady)
+    ));
+}
+
 /// Run the bounded worker while a separate peer owns its socket observations.
 /// Pass actual peer and Engine observations to the verifier after both joins.
 /// # Errors
@@ -2587,7 +2605,8 @@ fn run_managed_loopback_observing<T: Send>(
         measurement.map(|input: LoopbackMeasurement| input.profile);
     let mut fixture: PreparedLoopbackInvocation =
         prepare_loopback_invocation(remote, scale, scenario.successor)?;
-    let original_origin: Instant = fixture.job.original_times().0;
+    let (original_origin, _, original_cutoff): (Instant, Instant, Instant) =
+        fixture.job.original_times();
     std::thread::scope(|scope| {
         let peer_socket: &std::net::UdpSocket = &peer;
         let peer_worker: std::thread::ScopedJoinHandle<
@@ -2614,17 +2633,11 @@ fn run_managed_loopback_observing<T: Send>(
         )?;
         fixture.gate.wait(slot)?;
         let before_successor_commit: Instant = Instant::now();
-        assert!(matches!(
-            slot.take_for_receiving(),
-            Err(CollectError::NotReady)
-        ));
+        assert_loopback_receiving_pending(slot);
         assert_loopback_policy(&fixture.source, &fixture.alias, remote, false, [3, 3])?;
         fixture.gate.release()?;
         wait_for_unjoined_successor(slot)?;
-        assert!(matches!(
-            slot.take_for_receiving(),
-            Err(CollectError::NotReady)
-        ));
+        assert_loopback_receiving_pending(slot);
         let provider_before_join: Option<usize> = provider_lifetime.get().map(Weak::strong_count);
         let result: Result<ReceivedInvocation, RunFailed> = slot
             .collect()
@@ -2645,6 +2658,7 @@ fn run_managed_loopback_observing<T: Send>(
                     profile,
                     fixture.receiving,
                     scenario.receiving_event,
+                    original_cutoff,
                     &fixture.source,
                     remote,
                 )
@@ -2691,11 +2705,12 @@ fn receive_loopback_selected(
     profile: Option<ExperimentalProfile>,
     receiving: ManagedReceivingContext,
     event: LoopbackReceivingEvent,
+    original_cutoff: Instant,
     source: &crate::SourceHandle,
     remote: std::net::SocketAddr,
 ) -> Result<ReceivedInvocation, RunFailed> {
     if !matches!(event, LoopbackReceivingEvent::PolicyContended) {
-        return receive_loopback_join(joined, profile, receiving, event);
+        return receive_loopback_join(joined, profile, receiving, event, original_cutoff);
     }
     let as_failure = |error: crate::SourcePolicyError| -> RunFailed {
         RunFailed::Operation(Failed::from(Failure::SourcePolicy(error)))
@@ -2708,6 +2723,7 @@ fn receive_loopback_selected(
             profile,
             receiving,
             LoopbackReceivingEvent::PolicyContended,
+            original_cutoff,
         )
     })
     .map_err(as_failure)??;
@@ -2751,6 +2767,7 @@ fn receive_loopback_join(
     profile: Option<ExperimentalProfile>,
     receiving: ManagedReceivingContext,
     event: LoopbackReceivingEvent,
+    original_cutoff: Instant,
 ) -> Result<ReceivedInvocation, RunFailed> {
     let first_commit: Option<Instant> = joined.first_committed_at();
     let context: Option<ManagedReceivingContext> = match event {
@@ -2767,6 +2784,15 @@ fn receive_loopback_join(
             };
             Some(receiving.with_observed_at(sample))
         }
+        LoopbackReceivingEvent::BeforeOriginalCutoff => {
+            let sample: Instant = original_cutoff
+                .checked_sub(Duration::from_nanos(1))
+                .ok_or_else(|| RunFailed::Operation(Failed::from(Failure::Deadline)))?;
+            Some(receiving.with_observed_at(sample))
+        }
+        LoopbackReceivingEvent::AtOriginalCutoff => {
+            Some(receiving.with_observed_at(original_cutoff))
+        }
         LoopbackReceivingEvent::None
         | LoopbackReceivingEvent::PolicyContended
         | LoopbackReceivingEvent::ReplaceConfiguration
@@ -2778,7 +2804,9 @@ fn receive_loopback_join(
     let result: ReceivedInvocation = receive_joined(
         joined,
         profile,
-        context.as_ref(),
+        context
+            .as_ref()
+            .map(crate::nts_ke_experiment::receiving::ManagedReceiving::Controlled),
         #[cfg(windows)]
         || None,
     )?;
@@ -2812,7 +2840,9 @@ fn apply_loopback_receiving_event(
         | LoopbackReceivingEvent::PolicyContended
         | LoopbackReceivingEvent::WithoutContext
         | LoopbackReceivingEvent::AtFirstCommit
-        | LoopbackReceivingEvent::BeforeFirstCommit => {}
+        | LoopbackReceivingEvent::BeforeFirstCommit
+        | LoopbackReceivingEvent::BeforeOriginalCutoff
+        | LoopbackReceivingEvent::AtOriginalCutoff => {}
         LoopbackReceivingEvent::ReplaceConfiguration => {
             let replacement: crate::SourceConfigurationSnapshot = authority
                 .ok_or(Failure::Control)?
@@ -3430,13 +3460,31 @@ fn assert_pair_loopback_reports(
         } else {
             ManagedPowerObservation::Invalidated
         };
-    for (report, peer, expected, power) in [
-        (first, first_peer, first_expected, first_power),
+    #[cfg(windows)]
+    let [first_admission, second_admission]: [ProtectedReceiptAdmission; 2] =
+        clock_script.timing.map(
+            |timing: Result<(), ProtectedTimingObservationRefusal>| match timing {
+                Ok(()) => ProtectedReceiptAdmission::MappingUnavailable,
+                Err(refusal) => ProtectedReceiptAdmission::ClockObservations(refusal),
+            },
+        );
+    #[cfg(not(windows))]
+    let [first_admission, second_admission]: [ProtectedReceiptAdmission; 2] =
+        [ProtectedReceiptAdmission::MappingUnavailable; 2];
+    for (report, peer, expected, power, admission) in [
+        (
+            first,
+            first_peer,
+            first_expected,
+            first_power,
+            first_admission,
+        ),
         (
             second,
             second_peer,
             second_expected,
             ManagedPowerObservation::NoEventObserved,
+            second_admission,
         ),
     ] {
         let observed: [LoopbackPeerLeg<Instant>; 2] =
@@ -3444,10 +3492,8 @@ fn assert_pair_loopback_reports(
         assert_pair_loopback_report(report, expected, cutoff, observed)?;
         assert_eq!(report.power_observation(), Some(power));
         let receiving: ProtectedReceiptAdmission = match power {
-            ManagedPowerObservation::NoEventObserved => {
-                ProtectedReceiptAdmission::MappingUnavailable
-            }
-            ManagedPowerObservation::Invalidated => ProtectedReceiptAdmission::ControlUnavailable,
+            ManagedPowerObservation::NoEventObserved => admission,
+            ManagedPowerObservation::Invalidated => ProtectedReceiptAdmission::PowerInvalidated,
             ManagedPowerObservation::Unavailable => return Err(Failure::Control),
         };
         let first_receipt: &crate::ManagedProtectedReceipt =
@@ -3458,6 +3504,11 @@ fn assert_pair_loopback_reports(
         assert_eq!(
             [first_receipt.admission(), terminal.admission()],
             [receiving; 2]
+        );
+        #[cfg(windows)]
+        assert_eq!(
+            report.native_capture_pair(),
+            (receiving == ProtectedReceiptAdmission::MappingUnavailable).then_some(Ok(())),
         );
     }
     #[cfg(windows)]
@@ -3892,10 +3943,22 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
                 peer.join().map_err(|_| Failure::Control)??;
             assert_pair_loopback_report(report.first(), &first.expected, cutoff, observations)?;
             #[cfg(windows)]
-            assert_eq!(
-                report.first().check_timing_observations(),
-                Err(ProtectedTimingObservationRefusal::PresentationUnavailable),
-            );
+            {
+                let refusal: ProtectedTimingObservationRefusal =
+                    ProtectedTimingObservationRefusal::PresentationUnavailable;
+                let first: &ManagedProtectedReport = report.first();
+                assert_eq!(first.check_timing_observations(), Err(refusal));
+                let crate::ManagedProtectedTerminal::Ordinary(terminal) = first.terminal() else {
+                    return Err(Failure::Control);
+                };
+                assert_eq!(
+                    [
+                        first.first().ok_or(Failure::Control)?.admission(),
+                        terminal.admission()
+                    ],
+                    [ProtectedReceiptAdmission::ClockObservations(refusal); 2],
+                );
+            }
             Ok::<ManagedProtectedPairReport, Failure>(report)
         })?;
 
@@ -4025,9 +4088,14 @@ fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Fa
 /// Fail if an unsupported query supplies timing evidence or changes either error.
 #[cfg(windows)]
 fn assert_unavailable_pair_presentation(report: &ManagedProtectedReport) {
+    let refusal: ProtectedTimingObservationRefusal =
+        ProtectedTimingObservationRefusal::PresentationReadFailed;
+    assert_eq!(report.check_timing_observations(), Err(refusal));
     assert_eq!(
-        report.check_timing_observations(),
-        Err(ProtectedTimingObservationRefusal::PresentationReadFailed),
+        report
+            .first()
+            .map(crate::ManagedProtectedReceipt::admission),
+        Some(ProtectedReceiptAdmission::ClockObservations(refusal)),
     );
     assert_eq!(
         report.process_leap_presentation(),
@@ -5287,8 +5355,13 @@ fn assert_joined_nak_receive_stop(
         assert_eq!(stopped?, StopDisposition::Latched);
         collected
     })?;
-    let result: Result<ReceivedInvocation, RunFailed> =
-        receive_loopback_join(joined, None, receiving, LoopbackReceivingEvent::None);
+    let result: Result<ReceivedInvocation, RunFailed> = receive_loopback_join(
+        joined,
+        None,
+        receiving,
+        LoopbackReceivingEvent::None,
+        cutoff,
+    );
     let report: ManagedProtectedReport =
         ManagedProtectedReport::from_observed(Ok(ObservedInvocation {
             result,
@@ -5444,6 +5517,30 @@ fn managed_joined_receiving_checks_original_commit_boundary() -> Result<(), Fail
     Ok(())
 }
 
+/// Exercise the exclusive original job cutoff and its immediate early neighbor.
+/// # Errors
+/// Preserve fixture, joined receiving and original arithmetic refusals.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn managed_joined_receiving_checks_original_cutoff_boundary() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    let cases: [(LoopbackReceivingEvent, ProtectedReceiptAdmission); 2] = [
+        (
+            LoopbackReceivingEvent::BeforeOriginalCutoff,
+            ProtectedReceiptAdmission::MappingUnavailable,
+        ),
+        (
+            LoopbackReceivingEvent::AtOriginalCutoff,
+            ProtectedReceiptAdmission::Deadline,
+        ),
+    ];
+    for (((event, expected), slot), admission) in cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS) {
+        assert_joined_receiving_event(slot, admission, event, expected)?;
+    }
+    Ok(())
+}
+
 /// Replace the equal-valued definition after both ordinary packets commit.
 /// # Errors
 /// Preserve fixture, joined receiving and original arithmetic refusals.
@@ -5568,6 +5665,12 @@ fn assert_joined_receiving_event(
                 };
             let dispositions: [ProtectedReceiptAdmission; 2] = [expected, terminal_expected];
             assert_eq!([first.admission(), terminal.admission()], dispositions);
+            #[cfg(windows)]
+            assert_eq!(
+                report.native_capture_pair(),
+                (dispositions == [ProtectedReceiptAdmission::MappingUnavailable; 2])
+                    .then_some(Ok(())),
+            );
             assert_ordinary_joined_measurements(report, None)?;
             assert_eq!([first.admission(), terminal.admission()], dispositions);
             Ok(())
@@ -5877,6 +5980,11 @@ fn verify_native_loopback_timing(
     };
     assert!(first.same_invocation(second));
     assert!(!first.same_exchange(second));
+    let admissions: [ProtectedReceiptAdmission; 2] = [first.admission(), second.admission()];
+    assert_eq!(
+        admissions,
+        [ProtectedReceiptAdmission::MappingUnavailable; 2]
+    );
     let first_points: [ClockCoordinates; 3] =
         verify_native_loopback_leg("first", first, peer_first)?;
     let second_points: [ClockCoordinates; 3] =
@@ -5889,6 +5997,7 @@ fn verify_native_loopback_timing(
         first_points[2].qpc_after() <= second_points[0].qpc_before(),
         "first receive-return must complete before the worker's successor pre-send"
     );
+    assert_eq!(report.native_capture_pair(), Some(Ok(())));
     assert_eq!(report.power_observation(), None);
     assert_eq!(
         report.check_timing_observations(),

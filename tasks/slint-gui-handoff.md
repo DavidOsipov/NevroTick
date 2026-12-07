@@ -3832,3 +3832,57 @@ to query surviving authoritative state after a lost acknowledgement, retain
 the exact accepted target and consumed intent, and establish both installed
 and no-effect outcomes under Windows fault controls. Human critical-copy
 approval, native accessibility and package/release qualification remain open.
+
+
+#### Bind the guarded Slint entry to its compiler object — 8 December 2026
+
+W11-W10/S6.1, OD-07 and CHECK-16/20/26. The [guarded build](../scripts/verify.py)
+creates the compiler object outside the linker's writable directory. The
+linker sees that object through its digest-named read-only bind. Before
+export, the [PE reader](../scripts/windows_pe.py) holds the object, image
+and map, verifies the expected object and image identities, and checks the
+whole original COFF code contribution against the executable image bytes.
+It checks the signed AMD64 REL32 transfers to the map-bound
+`msvcrt:exe_main.obj` CRT entry and both calls to the same named
+`KERNEL32.dll!ExitProcess` IAT slot. The supported unbound import form
+requires separate lookup and address tables with bounded mapped extents.
+Historical PE and map handoff readback retains its existing scope.
+[Microsoft PE and COFF format](https://learn.microsoft.com/windows/win32/debug/pe-format)
+
+The inert controls exercise a healthy link, differences outside relocation
+fields, a wrong CRT public or call, two equally wrong ExitProcess calls,
+malformed COFF extents and symbols, and mismatched, overlapping or
+out-of-image import data. The actual build readback refuses a changed held
+object and a repinned image with a changed fixed instruction. An independent
+review checked the full image bounds, lookup-table separation, CRT map
+ownership and removal of the original writable object path. A replay of
+the retained November PE, COFF and PDB passed with comparison rows derived
+from the matched PDB because the original map was unavailable. Those rows
+corroborate the binary profile. The fresh build below supplies its own map.
+
+CPython 3.12.3 passed 33 PE, 237 verifier and 92 artwork controls. The
+first artwork run placed two controller receipt fixtures under `/mnt`,
+where their existing contract refuses receipt output. The full artwork
+rerun passed with a Linux-local temporary directory. Raw logs retain
+both runs. The configured guarded Windows cross-build on tree `bdb26bbe0b8df0874fe5d25dc6efaf34e63750a7`
+passed all 38 rows with 870 bound source inputs. It took 497.948 seconds
+in the four-CPU WSL namespace and retired its private compiler scratch.
+Export readback matched both PE/PDB pairs and the guarded image and map
+hashes. The build receipt retains the checked object digest.
+
+Private evidence is under
+`~/.local/share/nevrotick/guarded-ui-linked-entry-20261208.zwrl6d5_/`.
+The exact export is under
+`/mnt/wsl/guarded-ui-linked-entry-20261208.q8a79k3e/exports/`.
+
+| Receipt or artifact | SHA-256 |
+| --- | --- |
+| Final artifact readback | `077022dd46ec71a82bed77dd6bc05841cefe3c8959419cba0af60bfc8359297a` |
+| Export receipt | `527d6e3cc34d0282c2e5e47c5484c25e3a5acf29b791b5af123186d125e2832d` |
+| Slint PE | `6c46ae1dcdcf3904470ea86b0fc20ebb3b9c7abeed26609d714be46659c99e10` |
+| Slint PDB | `fad223bd5fd04c7beb51baddae691c9140880107c11d527dfc3c71a2a415bb2e` |
+| Original linker map | `75561f219bc4f327a804b0af13b317bf75c908e85fd4289b18497815b1e5d9cf` |
+| Original compiler object observed during build | `23260ff2e9eb224cdbb3ba55569f95ff02b93e03dd89983769aba318cd1543c0` |
+
+Native startup, loaded dependency custody, installed activation and
+complete signed MSIX qualification remain with their existing owners.

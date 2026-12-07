@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import stat
 import struct
+import sys
 from xml.etree import ElementTree as ET
 import zipfile
 import zlib
@@ -96,6 +97,16 @@ class PackageMember:
     data: bytes
     header_size: int
     deflated: bytes | None
+
+
+@dataclass(frozen=True, slots=True)
+class GuardedBuildInputs:
+    """Independently selected receipts for the closed unsigned fixture profile."""
+
+    service_receipt: Path
+    service_receipt_sha256: str
+    inert_image: Path
+    inert_receipt_sha256: str
 
 
 def require(condition: bool, reason: str) -> None:
@@ -651,6 +662,39 @@ def fixture_payload_sha256(members: dict[str, PackageMember], payload_names: set
     return sha256(catalog).hexdigest()
 
 
+def check_guarded_build(
+    inputs: GuardedBuildInputs, members: dict[str, PackageMember], inert_sha256: str,
+) -> dict[str, str]:
+    """Bind all three held archive images to their exact original static builds."""
+    # The legacy CLI and structural library reader need no build-side imports.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from prepare_payload import inert_image, role_images
+
+    try:
+        roles: dict[str, bytes] = role_images(
+            inputs.service_receipt.absolute(), inputs.service_receipt_sha256,
+            require_baseline_entry=True,
+        )
+    except (KeyError, TypeError, ValueError) as error:
+        raise Refused("guarded service link evidence refused") from error
+    require(roles.keys() == SERVICES.keys(), "guarded service role inventory differs")
+    for name in sorted(SERVICES):
+        require(members[name].data == roles[name],
+                f"archived image differs from guarded service link: {name}")
+    try:
+        inert: bytes = inert_image(
+            inputs.inert_image.absolute(), inputs.inert_receipt_sha256, inert_sha256,
+        )
+    except (KeyError, TypeError, ValueError) as error:
+        raise Refused("guarded Inert build evidence refused") from error
+    require(members["Inert.exe"].data == inert, "archived Inert differs from its selected build")
+    return {
+        "scope": "static-guarded-archive-members",
+        "service_link_receipt_sha256": inputs.service_receipt_sha256,
+        "inert_build_receipt_sha256": inputs.inert_receipt_sha256,
+    }
+
+
 def main() -> int:
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--payload", required=True, type=Path)
@@ -663,10 +707,29 @@ def main() -> int:
                          help=f"require the laboratory payload with {EVENT_RESOURCE}")
     profile.add_argument("--signed-fixture", action="store_true",
                          help="inspect the test-signed base ScmFixture structure without verifying trust")
+    profile.add_argument("--guarded-build", action="store_true",
+                         help="require original static build evidence for all unsigned ScmFixture images")
+    cli.add_argument("--guarded-service-receipt", type=Path)
+    cli.add_argument("--guarded-service-receipt-sha256")
+    cli.add_argument("--guarded-inert", type=Path)
+    cli.add_argument("--guarded-inert-receipt-sha256")
+    args: argparse.Namespace
     args = cli.parse_args()
     # The caller selects a fixed profile before any package inputs are read.
     payload_names: set[str] = BASE_PAYLOAD | {EVENT_RESOURCE} if args.include_event_resource else BASE_PAYLOAD
+    service_receipt: Path | None = args.guarded_service_receipt
+    service_pin: str | None = args.guarded_service_receipt_sha256
+    inert_path: Path | None = args.guarded_inert
+    inert_pin: str | None = args.guarded_inert_receipt_sha256
     try:
+        guarded: GuardedBuildInputs | None = None
+        if args.guarded_build:
+            if (service_receipt is None or service_pin is None or inert_path is None
+                    or inert_pin is None or not is_sha256(service_pin) or not is_sha256(inert_pin)):
+                raise Refused("guarded build requires both original receipts and their independent SHA-256 pins")
+            guarded = GuardedBuildInputs(service_receipt, service_pin, inert_path, inert_pin)
+        elif any(value is not None for value in (service_receipt, service_pin, inert_path, inert_pin)):
+            raise Refused("guarded evidence requires --guarded-build")
         require(is_sha256(args.input_set_sha256) and is_sha256(args.package_sha256),
                 "expected lowercase SHA-256 digests for the frozen input set and package")
         expected: dict[str, str] = read_input_set(args.input_set, args.input_set_sha256, payload_names)
@@ -682,6 +745,10 @@ def main() -> int:
             require(sha256(payload[name]).hexdigest() == expected[name],
                     f"authored payload member differs from the frozen input set: {name}")
             require(members[name].data == payload[name], f"emitted package member differs: {name}")
+        guarded_report: dict[str, str] | None = (
+            check_guarded_build(guarded, members, expected["Inert.exe"])
+            if guarded is not None else None
+        )
     except Refused as error:
         cli.exit(1, f"Fixture package refused: {error}\n")
     except (OSError, zipfile.BadZipFile, zlib.error, EOFError, ValueError, RecursionError) as error:
@@ -695,6 +762,9 @@ def main() -> int:
     if args.signed_fixture:
         report["status"] = "signed-scmfixture-structure-checked"
         report["signature_verification"] = "not-run"
+    if guarded_report is not None:
+        report["status"] = "unsigned-guarded-scmfixture-package-checked"
+        report["guarded_build"] = guarded_report
     print(json.dumps(report, indent=2))
     return 0
 

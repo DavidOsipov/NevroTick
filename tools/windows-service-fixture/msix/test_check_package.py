@@ -228,7 +228,7 @@ class PackageReaderTests(unittest.TestCase):
         return members
 
     def run_reader(self, *, expected_package_digest=None, include_event_resource=False,
-                   signed_fixture=False):
+                   signed_fixture=False, guarded: tuple[str, ...] = ()):
         if expected_package_digest is None:
             expected_package_digest = sha256(self.package.read_bytes()).hexdigest()
         command = [
@@ -242,7 +242,7 @@ class PackageReaderTests(unittest.TestCase):
         if signed_fixture:
             command.append("--signed-fixture")
         return subprocess.run(
-            command,
+            [*command, *guarded],
             capture_output=True, text=True, check=False, timeout=10,
         )
 
@@ -280,6 +280,98 @@ class PackageReaderTests(unittest.TestCase):
             },
         })
         return report
+
+    def test_guarded_build_checks_the_original_role_exports_against_the_archive(self) -> None:
+        from test_prepare_payload import write_guarded_role_export, write_inert_static_build
+
+        role_receipt: Path = self.root / "cross-fixture.json"
+        role_images: dict[str, bytes]
+        role_report: dict[str, object]
+        role_images, _, role_report = write_guarded_role_export(
+            self.root / "cross-fixture-artifacts",
+        )
+        role_bytes: bytes = json.dumps(role_report).encode("utf-8")
+        role_receipt.write_bytes(role_bytes)
+        inert_build: Path = self.root / "inert-build"
+        inert_image: bytes
+        inert_image, _ = write_inert_static_build(inert_build)
+        role_pin: str = sha256(role_bytes).hexdigest()
+        inert_pin: str = sha256((inert_build / "receipt.json").read_bytes()).hexdigest()
+        guarded: tuple[str, ...] = (
+            "--guarded-build",
+            "--guarded-service-receipt", str(role_receipt),
+            "--guarded-service-receipt-sha256", role_pin,
+            "--guarded-inert", str(inert_build / INERT),
+            "--guarded-inert-receipt-sha256", inert_pin,
+        )
+        exact: dict[str, bytes] = {**self.payload, **role_images, INERT: inert_image}
+        for name, data in exact.items():
+            (self.payload_dir / name).write_bytes(data)
+        self.write_input_set(exact)
+        self.write_package(payload=exact)
+        positive: subprocess.CompletedProcess[str] = self.run_reader(guarded=guarded)
+        self.assertEqual(positive.returncode, 0, positive.stderr)
+        report: dict[str, object] = json.loads(positive.stdout)
+        self.assertEqual(report["status"], "unsigned-guarded-scmfixture-package-checked")
+        self.assertEqual(report["guarded_build"], {
+            "scope": "static-guarded-archive-members",
+            "service_link_receipt_sha256": role_pin, "inert_build_receipt_sha256": inert_pin,
+        })
+
+        wrong_pin: subprocess.CompletedProcess[str] = self.run_reader(guarded=(*guarded[:-1], "0" * 64))
+        self.assertEqual(wrong_pin.returncode, 1)
+        self.assertIn("guarded Inert build evidence refused", wrong_pin.stderr)
+        self.assertEqual(wrong_pin.stdout, "")
+        legacy: dict[str, object] = {key: val for key, val in role_report.items() if key != "baseline_entry"}
+        legacy_bytes: bytes = json.dumps(legacy).encode("utf-8")
+        role_receipt.write_bytes(legacy_bytes)
+        incomplete: subprocess.CompletedProcess[str] = self.run_reader(guarded=(
+            *guarded[:4], sha256(legacy_bytes).hexdigest(), *guarded[5:],
+        ))
+        self.assertEqual(incomplete.returncode, 1)
+        self.assertIn("guarded service link evidence refused", incomplete.stderr)
+        self.assertEqual(incomplete.stdout, "")
+        role_receipt.write_bytes(role_bytes)
+
+        broker: str = "nevrotick-lab-s02-broker.exe"
+        engine: str = "nevrotick-lab-s02-engine.exe"
+        crossed: dict[str, bytes] = {**exact, broker: exact[engine], engine: exact[broker]}
+        for name in (broker, engine):
+            (self.payload_dir / name).write_bytes(crossed[name])
+        self.write_input_set(crossed)
+        self.write_package(payload=crossed)
+        structural: subprocess.CompletedProcess[str] = self.run_reader()
+        self.assertEqual(structural.returncode, 0, structural.stderr)
+        refused: subprocess.CompletedProcess[str] = self.run_reader(guarded=guarded)
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn(f"archived image differs from guarded service link: {broker}", refused.stderr)
+        self.assertEqual(refused.stdout, "")
+
+        changed_inert: dict[str, bytes] = {**exact, INERT: inert_image + b"other static image"}
+        for name in (broker, engine, INERT):
+            (self.payload_dir / name).write_bytes(changed_inert[name])
+        self.write_input_set(changed_inert)
+        self.write_package(payload=changed_inert)
+        refused = self.run_reader(guarded=guarded)
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("guarded Inert build evidence refused", refused.stderr)
+        self.assertEqual(refused.stdout, "")
+
+    def test_guarded_build_requires_an_explicit_complete_unsigned_profile(self) -> None:
+        self.write_package()
+        for guarded, signed, code, reason in (
+            (("--guarded-build",), False, 1, "guarded build requires both"),
+            (("--guarded-service-receipt", str(self.root / "cross-fixture.json")), False,
+             1, "guarded evidence requires --guarded-build"),
+            (("--guarded-build",), True, 2, "not allowed with argument"),
+        ):
+            with self.subTest(guarded=guarded, signed=signed):
+                result: subprocess.CompletedProcess[str] = self.run_reader(
+                    guarded=guarded, signed_fixture=signed,
+                )
+                self.assertEqual(result.returncode, code)
+                self.assertIn(reason, result.stderr)
+                self.assertEqual(result.stdout, "")
 
     def assert_refused(self, reason, *, expected_package_digest=None, include_event_resource=False,
                        signed_fixture=False):

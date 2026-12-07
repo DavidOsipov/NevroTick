@@ -2,23 +2,28 @@
 //! Exercise the controlled cadence owner from independent evidence through actual address admission.
 
 use super::{
-    Check, ReplyKind, ReplyPeer, SeenQuery, bind_peer, check_query, checked_config,
-    classify_native_report, fixed_entropy, observe_queries, require_query, runtime,
+    Check, ReplyKind, ReplyPeer, SeenQuery, assert_round_source, bind_peer, check_query,
+    checked_config, classify_native_report, fixed_entropy, observe_queries, require_query, runtime,
 };
 use crate::{
-    AddressAttempt, AddressRoundEnd, ControlSchedule, PilotError, SourceAddressSet,
-    SourceConfigurationSnapshot, SourceHandle, SourcePolicyAuthority, SourcePolicyError,
-    SourcePolicyLimits,
+    AddressAttempt, AddressRoundConfig, AddressRoundEnd, ControlHandle, ControlSchedule,
+    PilotError, SendDisposition, SourceAddressSet, SourceConfigurationSnapshot, SourceHandle,
+    SourcePolicyAuthority, SourcePolicyError, SourcePolicyLimits, Status,
     cadence::{
-        CadenceActivity, CadenceEvidence, CadenceObservation, CadencePolicyIssuer, CadenceRefusal,
-        CadenceRoundOutcome, CadenceStatus, CadenceTiming, CadenceTrigger, CadenceUpdate,
-        ControlledCadence, ControlledCadenceClock,
+        CadenceActivation, CadenceActivity, CadenceEvidence, CadenceObservation,
+        CadencePolicyIssuer, CadenceRefusal, CadenceRoundCompletion, CadenceRoundOutcome,
+        CadenceRoundReceipt, CadenceRoundStart, CadenceRoundWork, CadenceStatus, CadenceTiming,
+        CadenceTrigger, CadenceUpdate, ControlledCadence, ControlledCadenceClock,
     },
+    series::TestFinalGuardEvent,
 };
 use std::{
     cell::Cell,
+    io,
     net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket},
     num::NonZeroU64,
+    sync::{Mutex, mpsc},
+    thread,
     time::{Duration, Instant},
 };
 
@@ -136,10 +141,12 @@ fn install_a(
 ) -> Check<CadenceUpdate> {
     let a: CadenceUpdate = issuer.issue(clock, None, NonZeroU64::MIN, timing)?;
     driver.observe(&issuer.observe(&a, CadenceEvidence::Saved)?, clock)?;
-    let status: CadenceStatus = driver.activate(&a, clock)?;
+    let (status, previous): (CadenceStatus, Option<CadenceRoundReceipt>) =
+        driver.activate(&a, clock)?.into_parts();
     assert_eq!(status.activity, CadenceActivity::Effective);
     assert_eq!(status.installed, Some(NonZeroU64::MIN));
     assert!(!status.claimed);
+    assert!(previous.is_none());
     Ok(a)
 }
 
@@ -271,7 +278,10 @@ fn observe_confirmed_b(
     );
     driver.observe(&uncertain, clock)?;
     assert_eq!(driver.status(clock)?.saved, previous.saved);
-    assert_eq!(driver.activate(&b, clock), Err(CadenceRefusal::Observation));
+    assert!(matches!(
+        driver.activate(&b, clock),
+        Err(CadenceRefusal::Observation)
+    ));
     driver.observe(&saved, clock)?;
     let applying: CadenceStatus = driver.status(clock)?;
     assert_eq!(
@@ -338,7 +348,7 @@ fn assert_confirmed_reply(
     let (due, cutoff): (Instant, Instant) = timing;
     let [first, next]: [SocketAddr; 2] = fixture.peers;
     let [first_peer, next_peer]: &[UdpSocket; 2] = &fixture.sockets;
-    let _lost_ack: CadenceStatus = driver.activate(b, clock)?;
+    let _lost_ack: CadenceActivation = driver.activate(b, clock)?;
     assert_eq!(driver.readback(a, clock), Err(CadenceRefusal::Observation));
     let readback: CadenceStatus = driver.readback(b, clock)?;
     assert_eq!(readback, driver.status(clock)?);
@@ -397,7 +407,10 @@ fn assert_confirmed_reply(
 
     let consumed: CadenceStatus = driver.readback(b, clock)?;
     assert!(consumed.claimed);
-    assert_eq!(driver.activate(b, clock), Err(CadenceRefusal::Observation));
+    assert!(matches!(
+        driver.activate(b, clock),
+        Err(CadenceRefusal::Observation)
+    ));
     clock.advance_to(cutoff)?;
     assert_eq!(
         driver.trigger_with_entropy(clock, checked_config(&[next])?, count_entropy(calls)),
@@ -727,10 +740,16 @@ fn inner_cutoff_and_source_refusal_keep_first_outcome() -> Check<()> {
         CadenceTiming::new(&clock, Duration::from_secs(17), now, future)?,
     )?;
     driver.observe(&issuer.observe(&b, CadenceEvidence::Saved)?, &clock)?;
-    assert_eq!(
-        driver.activate(&b, &clock)?.activity,
-        CadenceActivity::Effective
-    );
+    let (status, previous): (CadenceStatus, Option<CadenceRoundReceipt>) =
+        driver.activate(&b, &clock)?.into_parts();
+    assert_eq!(status.activity, CadenceActivity::Effective);
+    let previous: CadenceRoundReceipt = previous.ok_or(PilotError::InternalState)?;
+    assert_eq!(previous.revision(), NonZeroU64::MIN);
+    assert_eq!(previous.cutoff(), now);
+    assert!(matches!(
+        previous.into_outcome(),
+        CadenceRoundOutcome::CutoffElapsed
+    ));
     assert_eq!(
         driver.trigger_with_entropy(&clock, checked_config(&[next])?, count_entropy(&calls)),
         CadenceTrigger::Claimed
@@ -863,5 +882,848 @@ fn same_frame_cutoff_consumes_without_binding() -> Check<()> {
     assert!(driver.readback(&a, &clock)?.claimed);
     fixture.assert_untouched(fixture.peers[0], &fixture.sockets[0])?;
     fixture.assert_untouched(fixture.peers[1], &fixture.sockets[1])?;
+    Ok(())
+}
+
+/// Independent upper bound for waiting at the real reply checkpoint.
+const CADENCE_GUARD_WAIT: Duration = Duration::from_secs(5);
+
+/// Admit an independently timed revision B through exact save and activation.
+/// # Errors
+/// Preserve timing, issuance, save observation or activation refusal.
+/// # Panics
+/// Reject an acknowledgement that differs from the exact installed schedule.
+fn activate_b(
+    driver: &mut ControlledCadence<'_>,
+    issuer: &mut CadencePolicyIssuer,
+    clock: &ControlledCadenceClock,
+    due: Instant,
+    cutoff: Instant,
+) -> Check<CadenceUpdate> {
+    let revision: NonZeroU64 = NonZeroU64::new(2).ok_or(PilotError::InternalState)?;
+    let timing: CadenceTiming = CadenceTiming::new(clock, Duration::from_secs(17), due, cutoff)?;
+    let b: CadenceUpdate = issuer.issue(clock, Some(NonZeroU64::MIN), revision, timing)?;
+    driver.observe(&issuer.observe(&b, CadenceEvidence::Saved)?, clock)?;
+    let (acknowledgement, previous): (CadenceStatus, Option<CadenceRoundReceipt>) =
+        driver.activate(&b, clock)?.into_parts();
+    assert!(previous.is_none());
+    assert_eq!(acknowledgement, driver.readback(&b, clock)?);
+    assert_eq!(acknowledgement.activity, CadenceActivity::Effective);
+    assert_eq!(acknowledgement.installed, Some(revision));
+    assert_eq!(acknowledgement.due, Some(due));
+    assert_eq!(acknowledgement.cutoff, Some(cutoff));
+    assert!(!acknowledgement.claimed);
+    Ok(b)
+}
+
+/// Extract only a genuinely admitted execution ticket.
+/// # Errors
+/// Refuse an unexpected admission disposition on the healthy fixture branch.
+fn prepared(start: CadenceRoundStart<'_>) -> Check<CadenceRoundWork<'_>> {
+    match start {
+        CadenceRoundStart::Prepared(work) => Ok(work),
+        CadenceRoundStart::Disposition(disposition) => {
+            Err(io::Error::other(format!("expected configured work, got {disposition:?}")).into())
+        }
+    }
+}
+
+/// Admit a healthy configured address round at this clock's exact current coordinate.
+/// # Errors
+/// Preserve configuration refusal or failure to prepare controlled work.
+/// # Panics
+/// Reject refusal of the known-valid candidate configuration.
+fn start_work<'a>(
+    driver: &mut ControlledCadence<'a>,
+    clock: &ControlledCadenceClock,
+    peer: SocketAddr,
+) -> Check<CadenceRoundWork<'a>> {
+    let config: AddressRoundConfig = checked_config(&[peer])?;
+    prepared(driver.start_round(clock, config))
+}
+
+/// Challenge both public synchronous triggering and separate work admission while capacity is owned.
+/// # Errors
+/// Preserve policy snapshot, configuration, clock and socket observation failures.
+/// # Panics
+/// Reject a consumed claim, endpoint publication, preparation fill, or UDP effect.
+fn require_busy_without_effect(
+    fixture: &Fixture,
+    driver: &mut ControlledCadence<'_>,
+    clock: &ControlledCadenceClock,
+) -> Check<()> {
+    let [_, next]: [SocketAddr; 2] = fixture.peers;
+    let [_, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
+    let before: CadenceStatus = driver.status(clock)?;
+    assert!(!before.claimed);
+    assert!(matches!(
+        driver.start_round(clock, checked_config(&[next])?),
+        CadenceRoundStart::Disposition(CadenceTrigger::RoundInFlight)
+    ));
+    let calls: Cell<u8> = Cell::new(0);
+    assert_eq!(
+        driver.trigger_with_entropy(clock, checked_config(&[next])?, count_entropy(&calls)),
+        CadenceTrigger::RoundInFlight
+    );
+    assert_eq!(calls.get(), 0);
+    fixture.assert_untouched(next, next_socket)?;
+    assert_eq!(driver.status(clock)?, before);
+    Ok(())
+}
+
+/// Drive a genuine prepared round and independently observe the query at the peer.
+/// # Errors
+/// Preserve peer cloning, spawn, I/O and join failures.
+/// # Panics
+/// Reject a missing or malformed actual fixture query.
+fn complete_with_reply(
+    work: CadenceRoundWork<'_>,
+    socket: &UdpSocket,
+) -> Check<CadenceRoundCompletion> {
+    let peer: ReplyPeer = ReplyPeer::spawn(socket.try_clone()?, ReplyKind::Ordinary)?;
+    let completion: CadenceRoundCompletion = work.run();
+    check_query(&require_query(peer.finish()?)?);
+    assert_eq!(observe_queries(socket)?.0, 0);
+    Ok(completion)
+}
+
+/// Hold a real staged reply outside the watch guard while the controlling thread changes state.
+/// # Errors
+/// Preserve peer/native/thread failure, missing checkpoint and any controlling action refusal.
+/// # Panics
+/// Reject a missing or malformed original datagram.
+fn complete_with_held_reply<T>(
+    mut work: CadenceRoundWork<'_>,
+    socket: &UdpSocket,
+    between: impl FnOnce() -> Check<T>,
+) -> Check<(CadenceRoundCompletion, T)> {
+    let peer: ReplyPeer = ReplyPeer::spawn(socket.try_clone()?, ReplyKind::Ordinary)?;
+    let completed: (CadenceRoundCompletion, T) = thread::scope(
+        |scope: &thread::Scope<'_, '_>| -> Check<(CadenceRoundCompletion, T)> {
+            let (mark, staged): (mpsc::SyncSender<()>, mpsc::Receiver<()>) = mpsc::sync_channel(1);
+            let (release, resume): (mpsc::SyncSender<()>, mpsc::Receiver<()>) =
+                mpsc::sync_channel(1);
+            let (released, confirmed): (mpsc::SyncSender<()>, mpsc::Receiver<()>) =
+                mpsc::sync_channel(1);
+            let resume: Mutex<mpsc::Receiver<()>> = Mutex::new(resume);
+            work.set_test_final_guard_observer(
+                move |event: TestFinalGuardEvent, _control: &ControlHandle| {
+                    if matches!(event, TestFinalGuardEvent::ReplyBefore)
+                        && mark.try_send(()).is_ok()
+                        && resume
+                            .lock()
+                            .is_ok_and(|receiver| receiver.recv_timeout(CADENCE_GUARD_WAIT).is_ok())
+                    {
+                        let _delivery: Result<(), mpsc::TrySendError<()>> = released.try_send(());
+                    }
+                },
+            );
+            let worker: thread::ScopedJoinHandle<'_, CadenceRoundCompletion> =
+                thread::Builder::new().spawn_scoped(scope, move || work.run())?;
+            staged.recv_timeout(CADENCE_GUARD_WAIT)?;
+            let result: T = between()?;
+            release.try_send(())?;
+            confirmed.recv_timeout(CADENCE_GUARD_WAIT)?;
+            let completion: CadenceRoundCompletion = worker
+                .join()
+                .map_err(|_| io::Error::other("controlled cadence worker panicked"))?;
+            Ok((completion, result))
+        },
+    )?;
+    check_query(&require_query(peer.finish()?)?);
+    assert_eq!(observe_queries(socket)?.0, 0);
+    Ok(completed)
+}
+
+/// Check native cleanup and the original socket's terminal classification.
+/// # Errors
+/// Preserve observed native round failure or an absent original report/attempt.
+/// # Panics
+/// Reject a rewritten peer, send extent, terminal status, staged facts, deadline or cleanup.
+fn check_completed_attempt(
+    outcome: &CadenceRoundOutcome,
+    peer: SocketAddr,
+    cutoff: Instant,
+    end: AddressRoundEnd,
+    status: Status,
+) -> Check<()> {
+    let CadenceRoundOutcome::Report(report) = outcome else {
+        return Err(io::Error::other("the configured round returned no report").into());
+    };
+    classify_native_report(report)?;
+    assert_eq!(report.end(), end);
+    assert!(report.cleanup_errors().iter().all(Option::is_none));
+    let [attempt]: &[AddressAttempt] = report.attempts() else {
+        return Err(io::Error::other("the configured round returned no single attempt").into());
+    };
+    assert_eq!(attempt.peer(), peer);
+    assert_eq!(
+        attempt.report().send_disposition(),
+        SendDisposition::ConfirmedComplete
+    );
+    assert_eq!(attempt.report().status(), status);
+    assert_eq!(attempt.report().facts().is_some(), status == Status::Header);
+    assert!(attempt.terminal_at() < cutoff);
+    Ok(())
+}
+
+/// Settle the authentic original execution as historical and preserve its original schedule.
+/// # Errors
+/// Refuse a missing or mismatched historical settlement and preserve native report failures.
+/// # Panics
+/// Reject a changed revision, deadline or terminal report.
+fn check_a_history(
+    driver: &mut ControlledCadence<'_>,
+    completion: CadenceRoundCompletion,
+    peer: SocketAddr,
+    cutoff: Instant,
+    end: AddressRoundEnd,
+    status: Status,
+) -> Check<()> {
+    let Ok(Some(history)): Result<Option<CadenceRoundReceipt>, CadenceRoundCompletion> =
+        driver.settle_round(completion)
+    else {
+        return Err(io::Error::other("original A completion did not become history").into());
+    };
+    assert_eq!(history.revision(), NonZeroU64::MIN);
+    assert_eq!(history.cutoff(), cutoff);
+    check_completed_attempt(history.outcome(), peer, cutoff, end, status)
+}
+
+/// Require one current result through the original private settlement boundary.
+/// # Panics
+/// Reject a returned completion or a result classified as historical.
+fn settle_current(driver: &mut ControlledCadence<'_>, completion: CadenceRoundCompletion) {
+    assert!(matches!(driver.settle_round(completion), Ok(None)));
+}
+
+/// Run a claim through the public trigger and observe its real loopback query.
+/// # Errors
+/// Preserve configuration, peer setup and peer completion failures.
+/// # Panics
+/// Reject an unclaimed round or a missing or malformed query.
+fn trigger_with_reply(
+    driver: &mut ControlledCadence<'_>,
+    clock: &ControlledCadenceClock,
+    peer: SocketAddr,
+    socket: &UdpSocket,
+) -> Check<()> {
+    let config: AddressRoundConfig = checked_config(&[peer])?;
+    let reply: ReplyPeer = ReplyPeer::spawn(socket.try_clone()?, ReplyKind::Ordinary)?;
+    assert_eq!(driver.trigger(clock, config), CadenceTrigger::Claimed);
+    check_query(&require_query(reply.finish()?)?);
+    Ok(())
+}
+
+/// Transfer A's unread real reply through activation, then take B's completed claim once.
+/// # Errors
+/// Preserve policy, clock, loopback and receipt retrieval failures.
+/// # Panics
+/// Reject a missing original report, a changed B schedule, or a reopened spent claim.
+#[test]
+fn activation_transfers_unread_reply_and_current_receipt_is_taken_once() -> Check<()> {
+    let fixture: Fixture = Fixture::new()?;
+    let [first, next]: [SocketAddr; 2] = fixture.peers;
+    let [first_socket, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
+    let (early, a_due, a_cutoff): (Instant, Instant, Instant) = window()?;
+    let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);
+    let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+    let a: CadenceUpdate = install_a(
+        &mut issuer,
+        &clock,
+        &mut driver,
+        CadenceTiming::new(&clock, Duration::from_secs(11), a_due, a_cutoff)?,
+    )?;
+    clock.advance_to(a_due)?;
+    trigger_with_reply(&mut driver, &clock, first, first_socket)?;
+    assert!(driver.readback(&a, &clock)?.claimed);
+
+    let b_revision: NonZeroU64 = NonZeroU64::new(2).ok_or(PilotError::InternalState)?;
+    let b_due: Instant = a_due
+        .checked_add(Duration::from_nanos(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let b_cutoff: Instant = a_cutoff
+        .checked_add(Duration::from_secs(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let b_interval: Duration = Duration::from_secs(17);
+    let b: CadenceUpdate = issuer.issue(
+        &clock,
+        Some(NonZeroU64::MIN),
+        b_revision,
+        CadenceTiming::new(&clock, b_interval, b_due, b_cutoff)?,
+    )?;
+    driver.observe(&issuer.observe(&b, CadenceEvidence::Saved)?, &clock)?;
+    let activation: CadenceActivation = driver.activate(&b, &clock)?;
+    let b_unspent: CadenceStatus = CadenceStatus {
+        saved: Some(b_revision),
+        installed: Some(b_revision),
+        frame: NonZeroU64::MIN,
+        activity: CadenceActivity::Effective,
+        interval: Some(b_interval),
+        due: Some(b_due),
+        cutoff: Some(b_cutoff),
+        claimed: false,
+    };
+    assert_eq!(activation.status(), b_unspent);
+    let (status, previous): (CadenceStatus, Option<CadenceRoundReceipt>) = activation.into_parts();
+    assert_eq!(status, b_unspent);
+    let previous: CadenceRoundReceipt = previous.ok_or(PilotError::InternalState)?;
+    assert_eq!(previous.revision(), NonZeroU64::MIN);
+    assert_eq!(previous.cutoff(), a_cutoff);
+    check_completed_attempt(
+        previous.outcome(),
+        first,
+        a_cutoff,
+        AddressRoundEnd::Reply,
+        Status::Header,
+    )?;
+    assert_eq!(driver.readback(&b, &clock)?, b_unspent);
+    assert!(driver.round_outcome().is_none());
+    assert!(driver.take_round_receipt().is_none());
+    assert_eq!(
+        driver.trigger(&clock, checked_config(&[next])?),
+        CadenceTrigger::Early
+    );
+    fixture.assert_untouched(next, next_socket)?;
+
+    clock.advance_to(b_due)?;
+    check_current_receipt(&mut driver, &clock, &b, b_unspent, next, next_socket)?;
+    assert_eq!(observe_queries(first_socket)?.0, 0);
+    Ok(())
+}
+
+/// Check that the sole current transfer leaves the same schedule installed and spent.
+/// # Errors
+/// Preserve policy readback, loopback and receipt retrieval failures.
+/// # Panics
+/// Reject a changed receipt, a duplicate receipt or a reopened claim.
+fn check_current_receipt(
+    driver: &mut ControlledCadence<'_>,
+    clock: &ControlledCadenceClock,
+    update: &CadenceUpdate,
+    unspent: CadenceStatus,
+    peer: SocketAddr,
+    socket: &UdpSocket,
+) -> Check<()> {
+    trigger_with_reply(driver, clock, peer, socket)?;
+    assert!(matches!(
+        driver.round_outcome(),
+        Some(CadenceRoundOutcome::Report(_))
+    ));
+    let spent: CadenceStatus = CadenceStatus {
+        claimed: true,
+        ..unspent
+    };
+    assert_eq!(driver.readback(update, clock)?, spent);
+    let current: CadenceRoundReceipt = driver
+        .take_round_receipt()
+        .ok_or(PilotError::InternalState)?;
+    assert_eq!(Some(current.revision()), unspent.installed);
+    assert_eq!(Some(current.cutoff()), unspent.cutoff);
+    check_completed_attempt(
+        current.outcome(),
+        peer,
+        current.cutoff(),
+        AddressRoundEnd::Reply,
+        Status::Header,
+    )?;
+    assert!(driver.round_outcome().is_none());
+    assert!(driver.take_round_receipt().is_none());
+    assert_eq!(
+        driver.trigger(clock, checked_config(&[peer])?),
+        CadenceTrigger::AlreadyClaimed
+    );
+    assert_eq!(driver.readback(update, clock)?, spent);
+    assert_eq!(observe_queries(socket)?.0, 0);
+    Ok(())
+}
+
+/// B becomes effective while A still owns a staged reply and may run only after A retires.
+/// # Errors
+/// Preserve source, policy, clock, loopback and settlement failures.
+/// # Panics
+/// Reject an old reply commit, premature or duplicate B work, or a changed B schedule.
+#[test]
+fn in_flight_activation_fences_due_b_until_a_retires() -> Check<()> {
+    let fixture: Fixture = Fixture::new()?;
+    let [first, next]: [SocketAddr; 2] = fixture.peers;
+    let [first_socket, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
+    let (early, due, cutoff): (Instant, Instant, Instant) = window()?;
+    let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);
+    let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+    let _a: CadenceUpdate = install_a(
+        &mut issuer,
+        &clock,
+        &mut driver,
+        CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+    )?;
+    clock.advance_to(due)?;
+    let a_work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, first)?;
+    let b_due: Instant = due
+        .checked_add(Duration::from_nanos(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let b_cutoff: Instant = cutoff
+        .checked_add(Duration::from_secs(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let (a_return, b): (CadenceRoundCompletion, CadenceUpdate) =
+        complete_with_held_reply(a_work, first_socket, || {
+            let b: CadenceUpdate = activate_b(&mut driver, &mut issuer, &clock, b_due, b_cutoff)?;
+            clock.advance_to(b_due)?;
+            require_busy_without_effect(&fixture, &mut driver, &clock)?;
+            assert!(driver.round_outcome().is_none());
+            Ok(b)
+        })?;
+    let before_settle: CadenceStatus = driver.readback(&b, &clock)?;
+    check_a_history(
+        &mut driver,
+        a_return,
+        first,
+        cutoff,
+        AddressRoundEnd::Stale,
+        Status::Stale,
+    )?;
+    assert_eq!(driver.readback(&b, &clock)?, before_settle);
+    assert!(driver.round_outcome().is_none());
+    let b_work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, next)?;
+    let b_return: CadenceRoundCompletion = complete_with_reply(b_work, next_socket)?;
+    settle_current(&mut driver, b_return);
+    check_completed_attempt(
+        driver.round_outcome().ok_or(PilotError::InternalState)?,
+        next,
+        b_cutoff,
+        AddressRoundEnd::Reply,
+        Status::Header,
+    )?;
+    assert_eq!(
+        driver.trigger(&clock, checked_config(&[next])?),
+        CadenceTrigger::AlreadyClaimed
+    );
+    assert_eq!(observe_queries(next_socket)?.0, 0);
+    Ok(())
+}
+
+/// A reply committed before B remains an original A result when returned after B activates.
+/// # Errors
+/// Preserve setup, loopback, activation and historical settlement failures.
+/// # Panics
+/// Reject early B work, a rewritten historical result, or publication into B.
+#[test]
+fn in_flight_committed_a_stays_historical_after_b_activates() -> Check<()> {
+    let fixture: Fixture = Fixture::new()?;
+    let [first, _]: [SocketAddr; 2] = fixture.peers;
+    let [first_socket, _]: &[UdpSocket; 2] = &fixture.sockets;
+    let (early, due, cutoff): (Instant, Instant, Instant) = window()?;
+    let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);
+    let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+    let _a: CadenceUpdate = install_a(
+        &mut issuer,
+        &clock,
+        &mut driver,
+        CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+    )?;
+    clock.advance_to(due)?;
+    let work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, first)?;
+    let a_return: CadenceRoundCompletion = complete_with_reply(work, first_socket)?;
+    let b: CadenceUpdate = activate_b(&mut driver, &mut issuer, &clock, due, cutoff)?;
+    require_busy_without_effect(&fixture, &mut driver, &clock)?;
+    let before_settle: CadenceStatus = driver.readback(&b, &clock)?;
+    check_a_history(
+        &mut driver,
+        a_return,
+        first,
+        cutoff,
+        AddressRoundEnd::Reply,
+        Status::Header,
+    )?;
+    assert_eq!(driver.readback(&b, &clock)?, before_settle);
+    assert!(driver.round_outcome().is_none());
+    Ok(())
+}
+
+/// Contrast latched frame withdrawal with a proven no-commit while A holds a real reply.
+/// # Errors
+/// Preserve setup, actual driver, peer and policy failures in either case.
+/// # Panics
+/// Reject a changed current A after no-commit or an admitted reply after withdrawal.
+#[test]
+fn in_flight_frame_withdrawal_and_no_commit_have_distinct_effects() -> Check<()> {
+    for withdraw in [false, true] {
+        held_a_frame_or_no_commit(withdraw)?;
+    }
+    Ok(())
+}
+
+/// Read the unchanged current result after no-commit and history after frame withdrawal.
+/// # Errors
+/// Preserve actual clock, policy, peer and settlement failures.
+/// # Panics
+/// Reject a fabricated result, stale frame readback or an unexpected second effect.
+fn held_a_frame_or_no_commit(withdraw: bool) -> Check<()> {
+    let fixture: Fixture = Fixture::new()?;
+    let [first, next]: [SocketAddr; 2] = fixture.peers;
+    let [first_socket, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
+    let (early, due, cutoff): (Instant, Instant, Instant) = window()?;
+    let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);
+    let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+    let a: CadenceUpdate = install_a(
+        &mut issuer,
+        &clock,
+        &mut driver,
+        CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+    )?;
+    clock.advance_to(due)?;
+    let work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, first)?;
+    let previous: CadenceStatus = driver.readback(&a, &clock)?;
+    let (a_return, ()): (CadenceRoundCompletion, ()) =
+        complete_with_held_reply(work, first_socket, || {
+            if withdraw {
+                clock.withdraw();
+                assert_eq!(
+                    driver.status(&clock)?.activity,
+                    CadenceActivity::FrameUnavailable
+                );
+                assert!(matches!(
+                    driver.start_round(&clock, checked_config(&[next])?),
+                    CadenceRoundStart::Disposition(CadenceTrigger::FrameUnavailable)
+                ));
+            } else {
+                let revision: NonZeroU64 = NonZeroU64::new(2).ok_or(PilotError::InternalState)?;
+                let b: CadenceUpdate = issuer.issue(
+                    &clock,
+                    Some(NonZeroU64::MIN),
+                    revision,
+                    CadenceTiming::new(&clock, Duration::from_secs(17), due, cutoff)?,
+                )?;
+                driver.observe(&issuer.observe(&b, CadenceEvidence::NotCommitted)?, &clock)?;
+                assert_eq!(driver.readback(&a, &clock)?, previous);
+            }
+            Ok(())
+        })?;
+    if withdraw {
+        assert!(driver.round_outcome().is_none());
+        check_a_history(
+            &mut driver,
+            a_return,
+            first,
+            cutoff,
+            AddressRoundEnd::Stopped,
+            Status::Stopped,
+        )?;
+        assert_eq!(driver.readback(&a, &clock), Err(CadenceRefusal::ClockFrame));
+        assert!(driver.round_outcome().is_none());
+    } else {
+        settle_current(&mut driver, a_return);
+        check_completed_attempt(
+            driver.round_outcome().ok_or(PilotError::InternalState)?,
+            first,
+            cutoff,
+            AddressRoundEnd::Reply,
+            Status::Header,
+        )?;
+        assert_eq!(driver.readback(&a, &clock)?, previous);
+    }
+    fixture.assert_untouched(next, next_socket)?;
+    Ok(())
+}
+
+/// B's already prepared work reaches the actual expired-cutoff driver without sending.
+/// # Errors
+/// Preserve time, source, policy and socket observation failures.
+/// # Panics
+/// Reject late fixture admission, a native effect or a changed original cutoff/report.
+#[test]
+fn in_flight_b_work_uses_original_cutoff_when_execution_starts_late() -> Check<()> {
+    let fixture: Fixture = Fixture::new()?;
+    let [first, next]: [SocketAddr; 2] = fixture.peers;
+    let [first_socket, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
+    let (early, due, cutoff): (Instant, Instant, Instant) = window()?;
+    let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);
+    let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+    let _a: CadenceUpdate = install_a(
+        &mut issuer,
+        &clock,
+        &mut driver,
+        CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+    )?;
+    let b_due: Instant = Instant::now();
+    let b_cutoff: Instant = b_due
+        .checked_add(Duration::from_secs(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    clock.advance_to(b_due)?;
+    let b: CadenceUpdate = activate_b(&mut driver, &mut issuer, &clock, b_due, b_cutoff)?;
+    let work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, next)?;
+    assert!(fixture.source.policy_snapshot(next).is_ok());
+    let until_cutoff: Duration = b_cutoff.saturating_duration_since(Instant::now());
+    assert!(
+        !until_cutoff.is_zero(),
+        "fixture missed the admitted B cutoff"
+    );
+    thread::sleep(until_cutoff);
+    assert!(Instant::now() >= b_cutoff);
+    let completion: CadenceRoundCompletion = work.run();
+    settle_current(&mut driver, completion);
+    let Some(CadenceRoundOutcome::Report(report)) = driver.round_outcome() else {
+        return Err(io::Error::other("already prepared B returned no driver report").into());
+    };
+    classify_native_report(report)?;
+    assert_eq!(report.end(), AddressRoundEnd::Deadline);
+    assert!(report.attempts().is_empty());
+    assert!(report.cleanup_errors().iter().all(Option::is_none));
+    let status: CadenceStatus = driver.readback(&b, &clock)?;
+    assert!(status.claimed);
+    assert_eq!(status.cutoff, Some(b_cutoff));
+    assert_eq!(
+        driver.trigger(&clock, checked_config(&[next])?),
+        CadenceTrigger::AlreadyClaimed
+    );
+    fixture.assert_untouched(first, first_socket)?;
+    assert_eq!(observe_queries(next_socket)?.0, 0);
+    Ok(())
+}
+
+/// A running cadence round expires at its installed cutoff while the original peer stays silent.
+/// # Errors
+/// Preserve policy, timing, real socket and retirement failures.
+/// # Panics
+/// Reject early retirement, an extended deadline, a second attempt or changed custody.
+#[test]
+fn running_round_retires_at_installed_cutoff_with_silent_peer() -> Check<()> {
+    let fixture: Fixture = Fixture::new()?;
+    let [first, _]: [SocketAddr; 2] = fixture.peers;
+    let [first_socket, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
+    let due: Instant = Instant::now();
+    let cutoff: Instant = due
+        .checked_add(Duration::from_secs(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    // Allow scheduler wakeup latency while distinguishing a later deadline.
+    let latest_terminal: Instant = cutoff
+        .checked_add(Duration::from_secs(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, due);
+    let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+    let a: CadenceUpdate = install_a(
+        &mut issuer,
+        &clock,
+        &mut driver,
+        CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+    )?;
+    let config: AddressRoundConfig = AddressRoundConfig::new(
+        &fixture.peers,
+        Duration::from_secs(3),
+        Duration::from_secs(6),
+    )?;
+    let work: CadenceRoundWork<'_> = prepared(driver.start_round(&clock, config))?;
+    let peer: ReplyPeer = ReplyPeer::spawn(first_socket.try_clone()?, ReplyKind::Silent)?;
+    let completion: CadenceRoundCompletion = work.run();
+    let observed: SeenQuery = require_query(peer.finish()?)?;
+    check_query(&observed);
+    assert!(
+        observed.received < cutoff,
+        "the silent peer must see a live request"
+    );
+    settle_current(&mut driver, completion);
+    let Some(CadenceRoundOutcome::Report(report)) = driver.round_outcome() else {
+        return Err(io::Error::other("running cadence returned no driver report").into());
+    };
+    classify_native_report(report)?;
+    assert_eq!(report.round_end(), AddressRoundEnd::Deadline);
+    let [attempt]: &[AddressAttempt] = report.attempts() else {
+        return Err(io::Error::other("expected one original silent-peer attempt").into());
+    };
+    assert_eq!(attempt.peer(), first);
+    assert_eq!(
+        attempt.report().send_disposition(),
+        SendDisposition::ConfirmedComplete
+    );
+    assert_eq!(attempt.report().status(), Status::Timeout);
+    assert!(attempt.report().facts().is_none());
+    assert!(attempt.registered_at() <= observed.received);
+    assert!(
+        cutoff <= attempt.terminal_at() && attempt.terminal_at() < latest_terminal,
+        "silent attempt must terminate at the installed cutoff before the longer request and round limits",
+    );
+    assert!(report.cleanup_errors().iter().all(Option::is_none));
+    assert_eq!(observe_queries(first_socket)?.0, 0);
+    assert_eq!(observe_queries(next_socket)?.0, 0);
+    let status: CadenceStatus = driver.readback(&a, &clock)?;
+    assert!(status.claimed);
+    assert_eq!(status.cutoff, Some(cutoff));
+    Ok(())
+}
+
+/// An unrelated return cannot release a frame slot even under identical frame and revision labels.
+/// # Errors
+/// Preserve setup, actual loopback, guarded completion and socket observations.
+/// # Panics
+/// Reject substituted completion custody, release before actual settlement or missing peer effects.
+#[test]
+fn in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim() -> Check<()> {
+    let fixture: Fixture = Fixture::new()?;
+    let foreign: Fixture = Fixture::new()?;
+    let [first, next]: [SocketAddr; 2] = fixture.peers;
+    let [first_socket, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
+    let [foreign_first, _]: [SocketAddr; 2] = foreign.peers;
+    let [foreign_socket, _]: &[UdpSocket; 2] = &foreign.sockets;
+    let (_, due, cutoff): (Instant, Instant, Instant) = window()?;
+    let clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, due);
+    let foreign_clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, due);
+    let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut other_issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut foreign_issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+    let mut other_driver: ControlledCadence<'_> = fixture.driver(&mut other_issuer, &clock)?;
+    let mut foreign_driver: ControlledCadence<'_> =
+        foreign.driver(&mut foreign_issuer, &foreign_clock)?;
+    let a: CadenceUpdate = install_a(
+        &mut issuer,
+        &clock,
+        &mut driver,
+        CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+    )?;
+    let other: CadenceUpdate = install_a(
+        &mut other_issuer,
+        &clock,
+        &mut other_driver,
+        CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+    )?;
+    let _foreign: CadenceUpdate = install_a(
+        &mut foreign_issuer,
+        &foreign_clock,
+        &mut foreign_driver,
+        CadenceTiming::new(&foreign_clock, Duration::from_secs(11), due, cutoff)?,
+    )?;
+    let a_work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, first)?;
+    let foreign_work: CadenceRoundWork<'_> =
+        start_work(&mut foreign_driver, &foreign_clock, foreign_first)?;
+    let foreign_return: CadenceRoundCompletion = complete_with_reply(foreign_work, foreign_socket)?;
+    let Err(exact_foreign): Result<Option<CadenceRoundReceipt>, CadenceRoundCompletion> =
+        driver.settle_round(foreign_return)
+    else {
+        return Err(io::Error::other("a foreign completion settled the original round").into());
+    };
+    settle_current(&mut foreign_driver, exact_foreign);
+    check_completed_attempt(
+        foreign_driver
+            .round_outcome()
+            .ok_or(PilotError::InternalState)?,
+        foreign_first,
+        cutoff,
+        AddressRoundEnd::Reply,
+        Status::Header,
+    )?;
+    assert!(driver.readback(&a, &clock)?.claimed);
+    assert!(driver.round_outcome().is_none());
+    require_busy_without_effect(&fixture, &mut other_driver, &clock)?;
+    let a_return: CadenceRoundCompletion = complete_with_reply(a_work, first_socket)?;
+    let Err(exact_a): Result<Option<CadenceRoundReceipt>, CadenceRoundCompletion> =
+        other_driver.settle_round(a_return)
+    else {
+        return Err(io::Error::other("another owner on A's frame accepted A's return").into());
+    };
+    require_busy_without_effect(&fixture, &mut other_driver, &clock)?;
+    settle_current(&mut driver, exact_a);
+    let other_work: CadenceRoundWork<'_> = start_work(&mut other_driver, &clock, next)?;
+    let other_return: CadenceRoundCompletion = complete_with_reply(other_work, next_socket)?;
+    settle_current(&mut other_driver, other_return);
+    assert!(other_driver.readback(&other, &clock)?.claimed);
+    check_completed_attempt(
+        other_driver
+            .round_outcome()
+            .ok_or(PilotError::InternalState)?,
+        next,
+        cutoff,
+        AddressRoundEnd::Reply,
+        Status::Header,
+    )
+}
+
+/// An unstarted dropped ticket and an executed but untransferred return both retain the slot.
+/// # Errors
+/// Preserve controlled setup and any actual peer failure.
+/// # Panics
+/// Reject unsolicited traffic or fresh capacity when no original settlement arrived.
+#[test]
+fn in_flight_dropped_work_or_return_leaves_capacity_fenced() -> Check<()> {
+    for ran in [false, true] {
+        let fixture: Fixture = Fixture::new()?;
+        let [first, next]: [SocketAddr; 2] = fixture.peers;
+        let [first_socket, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
+        let (_, due, cutoff): (Instant, Instant, Instant) = window()?;
+        let clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, due);
+        let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+        let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+        let _a: CadenceUpdate = install_a(
+            &mut issuer,
+            &clock,
+            &mut driver,
+            CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+        )?;
+        let work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, first)?;
+        if ran {
+            let abandoned: CadenceRoundCompletion = complete_with_reply(work, first_socket)?;
+            drop(abandoned);
+        } else {
+            drop(work);
+            assert_eq!(observe_queries(first_socket)?.0, 0);
+        }
+        let b: CadenceUpdate = activate_b(&mut driver, &mut issuer, &clock, due, cutoff)?;
+        let installed: CadenceStatus = driver.readback(&b, &clock)?;
+        require_busy_without_effect(&fixture, &mut driver, &clock)?;
+        assert_eq!(driver.readback(&b, &clock)?, installed);
+        assert!(driver.round_outcome().is_none());
+        fixture.assert_untouched(next, next_socket)?;
+    }
+    Ok(())
+}
+
+/// A prepared but unstarted driver must observe B's invalidation before entering send.
+/// # Errors
+/// Preserve controlled setup, native report and historical settlement failures.
+/// # Panics
+/// Reject an attempt, datagram, cleanup failure, or effective revision change on late start.
+#[test]
+fn in_flight_unstarted_a_retires_without_sending_after_b_activation() -> Check<()> {
+    let fixture: Fixture = Fixture::new()?;
+    let [first, next]: [SocketAddr; 2] = fixture.peers;
+    let [first_socket, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
+    let (_, due, cutoff): (Instant, Instant, Instant) = window()?;
+    let clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, due);
+    let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+    let _a: CadenceUpdate = install_a(
+        &mut issuer,
+        &clock,
+        &mut driver,
+        CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+    )?;
+    let a_work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, first)?;
+    let b: CadenceUpdate = activate_b(&mut driver, &mut issuer, &clock, due, cutoff)?;
+    let installed: CadenceStatus = driver.readback(&b, &clock)?;
+    require_busy_without_effect(&fixture, &mut driver, &clock)?;
+    let Ok(Some(history)): Result<Option<CadenceRoundReceipt>, CadenceRoundCompletion> =
+        driver.settle_round(a_work.run())
+    else {
+        return Err(io::Error::other("unstarted A did not settle as history").into());
+    };
+    assert_eq!(history.revision(), NonZeroU64::MIN);
+    assert_eq!(history.cutoff(), cutoff);
+    let CadenceRoundOutcome::Report(report) = history.into_outcome() else {
+        return Err(io::Error::other("unstarted A returned no driver report").into());
+    };
+    classify_native_report(&report)?;
+    assert_eq!(report.end(), AddressRoundEnd::Stale);
+    assert_round_source(&report, &fixture.configuration);
+    assert!(report.attempts().is_empty());
+    assert!(report.cleanup_errors().iter().all(Option::is_none));
+    assert_eq!(observe_queries(first_socket)?.0, 0);
+    assert_eq!(driver.readback(&b, &clock)?, installed);
+    assert!(driver.round_outcome().is_none());
+    fixture.assert_untouched(next, next_socket)?;
     Ok(())
 }

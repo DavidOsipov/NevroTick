@@ -6,6 +6,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
+use time_domain::{EraWindow, LeapDataIdentity, LeapDateScope, LeapHistoryBefore, LeapKnowledge};
+
 use super::{
     Failure, Hooks, LoopbackSuccessor, PairConfigurations, PairLoopbackPeer, PairPeerJoin,
     ProcessAdmission, WorkerSlot, assert_pair_loopback_report_with_nak, pair_loopback_authority,
@@ -14,15 +16,15 @@ use super::{
 };
 use crate::nts_ke_experiment::datagram::{
     ManagedProtectedHistory, ProtectedHistory, ReceivedInvocation, receive_joined,
-    tests::LoopbackPeerLeg,
+    tests::{LoopbackPeerLeg, serve_managed_loopback_with_replies},
 };
 use crate::nts_ke_experiment::job::{
     JoinedOutcome, ManagedWorker, PreparedInvocation, ReceivingOutcome, Termination,
 };
-use crate::nts_ke_experiment::power_target::PowerTarget;
+use crate::nts_ke_experiment::power_target::{ManagedPowerObservation, PowerTarget};
 use crate::nts_ke_experiment::profile::FullAuthenticationBracket;
 use crate::nts_ke_experiment::receiving::{
-    FixtureMapping, FixtureMappingOwner, ManagedReceivingContext,
+    FixtureLeap, FixtureMapping, FixtureMappingOwner, ManagedReceiving, ManagedReceivingContext,
 };
 use crate::nts_ke_experiment::{
     Config, InvocationCompletion, ManagedObservedJob, ManagedSuccessorEffect,
@@ -31,6 +33,7 @@ use crate::nts_ke_experiment::{
 use crate::{
     ManagedProtectedReceipt, ManagedProtectedReport, ManagedProtectedTerminal,
     ProtectedReceiptAdmission, SoftwareClock, SourceConfigurationSnapshot, SourcePolicyAuthority,
+    SourceScale,
 };
 
 /// Select an observation after actual worker join, before either receipt transfers.
@@ -39,6 +42,19 @@ enum ReceivingGateControl {
     Observe(Arc<OnceLock<StopHandle>>),
     /// Make both original gates unavailable to distinguish acquisition precedence.
     StopBeforePolicy(Arc<OnceLock<StopHandle>>),
+    /// Lose the original target during receipt transfer while Stop remains healthy.
+    PoisonPower,
+}
+
+/// Independent receiving-gate fault and healthy neighbor.
+#[derive(Clone, Copy)]
+enum ReceivingGateCheck {
+    /// Observe the actual original guards at the mapping decision.
+    Healthy,
+    /// Lose Stop with the consuming policy cell contended.
+    StopBeforePolicy,
+    /// Lose the target while Stop, policy and controlled mapping remain usable.
+    PowerUnavailable,
 }
 
 /// The fixture independently selects a bounded uncertainty allowance.
@@ -244,6 +260,20 @@ fn receive_originals(
     admission: &'static ProcessAdmission,
     case: ReceivingCase<'_>,
 ) -> Result<(ManagedProtectedReport, OriginalJoinedFacts), Failure> {
+    receive_originals_with_replies(authority, admission, case, None)
+}
+
+/// Drive the same independent peer with optional exact sealed ordinary replies.
+/// # Errors
+/// Preserve the actual source, preparation, peer or receiving fixture failure.
+/// # Panics
+/// Fail if receiving changes the independently observed original facts or work.
+fn receive_originals_with_replies(
+    authority: &SourcePolicyAuthority,
+    admission: &'static ProcessAdmission,
+    case: ReceivingCase<'_>,
+    replies: Option<[&'static [u8]; 2]>,
+) -> Result<(ManagedProtectedReport, OriginalJoinedFacts), Failure> {
     let ReceivingCase {
         worker,
         power,
@@ -264,6 +294,7 @@ fn receive_originals(
         receiving,
     }: ManagedObservedJob<'_> = prepare_managed_observed(config, Some(cutoff), worker, power)
         .map_err(|_| Failure::Control)?;
+    let observed: bool = foreign_context.is_none();
     let receiving: ManagedReceivingContext = foreign_context
         .unwrap_or(receiving)
         .with_fixture_mapping(mapping);
@@ -272,12 +303,8 @@ fn receive_originals(
         None => receiving,
     };
     std::thread::scope(|scope| {
-        let peer_job: PairPeerJoin<'_> = spawn_pair_loopback_peer_with_nak(
-            scope,
-            &peer.socket,
-            LoopbackSuccessor::ApplyOrdinary,
-            sends_nak,
-        )?;
+        let peer_job: PairPeerJoin<'_> =
+            spawn_receiving_peer(scope, &peer.socket, replies, sends_nak)?;
         let submit = || {
             submit_pair_loopback(
                 reservation,
@@ -296,14 +323,23 @@ fn receive_originals(
                 .map_err(RunFailed::Collection)?;
             let facts: OriginalJoinedFacts = OriginalJoinedFacts::capture(&joined)
                 .map_err(|failure: Failure| RunFailed::Operation(failure.into()))?;
-            let received: ReceivedInvocation = match gate_control {
-                Some(control) => {
-                    receive_with_gate_control(joined, &receiving, &stop, authority, peer, control)
+            let receiving: ManagedReceiving<'_> = if observed {
+                ManagedReceiving::Observed {
+                    context: &receiving,
+                    power: &active,
                 }
+            } else {
+                // Keep the foreign receipt controls at the association and source checks.
+                ManagedReceiving::Controlled(&receiving)
+            };
+            let received: ReceivedInvocation = match gate_control {
+                Some(control) => receive_with_gate_control(
+                    joined, receiving, power, &stop, authority, peer, control,
+                ),
                 None => receive_joined(
                     joined,
                     None,
-                    Some(&receiving),
+                    Some(receiving),
                     #[cfg(windows)]
                     || None,
                 ),
@@ -333,6 +369,32 @@ fn receive_originals(
     })
 }
 
+/// Start the original bounded peer with either the standard or claim fixture replies.
+/// # Errors
+/// Preserve a failure to spawn the independent peer thread.
+fn spawn_receiving_peer<'scope, 'env>(
+    scope: &'scope std::thread::Scope<'scope, 'env>,
+    socket: &'env std::net::UdpSocket,
+    replies: Option<[&'static [u8]; 2]>,
+    sends_nak: bool,
+) -> Result<PairPeerJoin<'scope>, Failure> {
+    let Some(replies) = replies else {
+        return spawn_pair_loopback_peer_with_nak(
+            scope,
+            socket,
+            LoopbackSuccessor::ApplyOrdinary,
+            sends_nak,
+        );
+    };
+    std::thread::Builder::new()
+        .spawn_scoped(scope, move || {
+            serve_managed_loopback_with_replies(socket, replies, true, sends_nak, || {
+                Ok(Instant::now())
+            })
+        })
+        .map_err(|_| Failure::Control)
+}
+
 /// Apply outside contention only after genuine join, then consume both originals.
 /// # Errors
 /// Preserve original source custody, Stop poisoning and joined consumer failures.
@@ -340,7 +402,8 @@ fn receive_originals(
 /// Fail if the prepared Stop owner changes or receiving alters retained policy records.
 fn receive_with_gate_control(
     joined: ReceivingOutcome,
-    receiving: &ManagedReceivingContext,
+    receiving: ManagedReceiving<'_>,
+    power: &PowerTarget,
     stop: &StopHandle,
     authority: &SourcePolicyAuthority,
     peer: &PairLoopbackPeer,
@@ -352,31 +415,49 @@ fn receive_with_gate_control(
     let source: crate::SourceHandle = authority.source(0).map_err(source_error)?;
     let before: crate::SourcePolicySnapshot =
         source.policy_snapshot(peer.remote).map_err(source_error)?;
-    let result: Result<ReceivedInvocation, RunFailed> = match control {
-        ReceivingGateControl::Observe(owner) => {
-            assert!(owner.set(stop.clone()).is_ok());
-            let received: Result<ReceivedInvocation, RunFailed> = receive_joined(
-                joined,
-                None,
-                Some(receiving),
-                #[cfg(windows)]
-                || None,
-            );
-            let latch: std::sync::MutexGuard<'_, bool> = stop
-                .scope
-                .stopped
-                .try_lock()
-                .map_err(|_| RunFailed::Operation(Failure::Control.into()))?;
-            assert!(!*latch);
-            received
-        }
-        ReceivingGateControl::StopBeforePolicy(owner) => {
-            assert!(owner.set(stop.clone()).is_ok());
-            poison_joined_receiving_stop(stop)
-                .map_err(|failure: Failure| RunFailed::Operation(failure.into()))?;
-            let binding: crate::source_policy::SourceBinding =
-                source.bind(peer.remote).map_err(source_error)?;
-            crate::source_policy::fixture_while_locked(&binding, || {
+    let result: Result<ReceivedInvocation, RunFailed> =
+        match control {
+            ReceivingGateControl::Observe(owner) => {
+                assert!(owner.set(stop.clone()).is_ok());
+                let received: Result<ReceivedInvocation, RunFailed> = receive_joined(
+                    joined,
+                    None,
+                    Some(receiving),
+                    #[cfg(windows)]
+                    || None,
+                );
+                let latch: std::sync::MutexGuard<'_, bool> = stop
+                    .scope
+                    .stopped
+                    .try_lock()
+                    .map_err(|_| RunFailed::Operation(Failure::Control.into()))?;
+                assert!(!*latch);
+                received
+            }
+            ReceivingGateControl::StopBeforePolicy(owner) => {
+                assert!(owner.set(stop.clone()).is_ok());
+                poison_joined_receiving_stop(stop)
+                    .map_err(|failure: Failure| RunFailed::Operation(failure.into()))?;
+                let binding: crate::source_policy::SourceBinding =
+                    source.bind(peer.remote).map_err(source_error)?;
+                crate::source_policy::fixture_while_locked(&binding, || {
+                    receive_joined(
+                        joined,
+                        None,
+                        Some(receiving),
+                        #[cfg(windows)]
+                        || None,
+                    )
+                })
+                .map_err(source_error)?
+            }
+            ReceivingGateControl::PoisonPower => {
+                power
+                    .poison_for_receiving_control()
+                    .map_err(|failure: Failure| RunFailed::Operation(failure.into()))?;
+                assert!(stop.scope.lock().is_ok_and(
+                    |latch: crate::nts_ke_experiment::ScopeGuard<'_>| !latch.is_stopped()
+                ));
                 receive_joined(
                     joined,
                     None,
@@ -384,10 +465,8 @@ fn receive_with_gate_control(
                     #[cfg(windows)]
                     || None,
                 )
-            })
-            .map_err(source_error)?
-        }
-    };
+            }
+        };
     let after: crate::SourcePolicySnapshot =
         source.policy_snapshot(peer.remote).map_err(source_error)?;
     // Snapshot time changes, but receiving must not debit or repair policy records.
@@ -423,12 +502,13 @@ fn receive_with_gate_control(
 /// # Panics
 /// Fail if either original loses its custody, spends more work or reaches the wrong guard.
 fn check_receiving_gates(
-    stop_before_policy: bool,
+    check: ReceivingGateCheck,
     slot: &'static WorkerSlot,
     admission: &'static ProcessAdmission,
 ) -> Result<(), Failure> {
     let worker: ManagedWorker = ManagedWorker::new(slot);
-    let power: PowerTarget = PowerTarget::new();
+    let power: Arc<PowerTarget> = Arc::new(PowerTarget::new());
+    let probe_power: Arc<PowerTarget> = Arc::clone(&power);
     let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
     let peer: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
     let source: crate::SourceHandle = authority.source(0).map_err(Failure::SourcePolicy)?;
@@ -444,13 +524,14 @@ fn check_receiving_gates(
             NonZeroU64::MIN,
             FixtureMapping::new(
                 peer.expected.clone(),
-                start..=cutoff,
+                start..cutoff,
                 UNCERTAINTY_LIMIT,
                 UNCERTAINTY_LIMIT,
                 WINDOW,
             ),
         )
         .with_receiving_probe(move || {
+            assert!(probe_power.receiving_gate_is_held());
             assert!(probe_stop.get().is_some_and(|stop: &StopHandle| {
                 matches!(
                     stop.scope.stopped.try_lock(),
@@ -465,10 +546,26 @@ fn check_receiving_gates(
             assert!(ordinal < 2);
         }),
     );
-    let control: ReceivingGateControl = if stop_before_policy {
-        ReceivingGateControl::StopBeforePolicy(stop_owner)
-    } else {
-        ReceivingGateControl::Observe(stop_owner)
+    let (control, expected, expected_probes): (
+        ReceivingGateControl,
+        ProtectedReceiptAdmission,
+        usize,
+    ) = match check {
+        ReceivingGateCheck::Healthy => (
+            ReceivingGateControl::Observe(stop_owner),
+            ProtectedReceiptAdmission::FixtureHandoff,
+            2,
+        ),
+        ReceivingGateCheck::StopBeforePolicy => (
+            ReceivingGateControl::StopBeforePolicy(stop_owner),
+            ProtectedReceiptAdmission::ControlUnavailable,
+            0,
+        ),
+        ReceivingGateCheck::PowerUnavailable => (
+            ReceivingGateControl::PoisonPower,
+            ProtectedReceiptAdmission::PowerUnavailable,
+            0,
+        ),
     };
     let (report, _originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
         &authority,
@@ -486,11 +583,12 @@ fn check_receiving_gates(
             gate_control: Some(control),
         },
     )?;
-    let (expected, expected_probes): (ProtectedReceiptAdmission, usize) = if stop_before_policy {
-        (ProtectedReceiptAdmission::ControlUnavailable, 0)
-    } else {
-        (ProtectedReceiptAdmission::FixtureHandoff, 2)
-    };
+    if matches!(check, ReceivingGateCheck::PowerUnavailable) {
+        assert_eq!(
+            report.power_observation(),
+            Some(ManagedPowerObservation::Unavailable)
+        );
+    }
     assert_admissions(&report, expected)?;
     let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
     let ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
@@ -515,7 +613,7 @@ fn managed_joined_receiving_retains_original_gates_through_mapping_transfer() ->
 {
     static SLOT: WorkerSlot = WorkerSlot::new();
     static ADMISSION: ProcessAdmission = ProcessAdmission::new();
-    check_receiving_gates(false, &SLOT, &ADMISSION)
+    check_receiving_gates(ReceivingGateCheck::Healthy, &SLOT, &ADMISSION)
 }
 
 /// A genuine NTS NAK precedes the ordinary terminal through joined receiving.
@@ -537,7 +635,7 @@ fn managed_joined_receiving_preserves_nak_and_ordinary_originals() -> Result<(),
         NonZeroU64::MIN,
         FixtureMapping::new(
             peer.expected.clone(),
-            start..=cutoff,
+            start..cutoff,
             UNCERTAINTY_LIMIT,
             UNCERTAINTY_LIMIT,
             WINDOW,
@@ -574,7 +672,17 @@ fn managed_joined_receiving_preserves_nak_and_ordinary_originals() -> Result<(),
 fn managed_joined_receiving_acquires_stop_before_contended_policy() -> Result<(), Failure> {
     static SLOT: WorkerSlot = WorkerSlot::new();
     static ADMISSION: ProcessAdmission = ProcessAdmission::new();
-    check_receiving_gates(true, &SLOT, &ADMISSION)
+    check_receiving_gates(ReceivingGateCheck::StopBeforePolicy, &SLOT, &ADMISSION)
+}
+
+/// A lost original power gate refuses both receipts before the mapping owner.
+/// # Errors
+/// Preserve genuine source, worker, peer and joined receiving failures.
+#[test]
+fn managed_joined_receiving_refuses_an_unobservable_power_binding() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    check_receiving_gates(ReceivingGateCheck::PowerUnavailable, &SLOT, &ADMISSION)
 }
 
 /// Independently observe one decision for each actual joined ordinary receipt.
@@ -615,7 +723,7 @@ fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Res
     let evidence = move || {
         FixtureMapping::new(
             definition.clone(),
-            start..=cutoff,
+            start..cutoff,
             UNCERTAINTY_LIMIT,
             UNCERTAINTY_LIMIT,
             WINDOW,
@@ -691,6 +799,10 @@ enum ReceivingFault {
     ForeignSourceContext,
     /// The validity interval starts at the original exclusive cutoff.
     Validity,
+    /// The joined reading is one nanosecond before mapping expiry.
+    BeforeMappingExpiry,
+    /// The joined reading is exactly at mapping expiry, with the job still live.
+    AtMappingExpiry,
     /// Error one nanosecond above the independent fixture limit.
     Uncertainty,
     /// Joined reading at the original exclusive deadline.
@@ -731,6 +843,21 @@ fn check_receiving_fault(
     } else {
         start
     };
+    let expiry_case: bool = matches!(
+        fault,
+        ReceivingFault::BeforeMappingExpiry | ReceivingFault::AtMappingExpiry
+    );
+    let mapping_end: Instant = if expiry_case {
+        cutoff
+            .checked_sub(Duration::from_secs(1))
+            .ok_or(Failure::Deadline)?
+    } else if matches!(fault, ReceivingFault::Validity) {
+        cutoff
+            .checked_add(Duration::from_nanos(1))
+            .ok_or(Failure::Deadline)?
+    } else {
+        cutoff
+    };
     let uncertainty: Duration = if matches!(fault, ReceivingFault::Uncertainty) {
         Duration::from_nanos(21)
     } else {
@@ -741,21 +868,8 @@ fn check_receiving_fault(
     } else {
         WINDOW
     };
-    let age_read: Instant = cutoff
-        .checked_sub(Duration::from_nanos(1))
-        .ok_or(Failure::Deadline)?;
-    let (receiving_at, expected): (Option<Instant>, ProtectedReceiptAdmission) = match fault {
-        ReceivingFault::Foreign => (None, ProtectedReceiptAdmission::ForeignMapping),
-        ReceivingFault::ForeignInvocation | ReceivingFault::ForeignSourceContext => {
-            (None, ProtectedReceiptAdmission::ForeignReceipt)
-        }
-        ReceivingFault::Validity => (None, ProtectedReceiptAdmission::MappingValidity),
-        ReceivingFault::Uncertainty => (None, ProtectedReceiptAdmission::MappingUncertainty),
-        ReceivingFault::Late => (Some(cutoff), ProtectedReceiptAdmission::Deadline),
-        ReceivingFault::Age => (Some(age_read), ProtectedReceiptAdmission::ReceiptAge),
-        ReceivingFault::Exhausted => (None, ProtectedReceiptAdmission::MappingWithdrawn),
-        ReceivingFault::Healthy => (None, ProtectedReceiptAdmission::FixtureHandoff),
-    };
+    let (receiving_at, expected): (Option<Instant>, ProtectedReceiptAdmission) =
+        expected_receiving_outcome(fault, mapping_end, cutoff)?;
     let revision: NonZeroU64 = if matches!(fault, ReceivingFault::Exhausted) {
         NonZeroU64::MAX
     } else {
@@ -765,7 +879,7 @@ fn check_receiving_fault(
         revision,
         FixtureMapping::new(
             mapping_source,
-            mapping_start..=cutoff,
+            mapping_start..mapping_end,
             uncertainty,
             UNCERTAINTY_LIMIT,
             age_limit,
@@ -776,7 +890,7 @@ fn check_receiving_fault(
     } else {
         Hooks::none()
     };
-    let (report, _originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
+    let (report, originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
         &authority,
         admission,
         ReceivingCase {
@@ -792,7 +906,78 @@ fn check_receiving_fault(
             gate_control: None,
         },
     )?;
+    if expiry_case {
+        let observed: Instant = receiving_at.ok_or(Failure::Control)?;
+        assert_originals_within_earlier_mapping(
+            &originals,
+            mapping_start..mapping_end,
+            observed,
+            cutoff,
+        );
+    }
     assert_admissions(&report, expected)
+}
+
+/// Select the fixture clock observation and independent receiving expectation.
+/// # Errors
+/// Refuse a case whose cutoff cannot represent the intended neighboring observation.
+fn expected_receiving_outcome(
+    fault: ReceivingFault,
+    mapping_end: Instant,
+    cutoff: Instant,
+) -> Result<(Option<Instant>, ProtectedReceiptAdmission), Failure> {
+    let age_read: Instant = cutoff
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or(Failure::Deadline)?;
+    Ok(match fault {
+        ReceivingFault::Foreign => (None, ProtectedReceiptAdmission::ForeignMapping),
+        ReceivingFault::ForeignInvocation | ReceivingFault::ForeignSourceContext => {
+            (None, ProtectedReceiptAdmission::ForeignReceipt)
+        }
+        ReceivingFault::Validity => (None, ProtectedReceiptAdmission::MappingValidity),
+        ReceivingFault::BeforeMappingExpiry => (
+            Some(
+                mapping_end
+                    .checked_sub(Duration::from_nanos(1))
+                    .ok_or(Failure::Deadline)?,
+            ),
+            ProtectedReceiptAdmission::FixtureHandoff,
+        ),
+        ReceivingFault::AtMappingExpiry => (
+            Some(mapping_end),
+            ProtectedReceiptAdmission::MappingValidity,
+        ),
+        ReceivingFault::Uncertainty => (None, ProtectedReceiptAdmission::MappingUncertainty),
+        ReceivingFault::Late => (Some(cutoff), ProtectedReceiptAdmission::Deadline),
+        ReceivingFault::Age => (Some(age_read), ProtectedReceiptAdmission::ReceiptAge),
+        ReceivingFault::Exhausted => (None, ProtectedReceiptAdmission::MappingWithdrawn),
+        ReceivingFault::Healthy => (None, ProtectedReceiptAdmission::FixtureHandoff),
+    })
+}
+
+/// Check that mapping expiry is the only timing fault in these two joined cases.
+/// # Panics
+/// Fail if the job had expired or all original captures and commits cannot fit.
+fn assert_originals_within_earlier_mapping(
+    originals: &OriginalJoinedFacts,
+    mapping: std::ops::Range<Instant>,
+    observed: Instant,
+    cutoff: Instant,
+) {
+    assert!(observed < cutoff, "the enclosing job must still be live");
+    for original in &originals.histories {
+        let history: &ProtectedHistory = original.history();
+        assert!(
+            history.committed_at() < mapping.end && history.committed_at() <= observed,
+            "the original commit must be valid and precede the handoff"
+        );
+        for capture in history.captures() {
+            assert!(
+                mapping.start <= capture.monotonic() && capture.monotonic_after() < mapping.end,
+                "the original brackets must fit the earlier mapping"
+            );
+        }
+    }
 }
 
 /// Prepare the selected foreign context under the original cutoff without submitting it.
@@ -819,6 +1004,8 @@ fn prepare_foreign_context(
         }
         ReceivingFault::Foreign
         | ReceivingFault::Validity
+        | ReceivingFault::BeforeMappingExpiry
+        | ReceivingFault::AtMappingExpiry
         | ReceivingFault::Uncertainty
         | ReceivingFault::Late
         | ReceivingFault::Age
@@ -851,7 +1038,7 @@ fn exhaust_before_retirement(
         );
         let new: FixtureMapping = FixtureMapping::new(
             attempted_reissue,
-            start..=cutoff,
+            start..cutoff,
             UNCERTAINTY_LIMIT,
             UNCERTAINTY_LIMIT,
             WINDOW,
@@ -888,3 +1075,421 @@ fn managed_joined_receiving_checks_mapping_bounds_and_sticky_revision_exhaustion
     }
     Ok(())
 }
+
+/// Distinguish mapping expiry from the enclosing acquisition cutoff after an ordinary join.
+/// # Errors
+/// Preserve genuine worker and peer failures before checking the fixture dispositions.
+#[test]
+fn managed_joined_receiving_requires_current_mapping_before_job_cutoff() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    let cases: [ReceivingFault; 2] = [
+        ReceivingFault::BeforeMappingExpiry,
+        ReceivingFault::AtMappingExpiry,
+    ];
+    for ((fault, slot), admission) in cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS) {
+        check_receiving_fault(fault, slot, admission)?;
+    }
+    Ok(())
+}
+
+/// Independently selected event coverage for December 31, 2016.
+#[derive(Clone, Copy)]
+enum ClaimCalendar {
+    /// The recorded insertion at the end of the UTC day.
+    Positive,
+    /// Recorded insertion plus a synthetic event at the start of that month.
+    PositiveWithEarlierEvent,
+    /// A synthetic deletion at the same boundary.
+    Negative,
+    /// Coverage confirms absence at the end of the day.
+    CoveredNoEvent,
+    /// Coverage includes the short exchange and ends before the claim day's end.
+    CoveredExchangeOnly,
+    /// Coverage ends before the peer's date.
+    Uncovered,
+}
+
+/// Control the full-exchange and claim intervals independently of the wire replies.
+#[derive(Clone, Copy)]
+enum ClaimExtent {
+    /// A short interval around noon, far from midnight.
+    Noon,
+    /// The earliest possible exchange instant is before midnight and the latest equals it.
+    Crossing,
+    /// The short exchange ends exactly at the start of an independently supplied guard.
+    GuardTouch,
+    /// The short exchange begins exactly at the end of a supplied guard.
+    GuardEndTouch,
+    /// An independently supplied guard starts one tick after the short exchange.
+    GuardGap,
+    /// The narrow claim includes the terminal transmit tick only.
+    PeerMismatch,
+    /// The first peer receive tick lies outside, while its transmit tick is covered.
+    PeerReceiveOutside,
+    /// The full possible span starts at the exact earlier known event.
+    EventAtEarlierEdge,
+    /// The independent claim interval spans two possible UTC days, with no event between.
+    AmbiguousDay,
+    /// The receiving clock is observed at the original exclusive cutoff.
+    AtCutoff,
+}
+
+/// One Q32 second in the independent UTC fixture coordinates.
+const CLAIM_SECOND: i128 = 4_294_967_296;
+/// Literal UTC noon for both independent peer replies.
+const CLAIM_NOON: i128 = 0xdc12_1c40_0000_0000;
+/// The next UTC midnight, in NTP-epoch whole seconds.
+const CLAIM_MIDNIGHT: u64 = 3_692_217_600;
+/// The first instant after the claim day, in Q32 ticks.
+const CLAIM_END: i128 = 0xdc12_c500_0000_0000;
+/// December 1, 2016 00:00 UTC in NTP-epoch whole seconds.
+const CLAIM_MONTH_START: u64 = CLAIM_MIDNIGHT - 31 * 86_400;
+
+/// Build the selected independent calendar and original UTC support intervals.
+/// # Errors
+/// Preserve any invalid fixture construction as a control failure.
+fn claim_evidence(calendar: ClaimCalendar, extent: ClaimExtent) -> Result<FixtureLeap, Failure> {
+    const BASELINE: (u64, i32) = (2_272_060_800, 10);
+    const POSITIVE: [(u64, i32); 2] = [BASELINE, (CLAIM_MIDNIGHT, 11)];
+    const EARLIER: [(u64, i32); 3] = [BASELINE, (CLAIM_MONTH_START, 11), (CLAIM_MIDNIGHT, 12)];
+    const NEGATIVE: [(u64, i32); 2] = [BASELINE, (CLAIM_MIDNIGHT, 9)];
+    const EMPTY: [(u64, i32); 1] = [BASELINE];
+    let (records, covered_before): (&[(u64, i32)], u64) = match calendar {
+        ClaimCalendar::Positive => (&POSITIVE, CLAIM_MIDNIGHT + 2),
+        ClaimCalendar::PositiveWithEarlierEvent => (&EARLIER, CLAIM_MIDNIGHT + 2),
+        ClaimCalendar::Negative => (&NEGATIVE, CLAIM_MIDNIGHT + 2),
+        ClaimCalendar::CoveredNoEvent => (&EMPTY, CLAIM_MIDNIGHT + 2),
+        ClaimCalendar::CoveredExchangeOnly => (&EMPTY, CLAIM_MIDNIGHT - 43_198),
+        ClaimCalendar::Uncovered => (&EMPTY, CLAIM_MIDNIGHT - 86_400),
+    };
+    let knowledge: LeapKnowledge<'_> = LeapKnowledge::new(
+        records,
+        LeapHistoryBefore::new(covered_before).map_err(|_| Failure::Control)?,
+        None,
+        None,
+        LeapDataIdentity::new(1, [1; 32], [2; 32]).map_err(|_| Failure::Control)?,
+    )
+    .map_err(|_| Failure::Control)?;
+    let window = |first: i128, last: i128| -> Result<EraWindow, Failure> {
+        EraWindow::new(first, last).map_err(|_| Failure::Control)
+    };
+    let mut claim_first: i128 = CLAIM_NOON + 2;
+    let mut span_first: i128 = CLAIM_NOON - CLAIM_SECOND;
+    let mut span_last: i128 = CLAIM_NOON + CLAIM_SECOND;
+    let mut guard: Option<EraWindow> = None;
+    match extent {
+        ClaimExtent::Noon | ClaimExtent::AtCutoff => (),
+        ClaimExtent::Crossing => span_last = CLAIM_END,
+        ClaimExtent::GuardTouch => guard = Some(window(span_last, CLAIM_END + CLAIM_SECOND)?),
+        ClaimExtent::GuardEndTouch => guard = Some(window(span_first - CLAIM_SECOND, span_first)?),
+        ClaimExtent::GuardGap => guard = Some(window(span_last + 1, CLAIM_END + CLAIM_SECOND)?),
+        ClaimExtent::PeerMismatch => claim_first = CLAIM_NOON + 4,
+        ClaimExtent::PeerReceiveOutside => span_first = CLAIM_NOON + 2,
+        ClaimExtent::EventAtEarlierEdge => span_first = CLAIM_END - (31 * 86_400 * CLAIM_SECOND),
+        ClaimExtent::AmbiguousDay => {
+            claim_first = CLAIM_NOON - (86_400 * CLAIM_SECOND);
+            span_first = claim_first;
+        }
+    }
+    let exchange: EraWindow = window(span_first, span_last)?;
+    let claim_time: EraWindow = window(claim_first, CLAIM_NOON + 4)?;
+    let scope: LeapDateScope = LeapDateScope::new(exchange).map_err(|_| Failure::Control)?;
+    FixtureLeap::new(&knowledge, scope, claim_time, exchange, guard).map_err(|_| Failure::Control)
+}
+
+/// Inputs and independently expected results for one genuine joined case.
+type ClaimReceivingCase = (
+    ClaimCalendar,
+    ClaimExtent,
+    SourceScale,
+    u8,
+    [ProtectedReceiptAdmission; 2],
+);
+
+/// Submit two genuine protected exchanges to one original calendar-bearing lease.
+/// # Errors
+/// Preserve source, fixture, transport, retirement and readback errors.
+fn check_joined_leap_claim(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    (calendar, extent, scale, first_li, expected): ClaimReceivingCase,
+) -> Result<(), Failure> {
+    let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
+    let mut peer: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
+    peer.expected = authority
+        .replace_source_scale(&peer.expected, scale)
+        .map_err(Failure::SourcePolicy)?;
+    let worker: ManagedWorker = ManagedWorker::new(slot);
+    let power: PowerTarget = PowerTarget::new();
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start.checked_add(WINDOW).ok_or(Failure::Deadline)?;
+    let lease: FixtureMapping = FixtureMapping::new(
+        peer.expected.clone(),
+        start..cutoff,
+        UNCERTAINTY_LIMIT,
+        UNCERTAINTY_LIMIT,
+        WINDOW,
+    )
+    .with_leap(claim_evidence(calendar, extent)?);
+    let mapping: Arc<FixtureMappingOwner> =
+        Arc::new(FixtureMappingOwner::new(NonZeroU64::MIN, lease));
+    let first_reply: &[u8] = match first_li {
+        0 => LOOPBACK_FIRST_QUALITY_REPLY_CLAIM_LI0,
+        1 => LOOPBACK_FIRST_QUALITY_REPLY_CLAIM_LI1,
+        _ => return Err(Failure::Control),
+    };
+    let (report, _): (ManagedProtectedReport, OriginalJoinedFacts) =
+        receive_originals_with_replies(
+            &authority,
+            admission,
+            ReceivingCase {
+                worker: &worker,
+                power: &power,
+                peer: &peer,
+                sends_nak: false,
+                mapping: &mapping,
+                cutoff,
+                receiving_at: matches!(extent, ClaimExtent::AtCutoff).then_some(cutoff),
+                foreign_context: None,
+                hooks: Hooks::none(),
+                gate_control: None,
+            },
+            Some([first_reply, LOOPBACK_SUCCESSOR_QUALITY_REPLY_CLAIM_LI2]),
+        )?;
+    assert_joined_claim_observations(&report, first_li, scale, expected)
+}
+
+/// Compare both original peer claims, scale and wire values through the report.
+/// # Errors
+/// Refuse a missing first or a nonordinary successor.
+/// # Panics
+/// Fail on swapped history, changed wire facts or an incorrect calendar decision.
+fn assert_joined_claim_observations(
+    report: &ManagedProtectedReport,
+    first_li: u8,
+    scale: SourceScale,
+    expected: [ProtectedReceiptAdmission; 2],
+) -> Result<(), Failure> {
+    let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+    let ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
+        return Err(Failure::Control);
+    };
+    assert_eq!([first.admission(), terminal.admission()], expected);
+    assert_eq!(
+        [first.leap_indicator(), terminal.leap_indicator()],
+        [first_li, 2]
+    );
+    for (receipt, wire) in [
+        (first, [0xdc12_1c40_0000_0001, 0xdc12_1c40_0000_0002]),
+        (terminal, [0xdc12_1c40_0000_0003, 0xdc12_1c40_0000_0004]),
+    ] {
+        assert_eq!(receipt.configuration().declared_scale(), scale);
+        assert_eq!(
+            receipt
+                .peer_timestamps()
+                .map(|stamp: ntp_wire::NtpTimestamp| stamp.bits()),
+            wire
+        );
+    }
+    Ok(())
+}
+
+/// Exercise the leap checks through the actual joined originals, including healthy neighbors.
+/// # Errors
+/// Preserve the first fixture, transport, retirement or receiving refusal.
+#[test]
+fn managed_joined_receiving_checks_leap_claims_and_full_exchange() -> Result<(), Failure> {
+    use ClaimCalendar::{CoveredNoEvent, Negative, Positive, Uncovered};
+    use ClaimExtent::{AmbiguousDay, AtCutoff, Crossing, GuardTouch, Noon, PeerMismatch};
+    use ProtectedReceiptAdmission::{
+        Deadline, FixtureLeapAmbiguousDay, FixtureLeapClaimRefused, FixtureLeapCompatible,
+        FixtureLeapCrossing, FixtureLeapGuard, FixtureLeapPeerTime, FixtureLeapSmeared,
+        FixtureLeapUnknownScale,
+    };
+    use SourceScale::{Smeared, Unknown, UnsmearedUtc};
+    use time_domain::LeapEventKnowledge;
+
+    use crate::nts_ke_experiment::receiving::FixtureLeapWarning::{
+        Corroborated, Silent, Uncovered as UncoveredWarning,
+    };
+
+    static SLOTS: [WorkerSlot; 13] = [const { WorkerSlot::new() }; 13];
+    static ADMISSIONS: [ProcessAdmission; 13] = [const { ProcessAdmission::new() }; 13];
+    static CUTOFF_SLOT: WorkerSlot = WorkerSlot::new();
+    static CUTOFF_ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    let verified: ProtectedReceiptAdmission =
+        FixtureLeapCompatible(Corroborated, LeapEventKnowledge::NoEvents);
+    let silent: ProtectedReceiptAdmission =
+        FixtureLeapCompatible(Silent, LeapEventKnowledge::NoEvents);
+    let uncertain: ProtectedReceiptAdmission =
+        FixtureLeapCompatible(UncoveredWarning, LeapEventKnowledge::Unknown);
+    let cases: [ClaimReceivingCase; 13] = [
+        (
+            Positive,
+            Noon,
+            UnsmearedUtc,
+            1,
+            [verified, FixtureLeapClaimRefused],
+        ),
+        (
+            Negative,
+            Noon,
+            UnsmearedUtc,
+            1,
+            [FixtureLeapClaimRefused, verified],
+        ),
+        (
+            Positive,
+            Noon,
+            UnsmearedUtc,
+            0,
+            [silent, FixtureLeapClaimRefused],
+        ),
+        (Negative, Noon, UnsmearedUtc, 0, [silent, verified]),
+        (
+            CoveredNoEvent,
+            Noon,
+            UnsmearedUtc,
+            0,
+            [silent, FixtureLeapClaimRefused],
+        ),
+        (Uncovered, Noon, UnsmearedUtc, 1, [uncertain; 2]),
+        (Positive, Noon, Unknown, 1, [FixtureLeapUnknownScale; 2]),
+        (Positive, Noon, Smeared, 1, [FixtureLeapSmeared; 2]),
+        (
+            Positive,
+            Crossing,
+            UnsmearedUtc,
+            1,
+            [FixtureLeapCrossing; 2],
+        ),
+        (
+            Uncovered,
+            Crossing,
+            UnsmearedUtc,
+            1,
+            [FixtureLeapCrossing; 2],
+        ),
+        (Positive, GuardTouch, UnsmearedUtc, 1, [FixtureLeapGuard; 2]),
+        (
+            Positive,
+            PeerMismatch,
+            UnsmearedUtc,
+            1,
+            [FixtureLeapPeerTime, FixtureLeapClaimRefused],
+        ),
+        (
+            CoveredNoEvent,
+            AmbiguousDay,
+            UnsmearedUtc,
+            1,
+            [FixtureLeapAmbiguousDay; 2],
+        ),
+    ];
+    for ((case, slot), admission) in cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS) {
+        check_joined_leap_claim(slot, admission, case)?;
+    }
+    check_joined_leap_claim(
+        &CUTOFF_SLOT,
+        &CUTOFF_ADMISSION,
+        (Positive, AtCutoff, UnsmearedUtc, 1, [Deadline; 2]),
+    )
+}
+
+/// Differentiate a peer receive-only mismatch and the two exact calendar edges.
+/// # Errors
+/// Preserve fixture, transport, retirement and actual receiving failures.
+#[test]
+fn managed_joined_receiving_checks_leap_peer_and_guard_endpoints() -> Result<(), Failure> {
+    use ClaimCalendar::{CoveredExchangeOnly, Positive, PositiveWithEarlierEvent};
+    use ClaimExtent::{EventAtEarlierEdge, GuardEndTouch, GuardGap, PeerReceiveOutside};
+    use ProtectedReceiptAdmission::{
+        FixtureLeapClaimRefused, FixtureLeapCompatible, FixtureLeapGuard, FixtureLeapPeerTime,
+    };
+    use SourceScale::UnsmearedUtc;
+    use time_domain::LeapEventKnowledge;
+
+    use crate::nts_ke_experiment::receiving::FixtureLeapWarning::{Corroborated, Uncovered};
+
+    static SLOTS: [WorkerSlot; 4] = [const { WorkerSlot::new() }; 4];
+    static ADMISSIONS: [ProcessAdmission; 4] = [const { ProcessAdmission::new() }; 4];
+    let cases: [ClaimReceivingCase; 4] = [
+        (
+            CoveredExchangeOnly,
+            GuardGap,
+            UnsmearedUtc,
+            1,
+            [FixtureLeapCompatible(Uncovered, LeapEventKnowledge::NoEvents); 2],
+        ),
+        (
+            Positive,
+            PeerReceiveOutside,
+            UnsmearedUtc,
+            1,
+            [FixtureLeapPeerTime, FixtureLeapClaimRefused],
+        ),
+        (
+            Positive,
+            GuardEndTouch,
+            UnsmearedUtc,
+            1,
+            [FixtureLeapGuard; 2],
+        ),
+        (
+            PositiveWithEarlierEvent,
+            EventAtEarlierEdge,
+            UnsmearedUtc,
+            1,
+            [
+                FixtureLeapCompatible(Corroborated, LeapEventKnowledge::KnownEvents),
+                FixtureLeapClaimRefused,
+            ],
+        ),
+    ];
+    for ((case, slot), admission) in cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS) {
+        check_joined_leap_claim(slot, admission, case)?;
+    }
+    Ok(())
+}
+
+/// Independently resealed synthetic ordinary reply for the selected leap claim.
+const LOOPBACK_FIRST_QUALITY_REPLY_CLAIM_LI0: &[u8] = &[
+    0x24, 0x05, 0x00, 0xe9, 0x81, 0x23, 0x45, 0x67, 0xf1, 0x02, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
+    0xdc, 0x12, 0x1c, 0x40, 0x00, 0x00, 0x00, 0x01, 0xdc, 0x12, 0x1c, 0x40, 0x00, 0x00, 0x00, 0x02,
+    0x01, 0x04, 0x00, 0x24, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
+    0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b,
+    0x1c, 0x1d, 0x1e, 0x1f, 0x04, 0x04, 0x00, 0x48, 0x00, 0x10, 0x00, 0x30, 0x10, 0x11, 0x12, 0x13,
+    0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0xa9, 0x73, 0x75, 0xb1,
+    0xa3, 0xc4, 0x68, 0x0a, 0xca, 0x19, 0xb1, 0xf3, 0x77, 0x37, 0x71, 0x6d, 0xc7, 0x8a, 0x86, 0xf2,
+    0x1f, 0xde, 0xa6, 0x43, 0xeb, 0x58, 0xce, 0xfb, 0xa2, 0x0d, 0xdc, 0x1e, 0xc5, 0x21, 0x88, 0x40,
+    0xfd, 0x6d, 0xb8, 0x2a, 0xc9, 0xd5, 0x8a, 0x31, 0x6a, 0x02, 0x56, 0xd7,
+];
+
+/// Independently resealed synthetic ordinary reply for the selected leap claim.
+const LOOPBACK_FIRST_QUALITY_REPLY_CLAIM_LI1: &[u8] = &[
+    0x64, 0x05, 0x00, 0xe9, 0x81, 0x23, 0x45, 0x67, 0xf1, 0x02, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
+    0xdc, 0x12, 0x1c, 0x40, 0x00, 0x00, 0x00, 0x01, 0xdc, 0x12, 0x1c, 0x40, 0x00, 0x00, 0x00, 0x02,
+    0x01, 0x04, 0x00, 0x24, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
+    0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b,
+    0x1c, 0x1d, 0x1e, 0x1f, 0x04, 0x04, 0x00, 0x48, 0x00, 0x10, 0x00, 0x30, 0x10, 0x11, 0x12, 0x13,
+    0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x8f, 0xc8, 0x73, 0xf0,
+    0xb5, 0x28, 0xcd, 0xb7, 0x36, 0xbe, 0x64, 0xd1, 0xe3, 0x92, 0x1d, 0xf2, 0xf9, 0x29, 0xfe, 0xd7,
+    0xa9, 0x26, 0xa4, 0xb8, 0xfc, 0x66, 0x15, 0xcb, 0x56, 0x5d, 0x18, 0x22, 0x2d, 0x6f, 0xe7, 0x3f,
+    0x0f, 0x0f, 0x90, 0x70, 0xcb, 0x87, 0x7b, 0x4c, 0xc3, 0xf7, 0x2c, 0x0b,
+];
+
+/// Independently resealed synthetic ordinary reply for the selected leap claim.
+const LOOPBACK_SUCCESSOR_QUALITY_REPLY_CLAIM_LI2: &[u8] = &[
+    0xa4, 0x07, 0x00, 0xed, 0xca, 0xfe, 0x43, 0x21, 0xa0, 0xb0, 0x90, 0x80, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+    0xdc, 0x12, 0x1c, 0x40, 0x00, 0x00, 0x00, 0x03, 0xdc, 0x12, 0x1c, 0x40, 0x00, 0x00, 0x00, 0x04,
+    0x01, 0x04, 0x00, 0x24, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b,
+    0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b,
+    0x3c, 0x3d, 0x3e, 0x3f, 0x04, 0x04, 0x00, 0x38, 0x00, 0x10, 0x00, 0x20, 0x70, 0x71, 0x72, 0x73,
+    0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 0xd3, 0xc8, 0xbc, 0xd7,
+    0xa0, 0x6d, 0xa2, 0x20, 0x80, 0x76, 0x88, 0xce, 0x2d, 0x12, 0x91, 0x3b, 0x78, 0x59, 0xdd, 0x69,
+    0x9e, 0xc3, 0xce, 0x34, 0xcd, 0x18, 0xc7, 0x57, 0x2e, 0x79, 0x6c, 0x0a,
+];

@@ -32,10 +32,10 @@ mod nts_ke_experiment;
 pub use clock_capture::NativeClockObservation as ProtectedNativeClockObservation;
 #[cfg(windows)]
 pub use clock_capture::NativeClockObservation;
-#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
-pub use clock_capture::ProtectedNativeCaptureRefusal;
 #[cfg(all(feature = "ke-association-prototype", windows))]
 pub use clock_capture::ProtectedNativeCaptureSpan;
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+pub use clock_capture::{ProtectedNativeCaptureRefusal, ProtectedNativePairRefusal};
 #[cfg(feature = "ke-association-prototype")]
 pub use ke_preview_target::{KePreviewTarget, KePreviewTargetError};
 #[cfg(all(feature = "ke-association-prototype", windows))]
@@ -97,8 +97,8 @@ pub use series::address_round::cadence;
 pub use series::address_round::{
     AddressAttempt, AddressBindRefusal, AddressPolicyRefusal, AddressPolicyRefusalScope,
     AddressRoundConfig, AddressRoundConfigError, AddressRoundEnd, AddressRoundRefreshOutcome,
-    AddressRoundReport, ConfiguredAddressRound, PreparedAddressRound, execute_address_round,
-    prepare_address_round,
+    AddressRoundReport, AddressUnreportedAttempt, ConfiguredAddressRound, PreparedAddressRound,
+    execute_address_round, prepare_address_round,
 };
 pub use series::{
     PreparedSeries, SeriesAttempt, SeriesAttemptTiming, SeriesConfig, SeriesEnd,
@@ -371,6 +371,11 @@ pub struct ControlHandle {
     sender: watch::Sender<Control>,
 }
 impl ControlHandle {
+    /// Compare the actual underlying watch channel for exact completion custody.
+    fn same_channel(&self, other: &Self) -> bool {
+        self.sender.same_channel(&other.sender)
+    }
+
     /// Deliver a latched stop request; this is not owner admission or native-cleanup acknowledgement.
     pub fn stop(&self) {
         self.sender.send_modify(|value| value.stop = true);

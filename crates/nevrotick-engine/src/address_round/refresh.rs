@@ -264,6 +264,8 @@ fn prepare_successor(
         control,
         handle,
         refresh: None,
+        #[cfg(test)]
+        test_final_guard_observer: None,
     }))
 }
 
@@ -297,21 +299,25 @@ pub(super) async fn run(
         return run_round(prepared, origin, deadline).await;
     };
     let Some(permit): Option<&OwnedSemaphorePermit> = permit else {
-        return AddressRoundReport::empty().fail(PilotError::InternalState);
+        return prepared.empty_report().fail(PilotError::InternalState);
     };
     let Some(source): Option<RoundBindings> = prepared.source_policy.clone() else {
-        return AddressRoundReport::empty().fail(PilotError::InternalState);
+        return prepared.empty_report().fail(PilotError::InternalState);
     };
     let mut control: watch::Receiver<Control> = prepared.control.clone();
     if let Some(end) = current_end(&mut control, deadline) {
-        let mut report: AddressRoundReport = AddressRoundReport::empty();
+        let mut report: AddressRoundReport = prepared.empty_report();
         report.round_end = end;
         report.refresh = Some(AddressRoundRefreshOutcome::Retired(end));
         return report;
     }
     let mut changes: watch::Receiver<()> = match source.resolution_changes() {
         Ok(changes) => changes,
-        Err(error) => return AddressRoundReport::empty().fail(PilotError::SourcePolicy(error)),
+        Err(error) => {
+            return prepared
+                .empty_report()
+                .fail(PilotError::SourcePolicy(error));
+        }
     };
     let handle: ControlHandle = prepared.handle.clone();
     let job: Result<RefreshJob, PilotError> = match plan {

@@ -5783,11 +5783,20 @@ class CurrentNineEquivalenceAdmissionTests(unittest.TestCase):
             self.product_only_names.update(review.get("product_dependencies", {}))
         self.review_names.update(self.product_only_names)
         self.product_names.update(self.review_names)
+        # The synthetic clock-order approval retains its reviewed time-domain crate root.
+        # The production reader still checks its actual product bytes against the catalogue.
+        retained_domain_root: str = "crates/time-domain/src/lib.rs"
+        fixture_root: Path = ROOT / "scripts/tests/fixtures/phase-step-equivalences"
         name: str
         for name in self.product_names:
             path: Path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes((ROOT / name).read_bytes())
+            raw: bytes
+            if name == retained_domain_root and name in self.product_only_names:
+                raw = self.common.read_analysis_bytes(fixture_root / (name + ".txt"), maximum=256 * 1024)
+            else:
+                raw = (ROOT / name).read_bytes()
+            path.write_bytes(raw)
         self.proof: Path = self.root / self.common.PHASE_STEP_EQUIVALENCE_PROOF
         self.proof.parent.mkdir(parents=True, exist_ok=True)
         self.proof.write_text("".join("#### " + identifier + "\nSynthetic current proof custody.\n"

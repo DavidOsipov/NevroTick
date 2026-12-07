@@ -48,6 +48,17 @@ pub enum ProtectedNativeCaptureRefusal {
     CaptureOrder,
 }
 
+/// A contradiction between the two checked ordinary capture spans of one job.
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ProtectedNativePairRefusal {
+    /// The two spans have different original QPC frequencies.
+    FrequencyChanged,
+    /// The first receive-return bracket ends after the successor pre-send starts.
+    CaptureOrder,
+}
+
 /// The original three application brackets from a protected receipt.
 ///
 /// Each bracket is ordered and the three share one reported QPC frequency.
@@ -81,6 +92,24 @@ impl ProtectedNativeCaptureSpan {
             captures.map(|capture: ClockCoordinates| [capture.qpc_before(), capture.qpc_after()]),
         )?;
         Ok(Self { captures })
+    }
+
+    /// Check the recorded QPC relation to the original successor of this span.
+    /// The caller binds both spans to the same joined job before comparison.
+    ///
+    /// # Errors
+    /// Refuse incompatible frequencies before comparing tick values. Equal tick
+    /// boundaries are allowed. Success grants no continuity or mapping authority.
+    pub(crate) fn check_successor(
+        &self,
+        successor: &Self,
+    ) -> Result<(), ProtectedNativePairRefusal> {
+        let [_, first_end]: [i64; 2] = self.qpc_bounds();
+        let [next_start, _]: [i64; 2] = successor.qpc_bounds();
+        check_qpc_pair(
+            [self.frequency_hz(), successor.frequency_hz()],
+            [first_end, next_start],
+        )
     }
 
     /// Return the original pre-send, send-return and receive-return brackets.
@@ -146,6 +175,24 @@ fn check_qpc_triplet(
         || receive_start > receive_end
     {
         return Err(ProtectedNativeCaptureRefusal::CaptureOrder);
+    }
+    Ok(())
+}
+
+/// Compare the two checked spans without subtracting or converting tick values.
+///
+/// # Errors
+/// Refuse any different frequency or reversed seam between the two spans.
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+fn check_qpc_pair(
+    [first_frequency, next_frequency]: [NonZeroU64; 2],
+    [first_end, next_start]: [i64; 2],
+) -> Result<(), ProtectedNativePairRefusal> {
+    if first_frequency != next_frequency {
+        return Err(ProtectedNativePairRefusal::FrequencyChanged);
+    }
+    if first_end > next_start {
+        return Err(ProtectedNativePairRefusal::CaptureOrder);
     }
     Ok(())
 }
@@ -272,7 +319,49 @@ fn wall_from_filetime(filetime: u64) -> Option<SystemTime> {
 mod tests {
     use super::{Duration, UNIX_EPOCH, wall_from_filetime};
     #[cfg(feature = "ke-association-prototype")]
-    use super::{NonZeroU64, ProtectedNativeCaptureRefusal, check_qpc_triplet};
+    use super::{
+        NonZeroU64, ProtectedNativeCaptureRefusal, ProtectedNativePairRefusal, check_qpc_pair,
+        check_qpc_triplet,
+    };
+
+    /// Challenge the original seam, including different time coordinates.
+    /// # Panics
+    /// Fails if a touching edge is refused, reversal accepted, or unequal frequency
+    /// loses precedence to tick ordering.
+    #[cfg(feature = "ke-association-prototype")]
+    #[test]
+    fn qpc_pair_checks_touching_reversed_and_incomparable_capture_spans() {
+        type Case = (
+            [NonZeroU64; 2],
+            [i64; 2],
+            Result<(), ProtectedNativePairRefusal>,
+        );
+        let common: NonZeroU64 = NonZeroU64::MAX;
+        let other: NonZeroU64 = NonZeroU64::MIN;
+        let cases: [Case; 6] = [
+            ([common; 2], [i64::MIN, i64::MAX], Ok(())),
+            ([common; 2], [-7, -6], Ok(())),
+            ([common; 2], [-7, -7], Ok(())),
+            (
+                [common; 2],
+                [-7, -8],
+                Err(ProtectedNativePairRefusal::CaptureOrder),
+            ),
+            (
+                [common, other],
+                [-7, -6],
+                Err(ProtectedNativePairRefusal::FrequencyChanged),
+            ),
+            (
+                [other, common],
+                [-7, -8],
+                Err(ProtectedNativePairRefusal::FrequencyChanged),
+            ),
+        ];
+        for (frequencies, edges, expected) in cases {
+            assert_eq!(check_qpc_pair(frequencies, edges), expected);
+        }
+    }
 
     /// Check inclusive ordering across the full signed tick range.
     /// # Panics

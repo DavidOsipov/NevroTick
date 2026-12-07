@@ -7,9 +7,9 @@
 //! a binding without holding a Stop gate. A delivery requests cooperative Stop
 //! and acknowledges no worker or native retirement.
 
-use std::sync::{LockResult, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, LockResult, Mutex, MutexGuard, PoisonError};
 
-use super::{Failed, Failure, StopHandle, job::SubmissionReservation};
+use super::{Failed, Failure, StopHandle, StopScope, job::SubmissionReservation};
 
 /// One process observer's bounded route to its owner's current invocation.
 pub(super) struct PowerTarget {
@@ -105,6 +105,23 @@ impl PowerTarget {
         })
     }
 
+    /// Inspect whether another owner retains the actual target gate.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn receiving_gate_is_held(&self) -> bool {
+        matches!(
+            self.state.try_lock(),
+            Err(std::sync::TryLockError::WouldBlock)
+        )
+    }
+
+    /// Lose the exact target gate after worker retirement in a receiving control.
+    /// # Errors
+    /// Refuse if the controlled unwind did not poison the target.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn poison_for_receiving_control(&self) -> Result<(), Failure> {
+        tests::poison(&self.state)
+    }
+
     /// Apply one delivered event at the serialized current Stop scope.
     ///
     /// An idle delivery invalidates any earlier preparation. A delivered suspension
@@ -175,6 +192,33 @@ impl<'target> PreparedPower<'target> {
 }
 
 impl ActivePower<'_> {
+    /// Serialize the receiving decision with delivery to the exact original Stop owner.
+    /// A foreign Stop owner supplies no observation. Only the synchronous receipt
+    /// decision runs under this gate, in target, Stop, then source-policy order.
+    pub(super) fn while_observed<T>(
+        &self,
+        scope: &Arc<StopScope>,
+        decide: impl FnOnce(Option<ManagedPowerObservation>) -> T,
+    ) -> T {
+        let locked: LockResult<MutexGuard<'_, TargetState>> = self.target.state.lock();
+        let poisoned: bool = locked.is_err();
+        let state: MutexGuard<'_, TargetState> = locked.unwrap_or_else(PoisonError::into_inner);
+        let observation: Option<ManagedPowerObservation> = match state
+            .binding
+            .as_ref()
+            .filter(|binding: &&Binding| Some(binding.epoch) == self.epoch)
+        {
+            Some(binding) if Arc::ptr_eq(&binding.stop.scope, scope) => {
+                Some(state.observation(binding, poisoned))
+            }
+            Some(_) => None,
+            None => Some(ManagedPowerObservation::Unavailable),
+        };
+        let result: T = decide(observation);
+        drop(state);
+        result
+    }
+
     /// Observe delivery and detach this exact binding in one target transaction.
     /// Consume the lease without acknowledging any worker or native completion.
     pub(super) fn retire(mut self) -> ManagedPowerObservation {
@@ -197,15 +241,22 @@ impl ActivePower<'_> {
         else {
             return ManagedPowerObservation::Unavailable;
         };
-        let observation: ManagedPowerObservation = if binding.delivered {
+        let observation: ManagedPowerObservation = state.observation(binding, poisoned);
+        state.binding = None;
+        observation
+    }
+}
+
+impl TargetState {
+    /// Classify the exact observed binding without changing its Stop or epoch.
+    fn observation(&self, binding: &Binding, poisoned: bool) -> ManagedPowerObservation {
+        if binding.delivered {
             ManagedPowerObservation::Invalidated
-        } else if poisoned || state.epoch != Some(epoch) {
+        } else if poisoned || self.epoch != Some(binding.epoch) {
             ManagedPowerObservation::Unavailable
         } else {
             ManagedPowerObservation::NoEventObserved
-        };
-        state.binding = None;
-        observation
+        }
     }
 }
 
@@ -252,7 +303,7 @@ mod tests {
     ///
     /// # Errors
     /// Refuse absent actual poison or failed acquisition.
-    fn poison<T: std::panic::RefUnwindSafe>(gate: &Mutex<T>) -> Result<(), Failure> {
+    pub(super) fn poison<T: std::panic::RefUnwindSafe>(gate: &Mutex<T>) -> Result<(), Failure> {
         let caught: Result<Result<(), Failure>, Box<dyn Any + Send>> =
             std::panic::catch_unwind(|| -> Result<(), Failure> {
                 let _guard: MutexGuard<'_, T> = gate.try_lock().map_err(|_| Failure::Control)?;
@@ -263,6 +314,26 @@ mod tests {
         } else {
             Err(Failure::Control)
         }
+    }
+
+    /// Admit history only under the actual target and Stop identity.
+    /// # Errors
+    /// Preserve actual target preparation or attachment failure.
+    /// # Panics
+    /// Reject a same-shaped foreign scope that obtains the original observation.
+    #[test]
+    fn joined_power_observation_requires_the_original_stop_scope() -> Result<(), Failure> {
+        let target: PowerTarget = PowerTarget::new();
+        let original: StopHandle = original_stop();
+        let active: ActivePower<'_> = target.prepare()?.activate_scope(original.clone())?;
+        let foreign: StopHandle = original_stop();
+        assert_eq!(active.while_observed(&foreign.scope, |value| value), None);
+        assert_eq!(
+            active.while_observed(&original.scope, |value| value),
+            Some(ManagedPowerObservation::NoEventObserved)
+        );
+        assert_eq!(active.retire(), ManagedPowerObservation::NoEventObserved);
+        Ok(())
     }
 
     /// A delivery between preparation and attach on another thread refuses the old epoch.

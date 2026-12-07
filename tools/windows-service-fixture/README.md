@@ -54,6 +54,28 @@ activation, runtime modules, effective native policy and signing remain open.
 The [S0.6 task](../../tasks/windows11-integration.md#publish-the-disabled-service-pack-inputs-as-one-tree--22-november-2026)
 records the pinned inputs, independent archive controls and Windows gates.
 
+### Read back a freshly packed unsigned guarded ScmFixture
+
+Select the original build receipts and their digests independently of the
+payload and archive. Use the input-set digest retained at staging and the
+package digest retained by the admitted pack run.
+
+```sh
+python3 -I -B tools/windows-service-fixture/msix/check_package.py \
+  --guarded-build --payload "$pack_input_output/payload" \
+  --input-set "$pack_input_output/input-set.json" --input-set-sha256 "$input_set_sha256" \
+  --package "$scmfixture_msix" --package-sha256 "$pack_output_sha256" \
+  --guarded-service-receipt "$role_link_receipt" \
+  --guarded-service-receipt-sha256 "$role_link_sha256" \
+  --guarded-inert "$inert_launcher" --guarded-inert-receipt-sha256 "$inert_build_receipt_sha256"
+```
+
+Success has status `unsigned-guarded-scmfixture-package-checked` and records
+both original receipt digests. The profile checks the three exact archive
+member bytes against their separately admitted static builds. Signing,
+installed activation and native startup need their own evidence. Select the
+signed or event-resource check separately for those fixture profiles.
+
 Run the payload publication and unsigned package reader regressions with
 `python3 -I -B -m unittest discover -s tools/windows-service-fixture/msix`.
 The reader tests build inert archives and check the CLI's digest, payload, ZIP,

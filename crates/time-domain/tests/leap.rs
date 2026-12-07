@@ -7,9 +7,9 @@ mod leap_properties;
 use std::error::Error;
 
 use time_domain::{
-    EraWindow, LeapContinuousFrom, LeapDataIdentity, LeapDateScope, LeapError, LeapEventKnowledge,
-    LeapFutureExpiry, LeapHistoryBefore, LeapInterpretation, LeapKnowledge, LeapOffsetKnowledge,
-    MAX_COORDINATE_TICKS, UtcCoordinateQ32,
+    EraWindow, LeapAtDayEnd, LeapContinuousFrom, LeapDataIdentity, LeapDateScope, LeapError,
+    LeapEventKnowledge, LeapFutureExpiry, LeapHistoryBefore, LeapInterpretation, LeapKnowledge,
+    LeapOffsetKnowledge, MAX_COORDINATE_TICKS, UtcCoordinateQ32,
 };
 
 /// Exact Q32 unit, independently fixed by the coordinate representation.
@@ -112,6 +112,110 @@ fn assert_answer(
     assert_eq!(answer.offset(), offset);
     assert_eq!(answer.events(), events);
     assert_eq!(answer.known_transition_count(), known_transitions);
+}
+
+/// Classify the peer's claim day independently of any short exchange inside it.
+///
+/// # Errors
+/// Propagates fixture construction or unexpected calendar refusal.
+/// # Panics
+/// Fails on a wrong sign, day, covered absence, or supported-scope result.
+#[test]
+fn day_end_event_uses_the_claim_day_and_signed_record() -> Result<(), Box<dyn Error>> {
+    let records: [(u64, i32); 3] = [
+        (2_272_060_800, 10),
+        (2_287_785_600, 11),
+        (2_303_683_200, 10),
+    ];
+    let calendar: LeapKnowledge<'_> = knowledge(&records, 2_306_361_600, None, None)?;
+    for (second, day_end, events_in_short_interval) in [
+        (
+            2_287_742_400,
+            LeapAtDayEnd::Positive,
+            LeapEventKnowledge::NoEvents,
+        ),
+        (
+            2_287_785_600,
+            LeapAtDayEnd::NoEvent,
+            LeapEventKnowledge::KnownEvents,
+        ),
+        (
+            2_303_640_000,
+            LeapAtDayEnd::Negative,
+            LeapEventKnowledge::NoEvents,
+        ),
+        (
+            2_306_318_400,
+            LeapAtDayEnd::Unknown,
+            LeapEventKnowledge::NoEvents,
+        ),
+    ] {
+        let short: EraWindow = window(second, second + 1)?;
+        let scope: LeapDateScope = LeapDateScope::new(short)?;
+        assert_eq!(
+            calendar.interpret(short, scope)?.events(),
+            events_in_short_interval
+        );
+        assert_eq!(calendar.event_at_day_end(short, scope)?, day_end);
+    }
+    let midnight: i128 = 2_287_785_600 * SECOND;
+    let across: EraWindow = EraWindow::new(midnight - 1, midnight)?;
+    assert_eq!(
+        calendar.event_at_day_end(across, LeapDateScope::new(across)?)?,
+        LeapAtDayEnd::AmbiguousDay,
+    );
+    let before: EraWindow = EraWindow::new(midnight - 1, midnight - 1)?;
+    let before_scope: LeapDateScope = LeapDateScope::new(before)?;
+    assert_eq!(
+        calendar.event_at_day_end(before, before_scope)?,
+        LeapAtDayEnd::Positive
+    );
+    assert_eq!(
+        calendar.event_at_day_end(across, before_scope),
+        Err(LeapError::UnsupportedDates)
+    );
+    Ok(())
+}
+
+/// Preserve uncovered month-end separately from dates that cannot end in a leap.
+///
+/// # Errors
+/// Propagates fixture construction or unexpected calendar refusal.
+/// # Panics
+/// Fails if missing coverage implies a covered result or crosses the numeric limit.
+#[test]
+fn day_end_event_distinguishes_unknown_month_end_from_no_event() -> Result<(), Box<dyn Error>> {
+    let records: [(u64, i32); 1] = [(2_272_060_800, 10)];
+    let august: u64 = 2_290_464_000;
+    let uncovered: LeapKnowledge<'_> = knowledge(&records, august, None, None)?;
+    let finite: LeapKnowledge<'_> = knowledge(&records, august, Some(august + 1), None)?;
+    let continuous: LeapKnowledge<'_> = knowledge(&records, august, None, Some(august))?;
+    let month_end: EraWindow = window(august - 1, august - 1)?;
+    let scope: LeapDateScope = LeapDateScope::new(month_end)?;
+    assert_eq!(
+        uncovered.event_at_day_end(month_end, scope)?,
+        LeapAtDayEnd::Unknown
+    );
+    assert_eq!(
+        finite.event_at_day_end(month_end, scope)?,
+        LeapAtDayEnd::NoEvent
+    );
+    assert_eq!(
+        continuous.event_at_day_end(month_end, scope)?,
+        LeapAtDayEnd::NoEvent
+    );
+    let midmonth: EraWindow = window(2_291_673_600, 2_291_673_600)?;
+    let scope: LeapDateScope = LeapDateScope::new(midmonth)?;
+    assert_eq!(
+        uncovered.event_at_day_end(midmonth, scope)?,
+        LeapAtDayEnd::NoEvent
+    );
+    let limit: EraWindow = EraWindow::new(MAX_COORDINATE_TICKS, MAX_COORDINATE_TICKS)?;
+    assert_eq!(
+        uncovered.event_at_day_end(limit, LeapDateScope::new(limit)?),
+        Err(LeapError::UnsupportedDates),
+    );
+    Ok(())
 }
 
 /// LP-C01: a real historical query must return its independently recorded offset.

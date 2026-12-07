@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 #[cfg(windows)]
 use crate::{
     ProtectedNativeCaptureRefusal, ProtectedNativeCaptureSpan, ProtectedNativeClockObservation,
+    ProtectedNativePairRefusal,
 };
 use ntp_wire::{NtpTimestamp, RawHeader};
 
@@ -869,7 +870,7 @@ const MAX_INLINE_MANAGED_TERMINAL_BYTES: usize = 512;
 /// Require renewed layout review before a terminal result exceeds its fixed budget.
 const _: () = assert!(size_of::<ManagedProtectedTerminal>() <= MAX_INLINE_MANAGED_TERMINAL_BYTES);
 
-/// A joined Windows report lacks the observations required by the timing export.
+/// Original Windows observations could not support timing use.
 /// The original report retains both the transport facts and raw observations.
 #[cfg(windows)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -923,6 +924,9 @@ pub struct ManagedProtectedReport {
     /// Raw clock observations enclosing the original job, if read.
     #[cfg(windows)]
     clock_reads: Option<[super::ManagedClockRead; 2]>,
+    /// The relation of the two checked original spans at joined receiving.
+    #[cfg(windows)]
+    native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>>,
 }
 
 impl ManagedProtectedReport {
@@ -946,6 +950,9 @@ impl ManagedProtectedReport {
         };
         #[cfg(windows)]
         let clock_reads: Option<[super::ManagedClockRead; 2]> = received.clock_reads();
+        #[cfg(windows)]
+        let native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>> =
+            received.native_capture_pair();
         let profile: Option<ExperimentalProfile> = received.profile();
         let (first, terminal, work): (
             Option<ReceivedOrdinaryReceipt>,
@@ -986,6 +993,8 @@ impl ManagedProtectedReport {
             remaining_association_work,
             #[cfg(windows)]
             clock_reads,
+            #[cfg(windows)]
+            native_capture_pair,
         })
     }
 
@@ -994,6 +1003,17 @@ impl ManagedProtectedReport {
     #[must_use]
     pub const fn configuration(&self) -> &SourceConfigurationSnapshot {
         &self.configuration
+    }
+
+    /// Return the historical QPC comparison made at this job's joined take.
+    ///
+    /// `None` means the receiver did not obtain two checked ordinary spans.
+    /// Success records a shared frequency and ordered spans. Independent
+    /// continuity, retirement, calibration and current-admission checks still apply.
+    #[cfg(windows)]
+    #[must_use]
+    pub const fn native_capture_pair(&self) -> Option<Result<(), ProtectedNativePairRefusal>> {
+        self.native_capture_pair
     }
 
     /// Return the original Windows process presentation before submission and after joined take.
@@ -1135,8 +1155,6 @@ impl ManagedProtectedReport {
     /// After successful presentation reads, refuse a failed or changed adjustment observation.
     #[cfg(windows)]
     pub fn check_timing_observations(&self) -> Result<(), ProtectedTimingObservationRefusal> {
-        use windows_platform_native::LeapPresentation::Compatibility;
-
         match self.power_observation() {
             Some(ManagedPowerObservation::NoEventObserved) => (),
             Some(ManagedPowerObservation::Invalidated) => {
@@ -1147,25 +1165,7 @@ impl ManagedProtectedReport {
             }
         }
 
-        let Some([before, after]): Option<[super::ManagedClockRead; 2]> = self.clock_reads else {
-            return Err(ProtectedTimingObservationRefusal::PresentationUnavailable);
-        };
-        match (before.presentation, after.presentation) {
-            (Ok(Compatibility), Ok(Compatibility)) => (),
-            (Ok(_), Ok(_)) => {
-                return Err(ProtectedTimingObservationRefusal::UnsupportedPresentation);
-            }
-            (Err(_), _) | (_, Err(_)) => {
-                return Err(ProtectedTimingObservationRefusal::PresentationReadFailed);
-            }
-        }
-        match (before.adjustment.settings(), after.adjustment.settings()) {
-            (Ok(opening), Ok(closing)) if opening == closing => Ok(()),
-            (Ok(_), Ok(_)) => Err(ProtectedTimingObservationRefusal::AdjustmentChanged),
-            (Err(_), _) | (_, Err(_)) => {
-                Err(ProtectedTimingObservationRefusal::AdjustmentReadFailed)
-            }
-        }
+        super::check_managed_clock_reads(self.clock_reads)
     }
 
     /// Return the total number of actual local send calls across both operations.
@@ -1257,6 +1257,7 @@ fn run_pair_member(
     let result: Result<ReceivedInvocation, RunFailed> = super::receive_managed_submission(
         || submit(reservation),
         &receiving,
+        &active,
         #[cfg(windows)]
         read_clock,
     );

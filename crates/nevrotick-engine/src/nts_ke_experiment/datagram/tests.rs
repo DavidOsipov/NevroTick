@@ -3177,6 +3177,31 @@ pub(in crate::nts_ke_experiment) fn serve_managed_loopback<T>(
     first_reply: &'static [u8],
     ordinary_successor: bool,
     sends_nak: bool,
+    observe: impl FnMut() -> Result<T, Failure>,
+) -> Result<[LoopbackPeerLeg<T>; 2], Failure> {
+    let terminal: &[u8] = if ordinary_successor {
+        fixtures::LOOPBACK_SUCCESSOR_QUALITY_REPLY
+    } else {
+        &PROTECTED_DENY
+    };
+    serve_managed_loopback_with_replies(
+        peer,
+        [first_reply, terminal],
+        ordinary_successor,
+        sends_nak,
+        observe,
+    )
+}
+
+/// Run the same finite peer with two independently sealed response vectors.
+/// # Errors
+/// Preserve either leg's peer I/O or observation failure.
+#[cfg(any(windows, target_os = "linux"))]
+pub(in crate::nts_ke_experiment) fn serve_managed_loopback_with_replies<T>(
+    peer: &std::net::UdpSocket,
+    [first_reply, terminal]: [&[u8]; 2],
+    ordinary_successor: bool,
+    sends_nak: bool,
     mut observe: impl FnMut() -> Result<T, Failure>,
 ) -> Result<[LoopbackPeerLeg<T>; 2], Failure> {
     let peer_endpoint: SocketAddr = peer.local_addr().map_err(|_| Failure::Endpoint)?;
@@ -3199,11 +3224,6 @@ pub(in crate::nts_ke_experiment) fn serve_managed_loopback<T>(
     if sends_nak {
         send_loopback_reply(peer, second, &CORRELATED_NTSN, || Ok(()))?;
     }
-    let terminal: &[u8] = if ordinary_successor {
-        fixtures::LOOPBACK_SUCCESSOR_QUALITY_REPLY
-    } else {
-        &PROTECTED_DENY
-    };
     let second_sending: T = send_loopback_reply(peer, second, terminal, observe)?;
     Ok([
         LoopbackPeerLeg {

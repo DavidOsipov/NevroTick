@@ -2,34 +2,152 @@
 //! Controlled mapping revisions for exercises of the actual joined receiving owner.
 
 use std::num::NonZeroU64;
-use std::ops::RangeInclusive;
+use std::ops::Range;
 use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
 
+use ntp_wire::{NtpTimestamp, RawHeader};
+use time_domain::{
+    DomainError, EraWindow, LeapAtDayEnd, LeapDateScope, LeapError, LeapInterpretation,
+    LeapKnowledge, UtcCoordinateQ32, unfold_ntp,
+};
+
 use super::super::datagram::ProtectedHistory;
-use super::ReceivedOrdinaryReceipt;
+use super::{FixtureLeapWarning, ReceivedOrdinaryReceipt};
 use super::{ManagedProtectedHistory, ManagedReceivingContext, ProtectedReceiptAdmission};
-use crate::{SoftwareClock, SourceConfigurationSnapshot};
+use crate::{SoftwareClock, SourceConfigurationSnapshot, SourceScale};
+
+/// Independent calendar and span facts for this controlled mapping revision.
+pub(in super::super) struct FixtureLeap {
+    /// Original independent peer claim-time hypothesis.
+    claim_time: EraWindow,
+    /// Signed knowledge at the end of the entire peer claim-time hypothesis.
+    day_end: LeapAtDayEnd,
+    /// Whole possible exchange, with the original calendar's identity and coverage.
+    exchange: LeapInterpretation,
+    /// A known or possible event lies strictly after the lower extent.
+    crossing: bool,
+    /// The independent inclusive guard intersects the possible exchange.
+    guard_overlap: bool,
+}
+
+impl FixtureLeap {
+    /// Interpret the fixture's independent claim time, exchange and guard.
+    /// # Errors
+    /// Refuse unsupported date scopes or a claim window outside the whole exchange.
+    pub(in super::super) fn new(
+        calendar: &LeapKnowledge<'_>,
+        scope: LeapDateScope,
+        claim_time: EraWindow,
+        exchange: EraWindow,
+        guard: Option<EraWindow>,
+    ) -> Result<Self, LeapError> {
+        if claim_time.earliest() < exchange.earliest() || claim_time.latest() > exchange.latest() {
+            return Err(LeapError::UnsupportedDates);
+        }
+        let earliest: i128 = exchange.earliest().ticks();
+        let latest: i128 = exchange.latest().ticks();
+        let crossing: bool = if earliest < latest {
+            // The one-tick step stays inside the already checked exchange.
+            let interior: EraWindow =
+                EraWindow::new(earliest + 1, latest).map_err(|_| LeapError::UnsupportedDates)?;
+            let knowledge: LeapInterpretation = calendar.interpret(interior, scope)?;
+            knowledge.known_transition_count() != 0
+                || knowledge.first_uncovered_month_boundary().is_some()
+        } else {
+            false
+        };
+        Ok(Self {
+            claim_time,
+            day_end: calendar.event_at_day_end(claim_time, scope)?,
+            exchange: calendar.interpret(exchange, scope)?,
+            crossing,
+            guard_overlap: guard.is_some_and(|guard: EraWindow| {
+                exchange.earliest() <= guard.latest() && guard.earliest() <= exchange.latest()
+            }),
+        })
+    }
+
+    /// Decide the fixture outcome from the original scale and authenticated LI.
+    /// A compatible result remains a controlled receiving observation.
+    fn evaluate(&self, original: &ManagedProtectedHistory) -> ProtectedReceiptAdmission {
+        use ProtectedReceiptAdmission::{
+            FixtureLeapAmbiguousDay, FixtureLeapClaimRefused, FixtureLeapCompatible,
+            FixtureLeapCrossing, FixtureLeapGuard, FixtureLeapPeerTime, FixtureLeapSmeared,
+            FixtureLeapUnknownScale,
+        };
+
+        match original.configuration().declared_scale() {
+            SourceScale::UnsmearedUtc => (),
+            SourceScale::Unknown => return FixtureLeapUnknownScale,
+            SourceScale::Smeared => return FixtureLeapSmeared,
+        }
+        let header: RawHeader = original.history().receipt().fields().header();
+        if !self.covers_peer(header) {
+            return FixtureLeapPeerTime;
+        }
+        if self.crossing {
+            return FixtureLeapCrossing;
+        }
+        if self.guard_overlap {
+            return FixtureLeapGuard;
+        }
+        let li: u8 = header.leap_indicator();
+        let warning: FixtureLeapWarning = match (li, self.day_end) {
+            (0, _) => FixtureLeapWarning::Silent,
+            (1, LeapAtDayEnd::Positive) | (2, LeapAtDayEnd::Negative) => {
+                FixtureLeapWarning::Corroborated
+            }
+            (1 | 2, LeapAtDayEnd::Unknown) => FixtureLeapWarning::Uncovered,
+            (1 | 2, LeapAtDayEnd::AmbiguousDay) => return FixtureLeapAmbiguousDay,
+            _ => return FixtureLeapClaimRefused,
+        };
+        FixtureLeapCompatible(warning, self.exchange.events())
+    }
+
+    /// Require both original peer stamps in the full independently issued support.
+    /// The peer transmit stamp must also fit the narrower claim-time hypothesis.
+    fn covers_peer(&self, header: RawHeader) -> bool {
+        let [receive, transmit]: [NtpTimestamp; 2] =
+            [header.receive_timestamp(), header.transmit_timestamp()];
+        let exchange: EraWindow = self.exchange.dates();
+        let Ok(received): Result<UtcCoordinateQ32, DomainError> =
+            unfold_ntp(receive.seconds(), receive.fraction(), &exchange)
+        else {
+            return false;
+        };
+        let Ok(transmitted): Result<UtcCoordinateQ32, DomainError> =
+            unfold_ntp(transmit.seconds(), transmit.fraction(), &exchange)
+        else {
+            return false;
+        };
+        received <= transmitted
+            && self.claim_time.earliest() <= transmitted
+            && transmitted <= self.claim_time.latest()
+    }
+}
 
 /// The independent mapping and admission limits selected for a controlled exchange.
 pub(in super::super) struct FixtureMapping {
     /// The actual issued definition selected by this supplier.
     source: SourceConfigurationSnapshot,
-    /// Inclusive interval covering the outer software-capture bounds.
-    validity: RangeInclusive<Instant>,
+    /// Half-open interval for every original capture edge and the guarded receiving time.
+    validity: Range<Instant>,
     /// Error supplied by the controlled mapping.
     uncertainty: Duration,
     /// Independent receiving limit for this fixture.
     uncertainty_limit: Duration,
     /// Limit on age from original packet acceptance in this fixture.
     age_limit: Duration,
+    /// Optional independent leap evidence bound to this fixture mapping revision.
+    leap: Option<FixtureLeap>,
 }
 
 impl FixtureMapping {
-    /// Keep the fixture inputs distinct until the actual receiving decision.
+    /// Keep the half-open monotonic interval and the independent limits for receiving.
     pub(in super::super) const fn new(
         source: SourceConfigurationSnapshot,
-        validity: RangeInclusive<Instant>,
+        validity: Range<Instant>,
         uncertainty: Duration,
         uncertainty_limit: Duration,
         age_limit: Duration,
@@ -40,10 +158,18 @@ impl FixtureMapping {
             uncertainty,
             uncertainty_limit,
             age_limit,
+            leap: None,
         }
     }
 
-    /// Evaluate controlled inputs against the original exchange, under its lease.
+    /// Bind the independent leap evidence before issuing and leasing the mapping.
+    pub(in super::super) const fn with_leap(mut self, leap: FixtureLeap) -> Self {
+        self.leap = Some(leap);
+        self
+    }
+
+    /// Evaluate the original exchange at the current receiving time under its original lease.
+    /// Check every original capture edge and the final reading before error, age or leap use.
     fn evaluate(
         &self,
         original: &ManagedProtectedHistory,
@@ -54,7 +180,7 @@ impl FixtureMapping {
         }
         let history: &ProtectedHistory = original.history();
         let captures: [SoftwareClock; 3] = history.captures();
-        if !covers_captures(&self.validity, &captures) {
+        if !covers_captures(&self.validity, &captures) || !self.validity.contains(&now) {
             return ProtectedReceiptAdmission::MappingValidity;
         }
         if self.uncertainty > self.uncertainty_limit {
@@ -68,12 +194,15 @@ impl FixtureMapping {
         {
             return ProtectedReceiptAdmission::ReceiptAge;
         }
-        ProtectedReceiptAdmission::FixtureHandoff
+        match &self.leap {
+            Some(leap) => leap.evaluate(original),
+            None => ProtectedReceiptAdmission::FixtureHandoff,
+        }
     }
 }
 
-/// Require the declared interval to contain both edges of every original bracket.
-fn covers_captures(validity: &RangeInclusive<Instant>, captures: &[SoftwareClock; 3]) -> bool {
+/// Require both edges of every original bracket to lie inside the half-open interval.
+fn covers_captures(validity: &Range<Instant>, captures: &[SoftwareClock; 3]) -> bool {
     captures.iter().all(|capture: &SoftwareClock| {
         validity.contains(&capture.monotonic()) && validity.contains(&capture.monotonic_after())
     })
@@ -83,7 +212,7 @@ fn covers_captures(validity: &RangeInclusive<Instant>, captures: &[SoftwareClock
 /// # Errors
 /// Refuse an unrepresentable test coordinate.
 /// # Panics
-/// Fail if a touching interval refuses or a truncated interval covers the span.
+/// Fail if equality at the lower edge refuses or equality at expiry is accepted.
 #[test]
 fn controlled_validity_covers_both_outer_capture_edges() -> Result<(), ProtectedReceiptAdmission> {
     use std::time::UNIX_EPOCH;
@@ -91,7 +220,7 @@ fn controlled_validity_covers_both_outer_capture_edges() -> Result<(), Protected
     let start: Instant = Instant::now();
     let shift = |offset: u64| -> Result<Instant, ProtectedReceiptAdmission> {
         start
-            .checked_add(Duration::from_millis(offset))
+            .checked_add(Duration::from_nanos(offset))
             .ok_or(ProtectedReceiptAdmission::MappingValidity)
     };
     let captures: [SoftwareClock; 3] = [
@@ -111,9 +240,10 @@ fn controlled_validity_covers_both_outer_capture_edges() -> Result<(), Protected
             mono_after: shift(5)?,
         },
     ];
-    assert!(covers_captures(&(start..=shift(5)?), &captures));
-    assert!(!covers_captures(&(shift(1)?..=shift(5)?), &captures));
-    assert!(!covers_captures(&(start..=shift(4)?), &captures));
+    assert!(covers_captures(&(start..shift(6)?), &captures));
+    assert!(!covers_captures(&(shift(1)?..shift(6)?), &captures));
+    assert!(!covers_captures(&(start..shift(5)?), &captures));
+    assert!(!covers_captures(&(start..shift(4)?), &captures));
     Ok(())
 }
 
@@ -206,10 +336,10 @@ impl FixtureMappingLease {
             MutexGuard<'_, FixtureMappingState>,
             TryLockError<MutexGuard<'_, FixtureMappingState>>,
         > = self.owner.state.try_lock() else {
-            return ReceivedOrdinaryReceipt {
+            return ReceivedOrdinaryReceipt::with_admission(
                 history,
-                admission: ProtectedReceiptAdmission::MappingWithdrawn,
-            };
+                ProtectedReceiptAdmission::MappingWithdrawn,
+            );
         };
         if let Some(probe) = &self.owner.receiving_probe {
             probe();
@@ -225,6 +355,6 @@ impl FixtureMappingLease {
         } else {
             ProtectedReceiptAdmission::MappingWithdrawn
         };
-        ReceivedOrdinaryReceipt { history, admission }
+        ReceivedOrdinaryReceipt::with_admission(history, admission)
     }
 }
