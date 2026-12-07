@@ -1314,8 +1314,8 @@ fn managed_joined_receiving_checks_leap_claims_and_full_exchange() -> Result<(),
         Corroborated, Silent, Uncovered as UncoveredWarning,
     };
 
-    static SLOTS: [WorkerSlot; 11] = [const { WorkerSlot::new() }; 11];
-    static ADMISSIONS: [ProcessAdmission; 11] = [const { ProcessAdmission::new() }; 11];
+    static SLOTS: [WorkerSlot; 13] = [const { WorkerSlot::new() }; 13];
+    static ADMISSIONS: [ProcessAdmission; 13] = [const { ProcessAdmission::new() }; 13];
     static CUTOFF_SLOT: WorkerSlot = WorkerSlot::new();
     static CUTOFF_ADMISSION: ProcessAdmission = ProcessAdmission::new();
     let verified: ProtectedReceiptAdmission =
@@ -1324,7 +1324,7 @@ fn managed_joined_receiving_checks_leap_claims_and_full_exchange() -> Result<(),
         FixtureLeapCompatible(Silent, LeapEventKnowledge::NoEvents);
     let uncertain: ProtectedReceiptAdmission =
         FixtureLeapCompatible(UncoveredWarning, LeapEventKnowledge::Unknown);
-    let cases: [ClaimReceivingCase; 11] = [
+    let cases: [ClaimReceivingCase; 13] = [
         (
             Positive,
             Noon,
@@ -1339,6 +1339,14 @@ fn managed_joined_receiving_checks_leap_claims_and_full_exchange() -> Result<(),
             1,
             [FixtureLeapClaimRefused, verified],
         ),
+        (
+            Positive,
+            Noon,
+            UnsmearedUtc,
+            0,
+            [silent, FixtureLeapClaimRefused],
+        ),
+        (Negative, Noon, UnsmearedUtc, 0, [silent, verified]),
         (
             CoveredNoEvent,
             Noon,

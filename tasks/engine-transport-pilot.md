@@ -40842,3 +40842,19 @@ Private receipts are under
 Native Windows behavior, physical calibration, production mapping and
 withdrawal, current trust, and the first Core history insertion retain
 their existing gates. No optimized or metric campaign ran for this change.
+
+### S2.1 LI=0 joined receiving control — 8 December 2026
+
+[CodeRabbit's PR #47 review](https://github.com/DavidOsipov/NevroTick/pull/47#discussion_r4832296846)
+identified a missing zero-indicator case on known leap days. The joined
+receiving test now requires LI=0 to remain silent with no transmitted event
+on both a known insertion day and a known deletion day. The same joined
+cases retain a contradictory or corroborating LI=2 successor, respectively.
+
+The configured GNU explicit KE development run passed all nine stages,
+including the selected joined test, 736 ordinary tests and 95 doctests.
+The receipt binds 856 product inputs and records scratch retirement.
+SHA-256 `ea75ebf0b1e39c04a645a594ab2f7538d258fc02a710a1f4dcfa00372eaa0b57`
+identifies `review-ke/ke-r1/verification.json` in the private
+`nevrotick-pr47-fixture-20261208.1b3zWNvk` packet. This change adds
+test coverage. Native, optimized and metric results remain separate.

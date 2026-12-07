@@ -634,6 +634,30 @@ class WindowsPeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, reason):
                     PE.ui_linked_entry_declarations(bytes(changed_target), map_text, entry_object=entry_object)
 
+    def test_ui_entry_requires_base_relocation_write_intervals_to_be_disjoint(self) -> None:
+        """Keep the loader writes separate from the compared body and its relocation table."""
+        image: bytearray
+        entry_object: bytes
+        map_text: str
+        image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
+        original: bytes = bytes(image)
+        end: int = _UI_LINK_GATE_RVA + len(_UI_LINK_TEXT)
+        # Model decoded write starts without constructing or changing an image.
+        adjacent: tuple[int, int] = (_UI_LINK_GATE_RVA - 8, end)
+        with patch.object(PE, "_dir64_relocation_targets", return_value=iter(adjacent)) as targets:
+            PE.ui_linked_entry_declarations(original, map_text, entry_object=entry_object)
+            targets.assert_called_once()
+        for target, reason in (
+            (_UI_LINK_GATE_RVA - 7, "UI linked entry is covered by a base relocation"),
+            (_UI_LINK_GATE_RVA, "UI linked entry is covered by a base relocation"),
+            (end - 1, "UI linked entry is covered by a base relocation"),
+            (0x1020, "UI base relocation overlaps its relocation directory"),
+        ):
+            with self.subTest(target=target), patch.object(
+                    PE, "_dir64_relocation_targets", return_value=iter((target,))):
+                with self.assertRaisesRegex(ValueError, reason):
+                    PE.ui_linked_entry_declarations(original, map_text, entry_object=entry_object)
+
     def test_ui_linked_entry_refuses_coff_relocation_and_symbol_bounds(self) -> None:
         image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
         pin: str = hashlib.sha256(entry_object).hexdigest()

@@ -5,6 +5,7 @@ Existing GPL-2.0-only repository licence applies.
 """
 from __future__ import annotations
 
+from collections.abc import Iterator
 import hashlib
 import os
 from pathlib import Path, PureWindowsPath
@@ -243,21 +244,16 @@ def static_import_modules(data: bytes, *, subsystem: str) -> dict[str, list[str]
     return observed
 
 
-def _check_tls_relocations(
-    data: bytes, optional: int, sections: list[_Section], image_size: int,
-    tls_rva: int, callback_rva: int, role: str,
-) -> None:
-    """Preserve the checked index destination and empty callback declaration under ASLR."""
+def _dir64_relocation_targets(
+    data: bytes, sections: list[_Section], image_size: int, relocation: tuple[int, int], role: str,
+) -> Iterator[int]:
+    """Yield the targets of the admitted AMD64 base relocations from one bounded table."""
     rva: int
     size: int
-    rva, size = _directory(data, optional, 5)
+    rva, size = relocation
     _require(size >= 8 and 0 < rva <= image_size - size, f"{role} relocation directory has an invalid extent.")
     offset: int = _file_offset(sections, rva, size, f"{role} relocation directory")
     end: int = offset + size
-    index_field: int = tls_rva + 16
-    callback_field: int = tls_rva + 24
-    index_relocated: bool = False
-    callback_relocated: bool = False
     while offset < end:
         _require(end - offset >= 8, f"Incomplete {role.lower()} relocation block.")
         page: int
@@ -272,17 +268,30 @@ def _check_tls_relocations(
                 continue
             target: int = page + (entry & 0xFFF)
             _require(kind == 10 and target <= image_size - 8, f"Unsupported {role.lower()} relocation.")
-            if target < index_field + 8 and index_field < target + 8:
-                _require(target == index_field and not index_relocated,
-                         f"Invalid relocation of the {role.lower()} TLS index field.")
-                index_relocated = True
-            if target < callback_field + 8 and callback_field < target + 8:
-                _require(callback_rva != 0 and target == callback_field and not callback_relocated,
-                         f"Invalid relocation of the {role.lower()} TLS callback field.")
-                callback_relocated = True
-            _require(callback_rva == 0 or target + 8 <= callback_rva or target >= callback_rva + 8,
-                     f"{role} TLS callback slot is covered by a base relocation.")
+            yield target
         offset += block_size
+
+
+def _check_tls_relocations(
+    data: bytes, optional: int, sections: list[_Section], image_size: int,
+    tls_rva: int, callback_rva: int, role: str,
+) -> None:
+    """Preserve the checked index destination and empty callback declaration under ASLR."""
+    index_field: int = tls_rva + 16
+    callback_field: int = tls_rva + 24
+    index_relocated: bool = False
+    callback_relocated: bool = False
+    for target in _dir64_relocation_targets(data, sections, image_size, _directory(data, optional, 5), role):
+        if target < index_field + 8 and index_field < target + 8:
+            _require(target == index_field and not index_relocated,
+                     f"Invalid relocation of the {role.lower()} TLS index field.")
+            index_relocated = True
+        if target < callback_field + 8 and callback_field < target + 8:
+            _require(callback_rva != 0 and target == callback_field and not callback_relocated,
+                     f"Invalid relocation of the {role.lower()} TLS callback field.")
+            callback_relocated = True
+        _require(callback_rva == 0 or target + 8 <= callback_rva or target >= callback_rva + 8,
+                 f"{role} TLS callback slot is covered by a base relocation.")
     _require(index_relocated, f"{role} TLS index field lacks a base relocation.")
     _require(callback_rva == 0 or callback_relocated, f"{role} TLS callback field lacks a base relocation.")
 
@@ -654,6 +663,23 @@ def _ui_exit_process_slot(data: bytes, optional: int, sections: list[_Section], 
     return exit_slots[0]
 
 
+def _check_ui_entry_relocations(
+    data: bytes, optional: int, sections: list[_Section], image_size: int, entry: int, end: int,
+) -> None:
+    """Keep the compared entry bytes and the relocation table stable under rebasing."""
+    relocation: tuple[int, int] = _directory(data, optional, 5)
+    if relocation == (0, 0):
+        return
+    rva: int
+    size: int
+    rva, size = relocation
+    for target in _dir64_relocation_targets(data, sections, image_size, relocation, "UI"):
+        _require(target + 8 <= entry or end <= target,
+                 "UI linked entry is covered by a base relocation.")
+        _require(target + 8 <= rva or rva + size <= target,
+                 "UI base relocation overlaps its relocation directory.")
+
+
 def ui_linked_entry_declarations(data: bytes, map_text: str, *, entry_object: bytes) -> dict[str, object]:
     """Bind the emitted entry bytes and their three linked call targets to the selected object."""
     code: bytes
@@ -675,6 +701,7 @@ def ui_linked_entry_declarations(data: bytes, map_text: str, *, entry_object: by
     _, virtual_size, _, raw_size = sections[number - 1]
     _require(within + len(code) <= min(virtual_size, raw_size) and entry + len(code) <= image_size
              and not entry <= crt < entry + len(code), "UI linked entry code or CRT extent is invalid.")
+    _check_ui_entry_relocations(data, optional, sections, image_size, entry, entry + len(code))
     linked: int = _file_offset(sections, entry, len(code), "UI linked entry code")
     exit_slot: int = _ui_exit_process_slot(data, optional, sections, image_size)
     expected: bytearray = bytearray(code)

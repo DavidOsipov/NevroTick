@@ -8426,3 +8426,21 @@ shape as hosted CI. Raw logs in the private
 the successful isolated run. The successful log SHA-256 is
 `21305072dd85271400ef560e6fed3dd77518ac3e996ab843507b586dcde33eaf`.
 The follow-up hosted Rust result remains open.
+
+### PR #47 UI entry relocation readback — 8 December 2026
+
+[CodeRabbit's review of `bf78f2d`](https://github.com/DavidOsipov/NevroTick/pull/47#discussion_r4832296858)
+identified a gap between the linked entry's on-disk comparison and the
+writes declared in its PE base-relocation table. The guarded UI reader
+now checks the complete table and refuses writes overlapping the entry
+body or the table itself. The TLS checks reuse the same bounded AMD64
+relocation decoder and retain their existing index and callback checks.
+
+All 34 PE controls passed. The new control exercises adjacent and
+overlapping write intervals through the entry reader. A separate readback
+also passed on the retained UI image, map and original entry object from
+guarded cross-build tree `4e6a522d4fd48b4c60fa5f3b7a7620c5682b7b61`.
+The exact reader and artifact identities are in the private
+`nevrotick-pr47-fixture-20261208.1b3zWNvk/retained-p6-image-new-relocation-readback.json`
+receipt. This is static image evidence. Native loader, effective
+mitigations and package qualification remain open.

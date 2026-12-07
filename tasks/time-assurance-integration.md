@@ -5512,8 +5512,8 @@ stay silent. The installed deadline is one second after the due instant.
 The per-request budget is three seconds and the round budget is six.
 The control requires one confirmed attempt to retire with Timeout and Deadline
 at the installed cutoff, with a one-second scheduling allowance. It checks the
-original cutoff in receipt readback and requires no second datagram. The
-prompt-reply, already-expired and late-start controls remain.
+original cutoff in installed schedule status readback and requires no second
+datagram. The prompt-reply, already-expired and late-start controls remain.
 
 Both configured GNU profiles passed all nine lanes. The default profile ran
 340 ordinary tests and 94 doctests. Explicit KE ran 735 ordinary tests and 95
