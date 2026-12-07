@@ -8400,3 +8400,29 @@ and checksum, with all 38 packages and their edges preserved. Use the
 ordinary eligibility date of 21 December 2026 at 07:08 Tbilisi time or a
 separately recorded exact fixture decision. Guarded reproduction, review and
 the configured standalone fixture checks still precede qualification.
+
+### PR #47 Phase/Step fixture compatibility — 8 December 2026
+
+The [Rust product job](https://github.com/DavidOsipov/NevroTick/actions/runs/47919182421/job/146977216335)
+checked out the merge of PR head `dcc6e76` into `e41bd89`. In its isolated
+policy step, eight of 119 Python controls failed before Rust compilation.
+The synthetic clock-order approval copied the live time-domain crate root.
+Exporting `LeapAtDayEnd` changed those bytes while the control still
+required the exact reviewed root.
+
+The control now reads the existing frozen `time-domain/src/lib.rs` fixture
+for that one product-only dependency and keeps its exact digest assertion.
+All other review inputs retain their existing source selection. The control
+that substitutes a dependency and rebinds the outer candidate still reaches
+the actual refusal. Production admission and historical review hashes are
+unchanged.
+
+The original eight failures reproduced locally. The first local repair
+attempt asked for frozen copies of other product-only dependencies that
+have no such fixture. The narrowed change passed the complete 119-test
+Core layout and Phase/Step batch in the same restricted Python command
+shape as hosted CI. Raw logs in the private
+`nevrotick-pr47-fixture-20261208.1b3zWNvk` packet retain both failures and
+the successful isolated run. The successful log SHA-256 is
+`21305072dd85271400ef560e6fed3dd77518ac3e996ab843507b586dcde33eaf`.
+The follow-up hosted Rust result remains open.

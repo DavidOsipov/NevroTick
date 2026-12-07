@@ -2100,6 +2100,13 @@ earlier bytes. The [hosted Rust extraction readback](../../tasks/codeql-cloud-ha
 accounts for all 63 affected paths at `e41bd89`, including four Engine paths.
 Rust extraction qualification remains incomplete.
 
+**PR #47 hosted fixture repair — 8 December:** the
+[Phase/Step fixture follow-up](../../tasks/build-optimization.md#pr-47-phasestep-fixture-compatibility--8-december-2026)
+uses the original retained time-domain crate root for the synthetic
+clock-order approval. The 119-test isolated batch passed. The hosted
+failure stopped before Rust compilation, and the follow-up workflow remains
+open.
+
 **Root dependency checkpoint — 7 December:** the
 [hosted Rust dependency gate](https://github.com/DavidOsipov/NevroTick/actions/runs/47810927691/job/146600934954)
 refused the locked `serde_json 1.0.154` before product compilation. David

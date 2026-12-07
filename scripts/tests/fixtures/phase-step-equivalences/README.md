@@ -14,6 +14,8 @@ notices remain intact. Combined fixture payload: 406,593 bytes.
 The test setup uses the existing bounded descriptor-based reader and verifies
 each source against its historical catalog hash. CI needs no Git history,
 network, compiler, private report or previously built artifact to read them.
+The synthetic current nine-owner reader tests also reuse the exact
+`time-domain/src/lib.rs` preimage for their product-only dependency binding.
 The actual runtime admission function still rejects current changed source
 against these historical reviews, even with its outer candidate rebound.
 Neither the runtime catalog nor the current campaign admission is changed.
