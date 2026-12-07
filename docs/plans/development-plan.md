@@ -2025,6 +2025,14 @@ The later UI-only r10 correction left this Engine source intact and passed the
 same selected Engine case in ordinary and optimized tests in both portable
 profiles; its full combined receipts are in the linked checkpoint.
 
+**Q-S09 protected source history — 7 December:** a normally joined
+[managed protected report](../../tasks/engine-transport-pilot.md#q-s09-original-protected-invocation-definition--7-december-2026)
+now keeps the invocation's original checked source definition even without
+an ordinary receipt. The configured isolated explicit KE Engine selection
+passed 713 ordinary tests and 91 doctests. Production Q still depends on the
+TA-W02/04 effective-policy and scheduler cadence contract, followed by stable
+identity, qualified timing and bounded writer handoff.
+
 **Root dependency checkpoint — 7 December:** the
 [hosted Rust dependency gate](https://github.com/DavidOsipov/NevroTick/actions/runs/47810927691/job/146600934954)
 refused the locked `serde_json 1.0.154` before product compilation. David

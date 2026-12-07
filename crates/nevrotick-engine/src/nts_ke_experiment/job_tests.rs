@@ -225,7 +225,9 @@ fn managed_worker_reissues_after_normal_take_with_one_provider() -> Result<(), F
         };
         assert_eq!(operation_failure(Some(&received.operation)), Some(expected));
         assert!(received.first_receipt.is_none());
-        assert_eq!(received.datagram_work, Some((0, 0, 64)));
+        let (_, counts): (crate::SourceConfigurationSnapshot, (usize, usize, usize)) =
+            received.datagram_work.ok_or(Failure::Control)?.into_parts();
+        assert_eq!(counts, (0, 0, 64));
         let provider: &Weak<()> = lifetime.get().ok_or(Failure::Control)?;
         assert_eq!(provider.strong_count(), 1);
         assert!(matches!(

@@ -893,10 +893,13 @@ pub enum ProtectedTimingObservationRefusal {
 
 /// Joined historical results for the explicit managed protected invocation.
 ///
-/// A refused terminal operation can accompany an earlier committed receipt.
+/// The submitted definition survives even when the worker commits no ordinary
+/// receipt. A refused terminal operation can accompany an earlier committed receipt.
 /// The counts describe the original invocation's finite aggregate work.
 #[must_use = "inspect the original protected receipts and terminal outcome"]
 pub struct ManagedProtectedReport {
+    /// Exact checked definition of the submitted invocation.
+    configuration: SourceConfigurationSnapshot,
     /// Only a genuine first commit recorded before successor admission can supply this.
     first: Option<ManagedProtectedReceipt>,
     /// The actual normally joined outcome, independent of earlier receipt custody.
@@ -944,11 +947,15 @@ impl ManagedProtectedReport {
         #[cfg(windows)]
         let clock_reads: Option<[super::ManagedClockRead; 2]> = received.clock_reads();
         let profile: Option<ExperimentalProfile> = received.profile();
-        let (first, terminal, (attempted_sends, fully_submitted_sends, remaining_driver_work)): (
+        let (first, terminal, work): (
             Option<ReceivedOrdinaryReceipt>,
             super::ManagedSuccessorTerminal<ReceivedOrdinaryReceipt>,
-            (usize, usize, usize),
+            super::datagram::JoinedDatagramWork,
         ) = received.into_parts();
+        let (configuration, (attempted_sends, fully_submitted_sends, remaining_driver_work)): (
+            SourceConfigurationSnapshot,
+            (usize, usize, usize),
+        ) = work.into_parts();
         let super::ManagedSuccessorTerminal {
             result,
             first_nak_at,
@@ -966,6 +973,7 @@ impl ManagedProtectedReport {
             ),
         };
         Ok(Self {
+            configuration,
             first: first.map(ManagedProtectedReceipt::from_joined),
             terminal,
             profile,
@@ -979,6 +987,13 @@ impl ManagedProtectedReport {
             #[cfg(windows)]
             clock_reads,
         })
+    }
+
+    /// Borrow the submitted source definition, including after a no-receipt refusal.
+    /// This historical snapshot grants no current source or sample authority.
+    #[must_use]
+    pub const fn configuration(&self) -> &SourceConfigurationSnapshot {
+        &self.configuration
     }
 
     /// Return the original Windows process presentation before submission and after joined take.

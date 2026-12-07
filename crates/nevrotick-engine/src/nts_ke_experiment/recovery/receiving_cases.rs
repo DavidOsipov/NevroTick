@@ -687,6 +687,8 @@ enum ReceivingFault {
     Foreign,
     /// Context from another genuinely prepared job using the exact same definition.
     ForeignInvocation,
+    /// Context from an independently checked definition belonging to a different source.
+    ForeignSourceContext,
     /// The validity interval starts at the original exclusive cutoff.
     Validity,
     /// Error one nanosecond above the independent fixture limit.
@@ -723,16 +725,7 @@ fn check_receiving_fault(
     let start: Instant = Instant::now();
     let cutoff: Instant = start.checked_add(WINDOW).ok_or(Failure::Deadline)?;
     let foreign_context: Option<ManagedReceivingContext> =
-        if matches!(fault, ReceivingFault::ForeignInvocation) {
-            let foreign: PreparedInvocation = PreparedInvocation::prepare_with_cutoff(
-                pair_loopback_config(&authority, &peer.expected)?,
-                Some(cutoff),
-            )
-            .map_err(|_| Failure::Control)?;
-            Some(foreign.managed_receiving().ok_or(Failure::Control)?)
-        } else {
-            None
-        };
+        prepare_foreign_context(fault, &mut authority, &peer.expected, cutoff)?;
     let mapping_start: Instant = if matches!(fault, ReceivingFault::Validity) {
         cutoff
     } else {
@@ -753,7 +746,9 @@ fn check_receiving_fault(
         .ok_or(Failure::Deadline)?;
     let (receiving_at, expected): (Option<Instant>, ProtectedReceiptAdmission) = match fault {
         ReceivingFault::Foreign => (None, ProtectedReceiptAdmission::ForeignMapping),
-        ReceivingFault::ForeignInvocation => (None, ProtectedReceiptAdmission::ForeignReceipt),
+        ReceivingFault::ForeignInvocation | ReceivingFault::ForeignSourceContext => {
+            (None, ProtectedReceiptAdmission::ForeignReceipt)
+        }
         ReceivingFault::Validity => (None, ProtectedReceiptAdmission::MappingValidity),
         ReceivingFault::Uncertainty => (None, ProtectedReceiptAdmission::MappingUncertainty),
         ReceivingFault::Late => (Some(cutoff), ProtectedReceiptAdmission::Deadline),
@@ -800,6 +795,44 @@ fn check_receiving_fault(
     assert_admissions(&report, expected)
 }
 
+/// Prepare the selected foreign context under the original cutoff without submitting it.
+/// # Errors
+/// Preserve source setup or real context preparation refusal.
+/// # Panics
+/// Fail if the different-source fixture does not supply a distinct source identity.
+fn prepare_foreign_context(
+    fault: ReceivingFault,
+    authority: &mut SourcePolicyAuthority,
+    original: &SourceConfigurationSnapshot,
+    cutoff: Instant,
+) -> Result<Option<ManagedReceivingContext>, Failure> {
+    let definition: SourceConfigurationSnapshot = match fault {
+        ReceivingFault::ForeignInvocation => original.clone(),
+        ReceivingFault::ForeignSourceContext => {
+            let other: SourceConfigurationSnapshot = pair_loopback_peer(authority, 1)?.expected;
+            assert!(
+                !other
+                    .source_identity()
+                    .same_source(original.source_identity())
+            );
+            other
+        }
+        ReceivingFault::Foreign
+        | ReceivingFault::Validity
+        | ReceivingFault::Uncertainty
+        | ReceivingFault::Late
+        | ReceivingFault::Age
+        | ReceivingFault::Exhausted
+        | ReceivingFault::Healthy => return Ok(None),
+    };
+    let foreign: PreparedInvocation = PreparedInvocation::prepare_with_cutoff(
+        pair_loopback_config(authority, &definition)?,
+        Some(cutoff),
+    )
+    .map_err(|_| Failure::Control)?;
+    Ok(Some(foreign.managed_receiving().ok_or(Failure::Control)?))
+}
+
 /// Withdraw the last revision after transport commit and challenge sticky exhaustion.
 /// # Panics
 /// The hook fails if the exhausted owner permits withdrawal with a new revision or reissue.
@@ -837,11 +870,12 @@ fn exhaust_before_retirement(
 #[test]
 fn managed_joined_receiving_checks_mapping_bounds_and_sticky_revision_exhaustion()
 -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 8] = [const { WorkerSlot::new() }; 8];
-    static ADMISSIONS: [ProcessAdmission; 8] = [const { ProcessAdmission::new() }; 8];
-    let cases: [ReceivingFault; 8] = [
+    static SLOTS: [WorkerSlot; 9] = [const { WorkerSlot::new() }; 9];
+    static ADMISSIONS: [ProcessAdmission; 9] = [const { ProcessAdmission::new() }; 9];
+    let cases: [ReceivingFault; 9] = [
         ReceivingFault::Foreign,
         ReceivingFault::ForeignInvocation,
+        ReceivingFault::ForeignSourceContext,
         ReceivingFault::Validity,
         ReceivingFault::Uncertainty,
         ReceivingFault::Late,

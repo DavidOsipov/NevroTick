@@ -1414,6 +1414,10 @@ fn observed_managed_cutoff_survives_worker_start_and_join() -> Result<(), Failur
             .ok_or(Failure::Deadline)?;
         let (config, source, _authority): (Config, SourceHandle, SourcePolicyAuthority) =
             managed_attempt_config(earlier, Duration::from_millis(4), Duration::from_millis(8))?;
+        let original: crate::SourceConfigurationSnapshot = source
+            .configuration_snapshot()
+            .map_err(Failure::SourcePolicy)?
+            .ok_or(Failure::Control)?;
         let remote: SocketAddr = SocketAddr::new(config.peer.ip(), 123);
         let before: SourcePolicySnapshot = source
             .policy_snapshot(remote)
@@ -1471,6 +1475,7 @@ fn observed_managed_cutoff_survives_worker_start_and_join() -> Result<(), Failur
             .map_err(Failure::SourcePolicy)?;
         let report: ManagedProtectedReport =
             ManagedProtectedReport::from_observed(observed).map_err(|_| Failure::Control)?;
+        assert!(report.configuration().same_configuration(&original));
         if delayed {
             confirm_unstarted_deadline(&report)?;
             assert_eq!(after.source().revision(), before.source().revision());
@@ -1891,13 +1896,10 @@ fn run_initial_restriction(
             cleanup: crate::nts_ke_experiment::PowerObserverCleanup::default(),
         }))
         .map_err(|_| Failure::Control)?;
-    let after: SourcePolicySnapshot = source
-        .policy_snapshot(remote)
-        .map_err(Failure::SourcePolicy)?;
-    assert_initial_restriction_policy(
+    let after: SourcePolicySnapshot = assert_initial_restriction_policy(
         &report,
         &before,
-        &after,
+        &source,
         &original,
         remote,
         kind,
@@ -1941,7 +1943,7 @@ fn initial_retirement_observer(
     (observe.then_some(publish), rx)
 }
 
-/// Compare the real policy records and original joined decision.
+/// Check the original joined decision and return the observed live policy records.
 /// # Errors
 /// Preserve an unexpected result path or an unrepresentable observed floor.
 /// # Panics
@@ -1950,14 +1952,26 @@ fn initial_retirement_observer(
 fn assert_initial_restriction_policy(
     report: &ManagedProtectedReport,
     before: &crate::SourcePolicySnapshot,
-    after: &crate::SourcePolicySnapshot,
+    source: &crate::SourceHandle,
     original: &crate::SourceConfigurationSnapshot,
     remote: std::net::SocketAddr,
     kind: ProtectedControlKind,
     replaced: bool,
-) -> Result<(), Failure> {
-    use crate::ManagedProtectedTerminal;
+) -> Result<crate::SourcePolicySnapshot, Failure> {
+    use crate::{ManagedProtectedTerminal, SourceConfigurationSnapshot, SourcePolicySnapshot};
 
+    let after: SourcePolicySnapshot = source
+        .policy_snapshot(remote)
+        .map_err(Failure::SourcePolicy)?;
+    let current: SourceConfigurationSnapshot = source
+        .configuration_snapshot()
+        .map_err(Failure::SourcePolicy)?
+        .ok_or(Failure::Control)?;
+    assert!(report.configuration().same_configuration(original));
+    assert_eq!(
+        report.configuration().same_configuration(&current),
+        !replaced
+    );
     assert!(report.first().is_none());
     assert!(report.first_nak_at().is_none());
     assert_eq!(
@@ -2023,7 +2037,7 @@ fn assert_initial_restriction_policy(
             Some(expected_revision_change)
         );
     }
-    Ok(())
+    Ok(after)
 }
 
 /// Retain the records that must survive the original send and initial denial.
@@ -3077,6 +3091,7 @@ fn assert_pair_loopback_report_with_nak(
         terminal.certificate_time_provenance(),
         CertificateTimeProvenance::Component
     );
+    assert!(report.configuration().same_configuration(expected));
     assert!(first.configuration().same_configuration(expected));
     assert!(terminal.configuration().same_configuration(expected));
     assert!(first.committed_at() <= terminal.committed_at());

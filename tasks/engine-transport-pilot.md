@@ -40377,3 +40377,56 @@ durable round/attempt IDs, effective policy, qualified UTC/active-time
 mapping, missing-completion accounting and serialized bounded writer handoff.
 Native Windows, Engine metrics, complete MSIX and release acceptance remain
 open.
+
+### Q-S09 original protected invocation definition — 7 December 2026
+
+On the isolated source candidate rebased onto `0f983e0`, bounded managed protected
+submission attaches the exact checked definition from the worker reservation to
+its existing datagram work owner. The worker transfers that same owner through
+collection. After normal retirement and join, the one-time take detaches the
+immutable definition with the original send/work counts. `ManagedProtectedReport::configuration()`
+returns that definition even if the operation refused before either receipt.
+The optional receipt-admission context and subsequent source state have no role
+in producing this history. The report borrows no live policy or native resource.
+The existing per-invocation allocation and the fixed report each gain one bounded
+configuration snapshot.
+
+DATA-09/10 source provenance and CHECK-25/27 are the scoped obligations.
+`implement-rust` and `implement-rust-contracts` apply to the original reservation,
+worker recording, normal join and typed report. `qa-component-tests` and
+`qa-contract-tests` extend the existing controls through this path:
+
+- `joined_initial_authenticated_rate_refuses_replaced_definition` compares the
+  report to the original and current source definitions. The scripted datagram
+  adapter records a full local submission, then a real configuration replacement
+  makes the original control commit refuse. The actual worker joins without an
+  ordinary receipt or a receiving context. The report must keep the original
+  definition and `ConfigurationChanged` while preserving the existing work and
+  policy assertions. The accepted initial RATE, DENY and RSTR controls also
+  compare the definition.
+- `observed_managed_cutoff_survives_worker_start_and_join` checks the submitted
+  definition for the normally joined deadline refusal with zero sends and its
+  timely accepted control. The shared ordinary loopback-pair assertions compare
+  the report definition to the independently retained selected definition
+  alongside both authenticated receipts and the original work counts.
+- The existing joined receiving matrix now passes a context from a genuinely
+  prepared job for a different installed source. Both original loopback
+  receipts must retain their history with the receiving disposition
+  `ForeignReceipt`. The reached report must still expose the actual worker's
+  definition. The existing same-source, different-invocation control remains.
+
+An independent source review traced worker-origin history through the actual
+join and report. On the approved root graph, the configured isolated WSL
+explicit KE Engine selection passed all **9 stages**, including source
+formatting, graph validation, compiler, Clippy, **713 ordinary tests** and
+**91 doctests**. Discovery and JUnit agreed on the executed cases, including
+the three named controls above and `managed_worker_reissues_after_normal_take_with_one_provider`.
+All 854 captured source inputs and the tools and vendor matched at both ends.
+The run took 82.208 seconds and retired its private scratch. The receipt
+SHA-256 is `af4957eb2e045ee705a909ba349de945b019d38524dbc97f3a91a6b5d4475dd4`.
+This Engine selection leaves optimized, Windows-target and native execution
+outside its scope. The existing Engine 90%/95% checkpoints remain open.
+[Production Q-S09](server-catalogue-and-statistics.md#14-cycle-driven-statistics-preparation--30-november-2026)
+still requires the scheduler and reconciled effective policy, durable
+producer/round/attempt/assessment identity, qualified original attempt time and
+completion evidence, bounded serialized handoff and native custody. Complete MSIX and release acceptance remain open.

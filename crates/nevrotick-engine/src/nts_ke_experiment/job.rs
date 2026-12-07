@@ -14,9 +14,12 @@ use std::sync::{Mutex, OnceLock, TryLockError};
 use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
-use super::datagram::{BoundFirstHistory, ManagedProtectedHistory, ProtectedDatagramWork};
+use super::datagram::{
+    BoundFirstHistory, JoinedDatagramWork, ManagedProtectedHistory, ProtectedDatagramWork,
+};
 use super::process::{ProcessAdmission, ProcessClaim, ProviderScope};
 use super::{Config, Control, Failed, Failure, InvocationCompletion, IoPhase, StopHandle};
+use crate::SourceConfigurationSnapshot;
 
 #[cfg(test)]
 #[path = "job_tests.rs"]
@@ -281,8 +284,8 @@ pub(super) struct NormalOperation {
     pub(super) operation: Operation,
     /// Genuine earlier success, if the worker selected a protected successor.
     pub(super) first_receipt: Option<Arc<ManagedProtectedHistory>>,
-    /// Final accounting as observed by the selected adapter, if admitted.
-    pub(super) datagram_work: Option<(usize, usize, usize)>,
+    /// Original definition and final work for a selected managed datagram invocation.
+    pub(super) datagram_work: Option<JoinedDatagramWork>,
 }
 
 /// Consume-once receiving custody minted only by the actual slot's joined take.
@@ -322,9 +325,7 @@ impl ReceivingOutcome {
             } => Ok(NormalOperation {
                 operation,
                 first_receipt,
-                datagram_work: datagram_work
-                    .as_deref()
-                    .map(ProtectedDatagramWork::snapshot),
+                datagram_work: datagram_work.as_deref().map(ProtectedDatagramWork::joined),
             }),
             abnormal => Err(abnormal),
         }
@@ -965,14 +966,14 @@ impl SubmissionReservation {
     {
         let prepared: &mut PreparedInvocation =
             self.prepared.as_mut().ok_or(SubmitError::Control)?;
-        if !matches!(
-            prepared.config.mode,
-            super::ExchangeMode::ManagedProtected(_)
-        ) || prepared.control.datagram_work.is_some()
-        {
+        let super::ExchangeMode::ManagedProtected(source) = &prepared.config.mode else {
+            return Err(SubmitError::Control);
+        };
+        if prepared.control.datagram_work.is_some() {
             return Err(SubmitError::Control);
         }
-        prepared.control.datagram_work = Some(Arc::new(ProtectedDatagramWork::new()));
+        let configuration: SourceConfigurationSnapshot = source.definition().snapshot().clone();
+        prepared.control.datagram_work = Some(Arc::new(ProtectedDatagramWork::new(configuration)));
         let managed_provider: ManagedProvider = self
             .owner
             .clone()

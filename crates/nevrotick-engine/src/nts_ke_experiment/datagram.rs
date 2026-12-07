@@ -87,10 +87,29 @@ mod reached {
     /// An extra octet detects every successful receive above the admitted limit.
     const RECEIVE_BYTES: usize = 4097;
 
+    /// Detached original definition and final accounting from one joined worker.
+    pub(in super::super) struct JoinedDatagramWork {
+        /// Definition from the original submitted configuration.
+        configuration: SourceConfigurationSnapshot,
+        /// Send entries, full local submissions and unused driver credits.
+        counts: (usize, usize, usize),
+    }
+
+    impl JoinedDatagramWork {
+        /// Move the detached history to the report without observing live state.
+        pub(in super::super) fn into_parts(
+            self,
+        ) -> (SourceConfigurationSnapshot, (usize, usize, usize)) {
+            (self.configuration, self.counts)
+        }
+    }
+
     /// Local send and shared driver observations carried through the worker join.
     /// The sole admitted worker records effects. The joined reader can inspect the
     /// final observations after synchronization, including after worker unwind.
     pub(in super::super) struct ProtectedDatagramWork {
+        /// Definition issued for the same invocation as these work observations.
+        configuration: SourceConfigurationSnapshot,
         /// Entries into the concrete send adapter, including failed or short returns.
         attempted_sends: AtomicUsize,
         /// Adapter returns that report the entire requested datagram length.
@@ -102,9 +121,10 @@ mod reached {
     }
 
     impl ProtectedDatagramWork {
-        /// Record the admitted starting state before any backend or driver work.
-        pub(in super::super) const fn new() -> Self {
+        /// Bind the submitted definition before any backend or driver work.
+        pub(in super::super) const fn new(configuration: SourceConfigurationSnapshot) -> Self {
             Self {
+                configuration,
                 attempted_sends: AtomicUsize::new(0),
                 fully_submitted_sends: AtomicUsize::new(0),
                 remaining_driver_work: AtomicUsize::new(ATTEMPTS),
@@ -120,6 +140,14 @@ mod reached {
                 self.fully_submitted_sends.load(Ordering::Relaxed),
                 self.remaining_driver_work.load(Ordering::Relaxed),
             )
+        }
+
+        /// Detach the original definition and final counts after the worker has joined.
+        pub(in super::super) fn joined(&self) -> JoinedDatagramWork {
+            JoinedDatagramWork {
+                configuration: self.configuration.clone(),
+                counts: self.snapshot(),
+            }
         }
 
         /// Preserve the first admitted mark after an actual join, including unwind.
@@ -849,8 +877,8 @@ mod reached {
         terminal: ManagedSuccessorTerminal<ReceivedOrdinaryReceipt>,
         /// Original checked declaration shared by the two distinct ordinary receipts.
         profile: Option<ExperimentalProfile>,
-        /// Attempted sends, full sends, and the original driver's remaining work.
-        work: (usize, usize, usize),
+        /// Original submitted definition and final driver work.
+        work: JoinedDatagramWork,
         /// Raw clock reads around this original submission and joined take.
         #[cfg(windows)]
         clock_reads: Option<[super::super::ManagedClockRead; 2]>,
@@ -863,7 +891,7 @@ mod reached {
             first: Option<Arc<ManagedProtectedHistory>>,
             terminal: ManagedSuccessorTerminal,
             profile: Option<ExperimentalProfile>,
-            work: (usize, usize, usize),
+            work: JoinedDatagramWork,
             receiving: Option<&ManagedReceivingContext>,
             #[cfg(windows)] clock_reads: Option<[super::super::ManagedClockRead; 2]>,
         ) -> Self {
@@ -937,7 +965,7 @@ mod reached {
         ) -> (
             Option<ReceivedOrdinaryReceipt>,
             ManagedSuccessorTerminal<ReceivedOrdinaryReceipt>,
-            (usize, usize, usize),
+            JoinedDatagramWork,
         ) {
             (self.first, self.terminal, self.work)
         }
@@ -2412,10 +2440,11 @@ pub(super) use reached::{exchange, exchange_initial, exchange_successor};
 #[cfg(any(windows, test))]
 pub(super) use reached::{
     Attempts, BoundFirstHistory, CommittedFirstProtected, CommittedProtected, CompletionProjection,
-    ConsumedDatagram, GuardedSender, ManagedProtectedHistory, ManagedProtectedProjection,
-    ObservedRetiredSuccessor, PendingJoinedOrdinary, ProtectedCompletion, ProtectedDatagramWork,
-    ProtectedHistory, ReceivedCompletion, ReceivedInvocation, RetiredProtectedControl,
-    RetiredProtectedResponse, RetiredReply, RetiredReplyParts, SuccessorFailure, receive_joined,
+    ConsumedDatagram, GuardedSender, JoinedDatagramWork, ManagedProtectedHistory,
+    ManagedProtectedProjection, ObservedRetiredSuccessor, PendingJoinedOrdinary,
+    ProtectedCompletion, ProtectedDatagramWork, ProtectedHistory, ReceivedCompletion,
+    ReceivedInvocation, RetiredProtectedControl, RetiredProtectedResponse, RetiredReply,
+    RetiredReplyParts, SuccessorFailure, receive_joined,
 };
 
 #[cfg(test)]
