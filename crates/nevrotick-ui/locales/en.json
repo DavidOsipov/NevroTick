@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "text_contract_version": 6,
+  "text_contract_version": 7,
   "domain": "nevrotick.ui",
-  "catalog_revision": 6,
-  "source_fingerprint": "dd5e5f6cb308eb480e834b4b2a494868c7f3a05bb343c08f0e495bd29af91c46",
+  "catalog_revision": 7,
+  "source_fingerprint": "990a6a36de97b93cc105475579dac60cdfc18a03a2212c9a64ebd30cc57cdf7f",
   "locale": "en",
   "plural_profile": "english-u64-cardinal-v1",
   "messages": {
@@ -1397,6 +1397,13 @@
     "ui.update.metadata-expired": {"args": {}, "text": "Sample check unavailable: update metadata has expired. Update eligibility was not established."},
     "ui.update.time-unavailable": {"args": {}, "text": "Sample check unavailable: trusted time is unavailable. Update eligibility was not established."},
     "ui.update.identity-unknown": {"args": {}, "text": "Sample check unavailable: the installed product identity is unknown. Update eligibility was not established."},
-    "ui.update.externally-managed": {"args": {}, "text": "Sample updates are managed externally. No package was offered by this check."}
+    "ui.update.externally-managed": {"args": {}, "text": "Sample updates are managed externally. No package was offered by this check."},
+    "ui.update.scenario-unknown-installed": {"args": {}, "text": "Sample: unknown result, installation later confirmed"},
+    "ui.update.scenario-unknown-no-effect": {"args": {}, "text": "Sample: unknown result, no installation"},
+    "ui.update.outcome-unknown": {"args": {}, "text": "Sample installation outcome unknown. Check installation status before considering another attempt."},
+    "ui.update.reconcile": {"args": {}, "text": "Check installation status"},
+    "ui.update.reconciling": {"args": {}, "text": "Checking sample installation status. No new installation is starting."},
+    "ui.update.installed": {"args": {}, "text": "Sample reconciliation confirmed installation of the offered version. The running preview may still be older."},
+    "ui.update.no-effect": {"args": {}, "text": "Sample reconciliation confirmed no installation occurred. Check for updates again and accept a new offer to retry."}
   }
 }

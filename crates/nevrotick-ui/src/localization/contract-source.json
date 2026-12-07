@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "domain": "nevrotick.ui",
-  "contract_revision": "ui-l10n-brokered-coarse-recovery-v6-unapproved",
+  "contract_revision": "ui-l10n-sample-update-reconciliation-v7-unapproved",
   "plural_profile": "english-u64-cardinal-v1",
   "locale": "en",
   "unicode_profile": "unicode-15.1-english-printable-ascii-middle-dot-en-em-dash-v1",
   "catalog_schema_version": 2,
   "gui_build_version": 2,
-  "text_contract_version": 6,
+  "text_contract_version": 7,
   "status": "UNAPPROVED native consumer candidate; exact source sinks and caller chains require common-integration validation. Production semantic ledger remains EMPTY.",
   "bounds": {
     "JSON_BYTES": 131072,
@@ -19,7 +19,7 @@
     "MAX_DEPTH": 4,
     "MAX_FIELDS": 2048,
     "MAX_NODES": 4096,
-    "MAX_MAP": 539,
+    "MAX_MAP": 546,
     "MAX_WORK": 4000000,
     "OUTPUT_BYTES": 4096,
     "OUTPUT_UTF16": 2048,
@@ -66,7 +66,7 @@
     "native-tray": "Exactly six code-owned native command identities. Current private readiness and receiver guards decide availability; label text never selects actions. Closing via tray preserves only an actual observer; services remain separate.",
     "native-notification-test": "Only an explicit local TestExample may reach guarded native Show. One immutable snapshot supplies title/body/fixed Notifications label. OS acceptance does not establish banner display, reading or any service/clock health. Activation is fixed navigation after current private guard checks.",
     "native-observer-stop": "UI-only exit waits for confirmed owned native cleanup. Timeout/failure keeps the app open; elapsed time is not completion. No service, clock, network or elevation effect is authorized.",
-    "about.update-preview": "About Check publishes one in-memory sample offer for the active visit. Yes consumes the current exact offer once and simulates download, verification and installation. The typed offer owns installed 1.0.0, offered 1.1.0, stable channel, 12582912 bytes, unmetered, no roaming and no external management. Not now, dismissal and leaving About invalidate an unaccepted offer. Repeated, stale and out-of-view requests have no effect. The fixture has no network, package, persistence, service, elevation or clock effects. Cancel stops the current sample check, download or verification; installation cannot be cancelled. A closed sample selector chooses one of seven code-owned outcomes only while idle or terminal. Each fresh check snapshots that choice. No eligible update differs from offline, expired metadata, unavailable trusted time, unknown installed identity and external management. Non-offer results carry no offered package facts or consent authority."
+    "about.update-preview": "About Check publishes one in-memory sample offer for the active visit. Yes consumes the current exact offer once and simulates download, verification and installation. The typed offer owns installed 1.0.0, offered 1.1.0, stable channel, 12582912 bytes, unmetered, no roaming and no external management. Not now, dismissal and leaving About invalidate an unaccepted offer. Repeated, stale and out-of-view requests have no effect. The fixture has no network, package, persistence, service, elevation or clock effects. Cancel stops the current sample check, download or verification; installation cannot be cancelled. A closed sample selector chooses one of nine code-owned outcomes only while idle or terminal. Each fresh check snapshots that choice. No eligible update differs from offline, expired metadata, unavailable trusted time, unknown installed identity and external management. Two additional offers simulate a lost installation acknowledgement. Their unknown result blocks a fresh check, repeat Yes and installation. Check installation status is a generation-checked read-only sample reconciliation that confirms either installed or definite no effect; after no effect, a fresh Check and Yes are required for a new attempt. Non-offer results carry no offered package facts or consent authority."
   },
   "messages": [
     {
@@ -13559,6 +13559,160 @@
         "global": "FixtureCopy",
         "namespace": "fixture",
         "property": "update-externally-managed",
+        "slot": null
+      }
+    },
+    {
+      "key": "ui.update.scenario-unknown-installed",
+      "ordinal": 627,
+      "kind": "Text",
+      "group": "UpdateOffer",
+      "meaning_revision": 1,
+      "meaning_context": "Select the sample lost-acknowledgement branch whose read-only reconciliation confirms installation.",
+      "active": true,
+      "symbol": "UPDATE_SCENARIO_UNKNOWN_INSTALLED",
+      "reference": {
+        "text": "Sample: unknown result, installation later confirmed"
+      },
+      "sources": [
+        "crates/nevrotick-ui/ui/fixture-copy.slint:172"
+      ],
+      "slint": {
+        "global": "FixtureCopy",
+        "namespace": "fixture",
+        "property": "update-scenario-unknown-installed",
+        "slot": null
+      }
+    },
+    {
+      "key": "ui.update.scenario-unknown-no-effect",
+      "ordinal": 628,
+      "kind": "Text",
+      "group": "UpdateOffer",
+      "meaning_revision": 1,
+      "meaning_context": "Select the sample lost-acknowledgement branch whose read-only reconciliation confirms no effect.",
+      "active": true,
+      "symbol": "UPDATE_SCENARIO_UNKNOWN_NO_EFFECT",
+      "reference": {
+        "text": "Sample: unknown result, no installation"
+      },
+      "sources": [
+        "crates/nevrotick-ui/ui/fixture-copy.slint:173"
+      ],
+      "slint": {
+        "global": "FixtureCopy",
+        "namespace": "fixture",
+        "property": "update-scenario-unknown-no-effect",
+        "slot": null
+      }
+    },
+    {
+      "key": "ui.update.outcome-unknown",
+      "ordinal": 629,
+      "kind": "Text",
+      "group": "UpdateOffer",
+      "meaning_revision": 1,
+      "meaning_context": "A lost sample acknowledgement grants no installed claim and no automatic retry.",
+      "active": true,
+      "symbol": "UPDATE_OUTCOME_UNKNOWN",
+      "reference": {
+        "text": "Sample installation outcome unknown. Check installation status before considering another attempt."
+      },
+      "sources": [
+        "crates/nevrotick-ui/ui/fixture-copy.slint:174"
+      ],
+      "slint": {
+        "global": "FixtureCopy",
+        "namespace": "fixture",
+        "property": "update-outcome-unknown",
+        "slot": null
+      }
+    },
+    {
+      "key": "ui.update.reconcile",
+      "ordinal": 630,
+      "kind": "Text",
+      "group": "UpdateOffer",
+      "meaning_revision": 1,
+      "meaning_context": "Read-only sample reconciliation of the current unknown attempt; it cannot reinstall.",
+      "active": true,
+      "symbol": "UPDATE_RECONCILE",
+      "reference": {
+        "text": "Check installation status"
+      },
+      "sources": [
+        "crates/nevrotick-ui/ui/fixture-copy.slint:175"
+      ],
+      "slint": {
+        "global": "FixtureCopy",
+        "namespace": "fixture",
+        "property": "update-reconcile",
+        "slot": null
+      }
+    },
+    {
+      "key": "ui.update.reconciling",
+      "ordinal": 631,
+      "kind": "Text",
+      "group": "UpdateOffer",
+      "meaning_revision": 1,
+      "meaning_context": "The current sample attempt is being reconciled without another installation.",
+      "active": true,
+      "symbol": "UPDATE_RECONCILING",
+      "reference": {
+        "text": "Checking sample installation status. No new installation is starting."
+      },
+      "sources": [
+        "crates/nevrotick-ui/ui/fixture-copy.slint:176"
+      ],
+      "slint": {
+        "global": "FixtureCopy",
+        "namespace": "fixture",
+        "property": "update-reconciling",
+        "slot": null
+      }
+    },
+    {
+      "key": "ui.update.installed",
+      "ordinal": 632,
+      "kind": "Text",
+      "group": "UpdateOffer",
+      "meaning_revision": 1,
+      "meaning_context": "Confirmed sample installation after an unknown acknowledgement; running GUI identity is not installed identity.",
+      "active": true,
+      "symbol": "UPDATE_INSTALLED",
+      "reference": {
+        "text": "Sample reconciliation confirmed installation of the offered version. The running preview may still be older."
+      },
+      "sources": [
+        "crates/nevrotick-ui/ui/fixture-copy.slint:177"
+      ],
+      "slint": {
+        "global": "FixtureCopy",
+        "namespace": "fixture",
+        "property": "update-installed",
+        "slot": null
+      }
+    },
+    {
+      "key": "ui.update.no-effect",
+      "ordinal": 633,
+      "kind": "Text",
+      "group": "UpdateOffer",
+      "meaning_revision": 1,
+      "meaning_context": "A definite no-effect sample result permits only a fresh check and new consent.",
+      "active": true,
+      "symbol": "UPDATE_NO_EFFECT",
+      "reference": {
+        "text": "Sample reconciliation confirmed no installation occurred. Check for updates again and accept a new offer to retry."
+      },
+      "sources": [
+        "crates/nevrotick-ui/ui/fixture-copy.slint:178"
+      ],
+      "slint": {
+        "global": "FixtureCopy",
+        "namespace": "fixture",
+        "property": "update-no-effect",
         "slot": null
       }
     }

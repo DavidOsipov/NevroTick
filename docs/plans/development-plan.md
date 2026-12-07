@@ -2002,12 +2002,44 @@ static stages in each profile on exact source. Both current-source
 dependency/advisory profiles then passed 30/30 stages with the time-limited
 snapshot, as recorded in the same build checkpoint; four preceding failed or
 stopped attempts retain their separate results. PR #45's unique timing and
-send content is present in the local integration, but it remains open until
-that candidate is signed and published. The report's source identity is
-process-local and pre-report errors still need a scheduler-owned round and
-loss account. Stable persisted IDs, qualified timing/completion, serialized
-Q handoff, current 90%/95% Engine metrics, native Windows, complete MSIX and
-release gates remain open.
+send content was present in the staged integration. That candidate was later
+signed and published as `5bf4d27`; PR #45 was closed as superseded. The
+report's source identity is process-local and pre-report errors still need a
+scheduler-owned round and loss account. Stable persisted IDs, qualified
+timing/completion, serialized Q handoff, current 90%/95% Engine metrics,
+native Windows, complete MSIX and release gates remain open.
+
+**Q-S09 issued-without-report source child — 7 December:** the
+[Engine follow-up](../../tasks/engine-transport-pilot.md#q-s09-issued-request-without-a-transferred-report--7-december-2026)
+keeps a successfully registered request distinct from a genuinely unstarted
+position if its terminal report cannot be transferred. Earlier reports remain
+intact; no terminal time or metric is invented for the unreported request.
+Independent review and the [configured combined
+checkpoint](../../tasks/build-optimization.md#q-s09-issued-history-and-up-ui-07-sample-combined-rust-checkpoint--7-december-2026)
+cover the classification: 52/52 portable default, 53/53 explicit KE and 35/35
+Windows-target static stages in each profile passed on the r9 exact combined
+source. Both r9 source dependency/advisory profiles passed 30/30 within the retained
+snapshot's validity window. The real Q scheduler, qualified attempt time,
+stable IDs, serialized handoff and native custody remain open.
+The later UI-only r10 correction left this Engine source intact and passed the
+same selected Engine case in ordinary and optimized tests in both portable
+profiles; its full combined receipts are in the linked checkpoint.
+
+**P5 UP-UI-07 sample continuation — 7 December:** the
+[About fixture](../../tasks/slint-gui-handoff.md#up-ui-07-unknown-installation-sample-reconciliation--7-december-2026)
+now keeps an unknown installation acknowledgement distinct from confirmed
+installed and definite no-effect outcomes. Reconciliation uses the frozen
+sample offer and cannot repeat installation. After definite no-effect, another
+acceptance requires a fresh Check. Once this fixed target is confirmed installed,
+repeated Checks report **No update** and cannot re-offer it until an explicit
+different fixture scenario resets the sample. The text contract is revision 7
+with 546 active/used IDs; the r9 configured combined checkpoint passed its new
+UI controls. A subsequent r10 review repaired the repeat-offer path after a
+second Check. Its two new Rust controls and configured portable, Windows-target
+and dependency rows passed on the corrected combined source, as recorded in
+the linked checkpoint. Production
+semantic approval, durable helper/package reconciliation, native UI and
+complete MSIX acceptance remain open.
 
 **S0.5 Recovery capture prerequisite — 6 December:** the
 [UI handoff](../../tasks/slint-gui-handoff.md#expanded-recovery-capture-feasibility--6-december-2026)

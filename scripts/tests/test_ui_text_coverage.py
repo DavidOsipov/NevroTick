@@ -29,7 +29,7 @@ class Coverage(unittest.TestCase):
         files: dict[str, str] = checker.snapshot(root)
         healthy: dict[str, object] = checker.check(contract,files,baseline,manifest['runtime_sinks'])
         self.assertTrue(healthy['ok'],healthy['errors'])
-        self.assertEqual((healthy['active_ids'],healthy['used_ids']),(539,539))
+        self.assertEqual((healthy['active_ids'],healthy['used_ids']),(546,546))
         path: str = 'crates/nevrotick-ui/ui/app.slint'
         body: str
         kind: str
@@ -40,7 +40,7 @@ class Coverage(unittest.TestCase):
                 changed: dict[str, str] = dict(files)
                 changed[path]=files[path].replace('inherits Window {','inherits Window { Text'+' '*501+'{ '+body+' }',1)
                 report: dict[str, object] = checker.check(contract,changed,baseline,manifest['runtime_sinks'])
-                self.assertEqual((report['active_ids'],report['used_ids']),(539,539))
+                self.assertEqual((report['active_ids'],report['used_ids']),(546,546))
                 self.assertFalse(report['ok'])
                 self.assertTrue(any(error['kind']==kind for error in report['errors']),report['errors'])
 

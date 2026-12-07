@@ -12,10 +12,11 @@ export component AboutPage inherits VerticalLayout {
     callback update-yes(int);
     callback update-later(int);
     callback update-cancel(int);
+    callback update-reconcile(int);
     in property <UpdatePreview> update-preview;
     in property <bool> update-interactive;
-    private property <bool> update-ready: root.update-preview.stage == UpdateStage.idle || root.update-preview.stage == UpdateStage.complete || root.update-preview.stage == UpdateStage.cancelled || root.update-preview.stage == UpdateStage.no-update || root.update-preview.stage == UpdateStage.offline || root.update-preview.stage == UpdateStage.metadata-expired || root.update-preview.stage == UpdateStage.time-unavailable || root.update-preview.stage == UpdateStage.identity-unknown || root.update-preview.stage == UpdateStage.externally-managed;
-    private property <int> scenario-index: root.update-preview.scenario == UpdateCheckScenario.available ? 0 : root.update-preview.scenario == UpdateCheckScenario.no-update ? 1 : root.update-preview.scenario == UpdateCheckScenario.offline ? 2 : root.update-preview.scenario == UpdateCheckScenario.metadata-expired ? 3 : root.update-preview.scenario == UpdateCheckScenario.time-unavailable ? 4 : root.update-preview.scenario == UpdateCheckScenario.identity-unknown ? 5 : 6;
+    private property <bool> update-ready: root.update-preview.stage == UpdateStage.idle || root.update-preview.stage == UpdateStage.complete || root.update-preview.stage == UpdateStage.installed || root.update-preview.stage == UpdateStage.no-effect || root.update-preview.stage == UpdateStage.cancelled || root.update-preview.stage == UpdateStage.no-update || root.update-preview.stage == UpdateStage.offline || root.update-preview.stage == UpdateStage.metadata-expired || root.update-preview.stage == UpdateStage.time-unavailable || root.update-preview.stage == UpdateStage.identity-unknown || root.update-preview.stage == UpdateStage.externally-managed;
+    private property <int> scenario-index: root.update-preview.scenario == UpdateCheckScenario.available ? 0 : root.update-preview.scenario == UpdateCheckScenario.no-update ? 1 : root.update-preview.scenario == UpdateCheckScenario.offline ? 2 : root.update-preview.scenario == UpdateCheckScenario.metadata-expired ? 3 : root.update-preview.scenario == UpdateCheckScenario.time-unavailable ? 4 : root.update-preview.scenario == UpdateCheckScenario.identity-unknown ? 5 : root.update-preview.scenario == UpdateCheckScenario.externally-managed ? 6 : root.update-preview.scenario == UpdateCheckScenario.unknown-installed ? 7 : 8;
     private property <bool> repository-failed: false;
     spacing: 20px;
     vertical-stretch: 0;
@@ -49,7 +50,7 @@ export component AboutPage inherits VerticalLayout {
         BodyText { text: FixtureCopy.update-scenario; }
         GuardedComboBox {
             accessible-label: FixtureCopy.update-scenario;
-            model: [FixtureCopy.update-scenario-available, FixtureCopy.update-scenario-no-update, FixtureCopy.update-scenario-offline, FixtureCopy.update-scenario-metadata-expired, FixtureCopy.update-scenario-time-unavailable, FixtureCopy.update-scenario-identity-unknown, FixtureCopy.update-scenario-externally-managed];
+            model: [FixtureCopy.update-scenario-available, FixtureCopy.update-scenario-no-update, FixtureCopy.update-scenario-offline, FixtureCopy.update-scenario-metadata-expired, FixtureCopy.update-scenario-time-unavailable, FixtureCopy.update-scenario-identity-unknown, FixtureCopy.update-scenario-externally-managed, FixtureCopy.update-scenario-unknown-installed, FixtureCopy.update-scenario-unknown-no-effect];
             enabled: root.update-interactive && root.update-ready;
             draft-index: root.scenario-index;
             edit-requested(choice) => {
@@ -102,6 +103,20 @@ export component AboutPage inherits VerticalLayout {
         }
         if root.update-preview.stage == UpdateStage.complete: BodyText {
             text: FixtureCopy.update-complete;
+        }
+        if root.update-preview.stage == UpdateStage.outcome-unknown || root.update-preview.stage == UpdateStage.reconciling || root.update-preview.stage == UpdateStage.installed || root.update-preview.stage == UpdateStage.no-effect: VerticalLayout {
+            spacing: 8px;
+            FactRow { label: FixtureCopy.update-target; value: root.update-preview.target; }
+            if root.update-preview.stage == UpdateStage.installed || root.update-preview.stage == UpdateStage.no-effect: FactRow { label: FixtureCopy.update-from; value: root.update-preview.installed; }
+            if root.update-preview.stage == UpdateStage.outcome-unknown: BodyText { text: FixtureCopy.update-outcome-unknown; }
+            if root.update-preview.stage == UpdateStage.reconciling: BodyText { text: FixtureCopy.update-reconciling; }
+            if root.update-preview.stage == UpdateStage.installed: BodyText { text: FixtureCopy.update-installed; }
+            if root.update-preview.stage == UpdateStage.no-effect: BodyText { text: FixtureCopy.update-no-effect; }
+            if root.update-preview.stage == UpdateStage.outcome-unknown: ActionButton {
+                text: FixtureCopy.update-reconcile;
+                enabled: root.update-interactive;
+                clicked => { root.update-reconcile(root.update-preview.generation); }
+            }
         }
         if root.update-preview.stage == UpdateStage.cancelled: BodyText {
             text: FixtureCopy.update-cancelled;

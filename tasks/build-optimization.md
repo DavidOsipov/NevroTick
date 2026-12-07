@@ -8080,3 +8080,111 @@ transfer, with healthy and crossed or over-capacity refusals. Elevated host
 ownership and these observations are still missing. The disposed guest C:
 shrink trial is feasibility evidence for its own instance only. Compiler
 dispatch stays held; no Sandbox was launched in this selection pass.
+
+### Q-S09 issued history and UP-UI-07 sample combined Rust checkpoint — 7 December 2026
+
+The signed `5bf4d27bd1a1b54235ed437a0d1fda083a18236d` main integration
+subsequently passed its exact-commit hosted [Rust product
+checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47778275667)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47778275642).
+The hosted UI-M0 portable job's product and explicit KE steps succeeded; the
+PR41-only inert service job was skipped, and the security workflow's CodeQL
+jobs retained their existing deferral. Those passes bind the published parent,
+not the changed candidate below.
+
+The r9 candidate combined the [Engine issued-without-report source
+child](engine-transport-pilot.md#q-s09-issued-request-without-a-transferred-report--7-december-2026)
+and the [About unknown-result sample](slint-gui-handoff.md#up-ui-07-unknown-installation-sample-reconciliation--7-december-2026).
+The UI source gate passed **546 active / 546 used** IDs with contract revision
+7 and zero errors; 145 focused Python codegen/coverage/native controls passed.
+Independent UI review found a stale revision-six Rust assertion, corrected
+before the configured combined rows. An independent Engine source review found
+no material issue with the distinct issued/unreported position.
+
+Two development rows were incomplete before the changed product tests. The first,
+under `~/.local/share/nevrotick/v1-rust-context-20261207-r7/`, stopped at
+Clippy's 100-line limit in a changed Engine test helper. The second, under
+sibling `-r8/`, passed that point but stopped at Clippy's duplicate-match-arm
+rule in the UI fixture. Both causes were repaired without suppressing either
+lint. Their logs and receipts retain the failures; neither receives pass
+credit. The corrected source used the existing nested WSL isolation and
+private 16-GiB tmpfs *capacity* method in sibling `-r9/`. Its preflight
+checked an ordinary UID, four-CPU affinity, ENOSPC refusal and fixed inner
+limits. Each outer row had a 1,500-second wall limit, 2-MiB log cap,
+512-MiB scratch/evidence floors and 4-GiB available-memory-plus-swap floor;
+these sampled guards are not an aggregate RAM hard quota. All four row owners
+reported exit zero, no resource stop and empty scratch after cleanup.
+
+| Configured row | Result | Outer seconds | Receipt SHA-256 |
+| --- | --- | ---: | --- |
+| Portable default | 52/52 stages; 1,715 ordinary, 1,130 optimized, 403 doctests; Engine 324/324/90 | 440.548 | `85d388fd26cc3ded4e04fb764fc546fb3706af08249625335fa08ce19fecef1d` |
+| Portable explicit KE | 53/53 stages; 2,104 ordinary, 1,519 optimized, 404 doctests; Engine 713/713/91 | 508.206 | `ebdb4594d7819d62a42c3bfafe2def639558a3a0a5a96297459ed97ea905f3ea` |
+| Windows target default | 35/35 compiler, Clippy, UI/Observe link and artifact stages | 436.689 | `63b9eee38410250105593395c38622a5331faf7161c066528779cace51e8c831` |
+| Windows target explicit KE | 35/35 corresponding static stages | 459.338 | `295b7c26f12722ecea3f6e7a0a2134f67fc535c43a8c31375d735fc9d3b2b23b` |
+
+The r9 readback rehashed **854/854 portable** and **868/868 Windows**
+protected source inputs against their receipts. The named issued-without-report
+case was discovered and passed in ordinary and optimized Engine selections
+in both portable profiles. Both unknown-reconciliation cases and the corrected
+catalog publication case passed in the UI ordinary selection. The Windows
+receipts explicitly say `native_windows_execution = not performed`; source
+cross-links and static import checks do not qualify the Windows actor, installed
+package, actual update or native clock work. Current Engine metrics, durable Q
+handoff, production UI semantic approval, full MSIX and release acceptance
+remain open. Both current-source dependency/advisory profiles then passed
+**30/30** stages each with the same retained acquisition receipt, SHA-256
+`34df7616fdd772a1e76a410b6cca78a1063870214050b3c21258ddb0273f636b`.
+The default receipt SHA-256 is
+`6edbc2e4be45ad4982c7d23021687853eb0fc4c6675f9d79368270483645054e`;
+the explicit KE receipt is
+`41e264e551054bc7d151a456a067cce9dbae87952f37ed84575510d1327b55f1`.
+Both independently matched **854/854** protected source bytes and identical
+source maps. This snapshot was acquired at 02:04:25 UTC on 7 December and is
+valid only for its 24-hour admission window; the result is no future advisory
+freshness grant.
+
+**r10 confirmed-target follow-up.** Independent pre-commit review found that a
+fresh Check after an installed sample could re-offer the fixture's fixed target.
+The first repair covered only the immediate Installed phase; a second Check
+after No update still re-offered it. The final receiver retains the confirmed
+target across repeated generations after both known completion and installed
+reconciliation. Selecting a different code-owned sample scenario explicitly
+resets that session-only fact. Two new Rust controls require repeated No update,
+inert old/fresh Yes callbacks, a same-scenario no-op and a useful distinct
+scenario. The reviewer found no further issue in the focused repair. These
+changes supersede r9's source binding; its rows and advisory maps above remain
+historical evidence for r9 alone.
+
+The corrected r10 candidate passed the same configured isolated WSL profile.
+Each row used the 1,500-second outer limit, private tmpfs scratch, four-CPU
+affinity and the retained inner limits; the scratch was empty after cleanup.
+
+| r10 configured row | Result | Outer seconds | Receipt SHA-256 |
+| --- | --- | ---: | --- |
+| Portable default | 52/52 stages; 1,717 ordinary, 1,130 optimized, 403 doctests | 436.313 | `93a0eb11d856c10135fdabeda1e4be017dd33d8d84e96948e20e145c5d14b51b` |
+| Portable explicit KE | 53/53 stages; 2,106 ordinary, 1,519 optimized, 404 doctests | 524.565 | `255d534c42e859f3e6ee2a9bbbd5410b1b5ecd358546d050d444619417cadaa3` |
+| Windows target default | 35/35 static stages | 433.537 | `93a4bca26669fb583d161110500845b3dd72712495c14929142c01f7ac87a8e8` |
+| Windows target explicit KE | 35/35 static stages | 442.566 | `207d7af030a6262d25494836671e20e526823c1fedb5467d814dc6104f5c8960` |
+
+Independent readback matched **854/854 portable** and **868/868 Windows**
+protected source inputs. Both new UI cases passed by name in ordinary tests in
+both portable profiles; the Q-S09 Engine case remained discovered and passed
+in ordinary and optimized selections. The Windows rows explicitly record
+`native_windows_execution = not performed`. A separate
+`python3 -B scripts/check-strict.py` invocation passed, and
+`python3 -B scripts/check-ui-text.py --root <this checkout>` reported
+**546 active / 546 used** IDs, contract revision
+7 and zero errors. The first r10 dependency attempt used the host's default
+advisory pointer, which referred to a different lockfile, and stopped at
+admission without product credit. Reusing the exact retained 7 December
+acquisition receipt, SHA-256
+`34df7616fdd772a1e76a410b6cca78a1063870214050b3c21258ddb0273f636b`,
+both r10 dependency profiles passed **30/30** stages and matched **854/854**
+current source bytes. The default receipt SHA-256 is
+`2967973d74bb50066f1f5e26975d4a9092f7855d31e65c067b0100ed3ec171fd`;
+the explicit KE receipt is
+`088ccfefc750b0b1844d621584d11fe109c0b1b3dbd750f177e5ffaebe3b05aa`.
+The advisory snapshot is valid only within its recorded 24-hour window.
+Current Engine metrics, live Q scheduler/writer, durable update reconciliation,
+native Windows, complete MSIX and release acceptance remain open. No broad
+mutation campaign ran.

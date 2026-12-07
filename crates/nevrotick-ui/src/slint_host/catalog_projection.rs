@@ -106,9 +106,9 @@ impl Model for ImmutableCopyModel {
 
 use super::generated::UiCopy;
 /// Number of fixed static output slots.
-pub(super) const STATIC_SLOT_COUNT: usize = 427;
+pub(super) const STATIC_SLOT_COUNT: usize = 434;
 /// Complete fixed static and typed-feedback shape.
-pub(super) const OUTPUT_SLOT_COUNT: usize = 456;
+pub(super) const OUTPUT_SLOT_COUNT: usize = 463;
 /// Protected output position; no catalog key or action can select it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) struct CopySlot(usize);
@@ -972,64 +972,78 @@ impl CopySlot {
     pub(super) const RAW_ACTION_PASTE: Self = Self(425);
     /// Fixed output for `raw_action_select_all`.
     pub(super) const RAW_ACTION_SELECT_ALL: Self = Self(426);
+    /// Fixed output for `fixture_update_scenario_unknown_installed`.
+    pub(super) const FIXTURE_UPDATE_SCENARIO_UNKNOWN_INSTALLED: Self = Self(427);
+    /// Fixed output for `fixture_update_scenario_unknown_no_effect`.
+    pub(super) const FIXTURE_UPDATE_SCENARIO_UNKNOWN_NO_EFFECT: Self = Self(428);
+    /// Fixed output for `fixture_update_outcome_unknown`.
+    pub(super) const FIXTURE_UPDATE_OUTCOME_UNKNOWN: Self = Self(429);
+    /// Fixed output for `fixture_update_reconcile`.
+    pub(super) const FIXTURE_UPDATE_RECONCILE: Self = Self(430);
+    /// Fixed output for `fixture_update_reconciling`.
+    pub(super) const FIXTURE_UPDATE_RECONCILING: Self = Self(431);
+    /// Fixed output for `fixture_update_installed`.
+    pub(super) const FIXTURE_UPDATE_INSTALLED: Self = Self(432);
+    /// Fixed output for `fixture_update_no_effect`.
+    pub(super) const FIXTURE_UPDATE_NO_EFFECT: Self = Self(433);
     /// Typed feedback output for editor-error.
-    pub(super) const FEEDBACK_EDITOR_ERROR: Self = Self(427);
+    pub(super) const FEEDBACK_EDITOR_ERROR: Self = Self(434);
     /// Typed feedback output for editor-feedback.
-    pub(super) const FEEDBACK_EDITOR_FEEDBACK: Self = Self(428);
+    pub(super) const FEEDBACK_EDITOR_FEEDBACK: Self = Self(435);
     /// Typed feedback output for interval-error.
-    pub(super) const FEEDBACK_INTERVAL_ERROR: Self = Self(429);
+    pub(super) const FEEDBACK_INTERVAL_ERROR: Self = Self(436);
     /// Typed feedback output for interval-feedback.
-    pub(super) const FEEDBACK_INTERVAL_FEEDBACK: Self = Self(430);
+    pub(super) const FEEDBACK_INTERVAL_FEEDBACK: Self = Self(437);
     /// Typed feedback output for preference-error.
-    pub(super) const FEEDBACK_PREFERENCE_ERROR: Self = Self(431);
+    pub(super) const FEEDBACK_PREFERENCE_ERROR: Self = Self(438);
     /// Typed feedback output for preference-feedback.
-    pub(super) const FEEDBACK_PREFERENCE_FEEDBACK: Self = Self(432);
+    pub(super) const FEEDBACK_PREFERENCE_FEEDBACK: Self = Self(439);
     /// Typed feedback output for recovery-error.
-    pub(super) const FEEDBACK_RECOVERY_ERROR: Self = Self(433);
+    pub(super) const FEEDBACK_RECOVERY_ERROR: Self = Self(440);
     /// Typed feedback output for recovery-feedback.
-    pub(super) const FEEDBACK_RECOVERY_FEEDBACK: Self = Self(434);
+    pub(super) const FEEDBACK_RECOVERY_FEEDBACK: Self = Self(441);
     /// Typed feedback output for recovery-back-label.
-    pub(super) const FEEDBACK_RECOVERY_BACK_LABEL: Self = Self(435);
+    pub(super) const FEEDBACK_RECOVERY_BACK_LABEL: Self = Self(442);
     /// Typed feedback output for quit-headline.
-    pub(super) const FEEDBACK_QUIT_HEADLINE: Self = Self(436);
+    pub(super) const FEEDBACK_QUIT_HEADLINE: Self = Self(443);
     /// Typed feedback output for quit-consequence.
-    pub(super) const FEEDBACK_QUIT_CONSEQUENCE: Self = Self(437);
+    pub(super) const FEEDBACK_QUIT_CONSEQUENCE: Self = Self(444);
     /// Typed feedback output for shell-feedback.
-    pub(super) const FEEDBACK_SHELL_FEEDBACK: Self = Self(438);
+    pub(super) const FEEDBACK_SHELL_FEEDBACK: Self = Self(445);
     /// Typed feedback output for service-feedback.
-    pub(super) const FEEDBACK_SERVICE_FEEDBACK: Self = Self(439);
+    pub(super) const FEEDBACK_SERVICE_FEEDBACK: Self = Self(446);
     /// Typed feedback output for notification-feedback.
-    pub(super) const FEEDBACK_NOTIFICATION_FEEDBACK: Self = Self(440);
+    pub(super) const FEEDBACK_NOTIFICATION_FEEDBACK: Self = Self(447);
     /// Typed feedback output for diagnostic-feedback.
-    pub(super) const FEEDBACK_DIAGNOSTIC_FEEDBACK: Self = Self(441);
+    pub(super) const FEEDBACK_DIAGNOSTIC_FEEDBACK: Self = Self(448);
     /// Typed feedback output for policy-error.
-    pub(super) const FEEDBACK_POLICY_ERROR: Self = Self(442);
+    pub(super) const FEEDBACK_POLICY_ERROR: Self = Self(449);
     /// Typed feedback output for source-query-error.
-    pub(super) const FEEDBACK_SOURCE_QUERY_ERROR: Self = Self(443);
+    pub(super) const FEEDBACK_SOURCE_QUERY_ERROR: Self = Self(450);
     /// Typed feedback output for accepted-interval-label.
-    pub(super) const FEEDBACK_ACCEPTED_INTERVAL_LABEL: Self = Self(444);
+    pub(super) const FEEDBACK_ACCEPTED_INTERVAL_LABEL: Self = Self(451);
     /// Typed feedback output for status-feedback.
-    pub(super) const FEEDBACK_STATUS_FEEDBACK: Self = Self(445);
+    pub(super) const FEEDBACK_STATUS_FEEDBACK: Self = Self(452);
     /// Typed feedback output for tray-feedback.
-    pub(super) const FEEDBACK_TRAY_FEEDBACK: Self = Self(446);
+    pub(super) const FEEDBACK_TRAY_FEEDBACK: Self = Self(453);
     /// Typed feedback output for status-headline.
-    pub(super) const FEEDBACK_STATUS_HEADLINE: Self = Self(447);
+    pub(super) const FEEDBACK_STATUS_HEADLINE: Self = Self(454);
     /// Typed feedback output for status-consequence.
-    pub(super) const FEEDBACK_STATUS_CONSEQUENCE: Self = Self(448);
+    pub(super) const FEEDBACK_STATUS_CONSEQUENCE: Self = Self(455);
     /// Typed feedback output for status-profile-label.
-    pub(super) const FEEDBACK_STATUS_PROFILE_LABEL: Self = Self(449);
+    pub(super) const FEEDBACK_STATUS_PROFILE_LABEL: Self = Self(456);
     /// Typed feedback output for status-profile.
-    pub(super) const FEEDBACK_STATUS_PROFILE: Self = Self(450);
+    pub(super) const FEEDBACK_STATUS_PROFILE: Self = Self(457);
     /// Typed feedback output for status-authentication.
-    pub(super) const FEEDBACK_STATUS_AUTHENTICATION: Self = Self(451);
+    pub(super) const FEEDBACK_STATUS_AUTHENTICATION: Self = Self(458);
     /// Typed feedback output for status-agreement.
-    pub(super) const FEEDBACK_STATUS_AGREEMENT: Self = Self(452);
+    pub(super) const FEEDBACK_STATUS_AGREEMENT: Self = Self(459);
     /// Typed feedback output for status-freshness.
-    pub(super) const FEEDBACK_STATUS_FRESHNESS: Self = Self(453);
+    pub(super) const FEEDBACK_STATUS_FRESHNESS: Self = Self(460);
     /// Typed feedback output for status-check-label.
-    pub(super) const FEEDBACK_STATUS_CHECK_LABEL: Self = Self(454);
+    pub(super) const FEEDBACK_STATUS_CHECK_LABEL: Self = Self(461);
     /// Typed feedback output for status-remedy-label.
-    pub(super) const FEEDBACK_STATUS_REMEDY_LABEL: Self = Self(455);
+    pub(super) const FEEDBACK_STATUS_REMEDY_LABEL: Self = Self(462);
 }
 
 /// Closed typed-feedback order, independent of translated words.
@@ -1239,6 +1253,7 @@ pub(super) fn prepare(
     fill_34(&mut copy, &mut rows)?;
     fill_35(&mut copy, &mut rows)?;
     fill_36(&mut copy, &mut rows)?;
+    fill_37(&mut copy, &mut rows)?;
     append_feedback(&mut rows, &mut copy.budget, feedback)?;
     finish(revision, rows)
 }
@@ -3658,6 +3673,49 @@ fn fill_36(copy: &mut CopyPreparation<'_, '_>, rows: &mut Vec<SharedString>) -> 
         rows,
         CopySlot::RAW_ACTION_SELECT_ALL,
         copy.text(MessageId::RAW_ACTION_SELECT_ALL)?,
+    )?;
+    push(
+        rows,
+        CopySlot::FIXTURE_UPDATE_SCENARIO_UNKNOWN_INSTALLED,
+        copy.text(MessageId::UPDATE_SCENARIO_UNKNOWN_INSTALLED)?,
+    )?;
+    push(
+        rows,
+        CopySlot::FIXTURE_UPDATE_SCENARIO_UNKNOWN_NO_EFFECT,
+        copy.text(MessageId::UPDATE_SCENARIO_UNKNOWN_NO_EFFECT)?,
+    )?;
+    push(
+        rows,
+        CopySlot::FIXTURE_UPDATE_OUTCOME_UNKNOWN,
+        copy.text(MessageId::UPDATE_OUTCOME_UNKNOWN)?,
+    )?;
+    push(
+        rows,
+        CopySlot::FIXTURE_UPDATE_RECONCILE,
+        copy.text(MessageId::UPDATE_RECONCILE)?,
+    )?;
+    push(
+        rows,
+        CopySlot::FIXTURE_UPDATE_RECONCILING,
+        copy.text(MessageId::UPDATE_RECONCILING)?,
+    )?;
+    Ok(())
+}
+
+/// Render one closed output cohort without resetting the preparation budget.
+///
+/// # Errors
+/// Propagates protected rendering or aggregate exhaustion before publication.
+fn fill_37(copy: &mut CopyPreparation<'_, '_>, rows: &mut Vec<SharedString>) -> Result<(), Error> {
+    push(
+        rows,
+        CopySlot::FIXTURE_UPDATE_INSTALLED,
+        copy.text(MessageId::UPDATE_INSTALLED)?,
+    )?;
+    push(
+        rows,
+        CopySlot::FIXTURE_UPDATE_NO_EFFECT,
+        copy.text(MessageId::UPDATE_NO_EFFECT)?,
     )?;
     Ok(())
 }

@@ -54,7 +54,7 @@ pub struct Spec {
     pub group: Option<Group>,
 }
 /// Compatibility fingerprint; grants no semantic approval.
-pub const FINGERPRINT: &str = "dd5e5f6cb308eb480e834b4b2a494868c7f3a05bb343c08f0e495bd29af91c46";
+pub const FINGERPRINT: &str = "990a6a36de97b93cc105475579dac60cdfc18a03a2212c9a64ebd30cc57cdf7f";
 /// Fixed product catalog domain, never a path.
 pub const DOMAIN: &str = "nevrotick.ui";
 /// Fixed English cardinal rule and checked integer domain.
@@ -64,9 +64,9 @@ pub const CATALOG_SCHEMA_VERSION: u32 = 2;
 /// Code-owned engineering GUI build version, distinct from file schema.
 pub const GUI_BUILD_VERSION: u32 = 2;
 /// Code-owned text meaning/type contract version, distinct from build/schema.
-pub const TEXT_CONTRACT_VERSION: u32 = 6;
+pub const TEXT_CONTRACT_VERSION: u32 = 7;
 /// Number of active messages, not registry ordinals.
-pub const COUNT: usize = 539;
+pub const COUNT: usize = 546;
 impl MessageId {
     /// Resolve one exact active ID without aliases or normalization.
     ///
@@ -1169,6 +1169,20 @@ impl MessageId {
     pub const UPDATE_IDENTITY_UNKNOWN: Self = Self(537);
     /// ui.update.externally-managed; stable ordinal 626.
     pub const UPDATE_EXTERNALLY_MANAGED: Self = Self(538);
+    /// ui.update.scenario-unknown-installed; stable ordinal 627.
+    pub const UPDATE_SCENARIO_UNKNOWN_INSTALLED: Self = Self(539);
+    /// ui.update.scenario-unknown-no-effect; stable ordinal 628.
+    pub const UPDATE_SCENARIO_UNKNOWN_NO_EFFECT: Self = Self(540);
+    /// ui.update.outcome-unknown; stable ordinal 629.
+    pub const UPDATE_OUTCOME_UNKNOWN: Self = Self(541);
+    /// ui.update.reconcile; stable ordinal 630.
+    pub const UPDATE_RECONCILE: Self = Self(542);
+    /// ui.update.reconciling; stable ordinal 631.
+    pub const UPDATE_RECONCILING: Self = Self(543);
+    /// ui.update.installed; stable ordinal 632.
+    pub const UPDATE_INSTALLED: Self = Self(544);
+    /// ui.update.no-effect; stable ordinal 633.
+    pub const UPDATE_NO_EFFECT: Self = Self(545);
 }
 
 /// Active protected definitions in private dense storage order.
@@ -4943,6 +4957,55 @@ pub const SPECS: &[Spec] = &[
         id: MessageId::UPDATE_EXTERNALLY_MANAGED,
         key: "ui.update.externally-managed",
         ordinal: 626,
+        kind: Kind::Text,
+        group: Some(Group::UpdateOffer),
+    },
+    Spec {
+        id: MessageId::UPDATE_SCENARIO_UNKNOWN_INSTALLED,
+        key: "ui.update.scenario-unknown-installed",
+        ordinal: 627,
+        kind: Kind::Text,
+        group: Some(Group::UpdateOffer),
+    },
+    Spec {
+        id: MessageId::UPDATE_SCENARIO_UNKNOWN_NO_EFFECT,
+        key: "ui.update.scenario-unknown-no-effect",
+        ordinal: 628,
+        kind: Kind::Text,
+        group: Some(Group::UpdateOffer),
+    },
+    Spec {
+        id: MessageId::UPDATE_OUTCOME_UNKNOWN,
+        key: "ui.update.outcome-unknown",
+        ordinal: 629,
+        kind: Kind::Text,
+        group: Some(Group::UpdateOffer),
+    },
+    Spec {
+        id: MessageId::UPDATE_RECONCILE,
+        key: "ui.update.reconcile",
+        ordinal: 630,
+        kind: Kind::Text,
+        group: Some(Group::UpdateOffer),
+    },
+    Spec {
+        id: MessageId::UPDATE_RECONCILING,
+        key: "ui.update.reconciling",
+        ordinal: 631,
+        kind: Kind::Text,
+        group: Some(Group::UpdateOffer),
+    },
+    Spec {
+        id: MessageId::UPDATE_INSTALLED,
+        key: "ui.update.installed",
+        ordinal: 632,
+        kind: Kind::Text,
+        group: Some(Group::UpdateOffer),
+    },
+    Spec {
+        id: MessageId::UPDATE_NO_EFFECT,
+        key: "ui.update.no-effect",
+        ordinal: 633,
         kind: Kind::Text,
         group: Some(Group::UpdateOffer),
     },

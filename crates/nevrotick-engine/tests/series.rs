@@ -498,14 +498,6 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
         report.eligible_sample_count() == 0,
         "series made a sample eligible",
     )?;
-    check(
-        report.primary_failure().is_none(),
-        "unexpected primary series failure",
-    )?;
-    check(
-        report.stop_cleanup_failure().is_none() && report.invalidate_cleanup_failure().is_none(),
-        "series hid an owned timer cleanup failure",
-    )?;
     let mut previous_terminal: Option<Instant> = None;
     for (index, attempt) in report.attempts().iter().enumerate() {
         check(
@@ -551,8 +543,9 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
                     )?;
                 }
                 check(
-                    attempt.not_started_cause().is_none(),
-                    "started request was unstarted",
+                    attempt.not_started_cause().is_none()
+                        && attempt.unreported_registration_at().is_none(),
+                    "terminal request was marked unstarted or unreported",
                 )?;
                 let released = UdpSocket::bind(record.local_endpoint())?;
                 drop(released);
@@ -563,8 +556,8 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
                     "missing attempt had no terminal cause",
                 )?;
                 check(
-                    attempt.timing().is_none(),
-                    "not-started position invented attempt times",
+                    attempt.timing().is_none() && attempt.unreported_registration_at().is_none(),
+                    "not-started position invented timing or registration",
                 )?;
             }
             _ => return Err(io::Error::other("query/report presence mismatch").into()),

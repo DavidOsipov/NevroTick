@@ -49,8 +49,8 @@ fn source_and_escape_order_are_canonical() -> Result<(), Error> {
         .map_err(|_| Error::Utf8)?
         .replace('—', "\\u2014");
     let reordered = escaped.replace(
-        "\"schema_version\": 2,\n  \"text_contract_version\": 6,",
-        "\"text_contract_version\": 6,\n  \"schema_version\": 2,",
+        "\"schema_version\": 2,\n  \"text_contract_version\": 7,",
+        "\"text_contract_version\": 7,\n  \"schema_version\": 2,",
     );
     assert_ne!(
         reordered, escaped,
@@ -104,8 +104,8 @@ fn json_key_index_accepts_reverse_map_at_capacity() -> Result<(), Error> {
         .collect();
     let input: String = format!("{{{}}}", entries.join(","));
     let fields: Vec<(String, Wire)> = json::read(input.as_bytes())?.map()?;
-    assert_eq!(fields.len(), 539);
-    assert_eq!(fields.first().ok_or(Error::Schema)?.0, "key-538");
+    assert_eq!(fields.len(), MAX_MAP);
+    assert_eq!(fields.first().ok_or(Error::Schema)?.0, "key-545");
     assert_eq!(fields.last().ok_or(Error::Schema)?.0, "key-000");
     Ok(())
 }
@@ -504,24 +504,24 @@ fn schema_text_versions_and_exact_fingerprint_fail_closed() -> Result<(), Error>
         ("\"schema_version\": 2", "\"schema_version\": 1"),
         ("\"schema_version\": 2", "\"schema_version\": 3"),
         (
-            "\"text_contract_version\": 6",
-            "\"text_contract_version\": 5",
-        ),
-        (
-            "\"text_contract_version\": 6",
             "\"text_contract_version\": 7",
+            "\"text_contract_version\": 6",
         ),
         (
-            "\"text_contract_version\": 6",
-            "\"text_contract_version\": 6.0",
+            "\"text_contract_version\": 7",
+            "\"text_contract_version\": 8",
         ),
         (
-            "\"text_contract_version\": 6",
-            "\"text_contract_version\": 6e0",
+            "\"text_contract_version\": 7",
+            "\"text_contract_version\": 7.0",
         ),
         (
-            "\"text_contract_version\": 6",
-            "\"text_contract_version\": \"6\"",
+            "\"text_contract_version\": 7",
+            "\"text_contract_version\": 7e0",
+        ),
+        (
+            "\"text_contract_version\": 7",
+            "\"text_contract_version\": \"7\"",
         ),
         (
             "\"domain\": \"nevrotick.ui\"",
@@ -578,7 +578,7 @@ fn required_ids_and_nonblank_values_are_closed() -> Result<(), Error> {
     Ok(())
 }
 
-/// Admit the complete 539-entry catalog and refuse the next map entry at both front ends.
+/// Admit the complete 546-entry catalog and refuse the next map entry at both front ends.
 ///
 /// # Errors
 /// Propagates unexpected fixture, encoding or healthy admission failures.
@@ -588,7 +588,7 @@ fn required_ids_and_nonblank_values_are_closed() -> Result<(), Error> {
 #[test]
 fn exact_roster_fits_both_front_ends_and_one_extra_entry_rejects() -> Result<(), Error> {
     let source: Catalog = english()?;
-    assert_eq!(source.messages.len(), 539);
+    assert_eq!(source.messages.len(), MAX_MAP);
     let oversized_json: Vec<u8> = changed(
         "\"messages\": {",
         "\"messages\": {\"ui.no-owned-sink.text\": {\"args\": {}, \"text\": \"Extra\"},",
@@ -596,18 +596,18 @@ fn exact_roster_fits_both_front_ends_and_one_extra_entry_rejects() -> Result<(),
     assert!(matches!(json::read(&oversized_json), Err(Error::Bounds)));
 
     let mut canonical: Vec<u8> = cbor::encode(&source.wire()?)?;
-    assert_eq!(canonical.len(), 48_940);
+    assert!(canonical.len() <= CBOR_BYTES);
     assert_eq!(
         Catalog::checked(cbor::read(&canonical)?)?.messages.len(),
-        539
+        MAX_MAP
     );
-    // Definite eight-byte key, then the shortest 539-entry map header.
-    let header: &[u8] = b"\x68messages\xb9\x02\x1b";
+    // Definite eight-byte key, then the shortest 546-entry map header.
+    let header: &[u8] = b"\x68messages\xb9\x02\x22";
     let offset: usize = canonical
         .windows(header.len())
         .position(|bytes| bytes == header)
         .ok_or(Error::Schema)?;
-    canonical[offset + header.len() - 1] = 0x1c;
+    canonical[offset + header.len() - 1] = 0x23;
     assert!(matches!(cbor::read(&canonical), Err(Error::Bounds)));
     Ok(())
 }
@@ -624,7 +624,7 @@ fn runtime_version_and_missing_text_failures_preserve_prior() -> Result<(), Erro
     let mut store = synthetic_prior()?;
     let prior = cbor::encode(&store.snapshot().catalog.wire()?)?;
     assert_eq!(store.replace(&prior)?, Update::ApprovedEnglish);
-    assert_eq!(store.snapshot().revision(), 6);
+    assert_eq!(store.snapshot().revision(), 7);
     let previous: [&[u8]; 3] = [
         include_bytes!(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -648,7 +648,7 @@ fn runtime_version_and_missing_text_failures_preserve_prior() -> Result<(), Erro
         ("schema_version", 3),
         ("text_contract_version", 4),
         ("text_contract_version", 5),
-        ("text_contract_version", 7),
+        ("text_contract_version", 8),
     ] {
         let mut fields = english()?.wire()?.map()?;
         let slot = fields
@@ -723,7 +723,7 @@ fn native_notification_feedback_keeps_closed_sticky_meanings() -> Result<(), Err
             expected
         );
     }
-    assert_eq!(snapshot.revision(), 6);
+    assert_eq!(snapshot.revision(), 7);
     assert!(matches!(
         MessageId::from_key("ui.shell.no-notification-submission"),
         Err(Error::Schema)

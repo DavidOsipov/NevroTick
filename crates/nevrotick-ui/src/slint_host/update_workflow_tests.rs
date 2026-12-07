@@ -227,7 +227,7 @@ fn preview_update_scenario_rejects_invalid_and_wrong_page_choices() -> Result<()
     test.assert_step(UpdateStage::Idle, 0);
     window.invoke_navigate(Page::About);
     window.invoke_preview_update_scenario(3);
-    for invalid in [i32::MIN, -1, 7, i32::MAX] {
+    for invalid in [i32::MIN, -1, 9, i32::MAX] {
         window.invoke_preview_update_scenario(invalid);
         assert_eq!(
             window.get_update_preview().scenario,
@@ -689,5 +689,221 @@ fn preview_update_cancel_retires_only_the_current_preinstall_operation()
     test.assert_step(UpdateStage::Installing, install);
     test.advance(install);
     test.assert_step(UpdateStage::Complete, install);
+    Ok(())
+}
+
+/// An unknown sample acknowledgement cannot launch a second installation.
+///
+/// # Errors
+/// Propagates fixture construction failure.
+/// # Panics
+/// Reconciliation must confirm the already attempted install through one guarded timer.
+#[test]
+fn preview_update_unknown_installed_reconciles_without_retry() -> Result<(), Box<dyn Error>> {
+    let test: TestSession = TestSession::new()?;
+    let window: &AppWindow = test.window();
+    window.invoke_navigate(Page::About);
+    window.invoke_preview_update_scenario(7);
+    assert_eq!(
+        window.get_update_preview().scenario,
+        UpdateCheckScenario::UnknownInstalled
+    );
+    let generation: i32 = test.open_offer();
+    window.invoke_preview_update_yes(generation);
+    for expected in [
+        UpdateStage::Verifying,
+        UpdateStage::Installing,
+        UpdateStage::OutcomeUnknown,
+    ] {
+        test.advance(generation);
+        test.assert_step(expected, generation);
+    }
+    let unknown: UpdatePreview = window.get_update_preview();
+    assert!(unknown.installed.is_empty());
+    assert_eq!(unknown.target.as_str(), "1.1.0");
+    assert!(!update_workflow::has_timer_for_test(&test.0.state));
+    assert_eq!(
+        window
+            .global::<FixtureCopy>()
+            .get_update_outcome_unknown()
+            .as_str(),
+        "Sample installation outcome unknown. Check installation status before considering another attempt."
+    );
+    window.invoke_preview_update_check();
+    window.invoke_preview_update_yes(generation);
+    window.invoke_preview_update_cancel(generation);
+    window.invoke_preview_update_scenario(0);
+    test.advance(generation);
+    test.assert_step(UpdateStage::OutcomeUnknown, generation);
+    window.invoke_preview_update_reconcile(generation + 1);
+    test.assert_step(UpdateStage::OutcomeUnknown, generation);
+    window.invoke_navigate(Page::Status);
+    window.invoke_preview_update_reconcile(generation);
+    test.assert_step(UpdateStage::OutcomeUnknown, generation);
+    window.invoke_navigate(Page::About);
+    window.invoke_preview_update_reconcile(generation);
+    test.assert_step(UpdateStage::Reconciling, generation);
+    assert!(update_workflow::has_timer_for_test(&test.0.state));
+    window.invoke_preview_update_reconcile(generation);
+    window.invoke_preview_update_check();
+    window.invoke_preview_update_yes(generation);
+    test.assert_step(UpdateStage::Reconciling, generation);
+    test.dispatch_at(399);
+    test.assert_step(UpdateStage::Reconciling, generation);
+    test.dispatch_at(400);
+    test.assert_step(UpdateStage::Installed, generation);
+    let resolved: UpdatePreview = window.get_update_preview();
+    assert_eq!(resolved.installed.as_str(), "1.1.0");
+    assert_eq!(resolved.target.as_str(), "1.1.0");
+    assert!(!update_workflow::has_timer_for_test(&test.0.state));
+    test.dispatch_at(800);
+    test.assert_step(UpdateStage::Installed, generation);
+    test.advance(generation);
+    window.invoke_preview_update_reconcile(generation);
+    window.invoke_preview_update_yes(generation);
+    test.assert_step(UpdateStage::Installed, generation);
+    assert_eq!(
+        window
+            .global::<FixtureCopy>()
+            .get_update_installed()
+            .as_str(),
+        "Sample reconciliation confirmed installation of the offered version. The running preview may still be older."
+    );
+    Ok(())
+}
+
+/// Rechecks keep a confirmed sample target installed until a distinct scenario is selected.
+///
+/// # Errors
+/// Propagates fixture construction failure.
+/// # Panics
+/// A second or later Check must not re-offer the same installed target.
+#[test]
+fn preview_update_confirmed_reconciliation_survives_repeated_checks() -> Result<(), Box<dyn Error>>
+{
+    let test: TestSession = TestSession::new()?;
+    let window: &AppWindow = test.window();
+    window.invoke_navigate(Page::About);
+    window.invoke_preview_update_scenario(7);
+    let installed: i32 = test.open_offer();
+    window.invoke_preview_update_yes(installed);
+    for _ in 0..3 {
+        test.advance(installed);
+    }
+    test.assert_step(UpdateStage::OutcomeUnknown, installed);
+    window.invoke_preview_update_reconcile(installed);
+    test.advance(installed);
+    test.assert_step(UpdateStage::Installed, installed);
+
+    let mut previous: i32 = installed;
+    for _ in 0..3 {
+        window.invoke_preview_update_check();
+        let current: i32 = window.get_update_preview().generation;
+        assert!(current > previous);
+        test.assert_step(UpdateStage::Checking, current);
+        test.advance(current);
+        test.assert_step(UpdateStage::NoUpdate, current);
+        test.assert_check_retired();
+        window.invoke_preview_update_yes(installed);
+        window.invoke_preview_update_yes(current);
+        test.assert_step(UpdateStage::NoUpdate, current);
+        window.invoke_preview_update_scenario(7);
+        test.assert_step(UpdateStage::NoUpdate, current);
+        previous = current;
+    }
+    window.invoke_preview_update_scenario(8);
+    test.assert_step(UpdateStage::Idle, previous);
+    assert!(test.open_offer() > previous);
+    Ok(())
+}
+
+/// A known completed sample installation also retires its fixed offer on later checks.
+///
+/// # Errors
+/// Propagates fixture construction failure.
+/// # Panics
+/// New checks may report no update but cannot ask to install the same target again.
+#[test]
+fn preview_update_known_installation_is_not_reoffered() -> Result<(), Box<dyn Error>> {
+    let test: TestSession = TestSession::new()?;
+    let window: &AppWindow = test.window();
+    window.invoke_navigate(Page::About);
+    let installed: i32 = test.open_offer();
+    window.invoke_preview_update_yes(installed);
+    for _ in 0..3 {
+        test.advance(installed);
+    }
+    test.assert_step(UpdateStage::Complete, installed);
+    for _ in 0..2 {
+        window.invoke_preview_update_check();
+        let current: i32 = window.get_update_preview().generation;
+        test.assert_step(UpdateStage::Checking, current);
+        test.advance(current);
+        test.assert_step(UpdateStage::NoUpdate, current);
+        test.assert_check_retired();
+    }
+    Ok(())
+}
+
+/// Definite no effect releases only a new Check, never reuses an old Yes.
+///
+/// # Errors
+/// Propagates fixture construction failure.
+/// # Panics
+/// Old deliveries must stay inert while a fresh healthy Check and Yes remain useful.
+#[test]
+fn preview_update_unknown_no_effect_requires_fresh_check_and_yes() -> Result<(), Box<dyn Error>> {
+    let test: TestSession = TestSession::new()?;
+    let window: &AppWindow = test.window();
+    window.invoke_navigate(Page::About);
+    window.invoke_preview_update_scenario(8);
+    assert_eq!(
+        window.get_update_preview().scenario,
+        UpdateCheckScenario::UnknownNoEffect
+    );
+    let old: i32 = test.open_offer();
+    window.invoke_preview_update_yes(old);
+    for _ in 0..3 {
+        test.advance(old);
+    }
+    test.assert_step(UpdateStage::OutcomeUnknown, old);
+    window.invoke_preview_update_reconcile(old);
+    test.assert_step(UpdateStage::Reconciling, old);
+    test.advance(old);
+    test.assert_step(UpdateStage::NoEffect, old);
+    assert_eq!(window.get_update_preview().installed.as_str(), "1.0.0");
+    assert!(!update_workflow::has_timer_for_test(&test.0.state));
+    assert_eq!(
+        window
+            .global::<FixtureCopy>()
+            .get_update_no_effect()
+            .as_str(),
+        "Sample reconciliation confirmed no installation occurred. Check for updates again and accept a new offer to retry."
+    );
+    window.invoke_preview_update_yes(old);
+    window.invoke_preview_update_reconcile(old);
+    test.advance(old);
+    test.assert_step(UpdateStage::NoEffect, old);
+
+    window.invoke_preview_update_scenario(0);
+    test.assert_step(UpdateStage::Idle, old);
+    let fresh: i32 = test.open_offer();
+    assert!(fresh > old);
+    for stale in [old, old - 1] {
+        window.invoke_preview_update_yes(stale);
+        window.invoke_preview_update_reconcile(stale);
+        test.advance(stale);
+        test.assert_step(UpdateStage::Offered, fresh);
+    }
+    window.invoke_preview_update_yes(fresh);
+    test.assert_step(UpdateStage::Downloading, fresh);
+    for expected in [
+        UpdateStage::Verifying,
+        UpdateStage::Installing,
+        UpdateStage::Complete,
+    ] {
+        test.advance(fresh);
+        test.assert_step(expected, fresh);
+    }
     Ok(())
 }

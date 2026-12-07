@@ -116,7 +116,7 @@ def _core_emit(data, feedback_slots, projection_header, expected_sha256):
     current_text_contract = data['text_contract_version'] >= 3
     if current_text_contract:
         GROUPS.append('UpdateOffer')
-    map_limit = 539 if data['text_contract_version'] >= 5 else 525 if data['text_contract_version'] >= 4 else 522 if current_text_contract else 512
+    map_limit = 546 if data['text_contract_version'] >= 7 else 539 if data['text_contract_version'] >= 5 else 525 if data['text_contract_version'] >= 4 else 522 if current_text_contract else 512
     expected_bounds = {'JSON_BYTES': 131072, 'CBOR_BYTES': 65536, 'STRING_BYTES': 1024, 'STRING_SCALARS': 512, 'KEY_BYTES': 96, 'DECODED_BYTES': 65536, 'MAX_DEPTH': 4, 'MAX_FIELDS': 2048, 'MAX_NODES': 4096, 'MAX_MAP': map_limit, 'MAX_WORK': 4000000, 'OUTPUT_BYTES': 4096, 'OUTPUT_UTF16': 2048, 'PROJECTION_BYTES': 131072, 'PROJECTION_UTF16': 65536}
     if not (data['bounds'] == expected_bounds and type(data['bounds']['MAX_MAP']) is int and data['bounds']['MAX_MAP'] == map_limit):
         raise Invalid('Protected contract shape rejected.')
@@ -212,28 +212,36 @@ def _core_emit(data, feedback_slots, projection_header, expected_sha256):
     for variant, field in feedback_slots:
         if not (re.fullmatch('[A-Z][A-Za-z0-9]*', variant) and re.fullmatch('[a-z][a-z0-9-]*', field)):
             raise Invalid('Protected contract shape rejected.')
-    slot_fields = {}
+    slot_fields = {namespace: {} for namespace in fields}
     static_entries = []
-    for ns, props in fields.items():
-        slot_fields[ns] = {}
-        for prop, value in props.items():
-            if value == 'preset-intervals':
-                entries = [('text', 'PREFERENCES_INTERVAL_OPTION_AUTOMATIC', None), ('minutes', 'INTERVAL_EVERY', 2), ('minutes', 'INTERVAL_EVERY', 5), ('minutes', 'INTERVAL_EVERY', 15), ('text', 'PREFERENCES_INTERVAL_OPTION_CUSTOM', None)]
-            elif value == 'example-durations':
-                entries = [('minutes', 'DURATION_MINUTES', number) for number in [5, 15, 30]]
-            elif value[0]['slint']['slot'] is not None:
-                selected = sorted(value, key=lambda row: row['slint']['slot'])
-                if not [row['slint']['slot'] for row in selected] == list(range(len(selected))):
-                    raise Invalid('Protected contract shape rejected.')
-                entries = [('text', row['symbol'], None) for row in selected]
-            else:
-                entries = [('text', value[0]['symbol'], None)]
-            indices = []
-            for index, entry in enumerate(entries):
-                constant = (ns + '_' + prop + ('_' + str(index) if len(entries) > 1 else '')).replace('-', '_').upper()
-                indices.append(len(static_entries))
-                static_entries.append((constant, *entry))
-            slot_fields[ns][prop] = {'indices': indices, 'array': isinstance(value, str) or value[0]['slint']['slot'] is not None}
+    ordered_properties = [(ns, prop, value) for ns, props in fields.items() for prop, value in props.items()]
+    if data['text_contract_version'] >= 7:
+        # Append the v7 fixture controls after all existing static slots. A
+        # namespace-first insertion would renumber unrelated UI projections.
+        appended_fixture = {
+            'update-scenario-unknown-installed', 'update-scenario-unknown-no-effect',
+            'update-outcome-unknown', 'update-reconcile', 'update-reconciling',
+            'update-installed', 'update-no-effect',
+        }
+        ordered_properties.sort(key=lambda item: item[0] == 'fixture' and item[1] in appended_fixture)
+    for ns, prop, value in ordered_properties:
+        if value == 'preset-intervals':
+            entries = [('text', 'PREFERENCES_INTERVAL_OPTION_AUTOMATIC', None), ('minutes', 'INTERVAL_EVERY', 2), ('minutes', 'INTERVAL_EVERY', 5), ('minutes', 'INTERVAL_EVERY', 15), ('text', 'PREFERENCES_INTERVAL_OPTION_CUSTOM', None)]
+        elif value == 'example-durations':
+            entries = [('minutes', 'DURATION_MINUTES', number) for number in [5, 15, 30]]
+        elif value[0]['slint']['slot'] is not None:
+            selected = sorted(value, key=lambda row: row['slint']['slot'])
+            if not [row['slint']['slot'] for row in selected] == list(range(len(selected))):
+                raise Invalid('Protected contract shape rejected.')
+            entries = [('text', row['symbol'], None) for row in selected]
+        else:
+            entries = [('text', value[0]['symbol'], None)]
+        indices = []
+        for index, entry in enumerate(entries):
+            constant = (ns + '_' + prop + ('_' + str(index) if len(entries) > 1 else '')).replace('-', '_').upper()
+            indices.append(len(static_entries))
+            static_entries.append((constant, *entry))
+        slot_fields[ns][prop] = {'indices': indices, 'array': isinstance(value, str) or value[0]['slint']['slot'] is not None}
     static_count = len(static_entries)
     output_count = static_count + len(feedback_slots)
     feedback_indices = {field: static_count + index for index, (_, field) in enumerate(feedback_slots)}

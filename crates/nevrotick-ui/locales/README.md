@@ -1,8 +1,8 @@
 # English catalog source
 
-`en.json` is the complete **unapproved** English candidate for text contract 6,
-catalog schema 2 and catalog revision 6. It has 539 active IDs. The protected
-registry keeps 626 stable ordinals, including 87 retired or reserved meanings.
+`en.json` is the complete **unapproved** English candidate for text contract 7,
+catalog schema 2 and catalog revision 7. It has 546 active IDs. The protected
+registry keeps 633 stable ordinals, including 87 retired or reserved meanings.
 GUI build 2 is an informational code-owned fact; compatible build-only fixes do
 not require a new translation file.
 

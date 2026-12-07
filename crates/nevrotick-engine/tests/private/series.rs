@@ -3762,16 +3762,16 @@ fn check_final_guard_summary(
         first.sent(),
         first.send_disposition() == crate::SendDisposition::ConfirmedComplete
     );
+    assert_eq!(series.attempts()[0].unreported_registration_at(), None);
     assert_eq!(
         (first.received(), first.rejected()),
         expected_counts,
         "final-guard refusal must count each selected reply exactly once"
     );
-    assert!(
-        series.attempts()[1..]
-            .iter()
-            .all(|attempt| attempt.not_started_cause() == Some(remaining_cause))
-    );
+    assert!(series.attempts()[1..].iter().all(|attempt| {
+        attempt.not_started_cause() == Some(remaining_cause)
+            && attempt.unreported_registration_at().is_none()
+    }));
     assert_eq!(series.admitted_sample_count(), 0);
     assert_eq!(series.eligible_sample_count(), 0);
     Ok(())
@@ -3811,6 +3811,68 @@ fn first_terminal_in_series(
         );
     }
     Ok(series)
+}
+
+/// A registered request whose transfer is refused remains issued history,
+/// distinct from a later position for which no socket was registered.
+/// # Errors
+/// Preserve genuine socket registration and receiver failures.
+/// # Panics
+/// Require the prior terminal report, the original registration and no invented
+/// terminal time or statistical admission for the unreported request.
+#[test]
+fn failed_transfer_preserves_issued_unreported_position() -> Result<(), Box<dyn Error>> {
+    runtime()?.block_on(async {
+        let shared: Arc<RunClockContext> = context();
+        let mut receiver: SeriesReceiver = unmanaged_receiver(Arc::clone(&shared), peer(), None);
+        let quiet: Control = Control {
+            stop: false,
+            epoch: 0,
+        };
+        let first: Completion = completion(0, Arc::clone(&shared))?;
+        receiver.issue(copy_owner(&first.owner))?;
+        receiver.receive(first, quiet)?;
+
+        let second: Completion = completion(1, shared)?;
+        let registered_at: Instant = second.owner.registered_at;
+        receiver.issue(copy_owner(&second.owner))?;
+        let wrong_checkpoint: Control = Control {
+            stop: true,
+            epoch: 0,
+        };
+        assert!(matches!(
+            receiver.receive(second, wrong_checkpoint),
+            Err(PilotError::InternalState)
+        ));
+        let series: SeriesReport =
+            receiver.finish(SeriesEnd::Failure, Some(PilotError::InternalState));
+        assert_eq!(series.end(), SeriesEnd::Failure);
+        assert_eq!(
+            series
+                .primary_failure()
+                .ok_or(PilotError::InternalState)?
+                .code(),
+            "internal_state"
+        );
+        assert!(series.attempts()[0].report().is_some());
+        assert!(series.attempts()[0].timing().is_some());
+        assert_eq!(series.attempts()[0].unreported_registration_at(), None);
+        assert!(series.attempts()[1].report().is_none());
+        assert!(series.attempts()[1].timing().is_none());
+        assert_eq!(series.attempts()[1].not_started_cause(), None);
+        assert_eq!(
+            series.attempts()[1].unreported_registration_at(),
+            Some(registered_at)
+        );
+        assert_eq!(
+            series.attempts()[2].not_started_cause(),
+            Some(SeriesNotStartedCause::PrimaryFailure)
+        );
+        assert_eq!(series.attempts()[2].unreported_registration_at(), None);
+        assert_eq!(series.admitted_sample_count(), 0);
+        assert_eq!(series.eligible_sample_count(), 0);
+        Ok::<(), Box<dyn Error>>(())
+    })
 }
 
 /// A reversed pre-send capture can consume readiness budget without entering

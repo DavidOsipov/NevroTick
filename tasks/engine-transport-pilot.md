@@ -40326,9 +40326,11 @@ Engine selections for both portable profiles. Four earlier failed or stopped
 development rows remain recorded, without pass credit. The exact receipt
 hashes, source-map readback and bounded resource method are in
 [the build task](build-optimization.md#q-s09-historical-series-source-context-rust-checkpoint--7-december-2026).
-The source is staged locally, not yet published on `main`; PR #45 remains open
-until that integrated candidate lands. Its prior CodeRabbit review and hosted
-success bind its older signed head, not this combination.
+At this checkpoint the source was staged locally and PR #45 was still open.
+The integrated candidate was subsequently published on `main` as signed
+`5bf4d27bd1a1b54235ed437a0d1fda083a18236d`; PR #45 was closed as
+superseded, without a GitHub merge commit. Its prior CodeRabbit review and
+hosted success bind its older signed head, not the integrated commit.
 
 This source child does not produce a Q batch. `SourceIdentity` is a
 process-local identity, not a durable producer or round ID, and the
@@ -40339,3 +40341,39 @@ identity and loss accounting outside these getters. Qualified UTC/active-time
 mapping, original Q attempt-start and completion-stage provenance, bounded
 serialized writer handoff, native custody, current Engine 90%/95% metrics,
 complete MSIX and release acceptance remain open.
+
+### Q-S09 issued request without a transferred report — 7 December 2026
+
+The series receiver now keeps an issued request separate from a position that
+was never registered. If transfer of a terminal report fails after successful
+socket registration, the original request identity and local monotonic
+registration instant remain in an `IssuedUnreported` position. Its read-only
+accessor supplies neither terminal timing nor evidence of a native send. The
+series is a failure; earlier moved reports remain intact, and later genuinely
+unstarted positions retain their typed reason. No RTT, eligible sample or Q
+metric is made from the missing terminal report.
+
+A private receiver control faults the second transfer after a genuine first
+completion and second registration, then checks all three positions and the
+absence of statistical admission. Public loopback controls keep reported and
+unstarted neighbors exclusive. Independent source review found no material
+flaw in this narrow classification repair. The
+[configured combined checkpoint](build-optimization.md#q-s09-issued-history-and-up-ui-07-sample-combined-rust-checkpoint--7-december-2026)
+passed portable default **52/52**, explicit KE **53/53**, and both
+Windows-target static profiles **35/35** stages on the r9 exact combined source. The new case
+appeared in discovery and passed in ordinary and optimized Engine selections
+for both portable profiles. Earlier Clippy-stopped development rows retain no
+pass credit. The cross-build establishes no native Windows behavior.
+The later UI-only r10 confirmed-target repair did not change this Engine
+source. Its configured portable profiles again discovered and passed the
+issued-without-report case in ordinary and optimized selections; both Windows
+target profiles and current-source dependency rows also passed. The exact
+[r10 receipts](build-optimization.md#q-s09-issued-history-and-up-ui-07-sample-combined-rust-checkpoint--7-december-2026)
+bind that combined candidate, while the r9 numbers above remain historical.
+
+This does not create a Q batch or qualify attempt time. The registration
+instant is process-local and monotonic; the actual scheduler must still own
+durable round/attempt IDs, effective policy, qualified UTC/active-time
+mapping, missing-completion accounting and serialized bounded writer handoff.
+Native Windows, Engine metrics, complete MSIX and release acceptance remain
+open.

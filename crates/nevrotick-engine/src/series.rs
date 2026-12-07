@@ -438,10 +438,17 @@ pub enum SeriesEnd {
     Failure,
 }
 
-/// Private exclusive state: a not-started position or its actual moved completion.
+/// Private exclusive state: no issue, an issue without a transferred report, or
+/// the actual moved terminal completion.
 enum AttemptState {
-    /// No registered request produced a terminal record at this position.
+    /// No request was registered at this position.
     NotStarted(SeriesNotStartedCause),
+    /// The original request was registered, but its terminal report could not
+    /// be transferred. Its native send and completion positions remain unknown.
+    IssuedUnreported {
+        /// Original successful Tokio socket registration, on this process clock.
+        registered_at: Instant,
+    },
     /// Historical terminal record, inseparable from its matching facts.
     Report {
         /// The actual terminal owner result and its bounded cause.
@@ -488,7 +495,8 @@ impl SeriesAttemptTiming {
 pub struct SeriesAttempt {
     /// Original fixed plan position, zero through two.
     index: u8,
-    /// Sole privately transferred historical result, or explicit non-start reason.
+    /// Sole privately transferred result, issued-without-report history, or
+    /// explicit non-start reason.
     state: AttemptState,
     /// Actual retired request identity, including terminal outcomes without facts.
     identity: Option<Arc<()>>,
@@ -515,7 +523,7 @@ impl SeriesAttempt {
     pub const fn report(&self) -> Option<&SlotReport> {
         match &self.state {
             AttemptState::Report { report, .. } => Some(report),
-            AttemptState::NotStarted(_) => None,
+            AttemptState::NotStarted(_) | AttemptState::IssuedUnreported { .. } => None,
         }
     }
 
@@ -524,16 +532,27 @@ impl SeriesAttempt {
     pub const fn timing(&self) -> Option<SeriesAttemptTiming> {
         match &self.state {
             AttemptState::Report { timing, .. } => Some(*timing),
-            AttemptState::NotStarted(_) => None,
+            AttemptState::NotStarted(_) | AttemptState::IssuedUnreported { .. } => None,
         }
     }
 
-    /// Return a typed reason only when this position has no terminal report.
+    /// Return a typed reason only when no request was registered here.
     #[must_use]
     pub const fn not_started_cause(&self) -> Option<SeriesNotStartedCause> {
         match self.state {
             AttemptState::NotStarted(cause) => Some(cause),
-            AttemptState::Report { .. } => None,
+            AttemptState::IssuedUnreported { .. } | AttemptState::Report { .. } => None,
+        }
+    }
+
+    /// Return the original registration only for an issued request whose
+    /// terminal report was refused. This local monotonic instant is neither a
+    /// persistent Q attempt time nor evidence of a native send or completion.
+    #[must_use]
+    pub const fn unreported_registration_at(&self) -> Option<Instant> {
+        match self.state {
+            AttemptState::IssuedUnreported { registered_at } => Some(registered_at),
+            AttemptState::NotStarted(_) | AttemptState::Report { .. } => None,
         }
     }
 }
@@ -892,8 +911,25 @@ impl SeriesReceiver {
     }
 
     /// Publish all retained positions and explicitly classify every remaining one.
+    /// An issued request without a transferred report remains separate from a
+    /// request that was never registered. Neither state invents terminal facts.
     fn finish(mut self, mut end: SeriesEnd, mut primary: Option<PilotError>) -> SeriesReport {
-        if end == SeriesEnd::Completed && (self.next != ATTEMPTS || self.issued.is_some()) {
+        let issued: Option<RequestOwner> = self.issued.take();
+        if let Some(owner) = issued {
+            end = SeriesEnd::Failure;
+            primary = primary.or(Some(PilotError::InternalState));
+            if let Some(position) = self.attempts.get_mut(self.next)
+                && position.index == owner.index
+                && position.identity.is_none()
+                && matches!(position.state, AttemptState::NotStarted(_))
+            {
+                position.identity = Some(owner.identity);
+                position.state = AttemptState::IssuedUnreported {
+                    registered_at: owner.registered_at,
+                };
+            }
+        }
+        if end == SeriesEnd::Completed && self.next != ATTEMPTS {
             end = SeriesEnd::Failure;
             primary = primary.or(Some(PilotError::InternalState));
         }

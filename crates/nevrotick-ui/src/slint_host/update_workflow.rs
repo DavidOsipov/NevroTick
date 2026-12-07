@@ -32,10 +32,14 @@ enum CheckScenario {
     IdentityUnknown,
     /// An external management policy owns updating.
     ExternallyManaged,
+    /// The sample acknowledgement is lost; reconciliation finds installation.
+    UnknownInstalled,
+    /// The sample acknowledgement is lost; reconciliation finds no effect.
+    UnknownNoEffect,
 }
 
 impl CheckScenario {
-    /// Admit only the seven code-owned raw choices, preserving state on rejection.
+    /// Admit only the nine code-owned raw choices, preserving state on rejection.
     const fn from_raw(choice: i32) -> Option<Self> {
         match choice {
             0 => Some(Self::Available),
@@ -45,6 +49,8 @@ impl CheckScenario {
             4 => Some(Self::TimeUnavailable),
             5 => Some(Self::IdentityUnknown),
             6 => Some(Self::ExternallyManaged),
+            7 => Some(Self::UnknownInstalled),
+            8 => Some(Self::UnknownNoEffect),
             _ => None,
         }
     }
@@ -59,10 +65,12 @@ impl CheckScenario {
             Self::TimeUnavailable => UpdateCheckScenario::TimeUnavailable,
             Self::IdentityUnknown => UpdateCheckScenario::IdentityUnknown,
             Self::ExternallyManaged => UpdateCheckScenario::ExternallyManaged,
+            Self::UnknownInstalled => UpdateCheckScenario::UnknownInstalled,
+            Self::UnknownNoEffect => UpdateCheckScenario::UnknownNoEffect,
         }
     }
 
-    /// Resolve the frozen fixture check; only Available can produce an offer.
+    /// Resolve the frozen fixture check; three choices produce one exact offer.
     const fn finish(self) -> Phase {
         match self {
             Self::Available => Phase::Offered(SampleOffer::CHECKED),
@@ -72,12 +80,31 @@ impl CheckScenario {
             Self::TimeUnavailable => Phase::TimeUnavailable,
             Self::IdentityUnknown => Phase::IdentityUnknown,
             Self::ExternallyManaged => Phase::ExternallyManaged,
+            Self::UnknownInstalled => Phase::Offered(SampleOffer {
+                outcome: SampleOutcome::UnknownInstalled,
+                ..SampleOffer::CHECKED
+            }),
+            Self::UnknownNoEffect => Phase::Offered(SampleOffer {
+                outcome: SampleOutcome::UnknownNoEffect,
+                ..SampleOffer::CHECKED
+            }),
         }
     }
 }
 
-/// One fixed sample release version with three numeric components.
+/// A closed simulation result, frozen with the checked offer before consent.
 #[derive(Clone, Copy)]
+enum SampleOutcome {
+    /// The ordinary sample install finishes with a known result.
+    KnownInstalled,
+    /// Only reconciliation confirms the sample installation completed.
+    UnknownInstalled,
+    /// Only reconciliation confirms the sample installation had no effect.
+    UnknownNoEffect,
+}
+
+/// One fixed sample release version with three numeric components.
+#[derive(Clone, Copy, Eq, PartialEq)]
 struct SampleVersion([u16; 3]);
 
 impl SampleVersion {
@@ -124,6 +151,8 @@ struct SampleOffer {
     bytes: u32,
     /// Material conditions bound to the offered copy and decision.
     terms: SampleTerms,
+    /// The code-owned eventual result of this one simulated attempt.
+    outcome: SampleOutcome,
 }
 
 impl SampleOffer {
@@ -134,6 +163,7 @@ impl SampleOffer {
         channel: SampleChannel::Stable,
         bytes: 12_582_912,
         terms: SampleTerms::UnmeteredNonRoamingUnmanaged,
+        outcome: SampleOutcome::KnownInstalled,
     };
 
     /// Select the offer view whose text discloses these exact conditions.
@@ -162,6 +192,14 @@ enum Phase {
     Installing(SampleOffer),
     /// All simulated steps completed and the timer has retired.
     Complete,
+    /// The acknowledgement was lost; no new installation may start.
+    OutcomeUnknown(SampleOffer),
+    /// Read-only sample reconciliation is in progress.
+    Reconciling(SampleOffer),
+    /// Reconciliation confirmed that this sample installation completed.
+    Installed(SampleOffer),
+    /// Reconciliation confirmed that this sample installation had no effect.
+    NoEffect(SampleOffer),
     /// A pre-install operation was cancelled and its timer retired.
     Cancelled,
     /// A successful current fixture check found no eligible update.
@@ -184,6 +222,8 @@ impl Phase {
         match self {
             Self::Idle
             | Self::Complete
+            | Self::Installed(_)
+            | Self::NoEffect(_)
             | Self::Cancelled
             | Self::NoUpdate
             | Self::Offline
@@ -195,7 +235,9 @@ impl Phase {
             | Self::Offered(_)
             | Self::Downloading(_)
             | Self::Verifying(_)
-            | Self::Installing(_) => false,
+            | Self::Installing(_)
+            | Self::OutcomeUnknown(_)
+            | Self::Reconciling(_) => false,
         }
     }
 }
@@ -207,6 +249,8 @@ enum Arm {
     Check,
     /// Advances steps only after consent.
     Progress,
+    /// Resolves an unknown sample result without repeating installation.
+    Reconcile,
 }
 
 /// The accepted About-only state and sole pending timer for one UI session.
@@ -216,6 +260,8 @@ pub(super) struct UpdatePreviewState {
     generation: i32,
     /// Accepted fixture choice, copied into each pending check at its start.
     scenario: CheckScenario,
+    /// Fixed target whose installation this session has confirmed.
+    confirmed_installed_target: Option<SampleVersion>,
     /// Sole accepted phase and current offer custody.
     phase: Phase,
     /// At most one scheduled arm, with weak references to the UI owner.
@@ -233,6 +279,10 @@ impl UpdatePreviewState {
             Phase::Verifying(offer) => (UpdateStage::Verifying, Some(offer)),
             Phase::Installing(offer) => (UpdateStage::Installing, Some(offer)),
             Phase::Complete => (UpdateStage::Complete, None),
+            Phase::OutcomeUnknown(offer) => (UpdateStage::OutcomeUnknown, Some(offer)),
+            Phase::Reconciling(offer) => (UpdateStage::Reconciling, Some(offer)),
+            Phase::Installed(offer) => (UpdateStage::Installed, Some(offer)),
+            Phase::NoEffect(offer) => (UpdateStage::NoEffect, Some(offer)),
             Phase::Cancelled => (UpdateStage::Cancelled, None),
             Phase::NoUpdate => (UpdateStage::NoUpdate, None),
             Phase::Offline => (UpdateStage::Offline, None),
@@ -248,7 +298,11 @@ impl UpdatePreviewState {
             ..UpdatePreview::default()
         };
         if let Some(offer) = offer {
-            preview.installed = offer.installed.display();
+            preview.installed = match self.phase {
+                Phase::OutcomeUnknown(_) | Phase::Reconciling(_) => slint::SharedString::default(),
+                Phase::Installed(_) => offer.target.display(),
+                _ => offer.installed.display(),
+            };
             preview.target = offer.target.display();
             preview.channel = offer.channel.display().into();
             preview.size = format!("{} B", offer.bytes).into();
@@ -294,6 +348,13 @@ pub(super) fn install(window: &AppWindow, state: &Rc<RefCell<BindingState>>) {
             cancel(&window, &state, generation);
         }
     });
+    let weak: slint::Weak<AppWindow> = window.as_weak();
+    let owner: Weak<RefCell<BindingState>> = Rc::downgrade(state);
+    window.on_preview_update_reconcile(move |generation| {
+        if let (Some(window), Some(state)) = (weak.upgrade(), owner.upgrade()) {
+            reconcile(&window, &state, generation);
+        }
+    });
 }
 
 /// Change the next fixture only on visible About while no operation is active.
@@ -314,6 +375,7 @@ fn select_scenario(window: &AppWindow, state: &RefCell<BindingState>, choice: i3
         }
         if owner.updates.scenario != scenario {
             owner.updates.scenario = scenario;
+            owner.updates.confirmed_installed_target = None;
             // A previous result described the previous fixture. Clear its view
             // rather than combine it with a newly selected sample condition.
             owner.updates.phase = Phase::Idle;
@@ -396,8 +458,16 @@ fn check(window: &AppWindow, state: &Rc<RefCell<BindingState>>) {
         let Some(generation) = owner.updates.generation.checked_add(1) else {
             return;
         };
+        // This fixture has one fixed target. Keep its confirmed installation
+        // across checks until the operator selects a different sample scenario.
+        let scenario: CheckScenario =
+            if owner.updates.confirmed_installed_target == Some(SampleOffer::CHECKED.target) {
+                CheckScenario::NoUpdate
+            } else {
+                owner.updates.scenario
+            };
         owner.updates.generation = generation;
-        owner.updates.phase = Phase::Checking(owner.updates.scenario);
+        owner.updates.phase = Phase::Checking(scenario);
         owner.updates.projection()
     };
     arm(window, state, preview.generation, Arm::Check);
@@ -446,6 +516,29 @@ fn resolve(
     apply(window, preview);
 }
 
+/// Check only the current unknown sample attempt; never repeat its install arm.
+fn reconcile(window: &AppWindow, state: &Rc<RefCell<BindingState>>, generation: i32) {
+    let Some(_guard) = ProjectionGuard::enter(state) else {
+        return;
+    };
+    if !offer_visible(window) {
+        return;
+    }
+    let preview: UpdatePreview = {
+        let mut owner: std::cell::RefMut<'_, BindingState> = state.borrow_mut();
+        if owner.navigation.page() != SessionPage::About || owner.updates.generation != generation {
+            return;
+        }
+        let Phase::OutcomeUnknown(offer) = owner.updates.phase else {
+            return;
+        };
+        owner.updates.phase = Phase::Reconciling(offer);
+        owner.updates.projection()
+    };
+    arm(window, state, generation, Arm::Reconcile);
+    apply(window, preview);
+}
+
 /// Schedule the admitted check or progress arm. The caller holds the guard.
 fn arm(window: &AppWindow, state: &Rc<RefCell<BindingState>>, generation: i32, arm: Arm) {
     const STEP: Duration = Duration::from_millis(400);
@@ -480,15 +573,34 @@ fn tick(state: &RefCell<BindingState>, window: &AppWindow, generation: i32, arm:
             (Phase::Checking(_), Arm::Check) => Phase::Idle,
             (Phase::Downloading(offer), Arm::Progress) => Phase::Verifying(*offer),
             (Phase::Verifying(offer), Arm::Progress) => Phase::Installing(*offer),
-            (Phase::Installing(_), Arm::Progress) => Phase::Complete,
+            (Phase::Installing(offer), Arm::Progress) => match offer.outcome {
+                SampleOutcome::KnownInstalled => Phase::Complete,
+                SampleOutcome::UnknownInstalled | SampleOutcome::UnknownNoEffect => {
+                    Phase::OutcomeUnknown(*offer)
+                }
+            },
+            (Phase::Reconciling(offer), Arm::Reconcile) => match offer.outcome {
+                SampleOutcome::UnknownInstalled => Phase::Installed(*offer),
+                SampleOutcome::UnknownNoEffect => Phase::NoEffect(*offer),
+                SampleOutcome::KnownInstalled => return,
+            },
             _ => return,
         };
-        let timer: Option<Timer> =
-            if updates.phase.ready() || matches!(updates.phase, Phase::Offered(_)) {
-                updates.timer.take()
-            } else {
-                None
-            };
+        let confirmed_target: Option<SampleVersion> = match &updates.phase {
+            Phase::Complete => Some(SampleOffer::CHECKED.target),
+            Phase::Installed(offer) => Some(offer.target),
+            _ => None,
+        };
+        if let Some(target) = confirmed_target {
+            updates.confirmed_installed_target = Some(target);
+        }
+        let timer: Option<Timer> = if updates.phase.ready()
+            || matches!(updates.phase, Phase::Offered(_) | Phase::OutcomeUnknown(_))
+        {
+            updates.timer.take()
+        } else {
+            None
+        };
         (updates.projection(), timer)
     };
     drop(timer);
@@ -507,10 +619,10 @@ pub(super) fn advance_for_test(
     window: &AppWindow,
     generation: i32,
 ) {
-    let arm: Arm = if matches!(state.borrow().updates.phase, Phase::Checking(_)) {
-        Arm::Check
-    } else {
-        Arm::Progress
+    let arm: Arm = match &state.borrow().updates.phase {
+        Phase::Checking(_) => Arm::Check,
+        Phase::Reconciling(_) => Arm::Reconcile,
+        _ => Arm::Progress,
     };
     tick(state, window, generation, arm);
 }

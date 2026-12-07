@@ -3780,3 +3780,55 @@ misattribution from a different analysis lane: this capture verifier has no
 separately reviewed SDK/policy transition with its normal source, tool and
 rendered-output checks. The current native, accessibility and release gates
 stay open.
+
+### UP-UI-07 unknown installation sample reconciliation — 7 December 2026
+
+The About fixture now has two explicitly simulated lost-acknowledgement
+outcomes. After its single accepted offer reaches Installing, each shows
+Outcome unknown and disables another Check or Yes. **Check installation
+status** starts one read-only sample reconciliation for the same generation:
+one case confirms installation and the other confirms no effect. A definite
+no-effect permits a fresh Check and separately accepted offer. After normal
+completion or reconciliation confirms the fixed sample target, repeated Checks
+start fresh generations and report **No update** without re-offering it. An
+explicit different sample scenario resets that session-only confirmation; old
+Yes callbacks remain inert. Navigation,
+stale generations and duplicate callbacks cannot turn the unknown or
+reconciling state into another install. The checked offer freezes its selected
+sample result before consent; no package, helper or native installation is
+invoked.
+
+Seven new English meanings extend the test-only catalog to contract revision
+7 with **546 active and 546 used IDs**. The existing 427 static projection
+slots keep their order; seven fixture slots append before the typed-feedback
+cohort. The production semantic-approval ledger remains empty. The focused
+Python codegen/coverage/native controls passed **145/145**, and the source
+gate passed with zero errors. Independent read-only review found one stale
+revision-six Rust test assertion, which was corrected before the configured
+Rust row. The first combined portable row stopped at an Engine test-helper
+Clippy limit; the second stopped at a duplicate UI match arm. Both failures
+remain in their own receipts. The r9 combined candidate passed the
+[configured portable default row](build-optimization.md#q-s09-issued-history-and-up-ui-07-sample-combined-rust-checkpoint--7-december-2026)
+**52/52** stages and explicit KE **53/53** stages, including the new UI
+ordinary tests and corrected catalog publication test. Both Windows-target
+static profiles passed **35/35** stages. These rows are source/portable and
+cross-build evidence, not native or installed-product observations.
+
+Independent pre-commit review then found that one post-Installed Check could
+report No update while a second Check re-offered the same fixed target. The
+r10 receiver now retains confirmed installation across repeated Checks after
+both known completion and reconciled installation. Two new Rust controls
+exercise repeated No update, stale Yes refusal, same-scenario preservation and
+explicit distinct-scenario reset. The
+[r10 configured checkpoint](build-optimization.md#q-s09-issued-history-and-up-ui-07-sample-combined-rust-checkpoint--7-december-2026)
+passed portable default **52/52**, explicit KE **53/53** and both Windows-target
+static profiles **35/35** stages; both current-source dependency/advisory
+profiles passed **30/30** within their retained snapshot window. The r9 rows
+above bind earlier source bytes. No native installed-state evidence follows.
+
+This is a presentation/interaction fixture, not durable reconciliation or
+actual installed-state evidence. UP-UI-07 still needs the helper/package owner
+to query surviving authoritative state after a lost acknowledgement, retain
+the exact accepted target and consumed intent, and establish both installed
+and no-effect outcomes under Windows fault controls. Human critical-copy
+approval, native accessibility and package/release qualification remain open.

@@ -31,6 +31,8 @@ SCALAR_BINDING_ALIASES = {
         'scenario-metadata-expired', 'scenario-time-unavailable', 'scenario-identity-unknown',
         'scenario-externally-managed', 'no-update', 'offline', 'metadata-expired',
         'time-unavailable', 'identity-unknown', 'externally-managed',
+        'scenario-unknown-installed', 'scenario-unknown-no-effect',
+        'outcome-unknown', 'reconcile', 'reconciling', 'installed', 'no-effect',
     )},
 }
 

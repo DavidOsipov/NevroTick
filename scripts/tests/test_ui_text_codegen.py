@@ -100,7 +100,7 @@ class CodeGeneration(unittest.TestCase):
         self.assertNotIn(b'UiFixtureCopy', files['localization-copy.slint'])
         self.assertNotIn('no-notification-submission', slots['fields']['shell'])
 
-    def test_coarse_recovery_v6_extends_exact_v2_registry_and_keeps_existing_budgets(self) -> None:
+    def test_reconciliation_v7_extends_exact_v2_registry_and_keeps_existing_slots(self) -> None:
         root: Path = SCRIPTS.parent
         raw: bytes = GEN._read_regular(root / GEN.CONTRACT_PATH, GEN.MAX_CONTRACT_BYTES)
         current: dict[str, object] = GEN.protected_json.read(raw)
@@ -108,9 +108,9 @@ class CodeGeneration(unittest.TestCase):
             FIXTURES / 'ui-text-codegen-contract-v2.json', GEN.MAX_CONTRACT_BYTES))
         english: dict[str, object] = GEN.protected_json.read(GEN._read_regular(
             root / 'crates/nevrotick-ui/locales/en.json', 131072))
-        self.assertEqual((current['catalog_schema_version'], current['text_contract_version']), (2, 6))
-        self.assertEqual((english['text_contract_version'], english['catalog_revision']), (6, 6))
-        self.assertEqual(current['bounds'], {**historical['bounds'], 'MAX_MAP': 539})
+        self.assertEqual((current['catalog_schema_version'], current['text_contract_version']), (2, 7))
+        self.assertEqual((english['text_contract_version'], english['catalog_revision']), (7, 7))
+        self.assertEqual(current['bounds'], {**historical['bounds'], 'MAX_MAP': 546})
         expected_revised: dict[str, tuple[str, ...]] = {
             'ui.recovery.description': ('broker correction', 'precise NTS'),
             'ui.recovery.no-effect': ('Signed Roughtime evidence alone', 'confirmed broker correction', 'strict NTS'),
@@ -150,7 +150,7 @@ class CodeGeneration(unittest.TestCase):
                     'scenario-externally-managed', 'no-update', 'offline', 'metadata-expired',
                     'time-unavailable', 'identity-unknown', 'externally-managed')
         ids: list[str] = ['ui.update.' + field for field in expected]
-        added: list[dict[str, object]] = current['messages'][596:]
+        added: list[dict[str, object]] = current['messages'][596:626]
         self.assertEqual([row['key'] for row in added], ids)
         self.assertEqual([row['ordinal'] for row in added], list(range(597, 627)))
         self.assertEqual([row['key'] for row in added if row['group'] == 'UpdateOffer'], ids[2:9] + ids[13:16] + ids[24:])
@@ -160,11 +160,25 @@ class CodeGeneration(unittest.TestCase):
         for row in added:
             self.assertEqual(english['messages'][row['key']], {'args': {}, **row['reference']})
 
+        reconciliation: tuple[str, ...] = (
+            'scenario-unknown-installed', 'scenario-unknown-no-effect',
+            'outcome-unknown', 'reconcile', 'reconciling', 'installed', 'no-effect',
+        )
+        appended: list[dict[str, object]] = current['messages'][626:]
+        self.assertEqual([row['key'] for row in appended],
+                         ['ui.update.' + field for field in reconciliation])
+        self.assertEqual([row['ordinal'] for row in appended], list(range(627, 634)))
+        self.assertTrue(all(row['group'] == 'UpdateOffer' and row['active'] for row in appended))
+        for row in appended:
+            self.assertEqual(english['messages'][row['key']], {'args': {}, **row['reference']})
+
         files: dict[str, bytes] = GEN._emit_files(raw, hashlib.sha256(raw).hexdigest(), self.template)
         slots: dict[str, object] = GEN.protected_json.read(files['output-slot-map.json'])
-        self.assertEqual((slots['static_count'], slots['output_count']), (427, 456))
+        self.assertEqual((slots['static_count'], slots['output_count']), (434, 463))
         self.assertEqual([slots['fields']['fixture']['update-' + field]['indices'] for field in expected],
                          [[index] for index in range(110, 140)])
+        self.assertEqual([slots['fields']['fixture']['update-' + field]['indices'] for field in reconciliation],
+                         [[index] for index in range(427, 434)])
         fingerprint: str = hashlib.sha256(files['contract-fingerprint-input.bin']).hexdigest()
         self.assertEqual(english['source_fingerprint'], fingerprint)
 
