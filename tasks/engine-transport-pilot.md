@@ -40043,11 +40043,12 @@ describe the changed Rust files. Their campaigns remain closed, and the
 if obtained, must be recorded separately from this source review.
 
 The real Q-S09 scheduler/effective-policy owner, stable producer/round IDs,
-original attempt timing and completion provenance, bounded terminal and
-supplemental handoff, serialized SQLite writer and native custody remain with
-their existing task/architecture owners. `NotInvoked` alone does not establish
-a known before-send cancellation, and `InvokedUnconfirmed` establishes neither
-OS call entry, peer delivery nor a known after-send terminal outcome.
+qualified original attempt-start/clock and completion provenance, bounded
+terminal and supplemental handoff, serialized SQLite writer and native custody
+remain with their existing task/architecture owners. `NotInvoked` alone does
+not establish a known before-send cancellation, and `InvokedUnconfirmed`
+establishes neither OS call entry, peer delivery nor a known after-send
+terminal outcome.
 
 **First hosted compile refusal — 6 December:** [PR #43's Rust product
 run](https://github.com/DavidOsipov/NevroTick/actions/runs/47672552401/job/146154793410)
@@ -40112,3 +40113,229 @@ Retained `baseline43b.log` and `fault43b.log` hash to
 These are two selected test-sensitivity witnesses on the later tree, not a
 generated inventory or current 90%/95% Engine result. Native Windows and Q
 integration remain open.
+
+**Q-S02 merged-head readback — 7 December:** [PR #43](https://github.com/DavidOsipov/NevroTick/pull/43)
+was squash-merged as `e4cd3a97d950c136ac52bab1b965c3c43b25519f`.
+Its tree `ee703baa9d7070a3d2c1cdf3f81ee8439112ffa5` exactly matches the
+signed reviewed PR head `9fe63e9`; the merge has sole parent `d0a861d`.
+The exact PR tree passed [Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47705116161)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47705116242).
+The Rust job's synthetic merge checkout had the same tree and passed format,
+compiler, Clippy, Engine product tests, doctests and optimized tests in both
+default and explicit KE profiles. Separate [dynamic CodeQL](https://github.com/DavidOsipov/NevroTick/actions/runs/47705111601)
+passed its five language jobs with zero reported results for the PR head.
+Its Rust log scanned 692 files but extracted only 629 without error; 63
+had extraction errors, so this is not clean full Rust SAST coverage. The
+Repository security workflow's own CodeQL jobs remained skipped. The same
+629/63 extraction count recurred on the merged `e4cd3a9` main run, whose
+[Rust product](https://github.com/DavidOsipov/NevroTick/actions/runs/47709017481),
+[security](https://github.com/DavidOsipov/NevroTick/actions/runs/47709017488)
+and [dynamic CodeQL](https://github.com/DavidOsipov/NevroTick/actions/runs/47709019021)
+workflows completed successfully for that exact commit.
+CodeRabbit's exact-head full review found no new actionable comment after
+the earlier documentation finding was addressed. This is scoped source/hosted
+credit: Engine metrics, native send custody and Q integration remain open.
+
+### Q-S02 stopped-send position projection — 7 December 2026
+
+The existing socket owner now exposes a closed, borrowed `SlotReport`
+projection only when its terminal outcome is `Stopped`: before Tokio send-method
+entry, after a confirmed complete local method return, or entered with no
+confirmed complete return. The last state remains unknown relative to an OS
+send. A non-Stop result has no cancellation position; the report's original
+send disposition and terminal outcome remain inseparable. The Stop branch
+matches every `SendDisposition` variant explicitly, so a later variant requires
+source review before it can acquire a projection.
+
+The actual series receiver still transfers the consumed report without
+recomputing the position. Existing real final-guard Stop cases establish
+before-entry and after-confirmed-local-send neighbors. A private modeled
+`WouldBlock` return followed by Stop checks the entered-unconfirmed branch
+through that receiver; a genuine native-error neighbor checks the send-method
+entry mark. A prior accepted Header stays a Header when a later slot stops.
+Six selected cases, Engine host Clippy, 90 Engine doctests and a Windows-target
+Engine library type check passed on the isolated source child. The first
+offline-cache attempt failed before compilation because its local index lacked
+`pin-project-lite` 0.2.19; the later admitted read-only vendor and fresh index
+resolved that setup failure. A fresh source reviewer identified a wildcard
+that could hide a future send-disposition variant; the integrated projection
+uses an exhaustive nested match. The reviewer also questioned the method-level
+`#[must_use]`. Removing it caused the first configured integrated portable row
+to fail at `clippy::must_use_candidate` after its compiler lane passed. The
+attribute was restored; that failed row remains incomplete and the repaired
+source subsequently passed the [four final staged Rust rows](build-optimization.md#final-staged-q-s02q-s09-rust-source-checkpoint--7-december-2026).
+
+This is a local send-call position, not a Q stage outcome. A read selected
+while the slot was pending can be charged after the owner commits Stop during
+post-selection refresh;
+`received()` includes selected rejected and consumed-oversize results, and
+cannot establish the fixture's received-response stage. Ordinary I/O errors
+do not establish datagram consumption. Q-S02/Q-S09 still need the actual scheduler,
+effective policy, stable identities/times, bounded serialized handoff and
+native completion custody before real statistics admission. The previous
+integrated Rust receipts below are bound to the source before this projection;
+the final staged rows above provide fresh source/target admission for the
+combined candidate without supplying native or metric qualification.
+
+### Q-S09 series attempt monotonic timing source child — 6 December 2026
+
+This bounded Engine source child retains the successful Tokio socket
+registration instant and first `LiveSlot::finish` terminal instant with each
+actual series `SlotReport`. The same request owner supplies its registration
+instant to `SeriesReceiver::issue`; its consumed terminal report supplies the
+terminal instant and existing closed cause. The receiver checks the run origin,
+the supplied owner against its issued request, each terminal after its own
+registration, and each later registration after the previous terminal before
+replacing one planned position. Reports with facts also check their fact
+identity. For a no-facts terminal report, same-slot ownership rests on the
+private production loop constructing both owner and report from that slot.
+`SeriesAttempt::timing` is present exactly when that position
+has its transferred terminal report; later Stop or cleanup cannot rewrite it.
+The real `execute_series` loop preserves registration → issue → run → terminal
+transfer order. Private receiver fixtures may issue after a genuine terminal
+transition, so the timestamps come from the live socket owner rather than the
+receiver's later call time.
+
+These process-local monotonic instants neither qualify UTC, suspend continuity,
+Q's persisted attempt-start meaning, a producer/round/attempt ID nor an
+input-sequence or batch. A registered request is not evidence of send-API entry;
+the separate `SendDisposition` remains necessary. The added focused controls
+cover actual loopback series ordering, a genuine terminal timeout, terminal
+non-overwrite, refusal of pre-origin or overlapping registration, altered owner
+time and inverted terminal time without consuming the original completion,
+and absent timing for NotStarted positions. The Q-S09 round scheduler, completion
+provenance, effective policy, bounded writer handoff and native custody remain
+open at their existing owners.
+
+The public `PreparedAcquisition::execute` checkpoint also reads the transferred
+series through `AcquisitionReport::series()`: its real loopback control checks
+the original attempt times, matching report terminal instant, confirmed-send or
+pre-send disposition, committed-fact enclosure, and absence of invented timing
+on later NotStarted positions.
+
+At its initial source checkpoint, this eight-file source/test/task/plan
+candidate was based on signed `a280595` in an isolated Linux worktree.
+`cargo fmt --all -- --check`, `python3 -B scripts/check-strict.py` and
+`git diff --check` passed. Rust compilation, Clippy, doctests and the focused
+behavioral controls had **not** run locally: the WSL filesystem then had about
+3.5 GiB free against the configured Engine analysis's 5 GiB startup floor.
+Earlier bound Engine/source-policy and metric receipts do not qualify these
+changed source bytes; exact-candidate re-admission and affected Rust execution
+were still open at that checkpoint. No native Windows, statistical Q integration or
+release result follows from this source review.
+
+**First Q-S09 hosted lint refusal — 6 December:** signed PR #45 head
+`7d22dd7412860abc4138d0f3f054fee601393849` (tree
+`6bec9f3d754a752693ccd13fd4f121809eef7634`) passed the frozen dependency
+graph, format and compiler in its [Rust product job](https://github.com/DavidOsipov/NevroTick/actions/runs/47678868902/job/146174965231),
+then failed Clippy before product tests, doctests and the explicit KE row.
+The raw job log identifies `too_many_lines` (109/100) in the series fixture's
+`common_report_checks` and `similar_names` for `expected_send` versus
+`expected_end` in the private session fixture. The Q-S09 repair extracts the
+existing chronology comparison into one test helper, preserving its ordering
+checks and messages, and renames only the expected disposition binding. Local
+format, strict-policy and diff checks passed; at that point no local product
+execution or new hosted result qualified the repair. The same head's
+[repository-security workflow](https://github.com/DavidOsipov/NevroTick/actions/runs/47678868950)
+passed, with its CodeQL language jobs skipped. PR #43's separate
+[successful Rust run](https://github.com/DavidOsipov/NevroTick/actions/runs/47676079693)
+qualifies its earlier `a280595` head, not this changed Q-S09 tree.
+
+**Q-S09 replacement-head hosted readback — 7 December:** signed PR #45 head
+`e11da3b` (tree `c102023758502cd3e66a940e458add1a3149715e`) passed
+[Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47693093708)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47693093594).
+The configured portable product and explicit KE steps completed; four CodeQL
+language jobs were skipped. This result qualifies that Q-S09 head only. The
+earlier `7d22dd7` Clippy refusal remains failed, and a new combined #43/#45
+head requires its own hosted readback.
+
+**Focused Q-S09 fault controls — 7 December:** on a disposable WSL copy of
+`e11da3b`, the selected
+`series::tests::receiver_requires_previous_terminal_before_next_registration`
+baseline passed 1/1. Reversing only the prior-terminal registration guard's
+`<` comparison to `>` compiled; the selected test then failed at its intended
+overlap refusal assertion (exit 101). Retained `baseline45.log` and
+`fault45.log` under
+`/home/david_osipov/.local/share/nevrotick/pr43-pr45-fault-20261207/`
+hash to `710488d794723188071955681203f2ce25b1c3a981bb57bda5aa4bb71953e993`
+and `65bc4a042b66db3423b61b737899ece6d4222122cacf29f1e881470f24a273e4`.
+The selected
+`series::tests::receiver_retains_original_monotonic_times_with_terminal_cause`
+baseline also passed 1/1. Replacing only the receiver's transferred
+`terminal_at: completion.report.terminal_at` with
+`terminal_at: completion.owner.registered_at` compiled; the selected test
+failed at its intended altered-terminal refusal assertion (exit 101).
+Retained `baseline45b.log` and `fault45c.log` hash to
+`61afed236a7847e61e0c3dd8788d46d65b5cb5e1775ba1167cf9038ca805a587`
+and `9ffb293e19221efc12730a3e362887c5ea0e48670b4f81662fa7f8ac49afe6c3`.
+An earlier `fault45b.log` probe made `LiveSlot::finish` always overwrite its
+terminal outcome; it failed an existing processing guard during fixture setup,
+so it supplies no new Q-S09 test-sensitivity credit. These two selected
+witnesses are neither a generated mutation inventory nor a current Engine
+90%/95% result. Native Windows custody, the Q scheduler, and serialized
+statistics handoff remain open.
+
+**Integrated staged Q-S09 Rust checkpoint — 7 December:** an earlier uncommitted
+integration passed the configured portable default and
+explicit `engine-ke-association` rows in isolated WSL scratch. The Engine selections
+passed **322 ordinary + 322 optimized + 90 doctests** in default, and **711
+ordinary + 711 optimized + 91 doctests** in the explicit KE profile. Both
+named original-monotonic-time and prior-terminal-registration controls appear
+in the exact discovered and executed case roster; all selected cases passed
+without skip or ignore. The corresponding default and KE Windows-target
+cross-build rows also passed **35/35 static lanes each**, including the UI and
+Observe release links and PE/resource/import readback. The full receipts and
+resource limits are in [the build task](build-optimization.md#integrated-staged-portable-and-windows-cross-build-checkpoint--7-december-2026).
+The earlier PR #45 hosted result remains tied to its older head. Current
+Engine mutation/coverage admission, actual Windows timing and send custody,
+Q scheduler/UTC mapping, producer IDs and serialized statistics handoff are
+still open; this staged-tree check grants no native or release authority.
+
+### Q-S09 original series source context — 7 December 2026
+
+The real `SeriesReceiver` now moves the checked original managed
+`SourceContext` into its `SeriesReport`, including a Stop or failed series with
+no slot facts. Borrowed `source_identity()` and `source_configuration()`
+expose only the sealed historical source and originally issued configuration;
+unmanaged laboratory series return `None`. `SourceMode` captures that context
+from the actual source binding, and the receiver still checks the complete
+context when issuing and receiving each live slot. The public
+`PreparedAcquisition::execute` returns the same report. The added field is
+immutable history, contains no live policy cell or native socket, and grants
+no current source, sample, trust or clock authority.
+
+Independent controls require managed report identity on completed transfers
+and on no-facts contention, exact original configuration on completed
+transfers, and absence of managed provenance on unmanaged public series. A
+configured no-slot Stop control replaces the installed revision after
+preparation, latches Stop before execution with no scheduled control job,
+then requires `Stopped`, the original rather than current configuration,
+no reported attempt and no peer datagram. Independent read-only review traced
+the binding through `SourceMode`, `SeriesReceiver` and the public acquisition
+consumer, challenged the initial masked-Stop test and accepted the corrected
+discriminator. The staged PR #45 integration was separately compared against
+its merge-base delta: all 11 changed paths' substantive timing, send and test
+content is retained despite six textual conflicts with current `main`.
+
+The exact-source configured WSL checkpoint passed portable default **52/52**
+and explicit KE **53/53** stages, including ordinary, optimized and doctest
+execution. Both Windows-target static profiles passed **35/35** stages. The
+new Stop case appears in discovery and passed in ordinary and optimized
+Engine selections for both portable profiles. Four earlier failed or stopped
+development rows remain recorded, without pass credit. The exact receipt
+hashes, source-map readback and bounded resource method are in
+[the build task](build-optimization.md#q-s09-historical-series-source-context-rust-checkpoint--7-december-2026).
+The source is staged locally, not yet published on `main`; PR #45 remains open
+until that integrated candidate lands. Its prior CodeRabbit review and hosted
+success bind its older signed head, not this combination.
+
+This source child does not produce a Q batch. `SourceIdentity` is a
+process-local identity, not a durable producer or round ID, and the
+configuration snapshot is historical revision identity, not effective-policy
+authority. `EnteredRuntime`, deadline overflow and runtime-build errors can
+return before any `SeriesReport`; a future scheduler/writer must own round
+identity and loss accounting outside these getters. Qualified UTC/active-time
+mapping, original Q attempt-start and completion-stage provenance, bounded
+serialized writer handoff, native custody, current Engine 90%/95% metrics,
+complete MSIX and release acceptance remain open.

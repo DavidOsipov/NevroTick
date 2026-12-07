@@ -1460,7 +1460,7 @@ class WindowsPrestartObserverFixtureRoleTests(unittest.TestCase):
         self.inventory: dict = tomllib.loads(
             (self.root / "policy/verification-manifest.toml").read_text())
 
-    def test_healthy_fixture_exe_is_distinct_and_retains_open_compiler_inputs(self) -> None:
+    def test_healthy_fixture_exe_has_explicit_compiler_inputs(self) -> None:
         role: STRICT.WindowsPrestartObserverFixtureRole = (
             STRICT.windows_prestart_observer_fixture_role(self.root))
         self.assertEqual(role.role, "lab-prestart-observer-fixture-exe")
@@ -1471,8 +1471,11 @@ class WindowsPrestartObserverFixtureRoleTests(unittest.TestCase):
                           PRESTART_OBSERVER_FIXTURE_FILES[4], PRESTART_OBSERVER_FIXTURE_FILES[5]))
         self.assertEqual(role.consumer_module_source, PRESTART_OBSERVER_FIXTURE_FILES[1])
         self.assertEqual(role.launcher_source, PRESTART_OBSERVER_FIXTURE_FILES[3])
-        self.assertEqual(role.compiler_flags, ("/nologo", "/target:exe", "/platform:x64"))
-        self.assertIn("implicit-config-and-references-open", role.compiler_state)
+        self.assertEqual(role.compiler_flags, ("/nologo", "/noconfig", "/target:exe",
+                                               "/platform:x64", "/warnaserror+", "/debug-",
+                                               "/nostdlib+"))
+        self.assertEqual(role.compiler_references, ("mscorlib.dll", "System.dll"))
+        self.assertIn("explicit-command-source-bound", role.compiler_state)
         self.assertEqual(role.launch_state,
                          "fixture-wrapper-and-direct-csharp-start-branches-source-only")
         self.assertEqual(role.observed_evidence, "source-attribution-only")
@@ -1481,7 +1484,8 @@ class WindowsPrestartObserverFixtureRoleTests(unittest.TestCase):
             role.observed_evidence = "native-qualified"
 
     def test_omitted_crossed_and_false_evidence_refuse(self) -> None:
-        for mutation in ("omitted", "crossed", "wrong-flags", "missing-pin", "false-native"):
+        for mutation in ("omitted", "crossed", "wrong-flags", "wrong-reference",
+                         "missing-pin", "false-native"):
             with self.subTest(mutation=mutation):
                 changed: dict = copy.deepcopy(self.inventory)
                 section: dict = changed["windows_prestart_observer_fixture_role"]
@@ -1490,7 +1494,9 @@ class WindowsPrestartObserverFixtureRoleTests(unittest.TestCase):
                 elif mutation == "crossed":
                     section["consumer_module_source"] = PRESTART_OBSERVER_FIXTURE_FILES[3]
                 elif mutation == "wrong-flags":
-                    section["compiler_flags"] = ["/nologo", "/target:exe", "/platform:anycpu"]
+                    section["compiler_flags"][-1] = "/nostdlib-"
+                elif mutation == "wrong-reference":
+                    section["compiler_references"][-1] = "System.Core.dll"
                 elif mutation == "missing-pin":
                     section["source_sha256"].pop()
                 else:
@@ -1506,8 +1512,14 @@ class WindowsPrestartObserverFixtureRoleTests(unittest.TestCase):
              b"$image = Join-Path $Directory $otherName"),
             (PRESTART_OBSERVER_FIXTURE_FILES[0], b"$sourcePath = Join-Path $fixtureRoot 'observer.cs'",
              b"$sourcePath = Join-Path $fixtureRoot 'other.cs'"),
-            (PRESTART_OBSERVER_FIXTURE_FILES[0], b"/target:exe /platform:x64",
-             b"/target:exe /platform:anycpu"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0], b"        '/noconfig'\n",
+             b"        '/noconfig-'\n"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0], b"        '/nostdlib+'\n",
+             b"        '/nostdlib-'\n"),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0], b'        "/reference:$system"\n',
+             b'        "/reference:$otherSystem"\n'),
+            (PRESTART_OBSERVER_FIXTURE_FILES[0], b"$compilerOutput = @(& $compiler @compilerArgs 2>&1)",
+             b"$compilerOutput = @(& $otherCompiler @compilerArgs 2>&1)"),
             (PRESTART_OBSERVER_FIXTURE_FILES[0], b"$imageBytes = (Get-Item -LiteralPath $sourceImage).Length",
              b"$imageBytes = (Get-Item -LiteralPath $otherImage).Length"),
             (PRESTART_OBSERVER_FIXTURE_FILES[0], b"[IO.File]::Copy($sourceImage, $image)",

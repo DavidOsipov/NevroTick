@@ -449,8 +449,27 @@ try {
     $sourcePath = Join-Path $fixtureRoot 'observer.cs'
     [IO.File]::WriteAllText($sourcePath, $fixtureSource)
 
-    $compiler = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'
-    $compilerOutput = @(& $compiler /nologo /target:exe /platform:x64 "/out:$sourceImage" $sourcePath 2>&1)
+    $runtimeDirectory = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
+    $compiler = Join-Path $runtimeDirectory 'csc.exe'
+    $mscorlib = Join-Path $runtimeDirectory 'mscorlib.dll'
+    $system = Join-Path $runtimeDirectory 'System.dll'
+    if (![IO.File]::Exists($compiler) -or ![IO.File]::Exists($mscorlib) -or ![IO.File]::Exists($system)) {
+        throw 'Fixture compiler or explicit reference is unavailable'
+    }
+    $compilerArgs = @(
+        '/nologo'
+        '/noconfig'
+        '/target:exe'
+        '/platform:x64'
+        '/warnaserror+'
+        '/debug-'
+        '/nostdlib+'
+        "/reference:$mscorlib"
+        "/reference:$system"
+        "/out:$sourceImage"
+        $sourcePath
+    )
+    $compilerOutput = @(& $compiler @compilerArgs 2>&1)
     if ($LASTEXITCODE -ne 0 -or ![IO.File]::Exists($sourceImage)) {
         $detail = $compilerOutput -join ' '
         if ($detail.Length -gt 1024) { $detail = $detail.Substring(0, 1024) }

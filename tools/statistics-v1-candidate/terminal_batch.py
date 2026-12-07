@@ -23,12 +23,14 @@ from recent_row import (
 )
 from registry import (
     FINAL_WINDOW_NS, I64_MAX, SCHEMA_MARKER,
-    Absence, ClockKind, MedianPair, Metric, Outcome, RecentValue, RecordCoverage, Stage,
-    ValueState, WindowState,
+    Absence, ClockKind, EventKind, EventReason, MedianPair, Metric, Outcome, RecentValue,
+    Reconstruction, RecordCoverage, Stage, ValueState, WindowState,
 )
 
 
 _MAX_ATTEMPTS = 6
+_MAX_ASSESSMENTS = 2
+_MAX_INPUTS = _MAX_ATTEMPTS + _MAX_ASSESSMENTS
 _MAX_BATCH = 2
 _RECEIPTS = 2
 _COHORT_END_NS = 100
@@ -109,6 +111,28 @@ class TerminalBatch:
 
 
 @dataclass(frozen=True, slots=True)
+class LateAssessment:
+    """One fixture-only insufficient-evidence fact about an issued round."""
+
+    history_id: bytes
+    producer_id: bytes
+    assessment_id: bytes
+    round_id: bytes
+    input_seq: int
+    event_ns: int
+    basis_first_seq: int
+    basis_last_seq: int
+
+    def __post_init__(self) -> None:
+        for identity in (self.history_id, self.producer_id, self.assessment_id, self.round_id):
+            _identity(identity)
+        _integer(self.input_seq, 1, _MAX_INPUTS)
+        _integer(self.event_ns, 0, FINAL_WINDOW_NS - 1)
+        _integer(self.basis_first_seq, 1, _MAX_INPUTS)
+        _integer(self.basis_last_seq, self.basis_first_seq, _MAX_INPUTS)
+
+
+@dataclass(frozen=True, slots=True)
 class Acceptance:
     """Exact retained reconciliation record returned after SQLite COMMIT."""
 
@@ -184,6 +208,7 @@ class RttWindowView:
     commit_seq: int
     population_count: int
     valid_count: int
+    selection_assessed: int
     moments: RttMoments | None
     median: MedianPair | None
 
@@ -240,6 +265,17 @@ def _snapshot(batch: TerminalBatch) -> TerminalBatch:
     )
 
 
+def _snapshot_assessment(assessment: LateAssessment) -> LateAssessment:
+    if type(assessment) is not LateAssessment:
+        raise ValueError("terminal-assessment-type")
+    assessment.__post_init__()
+    return LateAssessment(
+        assessment.history_id, assessment.producer_id, assessment.assessment_id,
+        assessment.round_id, assessment.input_seq, assessment.event_ns,
+        assessment.basis_first_seq, assessment.basis_last_seq,
+    )
+
+
 def _batch_identity(batch: TerminalBatch) -> tuple[bytes, bytes]:
     last = batch.first_input_seq + len(batch.attempts) - 1
     batch_id = pack(">QQ", batch.first_input_seq, last)
@@ -254,6 +290,27 @@ def _batch_identity(batch: TerminalBatch) -> tuple[bytes, bytes]:
         if attempt.rtt_ns is not None:
             digest.update(pack(">q", attempt.rtt_ns))
     return batch_id, digest.digest()
+
+
+def _assessment_identity(assessment: LateAssessment) -> tuple[bytes, bytes]:
+    batch_id: bytes = pack(">QQ", assessment.input_seq, assessment.input_seq)
+    digest: bytes = sha256(
+        b"NevroTick V1 fixture insufficient-evidence assessment\x00"
+        + pack(">II", *SCHEMA_MARKER)
+        + assessment.history_id + assessment.producer_id + assessment.assessment_id
+        + assessment.round_id + batch_id
+        + pack(">QQQ", assessment.event_ns, assessment.basis_first_seq,
+               assessment.basis_last_seq)
+        + pack(">BB", int(EventKind.ASSESSMENT_SUMMARY),
+               int(EventReason.INSUFFICIENT_EVIDENCE))
+    ).digest()
+    return batch_id, digest
+
+
+def _fact_identity(fact: TerminalBatch | LateAssessment) -> tuple[bytes, bytes]:
+    if type(fact) is TerminalBatch:
+        return _batch_identity(fact)
+    return _assessment_identity(fact)
 
 
 def _stage_path(outcome: Outcome) -> tuple[tuple[Stage, Outcome], ...]:
@@ -306,7 +363,12 @@ def _project(
     observations: list[int] = []
     sent: int = 0
     stage_counts: dict[tuple[Stage, Outcome], int] = {}
-    for input_seq, (row, attempt) in enumerate(zip(rows, attempts, strict=True), start=1):
+    positions: tuple[int, ...] = tuple(
+        seq for batch in originals for seq in range(
+            batch.first_input_seq, batch.first_input_seq + len(batch.attempts)
+        )
+    )
+    for row, attempt, input_seq in zip(rows, attempts, positions, strict=True):
         if (row.input_seq, row.observation_id, row.attempt_id, row.observed_ns, row.value) != (
             input_seq, attempt.observation_id, attempt.attempt_id,
             attempt.completed_ns, attempt.value(),
@@ -366,6 +428,9 @@ class TerminalProducer:
         self._history = _identity(history_id)
         self._producer = _identity(producer_id)
         self._rounds: dict[bytes, TerminalBatch] = {}
+        self._assessments: dict[bytes, LateAssessment] = {}
+        self._inputs: list[TerminalBatch | LateAssessment] = []
+        self._attempt_count = 0
         self._next_input_seq = 1
         self._owner: Thread = current_thread()
 
@@ -384,26 +449,86 @@ class TerminalProducer:
                 raise ValueError("terminal-conflicting-round")
             return batch
         next_input_seq = first + len(batch.attempts)
-        if next_input_seq > _MAX_ATTEMPTS + 1:
+        if self._attempt_count + len(batch.attempts) > _MAX_ATTEMPTS:
             raise ValueError("terminal-attempt-capacity")
         originals = tuple(attempt for prior in self._rounds.values() for attempt in prior.attempts)
         if any(new.attempt_id == old.attempt_id or new.observation_id == old.observation_id
                for new in batch.attempts for old in originals):
             raise ValueError("terminal-duplicate-original")
         self._rounds[identity] = batch
+        self._inputs.append(batch)
+        self._attempt_count += len(batch.attempts)
         self._next_input_seq = next_input_seq
         return _snapshot(batch)
+
+    def assess(self, assessment_id: bytes, round_id: bytes, event_ns: int) -> LateAssessment:
+        """Deduplicate a supplied stable assessment ID before sequencing."""
+        self._require_owner()
+        identity: bytes = _identity(assessment_id)
+        original: TerminalBatch | None = self._rounds.get(_identity(round_id))
+        if original is None:
+            raise ValueError("terminal-assessment-original")
+        event: int = _integer(event_ns, 0, I64_MAX)
+        if event >= FINAL_WINDOW_NS:
+            raise ValueError("terminal-assessment-expired")
+        if event <= max(attempt.completed_ns for attempt in original.attempts):
+            raise ValueError("terminal-assessment-not-late")
+        prior: LateAssessment | None = self._assessments.get(identity)
+        if prior is not None:
+            if (prior.round_id, prior.event_ns) != (round_id, event):
+                raise ValueError("terminal-conflicting-assessment")
+            return _snapshot_assessment(prior)
+        if len(self._assessments) >= _MAX_ASSESSMENTS or self._next_input_seq > _MAX_INPUTS:
+            raise ValueError("terminal-assessment-capacity")
+        assessed: LateAssessment = LateAssessment(
+            self._history, self._producer, identity, round_id, self._next_input_seq,
+            event, original.first_input_seq,
+            original.first_input_seq + len(original.attempts) - 1,
+        )
+        self._assessments[identity] = assessed
+        self._inputs.append(assessed)
+        self._next_input_seq += 1
+        return _snapshot_assessment(assessed)
 
     def _check_handoff(self, batch: TerminalBatch) -> None:
         if self._rounds.get(batch.round_id) != batch:
             raise ValueError("terminal-issuer-meaning")
 
     def _issued_prefix(self, count: int) -> tuple[TerminalBatch, ...]:
-        """Return the original issued rounds for a committed prefix length."""
-        issued: tuple[TerminalBatch, ...] = tuple(self._rounds.values())[:count]
-        if len(issued) != count:
+        """Return original rounds within a prefix of input handoffs."""
+        if not 0 <= count <= len(self._inputs):
             raise ValueError("terminal-retained-originals")
-        return issued
+        return tuple(fact for fact in self._inputs[:count] if type(fact) is TerminalBatch)
+
+    def _issued_fact(self, commit: int) -> TerminalBatch | LateAssessment:
+        if not 1 <= commit <= len(self._inputs):
+            raise ValueError("terminal-issuer-meaning")
+        return self._inputs[commit - 1]
+
+    def _issued_assessments(self, count: int) -> tuple[LateAssessment, ...]:
+        if not 0 <= count <= len(self._inputs):
+            raise ValueError("terminal-assessment-prefix")
+        return tuple(fact for fact in self._inputs[:count] if type(fact) is LateAssessment)
+
+    def _commit_for_round(self, round_id: bytes) -> int:
+        for commit, fact in enumerate(self._inputs, start=1):
+            if type(fact) is TerminalBatch and fact.round_id == round_id:
+                return commit
+        raise ValueError("terminal-assessment-original")
+
+    def _last_seq_for_commit(self, commit: int) -> int:
+        fact: TerminalBatch | LateAssessment = self._issued_fact(commit)
+        return (fact.first_input_seq + len(fact.attempts) - 1
+                if type(fact) is TerminalBatch else fact.input_seq)
+
+    def _check_assessment(self, assessment: LateAssessment) -> None:
+        if self._assessments.get(assessment.assessment_id) != assessment:
+            raise ValueError("terminal-issuer-assessment")
+        original: TerminalBatch | None = self._rounds.get(assessment.round_id)
+        if (original is None or (assessment.basis_first_seq, assessment.basis_last_seq) !=
+                (original.first_input_seq,
+                 original.first_input_seq + len(original.attempts) - 1)):
+            raise ValueError("terminal-assessment-basis")
 
 
 class TerminalBatchFixture:
@@ -499,7 +624,7 @@ class TerminalBatchFixture:
         )
 
     def _state(self, expected: _CommitFrontier) -> _State:
-        """Compare the database frontier with the owner's known or pending commit."""
+        """Admit the owner's frontier only when no unissued loss row exists."""
         row = self._db.execute(
             """SELECT m.schema_major, m.schema_minor, m.last_commit_seq, m.retained_from_commit,
                       m.coverage_state, f.producer_id, f.state, f.committed_through_seq,
@@ -513,13 +638,17 @@ class TerminalBatchFixture:
         ).fetchone()
         if row is None or row[:2] != SCHEMA_MARKER or row[5:7] != (self._producer, 1):
             raise ValueError("terminal-current-producer")
-        commit: int = _integer(row[2], 0, _MAX_ATTEMPTS + 1)
+        commit: int = _integer(row[2], 0, _MAX_INPUTS + 1)
         retained_from, coverage = row[3:5]
-        through: int = _integer(row[7], 0, _MAX_ATTEMPTS)
+        through: int = _integer(row[7], 0, _MAX_INPUTS)
         batch_id, digest = row[8:10]
-        input_commit: int = _integer(row[10], 0, _MAX_ATTEMPTS)
+        input_commit: int = _integer(row[10], 0, _MAX_INPUTS)
         if (input_commit, commit) != (expected.input_commit, expected.commit):
             raise ValueError("terminal-owner-frontier")
+        if self._db.execute(
+            "SELECT 1 FROM coverage_gap WHERE history_id = ? LIMIT 1", (self._history,)
+        ).fetchone() is not None:
+            raise ValueError("terminal-unissued-coverage-gap")
         tip: Acceptance | None = None
         if input_commit == 0:
             if (retained_from, coverage, through, batch_id, digest) != (None, 0, 0, None, None):
@@ -532,9 +661,11 @@ class TerminalBatchFixture:
                 through, digest, input_commit
             ):
                 raise ValueError("terminal-frontier-receipt")
-            original: TerminalBatch = self._issuer._issued_prefix(input_commit)[-1]
-            if (tip.batch_id, tip.content_digest) != _batch_identity(original):
+            fact: TerminalBatch | LateAssessment = self._issuer._issued_fact(input_commit)
+            if (tip.batch_id, tip.content_digest) != _fact_identity(fact):
                 raise ValueError("terminal-receipt-original")
+        self._check_assessments(input_commit)
+        self._check_receipt_window(input_commit)
         window = row[11:]
         if window == (int(WindowState.OPEN), None, None) and commit == input_commit:
             return _State(commit, tip, False)
@@ -551,13 +682,82 @@ class TerminalBatchFixture:
         ).fetchone()
         if row is None:
             return None
-        first = _integer(row[1], 1, _MAX_ATTEMPTS)
-        last = _integer(row[2], first, min(first + _MAX_BATCH - 1, _MAX_ATTEMPTS))
+        first = _integer(row[1], 1, _MAX_INPUTS)
+        last = _integer(row[2], first, min(first + _MAX_BATCH - 1, _MAX_INPUTS))
         if (row[0] != pack(">QQ", first, last)
                 or type(row[3]) is not bytes or len(row[3]) != 32):
             raise ValueError("terminal-receipt-meaning")
         return Acceptance(self._history, self._producer, row[0], first, last, row[3],
-                          _integer(row[4], 1, _MAX_ATTEMPTS))
+                          _integer(row[4], 1, _MAX_INPUTS))
+
+    def _check_assessments(self, input_commit: int) -> None:
+        """Bind retained events to live issuer facts and available receipts."""
+        expected: list[tuple[object, ...]] = []
+        for assessment in self._issuer._issued_assessments(input_commit):
+            self._issuer._check_assessment(assessment)
+            original: TerminalBatch = self._issuer._rounds[assessment.round_id]
+            recorded_commit: int = self._issuer._inputs.index(assessment) + 1
+            original_commit: int = self._issuer._commit_for_round(assessment.round_id)
+            if original_commit >= recorded_commit:
+                raise ValueError("terminal-assessment-original")
+            batch_id: bytes
+            digest: bytes
+            batch_id, digest = _assessment_identity(assessment)
+            receipt: Acceptance | None = self._receipt(batch_id)
+            if (receipt is not None and (receipt.content_digest != digest
+                    or (receipt.first_input_seq, receipt.last_input_seq, receipt.commit_seq) !=
+                    (assessment.input_seq, assessment.input_seq, recorded_commit))):
+                raise ValueError("terminal-assessment-receipt")
+            expected.append((
+                self._history, self._producer, assessment.input_seq, 1, 1,
+                int(EventKind.ASSESSMENT_SUMMARY), int(EventReason.INSUFFICIENT_EVIDENCE),
+                assessment.event_ns, _SEGMENT, int(ClockKind.MONOTONIC),
+                recorded_commit, original_commit,
+                assessment.basis_first_seq, assessment.basis_last_seq,
+                None, None, None, None, None, len(original.attempts),
+                int(Reconstruction.SUMMARY_ONLY),
+            ))
+        stored: list[tuple[object, ...]] = self._db.execute(
+            """SELECT history_id, producer_id, event_seq, context_id, bucket_id, event_kind,
+                      reason, event_ns, clock_segment_id, clock_kind, recorded_commit_seq,
+                      evaluated_commit_seq, basis_first_seq, basis_last_seq, rule_digest,
+                      reference_id, effect_id, old_state, new_state, known_basis_count,
+                      reconstruction_state FROM diagnostic_event WHERE history_id = ?
+               ORDER BY event_seq LIMIT ?""",
+            (self._history, _MAX_ASSESSMENTS + 1),
+        ).fetchall()
+        if stored != expected:
+            raise ValueError("terminal-assessment-readback")
+
+    def _check_receipt_window(self, input_commit: int) -> None:
+        """Check the complete two-receipt rolling roster, including pruned absence."""
+        expected: list[tuple[object, ...]] = []
+        first_commit: int = max(1, input_commit - _RECEIPTS + 1)
+        for fact_commit in range(first_commit, input_commit + 1):
+            fact: TerminalBatch | LateAssessment = self._issuer._issued_fact(fact_commit)
+            batch_id: bytes
+            digest: bytes
+            batch_id, digest = _fact_identity(fact)
+            first_seq: int = (fact.first_input_seq if type(fact) is TerminalBatch
+                              else fact.input_seq)
+            last_seq: int = self._issuer._last_seq_for_commit(fact_commit)
+            expected.append((self._history, self._producer, batch_id,
+                             first_seq, last_seq, digest, fact_commit))
+        stored: list[tuple[object, ...]] = self._db.execute(
+            """SELECT history_id, producer_id, batch_id, first_input_seq,
+                      last_input_seq, content_digest, commit_seq
+               FROM batch_receipt WHERE history_id = ? ORDER BY commit_seq LIMIT ?""",
+            (self._history, _RECEIPTS + 1),
+        ).fetchall()
+        if stored != expected:
+            raise ValueError("terminal-receipt-window")
+
+    def _prune_receipts(self, commit: int) -> None:
+        """Retain at most two receipts total, regardless of input kind."""
+        self._execute(
+            "DELETE FROM batch_receipt WHERE history_id = ? AND commit_seq <= ?",
+            (self._history, commit - _RECEIPTS),
+        )
 
     def _recent(self, first: int, last: int, commit: int) -> tuple[RecentObservation, ...]:
         keys = self._db.execute(
@@ -589,8 +789,9 @@ class TerminalBatchFixture:
         """Project the original observations for an admitted input commit."""
         return tuple(
             row
-            for original_commit, batch in enumerate(self._issuer._issued_prefix(commit), start=1)
-            for row in self._observations(batch, original_commit)
+            for original_commit, fact in enumerate(self._issuer._inputs[:commit], start=1)
+            if type(fact) is TerminalBatch
+            for row in self._observations(fact, original_commit)
         )
 
     def _retained_population(self, through: int, commit: int) -> tuple[RecentObservation, ...]:
@@ -601,7 +802,8 @@ class TerminalBatchFixture:
                AND metric_context_id = 2 LIMIT ?""",
             (self._history, _WINDOW, _MAX_ATTEMPTS + 1),
         ).fetchall()
-        if len(keys) != through or any(producer != self._producer for _, producer in keys):
+        if (len(keys) != len(self._issued_observations(commit))
+                or any(producer != self._producer for _, producer in keys)):
             raise ValueError("terminal-retained-population")
         rows = (
             read_recent_in_transaction(self._db, self._history, self._producer,
@@ -618,6 +820,7 @@ class TerminalBatchFixture:
         tables: tuple[str, ...] = (
             "batch_receipt", "quality_bucket", "bucket_coverage", "metric_summary",
             "metric_absence_count", "stage_outcome_count", "recent_observation",
+            "diagnostic_event",
         )
         for table in tables:
             if self._db.execute(
@@ -625,8 +828,18 @@ class TerminalBatchFixture:
             ).fetchone() is not None:
                 raise ValueError("terminal-empty-population")
 
-    def submit(self, untrusted_batch: TerminalBatch) -> Acceptance:
-        """Apply one terminal interval or return its exact retained receipt."""
+    def submit(
+        self, untrusted_batch: TerminalBatch | LateAssessment, *, elapsed_ns: int | None = None,
+    ) -> Acceptance:
+        """Apply one issued input, or return its exact retained receipt."""
+        if type(untrusted_batch) is LateAssessment:
+            if elapsed_ns is None:
+                raise ValueError("terminal-assessment-clock-required")
+            return self._submit_assessment(
+                _snapshot_assessment(untrusted_batch), _integer(elapsed_ns, 0, I64_MAX)
+            )
+        if elapsed_ns is not None:
+            raise ValueError("terminal-terminal-clock")
         batch = _snapshot(untrusted_batch)
         batch_id, digest = _batch_identity(batch)
         with self._transaction():
@@ -660,10 +873,10 @@ class TerminalBatchFixture:
                 raise ValueError("terminal-window-sealed")
             if first != through + 1:
                 raise ValueError("terminal-sequence-gap")
-            if last > _MAX_ATTEMPTS:
+            if last > _MAX_INPUTS:
                 raise ValueError("terminal-attempt-capacity")
 
-            next_commit = commit + 1
+            next_commit = state.commit + 1
             previous = self._retained_population(through, commit)
             if through:
                 previous_projection: _Population = _project(
@@ -698,13 +911,110 @@ class TerminalBatchFixture:
                    coverage_state = 1 WHERE history_id = ? AND singleton = 1""",
                 (next_commit, self._history)
             )
-            self._execute("DELETE FROM batch_receipt WHERE history_id = ? AND commit_seq <= ?",
-                          (self._history, next_commit - _RECEIPTS))
+            self._prune_receipts(next_commit)
             accepted = Acceptance(self._history, self._producer, batch_id, first, last, digest, next_commit)
             pending: _CommitFrontier = _CommitFrontier(next_commit, next_commit)
             if (self._state(pending) != _State(next_commit, accepted, False)
                     or self._retained_population(last, next_commit) != population):
                 raise ValueError("terminal-commit-readback")
+            self._check_population(projection, next_commit)
+            self._check_window(projection, None)
+        self._committed = pending
+        return accepted
+
+    def _submit_assessment(self, assessment: LateAssessment, elapsed_ns: int) -> Acceptance:
+        """Commit one later fact without creating a round, attempt, or RTT row."""
+        batch_id: bytes
+        digest: bytes
+        batch_id, digest = _assessment_identity(assessment)
+        with self._transaction():
+            state: _State = self._state(self._committed)
+            self._check_context()
+            commit: int = state.input_commit
+            through: int = state.through
+            if (assessment.history_id, assessment.producer_id) != (self._history, self._producer):
+                raise ValueError("terminal-current-producer")
+            receipt: Acceptance | None = self._receipt(batch_id)
+            if receipt is not None:
+                if receipt.content_digest != digest:
+                    raise ValueError("terminal-conflicting-assessment")
+                if receipt.last_input_seq > through or receipt.commit_seq > commit:
+                    raise ValueError("terminal-receipt-frontier")
+                self._issuer._check_assessment(assessment)
+                if self._issuer._issued_fact(receipt.commit_seq) != assessment:
+                    raise ValueError("terminal-issuer-assessment")
+                retained: tuple[RecentObservation, ...] = self._retained_population(through, commit)
+                projection: _Population = _project(retained, self._issuer._issued_prefix(commit))
+                self._check_population(projection, commit)
+                seal: WindowSeal | None = (
+                    WindowSeal(through, state.commit, _median(retained)) if state.sealed else None
+                )
+                self._check_window(projection, seal)
+                return receipt
+            if assessment.input_seq <= through:
+                raise ValueError("terminal-reconciliation-unavailable")
+            if state.sealed:
+                raise ValueError("terminal-window-sealed")
+            if not assessment.event_ns <= elapsed_ns < FINAL_WINDOW_NS:
+                raise ValueError("terminal-assessment-expired")
+            if assessment.input_seq != through + 1:
+                raise ValueError("terminal-sequence-gap")
+            self._issuer._check_assessment(assessment)
+            if self._issuer._issued_fact(commit + 1) != assessment:
+                raise ValueError("terminal-issuer-assessment")
+            original_commit: int = self._issuer._commit_for_round(assessment.round_id)
+            if original_commit > commit:
+                raise ValueError("terminal-assessment-original")
+            retained = self._retained_population(through, commit)
+            projection = _project(retained, self._issuer._issued_prefix(commit))
+            self._check_population(projection, commit)
+            self._check_window(projection, None)
+
+            next_commit: int = state.commit + 1
+            original: TerminalBatch = self._issuer._rounds[assessment.round_id]
+            self._execute(
+                """INSERT INTO diagnostic_event VALUES (
+                     ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                     NULL, NULL, NULL, NULL, NULL, ?, ?)""",
+                (self._history, self._producer, assessment.input_seq,
+                 int(EventKind.ASSESSMENT_SUMMARY), int(EventReason.INSUFFICIENT_EVIDENCE),
+                 assessment.event_ns, _SEGMENT, int(ClockKind.MONOTONIC),
+                 next_commit, original_commit, assessment.basis_first_seq,
+                 assessment.basis_last_seq, len(original.attempts),
+                 int(Reconstruction.SUMMARY_ONLY)),
+            )
+            self._execute(
+                """UPDATE bucket_coverage SET selection_assessed = selection_assessed + 1
+                   WHERE history_id = ? AND bucket_id = 1""", (self._history,)
+            )
+            self._execute(
+                """UPDATE quality_bucket SET last_input_seq = ?, last_commit_seq = ?
+                   WHERE history_id = ? AND bucket_id = 1 AND state = 1""",
+                (assessment.input_seq, next_commit, self._history),
+            )
+            self._execute("INSERT INTO batch_receipt VALUES (?, ?, ?, ?, ?, ?, ?)",
+                          (self._history, self._producer, batch_id, assessment.input_seq,
+                           assessment.input_seq, digest, next_commit))
+            self._execute(
+                """UPDATE producer_frontier SET committed_through_seq = ?, last_batch_id = ?,
+                   last_batch_digest = ?, last_commit_seq = ?
+                   WHERE history_id = ? AND singleton = 1""",
+                (assessment.input_seq, batch_id, digest, next_commit, self._history),
+            )
+            self._execute(
+                """UPDATE q_meta SET last_commit_seq = ?, retained_from_commit = 1,
+                   coverage_state = 1 WHERE history_id = ? AND singleton = 1""",
+                (next_commit, self._history),
+            )
+            self._prune_receipts(next_commit)
+            accepted: Acceptance = Acceptance(
+                self._history, self._producer, batch_id, assessment.input_seq,
+                assessment.input_seq, digest, next_commit,
+            )
+            pending: _CommitFrontier = _CommitFrontier(next_commit, next_commit)
+            if (self._state(pending) != _State(next_commit, accepted, False)
+                    or self._retained_population(assessment.input_seq, next_commit) != retained):
+                raise ValueError("terminal-assessment-frontier-readback")
             self._check_population(projection, next_commit)
             self._check_window(projection, None)
         self._committed = pending
@@ -841,12 +1151,13 @@ class TerminalBatchFixture:
             (history,),
         ).fetchone()
         expected = (
-            self._producer, 1, 0, _COHORT_END_NS, 0, _COHORT_END_NS, 1, projection.last_input_seq,
+            self._producer, 1, 0, _COHORT_END_NS, 0, _COHORT_END_NS, 1,
+            self._issuer._last_seq_for_commit(commit),
             projection.first_observed_ns, projection.last_observed_ns, None,
             projection.completed_ns, _SEGMENT, 1, 1, 1,
             projection.first_commit, commit, 0,
             amount, amount, projection.sent, amount, present, present, present,
-            0, 0, 0, 0, 0, 0, 0, 1,
+            0, 0, 0, 0, len(self._issuer._issued_assessments(commit)), 0, 0, 1,
             amount, present, *projection.metric_fields(), 1, int(projection.value_state),
         )
         absence_rows = self._db.execute(
@@ -955,10 +1266,36 @@ class TerminalBatchFixture:
                 commit_seq=state.commit,
                 population_count=projection.amount,
                 valid_count=projection.present,
+                selection_assessed=len(self._issuer._issued_assessments(state.input_commit)),
                 moments=projection.moments,
                 median=None if seal is None else seal.median,
             )
         return result
+
+    def read_assessments(self) -> tuple[LateAssessment, ...]:
+        """Read checked assessment facts while the live issuer mapping is retained."""
+        with self._transaction():
+            state: _State = self._state(self._committed)
+            self._check_context()
+            if state.tip is None:
+                self._check_empty_population()
+                self._check_window(None, None)
+                return ()
+            retained: tuple[RecentObservation, ...] = self._retained_population(
+                state.through, state.input_commit
+            )
+            projection: _Population = _project(
+                retained, self._issuer._issued_prefix(state.input_commit)
+            )
+            self._check_population(projection, state.input_commit)
+            seal: WindowSeal | None = (
+                WindowSeal(state.through, state.commit, _median(retained)) if state.sealed else None
+            )
+            self._check_window(projection, seal)
+            return tuple(
+                _snapshot_assessment(assessment)
+                for assessment in self._issuer._issued_assessments(state.input_commit)
+            )
 
     def read_recent(self, observation_id: bytes) -> RecentObservation:
         """Read an original persisted observation through the same admission boundary."""

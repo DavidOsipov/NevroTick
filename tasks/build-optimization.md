@@ -7663,3 +7663,420 @@ existing B1/W11 custody gates. Later loaded-module, effective mitigation,
 v3 admission, complete signed MSIX and release checks remain open. This source
 child changes the verification manifest and cannot reuse historical Core or
 Engine metric admission for a new product candidate.
+
+### B1 fixture observer compiler-input source closure — 7 December 2026
+
+The separate fixture-generated `nevrotick-prestart-observer.exe` source still
+selected the Framework runtime's `csc.exe` while allowing ambient `csc.rsp`
+and automatic standard-library selection. Its embedded C# uses types from
+`mscorlib.dll` and `System.dll`; it does not select the four-source helper
+DLL, six-source watchdog EXE or a Cargo libtest image. This source child
+keeps that image class separate while closing the command's implicit reference choice.
+
+The fixture now names `csc.exe`, `mscorlib.dll` and `System.dll` beneath the
+same 64-bit runtime directory, refuses a missing input, and invokes one ordered
+x64 EXE command with `/noconfig`, `/nostdlib+`, warning-fatal and debug-off
+switches plus the two explicit references. The code-owned source pin, strict
+reader and manifest bind that command block, its reference names and the
+unchanged wrapper/direct-launch branches. A repinned source change that
+removes either implicit-input exclusion, crosses a reference or changes the
+invoked compiler is refused by focused controls. The exact runtime executable
+and reference **bytes**, their ownership, a legal Windows compilation, emitted
+EXE, actual load, policy and package status remain unobserved; this is source
+contract preparation under B1/W11-W05/CHECK-20/26 only.
+
+The one-case pre-fix control failed at the expected old three-flag tuple.
+After the source and binding change, four focused observer-role controls and
+the complete 89-case Windows release-role module passed in an isolated WSL
+worktree.
+The receiving `verify.py` product-admission control, mandatory strict-policy
+control and direct strict entry also passed. These Python/source results do
+not qualify PowerShell parsing, `csc.exe`, native actor/capacity, the selected
+image, signed MSIX or release. Before a native dispatch, retain the existing
+hard whole-guest and host-output bounds, mapped-object/actor/DACL witnesses,
+and independently pin the actual compiler/reference bytes and resulting image.
+The changed role manifest and strict reader create a new product source identity;
+historical Core/Engine metric admissions do not transfer to this candidate.
+
+### B1 guest-only fixed-volume capacity probe — 7 December 2026
+
+The current `sandbox-mcp` inventory was empty. After measuring 6,999,656 KiB
+of available host physical memory and 162,323,836,928 free bytes on host C:,
+one owned, offline 2,048 MiB disposable guest (`6788f0c2-8934-4e58-90e3-8bb13b6d0c28`)
+ran a **guest-only** DiskPart capability probe. The guest agent's
+`WDAGUtilityAccount` session created a fixed 64 MiB VHDX under its private Temp,
+attached it as a 65,990,656-byte NTFS R: volume, and attempted a 60 MiB
+sequential write. The write stopped at 53,477,376 bytes with the observed
+`There is not enough space on the disk` error; 151,552 volume bytes remained.
+DiskPart detached the VHDX, the owned guest was stopped, and a final MCP
+inventory reported no running Sandbox. No compiler or product image ran, and
+no B1 input or output mapping was admitted. The MCP's own guest-writable C:
+output mailbox carried the selected receipt; this experiment did not establish
+its hard capacity or map it to the B1 output method. The probe changed no
+account or host security setting.
+
+The exported 515-byte guest observation has SHA-256
+`ebfb559f95b5bb26197a3779e9d9f6c45a98157f2912d030ee01362ea27102e0`;
+the MCP audit log has SHA-256
+`1dad62a2696d2db805b65af54d80daaf032527ffd873cc2856f4e038ab1572a5`.
+Both are retained privately in `~/.local/share/nevrotick/b1-capacity-20261207/`.
+This supports only a fixed-volume **guest scratch** capability on this guest
+build. It does not establish a host C: VHDX share, effective mapped-object
+identity, a whole-guest write bound, a standard-user compiler token, protected
+DACLs, or terminal descendant custody. The B1 native compiler dispatch remains
+held. Re-entry requires a reviewed C:-only host-output/mapping and guest-scratch
+method with exact capacity/identity witnesses and an ordinary primary-token
+owner; then run the inert mapping and over-capacity neighbors before the
+compiler child.
+
+A subsequent source review of pinned
+[`sandbox-mcp` v1.2.0](https://github.com/shanselman/sandbox-mcp/blob/v1.2.0/src/core.js#L307-L346)
+found that its start path always shares the run's host `out` directory writable
+at guest `C:\sbx\out`, including offline runs. Its allowed-root setting
+constrains copy-in, not that share. A fixed-capacity B1 output share alone would
+therefore leave another guest-writable host path. The compiler owner also uses
+guest C: scratch, which the R: probe did not bound. This is a source-level
+method limitation, not a general impossibility result. The previously selected
+fixed-disk VM route remains blocked by the recorded ownership/media/headroom
+preflight; a changed VM environment or a reviewed Sandbox method must cover the
+entire writable guest backing and every host share before native B1 dispatch.
+
+### B1 observer fixture PowerShell parser readback — 7 December 2026
+
+One owned offline 2,048 MiB Sandbox (`c3941ce9-aa2d-4e95-bae5-021314090577`)
+received only the staged 33,716-byte `test_prestart_observer.ps1` fixture.
+The host and guest SHA-256 both matched
+`c5e243dc0ddd7501779b0c6bed1150155e7a5b1f21632340e82569bf3405d66a`.
+Windows PowerShell 5.1.26100.10068 parsed it with zero syntax errors and
+found exactly one active `& $compiler @compilerArgs` command AST node. The
+source and its compiler were **not executed**. The 451-byte guest receipt
+has SHA-256 `e89e4d69726219fa94de5afa545195599c9388e569cf6f1e084208e709ac93af`;
+the MCP audit has SHA-256
+`545053d01dae11cb5c34817b5bea3dc00acb2fbbaa997ed0c152083cdcfa144c`.
+Both are retained privately in `~/.local/share/nevrotick/b1-psparse-20261207/`.
+The owned guest was stopped and final inventory was empty. This establishes
+only native parser acceptance of the staged fixture text. It supplies no
+compiler/reference-byte custody, legal compile, emitted image, standard-user
+execution, hard output bound, or B1 qualification; the native dispatch hold
+above remains.
+
+### Integrated staged portable and Windows cross-build checkpoint — 7 December 2026
+
+At this earlier checkpoint, the **uncommitted, staged** integration was based
+on `e4cd3a9` and had 23 changed paths. The retained receipts bind the checked
+source files; later documentation of those results does not change their Rust
+input bytes. That checkpoint combined the reviewed B1 observer-source, Q-S09
+Engine timing, S3 journal guard, statistics late-assessment/readback, archived
+UI dependency, CodeQL readback and task/plan children. No Cargo lock or selected
+dependency graph changed. A first verifier attempt used the ordinary 8.1 GiB
+WSL tmpfs; it was stopped after four early controls and **before Rust
+compilation** when the
+earlier successful rows' approximately 7.5 GiB scratch peak was reconciled.
+That attempt is incomplete; its owned process and scratch retired.
+
+The configured `scripts/verify.py` was then run in the previously reviewed
+private 16 GiB **capacity** tmpfs method, adapted to this exact checkout and
+the current 595-package admitted vendor. It retained four-CPU affinity,
+1,500-second outer and 1,490-second inner row limits, a 2 MiB log limit,
+512 MiB scratch/evidence free-space guards, the 4 GiB available-memory-plus-swap
+guard and the verifier's normal inner process limits. The fresh nested
+preflight passed source admission, read-only isolation, effective inner limits
+and a real separate tiny-filesystem `ENOSPC` control. Sixteen GiB is a
+filesystem ceiling, **not** reserved memory or a hard aggregate RAM quota.
+All four rows used no network or D: disk and left their host scratch empty.
+
+| Exact staged row | Result | Elapsed seconds | Retained receipt SHA-256 |
+| --- | --- | ---: | --- |
+| Portable default | 52/52 lanes; 1,711 ordinary, 403 doc and 1,128 optimized tests passed | 441.519 | `c962d453281fab03de0c2de1876058e064363481bce3be89398c0fb31b96124a` |
+| Portable `engine-ke-association` | 53/53 lanes; 2,100 ordinary, 404 doc and 1,517 optimized tests passed | 506.928 | `f2fb6a668f72ac02de5b7a27e4547e10187fdc87e779ca632fc7515915f19429` |
+| Windows target default | 35/35 compiler, Clippy, UI/Observe release-link and static artifact lanes passed | 430.937 | `b6fd03688d99c5237574506d1172cbbe888b6f0522009ea1a1b3c6063bbb2ef5` |
+| Windows target `engine-ke-association` | 35/35 corresponding static lanes passed | 437.952 | `164e0886e24bfc954539b8b4bb62bc394aa2b6d1ba819b1879d55fc245a1e104` |
+
+The exact receipts and raw logs remain under
+`~/.local/share/nevrotick/v1-rust-integrated-20261207/`. Independent portable
+readback reconciled every selected test with discovery and execution, zero
+skipped/ignored/filtered cases, both owner exits, 854 current source hashes,
+31 checker hashes and empty scratch. The Windows rows each bind 868 source
+inputs and export matching UI/Observe EXE and PDB bytes. The verifier's
+`windows-msix-inspect` still reports incomplete assembly inputs; these are
+cross-build and static PE/resource/import checks, not native Windows execution
+or an assembled, signed or installed MSIX. The separate 74-case Q-S09
+statistics fixture repair and archived UI build retain their own evidence.
+
+At that earlier checkpoint, advisory freshness, exact-candidate hosted checks,
+Engine/Core metric re-admission, native actor/mapping/capacity/compiler
+custody, package signing and release approval remained open. The required
+90% security-primitive line and
+95% per-critical-file mutation thresholds are unchanged; no full mutation
+campaign was run for this checkpoint. At that time PR #1 and #2 still needed
+current branch review, and PR #45 conflicted with `main`; this staged integration
+was not a merge or release result.
+
+**Open-PR source reconciliation — 7 December:** a fresh read-only comparison
+found that [PR #45](https://github.com/DavidOsipov/NevroTick/pull/45)'s unique
+Q-S09 timing changes are already in the staged integration; its stale stacked
+base conflicts with merged Q-S02 work and newer `main` documentation.
+CodeRabbit completed the
+review of that PR head without an actionable comment, which does not qualify
+the staged combination. [PR #2](https://github.com/DavidOsipov/NevroTick/pull/2)'s
+archived Vite package and lockfile bytes initially matched the staged
+candidate, but its `6.4.5` is affected by the network-exposed dev-server
+advisory recorded in [UI-M0](ui-m0.md#archived-v02-dependency-pr-2-candidate--7-december-2026).
+The staged integration now selects patched `6.4.6` and updates the required
+archived checksum manifest, so the old PR #2 bytes no longer match. CodeRabbit
+skipped requested reviews of bot-authored PRs #1 and #2 because their authors
+have no assigned review seats; neither skip is a review pass.
+[PR #1](https://github.com/DavidOsipov/NevroTick/pull/1)'s broad Renovate
+`config:recommended` is absent from the candidate. Independent review found
+that it could propose updates across frozen patched Cargo sources and the
+archived npm prototype without a repository-specific proposal scope or age
+filter; existing guarded graph admission remains separate. Both PRs remain
+unmerged pending repaired candidates and CodeRabbit review. David confirmed
+that he cannot assign the bot review seats now and directed both bot PRs to
+remain unmerged. The old PR heads' checks do not qualify the combined staged
+tree. Sign and publish the integrated tree for its own review and hosted checks
+when the owner is available; close superseded PR #45 only after that
+integration lands.
+
+### Final staged Q-S02/Q-S09 Rust source checkpoint — 7 December 2026
+
+The staged Engine source was extended after the preceding checkpoint with the
+closed `StoppedSendPosition` projection. The first configured portable default
+attempt on that revision passed its compiler lane but failed at
+`clippy::must_use_candidate` when the method-level `#[must_use]` attribute was
+temporarily removed. It is an **incomplete** attempt, retained under
+`~/.local/share/nevrotick/v1-rust-final-20261207/`. The attribute was restored
+and no Cargo manifest, lockfile or dependency graph was changed. The final
+Rust source binding was frozen at staged tree
+`02418cd4f21f6b0cd5ac9700a38846d85c449d22` before documentation-only
+checkpoint edits; the task/plan documentation files edited afterward are
+outside the verifier's protected source and checker maps.
+
+Using the same admitted read-only vendor/toolchain and isolated WSL method,
+the restored source passed these four **new** configured rows. Their retained
+receipts and raw logs are under
+`~/.local/share/nevrotick/v1-rust-final2-20261207/`.
+
+| Row | Observed result | Elapsed seconds | Receipt SHA-256 |
+| --- | --- | ---: | --- |
+| Portable default | 52/52 lanes; 1,711 ordinary, 403 doctest and 1,128 optimized cases passed | 432.721 | `00e71b140c8e9381848e13a729cd18d12893874d28cf191d6e82c8a48a7f0e32` |
+| Portable explicit KE | 53/53 lanes; 2,100 ordinary, 404 doctest and 1,517 optimized cases passed | 507.979 | `657817b0ddd5eef8a3e225817ecff45bf071ae8ffa8a51bdce1c66e0f3ad1802` |
+| Windows target default | 35/35 compiler, Clippy, UI/Observe release-link and static artifact lanes passed | 429.438 | `93eb7679ab9a3f86b733a1017cb8a010a6e15af2bc20dc86cfb9fa9b04b78385` |
+| Windows target explicit KE | 35/35 corresponding static lanes passed | 438.203 | `c80175cbd5a65769414ba810e3250b141b5ce90eaea282acce642830b634978b` |
+
+The nested preflight and outer supervisor retained the prior 16 GiB tmpfs
+**capacity** ceiling, four-CPU affinity, 1,500/1,490-second row bounds, 2 MiB
+log bound, 512 MiB scratch/evidence guards and 4 GiB available-memory-plus-swap
+guard. Sixteen GiB was not reserved memory or an aggregate RAM hard quota.
+The owner reported exit zero and empty scratch for all four final rows.
+Required named case selections matched discovery and execution. JUnit cases
+had no skipped or failing entries, and doctests reported zero ignored cases.
+The Windows receipts bind 868 source inputs, expose
+matching UI/Observe EXE and PDB identities, and report
+`native_windows_execution = not performed` and `assembly_ready = false`.
+Independent readback rehashed the four receipts, source/checker maps, tool
+and export identities, and raw logs without finding a material mismatch. The
+529 Windows library hash entries matched the admitted inventory; the Windows
+verifier rehashed the payloads during each row, while this readback did not
+repeat all 529 payload hashes.
+
+The exact staged source also passed configured dependency/advisory rows in
+both default and explicit KE profiles: **30/30 lanes each**, including Linux
+and Windows `cargo-deny` results. Their receipts are under
+`~/.local/share/nevrotick/v1-final-engine-dependencies-20261207.Chma0vTS/`:
+default SHA-256
+`52fc9d306de23524240b85953644ac1a0384328c479a13e34408c4257c30e6dc`
+and KE SHA-256
+`b19c2b3fa735a301da7754a9c1c1420ad88fa4836c01938133620c94e9b8f280`.
+Both bind 854 current source hashes, the unchanged Cargo.lock and the fresh
+acquisition receipt SHA-256
+`34df7616fdd772a1e76a410b6cca78a1063870214050b3c21258ddb0273f636b`.
+That acquisition remains a time-limited snapshot; the earlier dependency
+receipts for source before the restored `#[must_use]` have no exact-candidate
+credit. The private acquisition and row scratch retired without a host mount.
+
+The separate Q-S09 in-memory statistics fixture passed 76/76 after rejecting
+unissued coverage gaps. These Rust rows do not close current Engine/Core
+coverage or mutation admission. The 90% executable-line and 95% per-critical-
+file mutation requirements remain unchanged; no full mutation campaign was
+run. Exact-head hosted checks, actual Windows actor/mapping/descendant
+custody, complete and signed MSIX, installed-package and release approval
+remain open.
+
+### Q-S09 historical series source-context Rust checkpoint — 7 December 2026
+
+The integrated Engine candidate now carries its original checked managed
+`SourceContext` into the genuine `SeriesReport`, including a report with no
+slot facts. Borrowed source-identity and configuration getters expose immutable
+history only. The actual public acquisition consumer and private managed
+fixtures exercise completed, replaced-configuration, early-Stop and unmanaged
+neighbors. The early-Stop control latches Stop before execution, supplies no
+scheduled control job, replaces the installed configuration after preparation,
+and requires the report's original revision without a socket attempt or send.
+The [Engine task](engine-transport-pilot.md#q-s09-original-series-source-context--7-december-2026)
+owns the contract and the still-open Q handoff.
+
+Four development attempts preceded the final frozen source. The first
+configured portable default row failed at an unnecessary qualification in a
+private test. The second passed compilation but failed Clippy's 100-line test
+helper limit. A third row was stopped as incomplete after independent review
+found that the new Stop test's zero-delay schedule would mask its prelatched
+Stop. A fourth compiled the product but failed on a test-helper boxed-error
+type conversion. Each cause was repaired without weakening the gate; the
+failed/partial logs remain under
+`~/.local/share/nevrotick/v1-rust-context-20261207.UHQt3JBF/`
+and sibling `-r2`, `-r3`, `-r4` directories. No attempt is counted as a pass.
+
+The first passing source ran through the configured isolated WSL method under
+`~/.local/share/nevrotick/v1-rust-context-20261207-r5/`. Independent staged
+review then found three test-local explicit-type omissions in two protected
+Engine test files. Those annotations changed the source hashes, so the r5
+receipts remain historical for their earlier staged tree. The corrected final
+source ran under the same method in
+`~/.local/share/nevrotick/v1-rust-context-20261207-r6/`.
+Its first preflight stopped before product execution because the outer
+launcher omitted the four-CPU affinity; the failed result is retained as
+`ram-preflight-attempt1.json`. Reapplying the existing affinity made the
+preflight pass without changing product source. It checked a 16-GiB private
+tmpfs **capacity** ceiling, an ENOSPC negative control, ordinary UID,
+four-CPU affinity and fixed inner limits.
+Outer rows had 1,500-second wall limits, a 2-MiB log limit, 512-MiB
+scratch/evidence floors and a 4-GiB available-memory-plus-swap floor; this
+does not establish an aggregate RAM hard quota. All four row owners reported
+exit zero, no resource stop and empty scratch after cleanup. Independent
+readback rehashed every protected source file against each receipt: 854/854
+portable and 868/868 Windows-target inputs matched. The default and KE maps
+match within each target family. Task/plan documentation is outside those
+protected source maps and was updated after the rows.
+
+| Configured row | Result | Outer elapsed seconds | Receipt SHA-256 |
+| --- | --- | ---: | --- |
+| Portable default | 52/52 stages; 1,712 ordinary, 1,129 optimized and 403 doctests passed; Engine 323/323/90 | 441.620 | `23efd835f4f2b53f353082371eb9e03713e1593a23296145e71917542cf5cd14` |
+| Portable explicit KE | 53/53 stages; 2,101 ordinary, 1,518 optimized and 404 doctests passed; Engine 712/712/91 | 512.240 | `c738cba63b53f3f98e3458a34d3e35ea55d86fd9cb7032a6b01c24c68d607062` |
+| Windows target default | 35/35 compiler, Clippy, UI/Observe release-link and static artifact stages passed | 435.760 | `f6feb6fa11b63b54b0c853e7f764b1ad2ddfce34c6027822a5a61e1168dd5562` |
+| Windows target explicit KE | 35/35 corresponding static stages passed | 463.941 | `174cd1e7b7eb5014e11aedcf44a658cbd1791b65b4d2078816d86c13727d6344` |
+
+The configured managed early-Stop case appears in discovery and passed in both
+ordinary and optimized Engine selections for both portable profiles. Both
+Windows receipts say `native_windows_execution = not performed` and
+`assembly_ready = false`; cross-builds do not qualify actual Windows actor,
+mapping, descendant lifetime or an installed complete MSIX. The earlier
+exact-source dependency/advisory rows bind source before this Q-S09 change.
+The unchanged Cargo graph and corrected source were admitted again through
+`scripts/verify.py --lane dependencies` in both `default` and
+`engine-ke-association` profiles. Each current-source row passed **30/30**
+Linux/Windows graph, advisory, bans, licence and source stages with no failed
+lane; independent readback matched all 854 protected inputs, the same
+time-limited acquisition receipt and empty scratch. The receipts are under
+`~/.local/share/nevrotick/v1-dependency-r6/`: default SHA-256
+`6b7a87201509f33ec0041bfd340a733056bdad7d42b057913efe522ebabff90d`
+and KE SHA-256
+`bd6ddc4e85a0e02fabb572311f7a2ead71da12bac8ac661b4d6dde1537ea1150`.
+The advisory snapshot was acquired on 7 December at 02:04 UTC and both rows
+verified it within its 24-hour admission period; this is no future freshness
+grant. Current Engine coverage and mutation policies are likewise not
+rebound; the 90% executable-line and 95% per-critical-file mutation gates
+remain, with campaigns closed. The user selected targeted new-test challenges
+when needed, not a full-suite mutation campaign. No hosted exact-head or
+release result is claimed for this unsigned staged candidate.
+
+### B1 guest C-volume shrink and disk-full feasibility — 7 December 2026
+
+This follows the earlier fixed R: scratch probe without treating that separate
+volume as a limit on guest C:. [Microsoft's NTFS shrink procedure](https://learn.microsoft.com/en-us/windows-server/storage/disk-management/shrink-a-basic-volume)
+permits an administrator to shrink a basic volume, subject to its actual
+minimum size and unmovable files. The narrow question was whether the
+disposable Sandbox C: volume could itself be reduced and stop ordinary file
+writes before any B1 compiler dispatch.
+
+Host preflight reported 9,956,988 KiB available physical memory and
+160,350,605,312 free bytes on C:. The first owned, offline, 2,048-MiB
+`sandbox-mcp` guest
+(`2518c4b1-5ca8-48ec-965f-3edd2df09b79`) ran only DiskPart inventory and
+`shrink querymax`. It reported one 80-GB disk, one NTFS C: volume and 79,203 MB
+as the then-maximum reclaimable amount. Its 1,309-byte guest receipt is retained
+privately at `~/.local/share/nevrotick/b1-c-shrink-query-20261207/guest-query.json`
+(SHA-256 `9e3d2d1e3f0005101cee514583f68dbd1c36a0e8ab0902aa8b6cd2fb3d716894`);
+the MCP audit is SHA-256
+`70e5c60fe753c837d52e5fdb16ca42423d50967d78205d0412534f1fab5d80c7`.
+The guest was stopped and inventory returned empty. This was a capability
+query, not a C: mutation.
+
+After a fresh empty-inventory and host-headroom check (9,744,052 KiB
+available physical memory; 160,349,413,376 free C: bytes), a second owned
+offline guest (`f46545dd-42a6-446a-acc6-cf35d818625c`) reduced C: from
+85,764,059,136 to 8,590,962,688 bytes using an exact 73,598-MB DiskPart
+shrink. A second attempt toward 4 GiB **failed** with Virtual Disk Service
+error `-2147211916` (minimum volume size), despite a 5,604-MB `querymax`;
+the C: size stayed at 8,590,962,688 bytes. Do not infer that `querymax`
+guarantees an arbitrary smaller target.
+
+An inert `FileStream` writer then kept a 64-MiB reserve, wrote repeated 16-MiB
+non-sparse buffers with `WriteThrough` on guest C:, and stopped after
+5,838,471,168 successful bytes with Windows disk-full `IOException`
+`0x80070070` (`-2147024784`). The file length matched those successful bytes;
+13,086,720 bytes remained free at refusal. Releasing the reserve restored
+80,195,584 free bytes for readback. The writer's maximum planned attempt was
+7 GiB. No compiler, product image, native policy or host security setting ran
+or changed. The three guest receipts are retained privately under
+`~/.local/share/nevrotick/b1-c-shrink-trial-20261207/` with SHA-256 values
+`26b846760b60fbdb6ce84e85babcf7ef87094347768a835f005f2b2c09e278c9`
+(successful shrink),
+`cb4f8b970cb6541f3d5cc74cabb0fca31fd2431c20b034ee8cb24155e88dcda0`
+(failed smaller shrink), and
+`9bd8b57a98bbcb458c9f2ce3fb6129120f1ac0938fa58c19897ea912c80dc9e4`
+(disk-full write). The second MCP audit is SHA-256
+`9c16299ad056543ba7b84e53a440ebe9b709f44a111059ca2952ff1802e235ca`.
+The guest was stopped; final MCP inventory was empty. Host C: still had
+160,109,785,088 free bytes after disposal.
+Host preflight and final empty-inventory readbacks were observed in this
+session. The retained guest JSON and MCP audits record guest actions and
+stops, but do not contain those separate host and inventory readbacks;
+writer implementation details are likewise session-attributed.
+
+**Disposition:** this establishes a guest C: volume-cap mechanism and a
+reached disk-full refusal for this disposable guest. It does not bound other
+guest volumes that might be created later, the always-writable MCP host `out`
+mapping, another host share, or the whole B1 run. It does not establish the
+ordinary primary token, effective mapped-object/DACL identity, compiler and
+reference bytes, native descendant custody or an emitted image. Keep compiler
+dispatch held. Next, select one complete host-output method: a fixed-size,
+C:-mounted NTFS VHDX containing *every* writable share including MCP home, or
+a separately owned native `wsb` route with one bounded output share. Review
+the current planner's D:/nested-mount refusal before any C:-mounted output
+change. In a fresh exact profile, observe all effective writable volumes and
+shares, pair an inert healthy write with an over-capacity refusal, and verify
+the ordinary token and terminal Job ownership before admitting the compiler.
+
+#### B1 complete host-output method selection — 7 December 2026
+
+A read-only challenge of the fixed B1 share planner and pinned `sandbox-mcp`
+v1.2.0 source confirmed that MCP always adds a writable host `out` share,
+including offline. Moving only `C:\SandboxOutput` to a fixed volume would
+therefore leave that second host path uncapped. Relocating MCP's home before
+its process starts could put both shares on the same volume, but still needs
+effective-share and backing-volume evidence. For the **next source design**,
+select native `wsb` with one explicitly owned writable output share on a
+fixed-size C:-mounted NTFS VHDX. This choice starts no native run and does not
+qualify the method.
+
+The current [B1 share planner](../tools/windows-sandbox/prestart_helper_mapping.py)
+uses the [direct-drive path guard](../tools/windows-sandbox/artwork_pri_controller.py),
+which refuses more-specific WSL mounts and does not authenticate a Windows
+NTFS folder mount point. Merely permitting a C: mount path would leave a
+replacement window: a host actor with mount or ACL authority could change the
+mount or directory after WSL admission and before path-based `wsb share`
+resolves it. The guest could then write to ordinary host C: while the later
+two-file collector still passes.
+Keep the shared direct-drive guard unchanged. The B1-specific source method
+must bind the exact attached fixed VHDX, volume and mount identities, capacity,
+protected ACL and held directory identity to the share effect; exclude every
+other writable host share and same-account writer. Its fresh native trial must
+establish an OS-enforced cap on **all guest-writable backing** before compiler
+writes, enumerate and exclude any additional writable volume or share, and
+prevent later expansion. It must separately prove host VHDX capacity, ordinary
+primary token, effective mapping, terminal Job custody and exact output
+transfer, with healthy and crossed or over-capacity refusals. Elevated host
+ownership and these observations are still missing. The disposed guest C:
+shrink trial is feasibility evidence for its own instance only. Compiler
+dispatch stays held; no Sandbox was launched in this selection pass.

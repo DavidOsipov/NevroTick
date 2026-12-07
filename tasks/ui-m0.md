@@ -592,6 +592,62 @@ package workflows have no archived npm build edge. The archived viewer's
 execution requirement above remains open.
 [Current alert inventory](https://github.com/DavidOsipov/NevroTick/security/dependabot)
 
+### Archived v0.2 dependency PR #2 candidate — 7 December 2026
+
+The isolated dependency candidate on `origin/main` `e4cd3a9` has pre-note staged
+tree `de3f491b61bc044535c537e35dc5f9696d480d46`: the archived
+[package](../docs/nevrotick-design-v0.2/prototype/package.json) pins Vite
+`6.4.2 → 6.4.5`, its [lockfile](../docs/nevrotick-design-v0.2/prototype/package-lock.json)
+retains 125 package entries, and the [v0.2 checksum manifest](../docs/nevrotick-design-v0.2/SHA256SUMS.txt)
+is refreshed. The nine changed transitive versions are
+`baseline-browser-mapping 2.11.34`, `browserslist 4.29.5`,
+`caniuse-lite 1.0.30001819`, `electron-to-chromium 1.5.467`,
+`nanoid 3.3.20`, `node-releases 2.0.60`, `postcss 8.5.32`,
+`source-map-js 1.2.2` and `update-browserslist-db 1.3.4`.
+The package and lockfile blobs match published PR head `2e7e789`; the manifest
+refresh is part of the staged replacement only.
+
+On a temporary copy inside that isolated worktree, Node 24.21.0/npm 11.19.0
+ran `npm ci --ignore-scripts --no-audit --no-fund --prefer-offline` (75 packages),
+26 input/presentation contract tests, `npm run build` (Vite 6.4.5; 225 modules),
+and `npm run test:sites` (four tests). The three required Sites output files
+existed; the temporary copy was removed. All 63 v0.2 manifest entries verified,
+and the staged diff passed `git diff --cached --check`.
+
+The 7 December GitHub API still reports 15 open alerts against current main's
+old archived lockfile (7 high, 7 moderate, 1 low). The staged versions of the
+six alerted packages meet or exceed their reported first fixed versions. An
+advisory recheck for the replacement candidate, CodeRabbit review and hosted
+checks on the new PR head remain open. The archive's Vite server binds
+`0.0.0.0`; the earlier gate against exposure or untrusted build input remains.
+No alert closure or Rust/Slint/native qualification follows from these checks.
+
+**Independent PR #2 review and staged correction — 7 December 2026.** The
+preceding candidate receipt records the tested `6.4.5` bytes; it grants no
+admission for those bytes. [Vite GHSA-p4f5-76q4-ffq7](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)
+lists versions through `6.4.5` as affected by a critical dev-server flaw when
+the server is exposed to the network. The archived `server.host = "0.0.0.0"`
+can meet that condition when launched on a reachable network. The previous
+`6.4.2` lock was affected too. PR #2 cannot close this advisory or be merged
+alone: it pins `6.4.5` and leaves this archive's checksum manifest stale.
+CodeRabbit skipped its requested review because Dependabot has no assigned
+review seat.
+
+The integrated staged replacement now pins patched Vite `6.4.6` in the
+package and lockfile. An isolated `npm install --package-lock-only
+--ignore-scripts --no-audit --no-fund --save-exact vite@6.4.6` changed only
+the root Vite declaration and its locked version, URL and integrity; all 124
+other package records and dependency edges stayed unchanged. The maintained
+v0.2 checksum manifest was rebound to the replacement bytes. In a disposable
+copy using Node 24.21.0/npm 11.19.0, `npm ci --ignore-scripts` installed 75
+packages; all 26 input/presentation tests, the Vite 6.4.6 build (225 modules)
+and all four Sites tests passed. `npm audit --json` returned zero vulnerabilities
+in its current registry response, and all 63 maintained manifest entries
+match. These checks qualify only the selected archived-source prototype build;
+they do not establish live-server safety under every environment, hosted PR
+checks, CodeRabbit review, Slint behavior or native/product qualification.
+The final staged-tree review remains open before publication. The archived
+viewer's execution and native/product boundaries above remain open.
 
 ## HTML design-reference replacement, 5 November 2026
 

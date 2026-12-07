@@ -2503,6 +2503,13 @@ fn held_setup_contention_expires_or_stops_without_inventing_a_socket_record() ->
         assert!(
             report
                 .series()
+                .source_identity()
+                .is_some_and(|actual| actual.same_source(&source.identity()))
+        );
+        assert!(report.series().source_configuration().is_none());
+        assert!(
+            report
+                .series()
                 .attempts()
                 .iter()
                 .all(|attempt| attempt.report().is_none())
@@ -5628,6 +5635,11 @@ fn committed_source_provenance<'a>(
     expected: Option<&SourceIdentity>,
 ) -> Check<&'a crate::TransportFacts> {
     assert_eq!(report.series().end(), crate::SeriesEnd::Completed);
+    match (report.series().source_identity(), expected) {
+        (Some(actual), Some(expected)) => assert!(actual.same_source(expected)),
+        (None, None) => {}
+        _ => return Err("series source ownership presence disagrees with configuration".into()),
+    }
     for attempt in report.series().attempts() {
         let result = attempt.report().ok_or("actual source report missing")?;
         assert_eq!(result.status(), Status::Header);

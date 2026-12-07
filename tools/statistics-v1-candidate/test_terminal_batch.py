@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from registry import (  # noqa: E402 - fixed sibling under -I
-    Absence, ClockKind, MedianPair, Metric, Outcome, RecordCoverage, WindowState,
+    FINAL_WINDOW_NS, Absence, ClockKind, MedianPair, Metric, Outcome, RecordCoverage, WindowState,
 )
 from terminal_batch import (  # noqa: E402
     CommitUncertain, TerminalAttempt, TerminalBatch, TerminalBatchFixture, TerminalProducer,
@@ -48,14 +48,249 @@ class TerminalBatchControls(unittest.TestCase):
         return tuple(self.select("SELECT * FROM " + table) for table in (
             "q_meta", "producer_frontier", "batch_receipt", "quality_bucket", "bucket_coverage",
             "stage_outcome_count", "metric_summary", "metric_absence_count",
-            "recent_observation", "aggregation_window",
+            "recent_observation", "coverage_gap", "aggregation_window",
         ))
+
+    def insert_stream_gap(self) -> None:
+        """Stage a valid same-producer loss row outside this fixture's issuer."""
+        self.writer._db.execute(
+            """INSERT INTO coverage_gap VALUES (
+                 ?, 1, ?, NULL, 1, 1, NULL, NULL, 1, 1, 2, 1, 1, 1)""",
+            (HISTORY, PRODUCER),
+        )
 
     def two_rounds(self) -> tuple[TerminalBatch, TerminalBatch]:
         return (
             self.producer.complete(b"1" * 16, (FIRST,)),
             self.producer.complete(b"2" * 16, (SECOND,)),
         )
+
+    def test_late_assessment_without_next_round_publishes_one_supplemental_input(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        baseline = self.writer.read_recent(FIRST.observation_id)
+        assessment = self.producer.assess(b"e" * 16, first.round_id, 120)
+
+        receipt = self.writer.submit(assessment, elapsed_ns=121)
+
+        self.assertEqual((receipt.first_input_seq, receipt.last_input_seq, receipt.commit_seq),
+                         (2, 2, 2))
+        self.assertEqual(self.select("SELECT committed_through_seq, last_commit_seq FROM producer_frontier"),
+                         [(2, 2)])
+        self.assertEqual(self.select("SELECT scheduled, selection_assessed, selection_selected FROM bucket_coverage"),
+                         [(1, 1, 0)])
+        self.assertEqual(self.select("SELECT count(*) FROM recent_observation"), [(1,)])
+        self.assertEqual(self.select(
+            """SELECT event_seq, event_kind, reason, event_ns, recorded_commit_seq,
+                      evaluated_commit_seq, basis_first_seq, basis_last_seq, known_basis_count
+               FROM diagnostic_event"""
+        ), [(2, 2, 1, 120, 2, 1, 1, 1, 1)])
+        self.assertEqual(self.writer.read_recent(FIRST.observation_id), baseline)
+        view = self.writer.read_rtt_window()
+        self.assertEqual((view.population_count, view.selection_assessed), (1, 1))
+        self.assertEqual(self.writer.read_assessments(), (assessment,))
+
+    def test_neighbor_terminal_round_still_commits_normally(self) -> None:
+        first, second = self.two_rounds()
+        self.writer.submit(first)
+        self.assertEqual(self.writer.submit(second).commit_seq, 2)
+        self.assertEqual(self.writer.read_rtt_window().population_count, 2)
+
+    def test_two_distinct_late_facts_and_later_round_keep_separate_populations(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        a = self.producer.assess(b"e" * 16, first.round_id, 120)
+        b = self.producer.assess(b"f" * 16, first.round_id, 121)
+        second = self.producer.complete(b"2" * 16, (SECOND,))
+        self.assertEqual((a.input_seq, b.input_seq), (2, 3))
+        receipt_a = self.writer.submit(a, elapsed_ns=122)
+        receipt_b = self.writer.submit(b, elapsed_ns=123)
+        self.assertEqual((receipt_a.commit_seq, receipt_b.commit_seq), (2, 3))
+        self.assertEqual(self.writer.submit(second).commit_seq, 4)
+        self.assertEqual(self.select(
+            "SELECT input_seq, recorded_commit_seq FROM recent_observation ORDER BY input_seq"
+        ), [(1, 1), (4, 4)])
+        self.assertEqual(self.select(
+            "SELECT scheduled, selection_assessed, selection_selected FROM bucket_coverage"
+        ), [(2, 2, 0)])
+        self.assertEqual(self.select(
+            "SELECT last_input_seq, created_commit_seq, last_commit_seq FROM quality_bucket"
+        ), [(4, 1, 4)])
+        self.assertEqual(self.select(
+            "SELECT event_seq, recorded_commit_seq, evaluated_commit_seq FROM diagnostic_event ORDER BY event_seq"
+        ), [(2, 2, 1), (3, 3, 1)])
+        self.assertEqual(self.writer.read_assessments(), (a, b))
+        view = self.writer.read_rtt_window()
+        self.assertEqual((view.through_input_seq, view.population_count, view.selection_assessed),
+                         (4, 2, 2))
+        self.assertEqual(self.select("SELECT commit_seq FROM batch_receipt ORDER BY commit_seq"),
+                         [(3,), (4,)])
+        sealed = self.writer.seal_window(CLOSE_NS)
+        self.assertEqual((sealed.cutoff_input_seq, sealed.commit_seq), (4, 5))
+        with self.assertRaisesRegex(ValueError, "^terminal-reconciliation-unavailable$"):
+            self.writer.submit(a, elapsed_ns=FINAL_WINDOW_NS)
+        with self.assertRaisesRegex(ValueError, "^terminal-reconciliation-unavailable$"):
+            self.writer.submit(replace(a, event_ns=122), elapsed_ns=FINAL_WINDOW_NS)
+        self.assertEqual(self.writer.submit(b, elapsed_ns=FINAL_WINDOW_NS), receipt_b)
+        self.assertEqual(self.writer.submit(second).commit_seq, 4)
+        self.assertEqual(self.writer.read_assessments(), (a, b))
+
+    def test_duplicate_and_conflicting_assessment_identity_do_not_gain_credit(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        a = self.producer.assess(b"e" * 16, first.round_id, 120)
+        self.assertEqual(self.producer.assess(a.assessment_id, first.round_id, 120), a)
+        self.assertEqual(self.producer._next_input_seq, 3)
+        with self.assertRaisesRegex(ValueError, "^terminal-conflicting-assessment$"):
+            self.producer.assess(a.assessment_id, first.round_id, 121)
+        receipt = self.writer.submit(a, elapsed_ns=121)
+        original = (self.effects(), self.select("SELECT * FROM diagnostic_event"))
+        self.assertEqual(self.writer.submit(a, elapsed_ns=122), receipt)
+        for changed in (replace(a, event_ns=121), replace(a, assessment_id=b"z" * 16)):
+            with self.subTest(changed=changed):
+                with self.assertRaisesRegex(ValueError, "^terminal-conflicting-assessment$"):
+                    self.writer.submit(changed, elapsed_ns=122)
+        self.assertEqual((self.effects(), self.select("SELECT * FROM diagnostic_event")), original)
+
+    def test_expired_and_sealed_late_facts_leave_the_original_population(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        before = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-assessment-expired$"):
+            self.producer.assess(b"e" * 16, first.round_id, FINAL_WINDOW_NS)
+        self.assertEqual(self.producer._next_input_seq, 2)
+        a = self.producer.assess(b"e" * 16, first.round_id, 120)
+        with self.assertRaisesRegex(ValueError, "^terminal-assessment-expired$"):
+            self.writer.submit(a, elapsed_ns=FINAL_WINDOW_NS)
+        self.assertEqual((self.effects(), self.select("SELECT * FROM diagnostic_event")), (before, []))
+        self.writer.submit(a, elapsed_ns=121)
+        self.writer.seal_window(CLOSE_NS)
+        after = (self.effects(), self.select("SELECT * FROM diagnostic_event"))
+        b = self.producer.assess(b"f" * 16, first.round_id, 122)
+        with self.assertRaisesRegex(ValueError, "^terminal-window-sealed$"):
+            self.writer.submit(b, elapsed_ns=123)
+        self.assertEqual((self.effects(), self.select("SELECT * FROM diagnostic_event")), after)
+
+    def test_assessment_insert_and_summary_are_one_rollback_unit(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        a = self.producer.assess(b"e" * 16, first.round_id, 120)
+        before = self.effects()
+        run = self.writer._execute
+
+        def interrupt(sql: str, values: tuple[object, ...] = ()) -> None:
+            if sql.startswith("UPDATE bucket_coverage SET selection_assessed"):
+                raise sqlite3.OperationalError("deliberate assessment interruption")
+            run(sql, values)
+
+        with patch.object(self.writer, "_execute", side_effect=interrupt):
+            with self.assertRaisesRegex(sqlite3.OperationalError,
+                                        "^deliberate assessment interruption$"):
+                self.writer.submit(a, elapsed_ns=121)
+        self.assertEqual(self.effects(), before)
+        self.assertEqual(self.select("SELECT * FROM diagnostic_event"), [])
+        self.assertFalse(self.writer._db.in_transaction)
+        self.assertEqual(self.writer.submit(a, elapsed_ns=121).commit_seq, 2)
+
+    def test_assessment_readback_refuses_event_and_pinned_receipt_substitution(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        a = self.producer.assess(b"e" * 16, first.round_id, 120)
+        receipt = self.writer.submit(a, elapsed_ns=121)
+        second = self.producer.complete(b"2" * 16, (SECOND,))
+        self.writer.submit(second)
+        self.writer._db.execute("UPDATE diagnostic_event SET event_ns = 122")
+        with self.assertRaisesRegex(ValueError, "^terminal-assessment-readback$"):
+            self.writer.read_assessments()
+        self.writer._db.execute("UPDATE diagnostic_event SET event_ns = 120")
+        self.writer._db.execute("UPDATE batch_receipt SET content_digest = ? WHERE commit_seq = 2",
+                                (b"x" * 32,))
+        with self.assertRaisesRegex(ValueError, "^terminal-assessment-receipt$"):
+            self.writer.read_rtt_window()
+        self.writer._db.execute("UPDATE batch_receipt SET content_digest = ? WHERE commit_seq = 2",
+                                (receipt.content_digest,))
+        self.assertEqual(self.writer.read_assessments(), (a,))
+
+    def test_assessment_wrong_owner_and_unavailable_store_do_not_publish(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.writer.submit(first)
+        a = self.producer.assess(b"e" * 16, first.round_id, 120)
+        before = self.effects()
+        for changed in (replace(a, history_id=b"x" * 16),
+                        replace(a, producer_id=b"x" * 16)):
+            with self.subTest(changed=changed):
+                with self.assertRaisesRegex(ValueError, "^terminal-current-producer$"):
+                    self.writer.submit(changed, elapsed_ns=121)
+        self.assertEqual(self.effects(), before)
+        self.assertEqual(self.select("SELECT * FROM diagnostic_event"), [])
+        self.writer._available = False
+        with self.assertRaisesRegex(ValueError, "^terminal-owner-unavailable$"):
+            self.writer.submit(a, elapsed_ns=121)
+        self.assertEqual(self.select("SELECT last_commit_seq FROM q_meta"), [(1,)])
+        self.assertEqual(self.select("SELECT * FROM diagnostic_event"), [])
+
+    def test_assessment_commit_result_uncertainty_poisons_owner(self) -> None:
+        for completes in (False, True):
+            with self.subTest(completes=completes):
+                producer = TerminalProducer(HISTORY, PRODUCER)
+                writer = TerminalBatchFixture(producer)
+                self.addCleanup(writer.close)
+                first = producer.complete(b"1" * 16, (FIRST,))
+                writer.submit(first)
+                a = producer.assess(b"e" * 16, first.round_id, 120)
+                run = writer._execute
+
+                def uncertain(sql: str, values: tuple[object, ...] = ()) -> None:
+                    if sql == "COMMIT":
+                        if completes:
+                            run(sql, values)
+                        raise sqlite3.OperationalError("deliberate missing assessment result")
+                    run(sql, values)
+
+                with patch.object(writer, "_execute", side_effect=uncertain):
+                    with self.assertRaisesRegex(CommitUncertain, "^terminal-commit-uncertain$"):
+                        writer.submit(a, elapsed_ns=121)
+                self.assertFalse(writer._db.in_transaction)
+                self.assertEqual(writer._db.execute(
+                    "SELECT last_commit_seq FROM q_meta").fetchone(), (1 + int(completes),))
+                self.assertEqual(writer._db.execute(
+                    "SELECT count(*) FROM diagnostic_event").fetchone(), (int(completes),))
+                self.assertEqual(writer._db.execute(
+                    "SELECT count(*) FROM recent_observation").fetchone(), (1,))
+                with self.assertRaisesRegex(ValueError, "^terminal-owner-unavailable$"):
+                    writer.submit(a, elapsed_ns=121)
+
+    def test_missing_retained_receipt_refuses_both_fact_kinds_but_pruned_neighbor_reads(self) -> None:
+        for assessment_second in (True, False):
+            with self.subTest(assessment_second=assessment_second):
+                producer = TerminalProducer(HISTORY, PRODUCER)
+                writer = TerminalBatchFixture(producer)
+                self.addCleanup(writer.close)
+                first = producer.complete(b"1" * 16, (FIRST,))
+                writer.submit(first)
+                if assessment_second:
+                    a = producer.assess(b"e" * 16, first.round_id, 120)
+                    writer.submit(a, elapsed_ns=121)
+                second = producer.complete(b"2" * 16, (SECOND,))
+                writer.submit(second)
+                if not assessment_second:
+                    a = producer.assess(b"e" * 16, first.round_id, 120)
+                    writer.submit(a, elapsed_ns=121)
+                self.assertEqual(writer._db.execute(
+                    "SELECT commit_seq FROM batch_receipt ORDER BY commit_seq").fetchall(),
+                    [(2,), (3,)])
+                self.assertEqual(writer.read_assessments(), (a,))
+                retained = writer._db.execute(
+                    "SELECT * FROM batch_receipt WHERE commit_seq = 2").fetchone()
+                writer._db.execute("DELETE FROM batch_receipt WHERE commit_seq = 2")
+                for read in (writer.read_rtt_window, writer.read_assessments,
+                             lambda: writer.seal_window(CLOSE_NS)):
+                    with self.assertRaisesRegex(ValueError, "^terminal-receipt-window$"):
+                        read()
+                writer._db.execute("INSERT INTO batch_receipt VALUES (?, ?, ?, ?, ?, ?, ?)",
+                                   retained)
+                self.assertEqual(writer.read_assessments(), (a,))
+                self.assertEqual(writer.seal_window(CLOSE_NS).commit_seq, 4)
 
     def test_success_then_timeout_publish_exact_family_once_per_round(self) -> None:
         first, second = self.two_rounds()
@@ -316,6 +551,106 @@ class TerminalBatchControls(unittest.TestCase):
         self.writer._db.execute("UPDATE source_snapshot SET service_host = 'fixture.invalid'")
         self.assertEqual(self.writer.submit(second).commit_seq, 2)
         self.assertEqual(self.writer.seal_window(CLOSE_NS).cutoff_input_seq, 2)
+
+    def test_empty_assessment_read_checks_context_and_population(self) -> None:
+        self.assertEqual(self.writer.read_assessments(), ())
+        before = self.effects()
+        self.writer._db.execute("UPDATE source_snapshot SET service_host = 'altered.invalid'")
+        with self.assertRaisesRegex(ValueError, "^terminal-source-meaning$"):
+            self.writer.read_assessments()
+        self.assertFalse(self.writer._db.in_transaction)
+        self.assertEqual(self.effects(), before)
+        self.writer._db.execute("UPDATE source_snapshot SET service_host = 'fixture.invalid'")
+
+        self.writer._db.execute("UPDATE aggregate_context SET evaluator_revision = 2 WHERE context_id = 2")
+        with self.assertRaisesRegex(ValueError, "^terminal-context-meaning$"):
+            self.writer.read_assessments()
+        self.assertFalse(self.writer._db.in_transaction)
+        self.writer._db.execute("UPDATE aggregate_context SET evaluator_revision = 1 WHERE context_id = 2")
+        self.assertEqual(self.writer.read_assessments(), ())
+
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        with self.writer._transaction():
+            projection = _project(self.writer._observations(first, 1), (first,))
+            self.writer._write_population(projection, 1)
+        changed = self.effects()
+        with self.assertRaisesRegex(ValueError, "^terminal-empty-population$"):
+            self.writer.read_assessments()
+        self.assertFalse(self.writer._db.in_transaction)
+        self.assertEqual(self.effects(), changed)
+
+    def test_empty_assessment_read_rejects_changed_window(self) -> None:
+        self.assertEqual(self.writer.read_assessments(), ())
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        for column, invalid, original in (
+            ("population_count", 1, 0),
+            ("coverage_state", 2, 3),
+        ):
+            with self.subTest(column=column):
+                self.writer._db.execute(
+                    f"UPDATE aggregation_window SET {column} = ?", (invalid,)
+                )
+                changed = self.effects()
+                try:
+                    with self.assertRaisesRegex(ValueError, "^terminal-window-readback$"):
+                        self.writer.read_assessments()
+                    self.assertFalse(self.writer._db.in_transaction)
+                    self.assertEqual(self.effects(), changed)
+                    with self.assertRaisesRegex(ValueError, "^terminal-window-readback$"):
+                        self.writer.submit(first)
+                    self.assertFalse(self.writer._db.in_transaction)
+                    self.assertEqual(self.effects(), changed)
+                finally:
+                    self.writer._db.execute(
+                        f"UPDATE aggregation_window SET {column} = ?", (original,)
+                    )
+                self.assertEqual(self.writer.read_assessments(), ())
+        self.assertEqual(self.writer.submit(first).commit_seq, 1)
+
+    def test_unissued_gap_refuses_empty_read_and_first_append(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        self.assertEqual(self.writer.read_assessments(), ())
+        self.insert_stream_gap()
+        changed = self.effects()
+        for action in (self.writer.read_assessments, lambda: self.writer.submit(first)):
+            with self.assertRaisesRegex(ValueError, "^terminal-unissued-coverage-gap$"):
+                action()
+            self.assertFalse(self.writer._db.in_transaction)
+            self.assertEqual(self.effects(), changed)
+        self.writer._db.execute("DELETE FROM coverage_gap")
+        self.assertEqual(self.writer.read_assessments(), ())
+        self.assertEqual(self.writer.submit(first).commit_seq, 1)
+        self.assertEqual(self.writer.read_rtt_window().coverage, RecordCoverage.COMPLETE)
+
+    def test_unissued_gap_refuses_populated_reads_replay_appends_and_seal(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        receipt = self.writer.submit(first)
+        self.assertEqual(self.writer.read_rtt_window().coverage, RecordCoverage.COMPLETE)
+        self.assertEqual(self.writer.read_assessments(), ())
+        self.insert_stream_gap()
+        assessment = self.producer.assess(b"e" * 16, first.round_id, 120)
+        second = self.producer.complete(b"2" * 16, (SECOND,))
+        changed = self.effects()
+        for action in (
+            self.writer.read_rtt_window,
+            self.writer.read_assessments,
+            lambda: self.writer.read_recent(FIRST.observation_id),
+            lambda: self.writer.submit(first),
+            lambda: self.writer.submit(assessment, elapsed_ns=121),
+            lambda: self.writer.submit(second),
+            lambda: self.writer.seal_window(CLOSE_NS),
+        ):
+            with self.assertRaisesRegex(ValueError, "^terminal-unissued-coverage-gap$"):
+                action()
+            self.assertFalse(self.writer._db.in_transaction)
+            self.assertEqual(self.effects(), changed)
+        self.writer._db.execute("DELETE FROM coverage_gap")
+        self.assertEqual(self.writer.submit(first), receipt)
+        self.assertEqual(self.writer.submit(assessment, elapsed_ns=121).commit_seq, 2)
+        self.assertEqual(self.writer.submit(second).commit_seq, 3)
+        self.assertEqual(self.writer.read_assessments(), (assessment,))
+        self.assertEqual(self.writer.read_rtt_window().population_count, 2)
+        self.assertEqual(self.writer.seal_window(CLOSE_NS).cutoff_input_seq, 3)
 
     def test_unknown_completion_remains_unadmitted_without_a_time_provenance_contract(self) -> None:
         original = self.effects()

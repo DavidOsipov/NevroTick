@@ -14,9 +14,9 @@ use std::time::{Duration, Instant, SystemTime};
 
 use nevrotick_engine::{
     ControlHandle, ControlSchedule, ExperimentalProfile, MeasurementRefusal, Rejection,
-    RelativeMeasurementRefusal, SendDisposition, SeriesConfig, SeriesEnd, SeriesNotStartedCause,
-    SeriesReport, SlotReport, SoftwareClock, Status, TransportFacts, execute_series,
-    prepare_series,
+    RelativeMeasurementRefusal, SendDisposition, SeriesAttemptTiming, SeriesConfig, SeriesEnd,
+    SeriesNotStartedCause, SeriesReport, SlotReport, SoftwareClock, Status, StoppedSendPosition,
+    TransportFacts, execute_series, prepare_series,
 };
 use time_domain::{RationalSign, RoundedRationalSeconds};
 
@@ -433,12 +433,45 @@ fn facts(report: &SeriesReport, index: usize) -> Check<&TransportFacts> {
     retained.ok_or_else(|| io::Error::other("expected retained transport facts").into())
 }
 
+/// Check original registration and terminal ordering against the prior attempt.
+/// # Errors
+/// Reject altered owner times or overlap between sequential attempts.
+fn check_attempt_chronology(
+    origin: Instant,
+    timing: SeriesAttemptTiming,
+    previous_terminal: Option<Instant>,
+) -> Check<()> {
+    check(
+        origin <= timing.registered_at() && timing.registered_at() <= timing.terminal_at(),
+        "series changed the original monotonic attempt order",
+    )?;
+    if let Some(previous) = previous_terminal {
+        check(
+            previous <= timing.registered_at(),
+            "sequential attempt began before the previous terminal transition",
+        )?;
+    }
+    Ok(())
+}
+
+/// Require unmanaged public sessions to omit managed source provenance.
+/// # Errors
+/// Preserve a mismatched source-provenance contract.
+fn check_unmanaged_source_context(report: &SeriesReport) -> Check<()> {
+    check(
+        report.source_identity().is_none() && report.source_configuration().is_none(),
+        "unmanaged public series invented source provenance",
+    )?;
+    Ok(())
+}
+
 /// Check report indexing, zero admission, cleanup and the actually observed sockets.
 /// Successful host rebinding is limited socket-drop evidence, not Windows release.
 ///
 /// # Errors
 /// Preserve rebind/setup failure or a mismatched endpoint/terminal report contract.
 fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> Check<()> {
+    check_unmanaged_source_context(report)?;
     if report.primary_failure().is_some()
         || report.stop_cleanup_failure().is_some()
         || report.invalidate_cleanup_failure().is_some()
@@ -473,6 +506,7 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
         report.stop_cleanup_failure().is_none() && report.invalidate_cleanup_failure().is_none(),
         "series hid an owned timer cleanup failure",
     )?;
+    let mut previous_terminal: Option<Instant> = None;
     for (index, attempt) in report.attempts().iter().enumerate() {
         check(
             usize::from(attempt.index()) == index,
@@ -480,6 +514,11 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
         )?;
         match (attempt.report(), observed.queries[index].as_ref()) {
             (Some(record), Some(query)) => {
+                let timing: SeriesAttemptTiming = attempt
+                    .timing()
+                    .ok_or_else(|| io::Error::other("terminal request lost its original times"))?;
+                check_attempt_chronology(report.origin(), timing, previous_terminal)?;
+                previous_terminal = Some(timing.terminal_at());
                 check(
                     usize::from(record.slot()) == index,
                     "wrong terminal slot index",
@@ -490,6 +529,11 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
                     "report lost the actual socket endpoint",
                 )?;
                 if let Some(retained) = record.facts() {
+                    check(
+                        timing.registered_at() <= retained.send_before().monotonic()
+                            && retained.processing() <= timing.terminal_at(),
+                        "original attempt times do not enclose its retained send and commit",
+                    )?;
                     check(
                         retained.peer_endpoint() == observed.endpoint
                             && retained.local_endpoint() == query.client,
@@ -513,10 +557,16 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
                 let released = UdpSocket::bind(record.local_endpoint())?;
                 drop(released);
             }
-            (None, None) => check(
-                attempt.not_started_cause().is_some(),
-                "missing attempt had no terminal cause",
-            )?,
+            (None, None) => {
+                check(
+                    attempt.not_started_cause().is_some(),
+                    "missing attempt had no terminal cause",
+                )?;
+                check(
+                    attempt.timing().is_none(),
+                    "not-started position invented attempt times",
+                )?;
+            }
             _ => return Err(io::Error::other("query/report presence mismatch").into()),
         }
     }
@@ -877,6 +927,10 @@ fn terminal_case(
         slot(&report, 0)?.status() == Status::Header,
         "control rewrote prior completion",
     )?;
+    check(
+        slot(&report, 0)?.stop_position().is_none(),
+        "later control relabelled the prior header as a cancellation",
+    )?;
     check_exact_measurement(facts(&report, 0)?, 0)?;
     let active = slot(&report, 1)?;
     check(
@@ -890,6 +944,11 @@ fn terminal_case(
     check(
         active.send_disposition() == SendDisposition::ConfirmedComplete && active.sent(),
         "after-send retirement lost its confirmed local send",
+    )?;
+    check(
+        active.stop_position()
+            == (status == Status::Stopped).then_some(StoppedSendPosition::AfterConfirmedLocalSend),
+        "terminal control changed the actual stopped send position",
     )?;
     let final_attempt = &report.attempts()[2];
     check(

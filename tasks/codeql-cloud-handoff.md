@@ -896,3 +896,38 @@ OFF path result. Engine has no `ntp-exchange`/`time-core` dependency, so this
 supplies no integrated network-to-Core-to-clock path. The source-only review
 changes no query/model, product code, tool pin, policy threshold or execution
 hold. Continue the existing Core/Engine queue and named analysis frontiers.
+
+## Hosted default-setup Rust readback — 7 December 2026
+
+The separate [main Rust CodeQL job](https://github.com/DavidOsipov/NevroTick/actions/runs/47709019021/job/146270095183)
+completed at `e4cd3a97` with CodeQL 2.27.6 and `build-mode: none`. Its
+static extractor reported **629 Rust files without error and 63 with errors**.
+The matching PR job at the same Git tree reported the same counts and warning
+tuples. In the hosted log, 51 of those 63 files are outside the loaded Cargo
+manifest (principally formal, policy and lab inputs), 11 have macro-expansion
+failures, and four Verus files have Rust parser warnings. Three Verus files
+overlap the 51 manifest-warning files; one parser-only file completes the
+log-derived set of 63. The 11 include an active Engine `tokio::select!` call.
+Another 67 inactive-module messages are
+informational and separate from the 63. These are log-derived file counts, not
+a downloaded database-level extraction inventory. A successful job does not
+establish complete Rust source or Windows-configuration coverage.
+
+The [same analysis](https://github.com/DavidOsipov/NevroTick/security/code-scanning?query=tool%3ACodeQL)
+published 113 SARIF results: 54 path-injection, 49 hard-coded-cryptographic-value,
+six command-line-injection and four cleartext-logging. A bounded path and source
+triage located 50 results in workspace tests, 56 in lab tools, six in vendored
+code and one in first-party non-test source. The latter, open
+[alert 245](https://github.com/DavidOsipov/NevroTick/security/code-scanning/245),
+points to a zero-initialized 32-byte Roughtime hash buffer; `truncated_hash`
+fully overwrites it with SHA-512 output before returning, while the request
+constructor obtains fresh randomness through `getrandom::fill` before forming
+the chained nonce. This source path does not demonstrate a fixed production
+nonce. The alert remains open for its exact-source disposition; sampled lab
+flows and path distribution do not prove every ingress or alert harmless.
+
+This GitHub default-setup run is separate from NevroTick's deferred pinned
+CodeQL workflow. No local CodeQL execution, dismissal, product rewrite or gate
+change followed this readback. A future analysis that relies on the active
+`tokio::select!` path needs an extractor-qualified observation or a targeted
+source-derived control. Native, package and release evidence remain separate.

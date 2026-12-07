@@ -218,7 +218,7 @@ WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES: dict[str, int] = {
     "tools/windows-service-fixture/msix/prestart_scm_window.cs": 64 * 1024,
 }
 WINDOWS_PRESTART_OBSERVER_FIXTURE_PINS: dict[str, str] = {
-    "test_prestart_observer.ps1": "17f50280fdc58e23e988ffdc52ee174cd802d95bb2490d4fa6fcb0134e2f733d",
+    "test_prestart_observer.ps1": "c5e243dc0ddd7501779b0c6bed1150155e7a5b1f21632340e82569bf3405d66a",
     "prestart_child.psm1": "69de289a6f9e80c9674771e57ad63a00b7ac6e3d76da111fb6b44751b4afe7d9",
 }
 CNG_LAB_LAUNCH_SHA256: str = "6bd32f8874abeba767b7b5cb00b229b1bdf7dff351dabc264ba76cd80c0db602"
@@ -584,6 +584,7 @@ class WindowsPrestartObserverFixtureRole(NamedTuple):
     consumer_module_source: str
     launcher_source: str
     compiler_flags: tuple[str, ...]
+    compiler_references: tuple[str, ...]
     compiler_state: str
     host_state: str
     launch_state: str
@@ -2020,7 +2021,8 @@ def windows_prestart_observer_fixture_role(
 
     A later staged observer path may select this C# image or a separate Cargo
     libtest image. This row binds only the C# fixture source route, not either
-    emitted image or the compiler's implicit inputs.
+    emitted image. Its compiler switches and reference names are explicit;
+    actual compiler and reference bytes remain a separate native admission.
     """
     if source_snapshot is None:
         source_snapshot = {
@@ -2050,8 +2052,27 @@ def windows_prestart_observer_fixture_role(
             b"Import-Module (Join-Path $PSScriptRoot 'prestart_child.psm1') -Force -PassThru",
             b"$sourcePath = Join-Path $fixtureRoot 'observer.cs'",
             b"[IO.File]::WriteAllText($sourcePath, $fixtureSource)",
-            b"$compiler = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'",
-            b'$compilerOutput = @(& $compiler /nologo /target:exe /platform:x64 "/out:$sourceImage" $sourcePath 2>&1)',
+            b"$runtimeDirectory = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()\n"
+            b"    $compiler = Join-Path $runtimeDirectory 'csc.exe'\n"
+            b"    $mscorlib = Join-Path $runtimeDirectory 'mscorlib.dll'\n"
+            b"    $system = Join-Path $runtimeDirectory 'System.dll'\n"
+            b"    if (![IO.File]::Exists($compiler) -or ![IO.File]::Exists($mscorlib) -or ![IO.File]::Exists($system)) {\n"
+            b"        throw 'Fixture compiler or explicit reference is unavailable'\n"
+            b"    }\n"
+            b"    $compilerArgs = @(\n"
+            b"        '/nologo'\n"
+            b"        '/noconfig'\n"
+            b"        '/target:exe'\n"
+            b"        '/platform:x64'\n"
+            b"        '/warnaserror+'\n"
+            b"        '/debug-'\n"
+            b"        '/nostdlib+'\n"
+            b"        \"/reference:$mscorlib\"\n"
+            b"        \"/reference:$system\"\n"
+            b"        \"/out:$sourceImage\"\n"
+            b"        $sourcePath\n"
+            b"    )\n"
+            b"    $compilerOutput = @(& $compiler @compilerArgs 2>&1)",
             b"$imageBytes = (Get-Item -LiteralPath $sourceImage).Length",
             b"$imageDigest = (Get-FileHash -LiteralPath $sourceImage -Algorithm SHA256).Hash.ToLowerInvariant()",
             b"if ($DirectLauncher -or $RestartAfterLaunch) {",
@@ -2085,12 +2106,14 @@ def windows_prestart_observer_fixture_role(
             "prestart_actor_token.cs", "prestart_observer_child.cs",
             "prestart_archive_facts.cs", "prestart_scm_window.cs")),
         base + "prestart_child.psm1", base + "prestart_observer_child.cs",
-        ("/nologo", "/target:exe", "/platform:x64"),
-        "runtime-csc-command-bound-implicit-config-and-references-open",
+        ("/nologo", "/noconfig", "/target:exe", "/platform:x64",
+         "/warnaserror+", "/debug-", "/nostdlib+"),
+        ("mscorlib.dll", "System.dll"),
+        "runtime-csc-explicit-command-source-bound-input-bytes-unverified",
         "fixture-requires-x64-windows-powershell-5.1-desktop-not-observed",
         "fixture-wrapper-and-direct-csharp-start-branches-source-only",
         "fixture", "source-attribution-only",
-        "compiler-config-reference-closure-emitted-image-staged-name-native-policy-installed-package-pending",
+        "compiler-and-reference-byte-identity-emitted-image-staged-name-native-policy-installed-package-pending",
     )
     if inventory is None:
         try:
@@ -2106,6 +2129,7 @@ def windows_prestart_observer_fixture_role(
         **role._asdict(),
         "launcher_host_sources": list(role.launcher_host_sources),
         "compiler_flags": list(role.compiler_flags),
+        "compiler_references": list(role.compiler_references),
         "source_sha256": [
             {"path": name, "sha256": hashlib.sha256(source_snapshot[name]).hexdigest()}
             for name in WINDOWS_PRESTART_OBSERVER_FIXTURE_SOURCES

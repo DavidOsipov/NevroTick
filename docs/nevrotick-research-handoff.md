@@ -442,6 +442,21 @@ plan](plans/post-v1-deferred-clock.md) retains later ordinary assurance work nex
 to Khronos/Ananke; it changes neither existing recovery duties nor current
 source admission/qualification gates.
 
+**Seven-candidate operator-document refresh — 7 December 2026:** the
+[bounded catalogue task matrix](../tasks/server-catalogue-and-statistics.md#seven-candidate-operator-document-refresh--7-december-2026)
+now records only the reference and site claims supported by reviewed operator
+pages for the existing four ordinary candidates and three complements. TimeNL
+identifies `ntppool1`'s Galileo/GPS primary, DCF77/rubidium secondary and
+Arnhem site; Netnod documents separate NTS KE/timestamping roles without
+identifying the selected generic backend; PTB describes GPS-independent
+UTC(PTB) atomic time; Cloudflare's older account leaves its upstreams unnamed.
+The task also retains NTP.br, Paris and MBIX limits and conditional PTB/TimeNL
+and Cloudflare/MBIX shared-event arithmetic. This source refresh selects no
+default, grants no provider admission and proves no physical resilience.
+Resolve operator terms, active references/sites, leap/scale, selected trust,
+membership/revision and reserve authority before the dependent preset claim.
+No time-server probe or provider outreach ran.
+
 ### R-04 preset admission and consumer closure — 26 November 2026
 
 **Roster-capacity refinement — amended 2 December 2026:** apply OD-23 and architecture §7.2.2's conditional bound `n >= max(max(q,2)+F+O, 2*F+O+1)` when qualifying the candidate preset. For q=3/F=1/O=1, five qualified groups satisfy counts both with a faulty responder (W=4/A=3) and with a silent faulty group (W=3/A=3), assuming compatible admitted honest evidence. Neither provider admission, fault-model selection nor useful UTC enclosure follows. Preserve the shortlist as discovery evidence. Freeze finite authorized default/reserve composition, permitted contact and separate membership transition, fair progressive exploration, useful lost-quorum acquisition, freshness/retirement and actual-work bounds, without using agreement with incumbents to select membership. R-04/OPEN-CAT-02 retains admission and automatic replacement decisions.

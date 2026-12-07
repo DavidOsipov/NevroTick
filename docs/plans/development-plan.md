@@ -1762,7 +1762,9 @@ final image, native, signed-MSIX and release gates remain in force.
 now binds the fixture-generated relay entry, activation import and watchdog
 source alongside six intended C# inputs. Strict/product admission and selected
 healthy/refusal controls pass; the managed host and fixed watchdog build recipe
-remain unselected. This is source-only progress. The explicit four-source helper
+were unselected at this checkpoint. The later fixed compiler-plan row below
+selects a source recipe, while the managed host and emitted watchdog image stay
+open. This is source-only progress. The explicit four-source helper
 native step above still awaits an OS-enforced whole-guest writable boundary,
 bounded host output and an observed ordinary actor. No native, package or
 Core mutation hold is lifted.
@@ -1772,7 +1774,7 @@ records the focused repair. The exact `f4121c8`
 [Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47661134368)
 and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47661134412)
 both succeeded; the PR41-only job was skipped. This closes that hosted
-integration repair, while the newer observer row awaits its own CI.
+integration repair. The observer row below retains separate source-only scope.
 
 **B1 observer fixture EXE source row — 6 December:** the
 [owning B1 task](../../tasks/build-optimization.md#b1-observer-fixture-exe-source-role--6-december-2026)
@@ -1792,10 +1794,56 @@ role, copied-source and strict-policy controls pass. Independent final review
 found no remaining material source issue. At that source checkpoint,
 exact-candidate hosted evidence was still open. The first hosted security scan
 failed on a public source-pin line; the owning task records the narrow repair.
-The Sandbox inventory timeout, whole-guest/output bounds, ordinary actor,
-mapping, input and output custody still prevent native B1 dispatch. B1–B5,
+At that checkpoint, the Sandbox inventory timeout, whole-guest/output bounds,
+ordinary actor, mapping, input and output custody still prevent native B1
+dispatch. B1–B5,
 W11-W05/W11-W10, v3 and signed-package gates retain their existing owners
 and holds.
+
+**B1 fixture observer compiler-input source candidate — 7 December:** the
+[owning B1 task](../../tasks/build-optimization.md#b1-fixture-observer-compiler-input-source-closure--7-december-2026)
+now binds the fixture observer's ordered x64 `csc.exe` command with no ambient
+`csc.rsp` or implicit standard-library reference and two named Framework64
+references. The isolated source-role suite passed 89/89, and selected strict
+and product-admission controls passed. Actual compiler/reference bytes, legal
+Windows execution, emitted/staged image, actor, capacity, mapping, native
+policy and signed-package qualification remain open. This fixture source
+preparation does not lift the existing B1/W11 native hold.
+
+**B1 guest-only capacity method observation — 7 December:** the
+[owning B1 task](../../tasks/build-optimization.md#b1-guest-only-fixed-volume-capacity-probe--7-december-2026)
+records one owned offline Sandbox run. Guest DiskPart attached a fixed 64 MiB
+NTFS VHDX and the requested 60 MiB write stopped on disk capacity; the guest
+was retired and the MCP inventory returned empty. This resolves the prior
+inventory timeout only for this new tool-managed run and supports a guest
+scratch-capability candidate. Host C: mapped-output identity and hard capacity,
+whole-guest writes, ordinary compiler token and descendant custody remain open;
+no native compiler dispatch or B1 qualification follows.
+Pinned `sandbox-mcp` source also exposes its own guest-writable host output
+mailbox in offline runs, so a fixed B1 output share alone would not bound every
+host write. The previously selected fixed-disk VM route still needs changed
+ownership/media/headroom evidence or an alternative method meeting the same
+whole-write guarantee.
+
+**B1 guest C-volume capacity follow-up — 7 December:** the
+[owned DiskPart and disk-full trial](../../tasks/build-optimization.md#b1-guest-c-volume-shrink-and-disk-full-feasibility--7-december-2026)
+reduced a disposable Sandbox NTFS C: volume from 85.8 GB to about 8.59 GB.
+An inert sequential write reached Windows disk-full `0x80070070` after
+5,838,471,168 successful bytes. A further 4-GiB target failed despite a
+larger `querymax`; that refusal remains recorded. Both guests were retired.
+This supports a guest C: volume-cap method, not a bound on the MCP's writable
+host mailbox or every later guest volume/share. Select and witness hard bounds
+for all guest-writable backing and every host-output share, effective mappings,
+the ordinary compiler token and terminal Job custody before the existing B1
+native dispatch; no compiler or package qualification follows.
+
+**B1 observer parser readback — 7 December:** an owned offline Sandbox parsed
+the exact staged observer PowerShell fixture with PowerShell 5.1: zero syntax
+errors and one active compiler-command AST node. The
+[B1 task](../../tasks/build-optimization.md#b1-observer-fixture-powershell-parser-readback--7-december-2026)
+retains the exact source and receipt identities. No source or compiler
+execution occurred; native actor, output capacity and actual image admission
+remain held.
 
 **Later exact-head hosted readback — 6 December:** signed replacement head
 `4bfa06f` passed [Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47678571937)
@@ -1856,13 +1904,110 @@ and preserves it through `SlotReport` and the series receiver. Focused
 controls cover no method entry after a pre-send refusal, a faulted method call
 and confirmed-send neighbors. Tokio can return `WouldBlock` without an OS send
 call; this field does not establish syscall entry. The pre-merge `8a8201f`
-tree passed hosted portable Rust product and security checks. Later disposable WSL `e11da3b` runs caught an early-mark fault in the
+tree passed hosted portable Rust product and security checks. Later disposable
+WSL `e11da3b` runs caught an early-mark fault in the
 selected pre-send test and an unconfirmed-to-not-invoked projection fault in
-the selected faulted-send test. These two focused sensitivity checks supply no
+the selected faulted-send test. PR #43 merged as `e4cd3a9`; its tree matches
+the reviewed `9fe63e9` head, whose hosted Rust, security and separate dynamic
+CodeQL jobs passed, with Rust extraction errors in 63 of 692 scanned files.
+CodeRabbit found no new actionable comment on that head. These two focused
+sensitivity checks supply no
 current Engine 90%/95% metric qualification. Historical metric bindings are
 invalidated and campaigns remain closed.
-Q-S09's real scheduler, original identity/time envelope, completion provenance
-and serialized Q handoff remain the next dependent integration work.
+Q-S09's real scheduler, stable identity, qualified attempt-start/clock,
+completion provenance and serialized Q handoff remain the next dependent
+integration work.
+
+**Q-S09 original attempt timing source child — 7 December:** the
+[Engine timing checkpoint](../../tasks/engine-transport-pilot.md#q-s09-series-attempt-monotonic-timing-source-child--6-december-2026)
+retains each successfully registered Tokio socket's process-local monotonic
+instant and its first terminal transition with the same transferred series
+report. The receiver checks the issued owner and chronology before
+publication, including later registration after the prior terminal. The
+private production loop couples no-facts reports to that owner; NotStarted
+positions carry no timing. The original `7d22dd7` hosted Clippy
+refusal remains failed. Signed `e11da3b` passed
+[Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47693093708)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/47693093594)
+on its exact Q-S09 source tree. A new combined #43/#45 head needs its own
+hosted readback. On a disposable WSL copy of `e11da3b`, passing selected
+baselines caught a reversed prior-terminal registration guard and a substituted
+terminal time at their intended receiver assertions. An earlier terminal
+overwrite probe failed an existing setup guard and supplies no new-test
+sensitivity credit. These two focused witnesses are not a generated mutation
+score or current Engine 90%/95% qualification. UTC and suspend continuity,
+Q's persisted attempt-start meaning, scheduler/effective policy, producer and
+round IDs, completion provenance, serialized SQLite handoff and native custody
+remain open.
+
+**Q-S09 no-next-round assessment fixture — 7 December:** the
+[bounded V1 checkpoint](../../tasks/server-catalogue-and-statistics.md#q-s09-v1-no-next-round-late-assessment-fixture--7-december-2026)
+adds a same-thread, in-memory supplemental handoff for an insufficient-evidence
+assessment after its original round, without another round or repeated attempt
+credit. A fresh input position, event, cohort count, two-receipt rolling
+frontier and typed live-issuer readback remain coherent beside two distinct
+assessments, a later terminal round, pruning and sealing. The 73-case local
+Python suite and strict bootstrap checker passed. The stable assessment ID is
+caller-supplied and cannot be recovered independently from SQLite after its
+receipt is pruned. Q-S09 still needs the real Engine/scheduler handoff and
+authoritative ID provenance; queue/loss, durable restart, complete-family
+budget, native protection and release evidence remain open.
+
+**Integrated staged verification — 7 December:** an earlier staged
+source candidate passed configured WSL portable
+default and explicit KE rows, including ordinary, optimized and doctest
+execution, plus both Windows-target static cross-build rows. The exact
+[build checkpoint](../../tasks/build-optimization.md#integrated-staged-portable-and-windows-cross-build-checkpoint--7-december-2026)
+retains receipts, resource bounds and source identity. The Q-S09 fixture's
+[empty-reader follow-up](../../tasks/server-catalogue-and-statistics.md#q-s09-empty-assessment-readback-follow-up--7-december-2026)
+refuses changed seeded context before an empty read; that candidate passed
+74/74. A subsequent [unissued-gap admission repair](../../tasks/server-catalogue-and-statistics.md#q-s09-unissued-coverage-gap-admission-follow-up--7-december-2026)
+passed 76/76 on the then-staged fixture. The earlier 73-case and signed
+PR #45 hosted receipts retain their historical candidates. This staged tree
+has no exact-head hosted result or current mutation/coverage admission.
+Native Windows, complete MSIX and release
+gates remain open; the next dependent Q-S09 scheduler/identity/handoff work
+above is unchanged.
+
+**Earlier staged source checkpoint — 7 December:** the later Q-S02 send-position
+projection and Q-S09 stored-gap repair passed the [new configured Rust
+checkpoint](../../tasks/build-optimization.md#final-staged-q-s02q-s09-rust-source-checkpoint--7-december-2026):
+52/52 and 53/53 portable lanes, and 35/35 Windows-target static lanes in each
+profile. Exact-source dependency/advisory rows passed 30/30 in each profile
+using a fresh, time-limited acquisition snapshot. The [statistics candidate](../../tasks/server-catalogue-and-statistics.md#q-s09-unissued-coverage-gap-admission-follow-up--7-december-2026)
+passed 76/76 in-memory tests. These results are bound to staged source, not an
+exact-head hosted or native run. Q-S09 still needs a real scheduler-owned
+round, stable identity and qualified original timing before Engine facts can
+become Q production input; the fixture's caller-supplied IDs cannot supply
+that authority. Complete MSIX and current metric qualifications remain open.
+
+**Q-S09 empty-window readback repair — 7 December:** an independent staged
+review found that an empty assessment read accepted a changed seeded window
+that the first append refused. The [focused fixture follow-up](../../tasks/server-catalogue-and-statistics.md#q-s09-empty-window-stored-state-readback-follow-up--7-december-2026)
+records the failing count/coverage controls, the transactional read guard and
+the repaired **77/77** in-memory result. The prior 76-case receipt remains
+historical. The mapped Rust/dependency source is unchanged; exact staged-tree
+and secret-scan readiness must be rebound. Production Q, native Windows,
+complete MSIX and release gates remain open.
+
+**Q-S09 historical series source context — 7 December:** the
+[Engine source checkpoint](../../tasks/engine-transport-pilot.md#q-s09-original-series-source-context--7-december-2026)
+retains the originally checked managed source and configuration in the real
+series report even when no slot produces facts. A configured early Stop after
+configuration replacement, completed managed transfers and unmanaged
+neighbors test the borrowed history through actual acquisition paths. The
+[configured Rust checkpoint](../../tasks/build-optimization.md#q-s09-historical-series-source-context-rust-checkpoint--7-december-2026)
+passed 52/52 portable default, 53/53 portable KE and 35/35 Windows-target
+static stages in each profile on exact source. Both current-source
+dependency/advisory profiles then passed 30/30 stages with the time-limited
+snapshot, as recorded in the same build checkpoint; four preceding failed or
+stopped attempts retain their separate results. PR #45's unique timing and
+send content is present in the local integration, but it remains open until
+that candidate is signed and published. The report's source identity is
+process-local and pre-report errors still need a scheduler-owned round and
+loss account. Stable persisted IDs, qualified timing/completion, serialized
+Q handoff, current 90%/95% Engine metrics, native Windows, complete MSIX and
+release gates remain open.
 
 **S0.5 Recovery capture prerequisite — 6 December:** the
 [UI handoff](../../tasks/slint-gui-handoff.md#expanded-recovery-capture-feasibility--6-december-2026)
@@ -2032,11 +2177,16 @@ below without fabricating their missing suppliers.
 The prepared Sandbox remains preserved. The
 [ordinary bridge source disposition](../../tasks/s0.1-crypto-feasibility.md#ordinary-guest-bridge-source-disposition--5-december-2026)
 is partial and unintegrated: no account, image or native test was dispatched.
-Its private same-owner continuation/snapshot source is now authored but the
-first independent review requires repairs to inherited held-writer/job ordering
-and partial pipe-handle custody before further source admission. A scoped causal
-source repair is underway; no parser/compiler/runtime result or native hold lift
-is claimed. Current original-status OCSP/current-policy projection and genuine
+Its private same-owner continuation/snapshot source is now authored. The first
+independent review identified inherited held-writer/job ordering and partial
+pipe-handle custody gaps. After intervening source revisions, a scoped causal
+pipe repair received a fresh combined source review on 7 December and remains
+**REVISE**: the original process/thread and queued drain-task handoffs still have
+interruption windows, and the bridge/setup bytes are not in the packet roster.
+The original source budget stopped; the next distinct method pass must bind
+those transfers and exact loaded bytes before parser/compiler or guest work.
+No runtime result or native hold lift is claimed. Current original-status
+OCSP/current-policy projection and genuine
 mapping/date/scale prerequisites remain unchanged.
 
 

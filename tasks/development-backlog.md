@@ -1076,6 +1076,57 @@ sanitizer, native, package or release acceptance follows. Verified source and
 documentation are staged; no signing, commit or push is attempted while David
 is unavailable.
 
+**Nested Garde control verification — 7 December 2026.** At `d0a861d`, source
+review found that the public constructor test covers raw zero/range/allowance
+refusals, while no test passed an invalid private nested value through the
+outer constructors. A new `cfg(test)` child case calls `CurrentGuard::new`,
+`ClockOperation::new` and `JournalHeader::new` with six independently malformed
+nested fields and valid neighbors. It uses no storage, backend or clock effect.
+The first WSL attempt had 3,388,526,592 free bytes, below the existing 4 GiB
+floor. Scoped cleanup of disabled npm execution caches, a marked-obsolete VS
+Code extension and unused Playwright browser caches recovered enough space;
+active tools, current worktrees and retained evidence were preserved. The
+first admitted `ready` attempt then found a stale vendor pointer, and the first
+format lane found one layout difference. The original incomplete/failed records
+remain. An explicit current admitted vendor directory and the formatting
+correction were used for the final frozen source candidate.
+
+The configured six-command graph, package format, all-target Clippy and
+`windows-platform` all-target test lanes then **passed** for candidate
+`8e91fb462ad5aa91bc7a3a187ebdab7c6d4992705cbbe95d12a3d170001d6f45`.
+The test run reports **101 passed, zero failed**, including
+`nested_constructors_enforce_private_garde_rules`; each final receipt reports
+unchanged source/index bookends. The graph and test receipt SHA-256 values are
+`c6c9c8e8c70d3734ae5459ec620430476584b0034035ebb7738cf5c0e02f0ad3`
+and `5c4c0f82b34884b85c9578a00f9c1226c44bf67430a9e85470fdfd3940328ca4`
+under the isolated worktree's ignored
+`artifacts/windows-services/recovery-20261107-v1/s3-nested-*-1207b.json` records.
+An independent source/receipt review found no blocking defect in the new case.
+This is one semantic sentinel for each of the six `dive` edges, not a generated
+mutation kill or a new score. The seven omitted constructors, other derived
+rules, adapter traits, production storage/authority and native durability keep
+their separate gates; any changed metric-bound source or roster requires fresh
+admission before score reuse.
+
+The same two-file candidate was then applied without conflict to the current
+`e4cd3a97` main tree. That tree changes six unrelated Engine inputs, so the
+earlier complete source binding was not reused. The configured isolated graph
+(six commands), package format, all-target Clippy and `windows-platform`
+all-target test lanes **passed** with exact candidate
+`4335eeba8b083671f1a302b2a252aaf435e1f3266098dfa033de1f0ac86ed983`.
+The current test receipt again records **101 passed, zero failed**, including
+the new case. Every current receipt reports unchanged source and index
+bookends during its own lane. This paragraph was staged afterward and is
+outside the runner's protected source map; the final staged index was checked
+separately with strict policy and diff checks. The graph and test receipt
+SHA-256 values are
+`fa315497fd3d67758655e17fb0b07db8398a0a24502ff138038c75c0ea0bcdc0`
+and `e06ddfbf0ffcc261b924a651544c94af4ace7370c0bec649e4fc3ce9fb75c097`
+under the isolated current-main worktree's ignored
+`artifacts/windows-services/recovery-20261107-v1/s3-main-*-1207a.json`
+records. This refresh qualifies the selected portable fixture lanes at the
+new binding; it does not change the remaining product, native or metric gates.
+
 **Staging closeout.** The final secret-scan owner refused before any candidate
 materialization or detector launch because fewer than its required 70 seconds
 remained in the original continuation window. The dispatch log preserves that

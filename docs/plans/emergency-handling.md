@@ -178,6 +178,44 @@ this plan and the existing backlog only, preserving staged publication, Core
 order, native/fuzz/storage holds and metric gates. No test, build, Windows,
 account, sink or policy mutation belongs to this source intake.
 
+### 2.2 ER-W01 producer and disposition map — 7 December 2026
+
+The following map fixes the *semantic join* required of each existing owner. It
+does not allocate a product event or grant a new reporting or recovery authority.
+For **each emergency family**, the stable product event ID/version, code-owned technical level
+and operational importance, exact component/instance and incident-generation
+issuer, public-field schema, recording route/retention/loss budget, and native
+eligibility/coalescing policy are **OPEN**. W11-W08 and the named decision owner
+must select and check those values before connecting an emitter. The laboratory
+diagnostics representation version 2, fixture notice IDs and transport limits
+above are not product allocations. A required record below means a bounded
+attempt when a qualified owner can observe the fact, including when optional
+verbosity is Off; it does not promise a record during power or process loss.
+The final row is a delivery disposition of an already recognized incident, not
+another incident or emergency solely because a notice was muted, refused,
+suppressed or had no observer. A separately observed material reporting failure
+may enter the diagnostic-sink or startup/loss family only through that family's
+decision owner and checked predicate.
+
+| Emergency family or existing-incident disposition; decision producer | Event/version; incident scope and generation | Candidate safe meaning and required record | Current GUI; native disposition | Evidence required to update or resolve |
+| --- | --- | --- | --- | --- |
+| ER-W02 mandatory journal uncertainty or fence — S3.3/Broker mandatory-state owner; the [portable journal](../../crates/windows-platform/src/clock_journal.rs) supplies typed status, not a production incident issuer | **OPEN**; operation/mandatory-state owner and generation **OPEN** | Typed reservation/outcome uncertainty and `JournalStatus::fence`, with operation correlation only after a bounded public-safe field is selected; record observed occurrence and material fence change without raw command, payload or path | Show current unresolved authority/effect and permitted next action; native eligibility and delivery disposition **OPEN** under W11-W09 | Durable reconciliation and current authority at the actual owner; `recover(Ok)` or `Execution::Replayed` alone does not clear a fence or prove current clock state |
+| ER-W03 active-rate interruption, live stalled Broker or uncertain cleanup — S3.3/S4 Broker and independent lifecycle/Windows clock observer; no production active-slew owner exists yet | **OPEN**; active operation/clock-owner generation **OPEN** | Known owned cleanup/readback/settlement result, externally observed stall or explicit residual uncertainty; record surviving observation without inventing delivered correction or elapsed active time | Show correction/ownership state, observed stall or unavailable observation; native eligibility and delivery disposition **OPEN** | Actual native cancellation, completion and readback under current owner, or a qualified stalled-owner recovery/blocked disposition; SCM delay, cancellation request or sink success alone is insufficient |
+| ER-W04 required component, independent recovery invoker or W32Time handover/restoration failure — W11-W05/W10 lifecycle/helper and package decision owner | **OPEN**; required component/service/invoker instance and handover generation **OPEN** | Established startup/load/compatibility refusal, observed surviving-invoker unavailability and known prior-state/restoration status; record through a qualified surviving owner, not failed-service IPC; omit sensitive paths and raw OS errors | Show failed/unavailable component or invoker and known restoration state; native eligibility and delivery disposition **OPEN** | Qualified compatible start or independent invocation and authorized prior-state restoration with observed completion, including after repeated interruption; otherwise an explicit blocked/remedy state |
+| ER-W05 unavailable trusted time or failed qualified recovery — S2.3 Engine/ST, CRYPTO-04/OPEN-8, TA/RGT-C01 and Broker decision owners | **OPEN**; source/trust/clock epoch and incident generation **OPEN** | Typed missing/stale/failed strict-authentication or qualified coarse-step outcome and precision uncertainty; record material loss of trusted time without cookies, certificate material or peer payload | Show strict time unavailable or precision pending and a truthful remedy; native eligibility and delivery disposition **OPEN** | Fresh qualified evidence, required source agreement and strict NTS, plus actual Broker acknowledgement where correction occurred; an isolated failed source with healthy alternatives need not become an emergency |
+| ER-W06 material Q, optional-storage, resource or retry degradation — DATA/Q-S writer, Engine scheduler or storage decision owner | **OPEN**; affected producer/history/commit generation **OPEN** | Typed local gap, bounded loss or uncertain commit/seal/retirement status; record local degradation without fabricating provider failures or exposing stored rows | Show incomplete local history separately from still-valid acquisition; native eligibility and delivery disposition **OPEN** | Admitted readback, gap/retry reconciliation and lawful retirement by the owning store; continued acquisition alone does not repair retained Q history |
+| Failed startup or lost current observation — surviving lifecycle/status owner and W11-W08; no failed component may self-certify its absence | **OPEN**; observed component/observer instance and generation **OPEN** | Record only the established startup refusal, unexpected termination, missing history or lost observation; an IPC disconnect does not identify damage, attack or exact power-loss cause | Show stale/unknown or failed state, never synthetic Running; native eligibility and delivery disposition **OPEN** | A new authenticated current snapshot or qualified surviving-owner reconstruction; reconnect alone supplies no recovery fact |
+| Required diagnostic sink failure — W11-W08 diagnostic owner with ST-W07 privacy owner | **OPEN**; affected sink/route and incident generation **OPEN** | Bounded first cause, attempted/admitted/delivered distinction and loss count on an admitted fallback, if one remains; no recursive failure event or sensitive path | Preserve underlying current incident and disclose known reporting loss where relevant; native eligibility and delivery disposition **OPEN** | Observed sink restoration and retained-history accounting; necessary clock/service cleanup must not wait for it |
+| Cross-cutting native delivery/observer disposition for an existing incident — W11-W09 per-user UI/tray owner with secured status/IPC owner | Reuse the underlying incident identity; observer/session generation **OPEN**; no new emergency allocation for routine delivery outcomes | Separate never attempted, attempted, OS accepted, refused, suppressed and uncertain submission from incident outcome; account for only established delivery facts within the selected bounds | Current GUI reconciles on the next admitted observer; native route/disposition **OPEN**, with no visibility or read receipt inferred from OS acceptance | Authoritative incident recovery or explicit current disposition; muting, dismissal, activation and old-notice cleanup cannot resolve it or affect a successor |
+
+Each selected emergency row must also distinguish occurrence, material update and
+recovery/disposition, and retain an explicit unknown or unavailable observation.
+W11-W08 joins the checked descriptor to required diagnostics and the secured
+current-state issuer; W11-W09 joins that state to a separately observed native
+attempt. Until those issuers, finite allocations and positive consumer controls
+exist, this map is **source preparation only**. It closes no ER-W01 product or
+native exit and does not reorder development §7.
+
 ## 3. Work packets in existing owners
 
 These priorities are dependency gates for the affected capability, not a change
@@ -345,9 +383,12 @@ NevroTick's adapter, installed activation or actual user-visible delivery.
 
 ## 5. Next action and handoff
 
-The next emergency-specific source preparation is ER-W01's catalogue/incident/
-disposition contract in existing owners, followed by each reached consumer's
-bounded implementation. Unavailable native provisioner/invoker capability blocks
+The §2.2 ER-W01 map now fixes the existing families' semantic producer,
+reporting and recovery joins. The next emergency-specific source preparation is
+selection of checked product descriptors, actual instance/generation issuers and
+finite recording/observer allocations by W11-W08 and each decision owner, followed
+by each reached consumer's bounded implementation. Unavailable native
+provisioner/invoker capability blocks
 its dependent takeover/live-apply claim; record the precise gap and next
 discriminating observation. Stop a feasibility pass at its admitted budget or
 unsupported required operation; reenter only with changed evidence or method.

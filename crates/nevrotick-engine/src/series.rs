@@ -26,9 +26,10 @@ use super::{
     ApplicationClockCapture, Control, ControlHandle, ControlSchedule, ExperimentalProfile,
     FailureSummary, IoCause, IoOutcome, LiveSlot, MAX_TIMEOUT, NativeDatagramPlatform,
     NativeReadOutcome, PACKET_BYTES, PilotError, RECEIVE_BYTES, Rejection, ReplyCommit,
-    RunClockContext, SlotReport, StagedReply, Status, TerminalOutcome, TimerAction, attempt_send,
-    charge_selected_datagram, classify_read_result, finish_timer, latest, prepare_slot,
-    refresh_source_policy, stage_reply, start_timer, try_commit_reply,
+    RunClockContext, SlotReport, SourceConfigurationSnapshot, SourceIdentity, StagedReply, Status,
+    TerminalOutcome, TimerAction, attempt_send, charge_selected_datagram, classify_read_result,
+    finish_timer, latest, prepare_slot, refresh_source_policy, stage_reply, start_timer,
+    try_commit_reply,
 };
 use ntp_wire::FrameLimits;
 
@@ -442,7 +443,41 @@ enum AttemptState {
     /// No registered request produced a terminal record at this position.
     NotStarted(SeriesNotStartedCause),
     /// Historical terminal record, inseparable from its matching facts.
-    Report(SlotReport),
+    Report {
+        /// The actual terminal owner result and its bounded cause.
+        report: SlotReport,
+        /// Original local monotonic event times from the same request owner.
+        timing: SeriesAttemptTiming,
+    },
+}
+
+/// Process-local monotonic history for one registered series request.
+///
+/// Registration follows successful Tokio socket conversion; terminal time is
+/// the first `LiveSlot::finish` transition. Neither instant is a qualified UTC
+/// mapping, persistent Q attempt-start time or proof of a native send. The
+/// matching `SlotReport` remains the terminal cause owner.
+#[derive(Clone, Copy)]
+#[must_use = "inspect the retained registration and terminal instants"]
+pub struct SeriesAttemptTiming {
+    /// Original successful Tokio socket registration.
+    registered_at: Instant,
+    /// Original first terminal transition of the same live request.
+    terminal_at: Instant,
+}
+
+impl SeriesAttemptTiming {
+    /// Return the original successful socket-registration instant.
+    #[must_use]
+    pub const fn registered_at(self) -> Instant {
+        self.registered_at
+    }
+
+    /// Return the first terminal transition, before report transfer or cleanup.
+    #[must_use]
+    pub const fn terminal_at(self) -> Instant {
+        self.terminal_at
+    }
 }
 
 /// One immutable planned position; it cannot be relabelled or independently filled.
@@ -479,7 +514,16 @@ impl SeriesAttempt {
     #[must_use]
     pub const fn report(&self) -> Option<&SlotReport> {
         match &self.state {
-            AttemptState::Report(report) => Some(report),
+            AttemptState::Report { report, .. } => Some(report),
+            AttemptState::NotStarted(_) => None,
+        }
+    }
+
+    /// Return original local instants only with this position's terminal report.
+    #[must_use]
+    pub const fn timing(&self) -> Option<SeriesAttemptTiming> {
+        match &self.state {
+            AttemptState::Report { timing, .. } => Some(*timing),
             AttemptState::NotStarted(_) => None,
         }
     }
@@ -489,7 +533,7 @@ impl SeriesAttempt {
     pub const fn not_started_cause(&self) -> Option<SeriesNotStartedCause> {
         match self.state {
             AttemptState::NotStarted(cause) => Some(cause),
-            AttemptState::Report(_) => None,
+            AttemptState::Report { .. } => None,
         }
     }
 }
@@ -517,6 +561,9 @@ enum StatisticalAdmission {
 pub struct SeriesReport {
     /// Actual shared execution identity/origin, retaining no native resource.
     context: Arc<RunClockContext>,
+    /// Original checked managed-source context, including when no slot has facts.
+    /// This is immutable history and grants no current source or sample authority.
+    source_context: Option<super::source_policy::SourceContext>,
     /// Immutable configured source endpoint for this series only.
     peer: SocketAddr,
     /// All three original positions, including explicit not-started ones.
@@ -576,6 +623,25 @@ impl SeriesReport {
     pub fn origin(&self) -> Instant {
         self.context.origin
     }
+    /// Borrow the original managed source even if no request produced facts.
+    /// This history grants no current source, trust or statistical authority.
+    /// Unmanaged laboratory acquisitions return `None`.
+    #[must_use]
+    pub const fn source_identity(&self) -> Option<&SourceIdentity> {
+        match &self.source_context {
+            Some(context) => Some(context.identity()),
+            None => None,
+        }
+    }
+    /// Borrow the exact configuration issued for this series, when present.
+    /// A later replacement cannot rewrite this history or authorize new work.
+    #[must_use]
+    pub const fn source_configuration(&self) -> Option<&SourceConfigurationSnapshot> {
+        match &self.source_context {
+            Some(context) => context.configuration(),
+            None => None,
+        }
+    }
     /// Return the configured loopback endpoint, without server-authentication claims.
     #[must_use]
     pub const fn peer_endpoint(&self) -> SocketAddr {
@@ -619,6 +685,8 @@ struct RequestOwner {
     identity: Arc<()>,
     /// Actual series identity and shared pre-runtime origin.
     context: Arc<RunClockContext>,
+    /// Original successful Tokio socket registration for this request.
+    registered_at: Instant,
     /// Actual checked destination retained by the request.
     peer: SocketAddr,
     /// Actual socket's original bound local endpoint.
@@ -635,6 +703,7 @@ impl RequestOwner {
             index,
             identity: Arc::clone(&slot.identity),
             context: Arc::clone(&slot.run_context),
+            registered_at: slot.registered_at,
             peer: slot.peer,
             local: slot.local,
             profile: slot.profile,
@@ -648,6 +717,7 @@ impl RequestOwner {
             index,
             identity,
             context,
+            registered_at,
             peer,
             local,
             profile,
@@ -657,6 +727,7 @@ impl RequestOwner {
             index: other_index,
             identity: other_identity,
             context: other_context,
+            registered_at: other_registered_at,
             peer: other_peer,
             local: other_local,
             profile: other_profile,
@@ -667,6 +738,7 @@ impl RequestOwner {
         ) && index == other_index
             && Arc::ptr_eq(identity, other_identity)
             && Arc::ptr_eq(context, other_context)
+            && registered_at == other_registered_at
             && peer == other_peer
             && local == other_local
             && profile == other_profile
@@ -724,12 +796,14 @@ impl SeriesReceiver {
 
     /// Retain only the next actual request in the same immutable series context.
     /// # Errors
-    /// Reject duplicate/foreign/out-of-order issue without altering prior state.
+    /// Reject duplicate, foreign, out-of-order or overlapping registration
+    /// without altering prior state.
     fn issue(&mut self, owner: RequestOwner) -> Result<(), PilotError> {
         if usize::from(owner.index) != self.next
             || self.next >= ATTEMPTS
             || self.issued.is_some()
             || !Arc::ptr_eq(&owner.context, &self.context)
+            || owner.registered_at < self.context.origin
             || owner.peer != self.peer
             || owner.profile != self.profile
             || !super::source_policy::SourceContext::same_optional(
@@ -745,6 +819,15 @@ impl SeriesReceiver {
         {
             return Err(PilotError::InternalState);
         }
+        let previous_chronology_invalid: bool = self.next.checked_sub(1).is_some_and(|previous| {
+            self.attempts
+                .get(previous)
+                .and_then(SeriesAttempt::timing)
+                .is_none_or(|timing| owner.registered_at < timing.terminal_at())
+        });
+        if previous_chronology_invalid {
+            return Err(PilotError::InternalState);
+        }
         self.issued = Some(owner);
         Ok(())
     }
@@ -754,6 +837,10 @@ impl SeriesReceiver {
     /// Reject duplicate/foreign/stale transfers without overwriting any position.
     fn receive(&mut self, completion: Completion, state: Control) -> Result<(), PilotError> {
         let expected = self.issued.as_ref().ok_or(PilotError::InternalState)?;
+        let timing: SeriesAttemptTiming = SeriesAttemptTiming {
+            registered_at: completion.owner.registered_at,
+            terminal_at: completion.report.terminal_at,
+        };
         let status = completion.report.status();
         let checkpoint_matches = if state.stop {
             status == Status::Stopped
@@ -778,6 +865,7 @@ impl SeriesReceiver {
             || !facts_match
             || completion.report.slot != completion.owner.index
             || completion.report.local != completion.owner.local
+            || timing.terminal_at < timing.registered_at
         {
             return Err(PilotError::InternalState);
         }
@@ -794,7 +882,10 @@ impl SeriesReceiver {
             return Err(PilotError::InternalState);
         }
         position.identity = Some(Arc::clone(&completion.owner.identity));
-        position.state = AttemptState::Report(completion.report);
+        position.state = AttemptState::Report {
+            report: completion.report,
+            timing,
+        };
         self.issued = None;
         self.next = next;
         Ok(())
@@ -822,6 +913,7 @@ impl SeriesReceiver {
         }
         SeriesReport {
             context: self.context,
+            source_context: self.source_context,
             peer: self.peer,
             attempts: self.attempts,
             collection_end: end,

@@ -277,6 +277,50 @@ and final scenario table. Re-entry needs the named documentary facts and later
 authorized endpoint/native qualification; expanding this pass to the full
 catalogue or promoting a candidate from a web page is not the next action.
 
+#### Seven-candidate operator-document refresh — 7 December 2026
+
+The source/default owner reread only the seven candidates above on 7 December.
+These are dated operator statements, not endpoint observations, approved
+membership, use permission or admitted independence. The 2 December worksheet
+retains its own source epoch.
+
+| Candidate / review role | Current documentary reference, site and overlap evidence | Remaining admission observation |
+| --- | --- | --- |
+| Cloudflare `time.cloudflare.com` / ordinary | Its [2019 launch account](https://blog.cloudflare.com/secure-time/) describes geographically spread, **unnamed** stratum-1 upstreams with authenticated links; [current NTS](https://developers.cloudflare.com/time-services/nts/) names the service. [NTP policy](https://developers.cloudflare.com/time-services/ntp/) says no leap smear. | Global anycast does not fix the serving site or fallback. The [use guide](https://developers.cloudflare.com/time-services/ntp/usage/) and [terms entry](https://developers.cloudflare.com/time-services/tos/) do not grant a specific bundled-default load allowance. Resolve current upstreams, use terms, selected trust/destination/scale. The 2019 KE port is historical; a [2020 update](https://blog.cloudflare.com/nts-is-now-rfc) names 4460. |
+| Netnod `nts.netnod.se` / ordinary | The [NTS guide](https://www.netnod.se/netnod-time/how-to-use-nts) separates KE from timestamping machines and describes TCP 4460 with negotiated UDP 4123. Its named Stockholm examples use Netnod stratum-1 upstreams; the generic hostname's backend is unidentified. The [free-service page](https://www.netnod.se/free-time-services) describes Swedish caesium-backed UTC(SP) nodes. | [Worldwide NTS is free](https://www.netnod.se/nts/network-time-security), but selected backend/site/fallback, explicit leap treatment and product-default load terms remain unresolved. The guide's stratum-1 example and stratum-2 prose disagree; do not promote either to selected-endpoint proof. All names remain one operator vote. |
+| PTB `ptbtime1.ptb.de` / ordinary | Its [technical page](https://www.ptb.de/cms/ptb/fachabteilungen/abt9/gruppe-95/ref-952/zeitsynchronisation-technische-hinweise.html) describes GPS-independent UTC(PTB) atomic time. The [service page](https://www.ptb.de/cms/ptb/fachabteilungen/abt9/gruppe-95/ref-952/zeitsynchronisation-von-rechnern-mit-hilfe-des-network-time-protocol-ntp.html) names public NTS without registration. A [2007 backup account](https://www.ptb.de/cms/fileadmin/internet/fachabteilungen/abteilung_4/4.4_zeit_und_frequenz/pdf/Piester_2007_ProcPTTI.pdf) is historical. | Current endpoint site/fallback, explicit no-smear and bundled-default load terms remain unknown. Qualify selected trust, destination and scale; PTB aliases add no votes. |
+| TimeNL `ntppool1.time.nl` / ordinary | The [NTS endpoint table](https://nts.time.nl/) gives Galileo/GPS primary, DCF77 plus rubidium holdover secondary, and Arnhem site. UTC(VSL) primary belongs to separate family 3/4. The [main page](https://time.nl/index_en.html) says no smear and describes public high-volume NTS. | The main page's broader Dutch/Belgian atomic backup statement does not identify `ntppool1`'s active fallback. Resolve current transitions and provider terms for a bundled default and assigned name, then selected trust/destination/scale. Its DCF77 fallback has conditional PTB ancestry. |
+| NTP.br `a.st1.ntp.br` / fifth-group candidate | Its [FAQ](https://ntp.br/faq/) and [guide](https://ntp.br/guia/linux/) describe public stratum-1 NTS and nearby UTC(ONRJ) atomic references independent of external references. The [structure page](https://ntp.br/conteudo/estrutura/) describes a separate GPS-synchronized external monitor; it does not document that monitor as an `a.st1` fallback. | Foreign traffic may be blocked under capacity pressure. The [2019 site account](https://nic.br/media/docs/publicacoes/9/20201223162744/RA_CGI_NIC_2019_livro_eletronico.pdf) is not current site proof. Resolve endpoint switching, site, no-smear, default-client load and trust/destination. Client `FallbackNTP` examples do not describe server fallback. |
+| Paris Observatory `ntp.obspm.fr` / reserve candidate | The [5 August 2026 page](https://syrte.obspm.fr/spip/fr/services/ref-temps/article/diffusion-de-l-heure-par-internet-ntp-network-time-protocol.html) places public stratum-2 Debian/chrony NTS with UTC output on its Paris campus. UTC(OP) PPS is documented only for the distinct restricted `ntp-p1.obspm.fr`. | The operator asks regular users to notify it. Resolve this public endpoint's upstream/fallback, explicit no-smear, distribution/load terms and selected trust/destination. A Paris-campus event is one site exposure; other sites remain unproven. |
+| MBIX-branded `time1.mbix.ca` / reserve candidate | Its [endpoint page](https://time1.mbix.ca/) describes GPS serial PPS and unnamed stratum-1/2 peers for seconds numbering and PPS-loss fallback. A [rolling weekly report](https://time1.mbix.ca/week/index.html), inspected 7 December and then labelled generated 6 December, listed Cloudflare among measured peers; the page can regenerate and no byte snapshot was retained. This does not prove Cloudflare was selected as fallback. | Confirm administrative operator/site, active fallback, UTC/no-smear, product-default load permission and negotiated NTS/trust profile. The transient peer observation and Pool membership grant no shipping permission or independent vote. |
+
+The [PTB time-service brochure](https://www.ptb.de/cms/fileadmin/internet/publikationen/broschueren/About_Time_2019en.pdf)
+describes DCF77 as derived from PTB atomic clocks. TimeNL's DCF77 backup
+therefore has a **conditional shared time-scale risk** with PTB only while that
+backup is active. MBIX's measured Cloudflare peer is another possible shared
+dependency, not evidence of active fallback.
+
+| Named conditional case; saved `q=3` | Count-only survivor result and limitation |
+| --- | --- |
+| Five separately admitted ordinary groups; Netnod evidence actually expires | `W=4` with four assumed compatible survivors needs three agreeing. A still-fresh Netnod dissenter stays in frozen `W=5`. Other groups' reference paths are not proven unaffected. |
+| PTB time-scale error while TimeNL uses DCF77 in that hypothetical five-group set | If both wrong groups remain fresh and dissent, `W=5,A=3` meets the count gate, but two affected groups exceed a one-fault `F=1` physical premise. Only after both have no remaining fresh admissible evidence (for example, actual expiry) does `W=3,A=3` pass counts; it still exceeds `F=1`, while `O=1` covers additional unavailable nonfaulty groups. The two-group effect depends on actual fallback selection. |
+| Paris-campus outage with the Paris reserve unselected, then hypothetically selected as a sixth group | Unselected, it contributes nothing to `W`. If previously authorized and fresh, actual expiry leaves `W=5` with five assumed compatible survivors needing three; a still-fresh dissenter remains in `W=6`, requiring four. Other site dependencies remain unknown. |
+| Cloudflare error while MBIX hypothetically uses it as fallback in a six-group set | Two fresh affected groups leave `W=6,A=4`, meeting the count threshold of four but exceeding `F=1`. Only after both have no remaining fresh admissible evidence (for example, actual expiry) does `W=4,A=4` meet the count threshold of three; it still exceeds `F=1`, while `O=1` covers additional unavailable nonfaulty groups. The measured peer list does not establish the fallback premise. |
+
+For frozen pre-disagreement `W=3,4,5,6`, required agreement is respectively
+`A=3,3,3,4`. Disagreement or a missed poll does not shrink that evaluation's
+frozen `W`; a later working count changes only after actual loss of fresh
+admissible evidence or a separately authorized membership transition. A
+dissenter cannot be removed to lower the threshold. Every case still needs
+fresh authorized sources, useful physical enclosure and current effect
+authority. This refresh does **not**
+complete R-04/OPEN-CAT-02: provider terms, active references/sites, scale,
+membership/revision, reserve promotion, endpoint trust and native behavior
+remain open. The source/default owner next resolves those named facts with
+the operators or other qualified current evidence before freezing a shipping
+composition. Only published HTTPS pages were read; no product-client
+DNS/NTP/NTS-KE probe, native Windows trial or provider outreach ran.
+
 ### RFC 10049 evidence handoff — 27 November 2026
 
 The completed RFC audit refines existing DATA-18 ownership; it does not identify a missing evidence owner or select a new store. Use [NV-TA-001 §8.4](../docs/plans/time-assurance-integration.md#84-rfc-10049-client-contract-and-acceptance-mapping--27-november-2026) for the single client contract and acceptance mapping, [DATA-18](../docs/plans/server-catalogue-and-statistics-draft.md#data-18--sparse-evidence-and-unresolved-security-conflicts) for bounded proof custody/export, and [binary §5.1](../docs/plans/server-catalogue-binary-format.md#51-root-keys-and-protocol-profiles) for the already-recorded root/SRV and exact profile facts. RFC-M01/RFC-I02 are one proof/reporting refinement, not two independent defects. These documentary amendments establish no runtime conformance or new result for the historical receipts below.
@@ -5014,10 +5058,137 @@ syscall entry. This is the first real producer fact needed before Q-S02 can
 derive stage populations from actual acquisition. It does not itself convert
 Stop, stale policy, `WouldBlock`, native errors or missing completion into the
 fixture's two known cancellation categories. A real terminal envelope still
-needs stable producer/round/attempt identity, original times, effective policy
-generation, completion provenance and bounded handoff to the Q writer. The
-historical 62-case receipt and later 63-case in-memory suite are separate
-synthetic consumer evidence. The Engine's pre-merge `8a8201f` tree passed
-hosted portable Rust product and security checks. Later `e11da3b` WSL fault controls caught early send marking and a wrong
-unconfirmed-send projection in their selected tests. Current Engine metrics,
-native custody and Q handoff remain open.
+needs stable producer/round/attempt identity, qualified original time
+semantics, effective policy generation, completion provenance and bounded
+handoff to the Q writer. The historical 62-case receipt and later 63-case
+in-memory suite are separate synthetic consumer evidence. The Engine's
+pre-merge `8a8201f` tree passed hosted portable Rust product and security
+checks. Later `e11da3b` WSL fault controls caught early send marking and a
+wrong unconfirmed-send projection in their selected tests. PR #43 was later
+merged as `e4cd3a9` from the reviewed `9fe63e9` tree after exact-tree Rust,
+security, separate dynamic CodeQL and CodeRabbit checks; the dynamic Rust
+analysis had extraction errors in 63 of 692 scanned files. Current Engine
+metrics, native custody and Q handoff remain open.
+
+### Q-S09 Engine monotonic attempt times source seam — 6 December 2026
+
+The [Engine source child](engine-transport-pilot.md#q-s09-series-attempt-monotonic-timing-source-child--6-december-2026)
+retains each actual series socket's successful registration instant and first
+terminal transition beside its historical `SlotReport` cause through the
+existing receiver. These are process-local monotonic facts. Registration does
+not prove send, and neither instant supplies a qualified UTC mapping or Q's
+persisted attempt-start semantics. The Q-S09 scheduler/producer/round identity,
+effective-policy generation, cancellation and ambiguous-completion provenance,
+bounded terminal/supplemental handoff, SQLite writer and native custody remain
+open. The Q-S02/Q-S09 synthetic fixture results above are unchanged.
+
+### Q-S09 V1 no-next-round late-assessment fixture — 7 December 2026
+
+The same-thread [in-memory terminal fixture](../tools/statistics-v1-candidate/terminal_batch.py)
+now hands off an admitted, distinct **insufficient-evidence** assessment after
+its original round has committed, even when there is no next round. The live
+producer accepts a caller-supplied stable 16-byte assessment ID, assigns its
+own contiguous input position, and binds it to the original round's input
+basis and a separate assessment time. One transaction records the existing
+assessment-summary event, increments `selection_assessed`, advances the cohort
+and producer input frontiers and global commit, and writes a receipt. It leaves
+`selection_selected`, attempt/stage/RTT counts, recent rows and original
+observation times unchanged. Two distinct assessment IDs and a later healthy
+terminal batch retain separate input, round, observation and commit counts.
+This fixture's finite assessment cutoff is its 48-hour window end, not a
+selected product late-fact policy or a new scheduler timer.
+
+The writer checks current producer/history/context, original round basis,
+cutoff, event and changed cohort/coverage rows before publishing a typed
+readback. It retains **two receipts total** across both input kinds. Exact
+replay returns a retained receipt, including after sealing; a pruned receipt
+returns reconciliation unavailable. The bounded readback also verifies the
+complete retained receipt roster and stored event meaning against the live
+issuer. After receipt pruning, SQLite alone cannot recover the original
+opaque assessment ID: `read_assessments` depends on the live issuer map. The
+producer rejects conflicting deliveries under the same supplied ID, but this
+fixture does not establish authoritative ID provenance or detect a logical
+fact repackaged under a different ID.
+
+The new [controls](../tools/statistics-v1-candidate/test_terminal_batch.py)
+first observed `terminal-batch-type` at the actual writer entry for an issued
+late assessment while an ordinary-round neighbor passed. A separate retained-
+receipt deletion control failed in both assessment and terminal cases before
+the roster repair; legitimate older pruning remained a healthy neighbor.
+On the exact local candidate, `python3 -I -B -S -X dev -Werror -m unittest discover
+-s tools/statistics-v1-candidate -p 'test_*.py' -q` passed **73/73**;
+`python3 -B scripts/check-strict.py` passed its bootstrap scope and
+`git diff --check` passed. These are in-memory fixture checks. The real Engine
+assessment producer and scheduler, authoritative stable-ID mapping, bounded
+queue/loss recovery, file-backed restart/durability, complete-family `B_Q`,
+native protection and release gates remain open under their existing owners.
+
+#### Q-S09 empty assessment readback follow-up — 7 December 2026
+
+An independent integration review found that `read_assessments()` returned an
+empty tuple before checking the seeded source/context when no input had
+committed. A changed `source_snapshot.service_host` was therefore accepted by
+that empty read, although the populated reader refused the same change. The
+fixture now checks current context and empty-population custody before returning
+the healthy empty result. A direct reader control first failed at the intended
+source guard, then passed with the repair; it also checks changed context and
+unacknowledged stored population without a published read or lingering
+transaction. On the repaired local fixture, `python3 -I -B -S -X dev -Werror
+-m unittest discover -s tools/statistics-v1-candidate -p 'test_*.py' -q`
+passed **74/74**. The isolated raw log SHA-256 is
+`4de63b3725a39da65e1080dcf7f3cd3eb2609190e21eebfdbb40c43426220dca`.
+The earlier 73-case result remains bound to its earlier source. This repair is
+fixture readback evidence; real producer, durable/native and release gates above
+remain open.
+
+#### Q-S09 unissued coverage-gap admission follow-up — 7 December 2026
+
+A fresh independent review found that the terminal-batch fixture ignored
+`coverage_gap`. A schema-valid same-producer gap could be inserted before the
+first input or over an already committed RTT observation. The empty assessment
+reader accepted the first case; populated RTT/assessment readers still reported
+complete coverage, and a later ordinary or assessment input and seal could commit
+with the conflicting gap present. This is an inconsistent stored-state admission
+in the bounded in-memory fixture; it does not establish a production crash path.
+
+This fixture has no gap issuer or loss semantics. Its common transactional
+frontier check now refuses any `coverage_gap` row for its history before read,
+replay, append or seal. Two new controls reproduced acceptance of the empty and
+populated invalid states before the repair, require the database and transaction
+state to remain unchanged on refusal, then remove the injected row and verify the healthy
+ordinary and assessment continuations. The full V1 candidate fixture suite
+passed **76/76** on the repaired integrated source with
+`python3 -I -B -S -X dev -Werror -m unittest discover -s
+tools/statistics-v1-candidate -p 'test_*.py' -q`; the strict workspace check
+and diff whitespace check passed. The new source and control SHA-256 values are
+`1584973b26bed9e468bdb33a32d8194f74f76fc3781605ddb34dd4f2c16f29fb`
+and `17409c5875cc23aac0ff1de3284fa3fccec442b54d814b6b49ea560237e55651`.
+The preceding 74-case receipt remains bound to the prior candidate. Actual gap
+support, durable storage, live producer custody and complete-family accounting
+remain with their existing owners.
+
+#### Q-S09 empty-window stored-state readback follow-up — 7 December 2026
+
+An independent review of the staged V1 fixture found that an empty
+`read_assessments()` checked the source, context and absence of population rows,
+but returned before checking the seeded `aggregation_window`. With no committed
+input, changing its `population_count` from 0 to 1 or its `coverage_state`
+from 3 to 2 still produced `()`, while the first `submit()` refused the same
+state with `terminal-window-readback`. This is an in-memory stored-state
+admission inconsistency, not evidence of a production database failure.
+
+The new control first failed at the intended empty reader for both altered
+fields, then passed after the reader called the existing exact `_check_window`
+inside its transaction before returning. It also requires the first submit to
+refuse without changing state, restores each field and checks healthy empty
+readback and a successful first submit. The current fixture suite passed
+**77/77** under Python 3.12.3 with `-I -B -S -X dev -Werror`; its retained log
+is `~/.local/share/nevrotick/v1-stats-window-readback-20261207/suite.log`
+(SHA-256 `615526c01ae01800be867cf69c8b12b64647ab44473e28fd4de14d12a94f6523`).
+The repaired source and test SHA-256 values are
+`cba2bfeb6583c1cf73c74b6fa893a468d82c00629aeb57bad370fdd2c82297dc`
+and `419742cc2154e1878c6b40479cdf4450b2e4918e7c60e140d8bea0a8b58942dc`.
+The 76-case result above remains bound to its earlier source. Neither changed
+file belongs to the retained Rust/dependency receipt maps; their mapped bytes
+must still match before reuse. Real Engine/scheduler handoff, durable storage,
+complete-family budget, native protection and release gates remain open.

@@ -226,6 +226,57 @@ fn source_configuration_selected_session_requires_current_issued_revision() -> C
     Ok(())
 }
 
+/// Preserve the issued source and configuration when Stop precedes all native slots.
+/// # Errors
+/// Preserve checked source setup, actual execution and socket read failures.
+/// # Panics
+/// Reject invented attempts, a rewritten configuration or an unexpected datagram.
+#[test]
+fn configured_stop_before_first_slot_retains_original_source_context() -> Check<()> {
+    let mut authority: SourcePolicyAuthority = isolated_authority(limits(1, 1)?)?;
+    let source: SourceHandle = authority.source(0)?;
+    let peer: std::net::UdpSocket = std::net::UdpSocket::bind(endpoint(0))?;
+    peer.set_nonblocking(true)?;
+    let endpoint: SocketAddr = peer.local_addr()?;
+    let original: SourceConfigurationSnapshot =
+        authority.install_source_configuration(&source, SourceAddressSet::new(&[endpoint])?)?;
+    let mut session: AcquisitionSession = source.session(series_config(endpoint, 100)?)?;
+    let (prepared, control) = session.prepare()?;
+    let current: SourceConfigurationSnapshot =
+        authority.replace_source_scale(&original, SourceScale::Smeared)?;
+    assert!(!original.same_configuration(&current));
+    control.stop();
+    let report: AcquisitionReport = prepared.execute(&crate::ControlSchedule::new(None, None)?)?;
+    assert_eq!(report.series().end(), crate::SeriesEnd::Stopped);
+    assert!(
+        report
+            .series()
+            .source_identity()
+            .is_some_and(|actual| actual.same_source(&source.identity()))
+    );
+    assert!(
+        report
+            .series()
+            .source_configuration()
+            .is_some_and(|actual| {
+                actual.same_configuration(&original) && !actual.same_configuration(&current)
+            })
+    );
+    assert!(
+        report
+            .series()
+            .attempts()
+            .iter()
+            .all(|attempt| attempt.report().is_none())
+    );
+    assert!(current.same_configuration(&installed(&source)?));
+    let mut bytes: [u8; RECEIVE_BYTES] = [0; RECEIVE_BYTES];
+    assert!(
+        matches!(peer.recv_from(&mut bytes), Err(error) if error.kind() == io::ErrorKind::WouldBlock)
+    );
+    Ok(())
+}
+
 /// Check original source/configuration identity in every actual committed result.
 /// # Errors
 /// Preserve missing real reports/facts or a missing installed configuration token.
@@ -236,6 +287,15 @@ fn committed_configuration(
     expected: &SourceConfigurationSnapshot,
 ) -> Check<()> {
     committed_source_provenance(report, Some(expected.source_identity()))?;
+    assert!(
+        report
+            .series()
+            .source_configuration()
+            .is_some_and(|actual| {
+                actual.same_configuration(expected)
+                    && actual.declared_scale() == expected.declared_scale()
+            })
+    );
     for attempt in report.series().attempts() {
         let result = attempt
             .report()
@@ -468,10 +528,14 @@ fn source_configuration_first_install_and_equal_replace_retire_old_prepared_plan
         let peer = std::net::UdpSocket::bind(endpoint(0))?;
         peer.set_nonblocking(true)?;
         let endpoint = peer.local_addr()?;
-        if initially_installed {
-            let _configuration = authority
-                .install_source_configuration(&source, SourceAddressSet::new(&[endpoint])?)?;
-        }
+        let original: Option<SourceConfigurationSnapshot> = if initially_installed {
+            Some(
+                authority
+                    .install_source_configuration(&source, SourceAddressSet::new(&[endpoint])?)?,
+            )
+        } else {
+            None
+        };
         let mut session = source.session(series_config(endpoint, 100)?)?;
         let (prepared, control) = session.prepare()?;
         let before = restrictions(&source, endpoint)?;
@@ -491,6 +555,20 @@ fn source_configuration_first_install_and_equal_replace_retire_old_prepared_plan
         assert!(current.addresses().allows(endpoint));
         let report = prepared.execute(&crate::ControlSchedule::new(None, None)?)?;
         assert_eq!(report.series().end(), crate::SeriesEnd::Failure);
+        assert!(
+            report
+                .series()
+                .source_identity()
+                .is_some_and(|actual| actual.same_source(&source.identity()))
+        );
+        match (original.as_ref(), report.series().source_configuration()) {
+            (Some(expected), Some(actual)) => {
+                assert!(actual.same_configuration(expected));
+                assert!(!actual.same_configuration(&current));
+            }
+            (None, None) => {}
+            _ => return Err("series replaced the original configuration presence".into()),
+        }
         assert_eq!(
             report
                 .series()

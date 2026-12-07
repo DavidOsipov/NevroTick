@@ -13,8 +13,73 @@ use super::{
     AuthorityUnavailable, ClockOperation, Correction100ns, CurrentAuthority, CurrentGuard,
     EffectAttempt, EffectResult, Execution, FenceReason, InstallationId, JournalEntry,
     JournalHeader, JournalLimits, JournalOwner, JournalRecord, JournalStorage, KnownOutcome,
-    NoEffectReason, OperationError, OperationId, ReadFailure, WriteFailure,
+    NoEffectReason, OperationError, OperationId, ReadFailure, ValidationError, WriteFailure,
 };
+
+/// Challenge every nested Garde edge through its real outer constructor.
+///
+/// Only this child test can forge invalid private fields. Constructors perform
+/// no storage, authority or clock operation; valid neighbors remain admitted.
+///
+/// # Errors
+/// Propagates unexpected refusal of valid neighboring values.
+/// # Panics
+/// Fails if an outer constructor skips a nested rule or rejects a valid neighbor.
+#[test]
+fn nested_constructors_enforce_private_garde_rules() -> Result<(), Box<dyn Error>> {
+    let installation: InstallationId = InstallationId::new(1)?;
+    let id: OperationId = OperationId::new(1)?;
+    let correction: Correction100ns = Correction100ns::new(1)?;
+    let guard: CurrentGuard = CurrentGuard::new(installation, 1, 1, 1)?;
+    let limits: JournalLimits = JournalLimits::new(2, 2, 1)?;
+
+    assert_eq!(CurrentGuard::new(installation, 1, 1, 1), Ok(guard));
+    assert_eq!(
+        CurrentGuard::new(InstallationId { value: 0 }, 1, 1, 1),
+        Err(ValidationError)
+    );
+
+    let operation: ClockOperation = ClockOperation::new(id, guard, correction)?;
+    assert_eq!(ClockOperation::new(id, guard, correction), Ok(operation));
+    assert_eq!(
+        ClockOperation::new(OperationId { value: 0 }, guard, correction),
+        Err(ValidationError)
+    );
+    assert_eq!(
+        ClockOperation::new(
+            id,
+            CurrentGuard {
+                policy_epoch: 0,
+                ..guard
+            },
+            correction
+        ),
+        Err(ValidationError)
+    );
+    assert_eq!(
+        ClockOperation::new(id, guard, Correction100ns { ticks: 0 }),
+        Err(ValidationError)
+    );
+
+    let header: JournalHeader = JournalHeader::new(installation, limits)?;
+    assert_eq!(JournalHeader::new(installation, limits), Ok(header));
+    assert_eq!(
+        JournalHeader::new(InstallationId { value: 0 }, limits),
+        Err(ValidationError)
+    );
+    assert_eq!(
+        JournalHeader::new(
+            installation,
+            JournalLimits {
+                max_abs_correction_100ns: 3,
+                max_gross_charge_100ns: 2,
+                operation_capacity: 1,
+            },
+        ),
+        Err(ValidationError)
+    );
+    Ok(())
+}
 
 /// An append-only two-slot journal with a checked immutable header.
 struct TwoRecordStorage {
