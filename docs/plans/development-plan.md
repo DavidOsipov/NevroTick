@@ -2270,6 +2270,9 @@ defines a Windows CRL control for typed evidence and signed expiry readback.
 The [offline OCSP successor](../../tasks/s0.1-crypto-feasibility.md#open-8-offline-signature-and-responder-controls--7-december-2026)
 adds verified signature and responder-authorization refusals for the exact
 target. Native status-object selection and current grant issuance remain open.
+The [ordinary bridge offline shelf checkpoint](../../tasks/s0.1-crypto-feasibility.md#ordinary-bridge-offline-source-shelf--7-december-2026)
+verifies host source preparation. Windows mapping, compilation, assembly
+loading and native dispatch still need their own observations.
 
 The [Core stop/context record](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026)
 retains the original4,500-second slice and4,473.679s consumed. Its campaign flag
