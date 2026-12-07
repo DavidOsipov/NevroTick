@@ -32,6 +32,8 @@ SERVICE_FIXTURE_LOCK: str = "tools/windows-service-fixture/Cargo.lock"
 SERVICE_FIXTURE_BASELINE_LOCK: str = "7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd"
 SERVICE_FIXTURE_BASELINE_REGISTRY: str = "c923d4de22058e3da1f0e2d2d3f530958a12d6e51ab60774296e410be68d88a7"
 SERVICE_FIXTURE_EXCEPTION: str = "OD-04-PIN-PROJECT-LITE-FIXTURE-20261202"
+SERDE_JSON_EXCEPTION: str = "OD-04-SERDE-JSON-20261207"
+SERDE_JSON_MANIFEST: str = "crates/nevrotick-ui/Cargo.toml"
 # Only an individually accepted OD-04 decision may add its complete immutable
 # receipt hash here. No package exemptions or caller-provided approval map.
 APPROVED_EXCEPTIONS: dict[str, str] = {
@@ -39,11 +41,23 @@ APPROVED_EXCEPTIONS: dict[str, str] = {
     "OD-04-URL-20261124": "826379ba95a5bcd0840aa399925d9216535164d34eecb5b3f24bad77b46a30b7",
     "OD-04-PIN-PROJECT-LITE-20261202": "cbc892db5464afaaeb24342d6b415810c740ef204591b71d7793f7b3a7ce734c",
     "OD-04-CURVE25519-DALEK-20261202": "f801568f1f44a1f33c8697e2673aa1ea5df85dd7813c2b46fd2c6f2edbf58eb3",
+    SERDE_JSON_EXCEPTION: "c630b524c9b60392bec02da8e4657390143cab2bfaac07f51120f50ed90074f0",
 }
 # A graph owner accepting an update registers its three-hash checkpoint in the
 # same code review as the existing policy pin. This stores no duplicate graph.
 # Prior concrete exception IDs stay attached to that exact accepted checkpoint.
 APPROVED_BASELINES: dict[str, dict] = {
+    # Preserve the exact root serde_json update and prior approved decisions.
+    "759d9481646b5384804c5ac3c241852b88144f5297a9f9c818b8efa5b5942e10": {
+        "lockfile_sha256": "2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7",
+        "registry_sha256": "3f4e119f0c073c2023f190a4ab779a08acbf438592269bce454b0d565cba9a9d",
+        "exception_decisions": [
+            "OD-04-CURVE25519-DALEK-20261202",
+            "OD-04-PIN-PROJECT-LITE-20261202",
+            "OD-04-SERDE-JSON-20261207",
+            "OD-04-URL-20261124"
+        ]
+    },
     # Reproduce the unchanged root lock after the distinct pre-start compiler
     # fixture target and two Windows binding features were reviewed.
     'f56f1966d7428409d11ca691e91e5b4ac15ccd3ed45656b00f132f9be3a16857': {
@@ -337,9 +351,20 @@ def validate_exception(value: object, *, scope: str | None = None) -> dict:
             or APPROVED_EXCEPTIONS.get(value["decision_id"]) != canonical(value)
             or not _hash(value["decision_sha256"]) or not _hash(value["delta_sha256"])):
         raise Incomplete("No individually admitted OD-04 cooldown exception matches this receipt.")
-    if scope is not None and ((scope == "service-fixture") != (value["decision_id"] == SERVICE_FIXTURE_EXCEPTION)):
+    if scope is not None and (
+        (scope == "service-fixture") != (value["decision_id"] == SERVICE_FIXTURE_EXCEPTION)
+        or value["decision_id"] == SERDE_JSON_EXCEPTION and scope != "product"
+    ):
         raise Incomplete("Cooldown exception belongs to another resolution scope.")
     return value
+
+
+def require_serde_json_proposal(baseline: str, proposed: str | None, manifest: str | None) -> None:
+    """Bind the exception to the approved root lock and exact UI dependency pin."""
+    if (baseline != "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085"
+            or proposed != "2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7"
+            or manifest != "7c2fa1f87b28f13546e819125077906600c7aec19d0c44ce130674a0fa679c2b"):
+        raise Incomplete("Serde JSON exception requires the approved root baseline, proposed lock and UI manifest.")
 
 
 def resolution_environment(toolchain, cargo_home, temporary, exception=None, *, scope: str = "product") -> dict[str, str]:
@@ -454,6 +479,11 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
                    or ".." in Path(name).parts or not _hash(value)
                    for name, value in record["manifests_sha256"].items())):
         raise Incomplete("Changed graph lacks exact candidate manifests.")
+    if exception is not None and exception["decision_id"] == SERDE_JSON_EXCEPTION:
+        require_serde_json_proposal(record["baseline_lockfile_sha256"], record["proposed_lockfile_sha256"],
+                                    record["manifests_sha256"].get(SERDE_JSON_MANIFEST))
+        if record["candidate_lockfile_sha256"] != record["proposed_lockfile_sha256"]:
+            raise Incomplete("Serde JSON exception requires exact generated lock bytes.")
     canonical(record)
 
 
@@ -785,6 +815,12 @@ def resolve(args):
         if (args.operation != "precise" or args.package != exception["requested_package"]
                 or args.version != exception["requested_version"]):
             raise Incomplete("Urgent receipt does not name this precise child invocation.")
+        if exception["decision_id"] == SERDE_JSON_EXCEPTION:
+            require_serde_json_proposal(
+                hashlib.sha256(baseline).hexdigest(),
+                hashlib.sha256(proposed).hexdigest() if proposed is not None else None,
+                manifests.get(SERDE_JSON_MANIFEST),
+            )
     snapshot.regular_root(quota)
     descriptor = os.open(quota, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
     try:

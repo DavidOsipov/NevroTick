@@ -111,7 +111,8 @@ class GraphAgeControls(unittest.TestCase):
             "lockfile_sha256": sha(lock),
             "registry_sha256": AGE.canonical(AGE.registry_records(lock)),
             "exception_decisions": ["OD-04-CURVE25519-DALEK-20261202",
-                                    "OD-04-PIN-PROJECT-LITE-20261202", "OD-04-URL-20261124"],
+                                    "OD-04-PIN-PROJECT-LITE-20261202", "OD-04-SERDE-JSON-20261207",
+                                    "OD-04-URL-20261124"],
         })
 
     def test_historical_url_resolution_requires_its_exact_cooldown_exception(self) -> None:
@@ -348,9 +349,17 @@ class GraphAgeControls(unittest.TestCase):
                 destination.write_bytes((ROOT / name).read_bytes())
             (root / "Cargo.lock").write_bytes(changed)
             value["lockfile_sha256"] = record["candidate_lockfile_sha256"] = record["generated_lockfile_sha256"] = sha(changed)
-            AGE.validate_policy_admission(value)
-            with self.assertRaisesRegex(AGE.Incomplete, "full lock graph"):
-                AGE.validate_root_admission(root, value)
+            with self.assertRaisesRegex(AGE.Incomplete, "requires exact generated lock bytes"):
+                AGE.validate_policy_admission(value)
+            # Grant the re-pinned bytes for this control only. The full graph
+            # comparison must still reject the original graph digest.
+            record["proposed_lockfile_sha256"] = sha(changed)
+            with patch.object(AGE, "require_serde_json_proposal", autospec=True) as proposal:
+                AGE.validate_policy_admission(value)
+                with self.assertRaisesRegex(AGE.Incomplete, "full lock graph"):
+                    AGE.validate_root_admission(root, value)
+                proposal.assert_called_with(record["baseline_lockfile_sha256"], sha(changed),
+                                            record["manifests_sha256"][AGE.SERDE_JSON_MANIFEST])
 
     def test_missing_or_forged_retained_raw_publication_record_is_not_accepted(self):
         for change in ("absent", "timestamp", "checksum", "row-hash"):
@@ -554,6 +563,83 @@ class ChildBoundaryControls(unittest.TestCase):
         record["command"] = ["/toolchain/bin/cargo", "update", "--package", "curve25519-dalek@5.0.0", "--precise", "5.1.0"]
         with self.assertRaisesRegex(AGE.Incomplete, "Urgent approval does not bind the complete actual resolution delta"):
             AGE.validate_policy_admission(value)
+
+    def test_serde_json_exception_admits_only_the_product_child(self) -> None:
+        receipt: dict = json.loads((ROOT / "policy/dependency-age-serde-json-exception.json").read_text())
+        self.assertEqual(AGE.canonical(receipt), "c630b524c9b60392bec02da8e4657390143cab2bfaac07f51120f50ed90074f0")
+        self.assertEqual(receipt["decision_id"], "OD-04-SERDE-JSON-20261207")
+        self.assertEqual(receipt["decision_sha256"], "062c0cb609afa3fcf87fb06587c7bbe8c67a6529ba751b959aaf5ca9fd8f152c")
+        self.assertEqual(receipt["requested_package"], "serde_json@1.0.154")
+        self.assertEqual(receipt["requested_version"], "1.0.157")
+        child = AGE.resolution_environment("/toolchain", "/work/home", "/work/tmp", receipt, scope="product")
+        self.assertEqual(child["CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE"], "allow")
+        for scope in ("standalone", "service-fixture"):
+            with self.subTest(scope=scope), self.assertRaisesRegex(AGE.Incomplete, "another resolution scope"):
+                AGE.resolution_environment("/toolchain", "/work/home", "/work/tmp", receipt, scope=scope)
+        with self.assertRaisesRegex(AGE.Incomplete, "No individually admitted OD-04"):
+            AGE.validate_exception(dict(receipt, delta_sha256="0" * 64), scope="product")
+        ordinary = AGE.resolution_environment("/toolchain", "/work/ordinary", "/work/tmp")
+        self.assertNotIn("CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE", ordinary)
+
+    def test_serde_json_exception_binds_complete_proposal_and_ordinary_age(self) -> None:
+        # Replay the accepted predecessor inventory and an inert candidate record.
+        history_path = ROOT / "scripts/tests/fixtures/dependency-age-curve25519-resolution-history.json"
+        history = json.loads(history_path.read_text())
+        original = set(AGE._records(AGE.policy_records(original_policy())))
+        original.difference_update(AGE._records(history["original_registry_removed"]))
+        original.update(AGE._records(history["original_registry_added"]))
+        removed = {
+            "name": "serde_json", "version": "1.0.154", "source": AGE.REGISTRY,
+            "checksum": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+        }
+        added = dict(removed, version="1.0.157",
+                     checksum="debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc")
+        original.remove(AGE._identity(removed))
+        original.add(AGE._identity(added))
+        registry = AGE._ordered(original)
+        receipt = json.loads((ROOT / "policy/dependency-age-serde-json-exception.json").read_text())
+        record = changed_policy()["cooldown_admission"]["resolution"]
+        proposal = "2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7"
+        manifest = "crates/nevrotick-ui/Cargo.toml"
+        index_record = {
+            "name": "serde_json", "vers": "1.0.157", "cksum": added["checksum"], "pubtime": "2026-12-07T03:08:15Z",
+        }
+        record.update({
+            "baseline_admission_sha256": "f56f1966d7428409d11ca691e91e5b4ac15ccd3ed45656b00f132f9be3a16857",
+            "baseline_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+            "baseline_registry_sha256": "dd7b718f15f4c573a99c22c77778e3f064c5a10e1e422210f48170e473c8d060",
+            "retained_exception_decisions": [
+                "OD-04-CURVE25519-DALEK-20261202", "OD-04-PIN-PROJECT-LITE-20261202", "OD-04-URL-20261124",
+            ],
+            "candidate_lockfile_sha256": proposal,
+            "generated_lockfile_sha256": proposal,
+            "proposed_lockfile_sha256": proposal,
+            "candidate_registry_sha256": "3f4e119f0c073c2023f190a4ab779a08acbf438592269bce454b0d565cba9a9d",
+            "manifests_sha256": {manifest: "7c2fa1f87b28f13546e819125077906600c7aec19d0c44ce130674a0fa679c2b"},
+            "started_utc": "2026-12-07T12:00:00Z", "finished_utc": "2026-12-07T12:00:03Z",
+            "cutoff_utc": "2026-11-23T12:00:00Z",
+            "package": "serde_json@1.0.154", "version": "1.0.157",
+            "command": ["/toolchain/bin/cargo", "update", "--package", "serde_json@1.0.154", "--precise", "1.0.157"],
+            "added": [added], "removed": [removed], "exception": receipt,
+            "publication": [{
+                "package": added, "published_utc": "2026-12-07T03:08:15Z",
+                "source_url": "https://index.crates.io/se/rd/serde_json",
+                "index_record_sha256": AGE.canonical(index_record), "index_record": index_record,
+            }],
+        })
+        AGE.validate_resolution(record, registry)
+        for change in (
+            {"proposed_lockfile_sha256": None},
+            {"proposed_lockfile_sha256": "9" * 64},
+            {"manifests_sha256": {manifest: "9" * 64}},
+        ):
+            with self.subTest(change=change), self.assertRaisesRegex(AGE.Incomplete, "requires the approved root baseline"):
+                AGE.validate_resolution(dict(record, **change), registry)
+        changed_lock = dict(record, candidate_lockfile_sha256="9" * 64, generated_lockfile_sha256="9" * 64)
+        with self.assertRaisesRegex(AGE.Incomplete, "requires exact generated lock bytes"):
+            AGE.validate_resolution(changed_lock, registry)
+        with self.assertRaisesRegex(AGE.Incomplete, "insufficient publication age"):
+            AGE.validate_resolution(dict(record, exception=None), registry)
 
     def test_one_concrete_exception_binds_entire_resulting_transitive_delta(self):
         value = changed_policy()

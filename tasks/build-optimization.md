@@ -8253,3 +8253,79 @@ The advisory snapshot is valid only within its recorded 24-hour window.
 Current Engine metrics, live Q scheduler/writer, durable update reconciliation,
 native Windows, complete MSIX and release acceptance remain open. No broad
 mutation campaign ran.
+
+### serde_json advisory remediation — 7 December 2026
+
+The exact `fd4b06c` [Rust product job](https://github.com/DavidOsipov/NevroTick/actions/runs/47810927691/job/146600934954)
+refused the default graph at the advisory check for RUSTSEC-2026-0649 and
+RUSTSEC-2026-0650. Both product execution profiles were unreached. The separate
+Repository security workflow passed. Scoped local verification for QA-S01
+passed the 89 role tests, two strict/product admission controls, the strict
+workspace policy and formatting. The local portable run was stopped after
+learning of the advisory refusal. It had reached formatting and the inert
+patch controls, with no completed Engine result. Its earlier advisory input
+does not establish current dependency acceptance.
+
+David approved the [exact root update](../docs/nevrotick-owner-decisions.md#serde_json-dependency-cooldown-exception--7-december-2026).
+The configured, pinned Cargo resolver ran one precise metadata-only child
+inside a private 512 MiB, 16,384-inode WSL mount and returned exit 0.
+Independent readback checked all 610 packages and 22 manifest hashes.
+The reproduced lock equals the proposed bytes, SHA-256
+`2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7`.
+The result changes one package version and checksum and retains all dependency
+edges. The UI manifest updates the corresponding exact pin. The decision
+receipt SHA-256 is `8b724e16ee51da5c414ffeeb4fae1293097074ddc3c05a92065992bc90f0eec5`.
+The quota mount was retired. Ordinary acquisition retains 14 days / deny.
+
+The 160,492-byte archive matches the registry checksum and upstream revision
+`fb0e0849a5f39efdf2847519d762fd130ec9f290`. Its 91-file map SHA-256 is
+`a63983fa17a2bfaa53f52d1a35e9f04e8cfd1475c9ad5b8d64bd1ae55db5f660`.
+Both license files matched the predecessor. The build script adds two fixed
+generated files under Cargo's `OUT_DIR`. Review found no added subprocess or
+network operation. The eight selected target/profile rows retain `std` for
+the target and `default,std` for the host. The reviewed root rows do not enable
+`raw_value` or `arbitrary_precision`. The two advisories remain real admission
+failures on the old lock. The source review established no reachable product
+defect from them. [Pinned source comparison](https://github.com/serde-rs/json/compare/20572a6d066958542d79cdd6cf1a7cd9f0c8e1f8...fb0e0849a5f39efdf2847519d762fd130ec9f290)
+
+The selected dependency and product-admission control modules passed 173
+Python tests. The actual historical journal-equivalence reader initially
+refused its positive controls because they read the live root lock. Those
+controls now stage the exact historical preimage with its existing hash,
+alongside the other reviewed inputs. All 18 journal metric tests passed and
+the altered-lock control still refuses. The analysis-verification controls
+first hit the WSL filesystem's 2 GiB free-space prerequisite. Repeating
+them inside the workflow's bounded read-only source and private 3 GiB scratch
+profile passed 381 tests. These controls exercised readers and configured
+refusals without launching metric or formal campaigns.
+
+The root vendor admission rechecked all 595 package directories and matched
+every unchanged file to the predecessor. The new complete file-map SHA-256 is
+`0c9fe73605fa6ad1a42de8ed907d371272242331e714fc852e67638ace59b834`.
+A fresh metadata-only advisory receipt
+`c9f3bf8eb951ca4d5f6a9073668d27d2159ac6d14c6cf8489636ef3c093a46ba`
+fed the four configured GNU/MSVC dependency profiles:
+
+| Profile | Stages | Receipt SHA-256 |
+| --- | --- | --- |
+| Default | 30/30 | `8203adfcadc8e3886d76f763734044f910ea18a40151a4321807b5c104de889a` |
+| Explicit KE | 30/30 | `54710c59c31425995f9cf3b47bccb97f62d34ba7c07bd6fa690396180f3090ac` |
+| Roughtime | 30/30 | `40422c84695dafdc1d584e390bb97546d4114d858fac8506f97f19ab6d06e1ca` |
+| Explicit KE + Roughtime | 30/30 | `41dd4a44c99261cf7e308ce9dc5ee6c0cfc8564b93e4d0bc68c99c59990f296e` |
+
+These results bind the current root graph and 854 captured source inputs.
+The UI text gate passed with 546 active and 546 used IDs and no errors.
+
+The configured isolated WSL portable default row passed **52/52 stages**,
+including **1,717 ordinary tests, 1,130 optimized tests and 403 doctests**.
+The outer run completed in 563.443 seconds. Readback matched 854 captured
+source inputs and found the scratch empty after retirement. The receipt
+SHA-256 is `77187a4dd9c212c23127579a92ca312011984524233dc46e7d6a2f59c00368e1`.
+Native Windows execution and the explicit KE product row are separate.
+
+The standalone service fixture still pins 1.0.154 and the current fixture
+qualification requires its locked packages in the exact root vendor roster.
+Its separately approved baseline and resolver need a dedicated update before
+using this root vendor. The manual and PR #41 fixture lane therefore remains
+incomplete. The separate state-guidance and archived Slint graphs retain their
+own admission.

@@ -1307,7 +1307,7 @@ class ProductAdmissionTests(unittest.TestCase):
         ui = self.root / "crates/nevrotick-ui/Cargo.toml"
         ui.write_text(ui.read_text().replace("[dependencies]\n", '[dependencies]\n'
             'serde={version="=1.0.229",default-features=false,features=["std"]}\n'
-            'serde_json={version="=1.0.154",default-features=false,features=["std"]}\n').replace("[target.'cfg(windows)'.dependencies]\n", "[target.'cfg(windows)'.dependencies]\n"
+            'serde_json={version="=1.0.157",default-features=false,features=["std"]}\n').replace("[target.'cfg(windows)'.dependencies]\n", "[target.'cfg(windows)'.dependencies]\n"
             'slint={version="=1.18.1",default-features=false,features=["std","backend-winit","renderer-software","accessibility","compat-1-18","unstable-winit-030"]}\n'
             'windows={version="=0.62.2",default-features=false,features=["ApplicationModel","Data_Xml_Dom","Foundation","UI_Notifications","Win32_System_Com","Win32_System_WinRT"]}\n').replace(
                 '"Win32_UI_WindowsAndMessaging","Win32_UI_Controls"]',
@@ -1501,7 +1501,7 @@ class ProductAdmissionTests(unittest.TestCase):
         core.write_text(core_healthy)
         self.policy["manifests_sha256"]["crates/time-core/Cargo.toml"] = VERIFY.sha256(core)
         self.write_policy()
-        for name, version in (("serde", "1.0.229"), ("serde_json", "1.0.154")):
+        for name, version in (("serde", "1.0.229"), ("serde_json", "1.0.157")):
             exact = f'{name}={{version="={version}",default-features=false,features=["std"]}}'
             alternatives = (
                 exact.replace('default-features=false', 'default-features=true'),

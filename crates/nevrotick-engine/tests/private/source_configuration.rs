@@ -241,7 +241,8 @@ fn configured_stop_before_first_slot_retains_original_source_context() -> Check<
     let original: SourceConfigurationSnapshot =
         authority.install_source_configuration(&source, SourceAddressSet::new(&[endpoint])?)?;
     let mut session: AcquisitionSession = source.session(series_config(endpoint, 100)?)?;
-    let (prepared, control) = session.prepare()?;
+    let (prepared, control): (crate::PreparedAcquisition<'_>, crate::ControlHandle) =
+        session.prepare()?;
     let current: SourceConfigurationSnapshot =
         authority.replace_source_scale(&original, SourceScale::Smeared)?;
     assert!(!original.same_configuration(&current));

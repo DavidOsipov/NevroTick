@@ -8,6 +8,7 @@ import importlib.util
 from importlib.machinery import ModuleSpec
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import ModuleType
 from types import SimpleNamespace
 from typing import Protocol, TypedDict
@@ -92,6 +93,7 @@ class AnalysisByteReader(Protocol):
 
 JOURNAL_SOURCE: str = "crates/windows-platform/src/clock_journal.rs"
 JOURNAL_PROOF: str = "tasks/clock-journal-mutation-equivalences.md"
+REVIEWED_LOCK: Path = ROOT / "scripts/tests/fixtures/service-journal-reviewed-root.lock"
 REVIEWED_INPUTS: dict[str, str] = {
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
     "Cargo.lock": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
@@ -251,6 +253,18 @@ class JournalMetricArchiveControls(unittest.TestCase):
 class JournalMetricEquivalenceControls(unittest.TestCase):
     """Actual receiving operations retain the closed exact current-source review boundary."""
 
+    def reviewed_root(self) -> Path:
+        """Stage the exact reviewed file bytes for the receiver's real reads."""
+        root: Path = Path(self.enterContext(TemporaryDirectory())).resolve(strict=True)
+        for name, expected in REVIEWED_INPUTS.items():
+            source: Path = REVIEWED_LOCK if name == "Cargo.lock" else ROOT / name
+            data: bytes = COMMON.read_analysis_bytes(source, maximum=COMMON.ANALYSIS_JSON_MAX_BYTES)
+            self.assertEqual(hashlib.sha256(data).hexdigest(), expected, name)
+            destination: Path = root / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+        return root
+
     def setUp(self) -> None:
         self.scope: COMMON.Scope = COMMON.Scope("windows-platform", (("journal", JOURNAL_SOURCE),),
                                                "policy/service-journal-analysis.json")
@@ -329,13 +343,14 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
         self.policy["mutation_equivalences"] = self.entries
 
     def test_empty_and_exact_reviewed_records_reach_the_actual_equivalence_receiver(self) -> None:
+        root: Path = self.reviewed_root()
         for entries in ([], self.entries):
             policy: dict[str, object] = {**self.policy, "mutation_equivalences": entries}
             with self.subTest(entries=len(entries)):
                 self.assertTrue(COMMON.journal_metric_equivalences_valid(policy))
-                COMMON.require_journal_metric_role(self.scope, policy, root=ROOT)
+                COMMON.require_journal_metric_role(self.scope, policy, root=root)
                 with patch.object(COMMON.PRODUCT, "admit_product", return_value=({}, self.identity)) as product:
-                    self.assertEqual(COMMON.admit_mutation_equivalences(ROOT, self.scope, policy), entries)
+                    self.assertEqual(COMMON.admit_mutation_equivalences(root, self.scope, policy), entries)
                     self.assertEqual(product.call_count, 1 if entries else 0)
 
     def test_duplicate_unknown_and_malformed_catalogs_refuse_before_product_admission(self) -> None:
@@ -462,30 +477,33 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
             product.assert_not_called()
 
     def test_changed_live_source_configuration_or_review_bytes_refuse_before_product_admission(self) -> None:
+        root: Path = self.reviewed_root()
         reader: AnalysisByteReader = COMMON.read_analysis_bytes
-        for changed in (JOURNAL_SOURCE, ".cargo/config.toml", JOURNAL_PROOF):
+        for changed in (JOURNAL_SOURCE, "Cargo.lock", ".cargo/config.toml", JOURNAL_PROOF):
             def read(path: Path, *, maximum: int) -> bytes:
                 data: bytes = reader(path, maximum=maximum)
-                return data + b"\nchanged-review-input\n" if path == ROOT / changed else data
+                return data + b"\nchanged-review-input\n" if path == root / changed else data
 
             with self.subTest(changed=changed), patch.object(COMMON, "read_analysis_bytes", side_effect=read), \
                     patch.object(COMMON.PRODUCT, "admit_product") as product:
                 with self.assertRaisesRegex(COMMON.Incomplete, "exact reviewed bytes"):
-                    COMMON.admit_mutation_equivalences(ROOT, self.scope, self.policy)
+                    COMMON.admit_mutation_equivalences(root, self.scope, self.policy)
                 product.assert_not_called()
 
     def test_changed_current_product_cannot_reuse_the_bound_candidate(self) -> None:
+        root: Path = self.reviewed_root()
         changed: dict[str, str] = {**self.identity, "changed-product-member": "a" * 64}
         with patch.object(COMMON.PRODUCT, "admit_product", return_value=({}, changed)) as product:
             with self.assertRaisesRegex(COMMON.Incomplete, "complete candidate"):
-                COMMON.admit_mutation_equivalences(ROOT, self.scope, self.policy)
-            product.assert_called_once_with(ROOT)
+                COMMON.admit_mutation_equivalences(root, self.scope, self.policy)
+            product.assert_called_once_with(root)
 
     def test_journal_review_uses_one_bounded_observation_per_record_for_hash_text_and_section(self) -> None:
+        root: Path = self.reviewed_root()
         reader: AnalysisByteReader = COMMON.read_analysis_bytes
         original_digest: Callable[[Path], str] = COMMON.PRODUCT.sha256
         original_text: Callable[..., str] = Path.read_text
-        proof_path: Path = ROOT / JOURNAL_PROOF
+        proof_path: Path = root / JOURNAL_PROOF
         original: bytes = reader(proof_path, maximum=65536)
         cases: tuple[tuple[str, bytes], ...] = (
             ("valid", original), ("changed", original + b"\nchanged-proof\n"),
@@ -534,10 +552,10 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
                     patch.object(COMMON.PRODUCT, "sha256", side_effect=digest), \
                     patch.object(Path, "read_text", read_text):
                 if mode == "valid":
-                    self.assertEqual(COMMON.admit_mutation_equivalences(ROOT, self.scope, policy), entries)
+                    self.assertEqual(COMMON.admit_mutation_equivalences(root, self.scope, policy), entries)
                 else:
                     with self.assertRaisesRegex(COMMON.Incomplete, "Journal review"):
-                        COMMON.admit_mutation_equivalences(ROOT, self.scope, policy)
+                        COMMON.admit_mutation_equivalences(root, self.scope, policy)
                 self.assertEqual(limits.count(65536), 2 if mode == "valid" else 1)
 
     def test_synthetic_counts_exclude_only_exact_actual_misses_and_preserve_raw_results(self) -> None:

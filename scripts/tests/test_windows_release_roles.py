@@ -1347,17 +1347,21 @@ class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
     """Bind the test-composed watchdog/relay chain without an image claim."""
 
     def setUp(self) -> None:
-        temporary = tempfile.TemporaryDirectory(prefix="nevrotick-prestart-watchdog-role-")
+        temporary: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory(
+            prefix="nevrotick-prestart-watchdog-role-")
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root: Path = Path(temporary.name)
+        name: str
         for name in ("policy/verification-manifest.toml", *PRESTART_WATCHDOG_RELAY_FILES):
-            destination = self.root / name
+            destination: Path = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
-        self.inventory = tomllib.loads((self.root / "policy/verification-manifest.toml").read_text())
+        self.inventory: dict = tomllib.loads(
+            (self.root / "policy/verification-manifest.toml").read_text())
 
     def test_healthy_source_chain_retains_pending_image_and_native_evidence(self) -> None:
-        role = STRICT.windows_prestart_watchdog_relay_role(self.root)
+        role: STRICT.WindowsPrestartWatchdogRelayRole = (
+            STRICT.windows_prestart_watchdog_relay_role(self.root))
         self.assertEqual(role.role, "lab-prestart-watchdog-relay")
         self.assertEqual(role.artifact, "prestart_deployment_watchdog.exe")
         self.assertEqual(role.watchdog_source, PRESTART_WATCHDOG_RELAY_FILES[6])
@@ -1375,9 +1379,10 @@ class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
             role.observed_evidence = "native-qualified"
 
     def test_omitted_crossed_and_false_evidence_refuse(self) -> None:
+        mutation: str
         for mutation in ("omitted", "crossed", "crossed-recipe", "missing-pin", "false-native"):
             with self.subTest(mutation=mutation):
-                changed = copy.deepcopy(self.inventory)
+                changed: dict = copy.deepcopy(self.inventory)
                 if mutation == "omitted":
                     del changed["windows_prestart_watchdog_relay_role"]
                 elif mutation == "crossed":
@@ -1396,7 +1401,7 @@ class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
                     STRICT.windows_prestart_watchdog_relay_role(self.root, changed)
 
     def test_repinned_source_route_changes_refuse_and_restored_chain_passes(self) -> None:
-        variants = (
+        variants: tuple[tuple[str, bytes, bytes], ...] = (
             (PRESTART_WATCHDOG_RELAY_FILES[10], b'"/noconfig", "/target:exe", "/platform:x64"',
              b'"/target:exe", "/platform:x64"'),
             (PRESTART_WATCHDOG_RELAY_FILES[6], b"PrestartObserverChild.RunDeploymentGuardianJob(",
@@ -1416,14 +1421,18 @@ class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
              b"[IO.File]::WriteAllText((Join-Path $root 'job\\prestart_deployment_relay.ps1'),",
              b"[IO.File]::WriteAllText((Join-Path $root 'job\\other.ps1'),"),
         )
+        name: str
+        before: bytes
+        after: bytes
         for name, before, after in variants:
             with self.subTest(name=name):
-                path = self.root / name
-                original = path.read_bytes()
+                path: Path = self.root / name
+                original: bytes = path.read_bytes()
                 self.assertEqual(original.count(before), 1)
-                candidate = original.replace(before, after, 1)
+                candidate: bytes = original.replace(before, after, 1)
                 path.write_bytes(candidate)
-                changed = copy.deepcopy(self.inventory)
+                changed: dict = copy.deepcopy(self.inventory)
+                pin: dict[str, str]
                 for pin in changed["windows_prestart_watchdog_relay_role"]["source_sha256"]:
                     if pin["path"] == name:
                         pin["sha256"] = hashlib.sha256(candidate).hexdigest()
@@ -1436,10 +1445,12 @@ class WindowsPrestartWatchdogRelayRoleTests(unittest.TestCase):
                          "lab-prestart-watchdog-relay")
 
     def test_snapshot_drift_refuses(self) -> None:
-        snapshot = {name: (self.root / name).read_bytes() for name in PRESTART_WATCHDOG_RELAY_FILES}
+        snapshot: dict[str, bytes] = {
+            name: (self.root / name).read_bytes() for name in PRESTART_WATCHDOG_RELAY_FILES
+        }
         self.assertEqual(STRICT.windows_prestart_watchdog_relay_role(
             self.root, source_snapshot=snapshot).role, "lab-prestart-watchdog-relay")
-        name = PRESTART_WATCHDOG_RELAY_FILES[7]
+        name: str = PRESTART_WATCHDOG_RELAY_FILES[7]
         (self.root / name).write_bytes(snapshot[name] + b"\n# changed after capture\n")
         with self.assertRaisesRegex(STRICT.ENV.Incomplete, "changed after its bounded snapshot"):
             STRICT.windows_prestart_watchdog_relay_role(self.root, source_snapshot=snapshot)

@@ -2881,6 +2881,31 @@ reviewed for the root update supply release evidence. The
 owns the exact nested-lock reproduction; PR #41's existing S3.3 backlog owner
 retains its implementation and qualification boundaries.
 
+### serde_json dependency cooldown exception — 7 December 2026
+
+David approved decision `OD-04-SERDE-JSON-20261207` for the root workspace.
+The approved proposal has SHA-256
+`062c0cb609afa3fcf87fb06587c7bbe8c67a6529ba751b959aaf5ca9fd8f152c`.
+It selects `serde_json 1.0.154 → 1.0.157`, index checksum
+`debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc`,
+and the matching exact pin in the UI manifest. The root proposal retains
+all 610 package records and edges apart from this version and checksum.
+GNU and MSVC keep the existing target and feature profiles.
+
+The fixed version addresses RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+It was published at 03:08:15 UTC on 7 December, with ordinary eligibility
+on 21 December at that time. Only the guarded root precise-update child may
+relax the age filter. The standalone fixture and other independent graphs
+need their own admission. Keep the earlier URL, pin-project-lite and
+Curve25519 decisions in the root history.
+[RustSec 0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html)
+[RustSec 0650](https://rustsec.org/advisories/RUSTSEC-2026-0650.html)
+[Registry metadata](https://crates.io/api/v1/crates/serde_json/1.0.157)
+
+The [build task](../tasks/build-optimization.md#serde_json-advisory-remediation--7-december-2026)
+owns full-lock reproduction, archive and graph review, and the configured
+checks. Native and release acceptance remain open.
+
 ## 24. OD-20 — supplementary certificate distrust after V1
 
 **Direct owner instruction, 14 November 2026 (Asia/Tbilisi):** postpone OneCRL

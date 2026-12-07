@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
   "scope": "Merged Slint 1.18.1 fixture GUI and controlled-loopback experimental engine measurement cohort; Windows Winit/software/accessibility and Linux public custom-platform tests. Exact local spin_on, accesskit_windows and accesskit_consumer source derivatives remain separately pinned. Adds only the main engine normal local time-domain dependency; all other registry identities, primary grants, archive-file exceptions and non-engine scopes retain their reviewed boundaries. No production sample eligibility, clock authority, Windows/native execution or distribution clearance is established by this policy. Existing pinned Garde0.23.0 derive/defaults-off is now also a direct engine validation edge; registry packages, features, patches and grants remain fixed. Execution qualification is separate. Owner-requested 6 November refresh changes seven transitive patch releases; engine Tokio macros now use the separately reviewed Syn3 host closure while Garde retains Syn2. Existing feature/backend, grant, patch and native holds remain. The local consumer substitution retains its upstream MIT/Apache grants and adds original GPL3 regression tests; no feature or target-role expansion follows. The 7 November shared windows-platform owner adds only a local Garde-backed portable service lifecycle; existing registry packages, external target/host features, patches, grants and all native holds remain unchanged. The 9 November subclass lifetime repair adds only the existing windows dependency owner-thread feature, process-owned callback registration and a std-only inert facade control; it grants no Linux AccessKit backend, native execution or broader accessibility qualification. EP1 adds an explicit default-off Engine KE-association prototype; source/graph admission does not establish native TLS/provider or production acquisition qualification. The Windows observe CLI links the dependency-free native platform resume adapter. The Engine edge is Windows-only. Native callback delivery and timing qualification remain open. Optional Roughtime verification adds only the reviewed Engine verifier graph. Roughtime-only and combined KE/Roughtime selections retain separate target, host and package scopes.",
-  "lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+  "lockfile_sha256": "2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7",
   "manifests_sha256": {
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
-    "crates/nevrotick-ui/Cargo.toml": "3548bb4a5793a54c2da94e71aa95eb4336849702b93a455f70262a4bde2819b2",
+    "crates/nevrotick-ui/Cargo.toml": "7c2fa1f87b28f13546e819125077906600c7aec19d0c44ce130674a0fa679c2b",
     "crates/ntp-wire/Cargo.toml": "dc75f8a638a956217d3ecfa666a840b2ecef99c0a06dac7443ab5cf775032579",
     "crates/time-domain/Cargo.toml": "e0cb947e288754b7a85d3ca059f048d931bfca6d1264b7dd472fdb62569163ac",
     "crates/ntp-exchange/Cargo.toml": "ddcfb2276783c3583a5c69b1e9027a7f342612fe15ad177a8c05339e6333e18f",
@@ -2275,15 +2275,15 @@
     },
     {
       "name": "serde_json",
-      "version": "1.0.154",
-      "checksum": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+      "version": "1.0.157",
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
       "license": "MIT OR Apache-2.0",
-      "files_sha256": "335579029219f20b8031b0a378576a12b2786665bed910683b074ef43ba9e46d",
+      "files_sha256": "a63983fa17a2bfaa53f52d1a35e9f04e8cfd1475c9ad5b8d64bd1ae55db5f660",
       "selected_license": "MIT",
       "build_script": true,
       "proc_macro": false,
       "links": null,
-      "upstream_revision": "20572a6d066958542d79cdd6cf1a7cd9f0c8e1f8"
+      "upstream_revision": "fb0e0849a5f39efdf2847519d762fd130ec9f290"
     },
     {
       "name": "sha2",
@@ -7518,7 +7518,7 @@
             ]
           ]
         },
-        "serde_json@1.0.154": {
+        "serde_json@1.0.157": {
           "host": [
             [
               "default",
@@ -9287,7 +9287,7 @@
         "serde_derive@1.0.229": [
           "default"
         ],
-        "serde_json@1.0.154": [
+        "serde_json@1.0.157": [
           "default",
           "std"
         ],
@@ -9963,7 +9963,7 @@
         "rustversion@1.0.23",
         "serde@1.0.229",
         "serde_core@1.0.229",
-        "serde_json@1.0.154",
+        "serde_json@1.0.157",
         "slotmap@1.1.1",
         "thiserror@2.0.21",
         "yeslogic-fontconfig-sys@6.0.1",
@@ -11189,7 +11189,7 @@
                 ]
               ]
             },
-            "serde_json@1.0.154": {
+            "serde_json@1.0.157": {
               "host": [
                 [
                   "default",
@@ -13828,7 +13828,7 @@
             ]
           ]
         },
-        "serde_json@1.0.154": {
+        "serde_json@1.0.157": {
           "host": [
             [
               "default",
@@ -15587,7 +15587,7 @@
         "serde_derive@1.0.229": [
           "default"
         ],
-        "serde_json@1.0.154": [
+        "serde_json@1.0.157": [
           "default",
           "std"
         ],
@@ -16219,7 +16219,7 @@
         "rustversion@1.0.23",
         "serde@1.0.229",
         "serde_core@1.0.229",
-        "serde_json@1.0.154",
+        "serde_json@1.0.157",
         "slotmap@1.1.1",
         "thiserror@2.0.21",
         "windows_x86_64_msvc@0.52.6",
@@ -17608,7 +17608,7 @@
                 ]
               ]
             },
-            "serde_json@1.0.154": {
+            "serde_json@1.0.157": {
               "host": [
                 [
                   "default",
@@ -20501,7 +20501,7 @@
               ]
             ]
           },
-          "serde_json@1.0.154": {
+          "serde_json@1.0.157": {
             "host": [
               [
                 "default",
@@ -22339,7 +22339,7 @@
           "serde_derive@1.0.229": [
             "default"
           ],
-          "serde_json@1.0.154": [
+          "serde_json@1.0.157": [
             "default",
             "std"
           ],
@@ -23022,7 +23022,7 @@
           "rustversion@1.0.23",
           "serde@1.0.229",
           "serde_core@1.0.229",
-          "serde_json@1.0.154",
+          "serde_json@1.0.157",
           "slotmap@1.1.1",
           "thiserror@2.0.21",
           "yeslogic-fontconfig-sys@6.0.1",
@@ -24248,7 +24248,7 @@
                   ]
                 ]
               },
-              "serde_json@1.0.154": {
+              "serde_json@1.0.157": {
                 "host": [
                   [
                     "default",
@@ -27220,7 +27220,7 @@
               ]
             ]
           },
-          "serde_json@1.0.154": {
+          "serde_json@1.0.157": {
             "host": [
               [
                 "default",
@@ -29163,7 +29163,7 @@
           "serde_derive@1.0.229": [
             "default"
           ],
-          "serde_json@1.0.154": [
+          "serde_json@1.0.157": [
             "default",
             "std"
           ],
@@ -29837,7 +29837,7 @@
           "rustversion@1.0.23",
           "serde@1.0.229",
           "serde_core@1.0.229",
-          "serde_json@1.0.154",
+          "serde_json@1.0.157",
           "slotmap@1.1.1",
           "thiserror@2.0.21",
           "windows_x86_64_msvc@0.52.6",
@@ -31244,7 +31244,7 @@
                   ]
                 ]
               },
-              "serde_json@1.0.154": {
+              "serde_json@1.0.157": {
                 "host": [
                   [
                     "default",
@@ -33156,7 +33156,7 @@
     "resolution": {
       "scope": "product",
       "baseline_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
-      "baseline_admission_sha256": "768070ba8317185e078cffe793455326327077898dbadc994c449a20bb8fcced",
+      "baseline_admission_sha256": "f56f1966d7428409d11ca691e91e5b4ac15ccd3ed45656b00f132f9be3a16857",
       "retained_exception_decisions": [
         "OD-04-CURVE25519-DALEK-20261202",
         "OD-04-PIN-PROJECT-LITE-20261202",
@@ -33165,24 +33165,24 @@
       "acquisition_filesystem": {
         "bytes": 536870912,
         "inodes": 16384,
-        "device": 113
+        "device": 114
       },
       "baseline_registry_sha256": "dd7b718f15f4c573a99c22c77778e3f064c5a10e1e422210f48170e473c8d060",
-      "candidate_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
-      "candidate_graph_sha256": "6d64b3ec5dc25291f14bf4b5b0fcb3503fcc039af7fb3a6b1406fb33862c4ceb",
-      "candidate_registry_sha256": "dd7b718f15f4c573a99c22c77778e3f064c5a10e1e422210f48170e473c8d060",
-      "operation": "workspace",
-      "package": null,
-      "version": null,
-      "started_utc": "2026-12-06T03:45:50Z",
-      "finished_utc": "2026-12-06T03:45:56Z",
-      "cutoff_utc": "2026-11-22T03:45:50Z",
+      "candidate_lockfile_sha256": "2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7",
+      "candidate_graph_sha256": "166a7f7538bf39f2b8dbfa8c006b9202c339ac743725549fb937e54abc9521ea",
+      "candidate_registry_sha256": "3f4e119f0c073c2023f190a4ab779a08acbf438592269bce454b0d565cba9a9d",
+      "operation": "precise",
+      "package": "serde_json@1.0.154",
+      "version": "1.0.157",
+      "started_utc": "2026-12-07T11:46:00Z",
+      "finished_utc": "2026-12-07T11:46:07Z",
+      "cutoff_utc": "2026-11-23T11:46:00Z",
       "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
       "configuration_sha256": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
       "manifests_sha256": {
         "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
         "crates/nevrotick-engine/Cargo.toml": "ede79e1161d475b61658e55bec6119c0b0c5642b44bf309695ec97b796e97fca",
-        "crates/nevrotick-ui/Cargo.toml": "3548bb4a5793a54c2da94e71aa95eb4336849702b93a455f70262a4bde2819b2",
+        "crates/nevrotick-ui/Cargo.toml": "7c2fa1f87b28f13546e819125077906600c7aec19d0c44ce130674a0fa679c2b",
         "crates/ntp-exchange/Cargo.toml": "ddcfb2276783c3583a5c69b1e9027a7f342612fe15ad177a8c05339e6333e18f",
         "crates/ntp-wire/Cargo.toml": "dc75f8a638a956217d3ecfa666a840b2ecef99c0a06dac7443ab5cf775032579",
         "crates/time-core/Cargo.toml": "afd9e28e6e05aa040d23d30756595af7be249f48a65214e97f6d1003ef8a6940",
@@ -33206,18 +33206,248 @@
       "command": [
         "/toolchain/bin/cargo",
         "update",
-        "--workspace"
+        "--package",
+        "serde_json@1.0.154",
+        "--precise",
+        "1.0.157"
       ],
       "exit_code": 0,
       "failure": null,
-      "added": [],
-      "removed": [],
-      "publication": [],
-      "exception": null,
-      "metadata_inventory_sha256": "04214ecfc6b7e2a4b3c40dbb3a7b4df428ef3444fbea543e4fd541c4a77969e4",
-      "result_sha256": "cb62d6faf948a96c92dba85aabc64bd2a4df95d1347070a489e4e55aafa6d7a9",
-      "generated_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
-      "proposed_lockfile_sha256": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085"
+      "added": [
+        {
+          "name": "serde_json",
+          "version": "1.0.157",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+        }
+      ],
+      "removed": [
+        {
+          "name": "serde_json",
+          "version": "1.0.154",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+        }
+      ],
+      "publication": [
+        {
+          "package": {
+            "name": "serde_json",
+            "version": "1.0.157",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+          },
+          "published_utc": "2026-12-07T03:08:15Z",
+          "source_url": "https://index.crates.io/se/rd/serde_json",
+          "index_record_sha256": "3d6acb978dc673ce5c5d2792c68e3117369dca7932c10099b82cf2088b98a55b",
+          "index_record": {
+            "name": "serde_json",
+            "vers": "1.0.157",
+            "deps": [
+              {
+                "name": "automod",
+                "req": "^1.0.11",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "foldhash",
+                "req": "^0.2",
+                "features": [],
+                "optional": true,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "indexmap",
+                "req": "^2.2.3",
+                "features": [],
+                "optional": true,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "indoc",
+                "req": "^2.0.2",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "itoa",
+                "req": "^1.0",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "memchr",
+                "req": "^2",
+                "features": [],
+                "optional": false,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "ref-cast",
+                "req": "^1.0.18",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "rustversion",
+                "req": "^1.0.13",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "serde",
+                "req": "^1.0.220",
+                "features": [],
+                "optional": false,
+                "default_features": false,
+                "target": "cfg(any())",
+                "kind": "normal"
+              },
+              {
+                "name": "serde",
+                "req": "^1.0.194",
+                "features": [
+                  "derive"
+                ],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "serde_bytes",
+                "req": "^0.11.10",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "serde_core",
+                "req": "^1.0.220",
+                "features": [],
+                "optional": false,
+                "default_features": false,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "serde_derive",
+                "req": "^1.0.166",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "serde_stacker",
+                "req": "^0.1.8",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "trybuild",
+                "req": "^1.0.125",
+                "features": [
+                  "diff"
+                ],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "zmij",
+                "req": "^1.0",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "normal"
+              }
+            ],
+            "cksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+            "features": {
+              "alloc": [
+                "serde_core/alloc"
+              ],
+              "arbitrary_precision": [],
+              "default": [
+                "std"
+              ],
+              "float_roundtrip": [],
+              "raw_value": [],
+              "std": [
+                "memchr/std",
+                "serde_core/std"
+              ],
+              "unbounded_depth": []
+            },
+            "features2": {
+              "preserve_order": [
+                "indexmap",
+                "alloc",
+                "dep:foldhash"
+              ]
+            },
+            "yanked": false,
+            "rust_version": "1.71",
+            "pubtime": "2026-12-07T03:08:15Z",
+            "v": 2
+          }
+        }
+      ],
+      "exception": {
+        "decision_id": "OD-04-SERDE-JSON-20261207",
+        "decision_ref": "docs/nevrotick-owner-decisions.md#serde_json-dependency-cooldown-exception--7-december-2026",
+        "decision_sha256": "062c0cb609afa3fcf87fb06587c7bbe8c67a6529ba751b959aaf5ca9fd8f152c",
+        "requested_package": "serde_json@1.0.154",
+        "requested_version": "1.0.157",
+        "reason": "Resolve the current product dependency gate with the individually approved root-workspace serde_json update for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.",
+        "primary_fix_evidence": [
+          "https://rustsec.org/advisories/RUSTSEC-2026-0649.html",
+          "https://rustsec.org/advisories/RUSTSEC-2026-0650.html",
+          "https://crates.io/api/v1/crates/serde_json/1.0.157",
+          "https://index.crates.io/se/rd/serde_json"
+        ],
+        "targets": [
+          "x86_64-unknown-linux-gnu",
+          "x86_64-pc-windows-msvc"
+        ],
+        "features": [],
+        "delta_sha256": "5dbb93784210a04fc1d27853a6a417e6289048c79a170cfb82a6a7c82dfa4697"
+      },
+      "metadata_inventory_sha256": "19bb9c016f814fcc4dc20c1228ac591e781ff77519c91bd4a51d3ad0bec64212",
+      "result_sha256": "ceef07235c7a5f81104597f7d3ffb0d37014c1a880030c66af9e8ac2dcb75065",
+      "generated_lockfile_sha256": "2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7",
+      "proposed_lockfile_sha256": "2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7"
     }
   },
   "engine_roughtime_verification": {
@@ -34479,7 +34709,7 @@
               ]
             ]
           },
-          "serde_json@1.0.154": {
+          "serde_json@1.0.157": {
             "host": [
               [
                 "default",
@@ -36288,7 +36518,7 @@
           "serde_derive@1.0.229": [
             "default"
           ],
-          "serde_json@1.0.154": [
+          "serde_json@1.0.157": [
             "default",
             "std"
           ],
@@ -36973,7 +37203,7 @@
           "rustversion@1.0.23",
           "serde@1.0.229",
           "serde_core@1.0.229",
-          "serde_json@1.0.154",
+          "serde_json@1.0.157",
           "slotmap@1.1.1",
           "thiserror@2.0.21",
           "yeslogic-fontconfig-sys@6.0.1",
@@ -38200,7 +38430,7 @@
                   ]
                 ]
               },
-              "serde_json@1.0.154": {
+              "serde_json@1.0.157": {
                 "host": [
                   [
                     "default",
@@ -40978,7 +41208,7 @@
               ]
             ]
           },
-          "serde_json@1.0.154": {
+          "serde_json@1.0.157": {
             "host": [
               [
                 "default",
@@ -42777,7 +43007,7 @@
           "serde_derive@1.0.229": [
             "default"
           ],
-          "serde_json@1.0.154": [
+          "serde_json@1.0.157": [
             "default",
             "std"
           ],
@@ -43418,7 +43648,7 @@
           "rustversion@1.0.23",
           "serde@1.0.229",
           "serde_core@1.0.229",
-          "serde_json@1.0.154",
+          "serde_json@1.0.157",
           "slotmap@1.1.1",
           "thiserror@2.0.21",
           "windows_x86_64_msvc@0.52.6",
@@ -44808,7 +45038,7 @@
                   ]
                 ]
               },
-              "serde_json@1.0.154": {
+              "serde_json@1.0.157": {
                 "host": [
                   [
                     "default",
@@ -47813,7 +48043,7 @@
               ]
             ]
           },
-          "serde_json@1.0.154": {
+          "serde_json@1.0.157": {
             "host": [
               [
                 "default",
@@ -49675,7 +49905,7 @@
           "serde_derive@1.0.229": [
             "default"
           ],
-          "serde_json@1.0.154": [
+          "serde_json@1.0.157": [
             "default",
             "std"
           ],
@@ -50364,7 +50594,7 @@
           "rustversion@1.0.23",
           "serde@1.0.229",
           "serde_core@1.0.229",
-          "serde_json@1.0.154",
+          "serde_json@1.0.157",
           "slotmap@1.1.1",
           "thiserror@2.0.21",
           "yeslogic-fontconfig-sys@6.0.1",
@@ -51591,7 +51821,7 @@
                   ]
                 ]
               },
-              "serde_json@1.0.154": {
+              "serde_json@1.0.157": {
                 "host": [
                   [
                     "default",
@@ -54638,7 +54868,7 @@
               ]
             ]
           },
-          "serde_json@1.0.154": {
+          "serde_json@1.0.157": {
             "host": [
               [
                 "default",
@@ -56600,7 +56830,7 @@
           "serde_derive@1.0.229": [
             "default"
           ],
-          "serde_json@1.0.154": [
+          "serde_json@1.0.157": [
             "default",
             "std"
           ],
@@ -57279,7 +57509,7 @@
           "rustversion@1.0.23",
           "serde@1.0.229",
           "serde_core@1.0.229",
-          "serde_json@1.0.154",
+          "serde_json@1.0.157",
           "slotmap@1.1.1",
           "thiserror@2.0.21",
           "windows_x86_64_msvc@0.52.6",
@@ -58687,7 +58917,7 @@
                   ]
                 ]
               },
-              "serde_json@1.0.154": {
+              "serde_json@1.0.157": {
                 "host": [
                   [
                     "default",

@@ -1973,7 +1973,7 @@ def windows_prestart_watchdog_relay_role(
         "prestart_actor_token.cs", "prestart_archive_facts.cs", "prestart_observer_child.cs",
         "prestart_scm_window.cs", "prestart_deployment_job.cs", "prestart_deployment_watchdog.cs",
     ))
-    role = WindowsPrestartWatchdogRelayRole(
+    role: WindowsPrestartWatchdogRelayRole = WindowsPrestartWatchdogRelayRole(
         "lab-prestart-watchdog-relay", "prestart_deployment_watchdog.exe",
         "managed-csharp-exe-source", intended_csharp_sources,
         base + "prestart_deployment_watchdog.cs",

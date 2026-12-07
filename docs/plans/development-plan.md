@@ -2025,6 +2025,16 @@ The later UI-only r10 correction left this Engine source intact and passed the
 same selected Engine case in ordinary and optimized tests in both portable
 profiles; its full combined receipts are in the linked checkpoint.
 
+**Root dependency checkpoint — 7 December:** the
+[hosted Rust dependency gate](https://github.com/DavidOsipov/NevroTick/actions/runs/47810927691/job/146600934954)
+refused the locked `serde_json 1.0.154` before product compilation. David
+approved the root update to 1.0.157. The guarded resolver reproduced the exact
+approved graph, and the archive/source review covered the new build-script
+output and the unchanged selected features. Read the
+[build checkpoint](../../tasks/build-optimization.md#serde_json-advisory-remediation--7-december-2026)
+for the new graph and compile results. The standalone fixture has its own
+lock and admission.
+
 **P5 UP-UI-07 sample continuation — 7 December:** the
 [About fixture](../../tasks/slint-gui-handoff.md#up-ui-07-unknown-installation-sample-reconciliation--7-december-2026)
 now keeps an unknown installation acknowledgement distinct from confirmed

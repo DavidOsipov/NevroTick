@@ -1160,7 +1160,7 @@ fn issue_boundary_neighbors(
 #[test]
 fn receiver_requires_previous_terminal_before_next_registration() -> Result<(), Box<dyn Error>> {
     let runtime: tokio::runtime::Runtime = runtime()?;
-    let _entered = runtime.enter();
+    let _entered: tokio::runtime::EnterGuard<'_> = runtime.enter();
     let shared: Arc<RunClockContext> = context();
     let mut first: LiveSlot = sending_slot(Arc::clone(&shared))?;
     let overlapping: LiveSlot = sending_slot(Arc::clone(&shared))?;
@@ -1243,7 +1243,7 @@ fn receiver_requires_previous_terminal_before_next_registration() -> Result<(), 
 #[test]
 fn receiver_retains_original_monotonic_times_with_terminal_cause() -> Result<(), Box<dyn Error>> {
     let runtime: tokio::runtime::Runtime = runtime()?;
-    let _entered = runtime.enter();
+    let _entered: tokio::runtime::EnterGuard<'_> = runtime.enter();
     let shared: Arc<RunClockContext> = context();
     let mut slot: LiveSlot = sending_slot(Arc::clone(&shared))?;
     let registered_at: Instant = slot.registered_at;
