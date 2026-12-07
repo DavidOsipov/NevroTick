@@ -7,6 +7,8 @@
 //! laboratory entry admits one owned resolver answer and one later round.
 //! On Windows its source owner can select the system DNS address producer.
 
+#[path = "address_round/cadence.rs"]
+pub mod cadence;
 #[path = "address_round/progress.rs"]
 mod progress;
 #[path = "address_round/refresh.rs"]

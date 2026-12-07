@@ -93,6 +93,7 @@ pub use quality::{
 pub use relative::{
     ExperimentalReferenceNs, ExperimentalRelativeMeasurement, RelativeMeasurementRefusal,
 };
+pub use series::address_round::cadence;
 pub use series::address_round::{
     AddressAttempt, AddressBindRefusal, AddressPolicyRefusal, AddressPolicyRefusalScope,
     AddressRoundConfig, AddressRoundConfigError, AddressRoundEnd, AddressRoundRefreshOutcome,

@@ -5150,3 +5150,127 @@ durable readback can establish service authority or commit certainty. This
 planning checkpoint supports source implementation and local regression
 selection. The service, wire schema, timing defaults, durable state,
 scheduler-to-Q and native exits remain open.
+
+#### First controlled cadence activation and round
+
+TA-W02/04, TA-C04/05/16 and CHECK-6/14/25/27. The first source child is one
+saved revision, one effective schedule and one real bounded round in an
+unchanged monotonic frame. A sealed fixture issuer owns the policy
+observations. A separate controlled clock owner supplies current frame
+custody and readings. Both retain private allocation identity in the Engine
+owner and their observations. Matching numeric identifiers alone confer
+neither authority. Fixture inputs supply the interval, due instant and work
+cutoff. The Engine owns activation, status and consumption of the due instant.
+Production timing defaults and the protected service issuer remain pending.
+
+- Keep the identity of the original policy owner, operation, predecessor,
+  candidate revision and frame in private checked state. A saved update or
+  indeterminate observation fences new claims until that operation is resolved.
+  A proven no-commit preserves the previous effective schedule and its prior
+  claim state. A stale, replayed or foreign observation changes neither.
+- Install the complete checked schedule before reporting it effective. The
+  status reader observes the same installed revision and frame. It can
+  recover the effective status of an already installed operation after an
+  acknowledgement is lost, with no second installation or reopened claim.
+- On a due reading in the current frame, consume that deadline at most once
+  before binding the existing configured address round. The binding may
+  publish permanent endpoint slots and belongs after the claim, before
+  preparation and entropy. Use the
+  original independently supplied inner cutoff through preparation and
+  execution. Retain the original refusal or report. Repeated due readings
+  cannot buy a retry after preparation, failure or completion. Earlier
+  readings and a withdrawn or unknown frame cause no preparation or send.
+- Use a fixed controlled caller and existing managed loopback fixtures.
+  Serialize schedule changes with this first synchronous driver. The next
+  seam must handle policy activation while an old round still owns native
+  work, current authority at effects/publication and runtime frame invalidation.
+  Existing source-policy restrictions apply throughout the controlled round.
+
+The portable oracle observes saved B separately from effective acquisition
+while applying or indeterminate. Exact B activation permits one real round.
+The neighboring exact no-commit outcome restores A's eligibility only if its
+original claim was unspent. Read back the Engine's installed B after losing
+its acknowledgement and verify that a second trigger changes neither the
+schedule nor the spent claim. Use same-numeric foreign issuer and frame
+controls, a withdrawn frame and one-tick-before versus exact-due readings.
+Suppressed triggers leave endpoint capacity and the entropy-call count
+unchanged and emit no datagram. An elapsed inner cutoff or current source
+refusal retains its own outcome without sending. Observe real effects with
+the existing address-round loopback peer and preserve the driver's control
+and retirement checks.
+
+The child uses the existing controlled worktree and configured Linux/WSL
+Engine runner. The first allowance is 1,800 seconds across design review,
+source work, checks and retirement, with at most two causal repairs. Use one
+owned output store and one configured compiler/test invocation at a time.
+Record any preflight refusal or interrupted check against the actual
+candidate. The remaining service, recurring scheduler, native, Q and Core
+admission obligations stay with the parent handoff.
+
+The independent plan review of task SHA-256
+`428a57014a8524b5e2f259937015206bd15dabaa0bb6eb8b9fdb306fd07071a9`
+identified the need for sealed issuer and frame custody, a guard ahead of
+endpoint slot publication, and a discriminating no-commit control. This
+revision addresses those points in the contract. Implementation and
+execution remain pending. On `31a6657`, the configured input preflight
+re-admitted the 854 product inputs and matched the retained GNU tool and
+vendor identities. The WSL tmpfs had 7,915,278,336 free bytes at both
+preflight bookends. The first reporting wrapper tried to use a helper absent
+from the shared verifier and produced no receipt. The corrected preflight
+receipt SHA-256 is
+`5e0b7a75dea4e6fa70f7edeff4853310d25fe839a1b1dba029d2cf740b9e1611`.
+Preflight ran no build and supplied no advisory freshness result. Re-admit
+the final code candidate before using the Engine test lane.
+
+**Controlled Engine checkpoint.** The
+[cadence owner](../crates/nevrotick-engine/src/address_round/cadence.rs)
+binds one driver to an independent fixture issuer and a live controlled
+clock frame. Timing validation pins the original due instant and work cutoff to
+that frame. Issuance occupies the single unresolved operation slot and
+fences the previous schedule even if the evidence reaches the driver later.
+Exact no-commit settlement preserves the old claim state. Exact activation
+installs the complete new schedule before acknowledgement. Status readback
+cannot reopen an installation or spend its due instant twice.
+
+The driver spends a due claim before permanent endpoint binding, entropy
+or execution, then keeps the original refusal or real managed round report.
+The [seven controls](../crates/nevrotick-engine/tests/private/address_round/cadence.rs)
+exercise early, exact-due, expired and withdrawn-frame cases, distinct B
+timing, no-commit recovery with spent and unspent A, delayed saved evidence,
+foreign timing and issuer identity, immutable first results, and repeated
+attachment or trigger. The healthy path reaches an actual loopback reply.
+The source forwards the installed cutoff to the existing inner driver. A
+fast healthy reply alone cannot distinguish which cutoff the driver used.
+The issuer and clock are fixture capabilities and the driver is synchronous.
+Each issuer permits one driver. Production-wide acquisition ownership,
+changing policy during original in-flight work and a qualified clock-frame
+supplier remain dependent work.
+
+Independent source review found that the first candidate could accept a
+later no-commit observation before an earlier saved update, leaving the old
+schedule effective. The recheck confirmed the issuance-time fence, exact
+same-thread settlement, frame binding and distinct timing controls. The
+first configured run reached Clippy and refused missing documentation
+sections and an oversized test helper. The second stopped at two unused
+test bindings. Both logs are preserved. The final diagnostic correction
+removed only those inert bindings. Neither earlier run executed the tests.
+During source work, the analyzer's disposable target filled the WSL root
+volume. Its writer was retired and the owned cache was removed before the
+source write resumed. The configured rows used separate WSL tmpfs scratch.
+
+| Configured Engine development row | Actual result | Receipt SHA-256 |
+| --- | --- | --- |
+| Default GNU | **9/9 stages**, **331** ordinary tests, **92** doctests, 43.711 seconds | `8cc0ba85b7066441dde11c4b32d20dff99f9d91fc725a822047d96b7ba205365` |
+| Explicit KE GNU | **9/9 stages**, **720** ordinary tests, **93** doctests, 63.391 seconds | `dacc994a8e77c8c0bb781ece5b70162e651190ec08af11ab3048543d4babe121` |
+
+Both receipts under `~/.local/share/nevrotick/ta-cadence-focused-20261207/`
+matched the same **856 product inputs**, tool and vendor bytes at both
+bookends, and retired owned scratch. Each ordinary selection discovered and
+executed all seven new cases. The source manifest SHA-256 is
+`e44ce46b343c1764b890cf6d3d80b4d1d5dec321b54a0d6c9aa036181b3a1ba3`.
+The rows include formatting, frozen graph admission, compiler, Clippy,
+ordinary discovery and execution, and doctests. Optimized, Windows-target,
+native and metric qualification remain unverified for this candidate. The
+next source seam is the real policy owner and the original in-flight round
+through activation and retirement. Recurring policy defaults, production Q
+and Core admission remain open.

@@ -2042,8 +2042,11 @@ attempt. This supplies the original two readings for later Q integration.
 defines the next Engine boundary from the service's saved-policy observation
 to a confirmed effective revision and one guarded ordinary/recovery schedule.
 The production issuer, cadence defaults, deadline rules and qualified clock
-frame remain open. The parameterized Engine contract can proceed through the
-paired confirmed, applying, indeterminate and in-flight cases.
+frame remain open. The [first controlled Engine activation and round](../../tasks/time-assurance-integration.md#first-controlled-cadence-activation-and-round)
+fences the old schedule from issuance through settlement and consumes one
+due claim before the real managed round. Both configured GNU profiles passed
+the seven added cases. In-flight activation, production policy and
+clock-frame issuance, optimized and Windows-target checks remain open.
 
 **Root dependency checkpoint — 7 December:** the
 [hosted Rust dependency gate](https://github.com/DavidOsipov/NevroTick/actions/runs/47810927691/job/146600934954)

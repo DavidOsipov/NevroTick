@@ -5,6 +5,9 @@
 //! remain errors; no route, authenticated source, Core admission or AFD completion
 //! is inferred. Later execution still requires the configured outer wall limit.
 
+#[path = "address_round/cadence.rs"]
+mod cadence;
+
 use super::*;
 use std::{
     cell::Cell,
