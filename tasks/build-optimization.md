@@ -7491,6 +7491,71 @@ registry, both DLLs, effective network state and mapped-input refusal, plus
 the guest exit and component logs. No fresh native credit is claimed for the
 source correction.
 
+#### Corrected VC++ v14 2 GiB Sandbox rerun — 7 December 2026
+
+The later fresh inventory recovered. A clean isolated checkout at
+`5bf4d27bd1a1b54235ed437a0d1fda083a18236d` admitted the corrected script
+SHA-256 `633870c06eb7aae769eb53ff3fafcc520046ebc0d8fb892560fa37244c427222`,
+the same Microsoft-signed 18,731,856-byte installer SHA-256
+`843068991daaa1f73ad9f6239bce4d0f6a07a51f18c37ea2a867e9beca71295c`,
+and an exact two-file, non-reparse C: input. The canonical lab template
+remains at 4,096 MiB, SHA-256
+`5df17c80f7a224530188407495afa8c9059d7339e0a21e2c0887ae3dacf60da5`.
+A private render substituted the checked literal input path and changed only
+`MemoryInMB` from 4,096 to the documented 2,048-MiB guest minimum. Its
+835 bytes hash to
+`774d62ed1b4ccca609821779349cc0a2d268d2eb4fdeb90de5c06108ae2912e1`.
+Native `wsb start` returned the exact owned ID
+`56d65955-b42a-45e7-bbe3-71352a60d9b1`, and immediate inventory contained
+only that guest. The first `ExistingLogin` probe dispatch failed before payload
+with `0x80070520` (no logon session). `wsb connect` hit its 45-second host bound,
+but established a usable session; the subsequent exact-ID probe dispatched.
+No second guest or installer retry occurred.
+
+The guest status reached `ready` with `installerExecuted=true`, installer exit
+0, and x64 registry/two System32 DLL versions at 14.51.36247.0. Its 616-byte
+`status.json` hashes to
+`95d007af971e0756ab876d853669ac6bd0f51c9ac15900a734b4344c0985230a`.
+The Burn log ends `Apply complete, result: 0x0, restart: None`; both component
+MSI logs report success status 0. The independent probe observed registry
+`Installed=1`, text version `v14.51.36247.00`, both exact DLL versions, the
+guest-mapped script/installer hashes and two-file roster, zero up network
+adapters, active Administrators role, and `UnauthorizedAccessException` on a
+fresh mapped-input write; the host roster stayed unchanged. The first probe
+returned guest exit 2 solely because it compared the registry version as a
+literal string to `14.51.36247.0`; its source/result were retained. A single
+AST-clean readback correction compared parsed `System.Version` values, did not
+reinstall, and returned host exit 0 plus guest `ExitCode:0`. Its 1,542-byte
+`probe.json` hashes to
+`3c0cca5da81b7db8c6fab54d29469c512e2867829b398c8b0139cb273e3875bf`.
+The first probe, corrected source and all raw logs remain under the private
+C: local application data directory
+`NevroTick/SandboxTemplates/runs/56d65955-b42a-45e7-bbe3-71352a60d9b1/`;
+`host/run-summary.md` SHA-256 is
+`54cc08f94850d5b33d133337d4eb681de181759e4db6814bd726c91d42eb3f32`.
+
+**Resource disposition:** Windows available physical memory was 5,103,252 KiB
+just before launch and fell to 2,041,816 KiB, about **54 MiB below** the
+selected 2,048-MiB host floor. The 2,048-MiB guest setting did not bound
+aggregate host consumption; resource qualification is **incomplete**. The
+owned guest was stopped promptly by exact ID. Immediate native inventory was
+empty, MCP reported no guest, and available physical memory rebounded to
+4,567,940 KiB. A later redundant native inventory call timed out at 20 seconds
+with no output; it was not retried. The installer/readback pass is a pinned,
+provisioned prerequisite observation. The exact memory readings and
+stop/empty-inventory results are recorded in the session summary; separate raw
+meter, stop, and immediate inventory outputs were not retained. The pass does
+not establish a generally safe 2-GiB profile, clean-machine product or B1
+compiler/package pass. Keep fresh host headroom checks and a margin for
+measured variation before any new guest. The output share had no hard quota
+and grants no B1 output-cap credit.
+
+If later separately admitted, a simple owned `sandbox-mcp` compiler run may
+supply development smoke evidence only. It leaves the B1 ordinary actor,
+host-output/guest-write bounds and terminal descendant/transfer custody open.
+A VHDX is one possible bounding method, not a baseline B1 requirement. This
+trial selected no compiler or VHDX.
+
 ### B1 watchdog and relay source roster — 6 December 2026
 
 The separate `windows_prestart_watchdog_relay_role` binds the intended x64

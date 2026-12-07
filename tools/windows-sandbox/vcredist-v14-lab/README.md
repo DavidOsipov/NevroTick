@@ -2,6 +2,9 @@
 
 This source profile prepares a **provisioned** disposable guest. It does not
 qualify a clean machine, B1 compiler execution, an installed MSIX, or release.
+The canonical template keeps its 4,096 MiB setting. A single experimental
+trial privately changed that value to the documented 2,048 MiB Sandbox minimum;
+this is a guest maximum, not a host-memory bound or a promise of safe headroom.
 The `.wsb.in` file is deliberately not runnable: replace its single
 `INPUT_HOST_PATH` with the exact absolute Windows host input directory and save
 the result as a private `.wsb` before launching. Do not put environment-variable
@@ -62,3 +65,27 @@ Its script had the earlier SHA-256
 `5c4b89a46af4ea7c7e56aadd01ddfe13a1d71574827ab5538c1ad899558ee236`.
 That result applies to its exact configuration and guest. Rendered bytes and
 effective mappings for a later run require their own admission and readback.
+
+## Corrected 2,048 MiB native trial — 7 December 2026
+
+The corrected script ran once in fresh owned Sandbox
+`56d65955-b42a-45e7-bbe3-71352a60d9b1` with a private render of the
+canonical template that changed only its checked literal host path and
+`MemoryInMB` from 4,096 to 2,048 (SHA-256
+`774d62ed1b4ccca609821779349cc0a2d268d2eb4fdeb90de5c06108ae2912e1`).
+The installer exited 0; the guest status reached `ready`; independent readback
+found the installed x64 registry flag, both named DLL versions, zero up network
+adapters, matching mapped input hashes and an `UnauthorizedAccessException`
+on a fresh write to the read-only input. The main and both component logs
+reported success. The guest was stopped by exact ID and immediate inventory
+was empty. This is a provisioned VC++ prerequisite result only.
+
+Resource admission remained **incomplete**: Windows available physical memory
+was about 4,984 MiB just before launch and fell to about 1,994 MiB before
+teardown, 54 MiB below the selected 2,048 MiB host floor. The observed net
+drop exceeded the configured guest maximum. A later redundant native inventory
+call timed out after an earlier empty post-stop readback. Recheck headroom and
+leave a measured margin for host/WSL variation before another launch; this
+single result does not make 2,048 MiB generally safe or admit B1 compiler work.
+The exact sequence, first probe's string-comparison error and corrected
+readback are recorded in the [existing B1 task](../../../tasks/build-optimization.md).
