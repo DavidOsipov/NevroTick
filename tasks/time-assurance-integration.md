@@ -5274,3 +5274,270 @@ native and metric qualification remain unverified for this candidate. The
 next source seam is the real policy owner and the original in-flight round
 through activation and retirement. Recurring policy defaults, production Q
 and Core admission remain open.
+
+**Windows-target readback on published `e41bd89`.** In WSL, the selected
+Engine compiler and warnings-denied Clippy lanes passed for both the
+default and explicit KE profiles. Each profile also passed its isolation
+control, target dependency metadata and Engine dependency tree. The two
+profiles finished **10/10 stages** over **52.524 seconds**. The verifier
+matched all **856 product inputs**, the admitted tool and vendor bytes and
+all **45 Windows Rust target library files**. Both owned scratch trees
+retired. The receipt in
+`~/.local/share/nevrotick/ta-cadence-windows-static-e41bd89/` has SHA-256
+`b3bc7205a8c57ca16d934b961a4aa44ab44acc494dfc052e7ccc4ebe7b97dbe2`.
+This was compiler and lint execution over the Windows target. Linked image,
+native Windows, optimized execution and metrics remain separately scoped.
+
+#### Controlled activation during an original in-flight round
+
+TA-W02/04 retains TA-C04/05/16 and CHECK-6/14/25/27. On `e41bd89` the
+cadence owner already fences new claims from issuance, but its synchronous
+call holds exclusive access until the round returns. The next controlled
+child separates the existing claim, actual driver execution and exact
+completion transfer. The policy and status owner stays on one thread.
+
+1. After current frame, schedule and due admission, spend the claim before
+   binding and preparation. Retain at most one private in-flight record
+   with the original operation, cutoff and control channel. Transfer only
+   the unchanged fixed prepared round and controls to the execution
+   entry. The private, move-only completion can be created only by consuming
+   that work and returning through the original driver and runtime cleanup.
+   An independently cloned sender carries no completion authority. This
+   route selects no resolver refresh or additional worker inside the Engine.
+2. A validated B activation invalidates the exact original A control
+   before installing B and acknowledging effectiveness. The managed
+   sender holds the original control read guard through its concrete
+   send, so invalidation orders any such effect with the B acknowledgement.
+   Preserve the issuer fence if invalidation fails. B can report effective
+   while A still occupies the private work slot. Refuse a due B claim
+   before endpoint binding and entropy until the exact original cleanup
+   result returns. No-commit preserves A's current claim and controls.
+3. The controlled frame also retains its single active channel. Withdrawal
+   latches stop on that exact channel before retiring the frame reading,
+   ordering revocation with the existing setup, send and final reply guards.
+   Existing independent issuers may attach to the same frame. A shared-frame
+   claim checks that the slot is empty before spending, binding or entropy.
+   Only exact original settlement can clear it. Independently constructed
+   frames with the same numeric label retain separate custody.
+4. Consume only the completion from the exact original control channel.
+   A foreign return preserves both the slot and the returned evidence.
+   Preserve the original failure or report. A superseded completion carries
+   its original revision and cutoff as history and cannot change B or
+   reopen an earlier claim. Accept an exact return as history after frame
+   withdrawal. Dropping an execution ticket or losing its return leaves
+   capacity fenced with an observable in-flight refusal. The existing
+   synchronous trigger calls the same preparation and settlement path.
+
+Use the existing private final-guard observer on the real configured
+address driver. Hold A's actual staged reply immediately before its final
+guard, install B and press B at its due time. While A owns work, B's endpoint
+capacity, entropy and datagrams stay untouched. Release A and require
+retirement without committing the staged reply. Pair this with an A reply
+that committed before B while its authentic cleanup result is held for
+later settlement, and with frame withdrawal at the same guard. The
+historical completion must retain A's revision, cutoff and report.
+After exact retirement, require one healthy B round. In the cutoff
+neighbor, admit B before the original cutoff and hold its actual work
+until that cutoff passes. Execution must retire without a send.
+Also challenge an unstarted A, exact no-commit, foreign and lost returns.
+Use two issuers on one frame to confirm the second claim stays unspent until
+the first authentic completion settles, then reaches useful work.
+Bounded test workers join on all exits. The stage uses the existing configured
+Engine GNU selection and frozen Windows-target check for changed target
+code. No native, service, Q writer, Core, metric or protected-policy
+authority changes are in scope.
+
+The protected S3.2/S3.3 DATA-06 cadence command and durable readback remain
+with the original broker/helper owners. A controlled issuer supplies no
+production policy revision or qualified clock frame. This successor uses
+one isolated worktree and a total allowance of 1,500 seconds from plan
+freeze, including independent review, checks and at most two causal repair
+rounds. The earlier activation and Windows-target receipts remain attributed
+to the published predecessor.
+
+**Controlled in-flight result.** The Engine now separates preparation,
+execution and exact settlement of the fixed managed round. The synchronous
+trigger still uses that same chain. The original watch channel orders
+activation and frame withdrawal against the real setup, send and final
+reply guards. An already committed reply can be retained under its original
+revision, cutoff and report after the replacement activates. A staged
+reply at the final guard retires without committing when B invalidates A
+or the frame withdraws. A due competing claim stays unspent until the
+matching completion clears both the owner and frame slots.
+
+The seven new controls independently observe actual loopback work and
+check the difference between a staged and a committed A reply. They
+include exact no-commit, withdrawn frame, foreign and lost completion,
+shared frame contention, and an unstarted A. The B cutoff control admits
+work while the original cutoff is live, holds it past that cutoff and
+requires execution to retire without a send. The source review traced
+control ordering through the existing RATE guard as well. The new
+concurrent tests use ordinary replies. Generation-exhaustion behavior
+was source-reviewed in this child.
+
+The first GNU attempt compiled and then stopped at Clippy before tests.
+A single semicolon fixed the test observer's unit-return formatting.
+The first Windows adapter attempt stopped in the runner's log write
+after the isolation command, before any compiler invocation. Renaming
+the shadowing local fixed that setup failure. Both first-attempt
+receipts remain available. The independent recheck confirmed the exact
+revised source and tests.
+
+| Configured Engine development row | Actual result | Receipt SHA-256 |
+| --- | --- | --- |
+| Default GNU | **9/9 stages**, **338** ordinary tests, **92** doctests, 43.970 seconds | `10b9f2eb1e3335b6ebd0aa362b1f17ce83b62affa4139c74788e6ec9c4c93169` |
+| Explicit KE GNU | **9/9 stages**, **727** ordinary tests, **93** doctests, 64.033 seconds | `f2a187c6a63872722f4c5d66072229919b4043023985ae820a21afb99819ae16` |
+| Default and explicit KE Windows target | **10/10 stages**, including both compiler and Clippy rows, 52.683 seconds | `b1ac6e20ceb3bbce1c4a0dae841702b2b388dbeaed80421d4ce397a1a7f45444` |
+
+All three receipts share the same **856 product inputs**. Both GNU
+selections discovered and executed the seven new cases and the seven
+previous cadence controls. The Windows-target check retained the same
+45 target library inputs. All owned scratch retired. Exact source
+manifest SHA-256 is
+`db5e1a87acb40617e6ccc11fe0446c70d51eba41ac0f2dfa058bf5fccee95fbf`.
+Evidence is under
+`~/.local/share/nevrotick/ta-cadence-inflight-20261207/`.
+Native observations and per-file metrics remain open. The protected
+service writer, qualified clock-frame supplier, recurring policy,
+durable Q handoff and production Core admission retain their existing
+prerequisites.
+
+**Optimized Engine follow-up.** The explicit KE release-profile archive,
+discovery, execution and final readback passed with **727 tests**,
+including the seven new cases, in **147.845 seconds**. Its receipt
+SHA-256 is
+`3384b8a6281ffbfbedc3713447d69a3be2636961da410475d725c21b5b2bd2fc`.
+The default release-profile discovery passed. Execution stopped at the
+original scope deadline after **70.883 seconds**, with 308 of 338 successes
+reported in the partial output, including the seven new cases. Its
+receipt SHA-256 is
+`87f17dee61b1caf27081151f6b293024b93e5703d1e1083c86a8645f678ab9d5`.
+Default optimized execution remains incomplete. Both runs captured the
+same 856 product inputs as the development rows. Both owned scratch
+trees retired. The earlier development and Windows-target results
+retain their scopes.
+
+#### Combined signing candidate verification — 7 December 2026
+
+The in-flight cadence, OPEN-8 CRL evidence, Q-S05 latest usable RTT, guarded
+ScmFixture archive readback and fixture resolver patches integrate on
+`e41bd890e877600e7ab79712491a3c219ce051c6`. The checked tree
+`427dbd333b9078fa997c9e3b3ab67439432fd21a` has 18 changed paths.
+Sixteen paths match their single-owner bytes and the two shared documents
+retain all original changes. All source-slice receipts retain their original
+identities.
+
+| Configured Engine checks on the combined source | Result |
+| --- | --- |
+| Default GNU | 338 ordinary, 338 optimized, 92 doctests |
+| Explicit KE GNU | 727 ordinary, 727 optimized, 93 doctests |
+| Windows target, default and explicit KE | 10/10 stages, including compiler and Clippy |
+
+Independent readback matched all four complete JUnit inventories, each
+including the seven new in-flight cases. It matched the same 856 protected
+inputs across the GNU and Windows-target receipts. The new default optimized
+pass belongs to this combined source. The earlier slice's deadline stop
+remains recorded above. The five configured rows completed in 393.306
+seconds within their 840-second allowance and retired their owned scratch.
+
+The combined source also passed 806 Python controls across statistics, MSIX,
+dependency graph and cooldown, release roles, portable analysis, Phase/Step
+and product admission. The initial MSIX invocation refused at its 4 GiB
+free-space check with a 3 GiB scratch mount. All 345 MSIX tests passed with a
+5 GiB mount and the same source. The guarded archive reader reproduced the
+same synthetic-archive receipt from the exact retained ScmFixture images.
+Strict bootstrap admission passed.
+
+Evidence is under
+`~/.local/share/nevrotick/v1-integrated-evidence-20261207.WeiwOtoA/`.
+`compiled-readback.json` has SHA-256
+`c0556510dba4f5fb22f1a7761ec83c68595ed9e4479c069e529039086d083c1d`.
+Native Windows execution, actual MakeAppx output, current metric campaigns,
+fixture dependency adoption and production Engine-to-Core admission retain
+their separate prerequisites.
+
+#### Owned cadence completion across activation — 7 December 2026
+
+TA-W02/04 and Q-S09. The previous controlled activation dropped an
+unread completed claim when replacing its installed schedule. The
+[cadence owner](../crates/nevrotick-engine/src/address_round/cadence.rs)
+now returns `CadenceActivation`. Its `into_parts` transfers the new
+status and any unread completed result of the replaced schedule with
+its original revision and cutoff. The caller owns that result. Status
+readback can resolve the activation without replaying the receipt.
+
+A still-running round stays with its exact owner. Superseded or withdrawn
+work returns the same historical receipt through settlement. A completed
+current claim can also transfer its receipt once without reopening the
+claim. Borrowed inspection remains available while the owner holds that
+result. The receipt is inert. Refusals before the driver starts retain
+their original variant and create no attempt. Authority, deadlines and
+work bounds remain with the existing owners. The eventual service caller
+must complete its handoff or record explicit loss before treating the
+receipt as delivered to Q.
+
+The loopback control leaves A's real reply unread until B activates, checks
+A's original receipt and B's distinct due and cutoff, then takes B's receipt
+once. It observes no extra datagram after that transfer. The cutoff neighbor
+retains the original preflight refusal without binding or sending. Existing
+in-flight and lost-acknowledgement controls still run. A compile-fail control
+requires the receipt's fields to remain private. Independent review checked
+original owner, failure atomicity and current versus historical settlement.
+
+| Configured verification | Result | Receipt SHA-256 |
+| --- | --- | --- |
+| Default GNU | 339 ordinary tests and 93 doctests | `42cd86a287520c38fe12f8735e0b6b787d116e559fe1aeadb292198f0ab1113a` |
+| Explicit KE GNU | 731 ordinary tests and 94 doctests | `b86e475faa6ef08cd2b0323426963abed8214e6cd4be82ef1f3038bb902d85a3` |
+| Windows target, default and explicit KE | 10 stages including compiler and Clippy | `650210c83b72d27650477ee234ea16f120ee95cdd483bfe60868ebc14ec53b94` |
+
+All three rows matched 856 product inputs, including the two changed
+cadence files. Both GNU rows matched discovery to execution for the named
+new and neighboring cases. The first default run stopped at Clippy's
+missing `must_use` annotation on the borrowed outcome. The exact
+failure remains under
+`~/.local/share/nevrotick/cadence-receipt-transfer-20261207.imnaqhvi/`,
+with receipt SHA-256
+`05a833c9afd237d942f9e3d30b970cc98b7b666f39fa7dc01b7a1987d4b7e188`.
+No native, optimized or metric qualification ran for this change. The
+protected production policy, qualified clock, stable scheduler identities
+and serialized durable Q integration remain open.
+
+#### Running cadence retains its installed cutoff — 8 December 2026
+
+TA-W02/04, Q-S09 and AUD8-LG01. The
+[quiet-peer integration control](../crates/nevrotick-engine/tests/private/address_round/cadence.rs)
+starts the actual controlled cadence round before its installed cutoff.
+It observes the original loopback request at the first peer while both peers
+stay silent. The installed deadline is one second after the due instant.
+The per-request budget is three seconds and the round budget is six.
+The control requires one confirmed attempt to retire with Timeout and Deadline
+at the installed cutoff, with a one-second scheduling allowance. It checks the
+original cutoff in receipt readback and requires no second datagram. The
+prompt-reply, already-expired and late-start controls remain.
+
+Both configured GNU profiles passed all nine lanes. The default profile ran
+340 ordinary tests and 94 doctests. Explicit KE ran 735 ordinary tests and 95
+doctests. Both inventories include this control. The two Windows-target
+profiles passed all ten static lanes together, including compiler and Clippy.
+
+One isolated sensitivity case forwarded a cutoff two seconds later and hit the
+intended timeout assertion. Its first receipt remained incomplete because the
+readback expected JUnit to omit the 339 filtered cases. The same variant passed
+the corrected evidence checks after reconciling one executed failure against
+339 filtered cases. Both source and tool/vendor custody checks and owned
+scratch retirement completed on that attempt.
+
+Private records are under
+`~/.local/share/nevrotick/audit8-annotations-cutoff-gzz6nhlv/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `engine-default-r1/verification.json` | `1ef963082939ee10e70a17c738d6c46e2f9b392d90dc15ea2d9fa889210926e0` |
+| `engine-ke-r1/verification.json` | `edcad4ae2b797eb65a13e7bc955e8c93053661a1c8bf6f335ec63899e6679520` |
+| `windows-r1/verification.json` | `320f8f26e034d2fa10de39b24622f77adf042e7669b71b22442e758d7bb3c99a` |
+| `cutoff-fault-r1/verification.json` | `d880c1c059b969dc689d79ad3e6a5ace622429471649f643823e16e65ad4a8f8` |
+| `cutoff-fault-r2/verification.json` | `bb64471a0806f87a229bd10d6432f187f2a1195fceb6e30107af272d20fd4438` |
+
+This result covers the controlled cutoff transfer. Production clock and policy
+issuance, scheduled Q delivery, native execution, optimized execution and
+current metric evidence retain their existing owners.

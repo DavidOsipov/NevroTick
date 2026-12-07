@@ -138,6 +138,119 @@ def with_import_modules(image: bytearray, *, direct: tuple[str, ...] = (),
     return result
 
 
+_UI_LINK_GATE_RVA = 0x11B0
+_UI_LINK_GATE_RAW = 0x3B0
+_UI_LINK_CRT_RVA = 0x11A0
+_UI_LINK_TEXT = bytes.fromhex(
+    "e8 00000000 89c1 ff15 00000000 b9 32000000 ff15 00000000"
+)
+_UI_LINK_FIXUPS = (1, 9, 20)
+_UI_LINK_COFF_TEXT = 60
+_UI_LINK_COFF_RELOCS = _UI_LINK_COFF_TEXT + len(_UI_LINK_TEXT)
+_UI_LINK_COFF_SYMBOLS = _UI_LINK_COFF_RELOCS + 30
+
+
+def _linked_ui_coff() -> bytes:
+    """Encode independent AMD64 COFF symbols, including an unused section aux row."""
+    strings: bytearray = bytearray(4)
+
+    def symbol(name: bytes, section: int, kind: int, storage: int, auxiliaries: int = 0) -> bytes:
+        if len(name) > 8:
+            address: int = len(strings)
+            strings.extend(name + b"\0")
+            name = struct.pack("<II", 0, address)
+        return struct.pack("<8sIhHBB", name, 0, section, kind, storage, auxiliaries)
+
+    symbols: bytes = b"".join((
+        symbol(b".text", 1, 0, 3, 1),
+        struct.pack("<IHHIhBBh", len(_UI_LINK_TEXT), 3, 0, 0, 0, 0, 0, 0),
+        symbol(b"nevrotick_ui_entry", 1, 0x20, 2),
+        symbol(b"mainCRTStartup", 0, 0, 2),
+        symbol(b"__imp_ExitProcess", 0, 0, 2),
+    ))
+    struct.pack_into("<I", strings, 0, len(strings))
+    header: bytes = struct.pack("<HHIIIHH", 0x8664, 1, 0, _UI_LINK_COFF_SYMBOLS, 5, 0, 0)
+    section: bytes = struct.pack(
+        "<8sIIIIIIHHI", b".text", 0, 0, len(_UI_LINK_TEXT), _UI_LINK_COFF_TEXT,
+        _UI_LINK_COFF_RELOCS, 0, 3, 0, 0x60500020,
+    )
+    relocations: bytes = b"".join(
+        struct.pack("<IIH", offset, index, 4)
+        for offset, index in zip(_UI_LINK_FIXUPS, (3, 4, 4))
+    )
+    return header + section + _UI_LINK_TEXT + relocations + symbols + bytes(strings)
+
+
+def _linked_ui_imports(image: bytearray) -> int:
+    """Add file-backed lookup and IAT arrays while preserving the declared modules."""
+    directory: int = _OPTIONAL + 120
+    prior, size = struct.unpack_from("<II", image, directory)
+    names: list[tuple[bytes, int]] = []
+    if prior:
+        for row in range(prior - 0xE00, prior - 0xE00 + size - 20, 20):
+            name_rva: int = struct.unpack_from("<I", image, row + 12)[0]
+            name_offset: int = name_rva - 0xE00
+            names.append((bytes(image[name_offset:image.index(0, name_offset)]), name_rva))
+    if not any(name.lower() == b"kernel32.dll" for name, _ in names):
+        names.append((b"KERNEL32.dll", 0))
+
+    count: int = struct.unpack_from("<H", image, 0x86)[0]
+    section: int = _SECTION + count * 40
+    raw: int = (len(image) + 0x1FF) & ~0x1FF
+    rva: int = struct.unpack_from("<I", image, _OPTIONAL + 56)[0]
+    image.extend(bytes(raw + 0x400 - len(image)))
+    struct.pack_into("<H", image, 0x86, count + 1)
+    struct.pack_into("<I", image, _OPTIONAL + 56, rva + 0x1000)
+    struct.pack_into("<8sIIII", image, section, b".idata", 0x400, rva, 0x400, raw)
+    struct.pack_into("<I", image, section + 36, 0xC0000040)
+    struct.pack_into("<II", image, directory, rva, (len(names) + 1) * 20)
+
+    thunk: int = 0
+    exit_slot: int = 0
+    for index, (name, name_rva) in enumerate(names):
+        if name_rva == 0:
+            image[raw + 0x80:raw + 0x80 + len(name) + 1] = name + b"\0"
+            name_rva = rva + 0x80
+        kernel: bool = name.lower() == b"kernel32.dll"
+        imports: tuple[bytes, ...] = (b"ExitProcess", b"GetTickCount64") if kernel else (b"FixtureImport",)
+        struct.pack_into("<5I", image, raw + index * 20, rva + 0x100 + thunk, 0, 0,
+                         name_rva, rva + 0x180 + thunk)
+        if kernel:
+            exit_slot = rva + 0x180 + thunk
+        for slot, name in enumerate(imports):
+            hint: int = 0x220 + index * 0x40 + slot * 0x20
+            encoded: bytes = b"\0\0" + name + b"\0"
+            image[raw + hint:raw + hint + len(encoded)] = encoded
+            for table in (0x100, 0x180):
+                struct.pack_into("<Q", image, raw + table + thunk + slot * 8, rva + hint)
+        thunk += 8 * (len(imports) + 1)
+    struct.pack_into("<II", image, _OPTIONAL + 112 + 12 * 8, rva + 0x180, thunk)
+    return exit_slot
+
+
+def linked_ui_entry_fixture(image: bytearray) -> tuple[bytearray, bytes, str]:
+    """Supply one held COFF, linked GUI image and digest-named LLD map."""
+    linked: bytearray = image.copy()
+    exit_slot: int = _linked_ui_imports(linked)
+    linked[_SECTION:_SECTION + 8] = b".text\0\0\0"
+    struct.pack_into("<I", linked, _OPTIONAL + 16, _UI_LINK_GATE_RVA)
+    linked[_UI_LINK_GATE_RAW - 0x10] = 0xC3
+    linked[_UI_LINK_GATE_RAW:_UI_LINK_GATE_RAW + len(_UI_LINK_TEXT)] = _UI_LINK_TEXT
+    for offset, target in zip(_UI_LINK_FIXUPS, (_UI_LINK_CRT_RVA, exit_slot, exit_slot)):
+        struct.pack_into("<i", linked, _UI_LINK_GATE_RAW + offset,
+                         target - (_UI_LINK_GATE_RVA + offset + 4))
+    entry_object: bytes = _linked_ui_coff()
+    pin: str = hashlib.sha256(entry_object).hexdigest()
+    map_text: str = (
+        " Preferred load address is 0000000140000000\n"
+        "  Address   Publics by Value   Rva+Base   Lib:Object\n"
+        f" 0001:000001b0 nevrotick_ui_entry 00000001400011b0 nevrotick-ui-entry-{pin}.obj\n"
+        " 0001:000001a0 mainCRTStartup 00000001400011a0 msvcrt:exe_main.obj\n"
+        " entry point at 0001:000001b0\n"
+    )
+    return linked, entry_object, map_text
+
+
 def _pdb(*, guid: bytes = _UI_GUID, age: int = 1, block: int = _MSF_BLOCK_SIZE) -> bytearray:
     """Encode an inert MSF 7 fixture with a VC70 PDB info stream."""
     data = bytearray(6 * block)
@@ -488,6 +601,98 @@ class WindowsPeTests(unittest.TestCase):
         struct.pack_into("<H", crossed, _OPTIONAL + 68, 3)
         with self.assertRaisesRegex(ValueError, "subsystem changed"):
             PE.ui_preentry_declarations(bytes(crossed), map_text, object_sha256=gate_digest)
+
+    def test_ui_linked_entry_checks_original_code_and_each_call_target(self) -> None:
+        image, entry_object, map_text = linked_ui_entry_fixture(
+            with_import_modules(_image(2), direct=("USER32.dll", "KERNEL32.dll")))
+        self.assertEqual(
+            PE.ui_linked_entry_declarations(bytes(image), map_text, entry_object=entry_object),
+            {
+                "entry_rva": 0x11B0, "image_base": 0x140000000, "crt_startup_rva": 0x11A0,
+                "tls_callback_table_rva": 0, "direct_import_modules": ["kernel32.dll", "user32.dll"],
+            },
+        )
+        changed_instruction: bytearray = image.copy()
+        changed_instruction[0x3BE] = 51  # Change the complete refusal immediate from 50 to 51.
+        with self.assertRaisesRegex(ValueError, r"(?i)entry|\.text"):
+            PE.ui_linked_entry_declarations(bytes(changed_instruction), map_text, entry_object=entry_object)
+
+        # Keep the map and code identical except for one legitimate neighboring
+        # target. The last case also keeps the two imported targets equal.
+        for offsets, delta, reason in (
+            ((1,), 1, r"(?i)crt"),
+            ((9,), 8, r"(?i)exitprocess|iat"),
+            ((20,), 8, r"(?i)exitprocess|iat"),
+            ((9, 20), 8, r"(?i)exitprocess|iat"),
+        ):
+            with self.subTest(offsets=offsets):
+                changed_target: bytearray = image.copy()
+                for offset in offsets:
+                    position: int = 0x3B0 + offset
+                    displacement: int = struct.unpack_from("<i", image, position)[0]
+                    struct.pack_into("<i", changed_target, position, displacement + delta)
+                with self.assertRaisesRegex(ValueError, reason):
+                    PE.ui_linked_entry_declarations(bytes(changed_target), map_text, entry_object=entry_object)
+
+    def test_ui_linked_entry_refuses_coff_relocation_and_symbol_bounds(self) -> None:
+        image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
+        pin: str = hashlib.sha256(entry_object).hexdigest()
+        for field, position, value, reason in (
+            ("symbol table extent", 8, len(entry_object) - 1, r"(?i)coff|symbol"),
+            ("relocation table extent", 44, len(entry_object) - 1, r"(?i)coff|relocat"),
+            ("relative fixup extent", _UI_LINK_COFF_RELOCS, len(_UI_LINK_TEXT) - 3, r"(?i)relocat|fixup"),
+            ("symbol index", _UI_LINK_COFF_RELOCS + 4, 5, r"(?i)relocat|symbol"),
+            ("auxiliary index", _UI_LINK_COFF_RELOCS + 4, 1, r"(?i)relocat|symbol|aux"),
+            ("symbol string extent", _UI_LINK_COFF_SYMBOLS + 3 * 18 + 4, 0xFFFF, r"(?i)coff|symbol|string"),
+        ):
+            with self.subTest(field=field):
+                changed: bytearray = bytearray(entry_object)
+                struct.pack_into("<I", changed, position, value)
+                repinned_map: str = map_text.replace(pin, hashlib.sha256(changed).hexdigest())
+                with self.assertRaisesRegex(ValueError, reason):
+                    PE.ui_linked_entry_declarations(bytes(image), repinned_map, entry_object=bytes(changed))
+
+    def test_ui_linked_entry_checks_call_opcode_and_exact_import_binding(self) -> None:
+        image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
+        with self.assertRaisesRegex(ValueError, "CRT public has a different library member"):
+            PE.ui_linked_entry_declarations(bytes(image), map_text.replace("msvcrt:exe_main.obj", "other:exe_main.obj"),
+                                          entry_object=entry_object)
+        changed_opcode: bytearray = bytearray(entry_object)
+        changed_opcode[60] = 0xE9  # The relocatable JMP has the same operand extent as CALL.
+        changed_image: bytearray = image.copy()
+        changed_image[0x3B0] = 0xE9
+        changed_map: str = map_text.replace(
+            hashlib.sha256(entry_object).hexdigest(), hashlib.sha256(changed_opcode).hexdigest())
+        with self.assertRaisesRegex(ValueError, r"(?i)call|opcode|relocat"):
+            PE.ui_linked_entry_declarations(bytes(changed_image), changed_map, entry_object=bytes(changed_opcode))
+
+        for label, position, kind, value in (
+            ("IAT truncates the selected slot", _OPTIONAL + 112 + 12 * 8 + 4, "<I", 4),
+            ("IAT lands in raw padding", _SECTION + 40 + 8, "<I", 0x180),
+            ("ExitProcess name crosses image end", _OPTIONAL + 56, "<I", 0x222D),
+            ("lookup and thunk disagree", 0x780, "<Q", 0x2240),
+            ("lookup aliases address slots", 0x600, "<I", 0x2180),
+            ("ordinal replaces named import", 0x700, "<Q", (1 << 63) + 1),
+        ):
+            with self.subTest(label=label):
+                changed_import: bytearray = image.copy()
+                struct.pack_into(kind, changed_import, position, value)
+                if label == "ordinal replaces named import":
+                    struct.pack_into("<Q", changed_import, 0x780, value)
+                with self.assertRaisesRegex(ValueError, r"(?i)import|iat|exitprocess"):
+                    PE.ui_linked_entry_declarations(bytes(changed_import), map_text, entry_object=entry_object)
+
+    def test_ui_linked_entry_requires_the_entire_body_inside_executable_image_bytes(self) -> None:
+        image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
+        struct.pack_into("<I", image, _SECTION + 8, 0x1C8)
+        observed: dict[str, object] = PE.ui_linked_entry_declarations(
+            bytes(image), map_text, entry_object=entry_object)
+        self.assertEqual(observed["entry_rva"], 0x11B0)
+        # The PE entry, CRT and complete raw bytes still exist. The last gate
+        # byte now falls beyond the declared executable virtual section.
+        struct.pack_into("<I", image, _SECTION + 8, 0x1C7)
+        with self.assertRaisesRegex(ValueError, r"(?i)entry|gate|executable|extent"):
+            PE.ui_linked_entry_declarations(bytes(image), map_text, entry_object=entry_object)
 
     def test_linked_preentry_binds_the_tls_index_to_its_original_crt_symbol(self) -> None:
         gate_digest: str = "b" * 64

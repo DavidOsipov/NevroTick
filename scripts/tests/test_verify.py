@@ -307,6 +307,31 @@ class CompileResourceControls(unittest.TestCase):
         with self.assertRaises(VERIFY.ENV.Incomplete):
             VERIFY.command_resources("windows", "windows-engine-link", command)
 
+    def test_ui_entry_compiler_output_is_outside_the_link_work_mount(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            work: Path = Path(temporary) / "work"
+            work.mkdir()
+            compiled: Path = work.parent / "compiled-ui-entry"
+            calls: list[tuple[str, tuple[str, ...]]] = []
+
+            def run(label: str, arguments: list[str], *, extra: tuple[str, ...]) -> None:
+                calls.append((label, extra))
+                if label == "ui-baseline-entry-compile":
+                    self.assertEqual(arguments[-1], "/baseline-build/entry.obj")
+                    (compiled / "entry.obj").write_bytes(b"inert compiler object")
+
+            with patch.object(VERIFY, "admit_ui_entry_tools"):
+                entry, pin = VERIFY.compile_ui_entry(work, run)
+            self.assertEqual((entry, pin), (compiled / "entry.obj", digest(b"inert compiler object")))
+            self.assertFalse(entry.is_relative_to(work))
+            write: tuple[str, ...] = ("--bind", str(compiled), "/baseline-build", "--remount-ro", "/work")
+            read: tuple[str, ...] = ("--ro-bind", str(compiled), "/baseline-build", "--remount-ro", "/work")
+            self.assertEqual(calls, [
+                ("ui-baseline-entry-controls-compile", write),
+                ("ui-baseline-entry-controls", read),
+                ("ui-baseline-entry-compile", write),
+            ])
+
     def test_exact_default_and_prototype_release_rows_select_only_300_cpu_seconds(self):
         for profile in ("default", "engine-ke-association"):
             for label, package in (("windows-link", "nevrotick-ui"),
@@ -3628,6 +3653,20 @@ class ExecutionAccountingTests(unittest.TestCase):
             (release / name).write_bytes(payload)
         return release, output, artifacts
 
+    def write_linked_ui_fixture(self, release: Path) -> tuple[Path, Path]:
+        """Write a matching linked PE, original COFF object and map into build scratch."""
+        from test_windows_pe import linked_ui_entry_fixture
+
+        image: Path = release / "nevrotick-ui.exe"
+        linked, original_object, link_map = linked_ui_entry_fixture(bytearray(image.read_bytes()))
+        image.write_bytes(linked)
+        map_path: Path = self.work / Path(VERIFY.UI_ENTRY_MAP).relative_to("/work")
+        map_path.parent.mkdir()
+        map_path.write_text(link_map, encoding="utf-8")
+        entry_path: Path = self.work / "entry.obj"
+        entry_path.write_bytes(original_object)
+        return image, entry_path
+
     def complete_msix_handoff_fixture(self, *, guarded: bool = False):
         """Publish the maintained export with checked metadata and controlled PE and PNG bytes."""
         from test_windows_versioninfo import _MANIFEST, record, version_resource
@@ -3674,13 +3713,9 @@ class ExecutionAccountingTests(unittest.TestCase):
         release = self.work / "target/x86_64-pc-windows-msvc/release"
         records = {}
         pe = VERIFY.windows_pe_reader(ROOT)
+        entry_path: Path | None = None
         if guarded:
-            from test_windows_pe import _OPTIONAL
-
-            ui: Path = release / "nevrotick-ui.exe"
-            data: bytearray = bytearray(ui.read_bytes())
-            data[_OPTIONAL + 16:_OPTIONAL + 20] = (0x1010).to_bytes(4, "little")
-            ui.write_bytes(data)
+            _, entry_path = self.write_linked_ui_fixture(release)
         for role, name in (("ui", "nevrotick-ui.exe"), ("observe", "nevrotick-observe.exe")):
             image: Path = release / name
             records[role + "_versioninfo"] = {
@@ -3698,18 +3733,10 @@ class ExecutionAccountingTests(unittest.TestCase):
         records["ui_versioninfo"]["execution_manifest"] = {
             "level": "asInvoker", "ui_access": False, "sha256": digest(_MANIFEST),
         }
-        if guarded:
-            gate_pin: str = "a" * 64
-            map_path: Path = self.work / Path(VERIFY.UI_ENTRY_MAP).relative_to("/work")
-            map_path.parent.mkdir()
-            map_path.write_text(
-                " Preferred load address is 0000000140000000\n"
-                "  Address   Publics by Value   Rva+Base   Lib:Object\n"
-                f" 0001:00000010 nevrotick_ui_entry 0000000140001010 nevrotick-ui-entry-{gate_pin}.obj\n"
-                " 0001:00000050 mainCRTStartup 0000000140001050 msvcrt:exe_main.obj\n"
-                " entry point at 0001:00000010\n", encoding="utf-8")
+        if entry_path is not None:
             records["ui_preentry"] = VERIFY.read_ui_entry(
-                self.work, ROOT, gate_pin, records["ui_versioninfo"]["image_sha256"])
+                self.work, ROOT, digest(entry_path.read_bytes()), records["ui_versioninfo"]["image_sha256"],
+                entry_object=entry_path)
         VERIFY.export_windows_build(
             self.work, output, source=ROOT,
             report={"msix_assembly_inputs": inspection, "native_windows_execution": "not performed", **records},
@@ -3753,11 +3780,39 @@ class ExecutionAccountingTests(unittest.TestCase):
             content = (output / name).read_bytes()
             self.assertEqual((row["bytes"], row["sha256"]), (len(content), digest(content)))
 
+    def test_windows_ui_build_readback_checks_the_original_object_and_linked_instructions(self) -> None:
+        release, _, _ = self.windows_release_fixture()
+        image, entry_object = self.write_linked_ui_fixture(release)
+        original_image: bytes = image.read_bytes()
+        original_object: bytes = entry_object.read_bytes()
+        object_pin: str = digest(original_object)
+        image_pin: str = digest(original_image)
+        healthy: dict[str, object] = VERIFY.read_ui_entry(
+            self.work, ROOT, object_pin, image_pin, entry_object=entry_object)
+        self.assertEqual((healthy["object_sha256"], healthy["image_sha256"]), (object_pin, image_pin))
+
+        entry_object.write_bytes(original_object + b"changed")
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, r"(?i)object.*(?:changed|digest|differs)"):
+            VERIFY.read_ui_entry(self.work, ROOT, object_pin, image_pin, entry_object=entry_object)
+        entry_object.write_bytes(original_object)
+
+        changed: bytearray = bytearray(original_image)
+        # The fixture's non-relocated ExitProcess status immediate is 50.
+        self.assertEqual(changed[0x3BE], 50)
+        changed[0x3BE] = 51
+        image.write_bytes(changed)
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, r"(?i)(?:instruction|relocat).*(?:differ|match)"):
+            VERIFY.read_ui_entry(self.work, ROOT, object_pin, digest(changed), entry_object=entry_object)
+        image.write_bytes(original_image)
+        self.assertEqual(VERIFY.read_ui_entry(
+            self.work, ROOT, object_pin, image_pin, entry_object=entry_object), healthy)
+
     def test_msix_handoff_retains_and_checks_the_guarded_ui_map_after_scratch_retires(self) -> None:
         output: Path = self.complete_msix_handoff_fixture(guarded=True)
         source_map: Path = self.work / Path(VERIFY.UI_ENTRY_MAP).relative_to("/work")
         map_bytes: bytes = source_map.read_bytes()
         source_map.unlink()
+        (self.work / "entry.obj").unlink()
         sidecar: Path = output / source_map.name
         self.assertEqual(sidecar.read_bytes(), map_bytes)
         receipt: Path = output / "verification.json"
@@ -3775,8 +3830,8 @@ class ExecutionAccountingTests(unittest.TestCase):
         result, stdout, stderr = self.run_msix_handoff(output, pin)
         self.assertEqual((result, stdout), (1, ""))
         self.assertIn("Windows UI baseline link evidence differs", stderr)
-        crossed: bytes = map_bytes.replace(b"00000050 mainCRTStartup 0000000140001050",
-                                           b"00000060 mainCRTStartup 0000000140001060")
+        crossed: bytes = map_bytes.replace(b"000001a0 mainCRTStartup 00000001400011a0",
+                                           b"00000190 mainCRTStartup 0000000140001190")
         self.assertNotEqual(crossed, map_bytes)
         sidecar.write_bytes(crossed)
         report: dict[str, Any] = json.loads(original)

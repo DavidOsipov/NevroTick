@@ -295,6 +295,22 @@ pub enum LeapEventKnowledge {
     Unknown,
 }
 
+/// Calendar knowledge at the midnight ending the supported claim day.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[must_use = "retain the day-end event knowledge"]
+pub enum LeapAtDayEnd {
+    /// The whole date hypothesis could belong to more than one UTC day.
+    AmbiguousDay,
+    /// The original checked ledger records one inserted second.
+    Positive,
+    /// The original checked ledger records one removed second.
+    Negative,
+    /// Calendar coverage or the monthly transition rule excludes an event.
+    NoEvent,
+    /// The possible month-end lies outside event coverage.
+    Unknown,
+}
+
 /// Immutable whole-interval answer; public labels cannot construct this result.
 ///
 /// A consumer cannot rewrite the checked answer's knowledge:
@@ -537,6 +553,24 @@ impl<'records> LeapKnowledge<'records> {
         scope: LeapDateScope,
     ) -> Result<LeapInterpretation, LeapError> {
         interpretation::interpret(self, possible_date, scope)
+    }
+
+    /// Read the signed event at the end of an independently supported peer day.
+    ///
+    /// The possible date is the complete inclusive UTC hypothesis for the
+    /// peer's claim time. The scope checks the input hypothesis, while the
+    /// derived next midnight is a query of the same immutable ledger. This
+    /// lookup supplies calendar knowledge without authenticating the interval
+    /// or testing the whole exchange against an event or a guard.
+    ///
+    /// # Errors
+    /// Rejects a date outside the supplied scope or an unrepresentable midnight.
+    pub fn event_at_day_end(
+        &self,
+        possible_date: EraWindow,
+        scope: LeapDateScope,
+    ) -> Result<LeapAtDayEnd, LeapError> {
+        interpretation::event_at_day_end(self, possible_date, scope)
     }
 }
 

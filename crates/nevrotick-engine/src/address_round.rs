@@ -33,7 +33,7 @@ use tokio::{
 use super::{
     SerialReadWindow, SeriesWake, drive_serial_read, next_series_wake, refresh_slot, series_packets,
 };
-use crate::source_policy::{RoundBindings, SourceMode};
+use crate::source_policy::{RoundBindings, SourceContext, SourceMode};
 use crate::{
     Control, ControlHandle, ControlSchedule, FailureSummary, IoCause, IoOutcome, LiveSlot,
     MAX_TIMEOUT, PACKET_BYTES, PilotError, RECEIVE_BYTES, RunClockContext, SlotReport, Status,
@@ -250,6 +250,10 @@ impl ConfiguredAddressRound {
     }
 }
 
+/// By construction the private observer only receives this round's real control handle.
+#[cfg(test)]
+type TestAddressRoundObserver = dyn Fn(super::TestFinalGuardEvent, &ControlHandle) + Send + Sync;
+
 /// Consume-once entropy and control ownership, without prepared sockets.
 /// ```compile_fail,E0382
 /// use nevrotick_engine::{PreparedAddressRound, ControlSchedule, execute_address_round};
@@ -273,6 +277,21 @@ pub struct PreparedAddressRound {
     handle: ControlHandle,
     /// One optional precredited laboratory successor.
     refresh: Option<refresh::QueryPlan>,
+    /// Test-only observation of a selected slot's actual guarded effects.
+    #[cfg(test)]
+    test_final_guard_observer: Option<Arc<TestAddressRoundObserver>>,
+}
+
+impl PreparedAddressRound {
+    /// Start report construction with the context of these original bindings.
+    fn empty_report(&self) -> AddressRoundReport {
+        let source_context: Option<SourceContext> = self
+            .source_policy
+            .as_ref()
+            .map(RoundBindings::source_context)
+            .cloned();
+        AddressRoundReport::empty(source_context)
+    }
 }
 
 impl fmt::Debug for PreparedAddressRound {
@@ -394,6 +413,8 @@ fn prepare_in_context(
             control,
             handle: handle.clone(),
             refresh: None,
+            #[cfg(test)]
+            test_final_guard_observer: None,
         },
         handle,
     ))
@@ -530,14 +551,56 @@ impl AddressAttempt {
     }
 }
 
+/// One candidate whose socket registered but whose terminal report was refused.
+///
+/// This preserves actual registration without granting a terminal timestamp,
+/// send confirmation, or a persistent attempt identity.
+///
+/// ```compile_fail,E0616
+/// use nevrotick_engine::AddressUnreportedAttempt;
+/// fn relabel(mut attempt: AddressUnreportedAttempt) { attempt.index = 0; }
+/// ```
+pub struct AddressUnreportedAttempt {
+    /// Exact candidate position under the original round cursor.
+    index: u8,
+    /// Checked destination bound to the registered socket.
+    peer: SocketAddr,
+    /// Original process-local reading after its successful registration.
+    registered_at: Instant,
+}
+
+impl AddressUnreportedAttempt {
+    /// Return the original candidate position.
+    #[must_use]
+    pub const fn index(&self) -> u8 {
+        self.index
+    }
+
+    /// Return the original destination.
+    #[must_use]
+    pub const fn peer(&self) -> SocketAddr {
+        self.peer
+    }
+
+    /// Return the original local monotonic reading after registration.
+    #[must_use]
+    pub const fn registered_at(&self) -> Instant {
+        self.registered_at
+    }
+}
+
 /// Bounded owned output, returned after both timer jobs and the private runtime end.
 pub struct AddressRoundReport {
+    /// Original managed source context, including before any attempt.
+    source_context: Option<SourceContext>,
     /// At most three actual pre-socket refusals, disjoint from terminal attempts.
     policy_refusals: Vec<AddressPolicyRefusal>,
     /// Local bind refusals, disjoint from policy refusals and terminal attempts.
     bind_refusals: Vec<AddressBindRefusal>,
     /// At most three actual terminal records in their original attempt order.
     attempts: Vec<AddressAttempt>,
+    /// The round stops on a refused terminal transfer, leaving at most one.
+    unreported_attempt: Option<AddressUnreportedAttempt>,
     /// Fresh final decision, which does not rewrite historical records.
     round_end: AddressRoundEnd,
     /// Original setup/invariant failure, kept beside any cleanup failures.
@@ -554,11 +617,13 @@ pub struct AddressRoundReport {
 
 impl AddressRoundReport {
     /// Construct bounded empty receiving state; no attempt is reported as completed.
-    fn empty() -> Self {
+    fn empty(source_context: Option<SourceContext>) -> Self {
         Self {
+            source_context,
             policy_refusals: Vec::with_capacity(CAPACITY),
             bind_refusals: Vec::new(),
             attempts: Vec::with_capacity(CAPACITY),
+            unreported_attempt: None,
             round_end: AddressRoundEnd::Exhausted,
             primary: None,
             stop_cleanup: None,
@@ -568,10 +633,38 @@ impl AddressRoundReport {
         }
     }
 
+    /// Borrow the originally bound logical source, if this round was managed.
+    /// The process-local identity is historical, even when no candidate started.
+    #[must_use]
+    pub const fn source_identity(&self) -> Option<&crate::SourceIdentity> {
+        match &self.source_context {
+            Some(context) => Some(context.identity()),
+            None => None,
+        }
+    }
+
+    /// Borrow the exact original configuration, if one was installed at binding.
+    /// A later replacement does not change this snapshot or grant current authority.
+    #[must_use]
+    pub const fn source_configuration(&self) -> Option<&crate::SourceConfigurationSnapshot> {
+        match &self.source_context {
+            Some(context) => context.configuration(),
+            None => None,
+        }
+    }
+
     /// Borrow historical attempts; addresses never become additional source votes.
     #[must_use]
     pub fn attempts(&self) -> &[AddressAttempt] {
         &self.attempts
+    }
+
+    /// Borrow the accepted registration whose terminal transfer was refused.
+    /// Pre-registration refusals and successfully transferred attempts are
+    /// retained by their separate report fields.
+    #[must_use]
+    pub const fn unreported_attempt(&self) -> Option<&AddressUnreportedAttempt> {
+        self.unreported_attempt.as_ref()
     }
 
     /// Borrow genuine skipped-candidate facts; absent tail entries stay absent.
@@ -654,7 +747,7 @@ fn before_driver(
 ) -> Option<AddressRoundReport> {
     prepared.original_cutoff?;
     let end: AddressRoundEnd = current_end(&mut prepared.control, deadline)?;
-    let mut report: AddressRoundReport = AddressRoundReport::empty();
+    let mut report: AddressRoundReport = prepared.empty_report();
     report.round_end = end;
     Some(report)
 }
@@ -1047,6 +1140,7 @@ where
 /// Cursor acknowledgement and fresh summary follow the real report/drop transfer.
 /// # Errors
 /// Refuse reversed timing and report/cursor contradictions; retain the original policy cause.
+/// A refused terminal report retains the accepted registration as unreported.
 fn transfer_candidate_report<O>(
     slot: LiveSlot,
     claim: progress::Claim<'_, '_>,
@@ -1060,12 +1154,19 @@ where
 {
     let (index, peer, _): (u8, SocketAddr, Instant) = claim.parts();
     let registered_at: Instant = slot.registered_at;
+    // Keep accepted setup custody before consuming the only live report owner.
+    // Successful transfer replaces it with the terminal attempt.
+    report.unreported_attempt = Some(AddressUnreportedAttempt {
+        index,
+        peer,
+        registered_at,
+    });
     let completed: SlotReport = slot.into_report(index)?;
     if completed.terminal_at < registered_at {
         return Err(PilotError::InternalState);
     }
     if completed.facts().is_some_and(|facts| {
-        !crate::source_policy::SourceContext::same_optional(
+        !SourceContext::same_optional(
             facts.source_context.as_ref(),
             plan.mode.source_context().as_ref(),
         )
@@ -1079,6 +1180,7 @@ where
         registered_at,
         report: completed,
     });
+    report.unreported_attempt = None;
     claim.finish(index)?;
     observe(index, RoundCheckpoint::Before);
     let end = current_end(control, plan.round_end);
@@ -1114,7 +1216,7 @@ where
     ) -> Result<SetupOutcome, PilotError>,
     O: FnMut(u8, RoundCheckpoint),
 {
-    let mut report = AddressRoundReport::empty();
+    let mut report: AddressRoundReport = prepared.empty_report();
     let Ok(limits) = FrameLimits::new(PACKET_BYTES, 0) else {
         return report.fail(PilotError::WireSetup);
     };
@@ -1175,6 +1277,8 @@ where
             }
             Err(error) => return report.fail(error),
         };
+        #[cfg(test)]
+        let slot: LiveSlot = attach_test_final_guard_observer(slot, &prepared);
         let slot = run_attempt(slot, &mut prepared.control, plan.request_end, limits).await;
         match transfer_candidate_report(
             slot,
@@ -1192,6 +1296,25 @@ where
             Err(error) => return report.fail(error),
         }
     }
+}
+
+/// Forward only the selected plan's observer and exact control sender onto its real slot.
+#[cfg(test)]
+fn attach_test_final_guard_observer(
+    mut slot: LiveSlot,
+    prepared: &PreparedAddressRound,
+) -> LiveSlot {
+    if let Some(observer) = prepared.test_final_guard_observer.as_ref() {
+        let observer: Arc<TestAddressRoundObserver> = Arc::clone(observer);
+        super::observe_slot_final_guards(
+            &mut slot,
+            &prepared.handle,
+            move |event: super::TestFinalGuardEvent, handle: &ControlHandle| {
+                observer(event, handle);
+            },
+        );
+    }
+    slot
 }
 
 /// Preserve original failure plus both actual timer-cleanup outcomes.
@@ -1222,12 +1345,12 @@ async fn run_owned(
         .map_or(Ok(None), RoundBindings::reserve_resolution_driver)
     {
         Ok(permit) => permit,
-        Err(error) => return AddressRoundReport::empty().fail(error),
+        Err(error) => return prepared.empty_report().fail(error),
     };
     let handle = prepared.handle.clone();
     let stop = match start_timer(stop_when, handle.clone(), TimerAction::Stop) {
         Ok(job) => job,
-        Err(error) => return AddressRoundReport::empty().fail(error),
+        Err(error) => return prepared.empty_report().fail(error),
     };
     let (report, invalidate_cleanup) =
         match start_timer(invalidate_when, handle, TimerAction::Invalidate) {
@@ -1235,7 +1358,7 @@ async fn run_owned(
                 let report = refresh::run(prepared, permit.as_ref(), origin, deadline).await;
                 (report, finish_timer(invalidate).await)
             }
-            Err(error) => (AddressRoundReport::empty().fail(error), Ok(())),
+            Err(error) => (prepared.empty_report().fail(error), Ok(())),
         };
     let stop_cleanup = finish_timer(stop).await;
     reconcile_cleanup(report, stop_cleanup, invalidate_cleanup)

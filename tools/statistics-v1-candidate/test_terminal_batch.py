@@ -17,8 +17,8 @@ from registry import (  # noqa: E402 - fixed sibling under -I
     Reconstruction, RecordCoverage, ValueState, WindowState,
 )
 from terminal_batch import (  # noqa: E402
-    CommitUncertain, TerminalAttempt, TerminalBatch, TerminalBatchFixture, TerminalProducer,
-    _project,
+    CommitUncertain, LastKnownUsableRtt, LatestHealth, TerminalAttempt, TerminalBatch,
+    TerminalBatchFixture, TerminalProducer, _project,
 )
 
 
@@ -86,6 +86,13 @@ class TerminalBatchControls(unittest.TestCase):
                           selected.last_commit_seq, selected.age_ns),
                          (2, 100, 200, 1, 0, 135, 135, None, 135,
                           ValueState.NO_VALID_VALUES, None, RecordCoverage.COMPLETE, 2, None))
+        usable: LastKnownUsableRtt | None = selected.last_known_usable_rtt
+        self.assertIsNotNone(usable)
+        self.assertEqual((usable.observation.observation_id, usable.observation.bucket_id,
+                          usable.observation.observed_ns, usable.observation.value.value_ns,
+                          usable.observation.input_seq, usable.observation.recorded_commit_seq,
+                          usable.age_ns),
+                         (b"o" * 16, 1, 86, 7, 1, 1, None))
         assessment = self.producer.assess(b"e" * 16, older.round_id, 140)
         self.writer.submit(assessment, elapsed_ns=141)
         self.assertEqual(self.writer.read_latest_health(
@@ -118,6 +125,56 @@ class TerminalBatchControls(unittest.TestCase):
         self.assertEqual(self.select(
             "SELECT bucket_id FROM quality_bucket ORDER BY last_usable_ns DESC"
         )[0], (1,))
+
+    def test_last_known_usable_rtt_uses_original_observation_order_and_stable_tie(self) -> None:
+        query: tuple[bytes, bytes, int, bytes, int] = (HISTORY, PRODUCER, 1, b"s" * 16, 100)
+        older: TerminalAttempt = TerminalAttempt(b"o" * 16, b"O" * 16, 70, 150, Outcome.SUCCESS, 30)
+        newer: TerminalAttempt = TerminalAttempt(b"n" * 16, b"N" * 16, 120, 130, Outcome.SUCCESS, 10)
+        self.writer.submit(self.producer.complete(b"1" * 16, (older,)))
+        self.writer.submit(self.producer.complete(b"2" * 16, (newer,)))
+        selected: LatestHealth | None = self.writer.read_latest_health(*query)
+        self.assertIsNotNone(selected)
+        self.assertEqual((selected.bucket_id, selected.last_usable_ns), (2, 130))
+        self.assertEqual(selected.last_known_usable_rtt.observation.observation_id, b"o" * 16)
+
+        tied: TerminalAttempt = TerminalAttempt(b"q" * 16, b"Q" * 16, 150, 150, Outcome.SUCCESS, 0)
+        self.writer.submit(self.producer.complete(b"3" * 16, (tied,)))
+        selected = self.writer.read_latest_health(*query)
+        self.assertIsNotNone(selected)
+        usable: LastKnownUsableRtt | None = selected.last_known_usable_rtt
+        self.assertIsNotNone(usable)
+        self.assertEqual((usable.observation.observation_id, usable.observation.observed_ns,
+                          usable.observation.value.value_ns, usable.observation.input_seq),
+                         (b"q" * 16, 150, 0, 3))
+        self.writer.seal_window(CLOSE_NS)
+        self.assertEqual(self.writer.read_latest_health(*query), selected)
+
+    def test_last_known_usable_rtt_refuses_changed_original_even_beside_healthy_rows(self) -> None:
+        query: tuple[bytes, bytes, int, bytes, int] = (HISTORY, PRODUCER, 1, b"s" * 16, 100)
+        self.writer.submit(self.producer.complete(b"1" * 16, (SECOND,)))
+        no_rtt: LatestHealth | None = self.writer.read_latest_health(*query)
+        self.assertIsNotNone(no_rtt)
+        self.assertIsNone(no_rtt.last_known_usable_rtt)
+        self.writer.submit(self.producer.complete(b"2" * 16, (FIRST,)))
+        expected: LatestHealth | None = self.writer.read_latest_health(*query)
+        self.assertIsNotNone(expected)
+        self.assertEqual(expected.last_known_usable_rtt.observation.observation_id, b"o" * 16)
+        self.writer._db.execute(
+            "UPDATE recent_observation SET value_ns = 4, absence_reason = NULL WHERE observation_id = ?",
+            (SECOND.observation_id,),
+        )
+        damaged: tuple[list[tuple[object, ...]], ...] = self.effects()
+        changes: int = self.writer._db.total_changes
+        with self.assertRaisesRegex(ValueError, "^terminal-retained-originals$"):
+            self.writer.read_latest_health(*query)
+        self.assertEqual(self.effects(), damaged)
+        self.assertEqual(self.writer._db.total_changes, changes)
+        self.assertFalse(self.writer._db.in_transaction)
+        self.writer._db.execute(
+            "UPDATE recent_observation SET value_ns = NULL, absence_reason = 2 WHERE observation_id = ?",
+            (SECOND.observation_id,),
+        )
+        self.assertEqual(self.writer.read_latest_health(*query), expected)
 
     def test_original_cohort_order_survives_later_older_round(self) -> None:
         newer = TerminalAttempt(b"n" * 16, b"N" * 16, 120, 135, Outcome.PEER_TIMEOUT, None)

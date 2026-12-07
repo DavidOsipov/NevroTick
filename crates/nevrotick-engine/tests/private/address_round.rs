@@ -101,6 +101,8 @@ fn occupied_bind_refusal() -> io::Result<io::Error> {
 enum ReplyKind {
     /// A literal ordinary server header with matching origin and nonzero times.
     Ordinary,
+    /// Observe the real query while the peer sends no response.
+    Silent,
     /// A literal RATE control; no address retry may evade its terminal result.
     Control,
     /// Wrong origin and wrong mode precede the valid neighboring ordinary header.
@@ -309,6 +311,9 @@ fn serve_once(
                     source,
                     received: Instant::now(),
                 };
+                if matches!(kind, ReplyKind::Silent) {
+                    return Ok(Some(seen));
+                }
                 let mut reply = [0; 48];
                 reply[0] = 0x24; // LI=0, VN=4, server mode=4.
                 reply[1] = 2;
@@ -658,6 +663,8 @@ fn blackhole_then_reply(first_ip: IpAddr, second_ip: IpAddr) -> Check<()> {
     check_query(&seen);
     assert!(seen.received < started + Duration::from_secs(2));
     assert_eq!(report.end(), AddressRoundEnd::Reply);
+    assert!(report.source_identity().is_none());
+    assert!(report.source_configuration().is_none());
     assert!(report.primary_error().is_none());
     assert!(report.cleanup_errors().iter().all(Option::is_none));
     assert_eq!(report.attempts().len(), 2);
@@ -870,6 +877,7 @@ fn configured_round_binds_exact_revision_before_endpoint_publication() -> Check<
         ReplyPeer::spawn(second, ReplyKind::Ordinary)?,
     )?;
     assert_eq!(report.round_end(), AddressRoundEnd::Reply);
+    assert_round_source(&report, &current);
     let [attempt]: &[AddressAttempt] = report.attempts() else {
         return Err(PilotError::InternalState.into());
     };
@@ -949,6 +957,28 @@ fn configured_round_preparation_rechecks_membership_and_cutoff_before_entropy() 
     Ok(())
 }
 
+/// Check the public history for the actual source and its issued revision.
+/// # Panics
+/// Reject an absent, foreign or substituted original context.
+fn assert_round_source(report: &AddressRoundReport, expected: &crate::SourceConfigurationSnapshot) {
+    use crate::{SourceConfigurationSnapshot, SourceIdentity};
+
+    assert!(
+        report
+            .source_identity()
+            .is_some_and(|actual: &SourceIdentity| {
+                actual.same_source(expected.source_identity())
+            })
+    );
+    assert!(
+        report
+            .source_configuration()
+            .is_some_and(|actual: &SourceConfigurationSnapshot| {
+                actual.same_configuration(expected)
+            })
+    );
+}
+
 /// The existing executor consumes the exact cutoff and classifies an already
 /// expired round before private driver creation or any candidate effect.
 /// # Errors
@@ -1003,11 +1033,13 @@ fn configured_round_late_execution_retires_before_driver_admission() -> Check<()
         let report: AddressRoundReport = execute_address_round(prepared, &schedule)?;
         let retired: Control = *control.sender.borrow();
         assert_eq!(report.round_end(), end);
+        assert_round_source(&report, &current);
         assert_eq!(
             (retired.stop, retired.epoch),
             (original.stop, original.epoch)
         );
         assert!(report.attempts().is_empty());
+        assert!(report.unreported_attempt().is_none());
         assert!(report.policy_refusals().is_empty());
         assert!(report.bind_refusals().is_empty());
         assert!(report.primary_error().is_none());
@@ -1147,6 +1179,7 @@ fn selected_round_membership_fences_old_plans_and_preserves_udp_progress() -> Ch
         Err(SourcePolicyError::Foreign)
     ));
     let retired: AddressRoundReport = execute_address_round(previous_scale, &schedule)?;
+    assert_round_source(&retired, &snapshot);
     assert!(matches!(
         retired.primary_error(),
         Some(PilotError::SourcePolicy(
@@ -1210,6 +1243,43 @@ fn require_refresh_timeout_pair(
     Ok(tokens)
 }
 
+/// Compare both report contexts to the separately observed issued bindings.
+/// # Errors
+/// Preserve a missing managed configuration or failed successor binding.
+/// # Panics
+/// Reject a wrong source, substituted revision or reassigned membership.
+fn assert_refreshed_round_sources(
+    report: &AddressRoundReport,
+    successor: &AddressRoundReport,
+    original_plan: &PreparedAddressRound,
+    source: &crate::SourceHandle,
+    selected_peer: SocketAddr,
+) -> Check<()> {
+    let original: &SourceContext = original_plan
+        .source_policy
+        .as_ref()
+        .map(RoundBindings::source_context)
+        .ok_or(PilotError::InternalState)?;
+    let installed: &crate::SourceConfigurationSnapshot =
+        original.configuration().ok_or(PilotError::InternalState)?;
+    let selected: RoundBindings = source.bind_round_for_refresh(&[selected_peer])?;
+    assert_round_source(report, installed);
+    assert_round_source(successor, installed);
+    assert!(SourceContext::same_optional(
+        report.source_context.as_ref(),
+        Some(original)
+    ));
+    assert!(!SourceContext::same_optional(
+        successor.source_context.as_ref(),
+        Some(original)
+    ));
+    assert!(SourceContext::same_optional(
+        successor.source_context.as_ref(),
+        Some(selected.source_context())
+    ));
+    Ok(())
+}
+
 /// Change membership only after the original pair has actually exhausted.
 /// # Errors
 /// Preserve fixture, policy, driver and joined-peer failures.
@@ -1268,6 +1338,7 @@ fn joined_refresh_changes_membership_after_original_udp_round_exhausts() -> Chec
     };
     let later: &AddressRoundReport = successor_report;
     classify_native_report(later)?;
+    assert_refreshed_round_sources(&report, later, &old, &source, c)?;
     assert_eq!(later.round_end(), AddressRoundEnd::Reply);
     assert!(later.refresh().is_none());
     let [accepted]: &[AddressAttempt] = later.attempts() else {
@@ -1933,7 +2004,7 @@ fn configured_round_original_cutoff_fences_the_actual_final_rate() -> Check<()> 
             || {},
         );
         observation.ok_or("staged RATE did not reach its final receive guard")??;
-        let mut round: AddressRoundReport = AddressRoundReport::empty();
+        let mut round: AddressRoundReport = AddressRoundReport::empty(None);
         let end: Option<AddressRoundEnd> = transfer_candidate_report(
             slot,
             claim,
@@ -2703,6 +2774,8 @@ fn configured_round_advances_after_local_address_unavailable() -> Check<()> {
 /// Require the original bind cause and no successor setup or datagram.
 #[test]
 fn managed_round_without_original_cutoff_keeps_local_bind_failure() -> Check<()> {
+    use crate::SourceIdentity;
+
     let authority: crate::SourcePolicyAuthority = crate::source_policy::isolated_authority(
         crate::SourcePolicyLimits::new(1, 2, Duration::from_millis(1), Duration::from_millis(4))?,
     )?;
@@ -2743,6 +2816,12 @@ fn managed_round_without_original_cutoff_keeps_local_bind_failure() -> Check<()>
         &mut |_, _| {},
     ));
     assert_eq!(report.end(), AddressRoundEnd::Failure);
+    assert!(
+        report
+            .source_identity()
+            .is_some_and(|actual: &SourceIdentity| { actual.same_source(&source.identity()) })
+    );
+    assert!(report.source_configuration().is_none());
     let Some(PilotError::Bind(actual)) = report.primary_error() else {
         return Err(io::Error::other("original bind cause was not retained").into());
     };
@@ -2890,7 +2969,7 @@ fn cleanup_keeps_actual_native_primary_and_both_closed_secondary_causes() -> Che
             [Some("control_task"), Some("generation_exhausted")],
         ),
     ] {
-        let observed = reconcile_cleanup(AddressRoundReport::empty(), stop, invalidate);
+        let observed = reconcile_cleanup(AddressRoundReport::empty(None), stop, invalidate);
         assert_eq!(observed.end(), expected_end);
         assert!(observed.primary_error().is_none());
         assert_eq!(
@@ -2904,7 +2983,7 @@ fn cleanup_keeps_actual_native_primary_and_both_closed_secondary_causes() -> Che
     let kind = actual.kind();
     let native = actual.raw_os_error();
     let report = reconcile_cleanup(
-        AddressRoundReport::empty().fail(PilotError::Bind(IoCause::capture(&actual))),
+        AddressRoundReport::empty(None).fail(PilotError::Bind(IoCause::capture(&actual))),
         Err(PilotError::ControlTask),
         Err(PilotError::GenerationExhausted),
     );
@@ -4637,6 +4716,8 @@ enum AddressTransferProposal {
     Missing,
     /// Move the terminal reading one nanosecond before socket registration.
     ReversedTiming,
+    /// Remove the terminal reading required to build a slot report.
+    MissingTerminalTime,
 }
 
 /// Admit native fixture observations only after the actual peer has been joined.
@@ -4693,6 +4774,7 @@ fn assert_source_transfer_history(
     (registered_at, terminal_at): (Instant, Instant),
 ) {
     assert_eq!(observed, 2);
+    assert!(report.unreported_attempt().is_none());
     assert_eq!(report.attempts().len(), 1);
     let accepted = &report.attempts()[0];
     assert_eq!(accepted.peer(), peer);
@@ -4708,6 +4790,26 @@ fn assert_source_transfer_history(
             .source_identity()
             .is_some_and(|identity| identity.same_source(&source.identity()))
     }));
+}
+
+/// Observe the original socket registration after a refused terminal transfer.
+/// # Panics
+/// Reject lost registration, invented history, or acknowledged cursor progress.
+fn assert_source_transfer_refusal(
+    report: &AddressRoundReport,
+    observed: u8,
+    peer: SocketAddr,
+    registered_at: Instant,
+) {
+    let registration: Option<(u8, SocketAddr, Instant)> = report
+        .unreported_attempt()
+        .map(|attempt| (attempt.index(), attempt.peer(), attempt.registered_at()));
+    assert_eq!(registration, Some((0, peer, registered_at)));
+    assert_eq!(observed, 0);
+    assert!(report.attempts().is_empty() && report.policy_refusals().is_empty());
+    assert_eq!(report.end(), AddressRoundEnd::Exhausted);
+    assert!(report.primary_error().is_none());
+    assert!(report.cleanup_errors().iter().all(Option::is_none));
 }
 
 /// Prepare one controlled transfer from a real terminal request after peer join.
@@ -4767,6 +4869,7 @@ fn propose_address_transfer_history(
             facts.source_context = SourceMode::Managed(foreign.bind(peer)?).source_context();
         }
         AddressTransferProposal::Missing => facts.source_context = None,
+        AddressTransferProposal::MissingTerminalTime => slot.terminal_at = None,
     }
     Ok(())
 }
@@ -4839,7 +4942,7 @@ fn source_transfer_case(proposal: AddressTransferProposal) -> Check<()> {
         &foreign,
         peers[0],
     )?;
-    let mut report = AddressRoundReport::empty();
+    let mut report = AddressRoundReport::empty(None);
     let mut observed = 0_u8;
     let transferred = transfer_candidate_report(
         slot,
@@ -4857,13 +4960,10 @@ fn source_transfer_case(proposal: AddressTransferProposal) -> Check<()> {
         AddressTransferProposal::Foreign
         | AddressTransferProposal::Missing
         | AddressTransferProposal::ReplacedConfiguration
-        | AddressTransferProposal::ReversedTiming => {
+        | AddressTransferProposal::ReversedTiming
+        | AddressTransferProposal::MissingTerminalTime => {
             assert!(matches!(transferred, Err(PilotError::InternalState)));
-            assert_eq!(observed, 0);
-            assert!(report.attempts().is_empty() && report.policy_refusals().is_empty());
-            assert_eq!(report.end(), AddressRoundEnd::Exhausted);
-            assert!(report.primary_error().is_none());
-            assert!(report.cleanup_errors().iter().all(Option::is_none));
+            assert_source_transfer_refusal(&report, observed, peers[0], timing.0);
             assert!(matches!(
                 cursor.claim_next(origin),
                 Err(PilotError::InternalState)
@@ -4875,7 +4975,7 @@ fn source_transfer_case(proposal: AddressTransferProposal) -> Check<()> {
     Ok(())
 }
 
-/// Source substitution or reversed timing cannot adopt history or release the cursor.
+/// A refused transfer retains registration while leaving terminal history and cursor unchanged.
 /// # Errors
 /// Preserve each independent phase's actual setup, native, runtime and peer errors.
 /// # Panics
@@ -4889,6 +4989,7 @@ fn managed_source_provenance_address_transfer_binds_the_original_candidate() -> 
         AddressTransferProposal::Foreign,
         AddressTransferProposal::Missing,
         AddressTransferProposal::ReversedTiming,
+        AddressTransferProposal::MissingTerminalTime,
     ] {
         source_transfer_case(proposal)?;
     }

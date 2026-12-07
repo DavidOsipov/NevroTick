@@ -1592,6 +1592,11 @@ updated reader. This is WSL static evidence; native MakeAppx, loader
 initialization, installed startup, signing and package qualification remain
 open under the existing W11-W05/W11-W10 owners.
 
+The [guarded ScmFixture archive readback](../../tasks/build-optimization.md#guarded-scmfixture-archive-build-readback--7-december-2026)
+joins the archived images to their original service link and Inert build
+receipts. It passed on a synthetic archive using the retained emitted images.
+Apply that profile to the exact MakeAppx output after native admission.
+
 **B1 rendered deployment-owner source checkpoint — 6 December:** the
 [rendered-entry source child](../../tasks/build-optimization.md#b1-w11-rendered-pre-start-deployment-owner-source-child--6-december-2026)
 pins four candidate authoring/host sources: the full-mode Python renderer,
@@ -1809,6 +1814,13 @@ and product-admission controls passed. Actual compiler/reference bytes, legal
 Windows execution, emitted/staged image, actor, capacity, mapping, native
 policy and signed-package qualification remain open. This fixture source
 preparation does not lift the existing B1/W11 native hold.
+
+**Guarded Slint build checkpoint — 8 December:** the
+[compiler-object readback](../../tasks/slint-gui-handoff.md#bind-the-guarded-slint-entry-to-its-compiler-object--8-december-2026)
+checks the executable bytes and the three startup transfers before export.
+The fresh guarded Windows cross-build passed all 38 rows, and the export
+readback matched its PE/PDB pairs and linker map. Native startup, loaded
+dependencies, installed activation and complete signed MSIX remain open.
 
 **B1 guest-only capacity method observation — 7 December:** the
 [owning B1 task](../../tasks/build-optimization.md#b1-guest-only-fixed-volume-capacity-probe--7-december-2026)
@@ -2037,6 +2049,17 @@ identity, qualified timing and bounded writer handoff.
 keeps an attempted address's local registration and first terminal instants
 with its original slot report. Pre-registration refusals expose no such
 attempt. This supplies the original two readings for later Q integration.
+The [unreported registration follow-up](../../tasks/engine-transport-pilot.md#q-s09-registered-address-without-a-terminal-report--7-december-2026)
+also preserves the exact registration when terminal transfer refuses. Both
+configured GNU profiles and Windows-target static checks passed for this
+source. Production Q identity, timing and submission remain separate duties.
+
+**Q-S09 original address-round source — 7 December:** the
+[Engine report](../../tasks/engine-transport-pilot.md#q-s09-original-address-round-source-context--7-december-2026)
+retains its original managed source and configuration when no slot starts.
+The original round and its refreshed successor each retain their own
+membership. Production scheduling, persisted attempt identity, qualified
+time and serialized statistics submission retain their own owners.
 
 **Q-S09 cadence handoff — 7 December:** the [TA-W02/04 source contract](../../tasks/time-assurance-integration.md#ta-w0204-cadence-activation-handoff--7-december-2026)
 defines the next Engine boundary from the service's saved-policy observation
@@ -2045,8 +2068,37 @@ The production issuer, cadence defaults, deadline rules and qualified clock
 frame remain open. The [first controlled Engine activation and round](../../tasks/time-assurance-integration.md#first-controlled-cadence-activation-and-round)
 fences the old schedule from issuance through settlement and consumes one
 due claim before the real managed round. Both configured GNU profiles passed
-the seven added cases. In-flight activation, production policy and
-clock-frame issuance, optimized and Windows-target checks remain open.
+the seven added cases. Both Engine Windows-target compiler and Clippy profiles
+also passed on that published checkpoint. The
+[controlled in-flight successor](../../tasks/time-assurance-integration.md#controlled-activation-during-an-original-in-flight-round)
+orders replacement or withdrawal against A's actual guard and allows B to
+claim only after exact original settlement. Its seven new controls passed
+in both GNU profiles and both Windows-target compiler and Clippy profiles
+passed. Protected production policy and clock-frame issuance, optimized
+execution, native observations and metric qualification remain open.
+
+The [combined signing candidate checks](../../tasks/time-assurance-integration.md#combined-signing-candidate-verification--7-december-2026)
+passed both ordinary and optimized Engine profiles and the Windows-target
+static rows. Native Windows and production integration remain separate.
+The [owned cadence completion](../../tasks/time-assurance-integration.md#owned-cadence-completion-across-activation--7-december-2026)
+now transfers an unread completed claim through activation with its
+original revision and cutoff, or lets the caller take the current result
+once. The default and KE GNU and Windows-target development checks passed.
+Durable delivery and loss handling still belong to the production Q handoff.
+
+The [running cutoff regression](../../tasks/time-assurance-integration.md#running-cadence-retains-its-installed-cutoff--8-december-2026)
+observes the actual request, silent peer and timeout at the installed cutoff.
+It passes in both configured GNU profiles and detects a two-second delay in
+the cutoff forwarded to preparation. Both Windows-target static rows pass.
+This closes the controlled cadence test gap AUD8-LG01.
+
+**Audit standards follow-up — 8 December:** explicit types now cover the seven
+reported UI-codegen and Q bindings. The Q SQLite rows remain raw objects through
+the admission checks. The 145 UI controls and 87 statistics cases passed. The
+UI text gate passed for all 546 IDs, and all 16 generated outputs match their
+earlier bytes. The [hosted Rust extraction readback](../../tasks/codeql-cloud-handoff.md#hosted-extraction-follow-up-at-e41bd89--8-december-2026)
+accounts for all 63 affected paths at `e41bd89`, including four Engine paths.
+Rust extraction qualification remains incomplete.
 
 **Root dependency checkpoint — 7 December:** the
 [hosted Rust dependency gate](https://github.com/DavidOsipov/NevroTick/actions/runs/47810927691/job/146600934954)
@@ -2055,8 +2107,10 @@ approved the root update to 1.0.157. The guarded resolver reproduced the exact
 approved graph, and the archive/source review covered the new build-script
 output and the unchanged selected features. Read the
 [build checkpoint](../../tasks/build-optimization.md#serde_json-advisory-remediation--7-december-2026)
-for the new graph and compile results. The standalone fixture has its own
-lock and admission.
+for the new graph and compile results. The standalone fixture's
+[ordinary resolver](../../tasks/build-optimization.md#ordinary-successor-to-the-adopted-fixture-lock--7-december-2026)
+now preserves its adopted pin-project-lite lineage. Its serde_json update
+still needs separate admission and qualification.
 
 **P5 UP-UI-07 sample continuation — 7 December:** the
 [About fixture](../../tasks/slint-gui-handoff.md#up-ui-07-unknown-installation-sample-reconciliation--7-december-2026)
@@ -2267,15 +2321,80 @@ trust. Continue the existing OPEN-8/R-05 current-status method/profile freeze
 before implementing its issuer; missing genuine mapping/date/scale still blocks
 the positive Core path.
 
+**S2.1 original power at joined receipt transfer — 7 December:** the
+[Engine receiving boundary](../../tasks/engine-transport-pilot.md#s21-joined-receiving-checks-original-power-evidence--7-december-2026)
+now checks original power evidence while consuming both receipts.
+It preserves history and work on withdrawal or unavailable evidence.
+Positive production admission still requires the actual qualified mapping
+and current trust owners.
+The [original cutoff control](../../tasks/engine-transport-pilot.md#s21-joined-receiving-checks-the-original-exclusive-cutoff--7-december-2026)
+verifies both joined receipts one nanosecond before the cutoff and at its
+exact boundary through the existing no-mapping receiver. The GNU explicit
+KE tests and Windows-target compiler and Clippy checks passed.
+
+The [original Windows clock-read check](../../tasks/engine-transport-pilot.md#s21-joined-receiving-checks-original-windows-clock-reads--7-december-2026)
+now applies the observed presentation and adjustment pair at joined
+receipt transfer. Both GNU profiles and Windows-target static checks passed.
+The Windows-only fault controls await native execution. Healthy observations
+still require qualified mapping, date and scale, and current trust for the
+first Core sample.
+
+The [per-receipt Windows capture check](../../tasks/engine-transport-pilot.md#s21-per-receipt-windows-capture-check--8-december-2026)
+now requires both ordinary receipts to supply their own checked application
+span at joined receiving. Both GNU profiles and Windows-target static
+checks passed. Native execution and the calibrated mapping and withdrawal
+issuer remain open.
+
+The [joined Windows capture pair](../../tasks/engine-transport-pilot.md#s21-joined-windows-capture-pair--8-december-2026)
+now compares the two checked spans in one job and retains the outcome
+alongside each receipt's admission. Both GNU profiles and both Windows-target
+static rows passed. Native execution and the qualified mapping issuer remain
+open.
+
+The [controlled mapping expiry repair](../../tasks/engine-transport-pilot.md#s21-controlled-mapping-expiry-at-joined-receiving--8-december-2026)
+enforces the same half-open interval for each original capture and the final
+guarded receiving time. The genuine joined control distinguishes expiry
+from the later job cutoff. The explicit KE GNU and Windows-target static
+checks passed. The first production Core sample still needs a qualified
+mapping issuer, current trust and independently admitted timing inputs.
+
+The [S1.4 claim-day lookup](../../tasks/s1.4-leap-policy.md#calendar-knowledge-at-the-end-of-the-claim-day--7-december-2026)
+can now distinguish the signed event at the peer day's ending midnight from
+covered absence and incomplete calendar knowledge. The time-domain ordinary
+and optimized checks passed. The joined receiver still needs the independent
+claim-time hypothesis, original LI and admitted source scale, alongside the
+separate full-exchange and event-guard checks.
+
+The [controlled S1.4 joined-receipt checks](../../tasks/s1.4-leap-policy.md#leap-claims-through-the-controlled-joined-receiver--7-december-2026)
+now exercise the authenticated warning, declared scale, independent
+calendar and full-exchange support together under the original fixture
+lease. Both GNU profiles and Windows-target static checks passed.
+Production date, mapping, event-guard and current-trust evidence still
+gates the first Core sample.
+
 **OPEN-8 evidence checkpoint — 7 December:** the
 [current-status task](../../tasks/s0.1-crypto-feasibility.md#open-8-typed-crl-evidence-control--7-december-2026)
 defines a Windows CRL control for typed evidence and signed expiry readback.
+The [offline CRL fixtures](../../tasks/s0.1-crypto-feasibility.md#open-8-offline-crl-context-fixtures--7-december-2026)
+now distinguish base-only and base-plus-delta evidence across two required
+certificates. They also exercise missing intermediate evidence and a validly
+signed CRL without a finite end. The
+[first native CRL control](../../tasks/s0.1-crypto-feasibility.md#open-8-first-native-crl-selection-control--7-december-2026)
+fixes the private chain, store restrictions, same-decision context readback
+and fixture window. The [collector static build](../../tasks/s0.1-crypto-feasibility.md#open-8-crl-collector-static-build--7-december-2026)
+passed the isolated Windows-target build and PE/PDB readback. The
+[offline readback](../../tasks/s0.1-crypto-feasibility.md#open-8-crl-collector-offline-readback--7-december-2026)
+checks each arm's selected contexts, statuses and signed end. Native CRL
+selection still requires an admitted cold offline guest and fresh
+ordinary-user, process and output custody within the signed fixture window.
 The [offline OCSP successor](../../tasks/s0.1-crypto-feasibility.md#open-8-offline-signature-and-responder-controls--7-december-2026)
 adds verified signature and responder-authorization refusals for the exact
 target. Native status-object selection and current grant issuance remain open.
 The [ordinary bridge offline shelf checkpoint](../../tasks/s0.1-crypto-feasibility.md#ordinary-bridge-offline-source-shelf--7-december-2026)
-verifies host source preparation. Windows mapping, compilation, assembly
-loading and native dispatch still need their own observations.
+verifies host source preparation. The [original pipe and job successor](../../tasks/s0.1-crypto-feasibility.md#ordinary-bridge-rooted-pipe-and-job-handles--7-december-2026)
+adds rooted owners, non-owning stream views and close acknowledgements.
+Windows mapping, Framework interop, compilation, assembly loading and
+native dispatch still need their own observations.
 
 The [Core stop/context record](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026)
 retains the original4,500-second slice and4,473.679s consumed. Its campaign flag
@@ -8001,6 +8120,10 @@ query freeze; they introduce no new worker campaign, database or runtime profile
 The [recent-event fixture](../../tasks/server-catalogue-and-statistics.md#q-s05-recent-diagnostic-events--30-november-2026)
 checks recording-order pages over bounded terminal events. Coverage-gap and
 separately scheduled late-assessment consumers retain their own exits.
+The [Q-S05 RTT follow-up](../../tasks/server-catalogue-and-statistics.md#q-s05-last-known-usable-rtt--7-december-2026)
+adds the exact last known usable RTT alongside newest-cohort health in one
+checked fixture snapshot. Its 87 portable checks leave production ingestion,
+qualified age and cross-segment comparisons open.
 The [schema 1.5 Q-S04 prefix fixture](../../tasks/server-catalogue-and-statistics.md#q-s04-bounded-skipped-sequence-prefix--30-november-2026)
 now records one explicit skipped-sequence prefix with a genuine terminal batch.
 Its receipt and frontier include lost and real inputs, while the cohort and

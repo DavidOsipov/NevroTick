@@ -55,8 +55,6 @@ mod reached {
     use zeroize::Zeroizing;
 
     use super::DatagramError;
-    #[cfg(windows)]
-    use crate::ProtectedNativeClockObservation;
     use crate::clock_capture::ApplicationClockCapture as ProtectedClockCapture;
     use crate::nts_ke_experiment::association::AssociationOwner;
     #[cfg(test)]
@@ -68,7 +66,9 @@ mod reached {
     };
     use crate::nts_ke_experiment::job::{NormalOperation, ReceivingOutcome};
     use crate::nts_ke_experiment::profile::{CertificateTimeProvenance, FullAuthenticationBracket};
-    use crate::nts_ke_experiment::receiving::{ManagedReceivingContext, ReceivedOrdinaryReceipt};
+    use crate::nts_ke_experiment::receiving::{
+        GuardedReceiving, ManagedReceiving, ReceivedOrdinaryReceipt,
+    };
     use crate::nts_ke_experiment::recovery::BoundProtectedReceiver;
     use crate::nts_ke_experiment::{
         Control, DatagramAuthorityGuard, Failed, Failure, InvocationCompletion, IoPhase,
@@ -80,6 +80,10 @@ mod reached {
     use crate::{
         ExperimentalMeasurement, ExperimentalProfile, MeasurementRefusal, RunClockContext,
         SoftwareClock, SourceConfigurationSnapshot,
+    };
+    #[cfg(windows)]
+    use crate::{
+        ProtectedNativeCaptureSpan, ProtectedNativeClockObservation, ProtectedNativePairRefusal,
     };
 
     /// One counter covers policy waits, readiness waits and nonblocking receive attempts.
@@ -861,7 +865,7 @@ mod reached {
         }
 
         /// Consume this original receipt through the collector's live input, when supplied.
-        fn receive(self, receiving: Option<&ManagedReceivingContext>) -> ReceivedOrdinaryReceipt {
+        fn receive(self, receiving: Option<&GuardedReceiving<'_>>) -> ReceivedOrdinaryReceipt {
             match receiving {
                 Some(context) => context.receive(self),
                 None => ReceivedOrdinaryReceipt::without_context(self),
@@ -882,6 +886,9 @@ mod reached {
         /// Raw clock reads around this original submission and joined take.
         #[cfg(windows)]
         clock_reads: Option<[super::super::ManagedClockRead; 2]>,
+        /// Historical relation of the two checked capture spans, when both reached that gate.
+        #[cfg(windows)]
+        native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>>,
     }
 
     impl ReceivedManagedSuccessor {
@@ -892,7 +899,7 @@ mod reached {
             terminal: ManagedSuccessorTerminal,
             profile: Option<ExperimentalProfile>,
             work: JoinedDatagramWork,
-            receiving: Option<&ManagedReceivingContext>,
+            receiving: Option<&GuardedReceiving<'_>>,
             #[cfg(windows)] clock_reads: Option<[super::super::ManagedClockRead; 2]>,
         ) -> Self {
             use super::super::ManagedSuccessorEffect;
@@ -915,6 +922,20 @@ mod reached {
                         ManagedSuccessorEffect::Restriction(restriction)
                     }
                 });
+            #[cfg(windows)]
+            let native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>> =
+                match (&first, &result) {
+                    (Some(first), Ok(ManagedSuccessorEffect::Ordinary(successor))) => {
+                        first.native_capture().zip(successor.native_capture()).map(
+                            |(first, successor): (
+                                &ProtectedNativeCaptureSpan,
+                                &ProtectedNativeCaptureSpan,
+                            )| { first.check_successor(successor) },
+                        )
+                    }
+                    (None, Ok(ManagedSuccessorEffect::Ordinary(_)))
+                    | (_, Ok(ManagedSuccessorEffect::Restriction(_)) | Err(_)) => None,
+                };
             Self {
                 first,
                 terminal: ManagedSuccessorTerminal {
@@ -926,7 +947,17 @@ mod reached {
                 work,
                 #[cfg(windows)]
                 clock_reads,
+                #[cfg(windows)]
+                native_capture_pair,
             }
+        }
+
+        /// Return the historical relation computed during this job's joined take.
+        #[cfg(windows)]
+        pub(in super::super) const fn native_capture_pair(
+            &self,
+        ) -> Option<Result<(), ProtectedNativePairRefusal>> {
+            self.native_capture_pair
         }
 
         /// Return the exact optional pair without querying the process again.
@@ -1182,7 +1213,7 @@ mod reached {
     pub(in super::super) fn receive_joined(
         joined: ReceivingOutcome,
         profile: Option<ExperimentalProfile>,
-        receiving: Option<&ManagedReceivingContext>,
+        receiving: Option<ManagedReceiving<'_>>,
         #[cfg(windows)] closing_reads: impl FnOnce() -> Option<[super::super::ManagedClockRead; 2]>,
     ) -> Result<ReceivedInvocation, RunFailed> {
         let NormalOperation {
@@ -1202,15 +1233,25 @@ mod reached {
             };
             #[cfg(windows)]
             let clock_reads: Option<[super::super::ManagedClockRead; 2]> = closing_reads();
-            let received: ReceivedManagedSuccessor = ReceivedManagedSuccessor::from_joined(
-                first_receipt,
-                terminal,
-                profile,
-                work,
-                receiving,
-                #[cfg(windows)]
-                clock_reads,
-            );
+            let receive = |guard: Option<&GuardedReceiving<'_>>| {
+                ReceivedManagedSuccessor::from_joined(
+                    first_receipt,
+                    terminal,
+                    profile,
+                    work,
+                    guard,
+                    #[cfg(windows)]
+                    clock_reads,
+                )
+            };
+            let received: ReceivedManagedSuccessor = match receiving {
+                Some(context) => context.while_observed(
+                    #[cfg(windows)]
+                    clock_reads,
+                    |guard: GuardedReceiving<'_>| receive(Some(&guard)),
+                ),
+                None => receive(None),
+            };
             return Ok(ReceivedInvocation::ManagedSuccessor(Box::new(received)));
         }
         if first_receipt.is_some() {

@@ -3302,9 +3302,11 @@ def admit_ui_entry_tools() -> None:
         raise ENV.Incomplete("Windows UI baseline compiler must be executable.")
 
 
-def compile_ui_entry(directory: Path, run) -> tuple[Path, str]:
-    """Exercise the entry's selector, then compile its freestanding Windows object."""
-    compiled: Path = directory / "compiled-ui-entry"
+def compile_ui_entry(work: Path, run) -> tuple[Path, str]:
+    """Build the entry outside the linker's writable work mount."""
+    # A sibling is exposed only to these compile/control commands. The link sees
+    # the original object solely through its digest-named read-only bind.
+    compiled: Path = work.parent / "compiled-ui-entry"
     compiled.mkdir(mode=0o700)
     flags: list[str] = [str(UI_ENTRY_CLANG), "--no-default-config", "-std=c17", "-O2",
                         "-Wall", "-Wextra", "-Werror", "-Wpedantic", "-march=x86-64"]
@@ -3323,25 +3325,18 @@ def compile_ui_entry(directory: Path, run) -> tuple[Path, str]:
     return entry, sha256(entry)
 
 
-def read_ui_entry(work: Path, source: Path, digest: str, image_digest: str) -> dict[str, object]:
-    """Reconcile the guarded GUI PE with the final link's selected map rows."""
+def read_ui_entry(work: Path, source: Path, digest: str, image_digest: str, *,
+                  entry_object: Path) -> dict[str, object]:
+    """Check the linked entry and its original compile object before exporting the UI."""
     map_path: Path = work / Path(UI_ENTRY_MAP).relative_to("/work")
     image: Path = work / "target" / ENV.WINDOWS_TARGET / "release" / (PACKAGE + ".exe")
-    if map_path.is_symlink() or not map_path.is_file() or not 0 < map_path.stat().st_size <= UI_ENTRY_MAP_MAX_BYTES:
-        raise ENV.Incomplete("Missing or oversized Windows UI baseline link map.")
-    map_bytes: bytes = map_path.read_bytes()
-    image_bytes: bytes = image.read_bytes()
-    if hashlib.sha256(image_bytes).hexdigest() != image_digest:
-        raise ENV.Incomplete("Windows UI bytes changed after version resource inspection.")
     pe: ModuleType = windows_pe_reader(source)
     try:
-        observed: dict[str, object] = pe.ui_preentry_declarations(
-            image_bytes, map_bytes.decode("utf-8"), object_sha256=digest)
+        observed: dict[str, object] = pe.ui_linked_entry_readback(
+            image, map_path, entry_object, object_sha256=digest, image_sha256=image_digest)
     except ValueError as error:
         raise ENV.Incomplete(str(error)) from error
-    return {**observed, "object_sha256": digest, "image_sha256": image_digest,
-            "map_sha256": hashlib.sha256(map_bytes).hexdigest(),
-            "compiler_inputs": {str(path): pin for path, pin in UI_ENTRY_TOOL_PINS.items()}}
+    return {**observed, "compiler_inputs": {str(path): pin for path, pin in UI_ENTRY_TOOL_PINS.items()}}
 
 
 def execute(root: Path, args, report: dict) -> None:
@@ -3668,9 +3663,8 @@ def execute(root: Path, args, report: dict) -> None:
                 raise ENV.Incomplete(f"Selected {role} resource changed during linking.")
             receipt.update(read_windows_versioninfo(work, source, role, expected, staged_tools, run))
             if role == "ui" and ui_entry_requested:
-                if sha256(entry) != entry_digest:
-                    raise ENV.Incomplete("Windows UI baseline object changed during linking.")
-                report["ui_preentry"] = read_ui_entry(work, source, entry_digest, receipt["image_sha256"])
+                report["ui_preentry"] = read_ui_entry(
+                    work, source, entry_digest, receipt["image_sha256"], entry_object=entry)
         if capture_requested:
             run("slint-capture-build", slint_capture_build_command())
             run("slint-capture", ["/work/target/debug/examples/capture"])

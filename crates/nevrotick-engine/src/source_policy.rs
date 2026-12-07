@@ -2563,7 +2563,7 @@ struct RoundBindingPlan {
 impl RoundBindingPlan {
     /// Plan through the actual cell's endpoint table without changing it.
     /// # Errors
-    /// Refuse exhausted permanent slots or missing endpoint records atomically.
+    /// Refuse empty selection, exhausted slots or missing endpoint records atomically.
     fn stage(
         source: &SourceHandle,
         context: &SourceContext,
@@ -2617,8 +2617,13 @@ impl RoundBindingPlan {
                     .clone(),
             });
         }
+        let [first, second, third]: [Option<SourceBinding>; 3] = bindings;
+        let first: SourceBinding = first.ok_or(SourcePolicyError::InvalidSelection)?;
         Ok(Self {
-            result: RoundBindings { bindings },
+            result: RoundBindings {
+                first,
+                remaining: [second, third],
+            },
             publications,
         })
     }
@@ -2642,24 +2647,29 @@ impl RoundBindingPlan {
 /// Complete bounded endpoint custody issued atomically by one actual source.
 #[derive(Clone)]
 pub(super) struct RoundBindings {
-    /// Occupied entries retain their genuine source/root and canonical endpoint.
-    bindings: [Option<SourceBinding>; 3],
+    /// Every issued round has an original first endpoint and its source context.
+    first: SourceBinding,
+    /// At most two additional endpoints bound to the same source context.
+    remaining: [Option<SourceBinding>; 2],
 }
 
 impl RoundBindings {
+    /// Borrow the one immutable context used to bind every endpoint in this round.
+    pub(super) const fn source_context(&self) -> &SourceContext {
+        &self.first.context
+    }
+
     /// Recheck the exact issued configuration, membership and endpoint positions
     /// in the common policy cell before preparation. The actual setup, send and
     /// receive owners independently check current authority.
     /// # Errors
     /// Preserve unavailable custody, changed context or a foreign endpoint slot.
     pub(super) fn check_current(&self) -> Result<(), SourcePolicyError> {
-        let mut bindings = self.bindings.iter().flatten();
-        let original: &SourceBinding =
-            bindings.next().ok_or(SourcePolicyError::InvalidSelection)?;
+        let original: &SourceBinding = &self.first;
         let guard: PolicyGuard<'_> = original.source.cell.lock()?;
         let state: &PolicyState = guard.state()?;
         state.binding(original)?;
-        for binding in bindings {
+        for binding in self.remaining.iter().flatten() {
             state.binding(binding)?;
         }
         Ok(())
@@ -2667,22 +2677,15 @@ impl RoundBindings {
 
     /// Report whether the issued round retained selected membership.
     pub(super) fn has_membership(&self) -> bool {
-        self.bindings
-            .iter()
-            .flatten()
-            .next()
-            .is_some_and(|binding| binding.context.has_membership())
+        self.source_context().has_membership()
     }
 
     /// Return the original binding that describes this complete resolved round.
     /// # Errors
     /// A fixed numeric round supplies no resolved-round authority.
     fn resolved_binding(&self) -> Result<&SourceBinding, SourcePolicyError> {
-        self.bindings
-            .iter()
-            .flatten()
-            .next()
-            .filter(|binding| binding.context.has_membership())
+        self.has_membership()
+            .then_some(&self.first)
             .ok_or(SourcePolicyError::ConfigurationChanged)
     }
 
@@ -2768,10 +2771,9 @@ impl RoundBindings {
     /// # Errors
     /// Reject a destination outside this immutable issued batch.
     pub(super) fn mode(&self, peer: SocketAddr) -> Result<SourceMode, SourcePolicyError> {
-        let key = EndpointKey::new(peer)?;
-        self.bindings
-            .iter()
-            .flatten()
+        let key: EndpointKey = EndpointKey::new(peer)?;
+        std::iter::once(&self.first)
+            .chain(self.remaining.iter().flatten())
             .find(|binding| binding.key == key)
             .cloned()
             .map(SourceMode::Managed)

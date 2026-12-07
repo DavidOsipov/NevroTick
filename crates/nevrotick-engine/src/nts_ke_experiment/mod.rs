@@ -44,6 +44,8 @@ use association::AssociationCandidate;
 #[cfg(any(windows, test))]
 use association::AssociationOwner;
 pub(crate) use association::ledger::{ControlSubmission, VerifiedRetiredControl};
+#[cfg(windows)]
+use managed_preview::ProtectedTimingObservationRefusal;
 #[cfg(any(windows, test))]
 use process::ProcessAdmission;
 #[cfg(any(windows, test))]
@@ -1361,6 +1363,36 @@ struct ManagedClockRead {
     adjustment: ManagedAdjustmentRead,
 }
 
+/// Compare the original submission and join observations for timing use.
+/// Equal successful reads convey no continuity or calibrated mapping.
+/// # Errors
+/// Preserve absent, failed or unsupported presentation before checking adjustment.
+/// Refuse an adjustment read failure or a change in any of its three fields.
+#[cfg(windows)]
+fn check_managed_clock_reads(
+    reads: Option<[ManagedClockRead; 2]>,
+) -> Result<(), ProtectedTimingObservationRefusal> {
+    use ProtectedTimingObservationRefusal::{
+        AdjustmentChanged, AdjustmentReadFailed, PresentationReadFailed, PresentationUnavailable,
+        UnsupportedPresentation,
+    };
+    use windows_platform_native::LeapPresentation::Compatibility;
+
+    let Some([before, after]): Option<[ManagedClockRead; 2]> = reads else {
+        return Err(PresentationUnavailable);
+    };
+    match (before.presentation, after.presentation) {
+        (Ok(Compatibility), Ok(Compatibility)) => (),
+        (Ok(_), Ok(_)) => return Err(UnsupportedPresentation),
+        (Err(_), _) | (_, Err(_)) => return Err(PresentationReadFailed),
+    }
+    match (before.adjustment.settings(), after.adjustment.settings()) {
+        (Ok(opening), Ok(closing)) if opening == closing => Ok(()),
+        (Ok(_), Ok(_)) => Err(AdjustmentChanged),
+        (Err(_), _) | (_, Err(_)) => Err(AdjustmentReadFailed),
+    }
+}
+
 /// Take both read-only observations, retaining either refusal independently.
 #[cfg(windows)]
 fn read_managed_clock() -> ManagedClockRead {
@@ -1380,6 +1412,7 @@ fn read_managed_clock() -> ManagedClockRead {
 fn receive_managed_submission(
     submit: impl FnOnce() -> Result<job::SubmittedJob, job::SubmitError>,
     receiving: &receiving::ManagedReceivingContext,
+    power: &power_target::ActivePower<'_>,
     #[cfg(windows)] read_clock: &mut Option<&mut dyn FnMut() -> ManagedClockRead>,
 ) -> Result<datagram::ReceivedInvocation, RunFailed> {
     #[cfg(windows)]
@@ -1394,7 +1427,10 @@ fn receive_managed_submission(
     datagram::receive_joined(
         joined,
         None,
-        Some(receiving),
+        Some(receiving::ManagedReceiving::Observed {
+            context: receiving,
+            power,
+        }),
         #[cfg(windows)]
         || finish_clock_read.map(|mut finish| finish()),
     )
@@ -1427,6 +1463,7 @@ fn run_managed_successor_with_power_observer(
             submitted
         },
         &receiving,
+        &active,
         &mut Some(&mut read_managed_clock),
     );
     Ok(finish_observing(result, &stop, Some(active), close))

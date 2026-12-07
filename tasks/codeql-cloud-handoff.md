@@ -931,3 +931,30 @@ CodeQL workflow. No local CodeQL execution, dismissal, product rewrite or gate
 change followed this readback. A future analysis that relies on the active
 `tokio::select!` path needs an extractor-qualified observation or a targeted
 source-derived control. Native, package and release evidence remain separate.
+
+## Hosted extraction follow-up at e41bd89 — 8 December 2026
+
+The [separate hosted Rust job](https://github.com/DavidOsipov/NevroTick/actions/runs/47828691124/job/146661562174)
+at `e41bd890e877600e7ab79712491a3c219ce051c6` reported 694 scanned Rust files,
+631 extracted without errors and 63 with errors. Readback found 332 path-qualified
+diagnostic lines across 63 distinct Rust paths.
+
+| Path group | Distinct paths |
+| --- | ---: |
+| `tools/formal` | 35 |
+| Other `tools` | 9 |
+| `policy` | 8 |
+| `third-party` | 6 |
+| `crates/nevrotick-engine` | 4 |
+| `.agents` | 1 |
+
+The four Engine paths have macro-expansion diagnostics. They are the active
+`tokio::select!` in `src/lib.rs`, inline recovery controls in
+`src/nts_ke_experiment/recovery/receiving_cases.rs` and `worker_tests.rs`, and
+`tests/private/processing_guards.rs`. The counts come from the job log.
+The precise extracted representation of each affected flow still needs
+qualified extractor evidence. The readback retains the existing analysis hold.
+
+The private diagnostic index is
+`audit8-annotations-cutoff-gzz6nhlv/hosted-codeql-readback.json` with SHA-256
+`6738f54dbee34b3ff599ab12e46a4bc74de26c9fa6d4ca5e3c873d18035e23e8`.

@@ -6452,6 +6452,44 @@ This refresh is WSL static/package-input evidence. MakeAppx, actual loader
 behavior, installed service startup, signing and release remain open under
 their existing native and package owners.
 
+#### Guarded ScmFixture archive build readback — 7 December 2026
+
+The [unsigned fixture reader](../tools/windows-service-fixture/msix/check_package.py)
+now has an explicit [guarded-build profile](../tools/windows-service-fixture/README.md#read-back-a-freshly-packed-unsigned-guarded-scmfixture).
+It first checks the independently pinned archive and authored payload. It then
+matches both archived service images against their selected guarded PE/PDB
+exports, linker maps and entry object, and matches the archived Inert
+launcher against its selected static build receipt and PE/PDB. The report
+records the two receipt digests. The inputs can originate from separate
+builds. The signed and event-resource fixture profiles retain their separate
+checks.
+
+The isolated WSL suite passed 345 portable MSIX tests. Its guarded controls
+refused incomplete options, missing baseline evidence, a wrong Inert receipt,
+and crossed or replaced members even after the archive and authored inputs
+were repinned. The two new tests first reached the previous CLI and failed
+because that profile was absent. The strict bootstrap check, ten focused
+release-role controls and the product export source-binding control passed.
+The initial broad release-role selection reached its 58-second wall bound
+and remains incomplete. The affected copied-context portable-analysis
+control passed in a private Linux scratch mount after the initial paths
+refused on free space and external-path admission. The fixture's isolated
+test setup required a private home and its own process filesystem for the
+existing held-file reader.
+
+The new CLI also passed on a synthetic ZIP envelope assembled from the
+exact retained pack inputs above, including the three emitted images.
+It independently rechecked the original service link receipt
+`9318095f788666b282b509948ce77f8ba91cccb26064a6f32cdc470abe7e6cf5` and
+Inert build receipt
+`1aacc77aab1905ee7ba25143954dfaac35311526514c551e1de6a94d1860b5b4`.
+The readback under
+`~/.local/share/nevrotick/guarded-archive-evidence-20261207.ZrsA7o4s/readback.json`
+has SHA-256 `91cd5fff4deba0afaf5097b6583b7be3c377bf6d9d7cf2a3c7905ea2cc912259`.
+Use the same profile on the exact output of a separately admitted MakeAppx
+run. Native packing, Windows loader behavior, signing, installed startup and
+complete package qualification remain open.
+
 ### B1 W11 rendered pre-start deployment-owner source child — 6 December 2026
 
 This finite CHECK-20/26 and W11-W05 slice records four **candidate
@@ -8329,3 +8367,36 @@ Its separately approved baseline and resolver need a dedicated update before
 using this root vendor. The manual and PR #41 fixture lane therefore remains
 incomplete. The separate state-guidance and archived Slint graphs retain their
 own admission.
+
+#### Ordinary successor to the adopted fixture lock — 7 December 2026
+
+The standalone fixture resolver now starts an ordinary update from the
+adopted 38-package post-PPL lock. It checks the candidate and caller baseline
+against the exact nested lock and registry identities, then confirms the
+tracked accepted lock before the child and before publication. Its receipt
+retains the original fixture PPL decision as lineage and binds it to the
+canonical hash of that completed resolution,
+`f0db356a1c3a660f48d765581d945f90e688631dc5a2215b7b7947fe1357f8dd`.
+The metadata child uses the ordinary 14-day rule. The original precise PPL
+reproduction and its historical baseline remain independently verifiable.
+
+The two initial successor controls reached the pre-PPL baseline refusal.
+The updated candidate passed 50 graph-admission controls, two pinned Cargo
+cooldown controls against an isolated test registry, 198 portable analysis
+controls, 18 journal reader controls and strict bootstrap admission. New
+controls exercise one ordinary metadata transcript, retained decision
+tampering, rejection of a too-young
+version, and accepted-lock drift before publication. The earlier PPL
+reproduction packet was checked against all 38 current records and edges.
+The source scope changes no manifest, lock, advisory policy or vendor tree.
+Current journal metric admission still needs its own source binding.
+
+The fixture-only `serde_json 1.0.157` proposal is retained in
+`~/.local/share/nevrotick/fixture-cooldown-evidence-20261207.WiWgHT10/proposal.json`,
+SHA-256
+`982fbe397471e835a50b2fbba3208e3ef2d65cc31e0fb43104689985d5f25cc4`.
+It changes only that development pin and the lock's corresponding version
+and checksum, with all 38 packages and their edges preserved. Use the
+ordinary eligibility date of 21 December 2026 at 07:08 Tbilisi time or a
+separately recorded exact fixture decision. Guarded reproduction, review and
+the configured standalone fixture checks still precede qualification.

@@ -1,8 +1,8 @@
 //! Bounded whole-interval knowledge, without date guesses or clock authority.
 
 use super::{
-    EraWindow, LeapDateScope, LeapError, LeapEventKnowledge, LeapInterpretation, LeapKnowledge,
-    LeapOffsetKnowledge, UtcCoordinateQ32, coordinate_ticks, second_ticks,
+    EraWindow, LeapAtDayEnd, LeapDateScope, LeapError, LeapEventKnowledge, LeapInterpretation,
+    LeapKnowledge, LeapOffsetKnowledge, UtcCoordinateQ32, coordinate_ticks, second_ticks,
     validation::is_month_start,
 };
 
@@ -19,18 +19,10 @@ pub(super) fn interpret(
     dates: EraWindow,
     scope: LeapDateScope,
 ) -> Result<LeapInterpretation, LeapError> {
-    if dates.earliest() < scope.dates.earliest() || dates.latest() > scope.dates.latest() {
-        return Err(LeapError::UnsupportedDates);
-    }
+    require_scope(dates, scope)?;
     let earliest: i128 = coordinate_ticks(dates.earliest());
     let latest: i128 = coordinate_ticks(dates.latest());
-    let historical_before = knowledge.history_before.ntp_seconds();
-    let known_before: i128 = second_ticks(knowledge.expiry.map_or(historical_before, |expiry| {
-        historical_before.max(expiry.ntp_seconds())
-    }));
-    let continuous_from: Option<i128> = knowledge
-        .continuous
-        .map(|rule| second_ticks(rule.ntp_seconds()));
+    let (known_before, continuous_from): (i128, Option<i128>) = coverage_bounds(knowledge);
     let bridged = continuous_from.is_some_and(|start| start <= known_before);
     let offsets_complete = latest < known_before || bridged;
     let events_complete = offsets_complete
@@ -77,6 +69,79 @@ pub(super) fn interpret(
             continuous_from,
         )?,
     })
+}
+
+/// Query the first midnight strictly after the single supported peer day.
+///
+/// Both endpoints must belong to the same UTC day to make a signed decision.
+/// Checked records are adjacent one-second changes at UTC month starts.
+///
+/// # Errors
+/// Rejects a hypothesis outside scope or an unrepresentable derived midnight.
+pub(super) fn event_at_day_end(
+    knowledge: &LeapKnowledge<'_>,
+    possible_date: EraWindow,
+    scope: LeapDateScope,
+) -> Result<LeapAtDayEnd, LeapError> {
+    require_scope(possible_date, scope)?;
+    let day_ticks: i128 = second_ticks(86_400);
+    let first_day: i128 = coordinate_ticks(possible_date.earliest()).div_euclid(day_ticks);
+    let last_day: i128 = coordinate_ticks(possible_date.latest()).div_euclid(day_ticks);
+    if first_day != last_day {
+        return Ok(LeapAtDayEnd::AmbiguousDay);
+    }
+
+    // Checked UTC coordinates leave room for one more day in i128.
+    let midnight: i128 = coordinate_ticks(
+        UtcCoordinateQ32::new((first_day + 1) * day_ticks)
+            .map_err(|_| LeapError::UnsupportedDates)?,
+    );
+    let seconds: u64 =
+        u64::try_from(midnight / second_ticks(1)).map_err(|_| LeapError::UnsupportedDates)?;
+    if !is_month_start(seconds) {
+        return Ok(LeapAtDayEnd::NoEvent);
+    }
+    for pair in knowledge.records.array_windows::<2>() {
+        let &[(_, before), (second, after)]: &[(u64, i32); 2] = pair;
+        if second == seconds {
+            return Ok(if after > before {
+                LeapAtDayEnd::Positive
+            } else {
+                LeapAtDayEnd::Negative
+            });
+        }
+    }
+    let (known_before, continuous_from): (i128, Option<i128>) = coverage_bounds(knowledge);
+    Ok(
+        if midnight < known_before || continuous_from.is_some_and(|start| midnight >= start) {
+            LeapAtDayEnd::NoEvent
+        } else {
+            LeapAtDayEnd::Unknown
+        },
+    )
+}
+
+/// Return the exclusive finite end and optional inclusive continuous start in Q32.
+fn coverage_bounds(knowledge: &LeapKnowledge<'_>) -> (i128, Option<i128>) {
+    let historical_before: u64 = knowledge.history_before.ntp_seconds();
+    let known_before: i128 = second_ticks(knowledge.expiry.map_or(historical_before, |expiry| {
+        historical_before.max(expiry.ntp_seconds())
+    }));
+    let continuous_from: Option<i128> = knowledge
+        .continuous
+        .map(|rule| second_ticks(rule.ntp_seconds()));
+    (known_before, continuous_from)
+}
+
+/// Require the complete inclusive hypothesis to fit the caller's date scope.
+///
+/// # Errors
+/// Refuse if either endpoint is outside the scope.
+fn require_scope(dates: EraWindow, scope: LeapDateScope) -> Result<(), LeapError> {
+    if dates.earliest() < scope.dates.earliest() || dates.latest() > scope.dates.latest() {
+        return Err(LeapError::UnsupportedDates);
+    }
+    Ok(())
 }
 
 /// Search the intersection of the inclusive date window with uncovered UTC.

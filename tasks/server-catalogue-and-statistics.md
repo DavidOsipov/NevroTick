@@ -5290,3 +5290,44 @@ The staged recent-page receipt above retains its earlier source identity.
 Actual Engine/scheduler handoff, mixed-cohort production batches, gap and
 cross-segment consumers, qualified age, file durability/B_Q, native storage
 and release evidence remain open.
+
+### Q-S05 last known usable RTT — 7 December 2026
+
+The [fixture health reader](../tools/statistics-v1-candidate/terminal_batch.py)
+also returns an optional last-known-usable RTT in the same SQLite snapshot.
+The result retains the exact checked observation, its original cohort,
+observation instant, input sequence and recording commit. It chooses the
+greatest original observation instant from the at most six retained RTT rows.
+Within this single producer and clock segment, a higher input sequence breaks
+an equal-time tie. A zero RTT qualifies and the observation has its own
+explicitly unknown age.
+
+The latest health still describes the newest original attempt-start cohort.
+That cohort can show no valid values while the separately labelled observation
+comes from an earlier cohort. If all retained observations lack an RTT, the
+labelled observation is absent. The reader verifies the retained rows against
+their original inputs and checks the cohort and final-window state before
+publishing either result. It adds no query, storage, schema or migration.
+
+Both focused controls reached the reader and reproduced the missing field on
+the previous source. The accepted candidate passed **87/87** statistics tests
+on Python 3.12.3 and SQLite 3.45.1 in the isolated WSL runner. The new checks
+cover no usable values, observation and commit order disagreeing, zero RTT
+winning an equal-time tie, sealing, and a well-shaped forged RTT refused
+without database writes. The existing late-assessment control also compares
+both projections before and after its update. Three targeted substitutions
+for input-first order, no tie-breaker, and a truthiness filter failed their
+intended assertions. The configured strict bootstrap check and independent
+source review passed.
+
+The source SHA-256 is
+`9c3c22bd73cf24a4b7e4798ec7147fd22677a3f8bf95c63d9745b28e6d678f2c`.
+The test source SHA-256 is
+`47e1d65043711dc0f1d353ecaea3a81a083f3c73f2701dc07550254f323a6ae1`.
+The isolated suite log under
+`~/.local/share/nevrotick/q-s05-last-usable-evidence-20261207.e218vqFr/green.log`
+has SHA-256 `276a980d35a2c8d9eb6003abdf379bb02589bd6af6b3ec323df69f85c73e46cc`.
+The result is limited to retained detail in one comparison domain. Product
+Engine/scheduler ingestion, qualified age and cross-segment comparisons,
+detail-retirement behavior, protected durable storage and release acceptance
+remain open.

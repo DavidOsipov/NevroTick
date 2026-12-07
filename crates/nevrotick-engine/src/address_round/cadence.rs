@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! Explicitly controlled cadence activation and one managed address round per revision.
-//! The fixture policy and clock have independent custody. One synchronous driver
-//! owns the installed schedule and retains its first round outcome until replacement.
+//! The same-thread owner controls installation and settlement. A prepared round can
+//! run separately and return its original outcome only after real driver retirement.
 
 use std::{
-    cell::Cell,
+    cell::{Cell, RefCell, RefMut},
     error::Error,
     fmt,
     num::NonZeroU64,
@@ -46,6 +46,8 @@ pub enum CadenceRefusal {
     PendingUpdate,
     /// The observation is stale or inconsistent with the original operation state.
     Observation,
+    /// Invalidating the original active round exhausted its control generation.
+    RoundInvalidation,
 }
 
 impl fmt::Display for CadenceRefusal {
@@ -62,6 +64,7 @@ impl fmt::Display for CadenceRefusal {
             Self::Predecessor => "unexpected controlled cadence predecessor",
             Self::PendingUpdate => "another controlled cadence operation is pending",
             Self::Observation => "inapplicable controlled cadence observation",
+            Self::RoundInvalidation => "controlled cadence round invalidation failed",
         })
     }
 }
@@ -96,14 +99,16 @@ struct IssuedOperation {
 struct FrameIdentity {
     /// Independent allocations may use identical numeric labels.
     label: NonZeroU64,
+    /// Latest admitted time, or unavailable after withdrawal. Only the clock writes it.
+    reading: Cell<Option<Instant>>,
+    /// Any registered round stays active through exact settlement, even across issuers.
+    active: RefCell<Option<ControlHandle>>,
 }
 
 /// Controls readings in one unchanged monotonic fixture frame.
 pub struct ControlledCadenceClock {
     /// Original frame identity retained even after withdrawal.
     frame: Rc<FrameIdentity>,
-    /// Latest admitted time, or unavailable after withdrawal.
-    reading: Option<Instant>,
 }
 
 impl ControlledCadenceClock {
@@ -111,8 +116,11 @@ impl ControlledCadenceClock {
     #[must_use]
     pub fn new(label: NonZeroU64, initial: Instant) -> Self {
         Self {
-            frame: Rc::new(FrameIdentity { label }),
-            reading: Some(initial),
+            frame: Rc::new(FrameIdentity {
+                label,
+                reading: Cell::new(Some(initial)),
+                active: RefCell::new(None),
+            }),
         }
     }
 
@@ -120,17 +128,21 @@ impl ControlledCadenceClock {
     /// # Errors
     /// Refuse a withdrawn frame or an earlier reading.
     pub fn advance_to(&mut self, reading: Instant) -> Result<(), CadenceRefusal> {
-        let current: Instant = self.reading.ok_or(CadenceRefusal::ClockFrame)?;
+        let current: Instant = self.frame.reading.get().ok_or(CadenceRefusal::ClockFrame)?;
         if reading < current {
             return Err(CadenceRefusal::ClockRegression);
         }
-        self.reading = Some(reading);
+        self.frame.reading.set(Some(reading));
         Ok(())
     }
 
-    /// Permanently withdraw the original frame from controlled admission.
+    /// Stop the exact active round before permanently withdrawing its frame.
+    /// Its active slot remains held until actual settlement.
     pub fn withdraw(&mut self) {
-        self.reading = None;
+        if let Some(handle) = self.frame.active.borrow().as_ref() {
+            handle.stop();
+        }
+        self.frame.reading.set(None);
     }
 
     /// Require the original allocation and a current reading for activation or claims.
@@ -140,7 +152,7 @@ impl ControlledCadenceClock {
         if !Rc::ptr_eq(&self.frame, original) {
             return Err(CadenceRefusal::ClockFrame);
         }
-        self.reading.ok_or(CadenceRefusal::ClockFrame)
+        self.frame.reading.get().ok_or(CadenceRefusal::ClockFrame)
     }
 }
 
@@ -187,7 +199,11 @@ impl CadenceTiming {
         due: Instant,
         cutoff: Instant,
     ) -> Result<Self, CadenceRefusal> {
-        clock.reading.ok_or(CadenceRefusal::ClockFrame)?;
+        clock
+            .frame
+            .reading
+            .get()
+            .ok_or(CadenceRefusal::ClockFrame)?;
         let candidate: TimingCandidate = TimingCandidate {
             coordinates: (interval, due, cutoff),
         };
@@ -396,7 +412,11 @@ impl CadencePolicyIssuer {
         if let Some(frame) = &self.frame {
             clock.read_in(frame)?;
         } else {
-            clock.reading.ok_or(CadenceRefusal::ClockFrame)?;
+            clock
+                .frame
+                .reading
+                .get()
+                .ok_or(CadenceRefusal::ClockFrame)?;
         }
         Ok(())
     }
@@ -477,6 +497,8 @@ pub enum CadenceTrigger {
     Unconfigured,
     /// The original due instant has not been reached.
     Early,
+    /// The frame still holds an original round through actual completion transfer.
+    RoundInFlight,
     /// This due claim is already spent; any returned outcome remains readable.
     AlreadyClaimed,
     /// The due claim ran its one path and retained the result.
@@ -521,10 +543,8 @@ struct PendingUpdate {
 enum RoundClaim {
     /// The owner may consider a due trigger.
     Unspent,
-    /// The claim was consumed before external work and has no returned result.
-    Spent,
-    /// The first actual outcome is retained.
-    Finished(CadenceRoundOutcome),
+    /// The claim was consumed. It retains its returned outcome until transfer.
+    Spent(Option<CadenceRoundOutcome>),
 }
 
 /// Original installed schedule and its own claim state.
@@ -535,10 +555,188 @@ struct InstalledSchedule {
     claim: RoundClaim,
 }
 
-/// Controlled synchronous driver with fixed source, configuration and driver controls.
+impl InstalledSchedule {
+    /// Transfer the returned result, leaving the original claim spent.
+    fn take_round_receipt(&mut self) -> Option<CadenceRoundReceipt> {
+        let RoundClaim::Spent(outcome) = &mut self.claim else {
+            return None;
+        };
+        Some(CadenceRoundReceipt {
+            revision: self.facts.candidate,
+            cutoff: self.facts.timing.coordinates.2,
+            outcome: outcome.take()?,
+        })
+    }
+}
+
+/// Retained custody of the original operation while its prepared work is outside the owner.
+struct InFlightRound {
+    /// Original schedule operation, including its original frame.
+    facts: Rc<UpdateFacts>,
+    /// Checked inner deadline passed unchanged to the prepared round.
+    cutoff: Instant,
+    /// Exact actual watch channel kept through completion transfer.
+    handle: ControlHandle,
+}
+
+/// Result of a start that either stayed with the owner or prepared exact round work.
+#[must_use]
+pub(super) enum CadenceRoundStart<'a> {
+    /// The existing synchronous disposition, including finished preflight outcomes.
+    Disposition(CadenceTrigger),
+    /// Move-only work carrying the original checked preparation.
+    Prepared(CadenceRoundWork<'a>),
+}
+
+/// Work that can run the exact prepared operation once and produce its sole completion.
+#[must_use]
+pub(super) struct CadenceRoundWork<'a> {
+    /// Original configured, fixed, no-refresh plan. One boxed plan bounds the start
+    /// result's size even when the caller receives only a refusal.
+    prepared: Box<PreparedAddressRound>,
+    /// Original checked driver controls.
+    controls: &'a ControlSchedule,
+    /// Actual watch channel identity carried through the execution return.
+    handle: ControlHandle,
+}
+
+impl CadenceRoundWork<'_> {
+    /// Run the original bounded driver through its actual cleanup and runtime drop.
+    pub(super) fn run(self) -> CadenceRoundCompletion {
+        let Self {
+            prepared,
+            controls,
+            handle,
+        } = self;
+        let outcome: CadenceRoundOutcome = match execute_address_round(*prepared, controls) {
+            Ok(report) => CadenceRoundOutcome::Report(Box::new(report)),
+            Err(error) => CadenceRoundOutcome::ExecutionRefused(error),
+        };
+        CadenceRoundCompletion { handle, outcome }
+    }
+
+    /// Observe the selected actual plan's guarded effects in causal tests.
+    #[cfg(test)]
+    pub(super) fn set_test_final_guard_observer(
+        &mut self,
+        observer: impl Fn(crate::series::TestFinalGuardEvent, &ControlHandle) + Send + Sync + 'static,
+    ) {
+        self.prepared.test_final_guard_observer = Some(std::sync::Arc::new(observer));
+    }
+}
+
+/// Authentic move-only result created only by the execution of prepared work.
+#[must_use]
+pub(super) struct CadenceRoundCompletion {
+    /// Actual identity of the round that returned.
+    handle: ControlHandle,
+    /// Original refusal or report after that return.
+    outcome: CadenceRoundOutcome,
+}
+
+/// One completed cadence claim and its original schedule facts.
 ///
-/// Exclusive borrowing serializes changes with the actual driving and retirement of
-/// the real round. Source admission checks current source policy independently.
+/// This inert receipt carries no current admission or clock authority. Its
+/// outcome distinguishes refusals before an actual round from a driver report.
+/// Only a cadence owner can bind these facts to a returned outcome.
+///
+/// ```compile_fail,E0451
+/// use std::{num::NonZeroU64, time::Instant};
+/// use nevrotick_engine::cadence::{CadenceRoundOutcome, CadenceRoundReceipt};
+/// let _forged: CadenceRoundReceipt = CadenceRoundReceipt {
+///     revision: NonZeroU64::MIN,
+///     cutoff: Instant::now(),
+///     outcome: CadenceRoundOutcome::CutoffElapsed,
+/// };
+/// ```
+#[must_use = "retain the original cadence outcome"]
+pub struct CadenceRoundReceipt {
+    /// The original policy revision.
+    revision: NonZeroU64,
+    /// The original work deadline.
+    cutoff: Instant,
+    /// The original refusal or report.
+    outcome: CadenceRoundOutcome,
+}
+
+impl CadenceRoundReceipt {
+    /// Read the original policy revision.
+    #[must_use]
+    pub const fn revision(&self) -> NonZeroU64 {
+        self.revision
+    }
+
+    /// Read the original work cutoff in the process-local monotonic domain.
+    #[must_use]
+    pub const fn cutoff(&self) -> Instant {
+        self.cutoff
+    }
+
+    /// Inspect the original refusal or report.
+    #[must_use]
+    pub const fn outcome(&self) -> &CadenceRoundOutcome {
+        &self.outcome
+    }
+
+    /// Transfer the original refusal or report without keeping the receipt.
+    pub fn into_outcome(self) -> CadenceRoundOutcome {
+        self.outcome
+    }
+}
+
+impl fmt::Debug for CadenceRoundReceipt {
+    /// Inspect historical metadata and the closed outcome without exposing peer or packet data.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self {
+            revision,
+            cutoff,
+            outcome,
+        } = self;
+        let category: &str = match outcome {
+            CadenceRoundOutcome::SourceRefused(_) => "source refused",
+            CadenceRoundOutcome::CutoffElapsed => "cutoff elapsed",
+            CadenceRoundOutcome::PreparationRefused(_) => "preparation refused",
+            CadenceRoundOutcome::ExecutionRefused(_) => "execution refused",
+            CadenceRoundOutcome::Report(_) => "round reported",
+        };
+        formatter
+            .debug_struct("CadenceRoundReceipt")
+            .field("revision", revision)
+            .field("cutoff", cutoff)
+            .field("outcome", &category)
+            .finish()
+    }
+}
+
+/// Successful installation with any original completed claim it replaced.
+///
+/// The caller owns the returned receipt. Reading back the installed status
+/// later recovers the acknowledgement without creating another receipt.
+#[must_use = "retain the activation acknowledgement and any previous round receipt"]
+pub struct CadenceActivation {
+    /// Status of the newly installed schedule.
+    status: CadenceStatus,
+    /// An unsettled worker stays with the owner and supplies its receipt later.
+    previous_round: Option<CadenceRoundReceipt>,
+}
+
+impl CadenceActivation {
+    /// Read the status acknowledged by this installation.
+    pub const fn status(&self) -> CadenceStatus {
+        self.status
+    }
+
+    /// Transfer the acknowledgement and any unread completed claim from the
+    /// replaced schedule.
+    pub fn into_parts(self) -> (CadenceStatus, Option<CadenceRoundReceipt>) {
+        (self.status, self.previous_round)
+    }
+}
+
+/// Controlled owner of the fixed source and schedule while the original round runs.
+///
+/// The same thread serializes admission, activation and settlement and retains one
+/// in-flight record. Only the checked preparation and original controls can leave it.
 pub struct ControlledCadence<'a> {
     /// Bound fixture policy issuer.
     issuer: Rc<IssuerIdentity>,
@@ -554,6 +752,8 @@ pub struct ControlledCadence<'a> {
     pending: Option<PendingUpdate>,
     /// Installation kept intact while a change is pending.
     installed: Option<InstalledSchedule>,
+    /// Original record persists across activation, withdrawal and lost completion.
+    in_flight: Option<InFlightRound>,
 }
 
 impl<'a> ControlledCadence<'a> {
@@ -581,6 +781,7 @@ impl<'a> ControlledCadence<'a> {
             controls,
             pending: None,
             installed: None,
+            in_flight: None,
         })
     }
 
@@ -644,13 +845,15 @@ impl<'a> ControlledCadence<'a> {
     }
 
     /// Install the complete original saved schedule before acknowledging activation.
+    /// Transfer any unread completed claim from the replaced schedule in the acknowledgement.
     /// # Errors
     /// Foreign, mismatched or unresolved save evidence cannot install a schedule.
+    /// Failure to invalidate the prior round preserves the issuer fence.
     pub fn activate(
         &mut self,
         update: &CadenceUpdate,
         clock: &ControlledCadenceClock,
-    ) -> Result<CadenceStatus, CadenceRefusal> {
+    ) -> Result<CadenceActivation, CadenceRefusal> {
         self.check_context(&update.facts, clock)?;
         self.issuer.current_operation(update.facts.operation)?;
         let pending: &PendingUpdate = self.pending.as_ref().ok_or(CadenceRefusal::Observation)?;
@@ -659,13 +862,32 @@ impl<'a> ControlledCadence<'a> {
         {
             return Err(CadenceRefusal::Observation);
         }
-        self.installed = Some(InstalledSchedule {
-            facts: Rc::clone(&pending.facts),
-            claim: RoundClaim::Unspent,
-        });
+        if let Some(active) = self.in_flight.as_ref()
+            && self
+                .installed
+                .as_ref()
+                .is_some_and(|current: &InstalledSchedule| {
+                    Rc::ptr_eq(&current.facts, &active.facts)
+                })
+        {
+            active
+                .handle
+                .invalidate()
+                .map_err(|_: PilotError| CadenceRefusal::RoundInvalidation)?;
+        }
+        let previous_round: Option<CadenceRoundReceipt> = self
+            .installed
+            .replace(InstalledSchedule {
+                facts: Rc::clone(&pending.facts),
+                claim: RoundClaim::Unspent,
+            })
+            .and_then(|mut previous: InstalledSchedule| previous.take_round_receipt());
         self.pending = None;
         self.issuer.settle(self.installed_revision());
-        self.status(clock)
+        Ok(CadenceActivation {
+            status: self.current_status(),
+            previous_round,
+        })
     }
 
     /// Recover a lost reply by reading the actual installed operation.
@@ -697,6 +919,11 @@ impl<'a> ControlledCadence<'a> {
         if !Rc::ptr_eq(&self.frame, &clock.frame) {
             return Err(CadenceRefusal::ClockFrame);
         }
+        Ok(self.current_status())
+    }
+
+    /// Project installation and availability from this owner's already checked frame.
+    fn current_status(&self) -> CadenceStatus {
         let installed: Option<NonZeroU64> = self.installed_revision();
         let (saved, activity): (Option<NonZeroU64>, CadenceActivity) = match self.pending.as_ref() {
             Some(update) => match update.stage {
@@ -714,7 +941,7 @@ impl<'a> ControlledCadence<'a> {
             saved,
             installed,
             frame: self.frame.label,
-            activity: if clock.reading.is_some() {
+            activity: if self.frame.reading.get().is_some() {
                 activity
             } else {
                 CadenceActivity::FrameUnavailable
@@ -732,16 +959,25 @@ impl<'a> ControlledCadence<'a> {
             status.cutoff = Some(cutoff);
             status.claimed = !matches!(schedule.claim, RoundClaim::Unspent);
         }
-        Ok(status)
+        status
     }
 
-    /// Borrow the first actual outcome while this revision remains installed.
+    /// Borrow the first actual outcome while this revision remains installed
+    /// and its receipt is still held.
     #[must_use]
     pub fn round_outcome(&self) -> Option<&CadenceRoundOutcome> {
         match &self.installed.as_ref()?.claim {
-            RoundClaim::Finished(outcome) => Some(outcome),
-            RoundClaim::Unspent | RoundClaim::Spent => None,
+            RoundClaim::Spent(outcome) => outcome.as_ref(),
+            RoundClaim::Unspent => None,
         }
+    }
+
+    /// Transfer the installed schedule's completed claim once.
+    ///
+    /// The claim remains spent. A borrowed result or an absent result does
+    /// not alter the original worker or its pending settlement.
+    pub fn take_round_receipt(&mut self) -> Option<CadenceRoundReceipt> {
+        self.installed.as_mut()?.take_round_receipt()
     }
 
     /// Claim a due schedule before binding, entropy or I/O and retain its first result.
@@ -750,11 +986,21 @@ impl<'a> ControlledCadence<'a> {
         clock: &ControlledCadenceClock,
         config: AddressRoundConfig,
     ) -> CadenceTrigger {
-        self.trigger_with_prepare(clock, config, ConfiguredAddressRound::prepare_before)
+        let started: CadenceRoundStart<'a> = self.start_round(clock, config);
+        self.run_started_round(started)
     }
 
-    /// Share the actual claim, source binding, and driver with the causal entropy control.
-    fn trigger_with_prepare(
+    /// Spend one eligible claim and start its configured preparation.
+    pub(super) fn start_round(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        config: AddressRoundConfig,
+    ) -> CadenceRoundStart<'a> {
+        self.start_round_with_prepare(clock, config, ConfiguredAddressRound::prepare_before)
+    }
+
+    /// Share exact configured admission with the causal entropy control.
+    fn start_round_with_prepare(
         &mut self,
         clock: &ControlledCadenceClock,
         config: AddressRoundConfig,
@@ -763,44 +1009,124 @@ impl<'a> ControlledCadence<'a> {
             Instant,
         )
             -> Result<Option<(PreparedAddressRound, ControlHandle)>, PilotError>,
-    ) -> CadenceTrigger {
+    ) -> CadenceRoundStart<'a> {
         let Ok(now): Result<Instant, CadenceRefusal> = clock.read_in(&self.frame) else {
-            return CadenceTrigger::FrameUnavailable;
+            return CadenceRoundStart::Disposition(CadenceTrigger::FrameUnavailable);
         };
         if self.issuer.has_unresolved() {
-            return CadenceTrigger::Unreconciled;
+            return CadenceRoundStart::Disposition(CadenceTrigger::Unreconciled);
         }
         let Some(schedule): Option<&mut InstalledSchedule> = self.installed.as_mut() else {
-            return CadenceTrigger::Unconfigured;
+            return CadenceRoundStart::Disposition(CadenceTrigger::Unconfigured);
         };
+        // Hold the same-thread reservation through actual preparation. No driver or
+        // caller obtains a channel until preparation has produced its exact work.
+        let Ok(mut active): Result<RefMut<'_, Option<ControlHandle>>, std::cell::BorrowMutError> =
+            self.frame.active.try_borrow_mut()
+        else {
+            return CadenceRoundStart::Disposition(CadenceTrigger::RoundInFlight);
+        };
+        if active.is_some() {
+            return CadenceRoundStart::Disposition(CadenceTrigger::RoundInFlight);
+        }
         if !matches!(schedule.claim, RoundClaim::Unspent) {
-            return CadenceTrigger::AlreadyClaimed;
+            return CadenceRoundStart::Disposition(CadenceTrigger::AlreadyClaimed);
         }
         let (_, due, cutoff): (Duration, Instant, Instant) = schedule.facts.timing.coordinates;
         if now < due {
-            return CadenceTrigger::Early;
+            return CadenceRoundStart::Disposition(CadenceTrigger::Early);
         }
-        schedule.claim = RoundClaim::Spent;
-        if now >= cutoff {
-            schedule.claim = RoundClaim::Finished(CadenceRoundOutcome::CutoffElapsed);
-            return CadenceTrigger::Claimed;
+        schedule.claim = RoundClaim::Spent(None);
+        let preparation: Result<(PreparedAddressRound, ControlHandle), CadenceRoundOutcome> =
+            if now >= cutoff {
+                Err(CadenceRoundOutcome::CutoffElapsed)
+            } else {
+                self.source
+                    .address_round_for_configuration(self.configuration, config)
+                    .map_err(CadenceRoundOutcome::SourceRefused)
+                    .and_then(|bound: ConfiguredAddressRound| {
+                        prepare(bound, cutoff)
+                            .map_err(CadenceRoundOutcome::PreparationRefused)?
+                            .ok_or(CadenceRoundOutcome::CutoffElapsed)
+                    })
+            };
+        match preparation {
+            Err(outcome) => {
+                schedule.claim = RoundClaim::Spent(Some(outcome));
+                CadenceRoundStart::Disposition(CadenceTrigger::Claimed)
+            }
+            Ok((prepared, handle)) => {
+                *active = Some(handle.clone());
+                self.in_flight = Some(InFlightRound {
+                    facts: Rc::clone(&schedule.facts),
+                    cutoff,
+                    handle: handle.clone(),
+                });
+                CadenceRoundStart::Prepared(CadenceRoundWork {
+                    prepared: Box::new(prepared),
+                    controls: self.controls,
+                    handle,
+                })
+            }
         }
-        let outcome: CadenceRoundOutcome = match self
-            .source
-            .address_round_for_configuration(self.configuration, config)
-        {
-            Err(error) => CadenceRoundOutcome::SourceRefused(error),
-            Ok(bound) => match prepare(bound, cutoff) {
-                Err(error) => CadenceRoundOutcome::PreparationRefused(error),
-                Ok(None) => CadenceRoundOutcome::CutoffElapsed,
-                Ok(Some((prepared, _))) => match execute_address_round(prepared, self.controls) {
-                    Err(error) => CadenceRoundOutcome::ExecutionRefused(error),
-                    Ok(report) => CadenceRoundOutcome::Report(Box::new(report)),
-                },
-            },
+    }
+
+    /// Settle only the exact original work after the driver and its cleanup returned.
+    ///
+    /// A current completion stays attached to its installed schedule. A superseded
+    /// or withdrawn completion is transferred as history with its original facts.
+    /// # Errors
+    /// Preserve and return the untouched completion unless it matches both this owner's
+    /// retained record and the frame's exact active channel.
+    pub(super) fn settle_round(
+        &mut self,
+        completion: CadenceRoundCompletion,
+    ) -> Result<Option<CadenceRoundReceipt>, CadenceRoundCompletion> {
+        let Ok(mut frame_active): Result<
+            RefMut<'_, Option<ControlHandle>>,
+            std::cell::BorrowMutError,
+        > = self.frame.active.try_borrow_mut() else {
+            return Err(completion);
         };
-        schedule.claim = RoundClaim::Finished(outcome);
-        CadenceTrigger::Claimed
+        if !frame_active
+            .as_ref()
+            .is_some_and(|handle: &ControlHandle| handle.same_channel(&completion.handle))
+        {
+            return Err(completion);
+        }
+        let Some(original): Option<InFlightRound> = self
+            .in_flight
+            .take_if(|active: &mut InFlightRound| active.handle.same_channel(&completion.handle))
+        else {
+            return Err(completion);
+        };
+        *frame_active = None;
+        if self.frame.reading.get().is_some()
+            && let Some(schedule) = self.installed.as_mut()
+            && Rc::ptr_eq(&schedule.facts, &original.facts)
+        {
+            schedule.claim = RoundClaim::Spent(Some(completion.outcome));
+            return Ok(None);
+        }
+        Ok(Some(CadenceRoundReceipt {
+            revision: original.facts.candidate,
+            cutoff: original.cutoff,
+            outcome: completion.outcome,
+        }))
+    }
+
+    /// Run the synchronous facade through the same start and exact settlement path.
+    fn run_started_round(&mut self, started: CadenceRoundStart<'a>) -> CadenceTrigger {
+        match started {
+            CadenceRoundStart::Disposition(disposition) => disposition,
+            CadenceRoundStart::Prepared(work) => {
+                match self.settle_round(work.run()) {
+                    Ok(_history) => CadenceTrigger::Claimed,
+                    // The original frame stays fenced if authentic transfer fails.
+                    Err(_unaccepted) => CadenceTrigger::RoundInFlight,
+                }
+            }
+        }
     }
 
     /// Check every allocation that makes the original update applicable.
@@ -836,12 +1162,13 @@ impl<'a> ControlledCadence<'a> {
         config: AddressRoundConfig,
         fill: impl FnOnce(&mut [u8; 24]) -> Result<(), PilotError>,
     ) -> CadenceTrigger {
-        self.trigger_with_prepare(
+        let started: CadenceRoundStart<'a> = self.start_round_with_prepare(
             clock,
             config,
             |bound: ConfiguredAddressRound, cutoff: Instant| {
                 bound.prepare_before_with_entropy(cutoff, fill)
             },
-        )
+        );
+        self.run_started_round(started)
     }
 }

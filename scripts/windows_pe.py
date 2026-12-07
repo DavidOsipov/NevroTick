@@ -17,6 +17,9 @@ from uuid import UUID
 MAX_PE_BYTES = 64 * 1024 * 1024
 # Matches the existing per-file build sandbox ceiling.
 MAX_PDB_BYTES = 256 * 1024 * 1024
+MAX_UI_ENTRY_OBJECT_BYTES = 64 * 1024
+MAX_UI_ENTRY_MAP_BYTES = 32 * 1024**2
+_MAX_UI_ENTRY_IMPORT_SLOTS = 4096
 SERVICE_ENTRY_NAME = "nevrotick_service_entry"
 SERVICE_ENTRY_OBJECT = "service-entry.obj"
 _MSF_MAGIC = b"Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0"
@@ -390,7 +393,7 @@ def _linked_public(public_rows: str, name: str, role: str) -> tuple[int, int, in
 
 def _linked_preentry_declarations(
     data: bytes, map_text: str, *, subsystem: str, role: str, gate_name: str,
-    gate_origins: tuple[str, str], map_limit: int,
+    gate_origins: tuple[str, str], map_limit: int, crt_member: tuple[str, str] | None = None,
 ) -> dict[str, object]:
     """Reconcile the LLD startup and TLS publics with the selected PE bytes."""
     observed, tls_index = _preentry_declarations(data, subsystem=subsystem, role=role)
@@ -427,6 +430,12 @@ def _linked_preentry_declarations(
             _require(origin in gate_origins, f"Linked {role} gate object differs.")
             _require((int(map_entry[1], 16), int(map_entry[2], 16)) == mapped,
                      f"{role} LLD map entry point differs from the gate symbol.")
+        elif crt_member is not None:
+            library: str
+            member: str
+            library, _, member = origin.partition(":")
+            _require((library, PureWindowsPath(member).name) == crt_member,
+                     f"Linked {role} CRT public has a different library member.")
         rvas[name] = rva
     gate: int = rvas[gate_name]
     crt: int = rvas["mainCRTStartup"]
@@ -450,11 +459,12 @@ def service_link_preentry_declarations(data: bytes, map_text: str) -> dict[str, 
     )
 
 
-def ui_preentry_declarations(data: bytes, map_text: str, *, object_sha256: str) -> dict[str, object]:
+def ui_preentry_declarations(data: bytes, map_text: str, *, object_sha256: str,
+                             require_crt_member: bool = False) -> dict[str, object]:
     """Bind the guarded GUI entry and distinct CRT public to executable image bytes.
 
-    Independent disassembly checks the transfer and startup instructions.
-    Runtime dependencies qualify separately.
+    Fresh-build readback also requires the selected CRT map member. The
+    caller checks call instructions and runtime dependencies separately.
     """
     _require(type(object_sha256) is str and re.fullmatch(r"[0-9a-f]{64}", object_sha256) is not None,
              "UI startup readback requires the exact gate object digest.")
@@ -462,7 +472,237 @@ def ui_preentry_declarations(data: bytes, map_text: str, *, object_sha256: str) 
     return _linked_preentry_declarations(
         data, map_text, subsystem="gui", role="UI", gate_name="nevrotick_ui_entry",
         gate_origins=(leaf, "/work/metadata/" + leaf), map_limit=64 * 1024**2,
+        crt_member=("msvcrt", "exe_main.obj") if require_crt_member else None,
     )
+
+
+class _CoffSymbol(NamedTuple):
+    name: bytes
+    value: int
+    section: int
+    kind: int
+    storage: int
+    auxiliary: int
+
+
+class _UiEntryRelocation(NamedTuple):
+    offset: int
+    target: bytes
+
+
+def _ui_coff_symbols(data: bytes, table: int, count: int) -> dict[int, _CoffSymbol]:
+    """Index the primary COFF symbols while keeping auxiliary indices unavailable."""
+    strings: int = table + count * 18
+    _require(count > 0 and strings + 4 <= len(data), "UI COFF symbol table exceeds the object.")
+    string_size: int = struct.unpack_from("<I", data, strings)[0]
+    _require(4 <= string_size == len(data) - strings, "UI COFF string table extent is invalid.")
+    result: dict[int, _CoffSymbol] = {}
+    index: int = 0
+    while index < count:
+        name: bytes
+        value: int
+        section: int
+        kind: int
+        storage: int
+        auxiliary: int
+        name, value, section, kind, storage, auxiliary = struct.unpack_from(
+            "<8sIhHBB", data, table + index * 18)
+        if name[:4] == bytes(4):
+            offset: int = struct.unpack_from("<I", name, 4)[0]
+            _require(4 <= offset < string_size, "UI COFF symbol string offset is invalid.")
+            start: int = strings + offset
+            end: int = data.find(b"\0", start)
+            _require(end > start, "UI COFF symbol name lacks a bounded terminator.")
+            name = data[start:end]
+        else:
+            name = name.split(b"\0", 1)[0]
+        _require(index + auxiliary < count, "UI COFF symbol auxiliary records exceed the table.")
+        result[index] = _CoffSymbol(name, value, section, kind, storage, auxiliary)
+        index += 1 + auxiliary
+    return result
+
+
+def _ui_coff_entry(data: bytes) -> tuple[bytes, list[_UiEntryRelocation]]:
+    """Read the selected Clang AMD64 entry and its three zero-addend REL32 sites."""
+    _require(type(data) is bytes and 20 <= len(data) <= MAX_UI_ENTRY_OBJECT_BYTES,
+             "UI baseline requires a bounded AMD64 COFF object.")
+    machine: int
+    section_count: int
+    table: int
+    symbol_count: int
+    optional_size: int
+    machine, section_count, _, table, symbol_count, optional_size, _ = struct.unpack_from("<HHIIIHH", data)
+    sections_end: int = 20 + section_count * 40
+    _require(machine == 0x8664 and optional_size == 0 and 1 <= section_count <= 96
+             and sections_end <= table <= len(data), "UI baseline requires a regular AMD64 COFF object.")
+    section_offsets: range = range(20, sections_end, 40)
+    text_sections: list[int] = [offset for offset in section_offsets if data[offset:offset + 8] == b".text\0\0\0"]
+    _require(len(text_sections) == 1, "UI COFF requires one exact .text section.")
+    text: int = text_sections[0]
+    text_size: int
+    raw: int
+    relocations: int
+    relocation_count: int
+    flags: int
+    text_size, raw, relocations, _, relocation_count, _, flags = struct.unpack_from("<IIIIHHI", data, text + 16)
+    _require(flags & 0xE1000020 == 0x60000020 and relocation_count == 3
+             and 0 < text_size and sections_end <= raw < raw + text_size <= relocations
+             and relocations + 30 <= table,
+             "UI COFF .text or relocation extent differs from the guarded entry profile.")
+    symbols: dict[int, _CoffSymbol] = _ui_coff_symbols(data, table, symbol_count)
+    text_number: int = 1 + (text - 20) // 40
+    expected: dict[bytes, _CoffSymbol] = {
+        b"nevrotick_ui_entry": _CoffSymbol(b"nevrotick_ui_entry", 0, text_number, 0x20, 2, 0),
+        b"mainCRTStartup": _CoffSymbol(b"mainCRTStartup", 0, 0, 0, 2, 0),
+        b"__imp_ExitProcess": _CoffSymbol(b"__imp_ExitProcess", 0, 0, 0, 2, 0),
+    }
+    hits: list[_CoffSymbol] = [symbol for symbol in symbols.values() if symbol.name in expected]
+    _require(len(hits) == len(expected) and {symbol.name: symbol for symbol in hits} == expected,
+             "UI COFF entry or transfer symbols differ from the guarded entry profile.")
+    code: bytes = data[raw:raw + text_size]
+    sites: list[_UiEntryRelocation] = []
+    for row in range(relocations, relocations + 30, 10):
+        offset: int
+        index: int
+        kind: int
+        offset, index, kind = struct.unpack_from("<IIH", data, row)
+        symbol: _CoffSymbol | None = symbols.get(index)
+        if symbol is None or symbol.name not in (b"mainCRTStartup", b"__imp_ExitProcess") or kind != 4:
+            raise ValueError("UI COFF relocation must reference an original REL32 transfer symbol.")
+        sites.append(_UiEntryRelocation(offset, symbol.name))
+    _require(sum(site.target == b"mainCRTStartup" for site in sites) == 1,
+             "UI COFF requires one CRT and two ExitProcess relocation sites.")
+    previous_end: int = 0
+    for offset, target in sorted(sites):
+        opcode: bytes = b"\xe8" if target == b"mainCRTStartup" else b"\xff\x15"
+        start: int = offset - len(opcode)
+        _require(previous_end <= start and offset + 4 <= text_size
+                 and code[start:offset] == opcode and code[offset:offset + 4] == bytes(4),
+                 "UI COFF relocation has an overlapping span, wrong opcode or nonzero addend.")
+        previous_end = offset + 4
+    return code, sites
+
+
+def _ui_import_file_offset(sections: list[_Section], rva: int, size: int, image_size: int, subject: str) -> int:
+    """Require the whole import declaration to be both file-backed and virtually mapped."""
+    _require(0 < rva <= image_size - size, f"{subject} exceeds the image.")
+    offset: int = _file_offset(sections, rva, size, subject)
+    _require(any(base <= rva and rva + size <= base + virtual for base, virtual, _, _ in sections),
+             f"{subject} exceeds its virtual section.")
+    return offset
+
+
+def _ui_exit_process_slot(data: bytes, optional: int, sections: list[_Section], image_size: int) -> int:
+    """Find the unique direct KERNEL32.dll!ExitProcess slot in the unbound LLD IAT."""
+    iat: int
+    size: int
+    iat, size = _directory(data, optional, 12)
+    _require(0 < size <= _MAX_UI_ENTRY_IMPORT_SLOTS * 8 and iat % 8 == size % 8 == 0
+             and 0 < iat <= image_size - size and _directory(data, optional, 11) == (0, 0),
+             "UI startup requires a bounded unbound import address table.")
+    start: int = _ui_import_file_offset(sections, iat, size, image_size, "UI import address table")
+    descriptor_rva: int
+    descriptor_size: int
+    descriptor_rva, descriptor_size = _directory(data, optional, 1)
+    _ui_import_file_offset(sections, descriptor_rva, descriptor_size, image_size, "UI direct import directory")
+    kernel_rows: int = 0
+    exit_slots: list[int] = []
+    occupied: set[int] = set()
+    for row in _import_descriptor_offsets(data, optional, sections, _IMPORT_LAYOUTS["direct"],
+                                          maximum=_MAX_IMPORT_DESCRIPTORS):
+        lookup: int
+        timestamp: int
+        forwarder: int
+        name: int
+        slot: int
+        lookup, timestamp, forwarder, name, slot = struct.unpack_from("<5I", data, row)
+        _require(timestamp == forwarder == 0 and iat <= slot < iat + size and slot % 8 == 0
+                 and 0 < lookup < image_size and lookup % 8 == 0,
+                 "UI direct import descriptor has an invalid lookup or address table.")
+        module: str = _import_module_name(data, sections, name, "UI direct import name")
+        _ui_import_file_offset(sections, name, len(module) + 1, image_size, "UI direct import name")
+        kernel: bool = module == "kernel32.dll"
+        if kernel:
+            kernel_rows += 1
+        lookup_start: int
+        lookup_end: int
+        lookup_start, lookup_end = _file_span(sections, lookup, 8, "UI import lookup table")
+        available: int = min(iat + size - slot, lookup_end - lookup_start, image_size - lookup)
+        for delta in range(0, available - 7, 8):
+            position: int = slot + delta
+            _require(position not in occupied, "UI import address tables overlap.")
+            occupied.add(position)
+            thunk: int = struct.unpack_from("<Q", data, lookup_start + delta)[0]
+            _require(thunk == struct.unpack_from("<Q", data, start + position - iat)[0],
+                     "UI import address table differs from its unbound lookup table.")
+            if thunk == 0:
+                _ui_import_file_offset(sections, lookup, delta + 8, image_size, "UI import lookup table")
+                _require(lookup + delta + 8 <= iat or iat + size <= lookup,
+                         "UI import lookup table overlaps the import address table.")
+                break
+            if kernel and 0 < thunk < 1 << 31:
+                hint: int
+                end: int
+                hint, end = _file_span(sections, thunk, 3, "UI import hint and name")
+                symbol_end: int = hint + 2 + len(b"ExitProcess\0")
+                if symbol_end <= end and data[hint + 2:symbol_end] == b"ExitProcess\0":
+                    _ui_import_file_offset(sections, thunk, symbol_end - hint, image_size, "UI ExitProcess name")
+                    exit_slots.append(position)
+        else:
+            raise ValueError("UI direct import table has no bounded null terminator.")
+    _require(kernel_rows == 1 and len(exit_slots) == 1, "UI startup requires one named KERNEL32.dll!ExitProcess slot.")
+    return exit_slots[0]
+
+
+def ui_linked_entry_declarations(data: bytes, map_text: str, *, entry_object: bytes) -> dict[str, object]:
+    """Bind the emitted entry bytes and their three linked call targets to the selected object."""
+    code: bytes
+    sites: list[_UiEntryRelocation]
+    code, sites = _ui_coff_entry(entry_object)
+    observed: dict[str, object] = ui_preentry_declarations(
+        data, map_text, object_sha256=hashlib.sha256(entry_object).hexdigest(), require_crt_member=True)
+    entry: object = observed["entry_rva"]
+    crt: object = observed["crt_startup_rva"]
+    if type(entry) is not int or type(crt) is not int:
+        raise ValueError("UI linked entry requires exact gate and CRT addresses.")
+    optional: int
+    sections: list[_Section]
+    optional, _, _, sections = _pe_layout(data, "gui")
+    image_size: int = struct.unpack_from("<I", data, optional + 56)[0]
+    number: int
+    within: int
+    number, within = _check_executable_rva(data, optional, sections, image_size, entry, "UI linked entry")
+    _, virtual_size, _, raw_size = sections[number - 1]
+    _require(within + len(code) <= min(virtual_size, raw_size) and entry + len(code) <= image_size
+             and not entry <= crt < entry + len(code), "UI linked entry code or CRT extent is invalid.")
+    linked: int = _file_offset(sections, entry, len(code), "UI linked entry code")
+    exit_slot: int = _ui_exit_process_slot(data, optional, sections, image_size)
+    expected: bytearray = bytearray(code)
+    for offset, target in sites:
+        displacement: int = struct.unpack_from("<i", data, linked + offset)[0]
+        destination: int = crt if target == b"mainCRTStartup" else exit_slot
+        label: str = "CRT" if target == b"mainCRTStartup" else "ExitProcess"
+        _require(entry + offset + 4 + displacement == destination, f"Linked UI {label} transfer target differs.")
+        struct.pack_into("<i", expected, offset, displacement)
+    _require(data[linked:linked + len(code)] == expected, "Linked UI entry instructions differ from the COFF object.")
+    return observed
+
+
+def ui_linked_entry_readback(
+    image: Path, link_map: Path, entry_object: Path, *, object_sha256: str, image_sha256: str,
+) -> dict[str, object]:
+    """Capture the exact bounded build outputs and check the compiler-to-image transfer."""
+    object_bytes: bytes = _read_artifact(entry_object, maximum=MAX_UI_ENTRY_OBJECT_BYTES, kind="UI baseline object")
+    _require(hashlib.sha256(object_bytes).hexdigest() == object_sha256,
+             "Windows UI baseline object changed during linking.")
+    image_bytes: bytes = _read_artifact(image, maximum=MAX_PE_BYTES, kind="UI linked image")
+    _require(hashlib.sha256(image_bytes).hexdigest() == image_sha256,
+             "Windows UI bytes changed after version resource inspection.")
+    map_bytes: bytes = _read_artifact(link_map, maximum=MAX_UI_ENTRY_MAP_BYTES, kind="UI baseline link map")
+    observed: dict[str, object] = ui_linked_entry_declarations(
+        image_bytes, map_bytes.decode("utf-8"), entry_object=object_bytes)
+    return {**observed, "object_sha256": object_sha256, "image_sha256": image_sha256,
+            "map_sha256": hashlib.sha256(map_bytes).hexdigest()}
 
 
 def ui_resource_payloads(data: bytes) -> tuple[bytes, bytes]:

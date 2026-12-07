@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from collections.abc import Callable
 from datetime import datetime, timezone
 import hashlib
 import importlib.util
@@ -755,7 +756,8 @@ class ChildBoundaryControls(unittest.TestCase):
 class ResolutionProducerControls(unittest.TestCase):
     """Exercise real owned source/export plumbing with only Cargo/quota seams."""
 
-    def exercise(self, fault: str | None = None, *, service_fixture: bool = False) -> None:
+    def exercise(self, fault: str | None = None, *, service_fixture: bool = False,
+                 fixture_successor: bool = False) -> None:
         snapshot = AGE._load("producer_snapshot_control", ROOT / "scripts/advisory_snapshot.py")
         environment_owner: ModuleType = AGE._load("producer_environment_control", ROOT / "scripts/check-environment.py")
         original_load = AGE._load
@@ -775,7 +777,11 @@ class ResolutionProducerControls(unittest.TestCase):
             "scope-neighbor": (AGE.Incomplete, "Cooldown exception belongs to another resolution scope", 0),
             "root-receipt": (AGE.Incomplete, "Cooldown exception belongs to another resolution scope", 0),
             "root-lock": (AGE.Incomplete, "Resolution changed inputs outside its owned lockfile", 1),
-            "missing-exception": (AGE.Incomplete, "New registry version has unverified or insufficient publication age", 1),
+            "missing-exception": (AGE.Incomplete, "Service fixture requires its exact retained nested baseline lock/manifest", 0),
+            "fixture-successor-young": (AGE.Incomplete, "New registry version has unverified or insufficient publication age", 1),
+            "fixture-successor-baseline-drift": (
+                AGE.Incomplete, "Resolution producer/tool/accepted-policy inputs changed during acquisition", 1,
+            ),
         }
         if fault is not None:
             self.assertIn(fault, rejections, "Every injected fault needs an explicit rejection oracle")
@@ -822,6 +828,27 @@ class ResolutionProducerControls(unittest.TestCase):
                 self.assertEqual(fixture_baseline.count(old_block), 1)
                 lock = fixture_baseline.replace(old_block, new_block, 1)
                 self.assertEqual(sha(lock), "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb")
+                if fixture_successor:
+                    fixture_baseline = (ROOT / AGE.SERVICE_FIXTURE_LOCK).read_bytes()
+                    self.assertEqual(fixture_baseline, lock)
+                    baseline_path.write_bytes(fixture_baseline)
+                    (candidate / AGE.SERVICE_FIXTURE_LOCK).write_bytes(fixture_baseline)
+                    fixture_manifest: Path = candidate / AGE.SERVICE_FIXTURE_MANIFEST
+                    fixture_manifest.write_bytes(fixture_manifest.read_bytes().replace(
+                        b'serde_json = { version = "=1.0.154"', b'serde_json = { version = "=1.0.157"', 1,
+                    ))
+                    old_serde: bytes = (
+                        b'name = "serde_json"\nversion = "1.0.154"\n'
+                        b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+                        b'checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"'
+                    )
+                    new_serde: bytes = old_serde.replace(b'1.0.154', b'1.0.157').replace(
+                        b'e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6',
+                        b'debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc',
+                    )
+                    self.assertEqual(lock.count(old_serde), 1)
+                    lock = lock.replace(old_serde, new_serde, 1)
+                    self.assertEqual(sha(lock), "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181")
             proposal = base / "proposal.lock"
             if fault == "import-edge": proposal.write_bytes(lock.replace(b'dependencies=["selected-leaf"]', b'dependencies=["other"]'))
             if fault == "config": (candidate / ".cargo/config.toml").write_bytes(config.replace(b'14 days', b'0 days'))
@@ -850,6 +877,10 @@ class ResolutionProducerControls(unittest.TestCase):
                 args.exception = ROOT / ("policy/dependency-age-pin-project-lite-exception.json" if fault == "root-receipt"
                     else "policy/dependency-age-service-fixture-pin-project-lite-exception.json")
                 if fault == "missing-exception": args.exception = None
+                if fixture_successor:
+                    args.package = "serde_json@1.0.154"
+                    args.version = "1.0.157"
+                    args.exception = None
             entered: list[list[str]] = []
             def cargo_metadata(argv: list[str], *, cwd: Path, environment: dict[str, str]) -> dict[str, object]:
                 entered.append(argv)
@@ -867,6 +898,11 @@ class ResolutionProducerControls(unittest.TestCase):
                     context_owner: ModuleType = original_load("fixture_context_control", ROOT / "scripts/check-environment.py")
                     self.assertEqual(context_owner.require_cargo_context(candidate),
                                      {"cwd": str(candidate), "config_sha256": sha(config)})
+                if fixture_successor:
+                    self.assertNotIn("CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE", argv)
+                    self.assertEqual(argv[-7:-2], [
+                        "update", "--package", "serde_json@1.0.154", "--precise", "1.0.157",
+                    ])
                 (project / (AGE.SERVICE_FIXTURE_LOCK if service_fixture else "Cargo.lock")).write_bytes(lock)
                 if fault == "root-lock":
                     (project / "Cargo.lock").write_bytes(root_lock + b"#forbidden root change\n")
@@ -878,6 +914,12 @@ class ResolutionProducerControls(unittest.TestCase):
                            "deps": [], "pubtime": "2099-01-01T00:00:00Z"}
                 cache = work / ("cargo-home/registry/index/inert/.cache/pi/n-/pin-project-lite" if service_fixture
                                 else "cargo-home/registry/index/inert/.cache/se/le/selected-leaf")
+                if fixture_successor:
+                    raw = {"name": "serde_json", "vers": "1.0.157",
+                           "cksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+                           "deps": [], "pubtime": "2099-01-01T00:00:00Z"
+                           if fault == "fixture-successor-young" else "2020-01-01T00:00:00Z"}
+                    cache = work / "cargo-home/registry/index/inert/.cache/se/rd/serde_json"
                 cache.parent.mkdir(parents=True)
                 cache.write_bytes(b'\x03\x02\0etag:inert\0' + raw['vers'].encode() + b'\0' + json.dumps(raw).encode() + b'\0')
                 if fault == "source-drift": (candidate / "src/lib.rs").write_text("changed source")
@@ -893,7 +935,20 @@ class ResolutionProducerControls(unittest.TestCase):
                 if name == "cooldown_environment":
                     return environment_owner
                 return original_load(name, path)
+            original_read_input: Callable[[Path, int], bytes] = AGE.read_input
+            accepted_fixture_reads: int = 0
+
+            def read_input(path: Path, maximum: int) -> bytes:
+                nonlocal accepted_fixture_reads
+                data: bytes = original_read_input(path, maximum)
+                if fault == "fixture-successor-baseline-drift" and path == ROOT / AGE.SERVICE_FIXTURE_LOCK:
+                    accepted_fixture_reads += 1
+                    if accepted_fixture_reads > 1:
+                        return data + b"# changed accepted fixture lock\n"
+                return data
+
             with patch.dict(os.environ, parent_environment, clear=True), patch.object(AGE, "_load", side_effect=loader), \
+                    patch.object(AGE, "read_input", side_effect=read_input), \
                     patch.object(snapshot, "quota_root", return_value={"bytes": 536870912, "inodes": 16384, "device": quota.stat().st_dev}), \
                     patch.object(snapshot, "run", side_effect=cargo_metadata):
                 if fault is not None:
@@ -908,18 +963,42 @@ class ResolutionProducerControls(unittest.TestCase):
                     self.assertEqual(len(entered), expected_child_calls,
                                      "Rejection must reach its intended metadata acquisition stage")
                     self.assertFalse(output.exists(), "Refused graph must not publish a lock/age receipt")
+                    if fault == "fixture-successor-baseline-drift":
+                        self.assertEqual(accepted_fixture_reads, 2)
                 else:
                     result = AGE.resolve(args)
                     retained = json.loads((output / "cooldown-resolution.json").read_text())
                     self.assertEqual(retained, result)
                     self.assertEqual((output / "Cargo.lock").read_bytes(), lock)
                     self.assertEqual(result["publication"][0]["index_record"]["pubtime"],
-                                     "2099-01-01T00:00:00Z" if service_fixture else "2020-01-01T00:00:00Z")
+                                     "2099-01-01T00:00:00Z" if service_fixture and not fixture_successor
+                                     else "2020-01-01T00:00:00Z")
                     self.assertEqual(result["publication"][0]["index_record_sha256"], AGE.canonical(result["publication"][0]["index_record"]))
                     self.assertEqual(result["cargo_sha256"], tool["linux_binary_sha256"]["cargo"])
                     self.assertEqual(result["generated_lockfile_sha256"], result["candidate_lockfile_sha256"])
                     self.assertEqual(result["scope"], "service-fixture" if service_fixture else "standalone")
-                    if service_fixture:
+                    if fixture_successor:
+                        self.assertEqual((candidate / "Cargo.lock").read_bytes(), root_lock)
+                        self.assertEqual((candidate / AGE.SERVICE_FIXTURE_LOCK).read_bytes(), fixture_baseline)
+                        self.assertEqual(result["baseline_admission_sha256"],
+                                         "f0db356a1c3a660f48d765581d945f90e688631dc5a2215b7b7947fe1357f8dd")
+                        self.assertEqual(result["retained_exception_decisions"],
+                                         ["OD-04-PIN-PROJECT-LITE-FIXTURE-20261202"])
+                        self.assertIsNone(result["exception"])
+                        for key, replacement in (
+                            ("baseline_admission_sha256", "0" * 64),
+                            ("retained_exception_decisions", []),
+                            ("retained_exception_decisions", ["OD-04-SERDE-JSON-20261207"]),
+                            ("baseline_registry_sha256", "0" * 64),
+                        ):
+                            forged: dict = {**result, key: replacement}
+                            with self.subTest(key=key), self.assertRaises(AGE.Incomplete):
+                                AGE.validate_resolution(
+                                    forged, AGE.registry_records(lock), scope="service-fixture",
+                                    baseline_lock=sha(fixture_baseline),
+                                    baseline_registry=AGE.canonical(AGE.registry_records(fixture_baseline)),
+                                )
+                    elif service_fixture:
                         self.assertEqual((candidate / "Cargo.lock").read_bytes(), root_lock)
                         self.assertEqual((candidate / AGE.SERVICE_FIXTURE_LOCK).read_bytes(), fixture_baseline)
                         self.assertIsNone(result["baseline_admission_sha256"])
@@ -948,6 +1027,15 @@ class ResolutionProducerControls(unittest.TestCase):
 
     def test_service_fixture_selects_nested_adapter_and_preserves_root_context(self) -> None:
         self.exercise(service_fixture=True)
+
+    def test_service_fixture_successor_carries_the_retained_decision_without_override(self) -> None:
+        self.exercise(service_fixture=True, fixture_successor=True)
+
+    def test_service_fixture_successor_refuses_young_metadata_after_resolution(self) -> None:
+        self.exercise("fixture-successor-young", service_fixture=True, fixture_successor=True)
+
+    def test_service_fixture_successor_refuses_accepted_lock_drift_before_publication(self) -> None:
+        self.exercise("fixture-successor-baseline-drift", service_fixture=True, fixture_successor=True)
 
     def test_service_fixture_refuses_changed_baselines_scopes_and_root_writes(self) -> None:
         fault: str

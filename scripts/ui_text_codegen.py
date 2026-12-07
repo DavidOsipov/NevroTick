@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+from typing import Literal, TypedDict
 
 import protected_json
 from ui_text_bindings import binding_definition_errors
@@ -25,6 +26,25 @@ MAX_CONTRACT_BYTES = 1_000_000
 MAX_TEMPLATE_BYTES = 65_536
 MAX_OUTPUT_BYTES = 4_194_304
 MAX_OUTPUT_FILE_BYTES = 1_048_576
+
+
+class _OutputSlot(TypedDict):
+    indices: list[int]
+    array: bool
+
+
+class _SlintSlotBinding(TypedDict):
+    slot: int | None
+
+
+class _SlintPropertyRow(TypedDict):
+    """The checked message fields read while assigning Slint output slots."""
+
+    symbol: str
+    slint: _SlintSlotBinding
+
+
+_SlintProperty = list[_SlintPropertyRow] | Literal['preset-intervals', 'example-durations']
 
 
 class Invalid(ValueError):
@@ -212,13 +232,15 @@ def _core_emit(data, feedback_slots, projection_header, expected_sha256):
     for variant, field in feedback_slots:
         if not (re.fullmatch('[A-Z][A-Za-z0-9]*', variant) and re.fullmatch('[a-z][a-z0-9-]*', field)):
             raise Invalid('Protected contract shape rejected.')
-    slot_fields = {namespace: {} for namespace in fields}
+    slot_fields: dict[str, dict[str, _OutputSlot]] = {namespace: {} for namespace in fields}
     static_entries = []
-    ordered_properties = [(ns, prop, value) for ns, props in fields.items() for prop, value in props.items()]
+    ordered_properties: list[tuple[str, str, _SlintProperty]] = [
+        (ns, prop, value) for ns, props in fields.items() for prop, value in props.items()
+    ]
     if data['text_contract_version'] >= 7:
         # Append the v7 fixture controls after all existing static slots. A
         # namespace-first insertion would renumber unrelated UI projections.
-        appended_fixture = {
+        appended_fixture: set[str] = {
             'update-scenario-unknown-installed', 'update-scenario-unknown-no-effect',
             'update-outcome-unknown', 'update-reconcile', 'update-reconciling',
             'update-installed', 'update-no-effect',
