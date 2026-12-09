@@ -8425,7 +8425,11 @@ shape as hosted CI. Raw logs in the private
 `nevrotick-pr47-fixture-20261208.1b3zWNvk` packet retain both failures and
 the successful isolated run. The successful log SHA-256 is
 `21305072dd85271400ef560e6fed3dd77518ac3e996ab843507b586dcde33eaf`.
-The follow-up hosted Rust result remains open.
+The follow-up [PR Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47924868949)
+passed on head `8423751`; the [post-merge Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/47929687311)
+also passed on `main` at `ced0f7e`. This closes the hosted portable regression
+follow-up only. The Rust product job did not execute on native Windows or
+qualify Rust CodeQL extraction.
 
 ### PR #47 UI entry relocation readback — 8 December 2026
 

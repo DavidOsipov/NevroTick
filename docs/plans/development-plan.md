@@ -2104,8 +2104,10 @@ Rust extraction qualification remains incomplete.
 [Phase/Step fixture follow-up](../../tasks/build-optimization.md#pr-47-phasestep-fixture-compatibility--8-december-2026)
 uses the original retained time-domain crate root for the synthetic
 clock-order approval. The 119-test isolated batch passed. The hosted
-failure stopped before Rust compilation, and the follow-up workflow remains
-open.
+failure stopped before Rust compilation. The [follow-up Rust product checks
+on `main`](https://github.com/DavidOsipov/NevroTick/actions/runs/47929687311)
+passed on merge commit `ced0f7e`. This closes the hosted portable regression
+follow-up only; native Windows and Rust CodeQL qualification remain open.
 
 **Root dependency checkpoint — 7 December:** the
 [hosted Rust dependency gate](https://github.com/DavidOsipov/NevroTick/actions/runs/47810927691/job/146600934954)
