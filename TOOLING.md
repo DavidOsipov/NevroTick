@@ -882,6 +882,20 @@ harness, source/lockfile, target/features, reachable healthy/defect controls and
 reported limitations; native Windows and complete-package evidence remain
 separate obligations.
 
+### Google Anneal (experimental)
+
+[Anneal](https://github.com/google/anneal) is an alpha Rust verifier that checks
+developer-written Lean 4 proofs against compiler-generated MIR and a stated
+specification. The [optional post-V1 trial](ROADMAP.md#9-google-anneal-experiment-after-v1)
+is a proposal only. Anneal is outside the required toolchain and CI checks.
+
+The [Verus pilot](tasks/s1.3-source-selection-readiness.md#verus-terminal-compatibility-result--5-november-2026)
+stopped at `u64::checked_shl`. Anneal's [experimental Profile v2](https://github.com/google/anneal/blob/b9511142006cef4de50512abab9799cb631d9991/docs/alpha.md#experimental-mir-profile-v2-borrowed-slices-and-raw-pointers)
+lists that operation. Compatibility with the actual `time-core` code and
+its dependencies remains unverified. Review the scope and assumptions in any
+verification receipt. Results for `x86_64-unknown-linux-gnu` cannot qualify
+the Windows build.
+
 ### Machine-local generated-testing environments — 16 November 2026
 
 The local discovery record is

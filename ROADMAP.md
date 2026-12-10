@@ -2,7 +2,7 @@
 
 **Distribution decision — 21 November 2026:** NevroTick will not be published in Microsoft Store. [OD-05 §7.9](docs/nevrotick-owner-decisions.md#79-direct-msix-distribution-microsoft-store-rejected--21-november-2026) selects direct distribution of one complete MSIX because David rejects the Store publisher indemnity requirements. Signing is deferred for later resolution; package/source preparation continues without a Store-submission prerequisite.
 
-**Updated:** 5 December 2026 (Asia/Tbilisi)
+**Updated:** 10 December 2026 (Asia/Tbilisi)
 
 **PQC planning — 5 December 2026:** [OD-24](docs/nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography)
 records David's assessment that passive recording and later decryption of time
@@ -1668,3 +1668,21 @@ support for the user's particular handset.
 - **A13 — TLS service identity:** [RFC 9525](https://www.rfc-editor.org/rfc/rfc9525.html), especially certification-path validation and matching the intended service identity.
 - **A14 — pinning semantics and rotation example:** [Android certificate pinning](https://developer.android.com/privacy-and-security/security-config#CertificatePinning). Its any-match SPKI pinset and pin-expiration behavior are reference behavior, not the selected DoQ policy or proof of enforcement by a native stack.
 
+## 9. Google Anneal experiment after V1
+
+[Google Anneal](https://github.com/google/anneal) is an experimental Rust verifier.
+Under [OD-10](docs/nevrotick-owner-decisions.md#141-first-release-deferral--6-november-2026),
+consider an optional trial only after the first V1 release. The proposal leaves
+the roadmap order and release requirements unchanged.
+
+One candidate is the fraction addition needed for [FP-D04](tasks/development-backlog.md#fp-d04--projection-through-conservative-outward-enclosure).
+Can Anneal prove that [`add_fractions`](crates/time-core/src/projection_enclosure.rs)
+correctly reports both the carry and whether a remainder exists for every valid
+input pair? For example, `1/2 + 1/2` must produce a carry with no remainder.
+The verifier should reject a version that drops this carry.
+
+Set a time limit in the existing [S1.3 task](tasks/s1.3-source-selection-readiness.md) and
+check [tool compatibility](TOOLING.md#google-anneal-experimental) first. Stop if Anneal
+cannot check the unchanged code and its callees within that budget. Proving
+fraction addition alone would leave the full projection bounds in FP-D04
+unverified.
