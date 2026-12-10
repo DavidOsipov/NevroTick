@@ -1430,7 +1430,7 @@ fn held_a_frame_or_no_commit(withdraw: bool) -> Check<()> {
     Ok(())
 }
 
-/// B's already prepared work reaches the actual expired-cutoff driver without sending.
+/// B's already prepared work retires at its original cutoff before driver entry.
 /// # Errors
 /// Preserve time, source, policy and socket observation failures.
 /// # Panics
@@ -1468,9 +1468,10 @@ fn in_flight_b_work_uses_original_cutoff_when_execution_starts_late() -> Check<(
     let completion: CadenceRoundCompletion = work.run();
     settle_current(&mut driver, completion);
     let Some(CadenceRoundOutcome::Report(report)) = driver.round_outcome() else {
-        return Err(io::Error::other("already prepared B returned no driver report").into());
+        return Err(io::Error::other("already prepared B returned no execution report").into());
     };
     classify_native_report(report)?;
+    assert!(!report.driver_entered());
     assert_eq!(report.end(), AddressRoundEnd::Deadline);
     assert!(report.attempts().is_empty());
     assert!(report.cleanup_errors().iter().all(Option::is_none));
@@ -1532,6 +1533,7 @@ fn running_round_retires_at_installed_cutoff_with_silent_peer() -> Check<()> {
         return Err(io::Error::other("running cadence returned no driver report").into());
     };
     classify_native_report(report)?;
+    assert!(report.driver_entered());
     assert_eq!(report.round_end(), AddressRoundEnd::Deadline);
     let [attempt]: &[AddressAttempt] = report.attempts() else {
         return Err(io::Error::other("expected one original silent-peer attempt").into());
@@ -1714,9 +1716,10 @@ fn in_flight_unstarted_a_retires_without_sending_after_b_activation() -> Check<(
     assert_eq!(history.revision(), NonZeroU64::MIN);
     assert_eq!(history.cutoff(), cutoff);
     let CadenceRoundOutcome::Report(report) = history.into_outcome() else {
-        return Err(io::Error::other("unstarted A returned no driver report").into());
+        return Err(io::Error::other("unstarted A returned no execution report").into());
     };
     classify_native_report(&report)?;
+    assert!(!report.driver_entered());
     assert_eq!(report.end(), AddressRoundEnd::Stale);
     assert_round_source(&report, &fixture.configuration);
     assert!(report.attempts().is_empty());

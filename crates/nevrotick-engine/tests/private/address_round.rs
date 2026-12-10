@@ -1033,6 +1033,7 @@ fn configured_round_late_execution_retires_before_driver_admission() -> Check<()
         let report: AddressRoundReport = execute_address_round(prepared, &schedule)?;
         let retired: Control = *control.sender.borrow();
         assert_eq!(report.round_end(), end);
+        assert!(!report.driver_entered());
         assert_round_source(&report, &current);
         assert_eq!(
             (retired.stop, retired.epoch),
@@ -5000,6 +5001,7 @@ fn managed_source_provenance_address_transfer_binds_the_original_candidate() -> 
 /// # Panics
 /// Reject a generic failure, guessed scope, fabricated attempt or missing Header.
 fn assert_reclassified_round(report: &AddressRoundReport, source_refused: bool, f: SocketAddr) {
+    assert!(report.driver_entered());
     assert!(report.primary_error().is_none());
     assert_eq!(report.policy_refusals().len(), 1);
     assert_eq!(report.policy_refusals()[0].index(), 0);

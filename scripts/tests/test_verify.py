@@ -3740,7 +3740,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         VERIFY.export_windows_build(
             self.work, output, source=ROOT,
             report={"msix_assembly_inputs": inspection, "native_windows_execution": "not performed", **records},
-            base_artwork=artwork, authoring=authoring)
+            base_artwork=artwork, authoring=authoring, ui_entry_object=entry_path)
         return output
 
     def run_msix_handoff(self, output, pin):
@@ -3807,14 +3807,19 @@ class ExecutionAccountingTests(unittest.TestCase):
         self.assertEqual(VERIFY.read_ui_entry(
             self.work, ROOT, object_pin, image_pin, entry_object=entry_object), healthy)
 
-    def test_msix_handoff_retains_and_checks_the_guarded_ui_map_after_scratch_retires(self) -> None:
+    def test_msix_handoff_retains_guarded_ui_map_and_object_after_scratch_retires(self) -> None:
         output: Path = self.complete_msix_handoff_fixture(guarded=True)
         source_map: Path = self.work / Path(VERIFY.UI_ENTRY_MAP).relative_to("/work")
         map_bytes: bytes = source_map.read_bytes()
+        source_object: Path = self.work / "entry.obj"
+        object_bytes: bytes = source_object.read_bytes()
         source_map.unlink()
-        (self.work / "entry.obj").unlink()
+        source_object.unlink()
         sidecar: Path = output / source_map.name
         self.assertEqual(sidecar.read_bytes(), map_bytes)
+        object_sidecar: Path = output / "nevrotick-ui-entry.obj"
+        self.assertTrue(object_sidecar.is_file(), "the complete guarded handoff must retain the compiler object")
+        self.assertEqual(object_sidecar.read_bytes(), object_bytes)
         receipt: Path = output / "verification.json"
         original: bytes = receipt.read_bytes()
         pin: str = digest(original)
@@ -3825,6 +3830,9 @@ class ExecutionAccountingTests(unittest.TestCase):
         self.assertEqual((result, stderr), (0, ""))
         self.assertEqual(json.loads(stdout)["files"][sidecar.name], {
             "disposition": "private-ui-link-map", "bytes": len(map_bytes), "sha256": digest(map_bytes),
+        })
+        self.assertEqual(json.loads(stdout)["files"][object_sidecar.name], {
+            "disposition": "private-ui-entry-object", "bytes": len(object_bytes), "sha256": digest(object_bytes),
         })
         sidecar.write_bytes(map_bytes.replace(b"exe_main.obj", b"bad_main.obj"))
         result, stdout, stderr = self.run_msix_handoff(output, pin)
@@ -3839,10 +3847,97 @@ class ExecutionAccountingTests(unittest.TestCase):
         receipt.write_text(json.dumps(report), encoding="utf-8")
         result, stdout, stderr = self.run_msix_handoff(output, digest(receipt.read_bytes()))
         self.assertEqual((result, stdout), (1, ""))
-        self.assertIn("Windows MSIX handoff UI entry differs from the pinned receipt", stderr)
+        self.assertIn("Linked UI CRT transfer target differs", stderr)
         sidecar.write_bytes(map_bytes)
         receipt.write_bytes(original)
         self.assertEqual(self.run_msix_handoff(output, pin)[0], 0)
+
+    def test_msix_handoff_requires_the_declared_ui_object_and_reads_historical_map_only(self) -> None:
+        output: Path = self.complete_msix_handoff_fixture(guarded=True)
+        sidecar: Path = output / "nevrotick-ui-entry.obj"
+        object_bytes: bytes = sidecar.read_bytes()
+        receipt: Path = output / "verification.json"
+        original: bytes = receipt.read_bytes()
+        pin: str = digest(original)
+
+        sidecar.write_bytes(object_bytes + b"changed")
+        result, stdout, stderr = self.run_msix_handoff(output, pin)
+        self.assertEqual((result, stdout), (1, ""))
+        self.assertIn("Windows UI entry object differs from the checked link", stderr)
+
+        sidecar.write_bytes(object_bytes)
+        wrong_route: dict[str, Any] = json.loads(original)
+        wrong_route["ui_preentry"]["object_artifact"] = "nested/nevrotick-ui-entry.obj"
+        receipt.write_text(json.dumps(wrong_route), encoding="utf-8")
+        result, stdout, stderr = self.run_msix_handoff(output, digest(receipt.read_bytes()))
+        self.assertEqual((result, stdout), (1, ""))
+        self.assertIn("UI entry object or link map artifact differs", stderr)
+
+        sidecar.unlink()
+        receipt.write_bytes(original)
+        result, stdout, stderr = self.run_msix_handoff(output, pin)
+        self.assertEqual((result, stdout), (1, ""))
+        self.assertIn("inventory", stderr.lower())
+
+        report: dict[str, Any] = json.loads(original)
+        del report["ui_preentry"]["object_artifact"]
+        receipt.write_text(json.dumps(report), encoding="utf-8")
+        historical_pin: str = digest(receipt.read_bytes())
+        result, stdout, stderr = self.run_msix_handoff(output, historical_pin)
+        self.assertEqual((result, stderr), (0, ""))
+        files: dict[str, Any] = json.loads(stdout)["files"]
+        self.assertEqual(files["nevrotick-ui-entry.map"]["disposition"], "private-ui-link-map")
+        self.assertNotIn(sidecar.name, files)
+
+        sidecar.write_bytes(object_bytes)
+        result, stdout, stderr = self.run_msix_handoff(output, historical_pin)
+        self.assertEqual((result, stdout), (1, ""))
+        self.assertIn("inventory", stderr.lower())
+        receipt.write_bytes(original)
+        self.assertEqual(self.run_msix_handoff(output, pin)[0], 0)
+
+    def test_msix_handoff_refuses_repinning_a_ui_image_with_changed_entry_code(self) -> None:
+        output: Path = self.complete_msix_handoff_fixture(guarded=True)
+        receipt: Path = output / "verification.json"
+        original_receipt: bytes = receipt.read_bytes()
+        image: Path = output / "nevrotick-ui.exe"
+        original_image: bytes = image.read_bytes()
+        changed: bytearray = bytearray(original_image)
+        # The inert fixture's non-relocated ExitProcess status immediate is 50.
+        self.assertEqual(changed[0x3BE], 50)
+        changed[0x3BE] = 51
+        image.write_bytes(changed)
+        changed_pin: str = digest(changed)
+        report: dict[str, Any] = json.loads(original_receipt)
+        report["artifact"]["sha256"] = changed_pin
+        report["ui_versioninfo"]["image_sha256"] = changed_pin
+        report["ui_versioninfo"]["pe_declarations"]["image_sha256"] = changed_pin
+        report["ui_preentry"]["image_sha256"] = changed_pin
+        receipt.write_text(json.dumps(report), encoding="utf-8")
+        result, stdout, stderr = self.run_msix_handoff(output, digest(receipt.read_bytes()))
+        self.assertEqual((result, stdout), (1, ""))
+        self.assertIn("Linked UI entry instructions differ from the COFF object", stderr)
+
+        image.write_bytes(original_image)
+        receipt.write_bytes(original_receipt)
+        self.assertEqual(self.run_msix_handoff(output, digest(original_receipt))[0], 0)
+
+    def test_windows_publication_refuses_missing_or_changed_ui_object_before_handoff(self) -> None:
+        release, output, _ = self.windows_release_fixture()
+        output.rmdir()
+        image, object_path = self.write_linked_ui_fixture(release)
+        entry: dict[str, object] = VERIFY.read_ui_entry(
+            self.work, ROOT, digest(object_path.read_bytes()), digest(image.read_bytes()), entry_object=object_path)
+        report: dict[str, Any] = {"msix_assembly_inputs": {}, "ui_preentry": entry}
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "requires the original UI entry object"):
+            VERIFY.export_windows_build(self.work, output, source=ROOT, report=report,
+                                        base_artwork={}, authoring={})
+        object_path.write_bytes(object_path.read_bytes() + b"changed after linking")
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "UI entry object differs from the checked link"):
+            VERIFY.export_windows_build(self.work, output, source=ROOT, report=report,
+                                        base_artwork={}, authoring={}, ui_entry_object=object_path)
+        self.assertFalse(output.exists())
+        self.assertEqual(list(self.work.glob(".windows-export-*")), [])
 
     def test_windows_publication_refuses_a_changed_guarded_ui_map_or_image(self) -> None:
         release: Path

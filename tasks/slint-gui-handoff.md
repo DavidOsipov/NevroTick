@@ -3886,3 +3886,119 @@ The exact export is under
 
 Native startup, loaded dependency custody, installed activation and
 complete signed MSIX qualification remain with their existing owners.
+
+#### Retain the original Slint compiler object in the private handoff — 8 December 2026
+
+W11-W10/S6.1 and CHECK-16/20/26. A guarded Windows export with both
+artwork and private authoring now retains `nevrotick-ui-entry.obj` beside
+the original map and pinned receipt. The [handoff reader](../scripts/verify.py)
+holds the private export and checks the linked entry and relocation targets
+against the original object. The split [ArtworkLab stager](../tools/windows-service-fixture/msix/prepare_artwork_payload.py)
+and [archive reader](../tools/windows-service-fixture/msix/check_artwork_package.py)
+perform the same check on the exact UI bytes they consume when the receipt
+declares the object. The object stays outside both package inventories.
+Historical receipts that declare only a map retain their original scope.
+
+The P6 Python controls covered 240 verifier cases, 33 PE cases, 39 artwork
+stager cases and 16 archive cases. The first grouping used an incompatible
+module discovery path. The corrected discovery run passed 239 verifier
+cases and reached one inherited resource-limit refusal in the kernel probe.
+That case passed separately with its configured limits. The stager and
+archive controls distinguish the exact object from an absent or damaged one.
+The stager also refuses the symlinked object and a repinned image with a
+changed entry instruction. Independent review checked both consuming routes.
+
+The guarded default Windows cross-build on tree `4e6a522d4fd48b4c60fa5f3b7a7620c5682b7b61`
+passed 39 stages with 870 bound inputs. It used the
+51 independently pinned artwork files and the private authoring selection.
+After compiler scratch retirement, the relocated handoff reader matched
+the original PE, map and compiler object. It refused a disposable export
+copy with the object omitted. The actual ArtworkLab input readers selected
+the same 51 artwork files and UI from the export while the object stayed
+private. Total guarded build time was 510.826 seconds.
+Native execution and package assembly retain their own gates.
+
+| Retained identity | SHA-256 |
+| --- | --- |
+| Export verification receipt | `fabe6eb6964b5fc427e4df221b83c28493303d355a33957d07c824f578a7b31c` |
+| Relocated handoff inspection | `bd670c84311e9cbf9c4488ffa3f271304742d658bdc469239f436c68d306b2cb` |
+| Slint PE | `bc17b73352d5f1a4f1d0a12012f0edfd47ac87961411e1c8b64d0ae1694c43db` |
+| Original linker map | `75a4b00ef8595e40c3ccb4ff1d7cb3ee68b8fee1f950c15799a6722673d44da4` |
+| Original compiler object | `e8be8890a7917e5c73432833ad5d639b244fa3d80700d60a83fbffdb83cef6ea` |
+| Independent artifact readback | `4405231c5f6d494d703cff23190ad8453832efc9d4cb859b9a5e51799de87d57` |
+| Actual ArtworkLab UI input readback | `f8400349dff8c35a0a012459040f95f0c8eecf563a5cdfa67ca23c8302d13351` |
+
+The private WSL packet is `nevrotick-p6-coff-integrated-20261208.tOh0WC6o/`. The maintained ArtworkLab
+archive path still requires matching current service links and the
+original native PRI pair with its independent readback. The existing
+[standalone fixture proposal](build-optimization.md#ordinary-successor-to-the-adopted-fixture-lock--7-december-2026)
+owns the dependency prerequisite for fresh role links. Package generation,
+native activation, signing and release retain their existing gates.
+
+#### Match the Rust SBOM to the guarded Slint build — 8 December 2026
+
+W11-W10/S6.4 and CHECK-26. The existing offline
+[SBOM wrapper](../scripts/generate-sbom.py) generated CycloneDX 1.5 reports
+for the default `x86_64-pc-windows-msvc` graph on exact guarded build
+tree `4e6a522d4fd48b4c60fa5f3b7a7620c5682b7b61`. The source receipt records
+parent `bf78f2d` and 2,664 captured hashes. All 870 guarded build hashes,
+the lock, the 29,772-file admitted vendor and the exact Slint PE match the
+readback. The prior SBOM's different lock rules it out for this build.
+
+All eight selected reports, eight raw producer reports and 16 tree captures
+matched their recorded digests. Independent readback reconciled all 249
+UI package identities, including the root, with the guarded link's Cargo
+tree. The selected report contains 186 runtime-reachable and 62 build-only
+dependencies. It records GPL-3.0-only for the UI and `serde_json 1.0.157`
+as a direct runtime dependency. The separate raw report has 75 additional
+identities outside the selected graph.
+
+The first attempt stopped before Cargo during source capture. Optional
+Python development mode added substantial allocation overhead to each
+bounded file read. The documented `python3 -B` invocation passed with the
+same source, vendor and wrapper, and retired its private generator scratch.
+
+The retained packet is
+`~/.local/share/nevrotick/p6-guarded-ui-sbom-20261208.lbWsvRXc/`.
+
+| Retained record | SHA-256 |
+| --- | --- |
+| Inventory receipt | `aa759486cc701c35d5455e80730eb4543e84e8ac43477755d7934367a909676d` |
+| Selected UI report | `26172482ec6e1335c69289bf5fd6ba65c1f92e5180ea5cde6b69fe99614c588d` |
+| Inventory-to-build readback | `fae488f737ef44992bd6b7d7b171cae33bb574c54d8a5a778f578f88beb39731` |
+
+This is the Rust graph inventory for the guarded UI fixture. Native
+libraries, generated code and resources, final package payload, final
+schema validation and built-to-installed identity still need separate
+reconciliation.
+
+#### Join the guarded UI and service inputs after PR #47 — 10 December 2026
+
+W11-W10 / P6, CHECK-18 and CHECK-26. The configured default Windows MSVC
+cross-build passed all 38 recorded lanes on staged tree
+`7683cda08dca1af2f79bff167ebfe25a820f529b` in 441.308 seconds under the
+network-isolated WSL owner. Both owners returned success and the scratch
+directory was empty afterward. The maintained handoff reader checked all
+63 export leaves, including both PE/PDB pairs, 51 artwork files, and the
+UI's original linker map and compiler object. The actual ArtworkLab input
+readers accepted that UI and both guarded service images with all 856 shared
+source pins matching. An initial assertion in the external readback script
+used linker stems for keys returned as `.exe` names. The corrected readback
+passed against the same receipts and bytes.
+
+Retained under `resume-pr47-20261210.xUHU9wtG/joined-guarded-ui-20261210/`:
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `run/guarded-cross-build.json` and `run/exports/verification.json` | `3d0c037c2ba5ea427dade41c286eafbcf3c21d298c7f7f470f93d12aae5ba294` |
+| `run/guarded-inner-owner.json` | `27e1c9a6d0813643305297370a8533cab479abf446ed1e68dae0863786a45ae1` |
+| `guarded-outer-owner.json` | `ba10db6685ecc94fa75ed66cdec5f827829d38706cba94696c19ff4b3f9801bf` |
+| `joined-prerequisites.json` | `3c835876405ac83dd2cc882858773239daafa970251a8ad19e096d2c75904741` |
+
+The original two-role link receipt under the staged checkout's P3 receipt
+directory hashes to
+`00c7357a9f2a055ef3e8f634d95940df14802640d7d9aae28b64bac398200474`.
+The joined receipt retains `assembly_ready=false`. Resume the existing
+[native PRI handoff](windows11-integration.md#hold-the-pri-controller-before-unproved-windows-descendants--30-november-2026)
+after the native mapping and descendant evidence is admitted. Package
+assembly, signing and installed behavior still require their own checks.

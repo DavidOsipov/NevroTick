@@ -46,18 +46,18 @@ FEATURES = [
 ]
 OLD_FEATURES = ["Win32_Foundation", "Win32_System_Services"]
 WINDOWS_DEV_FEATURES = ["Win32_Security_Authorization", "Win32_System_Diagnostics_Etw", "Win32_System_Time"]
-LOCK_SHA256 = "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb"
+LOCK_SHA256 = "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181"
 LOCK_METADATA_ONLY = {"wasi@0.11.1+wasi-snapshot-preview1", "r-efi@6.0.0", "serde_derive@1.0.229"}
 PRIVATE_STATUS_DEV = {
     "garde": {"version": "=0.23.0", "default-features": False, "features": ["derive"]},
     "serde": {"version": "=1.0.229", "default-features": False, "features": ["std"]},
-    "serde_json": {"version": "=1.0.154", "default-features": False, "features": ["std"]},
+    "serde_json": {"version": "=1.0.157", "default-features": False, "features": ["std"]},
 }
 PRIVATE_STATUS_FEATURES = {
     "memchr@2.8.3": ["alloc", "std"],
     "serde@1.0.229": ["std"],
     "serde_core@1.0.229": ["result", "std"],
-    "serde_json@1.0.154": ["std"],
+    "serde_json@1.0.157": ["std"],
     "zmij@1.0.23": [],
 }
 JOBS = 1

@@ -1005,10 +1005,11 @@ impl ManagedProtectedReport {
         &self.configuration
     }
 
-    /// Return the historical QPC comparison made at this job's joined take.
+    /// Return the historical QPC and raw `FILETIME` comparison made at this job's joined take.
     ///
     /// `None` means the receiver did not obtain two checked ordinary spans.
-    /// Success records a shared frequency and ordered spans. Independent
+    /// Success records a shared QPC frequency, ordered spans and a nondecreasing
+    /// wall reading from the first receipt's end to the successor's start. Independent
     /// continuity, retirement, calibration and current-admission checks still apply.
     #[cfg(windows)]
     #[must_use]

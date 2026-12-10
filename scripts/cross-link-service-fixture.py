@@ -82,10 +82,11 @@ SOURCE_CONFIG_SHA256 = hashlib.sha256(
 METRICS_READER = Q.TOOL + "/metrics.py"
 METRICS_EXPORT_HELPER = "scripts/run-service-analysis.py"
 # The fixture roster includes the portable original-read reply-binding control.
-# Platform and fixture doctest scopes retain their independently reviewed roster.
+# The platform roster includes the nested clock-journal Garde control.
+# Both doctest scopes retain their independently reviewed rosters.
 SOURCE_TEST_ROSTERS = {
     "fixture-test": "28a5c2cb266009c57b249d3b0f4e46d6adb47484a1f23f49f0f8c37c3606a7ab",
-    "platform-test": "36650cc49af975c31316d54659aecaa9fded575552dd6f1ad0de177246a90c85",
+    "platform-test": "9a83a8bc1b7b6634d8c6b80f2a4b2eb457cd0ab4cf7589ddfc50820672d8cbdc",
     "platform-doc": "fad585ce77b37b838ced8afb09c3611580fd4325ae5c5e77276a04d4f49330d9",
     "fixture-doc": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
 }

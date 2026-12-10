@@ -6490,6 +6490,45 @@ Use the same profile on the exact output of a separately admitted MakeAppx
 run. Native packing, Windows loader behavior, signing, installed startup and
 complete package qualification remain open.
 
+#### Refresh the ScmFixture Inert reader after PR #47 — 10 December 2026
+
+W11-W05/W11-W10 and CHECK-18/26. The configured Inert builder on `020f6b2`
+stopped at the PE reader pin before launching a compiler or creating output.
+The builder and its verification-manifest row now bind the PE reader that
+contains PR #47's guarded-entry relocation checks. The C sources, compiler
+vectors, warning-fatal link and exact `0x800` dependent-load profile keep
+their existing bindings.
+
+The corrected recipe passed seven commands in read-only, network-isolated
+WSL. Its link log was empty. The receipt records the matching 4,096-byte
+PE and 368,640-byte PDB, one direct `kernel32.dll` import and no TLS callback
+table. The actual stager refused the exact earlier Inert receipt before
+publication with `Inert C, recipe or PE-reader source pin differs.`. It
+accepted the fresh receipt with both retained guarded service exports and
+the six pinned SDK files. Independent readback matched all 13 staged files
+and confirmed the two disabled `localService` declarations.
+
+The builder, payload, archive, role and PE controls passed 112/112. The
+configured strict workspace check passed after adding its admitted Rustup
+and tool binaries to the read-only namespace. The two setup refusals remain
+in the original strict logs. The current scope is static pack inputs, with
+the service images selected under their original joined link receipt. A
+rebound source tree requires its own full link qualification if the receipt
+is used to qualify that tree.
+
+| File under `resume-pr47-20261210.xUHU9wtG/scm-inert-reader-20261210/run/` | SHA-256 |
+| --- | --- |
+| `original-refusal.log` | `128583ea9ee0cee44b3f5b81506277c20eb9a7e0e7c10f68b77d13c55d7bd763` |
+| `inert/receipt.json` | `9ad195e9f17933fc3537876cf6fa7f8dbe2979871976defd460d97e1044deb19` |
+| `pack-inputs/input-set.json` | `a081f6ab1ca15967ee7f7d8620d0293716be39653d1f37bb43eb516a5d6f3455` |
+| `pack-input-readback.json` | `bb383b4d02939055623b0d5e6f72654f8a028c8293f754193a16d7c939a4cace` |
+| `strict-admitted.json` | `6dde507626463cad3e0059100786aa1c270f5e7e04f92171da593e9aa371a673` |
+
+The existing offline MakeAppx owner needs current native admission before
+packing these inputs. Keep the exact input-set pin and read the emitted
+archive against the original build receipts. Native loader, signing,
+installed behavior and release remain separate requirements.
+
 ### B1 W11 rendered pre-start deployment-owner source child — 6 December 2026
 
 This finite CHECK-20/26 and W11-W05 slice records four **candidate
@@ -8448,3 +8487,68 @@ The exact reader and artifact identities are in the private
 `nevrotick-pr47-fixture-20261208.1b3zWNvk/retained-p6-image-new-relocation-readback.json`
 receipt. This is static image evidence. Native loader, effective
 mitigations and package qualification remain open.
+
+
+### Standalone fixture graph and guarded-link roster follow-up — 10 December 2026
+
+The [owner-approved exception](../docs/nevrotick-owner-decisions.md#standalone-fixture-serde_json-cooldown-exception--8-december-2026)
+selects only `serde_json` 1.0.157 in the standalone fixture development graph.
+The staged lock digest
+`b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181`
+matches the proposal, which preserves other packages and edges. The earlier
+guarded resolver reproduced the exact proposed lock. Its temporary raw result
+disappeared after WSL restarted. The current graph checks and retained proposal
+bind the restored staged bytes.
+
+Staged tree `1a4dc2d80d57929e037495d92b116bdbb0916475` passed the six-command
+GNU/MSVC graph and twelve-command source checkpoint in WSL. Their hashes are
+`f49b8a6e10db34b900a425031b971de16fa7f09a12d5dd961dcd6e1b4cb01ad8`
+and `ce004223b9ba877216a86ae44b48dfad3643f70dcc8c0fcc4c186eff9b62a3fe`.
+Source and index bookends passed. Each test profile executed 101
+Windows-platform and 227 fixture tests. The platform ran 37 doctests, and
+the fixture doctest scope stayed empty.
+
+The guarded link prerequisite refused the platform roster before compilation.
+Removing only
+`clock_journal::contract_tests::nested_constructors_enforce_private_garde_rules`
+from each platform result reproduces the [reviewed 100-name roster](#current-guarded-scmfixture-link-and-pack-inputs--6-december-2026).
+The fixture and doctest pins still matched. The updated platform pin
+`9a83a8bc1b7b6634d8c6b80f2a4b2eb457cd0ab4cf7589ddfc50820672d8cbdc`
+includes exactly the Garde control added in `5bf4d27`. The reader continues
+to enforce exact identities. The changed recipe requires fresh graph and
+source receipts before the two guarded service roles can link. Static image,
+native and package acceptance retain their existing requirements.
+
+### Joined standalone service cross-link checkpoint — 10 December 2026
+
+The staged candidate at `e250380a77104095ea5bb1080c04a98ee28902f8` passed
+the six offline GNU/MSVC standalone graph commands and all twelve configured
+source-checkpoint commands. Both GNU profiles ran 101 Windows-platform and
+227 standalone fixture tests. The fixture's internal worker is invoked by
+its parent controls. The Deadline child failure in each profile belongs to
+the passing ordinary-child error control. The platform also passed 37
+doctests. The fixture has an empty doctest selection.
+
+The guarded MSVC cross-link then consumed both exact-current source receipts
+and passed all four commands with unchanged source and index custody. The
+two fixed laboratory roles emitted PE/PDB pairs and their guarded entry maps.
+A separate readback from the retained export matched all nine files and
+revalidated both PE/PDB identities, entry maps and entry-object digest.
+The first readback stopped at home-directory discovery. The corrected
+isolation supplied a private home and completed the check.
+
+The three receipts bind the same 1,004 protected inputs. A later documentation
+index still needs its own epoch receipts for any new link. Current evidence
+covers the existing fixed-role laboratory images and static declarations.
+Native loader, installed service policy, package construction, signing and
+release qualification remain open.
+
+The records are under the joined checkout
+`artifacts/windows-services/recovery-20261107-v1/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `joined-exact-20261210-graph.json` | `da8f6c02c6b9eed25ab705312f02263802c19645521657a9dbc563bb47dc40ac` |
+| `joined-exact-20261210-checkpoint.json` | `08bff69f4c10ab37934518ec243c44e3f80f721d41f0ee952eeaefdb420fce6b` |
+| `cross-joined-exact-20261210-links.json` | `3e2e7a06beb2383887bf47f9c04e68543161da8998fbc10c366ac8aa091fe66a` |
+| Private `service-evidence/final-artifact-readback-r2.json` | `76732f0a21511e524cecf61fc098463fb90707929bfa2b4936b3b72bce2aae8a` |

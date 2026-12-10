@@ -2906,6 +2906,25 @@ The [build task](../tasks/build-optimization.md#serde_json-advisory-remediation-
 owns full-lock reproduction, archive and graph review, and the configured
 checks. Native and release acceptance remain open.
 
+### Standalone fixture serde_json cooldown exception — 8 December 2026
+
+David approved decision `OD-04-SERDE-JSON-FIXTURE-20261208` for the
+standalone Windows service fixture. The approved proposal has SHA-256
+`982fbe397471e835a50b2fbba3208e3ef2d65cc31e0fb43104689985d5f25cc4`.
+It selects `serde_json 1.0.154 → 1.0.157` and the matching exact
+development pin, with all 37 other package records and all dependency
+edges preserved. The selected checksum is
+`debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc`.
+GNU and MSVC retain their existing feature profiles. The prior fixture
+pin-project-lite exception stays in the lineage.
+
+The update addresses the two advisories described in the
+[root decision](#serde_json-dependency-cooldown-exception--7-december-2026).
+Only the fixed standalone fixture precise update receives this approval.
+Guarded reproduction and exact graph readback precede adoption. The
+ordinary 14-day cooldown, the root and other independent graphs, and
+native, metric and release gates keep their existing requirements.
+
 ## 24. OD-20 — supplementary certificate distrust after V1
 
 **Direct owner instruction, 14 November 2026 (Asia/Tbilisi):** postpone OneCRL

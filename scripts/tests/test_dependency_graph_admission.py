@@ -326,6 +326,46 @@ class GraphAgeControls(unittest.TestCase):
         with self.assertRaisesRegex(AGE.Incomplete, "graph/edges"):
             AGE.require_reproduced_lock(first, second)
 
+    def test_root_context_accepts_only_the_bound_fixture_successor(self) -> None:
+        """Keep the historical root receipt and require the adopted nested pair together."""
+        value: dict = policy()
+        self.assertEqual(value["cooldown_admission"]["resolution"]["manifests_sha256"][AGE.SERVICE_FIXTURE_MANIFEST],
+                         "dfefc98e518812300628a660a4ce2428248804460126f979107ba300a04b9873")
+        self.assertNotIn(AGE.SERVICE_FIXTURE_MANIFEST, value["manifests_sha256"])
+        AGE.validate_root_admission(ROOT, value)
+        original_read: Callable[[Path, int], bytes] = AGE.read_input
+        for substituted in (AGE.SERVICE_FIXTURE_MANIFEST, AGE.SERVICE_FIXTURE_LOCK):
+            def read_changed(path: Path, maximum: int, name: str = substituted) -> bytes:
+                original: bytes = original_read(path, maximum)
+                return original + b"\n# different fixture bytes\n" if path == ROOT / name else original
+
+            with self.subTest(path=substituted), patch.object(AGE, "read_input", side_effect=read_changed):
+                with self.assertRaisesRegex(AGE.Incomplete, "Actual complete resolution manifest context differs"):
+                    AGE.validate_root_admission(ROOT, value)
+
+    def test_fixture_serde_exception_is_separate_and_requires_the_exact_proposal(self) -> None:
+        receipt_path: Path = ROOT / "policy/dependency-age-service-fixture-serde-json-exception.json"
+        receipt: dict = json.loads(receipt_path.read_bytes())
+        AGE.validate_exception(receipt, scope="service-fixture")
+        for scope in ("product", "standalone"):
+            with self.subTest(scope=scope), self.assertRaisesRegex(AGE.Incomplete, "another resolution scope"):
+                AGE.validate_exception(receipt, scope=scope)
+        prior = AGE.service_fixture_checkpoint(receipt)
+        self.assertEqual(prior.prior_resolution_sha256,
+                         "f0db356a1c3a660f48d765581d945f90e688631dc5a2215b7b7947fe1357f8dd")
+        self.assertEqual(prior.retained_decisions, ("OD-04-PIN-PROJECT-LITE-FIXTURE-20261202",))
+        pins: tuple[str, str, str] = (
+            "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb",
+            "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181",
+            "f95e500b3943daf6cd38fb52956e17611384068e2119db9b68dc16d039425b02",
+        )
+        AGE.require_serde_json_proposal(*pins, scope="service-fixture")
+        for index in range(len(pins)):
+            changed: list[str] = list(pins)
+            changed[index] = "0" * 64
+            with self.subTest(changed_pin=index), self.assertRaisesRegex(AGE.Incomplete, "approved nested baseline"):
+                AGE.require_serde_json_proposal(*changed, scope="service-fixture")
+
     def test_actual_manifest_change_cannot_publish_unchanged_baseline(self):
         value = policy()
         value["manifests_sha256"]["Cargo.toml"] = "f" * 64
@@ -360,7 +400,7 @@ class GraphAgeControls(unittest.TestCase):
                 with self.assertRaisesRegex(AGE.Incomplete, "full lock graph"):
                     AGE.validate_root_admission(root, value)
                 proposal.assert_called_with(record["baseline_lockfile_sha256"], sha(changed),
-                                            record["manifests_sha256"][AGE.SERDE_JSON_MANIFEST])
+                                            record["manifests_sha256"][AGE.SERDE_JSON_MANIFEST], scope="product")
 
     def test_missing_or_forged_retained_raw_publication_record_is_not_accepted(self):
         for change in ("absent", "timestamp", "checksum", "row-hash"):
@@ -830,25 +870,23 @@ class ResolutionProducerControls(unittest.TestCase):
                 self.assertEqual(sha(lock), "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb")
                 if fixture_successor:
                     fixture_baseline = (ROOT / AGE.SERVICE_FIXTURE_LOCK).read_bytes()
-                    self.assertEqual(fixture_baseline, lock)
+                    self.assertEqual(sha(fixture_baseline), "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181")
                     baseline_path.write_bytes(fixture_baseline)
                     (candidate / AGE.SERVICE_FIXTURE_LOCK).write_bytes(fixture_baseline)
                     fixture_manifest: Path = candidate / AGE.SERVICE_FIXTURE_MANIFEST
                     fixture_manifest.write_bytes(fixture_manifest.read_bytes().replace(
-                        b'serde_json = { version = "=1.0.154"', b'serde_json = { version = "=1.0.157"', 1,
+                        b'serde_json = { version = "=1.0.157"', b'serde_json = { version = "=1.0.158"', 1,
                     ))
                     old_serde: bytes = (
-                        b'name = "serde_json"\nversion = "1.0.154"\n'
+                        b'name = "serde_json"\nversion = "1.0.157"\n'
                         b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
-                        b'checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"'
+                        b'checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"'
                     )
-                    new_serde: bytes = old_serde.replace(b'1.0.154', b'1.0.157').replace(
-                        b'e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6',
-                        b'debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc',
+                    new_serde: bytes = old_serde.replace(b'1.0.157', b'1.0.158').replace(
+                        b'debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc', b'a' * 64,
                     )
-                    self.assertEqual(lock.count(old_serde), 1)
-                    lock = lock.replace(old_serde, new_serde, 1)
-                    self.assertEqual(sha(lock), "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181")
+                    self.assertEqual(fixture_baseline.count(old_serde), 1)
+                    lock = fixture_baseline.replace(old_serde, new_serde, 1)
             proposal = base / "proposal.lock"
             if fault == "import-edge": proposal.write_bytes(lock.replace(b'dependencies=["selected-leaf"]', b'dependencies=["other"]'))
             if fault == "config": (candidate / ".cargo/config.toml").write_bytes(config.replace(b'14 days', b'0 days'))
@@ -878,8 +916,8 @@ class ResolutionProducerControls(unittest.TestCase):
                     else "policy/dependency-age-service-fixture-pin-project-lite-exception.json")
                 if fault == "missing-exception": args.exception = None
                 if fixture_successor:
-                    args.package = "serde_json@1.0.154"
-                    args.version = "1.0.157"
+                    args.package = "serde_json@1.0.157"
+                    args.version = "1.0.158"
                     args.exception = None
             entered: list[list[str]] = []
             def cargo_metadata(argv: list[str], *, cwd: Path, environment: dict[str, str]) -> dict[str, object]:
@@ -901,7 +939,7 @@ class ResolutionProducerControls(unittest.TestCase):
                 if fixture_successor:
                     self.assertNotIn("CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE", argv)
                     self.assertEqual(argv[-7:-2], [
-                        "update", "--package", "serde_json@1.0.154", "--precise", "1.0.157",
+                        "update", "--package", "serde_json@1.0.157", "--precise", "1.0.158",
                     ])
                 (project / (AGE.SERVICE_FIXTURE_LOCK if service_fixture else "Cargo.lock")).write_bytes(lock)
                 if fault == "root-lock":
@@ -915,9 +953,8 @@ class ResolutionProducerControls(unittest.TestCase):
                 cache = work / ("cargo-home/registry/index/inert/.cache/pi/n-/pin-project-lite" if service_fixture
                                 else "cargo-home/registry/index/inert/.cache/se/le/selected-leaf")
                 if fixture_successor:
-                    raw = {"name": "serde_json", "vers": "1.0.157",
-                           "cksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
-                           "deps": [], "pubtime": "2099-01-01T00:00:00Z"
+                    raw = {"name": "serde_json", "vers": "1.0.158",
+                           "cksum": "a" * 64, "deps": [], "pubtime": "2099-01-01T00:00:00Z"
                            if fault == "fixture-successor-young" else "2020-01-01T00:00:00Z"}
                     cache = work / "cargo-home/registry/index/inert/.cache/se/rd/serde_json"
                 cache.parent.mkdir(parents=True)
@@ -981,9 +1018,10 @@ class ResolutionProducerControls(unittest.TestCase):
                         self.assertEqual((candidate / "Cargo.lock").read_bytes(), root_lock)
                         self.assertEqual((candidate / AGE.SERVICE_FIXTURE_LOCK).read_bytes(), fixture_baseline)
                         self.assertEqual(result["baseline_admission_sha256"],
-                                         "f0db356a1c3a660f48d765581d945f90e688631dc5a2215b7b7947fe1357f8dd")
+                                         "5bb73f2ad91e8834d44a14f3a1bdb062038008c36be5359038da23cbd9942e7f")
                         self.assertEqual(result["retained_exception_decisions"],
-                                         ["OD-04-PIN-PROJECT-LITE-FIXTURE-20261202"])
+                                         ["OD-04-PIN-PROJECT-LITE-FIXTURE-20261202",
+                                          "OD-04-SERDE-JSON-FIXTURE-20261208"])
                         self.assertIsNone(result["exception"])
                         for key, replacement in (
                             ("baseline_admission_sha256", "0" * 64),

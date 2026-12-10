@@ -1597,6 +1597,12 @@ joins the archived images to their original service link and Inert build
 receipts. It passed on a synthetic archive using the retained emitted images.
 Apply that profile to the exact MakeAppx output after native admission.
 
+The [10 December Inert refresh](../../tasks/build-optimization.md#refresh-the-scmfixture-inert-reader-after-pr-47--10-december-2026)
+restores the recipe's PE reader binding after PR #47. The warning-fatal WSL
+build and actual stager produced a checked 13-file pack-input inventory.
+The next packaging observation is the separately admitted offline MakeAppx
+run and readback of its exact archive.
+
 **B1 rendered deployment-owner source checkpoint — 6 December:** the
 [rendered-entry source child](../../tasks/build-optimization.md#b1-w11-rendered-pre-start-deployment-owner-source-child--6-december-2026)
 pins four candidate authoring/host sources: the full-mode Python renderer,
@@ -2109,6 +2115,15 @@ on `main`](https://github.com/DavidOsipov/NevroTick/actions/runs/47929687311)
 passed on merge commit `ced0f7e`. This closes the hosted portable regression
 follow-up only; native Windows and Rust CodeQL qualification remain open.
 
+**P6 guarded Slint handoff — 8 December:** the
+[private compiler object checkpoint](../../tasks/slint-gui-handoff.md#retain-the-original-slint-compiler-object-in-the-private-handoff--8-december-2026)
+retains the original entry object for the relocated handoff and the
+guarded ArtworkLab consumers. The guarded Windows cross-build and exact
+handoff readback passed. The [Rust SBOM readback](../../tasks/slint-gui-handoff.md#match-the-rust-sbom-to-the-guarded-slint-build--8-december-2026)
+matches the default Windows x64 dependency and licence inventory to that
+exact guarded Slint build. Current service links, native PRI evidence,
+complete payload reconciliation and signed package qualification remain open.
+
 **Root dependency checkpoint — 7 December:** the
 [hosted Rust dependency gate](https://github.com/DavidOsipov/NevroTick/actions/runs/47810927691/job/146600934954)
 refused the locked `serde_json 1.0.154` before product compilation. David
@@ -2348,6 +2363,20 @@ The Windows-only fault controls await native execution. Healthy observations
 still require qualified mapping, date and scale, and current trust for the
 first Core sample.
 
+**Q-S09 cadence reporting — 10 December:** the
+[driver-entry checkpoint](../../tasks/time-assurance-integration.md#q-s09-address-round-driver-entry--10-december-2026)
+records whether acquisition entered the driver, including when the driver
+returns with zero attempts. This advances the Engine history needed by Q.
+The first production Engine-to-Core sample remains the P2 integration exit.
+Continue the OPEN-8/R-05 current-status method and qualified mapping,
+date/scale and quality inputs through their existing owners.
+
+The [OPEN-8 singleton readback](../../tasks/s0.1-crypto-feasibility.md#singleton-collector-offline-readback--10-december-2026)
+checks all three expected expired-leaf diagnostic arms. The exact collector
+image and the native cold offline run still need their own admission.
+The independent [standalone service checkpoint](../../tasks/build-optimization.md#joined-standalone-service-cross-link-checkpoint--10-december-2026)
+passed the current graph, source checks and fixed-role static cross-link.
+
 The [per-receipt Windows capture check](../../tasks/engine-transport-pilot.md#s21-per-receipt-windows-capture-check--8-december-2026)
 now requires both ordinary receipts to supply their own checked application
 span at joined receiving. Both GNU profiles and Windows-target static
@@ -2359,6 +2388,18 @@ now compares the two checked spans in one job and retains the outcome
 alongside each receipt's admission. Both GNU profiles and both Windows-target
 static rows passed. Native execution and the qualified mapping issuer remain
 open.
+
+The [10 December capture-pair follow-up](../../tasks/engine-transport-pilot.md#s21-detect-backward-filetime-between-joined-receipts--10-december-2026)
+now also records a typed refusal when the successor starts at a lower raw
+`FILETIME`. The guarded timing export requires a successful pair while
+preserving the original receipt histories. Explicit KE GNU and Windows-target
+static checks passed. The native joined refusal and qualified mapping still
+require their own evidence.
+
+The [within-receipt follow-up](../../tasks/engine-transport-pilot.md#check-all-three-wall-readings-at-receipt-admission)
+checks both adjacent edges after QPC admission. A refused receipt keeps its
+raw observations and leaves the pair unevaluated. GNU and Windows-target
+static development checks passed.
 
 The [controlled mapping expiry repair](../../tasks/engine-transport-pilot.md#s21-controlled-mapping-expiry-at-joined-receiving--8-december-2026)
 enforces the same half-open interval for each original capture and the final

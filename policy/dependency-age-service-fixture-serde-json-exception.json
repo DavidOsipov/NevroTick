@@ -1,0 +1,25 @@
+{
+  "decision_id": "OD-04-SERDE-JSON-FIXTURE-20261208",
+  "decision_ref": "docs/nevrotick-owner-decisions.md#standalone-fixture-serde_json-cooldown-exception--8-december-2026",
+  "decision_sha256": "9986b9e57572f9e6ade46586cfe01f5f0a898828e97e106eebef042f25910394",
+  "requested_package": "serde_json@1.0.154",
+  "requested_version": "1.0.157",
+  "reason": "Admit only the approved advisory fix in the standalone fixture test graph.",
+  "primary_fix_evidence": [
+    "https://rustsec.org/advisories/RUSTSEC-2026-0649.html",
+    "https://rustsec.org/advisories/RUSTSEC-2026-0650.html"
+  ],
+  "targets": [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc"
+  ],
+  "features": {
+    "service-fixture-dev": {
+      "serde_json": [
+        "std"
+      ],
+      "default_features": false
+    }
+  },
+  "delta_sha256": "5dbb93784210a04fc1d27853a6a417e6289048c79a170cfb82a6a7c82dfa4697"
+}

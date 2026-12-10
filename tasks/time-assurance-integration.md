@@ -5541,3 +5541,45 @@ Private records are under
 This result covers the controlled cutoff transfer. Production clock and policy
 issuance, scheduled Q delivery, native execution, optimized execution and
 current metric evidence retain their existing owners.
+
+### Q-S09 address-round driver entry — 10 December 2026
+
+The [statistics handoff](../docs/plans/statistics-sqlite-schema.md#41-cycle-driven-updates-and-persistence--30-november-2026)
+requires a genuine round outcome before admitting cycle accounting. The
+[Engine report](../crates/nevrotick-engine/src/address_round.rs) now records
+whether the original acquisition driver was entered. Deadline, Stop and stale
+retirement before driver entry preserve their original outcome and leave that
+fact false. The driver records entry before it checks or registers any candidate.
+[Cadence](../crates/nevrotick-engine/src/address_round/cadence.rs) retains the
+same owned report for the current claim and historical settlement.
+
+The focused controls exercise a prepared claim retired at its cutoff, a
+silent-peer attempt reaching its installed cutoff, a superseded claim retired
+before entry, and a source restriction reached inside the driver with zero
+attempts. An independent source review traced the refresh caller and both
+cadence settlement paths.
+
+The explicit KE GNU row passed all nine configured lanes, including 738
+ordinary tests and 95 doctests. All five explicit KE Windows-target static
+lanes passed, including compiler and Clippy. The two rows matched the same
+856 admitted source inputs. Strict workspace admission and 183 focused Python
+controls passed across dependency admission, standalone fixture qualification,
+MSIX source/artwork and the Inert recipe. The first GNU invocation stopped
+after discovery on three incorrect requested test names. The first standalone
+qualification and Inert control invocations lacked the system alternatives
+mount and isolated Python flag, respectively. Their logs are retained with the
+successful reruns.
+
+Private receipts are under
+`~/.local/share/nevrotick/resume-pr47-20261210.xUHU9wtG/joined-source-20261210/driver-entry-check/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `engine-ke-r1/verification.json` (incomplete) | `c4d7e3c9fc29b53ad53d1395f2ada06cc5c9dead0a7f681d84402da9a91ebe86` |
+| `engine-ke-r2/verification.json` | `5cd547c03b71be0038c2beb1f15d59c69757620be35303139176c24eceb5d0fd` |
+| `windows-r1/verification.json` | `22696cf05a2a6ba2aadb3cce63651e8d6bf12f2d0b0ff884c12a244ba603a7e0` |
+
+Production Q delivery still needs the protected cadence issuer, qualified clock
+frame, stable scheduler-owned identities and bounded durable writer. The
+native, optimized, metric and installed-package results retain their existing
+candidate and qualification requirements.

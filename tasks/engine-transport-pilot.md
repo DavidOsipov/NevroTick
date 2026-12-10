@@ -40858,3 +40858,103 @@ SHA-256 `ea75ebf0b1e39c04a645a594ab2f7538d258fc02a710a1f4dcfa00372eaa0b57`
 identifies `review-ke/ke-r1/verification.json` in the private
 `nevrotick-pr47-fixture-20261208.1b3zWNvk` packet. This change adds
 test coverage. Native, optimized and metric results remain separate.
+
+### S2.1 require the joined comparison for the timing export — 8 December 2026
+
+W11-W01, TQ-09 and CHECK-7/25. The healthy
+[facade selector](../tools/windows-sandbox/engine-facade-consumer.rs) requires
+the original joined QPC pair comparison to succeed before writing any of its
+six timing rows. Stored ordinary receipts may still have readable raw
+captures after guarded receiving refuses. Their history stays in the
+separate stderr witness. The raw span, loopback, clock and retirement checks
+remain. No change to the timing row layout or diagnostic selectors.
+
+The first build stopped before compiling because its output used the
+`/mnt` path refused by the configured owner. The private Linux output
+mount passed all 20 Windows cross-build stages, including the facade
+compiler, Clippy, link and PE/PDB readback. The receipt binds 856 product
+inputs and 17 additional inputs. The offline timing reader passed all
+33 controls. The private evidence is under
+`nevrotick-tq09-report-projection-20261208.r7qgcqAR/` in WSL. Build
+receipt SHA-256 is
+`ebe0c4c6fbc60cd6af9b37dd394dda5269b99e6fada5629193dbc308b3df8966`.
+
+Independent source review confirmed that the original receiving cutoff
+can refuse the pair while both raw triplets remain readable. The native
+selector still needs the paired controls: a healthy joined pair emits
+six rows, and the otherwise valid raw pair refused at the original
+exclusive cutoff emits no timing rows and retains the historical witness.
+The current cross-build and offline reader supply no native execution,
+physical calibration or positive Engine-to-Core admission.
+
+### S2.1 detect backward FILETIME between joined receipts — 10 December 2026
+
+W11-W01, TQ-09 and CHECK-7/25. The joined receiver now compares the first
+receipt's original receive-return `FILETIME` with the successor's original
+pre-send `FILETIME` after its existing QPC checks. A decrease records
+`ProtectedNativePairRefusal::FiletimeReversed`. Equal and increasing readings
+pass this comparison. Frequency and QPC-order refusals retain precedence.
+Both original receipt spans, per-receipt decisions and charged work remain
+available. The same-job facade consumes the pair outcome before writing
+timing rows, with its historical witness emitted separately. The check
+describes the actual local wall values and cannot determine the cause of a
+change or establish continuous clock mapping.
+
+The portable regression covers a representable one-tick decrease, equality,
+an increase and mixed QPC failures. An isolated harness using the actual
+comparison also refused an earlier candidate with only the new guard
+omitted. Its first invocation lacked the linker path in the namespace. The
+corrected namespace produced the expected pass and behavioral refusal.
+Independent review traced the original endpoint reads and the timing-row
+guard and identified the representable neighbor and public accessor wording
+added before the final runs.
+
+The final explicit KE GNU row passed all nine stages, with 737 ordinary
+tests and 95 doctests. The Windows-target row passed all five static stages,
+including compiler and Clippy. Both bind the same 856 product source pins
+and verified staged tree `4fca1502810812e20e5c9f1bb87a3159856e704d`.
+
+| File under `resume-pr47-20261210.xUHU9wtG/s21-filetime-pair-20261210/` | SHA-256 |
+| --- | --- |
+| `predicate/omitted-guard.log` | `079665c622a553fa6d87ebe9dfb750d8446e89bb5e15caa6659766c22e730983` |
+| `engine-ke-r1/verification.json` | `2ca9e34b57a30dd1cd25f42d624ba4120fa6b567de03d872d310f1d21883a077` |
+| `engine-ke-r2/verification.json` | `5f9d486d719059c6d5d7b9c1a29b13f7c83d023959dac3969362aefa751f368d` |
+| `windows-r1/verification.json` | `c69dfa2809493da53daffd78628e8a6c52a55b25e0cc76147123732dff37dc67` |
+
+The native joined failure and timing row controls still require an admitted
+Windows run. The change affects the seam between two checked receipts of
+one job. The per-receipt QPC extractor and inter-job diagnostic retain their
+own contracts. Current metric results, calibrated mapping and positive
+production Core admission retain their existing gates.
+
+#### Check all three wall readings at receipt admission
+
+The Windows receiving guard also refuses a lower raw `FILETIME` on either
+adjacent edge inside one receipt. It evaluates the job-wide clock result and
+the original QPC span first. A reversal records `NativeFiletimeReversed` in
+the receipt's admission and leaves the joined pair unevaluated. The original
+history and QPC span accessor still supply the retained observations. The
+same-job timing export needs a successful pair.
+
+The portable control accepts equal and rising triples and refuses each
+adjacent decrease even when the last value exceeds the first. The narrowly
+extracted predicate and test failed when the predicate compared only the
+outer endpoints. Independent source review confirmed placement before the
+pair comparison and after the existing clock and QPC checks. The controlled
+mapping fixture has its own branch and did not exercise the Windows refusal.
+
+The configured explicit KE GNU row passed nine stages, including 738
+ordinary tests and 95 doctests. The Windows-target compiler and Clippy row
+passed all five stages. Both bind the same 856 source pins and staged tree
+`a16908478093ca5881448fadd5af926611934187`. Retained receipts under
+`resume-pr47-20261210.xUHU9wtG/s21-filetime-span-20261210/`:
+
+| Record | SHA-256 |
+| --- | --- |
+| `predicate/endpoint-only.log` | `9dd7237999c010251eb2d518aee079835f01e19f2b8359c8df8a511d0dd35de8` |
+| `engine-ke-r1/verification.json` | `e5686fe12883de73a627677b8d411118eabca765f63091aa54d61419cfce3693` |
+| `windows-r1/verification.json` | `c102f011c92149e2946026df5c2935dc1423438750653449886f7e2629fec1d9` |
+
+The exact native joined refusal and facade output still need an admitted
+Windows observation. Current mapping withdrawal, calibrated sample admission
+and current metric qualification retain their existing owners.

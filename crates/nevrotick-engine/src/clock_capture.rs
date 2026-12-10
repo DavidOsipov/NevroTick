@@ -57,6 +57,8 @@ pub enum ProtectedNativePairRefusal {
     FrequencyChanged,
     /// The first receive-return bracket ends after the successor pre-send starts.
     CaptureOrder,
+    /// The successor's original pre-send `FILETIME` is lower than the first receipt's receive-return value.
+    FiletimeReversed,
 }
 
 /// The original three application brackets from a protected receipt.
@@ -94,21 +96,25 @@ impl ProtectedNativeCaptureSpan {
         Ok(Self { captures })
     }
 
-    /// Check the recorded QPC relation to the original successor of this span.
+    /// Check the recorded QPC and `FILETIME` relation to the original successor of this span.
     /// The caller binds both spans to the same joined job before comparison.
     ///
     /// # Errors
-    /// Refuse incompatible frequencies before comparing tick values. Equal tick
-    /// boundaries are allowed. Success grants no continuity or mapping authority.
+    /// Refuse incompatible QPC frequencies, reversed QPC boundaries, then decreasing
+    /// `FILETIME`. Equal boundaries and wall readings are allowed. Success grants
+    /// no continuity or mapping authority.
     pub(crate) fn check_successor(
         &self,
         successor: &Self,
     ) -> Result<(), ProtectedNativePairRefusal> {
         let [_, first_end]: [i64; 2] = self.qpc_bounds();
         let [next_start, _]: [i64; 2] = successor.qpc_bounds();
-        check_qpc_pair(
+        let [_, _, receive_return]: [ClockCoordinates; 3] = self.captures;
+        let [pre_send, _, _]: [ClockCoordinates; 3] = successor.captures;
+        check_capture_pair(
             [self.frequency_hz(), successor.frequency_hz()],
             [first_end, next_start],
+            [receive_return.filetime_100ns(), pre_send.filetime_100ns()],
         )
     }
 
@@ -182,17 +188,21 @@ fn check_qpc_triplet(
 /// Compare the two checked spans without subtracting or converting tick values.
 ///
 /// # Errors
-/// Refuse any different frequency or reversed seam between the two spans.
+/// Refuse changed frequency, reversed QPC boundaries, or decreasing raw `FILETIME`, in that order.
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
-fn check_qpc_pair(
+fn check_capture_pair(
     [first_frequency, next_frequency]: [NonZeroU64; 2],
     [first_end, next_start]: [i64; 2],
+    [first_filetime, next_filetime]: [u64; 2],
 ) -> Result<(), ProtectedNativePairRefusal> {
     if first_frequency != next_frequency {
         return Err(ProtectedNativePairRefusal::FrequencyChanged);
     }
     if first_end > next_start {
         return Err(ProtectedNativePairRefusal::CaptureOrder);
+    }
+    if first_filetime > next_filetime {
+        return Err(ProtectedNativePairRefusal::FiletimeReversed);
     }
     Ok(())
 }
@@ -320,7 +330,7 @@ mod tests {
     use super::{Duration, UNIX_EPOCH, wall_from_filetime};
     #[cfg(feature = "ke-association-prototype")]
     use super::{
-        NonZeroU64, ProtectedNativeCaptureRefusal, ProtectedNativePairRefusal, check_qpc_pair,
+        NonZeroU64, ProtectedNativeCaptureRefusal, ProtectedNativePairRefusal, check_capture_pair,
         check_qpc_triplet,
     };
 
@@ -359,8 +369,43 @@ mod tests {
             ),
         ];
         for (frequencies, edges, expected) in cases {
-            assert_eq!(check_qpc_pair(frequencies, edges), expected);
+            assert_eq!(check_capture_pair(frequencies, edges, [0; 2]), expected);
         }
+    }
+
+    /// Exercise original `FILETIME` order while keeping the other pair predicates visible.
+    /// # Panics
+    /// Fails if equal or increasing readings refuse, a decrease passes, or a wall
+    /// decrease masks an earlier frequency or QPC-order failure.
+    #[cfg(feature = "ke-association-prototype")]
+    #[test]
+    fn native_capture_pair_refuses_a_one_tick_filetime_decrease() {
+        let common: NonZeroU64 = NonZeroU64::MAX;
+        let other: NonZeroU64 = NonZeroU64::MIN;
+        let first: u64 = 134_413_641_600_000_000;
+        let touching: [i64; 2] = [-7, -7];
+
+        assert_eq!(
+            check_capture_pair([common; 2], touching, [first; 2]),
+            Ok(())
+        );
+        assert_eq!(
+            check_capture_pair([common; 2], touching, [first, first + 1]),
+            Ok(())
+        );
+        let decreasing: [u64; 2] = [first, first - 1];
+        assert_eq!(
+            check_capture_pair([common; 2], touching, decreasing),
+            Err(ProtectedNativePairRefusal::FiletimeReversed),
+        );
+        assert_eq!(
+            check_capture_pair([common; 2], [-7, -8], decreasing),
+            Err(ProtectedNativePairRefusal::CaptureOrder),
+        );
+        assert_eq!(
+            check_capture_pair([common, other], [-7, -8], decreasing),
+            Err(ProtectedNativePairRefusal::FrequencyChanged),
+        );
     }
 
     /// Check inclusive ordering across the full signed tick range.

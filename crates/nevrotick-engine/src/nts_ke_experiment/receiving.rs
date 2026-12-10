@@ -4,6 +4,9 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+#[cfg(windows)]
+use windows_platform_native::ClockCoordinates;
+
 use super::datagram::{ManagedProtectedHistory, PendingJoinedOrdinary};
 use super::power_target::{ActivePower, ManagedPowerObservation};
 use super::{Control, ScopeGuard, StopScope};
@@ -60,6 +63,9 @@ pub enum ProtectedReceiptAdmission {
     /// This receipt lacks a usable span of original Windows packet captures.
     #[cfg(windows)]
     NativeCaptures(ProtectedNativeCaptureRefusal),
+    /// A later original capture in this receipt has a lower Windows `FILETIME`.
+    #[cfg(any(windows, test))]
+    NativeFiletimeReversed,
     /// No qualified read-side mapping was available.
     MappingUnavailable,
     /// The controlled supplier withdrew the original revision before receipt transfer.
@@ -417,15 +423,63 @@ impl ManagedReceivingContext {
 /// Check the original job-wide Windows reads and each receipt's own capture span.
 /// A checked span is necessary for a mapping lease. No clock is read here.
 /// # Errors
-/// Preserve the earlier job-wide refusal, then the original capture refusal.
+/// Preserve the earlier job-wide refusal, then the original QPC-span refusal.
+/// Refuse a decrease in the raw `FILETIME` between consecutive captures.
 #[cfg(windows)]
 fn check_windows_mapping_inputs(
     clock_check: Result<(), ProtectedTimingObservationRefusal>,
     captures: [Option<ProtectedNativeClockObservation>; 3],
 ) -> Result<ProtectedNativeCaptureSpan, ProtectedReceiptAdmission> {
     clock_check.map_err(ProtectedReceiptAdmission::ClockObservations)?;
-    ProtectedNativeCaptureSpan::from_observations(captures)
-        .map_err(ProtectedReceiptAdmission::NativeCaptures)
+    let span: ProtectedNativeCaptureSpan = ProtectedNativeCaptureSpan::from_observations(captures)
+        .map_err(ProtectedReceiptAdmission::NativeCaptures)?;
+    check_native_filetime_order(
+        span.captures()
+            .each_ref()
+            .map(ClockCoordinates::filetime_100ns),
+    )?;
+    Ok(span)
+}
+
+/// Compare the original Windows wall coordinates within one receipt. Equal
+/// values are valid. Success conveys no clock continuity or mapping authority.
+/// # Errors
+/// Return the receiving refusal if either original edge decreases.
+#[cfg(any(windows, test))]
+fn check_native_filetime_order(
+    [pre_send, send_return, receive_return]: [u64; 3],
+) -> Result<(), ProtectedReceiptAdmission> {
+    if pre_send > send_return || send_return > receive_return {
+        return Err(ProtectedReceiptAdmission::NativeFiletimeReversed);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod filetime_tests {
+    use super::{ProtectedReceiptAdmission, check_native_filetime_order};
+
+    /// Exercise both hidden decreases beside ordered and equal captures.
+    /// # Panics
+    /// Fails if a decrease passes merely because the last reading exceeds the first,
+    /// or an equal or increasing sequence is refused.
+    #[test]
+    fn windows_receiving_refuses_either_original_filetime_decrease() {
+        let first: u64 = 134_413_641_600_000_000;
+        let one_later: u64 = first + 1;
+        let two_later: u64 = first + 2;
+        assert_eq!(check_native_filetime_order([first; 3]), Ok(()));
+        assert_eq!(
+            check_native_filetime_order([first, one_later, two_later]),
+            Ok(())
+        );
+        for captures in [[one_later, first, two_later], [first, two_later, one_later]] {
+            assert_eq!(
+                check_native_filetime_order(captures),
+                Err(ProtectedReceiptAdmission::NativeFiletimeReversed),
+            );
+        }
+    }
 }
 
 #[cfg(all(test, windows))]

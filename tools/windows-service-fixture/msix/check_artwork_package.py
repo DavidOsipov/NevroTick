@@ -248,8 +248,8 @@ def guarded_startup_inventory(
     # The original unsigned reader is also used as a standalone two-file CLI.
     import prepare_payload as stage
     from metadata.pipeline.delivery import _equal
-    from prepare_artwork_payload import UiBuildInputs, ui_build_inputs
-    from windows_pe import service_preentry_declarations, ui_preentry_declarations, ui_resource_payloads
+    from prepare_artwork_payload import UiBuildInputs, ui_build_inputs, verify
+    from windows_pe import service_preentry_declarations, ui_resource_payloads
     from windows_versioninfo import UiExecutionManifest, VersionInfo, decode_ui_resource_payloads
 
     raw: bytes = reader.read_regular(ui_receipt, 8 * 1024**2, "guarded UI link receipt")
@@ -273,15 +273,29 @@ def guarded_startup_inventory(
         raise reader.Refused(invalid_ui)
     map_data: bytes = reader.read_regular(ui_map, 32 * 1024**2, "guarded UI link map")
     reader.require(sha256(map_data).hexdigest() == entry["map_sha256"], "guarded UI link map SHA-256 differs")
+    has_object: bool = "object_artifact" in entry
+    checked_inputs: str = "PE/map/object" if has_object else "PE/map"
     try:
-        observed_ui: dict[str, object] = ui_preentry_declarations(
-            image, map_data.decode("utf-8"), object_sha256=entry["object_sha256"],
-        )
-    except ValueError as error:
-        raise reader.Refused("archived UI failed guarded PE/map readback") from error
+        observed_ui: dict[str, object]
+        if has_object:
+            with stage.held_directory(ui_receipt.parent) as (descriptor, anchor):
+                same_receipt: bytes = reader.read_regular(
+                    ui_receipt.name, 8 * 1024**2, "guarded UI link receipt", parent=descriptor,
+                )
+                reader.require(same_receipt == raw, "guarded UI link receipt changed during object readback")
+                observed_ui = verify.check_bound_ui_entry(
+                    image, map_data, entry, object_path=anchor / verify.UI_ENTRY_OBJECT_LEAF,
+                    staging_descriptor=descriptor,
+                )
+        else:
+            observed_ui = verify.check_bound_ui_entry(
+                image, map_data, entry, object_path=ui_receipt.with_name(verify.UI_ENTRY_OBJECT_LEAF),
+            )
+    except (OSError, ValueError, verify.ENV.Incomplete) as error:
+        raise reader.Refused(f"archived UI failed guarded {checked_inputs} readback") from error
     reader.require(all(type(entry.get(key)) is type(value) and entry[key] == value
                        for key, value in observed_ui.items()),
-                   "guarded UI startup facts differ from the archived PE/map")
+                   f"guarded UI startup facts differ from the archived {checked_inputs}")
     try:
         version: VersionInfo
         manifest: UiExecutionManifest
@@ -326,9 +340,14 @@ def guarded_startup_inventory(
         # PDB, linker map, gate object and the producer's entry/CRT facts.
         observed[name] = {"sha256": sha256(archived).hexdigest(),
                           **service_preentry_declarations(archived)}
-    return {"scope": "static-guarded-archive-member-declarations",
-            "ui_link_receipt_sha256": ui_receipt_pin, "service_link_receipt_sha256": role_receipt_pin,
-            "members": observed}
+    inventory: dict[str, object] = {
+        "scope": "static-guarded-archive-member-declarations",
+        "ui_link_receipt_sha256": ui_receipt_pin, "service_link_receipt_sha256": role_receipt_pin,
+        "members": observed,
+    }
+    if has_object:
+        inventory["ui_entry_object_verified"] = True
+    return inventory
 
 
 def main() -> int:

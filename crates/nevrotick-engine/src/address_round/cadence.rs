@@ -516,7 +516,7 @@ pub enum CadenceRoundOutcome {
     PreparationRefused(PilotError),
     /// Execution refused before driving the round.
     ExecutionRefused(PilotError),
-    /// Original report, including historical attempts and cleanup.
+    /// Original execution report, which records whether the acquisition driver was entered.
     Report(Box<AddressRoundReport>),
 }
 
@@ -636,8 +636,8 @@ pub(super) struct CadenceRoundCompletion {
 
 /// One completed cadence claim and its original schedule facts.
 ///
-/// This inert receipt carries no current admission or clock authority. Its
-/// outcome distinguishes refusals before an actual round from a driver report.
+/// This inert receipt carries no current admission or clock authority. The
+/// outcome retains the refusal or execution report for the original claim.
 /// Only a cadence owner can bind these facts to a returned outcome.
 ///
 /// ```compile_fail,E0451

@@ -929,9 +929,9 @@ fn successor_timing_ports(
 /// They grant no calibrated mapping, sample eligibility or clock authority.
 ///
 /// # Errors
-/// Refuse incomplete or mismatched history, missing or incompatible timing observations,
-/// invalid native capture spans, mismatched frequencies, overlapping or reversed legs,
-/// a wrong endpoint, or a failed write.
+/// Refuse incomplete or mismatched history, a missing or refused joined comparison,
+/// missing or incompatible timing observations, invalid native capture spans,
+/// mismatched frequencies, overlapping or reversed legs, a wrong endpoint, or a failed write.
 fn write_successor_timing(
     report: &ManagedProtectedReport,
     expected_peer: SocketAddr,
@@ -952,6 +952,7 @@ fn write_successor_timing(
             })
         || report.first_nak_at().is_some()
         || report.power_unregistration_error().is_some()
+        || !matches!(report.native_capture_pair(), Some(Ok(())))
         || (report.attempted_sends(), report.fully_submitted_sends()) != (2, 2)
     {
         return Err(SetupFailure::ManagedSuccessorTiming);

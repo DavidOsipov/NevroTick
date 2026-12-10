@@ -16,7 +16,7 @@ import unittest
 from test_check_package import block_map, make_zip, with_zip64_end_records
 from test_prepare_artwork_payload import GUARDED_ROLE_SOURCES
 from test_prepare_payload import write_guarded_role_export
-from test_windows_pe import _ui_resource_image
+from test_windows_pe import PE, _ui_resource_image, linked_ui_entry_fixture
 from test_windows_versioninfo import _DESCRIPTION, _FIXED, _MANIFEST, version_resource
 
 
@@ -317,6 +317,8 @@ class CombinedPackageTests(unittest.TestCase):
         self.assert_refusal(self.run_reader(guarded=guarded[:-2]),
                             b"the original UI map and the UI source digest")
 
+        self.assert_guarded_archive_checks_original_object(ui_report, link_map, write_receipt)
+        self.run_reader(guarded=write_receipt(ui_report))
         original_archive: bytes = self.package.read_bytes()
         crossed: dict[str, object] = {**role_report, "source_sha256": {**service_sources, "Cargo.lock": "0" * 64}}
         crossed_bytes: bytes = json.dumps(crossed).encode("utf-8")
@@ -375,6 +377,52 @@ class CombinedPackageTests(unittest.TestCase):
             self.data[service] = original
 
         self.assert_recovery_dependency_target_profile(guarded, default_receipt)
+
+    def assert_guarded_archive_checks_original_object(
+        self,
+        report: dict[str, object],
+        link_map: Path,
+        write_receipt: Callable[[dict[str, object]], tuple[str, ...]],
+    ) -> None:
+        """Verify archived UI against the declared private compiler object."""
+        original: bytes = self.data[UI]
+        original_map: bytes = link_map.read_bytes()
+        linked: bytearray
+        object_bytes: bytes
+        map_text: str
+        linked, object_bytes, map_text = linked_ui_entry_fixture(_ui_resource_image(version_resource(), _MANIFEST))
+        image: bytes = bytes(linked)
+        image_pin: str = sha256(image).hexdigest()
+        object_leaf: str = "nevrotick-ui-entry.obj"
+        object_path: Path = link_map.with_name(object_leaf)
+        asserted: dict[str, object] = deepcopy(report)
+        asserted["artifact"]["sha256"] = image_pin
+        asserted["ui_versioninfo"]["image_sha256"] = image_pin
+        asserted["ui_preentry"] = {
+            **PE.ui_linked_entry_declarations(image, map_text, entry_object=object_bytes),
+            "image_sha256": image_pin, "object_sha256": sha256(object_bytes).hexdigest(),
+            "map_sha256": sha256(map_text.encode("utf-8")).hexdigest(),
+            "map_artifact": "nevrotick-ui-entry.map", "object_artifact": object_leaf,
+        }
+        try:
+            self.data[UI] = image
+            link_map.write_text(map_text, encoding="utf-8")
+            guarded: tuple[str, ...] = write_receipt(asserted)
+            self.assert_refusal(self.run_reader(guarded=guarded),
+                                b"archived UI failed guarded PE/map/object readback")
+            object_path.write_bytes(object_bytes)
+            healthy: subprocess.CompletedProcess[bytes] = self.run_reader(guarded=guarded)
+            self.assertEqual(healthy.returncode, 0, healthy.stderr)
+            observed: dict[str, object] = json.loads(healthy.stdout)
+            self.assertTrue(observed["startup_inventory"]["ui_entry_object_verified"])
+            self.assertNotIn(object_leaf, observed["members"])
+            object_path.write_bytes(object_bytes + b"tampered")
+            self.assert_refusal(self.run_reader(guarded=guarded),
+                                b"archived UI failed guarded PE/map/object readback")
+        finally:
+            object_path.unlink(missing_ok=True)
+            self.data[UI] = original
+            link_map.write_bytes(original_map)
 
     def assert_recovery_dependency_target_profile(self, guarded: tuple[str, ...], default_receipt: dict) -> None:
         profile: tuple[str, ...] = (*guarded, "--recovery-dependency-target")

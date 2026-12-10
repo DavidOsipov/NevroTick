@@ -209,6 +209,10 @@ service image pairs, the retained baseline object and role maps.
 The staging receipt retains both original handoff pins.
 An export built with the baseline entry, complete artwork and private
 authoring can supply both UI selections using the same receipt digest.
+When that receipt declares `object_artifact`, retain the original
+`nevrotick-ui-entry.obj` beside `verification.json`. The stager checks its
+pinned bytes and the executable entry against the selected linker map.
+The object remains a private build input outside `payload/`.
 
 For the guarded MakeAppx handoff, add `--sdk-source "$makeappx_inputs"`
 to stage `payload/`, `sdk/` and `input-set.json` together. Use the
@@ -256,6 +260,10 @@ object serialized as UTF-8 JSON with sorted keys, compact separators and
 ASCII escaping. The reader checks the complete UI source map against that
 pin before comparing shared source hashes with the service receipt. The
 separately owned UI readers and service-only inputs keep their own scope.
+A receipt that declares the compiler object requires the same private
+sibling object during archive readback. The startup inventory records
+`ui_entry_object_verified` after the object-backed PE and map check.
+Historical map-only receipts retain their original report fields.
 
 ### Build a static Inert laboratory image in WSL
 

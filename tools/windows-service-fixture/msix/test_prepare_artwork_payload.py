@@ -19,7 +19,7 @@ import prepare_artwork_payload as producer
 from test_prepare_payload import write_guarded_role_export
 
 sys.path.insert(0, str(producer.stage.ROOT / "scripts/tests"))
-from test_windows_pe import _image, _OBSERVE_GUID, _OPTIONAL, _pdb, _UI_GUID, _ui_resource_image
+from test_windows_pe import _image, _OBSERVE_GUID, _OPTIONAL, _pdb, _UI_GUID, _ui_resource_image, linked_ui_entry_fixture
 
 FOUNDATION: str = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"
 TRUSTED_LAUNCH: str = "http://schemas.microsoft.com/appx/manifest/trustedlaunch/windows10"
@@ -576,8 +576,9 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                 read_roles.assert_not_called()
 
     def guarded_fixture(self, *, version: bytes = b"exact version resource", generation: str | None = None,
-                        missing_guard: bool = False, stale_tray: bool = False) -> tuple[tuple[str, ...], bytes]:
-        """Write inert PE/PDB and linker map inputs for the actual guarded reader."""
+                        missing_guard: bool = False, stale_tray: bool = False,
+                        with_entry_object: bool = False) -> tuple[tuple[str, ...], bytes]:
+        """Write inert PE/PDB and baseline entry inputs for the actual guarded reader."""
         export: Path = self.root / "guarded-ui"
         export.mkdir(mode=0o700, exist_ok=True)
         expected_version: bytes = b"exact version resource"
@@ -586,20 +587,33 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         self.ui_path.write_bytes(self.ui)
         self.handoff_report["files"][self.ui_path.name]["sha256"] = sha256(self.ui).hexdigest()
         image: bytearray = _ui_resource_image(version, manifest)
-        struct.pack_into("<I", image, _OPTIONAL + 16, 0x1010)
+        entry_fields: dict[str, object]
+        if with_entry_object:
+            image, entry_object, map_text = linked_ui_entry_fixture(image)
+            (export / "nevrotick-ui-entry.obj").write_bytes(entry_object)
+            object_hash: str = sha256(entry_object).hexdigest()
+            link_map: bytes = map_text.encode("ascii")
+            map_path: Path = export / "nevrotick-ui-entry.map"
+            entry_fields = {
+                "entry_rva": 0x11B0, "crt_startup_rva": 0x11A0, "direct_import_modules": ["kernel32.dll"],
+                "map_artifact": "nevrotick-ui-entry.map", "object_artifact": "nevrotick-ui-entry.obj",
+            }
+        else:
+            struct.pack_into("<I", image, _OPTIONAL + 16, 0x1010)
+            object_hash = "b" * 64
+            link_map = (
+                " Preferred load address is 0000000140000000\n"
+                "  Address         Publics by Value              Rva+Base               Lib:Object\n"
+                f" 0001:00000010 nevrotick_ui_entry 0000000140001010 nevrotick-ui-entry-{object_hash}.obj\n"
+                " 0001:00000050 mainCRTStartup 0000000140001050 msvcrt:exe_main.obj\n"
+                " entry point at         0001:00000010\n"
+            ).encode("ascii")
+            map_path = self.root / "guarded-ui.map"
+            entry_fields = {"entry_rva": 0x1010, "crt_startup_rva": 0x1050, "direct_import_modules": []}
         guarded: bytes = bytes(image)
         symbols: bytes = bytes(_pdb())
         (export / self.ui_path.name).write_bytes(guarded)
         (export / "nevrotick_ui.pdb").write_bytes(symbols)
-        object_hash: str = "b" * 64
-        link_map: bytes = (
-            " Preferred load address is 0000000140000000\n"
-            "  Address         Publics by Value              Rva+Base               Lib:Object\n"
-            f" 0001:00000010 nevrotick_ui_entry 0000000140001010 nevrotick-ui-entry-{object_hash}.obj\n"
-            " 0001:00000050 mainCRTStartup 0000000140001050 msvcrt:exe_main.obj\n"
-            " entry point at         0001:00000010\n"
-        ).encode("ascii")
-        map_path: Path = self.root / "guarded-ui.map"
         map_path.write_bytes(link_map)
         generation = self.handoff_report["generation_receipt_sha256"] if generation is None else generation
         image_hash: str = sha256(guarded).hexdigest()
@@ -628,8 +642,8 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                                "strings": {"OriginalFilename": "nevrotick-ui.exe"}},
             "msix_assembly_inputs": {"generation_receipt_sha256": generation, "assembly_ready": False},
             "ui_preentry": {
-                "entry_rva": 0x1010, "image_base": 0x140000000, "crt_startup_rva": 0x1050,
-                "tls_callback_table_rva": 0, "direct_import_modules": [], "image_sha256": image_hash,
+                **entry_fields, "image_base": 0x140000000,
+                "tls_callback_table_rva": 0, "image_sha256": image_hash,
                 "object_sha256": object_hash, "map_sha256": sha256(link_map).hexdigest(),
             },
         }
@@ -667,6 +681,75 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         self.assertEqual(set(report["payload"]), {
             *self.artwork, *role_images, self.ui_path.name, "AppxManifest.xml", "resources.pri",
         })
+
+    def test_guarded_ui_requires_the_original_object_and_keeps_it_outside_payload(self) -> None:
+        options, guarded = self.guarded_fixture(with_entry_object=True)
+        export: Path = Path(options[1])
+        object_path: Path = export / "nevrotick-ui-entry.obj"
+        original: bytes = object_path.read_bytes()
+        object_path.unlink()
+        role_images: dict[str, bytes] = {
+            "nevrotick-lab-s02-engine.exe": b"engine", "nevrotick-lab-s02-broker.exe": b"broker",
+        }
+        with patch.object(producer.stage, "role_images", return_value=role_images) as read_roles:
+            status, stdout, stderr = self.invoke(self.role_args + options)
+            self.assertEqual((status, stdout), (1, ""), stderr)
+            self.assertIn("UI entry object differs from the checked link", stderr)
+            self.assertFalse(self.output.exists())
+            read_roles.assert_not_called()
+
+            unrelated: Path = self.root / "outside-entry.obj"
+            unrelated.write_bytes(original)
+            object_path.symlink_to(unrelated)
+            status, stdout, stderr = self.invoke(self.role_args + options)
+            self.assertEqual((status, stdout), (1, ""), stderr)
+            self.assertIn("UI entry object differs from the checked link", stderr)
+            self.assertFalse(self.output.exists())
+            read_roles.assert_not_called()
+            object_path.unlink()
+
+            object_path.write_bytes(original + b"changed")
+            status, stdout, stderr = self.invoke(self.role_args + options)
+            self.assertEqual((status, stdout), (1, ""), stderr)
+            self.assertIn("UI entry object differs from the checked link", stderr)
+            self.assertFalse(self.output.exists())
+            read_roles.assert_not_called()
+
+            object_path.write_bytes(original)
+            status, stdout, stderr = self.invoke(self.role_args + options)
+            self.assertEqual((status, stderr), (0, ""))
+            read_roles.assert_called_once()
+        self.assertEqual((self.output / self.ui_path.name).read_bytes(), guarded)
+        self.assertEqual(set(json.loads(stdout)["payload"]), {
+            *self.artwork, *role_images, self.ui_path.name, "AppxManifest.xml", "resources.pri",
+        })
+        self.assertFalse((self.output / object_path.name).exists())
+
+    def test_guarded_ui_refuses_changed_entry_code_even_with_a_matching_image_pin(self) -> None:
+        options, guarded = self.guarded_fixture(with_entry_object=True)
+        export: Path = Path(options[1])
+        receipt: Path = export / "verification.json"
+        original_receipt: bytes = receipt.read_bytes()
+        image: Path = export / self.ui_path.name
+        changed: bytearray = bytearray(guarded)
+        # The inert fixture's non-relocated ExitProcess status immediate is 50.
+        self.assertEqual(changed[0x3BE], 50)
+        changed[0x3BE] = 51
+        image.write_bytes(changed)
+        image_pin: str = sha256(changed).hexdigest()
+        report: dict = json.loads(original_receipt)
+        report["artifact"]["sha256"] = image_pin
+        report["ui_versioninfo"]["image_sha256"] = image_pin
+        report["ui_preentry"]["image_sha256"] = image_pin
+        raw: bytes = json.dumps(report).encode("utf-8")
+        receipt.write_bytes(raw)
+        repinned: tuple[str, ...] = (*options[:3], sha256(raw).hexdigest(), *options[4:])
+        with patch.object(producer.stage, "role_images") as read_roles:
+            status, stdout, stderr = self.invoke(self.role_args + repinned)
+            read_roles.assert_not_called()
+        self.assertEqual((status, stdout), (1, ""), stderr)
+        self.assertIn("Linked UI entry instructions differ from the COFF object", stderr)
+        self.assertFalse(self.output.exists())
 
     def test_guarded_ui_requires_all_three_arguments_and_combined_roles(self) -> None:
         options: tuple[str, ...]

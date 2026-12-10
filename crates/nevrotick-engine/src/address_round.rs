@@ -593,6 +593,8 @@ impl AddressUnreportedAttempt {
 pub struct AddressRoundReport {
     /// Original managed source context, including before any attempt.
     source_context: Option<SourceContext>,
+    /// Whether the original acquisition driver was entered.
+    driver_entered: bool,
     /// At most three actual pre-socket refusals, disjoint from terminal attempts.
     policy_refusals: Vec<AddressPolicyRefusal>,
     /// Local bind refusals, disjoint from policy refusals and terminal attempts.
@@ -616,10 +618,11 @@ pub struct AddressRoundReport {
 }
 
 impl AddressRoundReport {
-    /// Construct bounded empty receiving state; no attempt is reported as completed.
+    /// Construct bounded receiving state before any driver entry or attempt.
     fn empty(source_context: Option<SourceContext>) -> Self {
         Self {
             source_context,
+            driver_entered: false,
             policy_refusals: Vec::with_capacity(CAPACITY),
             bind_refusals: Vec::new(),
             attempts: Vec::with_capacity(CAPACITY),
@@ -651,6 +654,13 @@ impl AddressRoundReport {
             Some(context) => context.configuration(),
             None => None,
         }
+    }
+
+    /// Return whether the original acquisition driver was entered.
+    /// An entered driver may return before registering any candidate.
+    #[must_use]
+    pub const fn driver_entered(&self) -> bool {
+        self.driver_entered
     }
 
     /// Borrow historical attempts; addresses never become additional source votes.
@@ -1217,6 +1227,7 @@ where
     O: FnMut(u8, RoundCheckpoint),
 {
     let mut report: AddressRoundReport = prepared.empty_report();
+    report.driver_entered = true;
     let Ok(limits) = FrameLimits::new(PACKET_BYTES, 0) else {
         return report.fail(PilotError::WireSetup);
     };

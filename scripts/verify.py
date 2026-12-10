@@ -176,6 +176,8 @@ UI_ENTRY_CONTROL_SOURCE = "crates/nevrotick-ui/startup/cpu_entry_control.c"
 UI_ENTRY_MAP_LEAF = "nevrotick-ui-entry.map"
 UI_ENTRY_MAP = "/work/metadata/" + UI_ENTRY_MAP_LEAF
 UI_ENTRY_MAP_MAX_BYTES = 32 * 1024**2
+UI_ENTRY_OBJECT_LEAF: str = "nevrotick-ui-entry.obj"
+UI_ENTRY_OBJECT_MAX_BYTES: int = 64 * 1024
 UI_ENTRY_CLANG = Path("/usr/lib/llvm-18/bin/clang")
 UI_ENTRY_TOOL_PINS = {
     UI_ENTRY_CLANG: "8ef402d453d1ba4902e4ee0f0f847f6cfa01400c95aa43c24e97818b9c0e3f45",
@@ -1817,7 +1819,8 @@ def _flush_windows_export(staging_descriptor: int) -> None:
 
 def export_windows_build(work: Path, output: Path, *, source: Path, report: dict,
                          base_artwork: dict[str, bytes] | None,
-                         authoring: dict[str, bytes] | None) -> None:
+                         authoring: dict[str, bytes] | None,
+                         ui_entry_object: Path | None = None) -> None:
     """Publish a complete checked handoff to a new external Linux output slot.
 
     Precommit failure retires private staging. After rename, preserve the
@@ -1867,7 +1870,18 @@ def export_windows_build(work: Path, output: Path, *, source: Path, report: dict
                 with exported_map.open("xb") as stream:
                     stream.write(map_bytes)
                 read_bound_ui_entry_map(exported_map, entry, image_pin, staging_descriptor=staging_descriptor)
-                completed["ui_preentry"] = {**entry, "map_artifact": UI_ENTRY_MAP_LEAF}
+                exported_entry: dict[str, Any] = {**entry, "map_artifact": UI_ENTRY_MAP_LEAF}
+                # The relocated handoff reader requires both authoring and artwork.
+                if authoring is not None and base_artwork is not None:
+                    if ui_entry_object is None:
+                        raise ENV.Incomplete("Guarded MSIX handoff requires the original UI entry object.")
+                    object_bytes: bytes = read_bound_ui_entry_object(ui_entry_object, entry)
+                    exported_object: Path = stage / UI_ENTRY_OBJECT_LEAF
+                    with exported_object.open("xb") as stream:
+                        stream.write(object_bytes)
+                    read_bound_ui_entry_object(exported_object, entry, staging_descriptor=staging_descriptor)
+                    exported_entry["object_artifact"] = UI_ENTRY_OBJECT_LEAF
+                completed["ui_preentry"] = exported_entry
             if inspection is not None:
                 inspection = dict(inspection)
                 if base_artwork is not None:
@@ -2703,6 +2717,41 @@ def read_bound_ui_entry_map(path: Path, entry: dict[str, Any], image_pin: str, *
         raise ENV.Incomplete(error_message) from error
 
 
+def read_bound_ui_entry_object(path: Path, entry: dict[str, Any], *,
+                               staging_descriptor: int | None = None) -> bytes:
+    """Read only the bounded original compiler object selected by the link receipt."""
+    object_pin: object = entry.get("object_sha256")
+    error_message: str = "Windows UI entry object differs from the checked link."
+    if type(object_pin) is not str or re.fullmatch(r"[0-9a-f]{64}", object_pin) is None:
+        raise ENV.Incomplete(error_message)
+    try:
+        return read_bound_msix_leaf(path, object_pin, staging_descriptor=staging_descriptor,
+                                    maximum=UI_ENTRY_OBJECT_MAX_BYTES)
+    except ENV.Incomplete as error:
+        raise ENV.Incomplete(error_message) from error
+
+
+def check_bound_ui_entry(image: bytes, link_map: bytes, entry: dict[str, Any], *,
+                         object_path: Path, staging_descriptor: int | None = None,
+                         source: Path = ROOT) -> dict[str, object]:
+    """Check a pinned image and map with the original held object when declared.
+
+    The caller selects and binds the receipt and map. Historical receipts carry
+    only the map declaration. An object-backed receipt requires both fixed
+    leaves and the exact original object's instruction and relocation evidence.
+    """
+    pe: ModuleType = windows_pe_reader(source)
+    map_text: str = link_map.decode("utf-8")
+    if "object_artifact" not in entry:
+        return pe.ui_preentry_declarations(image, map_text, object_sha256=entry.get("object_sha256"))
+    if entry["object_artifact"] != UI_ENTRY_OBJECT_LEAF or entry.get("map_artifact") != UI_ENTRY_MAP_LEAF:
+        raise ENV.Incomplete("Windows MSIX handoff UI entry object or link map artifact differs.")
+    object_bytes: bytes = read_bound_ui_entry_object(
+        object_path, entry, staging_descriptor=staging_descriptor,
+    )
+    return pe.ui_linked_entry_declarations(image, map_text, entry_object=object_bytes)
+
+
 def unique_msix_json_fields(pairs):
     """Retain only one decoded member for each JSON object key."""
     result = {}
@@ -3080,7 +3129,10 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
     entry: dict[str, Any] | None = report.get("ui_preentry")
     if entry is not None and type(entry) is not dict:
         raise ENV.Incomplete("Windows MSIX handoff UI entry record must be an object.")
-    # Earlier guarded reports stored the raw map separately.
+    if entry is not None and "object_artifact" in entry:
+        if entry["object_artifact"] != UI_ENTRY_OBJECT_LEAF or entry.get("map_artifact") != UI_ENTRY_MAP_LEAF:
+            raise ENV.Incomplete("Windows MSIX handoff UI entry object or link map artifact differs.")
+        artifacts[UI_ENTRY_OBJECT_LEAF] = "private-ui-entry-object"
     if entry is not None and "map_artifact" in entry:
         if entry["map_artifact"] != UI_ENTRY_MAP_LEAF:
             raise ENV.Incomplete("Windows MSIX handoff UI link map artifact differs.")
@@ -3131,11 +3183,17 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
             if entry is not None:
                 map_bytes: bytes = read_bound_ui_entry_map(
                     anchor / UI_ENTRY_MAP_LEAF, entry, image_record[1], staging_descriptor=descriptor)
+                has_entry_object: bool = UI_ENTRY_OBJECT_LEAF in artifacts
                 try:
-                    baseline: dict[str, object] = pe.ui_preentry_declarations(
-                        image_record[0], map_bytes.decode("utf-8"), object_sha256=entry.get("object_sha256"))
+                    baseline: dict[str, object] = check_bound_ui_entry(
+                        image_record[0], map_bytes, entry, object_path=anchor / UI_ENTRY_OBJECT_LEAF,
+                        staging_descriptor=descriptor, source=source,
+                    )
+                    if has_entry_object:
+                        verified_digests[UI_ENTRY_OBJECT_LEAF] = entry["object_sha256"]
                 except ValueError as error:
-                    raise ENV.Incomplete(f"Windows MSIX handoff UI link map readback refused: {error}") from error
+                    scope: str = "UI entry" if has_entry_object else "UI link map"
+                    raise ENV.Incomplete(f"Windows MSIX handoff {scope} readback refused: {error}") from error
                 if any(type(entry.get(key)) is not type(value) or entry[key] != value
                        for key, value in baseline.items()):
                     raise ENV.Incomplete("Windows MSIX handoff UI entry differs from the pinned receipt.")
@@ -3319,7 +3377,7 @@ def compile_ui_entry(work: Path, run) -> tuple[Path, str]:
         "-ffreestanding", "-fno-lto", "-fstack-protector-strong", "-funwind-tables", "-Xclang", "-cfguard",
         "-c", "/work/fixture/" + UI_ENTRY_SOURCE, "-o", "/baseline-build/entry.obj"], extra=output_mounts)
     entry: Path = compiled / "entry.obj"
-    if entry.is_symlink() or not entry.is_file() or not 0 < entry.stat().st_size <= 64 * 1024:
+    if entry.is_symlink() or not entry.is_file() or not 0 < entry.stat().st_size <= UI_ENTRY_OBJECT_MAX_BYTES:
         raise ENV.Incomplete("Missing or oversized Windows UI baseline object.")
     admit_ui_entry_tools()
     return entry, sha256(entry)
@@ -3611,6 +3669,8 @@ def execute(root: Path, args, report: dict) -> None:
             run("windows-pe-controls", ["python3", "-X", "dev", "-Werror", "-B", "-m", "unittest",
                                         "discover", "-s", "scripts/tests", "-p", "test_windows_pe.py", "-v"])
         if ui_entry_requested:
+            entry: Path
+            entry_digest: str
             entry, entry_digest = compile_ui_entry(work, run)
         patched_names = tuple(record["name"] for record in policy.get("patched_packages", []))
         metadata_dir = None
@@ -3737,7 +3797,8 @@ def execute(root: Path, args, report: dict) -> None:
                 raise ENV.Incomplete("Windows artifact output overlaps the selected MSIX artwork.")
             if args.lane == "windows":
                 export_windows_build(work, output, source=source, report=report,
-                                     base_artwork=base_artwork, authoring=msix_authoring)
+                                     base_artwork=base_artwork, authoring=msix_authoring,
+                                     ui_entry_object=entry if ui_entry_requested else None)
             else:
                 output.mkdir(mode=0o700)
                 if args.lane == "portable":

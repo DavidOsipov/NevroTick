@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prepare_payload as stage
 from check_package import parse_xml
 import verify
-from windows_pe import MAX_PE_BYTES, read_export_pair, ui_preentry_declarations, ui_resource_payloads
+from windows_pe import MAX_PE_BYTES, read_export_pair, ui_resource_payloads
 
 IDENTITY: str = "NevroTick.S06.ArtworkLab"
 UI_IMAGE: str = "nevrotick-ui.exe"
@@ -177,8 +177,9 @@ def guarded_ui_snapshot(
                       and symbol_facts == {name: artifact["symbols"][name] for name in ("sha256", "guid", "age")},
                       "Guarded UI image or symbols differ from the pinned export.")
         link_map: bytes = stage.read_bound(map_path, 32 * 1024**2, entry["map_sha256"])
-        observed: dict[str, object] = ui_preentry_declarations(
-            data, link_map.decode("utf-8"), object_sha256=entry["object_sha256"],
+        observed: dict[str, object] = verify.check_bound_ui_entry(
+            data, link_map, entry, object_path=anchor / verify.UI_ENTRY_OBJECT_LEAF,
+            staging_descriptor=descriptor,
         )
         stage.require(all(type(entry.get(name)) is type(value) and entry[name] == value
                           for name, value in observed.items()),

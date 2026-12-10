@@ -606,7 +606,7 @@ class EngineCompositionGraphTests(unittest.TestCase):
             ("memchr", "2.8.3", ["alloc", "std"]),
             ("serde", "1.0.229", ["std"]),
             ("serde_core", "1.0.229", ["result", "std"]),
-            ("serde_json", "1.0.154", ["std"]),
+            ("serde_json", "1.0.157", ["std"]),
             ("zmij", "1.0.23", []),
         )
         policy["rows"][Q.TARGETS[0]]["package_scopes"]["windows-platform"]["features"] = {
@@ -636,7 +636,7 @@ class EngineCompositionGraphTests(unittest.TestCase):
                                "|-- garde v0.23.0|derive\n"
                                "|-- serde v1.0.229|std\n"
                                "|   `-- serde_core v1.0.229|result,std\n"
-                               "`-- serde_json v1.0.154|std\n"
+                               "`-- serde_json v1.0.157|std\n"
                                "    |-- memchr v2.8.3|alloc,std\n"
                                "    `-- zmij v1.0.23|\n")
         return policy, data, normal, development
@@ -697,8 +697,8 @@ class EngineCompositionGraphTests(unittest.TestCase):
         engine_edge = "|-- nevrotick-engine v0.0.0 (/work/source/crates/nevrotick-engine)|\n"
         development = development.replace(engine_edge, engine_edge + f"|   `-- {leaf} v0.0.0 ({leaf_path})|\n")
         development = development.replace(
-            "`-- serde_json v1.0.154|std\n    |-- memchr v2.8.3|alloc,std\n    `-- zmij v1.0.23|",
-            "|-- serde_json v1.0.154|std\n|   |-- memchr v2.8.3|alloc,std\n|   `-- zmij v1.0.23|",
+            "`-- serde_json v1.0.157|std\n    |-- memchr v2.8.3|alloc,std\n    `-- zmij v1.0.23|",
+            "|-- serde_json v1.0.157|std\n|   |-- memchr v2.8.3|alloc,std\n|   `-- zmij v1.0.23|",
         )
         development += f"`-- windows-sys v0.61.2|{','.join(test_features)}\n    `-- windows-link v0.2.1|\n"
         return policy, data, normal, development
@@ -896,9 +896,9 @@ class EngineCompositionGraphTests(unittest.TestCase):
         """Refuse promotion, omitted test edges and derive activation at real graph readers."""
         policy, data, normal, development = self.fixture()
         readback = self.receive((policy, data, normal, development))
-        self.assertNotIn("serde_json@1.0.154", readback["contexts"])
+        self.assertNotIn("serde_json@1.0.157", readback["contexts"])
         self.assertEqual(readback["development_contexts"]["serde@1.0.229"], {"target": [["std"]]})
-        wrong_normal = normal + "`-- serde_json v1.0.154|std\n"
+        wrong_normal = normal + "`-- serde_json v1.0.157|std\n"
         for refusal, tree in (
             ("exact direct test-only edges", development.replace("|-- garde v0.23.0|derive\n", "")),
             ("feature contexts", development.replace("|-- serde v1.0.229|std", "|-- serde v1.0.229|derive,std")),
