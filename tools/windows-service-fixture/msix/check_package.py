@@ -61,7 +61,7 @@ SMALL_LOGO = "Assets/Square44x44Logo.png"
 LARGE_LOGO = "Assets/Square150x150Logo.png"
 ASSETS = {LOGO, SMALL_LOGO, LARGE_LOGO}
 BASE_PAYLOAD: set[str] = {MANIFEST, "Inert.exe", *SERVICES, *ASSETS}
-SDK_FILES = {
+SDK_FILES: set[str] = {
     "makeappx.exe",
     "appxpackaging.dll",
     "opcservices.dll",
@@ -69,6 +69,9 @@ SDK_FILES = {
     "Microsoft.Windows.Build.Appx.OpcServices.dll.manifest",
     "en-US/AppxPackaging.dll.mui",
 }
+# SHA-256 of the admitted MakeAppx 10.0.28000.2705 SDK digest map, encoded
+# as sorted compact ASCII JSON. This pin is separate from each run's inventory.
+SDK_INVENTORY_SHA256: str = "7eb46ba5bc6d1e4ea452dc3e636105f4ab68b6a8fea68c551d2e0447a9797ce0"
 MAX_ARCHIVE = 8 * 1024 * 1024
 MAX_EXPANDED = 8 * 1024 * 1024
 MAX_FILE = 2 * 1024 * 1024
@@ -190,17 +193,22 @@ def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 def read_input_set(path: Path, expected_sha256: str, payload_names: set[str]) -> dict[str, str]:
     """Bind the original packer's input inventory before using its payload digests."""
-    data = read_regular(path, MAX_INPUT_SET, "frozen input set")
+    data: bytes = read_regular(path, MAX_INPUT_SET, "frozen input set")
     require(sha256(data).hexdigest() == expected_sha256, "frozen input set SHA-256 differs")
-    fields = json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
-    require(type(fields) is dict and set(fields) == {"sdk", "payload"},
-            "frozen input set fields differ")
-    for group, names in (("sdk", SDK_FILES), ("payload", payload_names)):
-        digests = fields[group]
-        require(type(digests) is dict and set(digests) == names
-                and all(is_sha256(digest) for digest in digests.values()),
-                f"frozen input set {group} inventory or digests differ")
-    return fields["payload"]
+    fields: object = json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
+    if type(fields) is not dict or set(fields) != {"sdk", "payload"}:
+        raise Refused("frozen input set fields differ")
+    sdk: object = fields["sdk"]
+    if type(sdk) is not dict or set(sdk) != SDK_FILES or not all(is_sha256(pin) for pin in sdk.values()):
+        raise Refused("frozen input set sdk inventory or digests differ")
+    payload: object = fields["payload"]
+    if (type(payload) is not dict or set(payload) != payload_names
+            or not all(is_sha256(pin) for pin in payload.values())):
+        raise Refused("frozen input set payload inventory or digests differ")
+    canonical_sdk: bytes = json.dumps(sdk, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    require(sha256(canonical_sdk).hexdigest() == SDK_INVENTORY_SHA256,
+            "frozen input set SDK digests differ from the admitted packer")
+    return payload
 
 
 def parse_xml(data: bytes, label: str) -> ET.Element:

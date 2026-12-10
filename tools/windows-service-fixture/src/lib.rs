@@ -76,6 +76,9 @@ pub enum DispatchFailureDetail {
     /// Critical-error mode refusal, with the exact pair of reported mode words.
     #[cfg(windows)]
     CriticalErrorMode(windows_platform_native::ServiceErrorModeError),
+    /// Dynamic-code refusal, with the original stage and available flags or code.
+    #[cfg(windows)]
+    DynamicCode(windows_platform_native::DynamicCodePolicyError),
     /// Extension-point refusal, with its original stage and known facts.
     #[cfg(windows)]
     ExtensionPoint(windows_platform_native::ExtensionPointPolicyError),

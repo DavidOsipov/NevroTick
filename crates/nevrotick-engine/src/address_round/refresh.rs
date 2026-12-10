@@ -266,6 +266,8 @@ fn prepare_successor(
         refresh: None,
         #[cfg(test)]
         test_final_guard_observer: None,
+        #[cfg(test)]
+        test_withhold_terminal_time_at: None,
     }))
 }
 

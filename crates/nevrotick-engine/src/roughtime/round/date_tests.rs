@@ -29,17 +29,20 @@ const MIDPOINT: u64 = 1_483_228_900;
 /// Corresponding literal seconds since the NTP epoch.
 const NTP_SECONDS: i128 = 3_692_217_700;
 /// Bound the real round and its ordered test observations.
-const BUDGET: Duration = Duration::from_secs(5);
+pub(super) const BUDGET: Duration = Duration::from_secs(5);
 
 /// Failure in fixture plumbing or an unexpected product outcome.
-type TestResult<T> = Result<T, Box<dyn Error>>;
+pub(super) type TestResult<T> = Result<T, Box<dyn Error>>;
+
+/// Exact transmitted request and independently signed reply for one UDP leg.
+pub(super) type SignedFrames = ([u8; 1_036], [u8; 476]);
 
 /// Controlled peer with independent keys and its actual loopback endpoint.
-struct Operator {
+pub(super) struct Operator {
     /// Actual loopback receiver for the selected endpoint.
-    socket: UdpSocket,
+    pub(super) socket: UdpSocket,
     /// Numeric route assigned by the loopback stack.
-    endpoint: SocketAddr,
+    pub(super) endpoint: SocketAddr,
     /// Public test seed's delegation signer.
     anchor: SigningKey,
     /// Separate test key for the response signature.
@@ -53,7 +56,7 @@ impl Operator {
     ///
     /// # Errors
     /// Returns a socket or fixture root refusal.
-    fn bind(anchor_seed: u8, delegated_seed: u8) -> TestResult<Self> {
+    pub(super) fn bind(anchor_seed: u8, delegated_seed: u8) -> TestResult<Self> {
         let socket: UdpSocket = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))?;
         socket.set_read_timeout(Some(Duration::from_secs(1)))?;
         let endpoint: SocketAddr = socket.local_addr()?;
@@ -73,15 +76,15 @@ impl Operator {
     ///
     /// # Errors
     /// Returns a socket, input or incomplete fixture send failure.
-    fn respond(&self) -> TestResult<()> {
+    pub(super) fn respond(&self) -> TestResult<SignedFrames> {
         let mut buffer: [u8; 1_037] = [0; 1_037];
         let (length, sender): (usize, SocketAddr) = self.socket.recv_from(&mut buffer)?;
-        let frame: &[u8] = &buffer[..length];
-        let request: Request<'_> = checked(decode_request(frame))?;
+        let frame: [u8; 1_036] = buffer[..length].try_into()?;
+        let request: Request<'_> = checked(decode_request(&frame))?;
         let response: [u8; 476] = signed_reply::sign_reply(
             &self.anchor,
             &self.delegated,
-            frame,
+            &frame,
             *request.nonce(),
             MIDPOINT,
             20,
@@ -89,14 +92,14 @@ impl Operator {
         if self.socket.send_to(&response, sender)? != response.len() {
             return Err("incomplete calendar fixture response".into());
         }
-        Ok(())
+        Ok((frame, response))
     }
 
     /// Bind only this operator's actual UDP route and root.
     ///
     /// # Errors
     /// Returns a route or binding refusal.
-    fn binding(&self) -> TestResult<RetryBinding<'_>> {
+    pub(super) fn binding(&self) -> TestResult<RetryBinding<'_>> {
         let route: RetryRoute = checked(RetryRoute::new(self.endpoint, ExchangeTransport::Udp))?;
         checked(RetryBinding::new_for_routes(&self.root, route, None))
     }
@@ -106,8 +109,8 @@ impl Operator {
 ///
 /// # Errors
 /// Returns the supplied refusal with its original category in the diagnostic.
-fn checked<T, E: Debug>(result: Result<T, E>) -> TestResult<T> {
-    result.map_err(|error| format!("unexpected date-admission fixture outcome: {error:?}").into())
+pub(super) fn checked<T, E: Debug>(result: Result<T, E>) -> TestResult<T> {
+    result.map_err(|error| format!("unexpected signed fixture outcome: {error:?}").into())
 }
 
 /// Charge a binding with one original send whose response never arrives.
@@ -145,6 +148,10 @@ enum ClosingObservation {
     BeforeCutoff,
     /// Exactly at the exclusive original deadline.
     AtCutoff,
+    /// One nanosecond before original evidence age expires, while the cutoff is live.
+    BeforeAgeLimit,
+    /// Exactly at original evidence age expiry, before the round deadline.
+    AtAgeLimit,
     /// Earlier than the otherwise timely entry sample.
     Reversed,
     /// No observation remains after the entry sample.
@@ -208,25 +215,21 @@ fn check_closing_observation(
     Ok(())
 }
 
-/// Complete the three traversals through the bound round's real send and receive path.
+/// Select the three actual loopback routes and their original retry bindings.
 ///
 /// # Errors
-/// Returns a fixture socket or unexpected round refusal.
-///
-/// # Panics
-/// Panics if the selected peers or receipt progression change.
-fn complete_fixture_round<'a>(
-    control: &'a RoundControl,
+/// Returns a refusal of the declared route or binding.
+pub(super) fn select_peers<'a>(
     bindings: &'a mut [RetryBinding<'_>; PEERS],
     peers: &[Operator; PEERS],
-) -> TestResult<OrderedRound<'a>> {
+) -> TestResult<[RetryRoundPeer<'a>; PEERS]> {
     let [first, second, third]: &mut [RetryBinding<'_>; PEERS] = bindings;
     let groups: [NonZeroU64; PEERS] = [
         NonZeroU64::MIN,
         NonZeroU64::MIN.saturating_add(1),
         NonZeroU64::MIN.saturating_add(2),
     ];
-    let selected: [RetryRoundPeer<'_>; PEERS] = [
+    Ok([
         checked(RetryRoundPeer::new(
             first,
             peers[0].endpoint,
@@ -245,13 +248,28 @@ fn complete_fixture_round<'a>(
             groups[2],
             groups[2],
         ))?,
-    ];
+    ])
+}
+
+/// Complete the three traversals through the bound round's real send and receive path.
+///
+/// # Errors
+/// Returns a fixture socket or unexpected round refusal.
+///
+/// # Panics
+/// Panics if the selected peers or receipt progression change.
+fn complete_fixture_round<'a>(
+    control: &'a RoundControl,
+    bindings: &'a mut [RetryBinding<'_>; PEERS],
+    peers: &[Operator; PEERS],
+) -> TestResult<OrderedRound<'a>> {
+    let selected: [RetryRoundPeer<'_>; PEERS] = select_peers(bindings, peers)?;
     let mut round: OrderedRound<'_> = checked(OrderedRound::new_with_retry(
         control, selected, BUDGET, BUDGET,
     ))?;
     for (position, peer) in peers.iter().cycle().take(super::EXCHANGES).enumerate() {
         assert_eq!(checked(round.start_next())?, peer.endpoint);
-        peer.respond()?;
+        let _frames: SignedFrames = peer.respond()?;
         let progress: ProbeProgress = loop {
             match checked(round.poll())? {
                 ProbeProgress::Waiting => thread::yield_now(),
@@ -283,11 +301,32 @@ fn check_date(
     closing: ClosingObservation,
     expected: Option<IntervalError>,
 ) -> TestResult<()> {
+    let cutoff: Instant = round.cutoff;
+    let age_boundary: bool = matches!(
+        closing,
+        ClosingObservation::BeforeAgeLimit | ClosingObservation::AtAgeLimit
+    );
+    let (limit, max_age): (Instant, Duration) = if age_boundary {
+        let expiry: Instant = cutoff
+            .checked_sub(Duration::from_millis(10))
+            .ok_or("no evidence-age expiry before cutoff")?;
+        let first: &super::Receipt = round
+            .receipts
+            .first()
+            .ok_or("missing first signed receipt")?;
+        let ((sent_before, _), _): ((Instant, Instant), (Instant, Instant)) = first.captures();
+        let age: Duration = expiry
+            .checked_duration_since(sent_before)
+            .ok_or("evidence-age expiry precedes the original send")?;
+        (expiry, age)
+    } else {
+        (cutoff, BUDGET)
+    };
     let rate: NonZeroU32 = NonZeroU32::new(1_000_000_000).ok_or("invalid fixture rate")?;
     let policy: IntervalPolicy = checked(IntervalPolicy::new(
         [rate; 2],
         Duration::ZERO,
-        BUDGET,
+        max_age,
         Duration::from_secs(60),
     ))?;
     let ticks: i128 = 1_i128 << 32;
@@ -296,18 +335,19 @@ fn check_date(
         (NTP_SECONDS + 30) * ticks,
     )?)?;
     let calendar: LeapKnowledge<'static> = bundled_leap_knowledge()?;
-    let cutoff: Instant = round.cutoff;
-    let before: Instant = cutoff
+    let before: Instant = limit
         .checked_sub(Duration::from_nanos(2))
         .ok_or("no entry observation")?;
     let second: Instant = match closing {
-        ClosingObservation::BeforeCutoff => cutoff
+        ClosingObservation::BeforeCutoff | ClosingObservation::BeforeAgeLimit => limit
             .checked_sub(Duration::from_nanos(1))
             .ok_or("no timely final observation")?,
         ClosingObservation::Reversed => cutoff
             .checked_sub(Duration::from_nanos(3))
             .ok_or("no reversed observation")?,
-        ClosingObservation::AtCutoff | ClosingObservation::Exhausted => cutoff,
+        ClosingObservation::AtCutoff
+        | ClosingObservation::AtAgeLimit
+        | ClosingObservation::Exhausted => limit,
     };
     let pair: [Instant; 2] = [before, second];
     let history: &[Instant] = if matches!(closing, ClosingObservation::Exhausted) {
@@ -367,4 +407,14 @@ fn date_admission_rechecks_clock_before_reset() -> TestResult<()> {
         check_closing_observation(closing, expected)?;
     }
     Ok(())
+}
+
+/// Require original evidence to remain fresh through the retry reset.
+///
+/// # Errors
+/// Returns the first unexpected fixture or date-admission failure.
+#[test]
+fn date_admission_rechecks_original_evidence_age_before_reset() -> TestResult<()> {
+    check_closing_observation(ClosingObservation::BeforeAgeLimit, None)?;
+    check_closing_observation(ClosingObservation::AtAgeLimit, Some(IntervalError::Stale))
 }

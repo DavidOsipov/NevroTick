@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Early-runtime policies for image loading in the calling Windows process.
+//! Early-runtime policies for the calling Windows process.
 //!
 //! The startup owner calls this before admitting service work. The observation
 //! covers the policy at the time of each check. Earlier imports, other loading
 //! mechanisms and other mitigation policies need their own evidence.
 
 use std::fmt;
+
+#[cfg(any(windows, test))]
+#[forbid(unsafe_code)]
+mod dynamic_code;
+#[cfg(any(windows, test))]
+pub use dynamic_code::DynamicCodePolicyError;
+#[cfg(windows)]
+pub use dynamic_code::enforce_current_dynamic_code_policy;
 
 /// The original reason the process image-load policy could not be admitted.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -902,13 +910,15 @@ mod enforcement {
     }
 }
 
-/// Fixed Win32 calls and layout for the current process's DLL search and image policies.
+/// Fixed Win32 calls and layouts for the current process's startup policies.
 #[cfg(windows)]
 mod native {
     use std::{ffi::c_void, mem::size_of};
 
     /// The only selected mitigation policy layouts with one DWORD of storage.
     enum DwordPolicy {
+        /// `PROCESS_MITIGATION_DYNAMIC_CODE_POLICY`.
+        DynamicCode,
         /// `PROCESS_MITIGATION_IMAGE_LOAD_POLICY`.
         ImageLoad,
         /// `PROCESS_MITIGATION_EXTENSION_POINT_DISABLE_POLICY`.
@@ -921,6 +931,7 @@ mod native {
         /// Project the exact fixed `PROCESS_MITIGATION_POLICY` SDK selector.
         const fn selector(self) -> i32 {
             match self {
+                Self::DynamicCode => 2,
                 Self::ImageLoad => 10,
                 Self::ExtensionPointDisable => 6,
                 Self::StrictHandleCheck => 3,
@@ -1021,6 +1032,22 @@ mod native {
             return Err(unsafe { GetLastError() });
         }
         Ok(())
+    }
+
+    /// Query only the dynamic-code flags of the current process.
+    ///
+    /// # Errors
+    /// Return the original Win32 query failure.
+    pub(super) fn read_dynamic_code_policy() -> Result<u32, u32> {
+        read_policy(DwordPolicy::DynamicCode)
+    }
+
+    /// Apply the dynamic-code flags admitted by the dynamic-code decision.
+    ///
+    /// # Errors
+    /// Return the original Win32 setter failure.
+    pub(super) fn set_dynamic_code_policy(flags: u32) -> Result<(), u32> {
+        set_policy(DwordPolicy::DynamicCode, flags)
     }
 
     /// Query only the image-load flags of the current process.

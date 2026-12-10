@@ -4002,3 +4002,37 @@ The joined receipt retains `assembly_ready=false`. Resume the existing
 [native PRI handoff](windows11-integration.md#hold-the-pri-controller-before-unproved-windows-descendants--30-november-2026)
 after the native mapping and descendant evidence is admitted. Package
 assembly, signing and installed behavior still require their own checks.
+
+### Frozen ArtworkLab pack-input readback — 10 December 2026
+
+The [combined archive reader](../tools/windows-service-fixture/msix/check_artwork_package.py)
+now accepts the original pack-input inventory and its independently retained
+digest in the [guarded MakeAppx preparation route](../tools/windows-service-fixture/README.md).
+It compares all 56 payload digests with the independent 55-member map and
+authored-manifest pin before it checks staged and archived bytes. The result
+records the input-set digest only when the caller supplies the complete pair.
+
+On Python 3.12.3 in isolated WSL, all 17 combined reader controls, 35 shared
+reader controls and 39 ArtworkLab stager controls passed. The independent CLI
+control preserves the original archive and source pins while re-pinning
+well-formed inventories with a crossed UI or manifest digest. It also checks
+the missing halves and changed inventory SHA-256. The guarded-role success
+control passes the pack-input pair through the actual CLI. The preceding
+reader refused the arguments because it did not yet accept this evidence.
+Independent source review completed with no material findings.
+
+The retained unsigned archives have separate historical byte readback.
+Their source-side pack inventory was unavailable to that review. The new
+controls establish static staged-payload and archive agreement. SDK byte
+custody, actual MakeAppx execution, signing and installed qualification
+remain with their existing owners.
+
+Private evidence is under
+`resume-pr47-20261210.xUHU9wtG/artwork-inventory-20261210.kEILTn1A/`.
+
+| Log | SHA-256 |
+| --- | --- |
+| `red.log` | `ac59243ff6d0cb04fd17c62f789a47bbecd3fe037f466df0629885260a7220e3` |
+| `test_check_artwork_package.log` | `af72d179c6a0d31552423270e05cf7f154fdce041fc14424ed08d72f822b1996` |
+| `test_check_package.log` | `033bf62bd05d02e2ccc4ed4b241a8bceb2230b7c402490f19847493334ea8356` |
+| `test_prepare_artwork_payload.log` | `9dc490f99e630ab227fcf878e545eb5f1efccd2dee78011dae194557e26f2403` |

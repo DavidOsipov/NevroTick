@@ -2339,6 +2339,46 @@ receiving qualification remain open.
 | `final.log` | `bd8678b7f5cac453c2f0d1de074c490c86801c8bb91717e8773a3e142f7e3872` |
 | `merkle-readback.log` | `cb301c4a5a012104dd69dc5c7753a1b492099c1a510e397bb432fca3e5fe9030` |
 
+#### C-CB-001 closing evidence age — 10 December 2026
+
+The [controlled date receiver](../crates/nevrotick-engine/src/roughtime/round.rs)
+now checks the exclusive age of the oldest original send at its existing
+closing clock observation before resetting transport retry debt. The returned
+date retains its opening projection and the exact original cutoff. The
+read-only evaluation retains its existing semantics. A stale closing sample
+spends the one-use date admission and preserves all three original floors.
+
+The [paired signed-loopback control](../crates/nevrotick-engine/src/roughtime/round/date_tests.rs)
+completes nine authenticated legs and makes the original age limit fall
+before the round cutoff. A closing sample one nanosecond before age expiry
+permits the reset. Equality returns `Stale`. Both use exactly two samples.
+The original implementation reached the intended assertion with a successful
+admission where the control expected `Stale`. Independent review confirmed
+the actual reset ordering and the paired oracle.
+
+Against the exact 856-input candidate, the final isolated Roughtime row
+passed 338 Engine library tests, 63 Roughtime integration tests and 104
+doctests. It also passed formatting, both admitted dependency rows and
+all-target Clippy on GNU and Windows targets. The first attempt stopped at
+formatting. The next reached two existing disclosure-test lints. The
+disclosure control now separates the clock cases into a typed helper and
+uses the slice equality assertion at allocation. It retains the original
+observations. The earlier behavior-only receipt retains its narrower
+compiler and execution scope. No native execution or metric qualification ran. Production recovery still
+needs the qualified source-fault enclosure and current broker inputs in
+[§4.7](#47-direct-coarse-recovery-controls--29-november-2026).
+
+Private receipts are under
+`resume-pr47-20261210.xUHU9wtG/roughtime-freshness-20261210.gG84gtph/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `red/verification.json` | `5b34d9665d2fb48da36b7950edaf6a24ad786f6f62ddb17763abe28083974ae2` |
+| `green-format-incomplete/verification.json` | `fb7b0f5ad0cbb1e45948ed4201e7a561f4ed9e33126f5deb8615b0d4e184426b` |
+| `green-lints-incomplete/verification.json` | `3e03c15f5446018a7aaf7302a39c4873ed932f1a1de862b61fd73dfb9ea21f2c` |
+| `behavior/verification.json` | `7bd31c10dd362b26d13cd777a63e20de0358715002a640dd424e099ccb34a3a3` |
+| `green/verification.json` | `24f4f6c955d14e2b44a5b2821a9480cab07a763479575f93843f41a1e9e63646` |
+
 ### 3.26 TA-W03/04/06 exact Engine Roughtime line coverage
 
 CHECK-6/19/24/25/26. Select the ten registered Engine Roughtime owners under
@@ -5583,3 +5623,310 @@ Production Q delivery still needs the protected cadence issuer, qualified clock
 frame, stable scheduler-owned identities and bounded durable writer. The
 native, optimized, metric and installed-package results retain their existing
 candidate and qualification requirements.
+
+### Q-S09 original address-attempt window — 10 December 2026
+
+The issuing cursor now gives each claim an immutable
+`AddressAttemptWindow`. It retains the original process-local claim reading
+and the exclusive cutoff already used by setup and acquisition. An earlier
+effective round cutoff marks the request allowance as shortened. Exact
+equality preserves the full configured allowance. The observed interval
+begins before setup and therefore does not measure the peer's response time.
+
+The terminal report and the registered-but-unreported position keep that
+same window. Capture before a successful registration cannot become a
+terminal attempt if the observed registration precedes the claim. A refusal
+keeps the window and the observed registration for diagnostics. It leaves the
+cursor unacknowledged. The ordinary cadence receipt moves that same history
+across later schedule activation.
+
+The source controls cover the one-nanosecond cutoff neighbors and tie, an
+actual silent peer shortened by the installed round cutoff, one complete
+timed-out attempt before a later failed transfer, and original-window
+retrieval after replacement. A private transfer fault refuses a registration
+before its original claim. The external doctest checks the private fields.
+The full all-target GNU development selections passed nine stages per
+profile with **342 ordinary tests and 97 doctests** by default and **742
+ordinary tests and 98 doctests** under explicit KE. Both Windows-target
+metadata, compiler and Clippy selections passed all ten stages in total.
+The three rows match all 856 source inputs. Independent source review
+checked the timing and custody path and the repaired controls. The first
+GNU attempt stopped at Clippy on unchecked fixture subtraction and the
+length of one private test. The correction preserved the expectations.
+
+| Receipt under `resume-pr47-20261210.xUHU9wtG/q-attempt-window-20261210.utuXoqYu/` | SHA-256 |
+| --- | --- |
+| `gnu-default/verification.json` (incomplete) | `d25315ac307e1358755c1d54e7d11ca599db2447dc0dd66063621bb0c7a3f0f1` |
+| `gnu-default-r2/verification.json` | `c45234d2b7c77ce54098438042b3be32943b2f08ce2168ae303c30770db298e4` |
+| `gnu-ke/verification.json` | `3b8ce36fc4419ae20b4bbee880840dd5bf65b9cad30a9fbee126b3514eed1613` |
+| `windows-static/verification.json` | `87d699f2bdd0b864f3742b76b50f7a23639f7131726d33636d3bf16b3fafdf4b` |
+
+Production interpretation still needs original send and response-window
+evidence, a qualified clock frame, stable scheduler identities, and the
+bounded durable Q writer. First production Engine-to-Core admission and
+native, optimized, metric and installed-package qualification retain their
+existing gates.
+
+### TA-W04 signed receipt publication after withdrawal — 10 December 2026
+
+Two signed UDP loopback controls withdraw the exact round or recovery
+control after verification has staged the second receipt and the read
+guards have dropped. The test-only checkpoint runs before the publication
+guards are acquired. Both cases preserve the first request and signed
+reply byte-for-byte, refuse the second receipt, retain the original
+binding's retry floor and observe empty UDP queues on all three selected
+peers after the refused successor call. Recovery withdrawal also refuses
+a fresh round. Healthy controls publish both signed receipts and deliver
+the third request to its selected peer. Production guard ordering is
+unchanged.
+
+Independent review traced both authority paths and identified a missing
+negative observation at the earlier peers. The final case checks all three.
+The retry probe places the new floor within the poll's retirement bracket.
+The date policy only supplies the fixture's constructor inputs.
+
+The configured GNU Roughtime profile passed 344 library tests, 66
+integration tests and 108 doctests after formatting. The final two controls
+passed after the all-peer observation was added, with GNU and MSVC Clippy
+and both dependency rows on the 857-input candidate
+`724ff809d05fc2417f797fecdb9e2888b53ed16d`. Both controls also passed with
+the same patch in the shared checkout. This closes the controlled
+post-verification withdrawal observation. Live catalogue and clock-frame
+withdrawal delivery, native mapping and positive Core admission still
+require their existing evidence.
+
+| Receipt under `resume-pr47-20261210.xUHU9wtG/roughtime-publication-20261210.dTt72t5S/` | SHA-256 |
+| --- | --- |
+| `green/verification.json` (format refusal) | `f00bf8309498793edcd2f47f7ed2a48a9e18b8af4510dc7376a208245367a922` |
+| `green-r2/verification.json` | `70a94538571e2ff8a747c647995e904a0e76e61596bbaf76264c490c4465f995` |
+| `green-r3/verification.json` | `583ca70c57e73abbb8ec6f6e227f2e6264f821461a1d977b0ec60bb325f85189` |
+| `primary/verification.json` | `b1dd6e30cfe63acf1ed9987a82daa9aadef632973b442da0fd643a34c724187f` |
+
+### TA-W04 local clock observation spans the signed enclosure — 10 December 2026
+
+TA-C04/05/07/09 and CHECK-6/7/9/14/25. The isolated candidate adds one
+read-only Windows QPC/FILETIME/QPC capture to the original conflict-free
+recovery invocation. The existing round and recovery guards cover the
+capture, projection, calendar interpretation and closing sample. The
+lower projection uses time from the original receive completion to the
+opening sample. The upper projection uses the original send to the end
+of the capture. The full conservative window retains all nine signed
+receipts and the original date scope. The return still requires the
+original cutoff and freshness from the first original send.
+
+The outer clock samples use the same process-monotonic `Instant` as the
+original receipts. They assume the supported Windows QPC operation
+documented by [Microsoft](https://learn.microsoft.com/windows/win32/api/profileapi/nf-profileapi-queryperformancecounter).
+The inner raw adapter retains its typed native refusal. A successful
+readback keeps the raw coordinates alongside the remote calendar evidence.
+Interpreting their difference requires qualified Windows scale and continuity.
+Readback carries no retry reset, coarse write or Core admission authority.
+
+Two added controls exercise exact endpoint arithmetic with unequal rates
+and actual signed UDP recovery with a nonzero capture window. The latter
+keeps all nine original receipts and refuses incomplete, withdrawn,
+reversed or late readback under the original guards. It injects the local
+capture and provides no Windows runtime result. Independent review traced
+the typed refusal and guarded receiving path. The formatting attempt and
+first Clippy refusal preceded the final lint-compliant controls.
+
+Ten configured stages passed at isolated source tree
+`bbb39a8f6a39fb842f5642451be8d7e354be7603` with 858 product inputs.
+GNU ran 346 unit tests, 66 Roughtime integration tests and 108 doctests.
+The GNU and MSVC dependency and all-target Clippy rows passed. The isolated
+tree includes the earlier enclosure and full-reference prerequisites.
+The shared checkout retains its existing overlapping source and index.
+
+| Receipt under `resume-pr47-20261210.xUHU9wtG/roughtime-local-clock-20261210.MJoSdhKO/` | SHA-256 |
+| --- | --- |
+| `format/verification.json` | `993a1ef38aa587efe2ef5db42851d6e193fac3bd3a8f82088af6ac6ba82d159e` |
+| `verify/verification.json` (incomplete) | `3f58c77970ae3eded5d9dc8d340356b54a9249a7ee7fbe15084ef238e1954cde` |
+| `verify-r2/verification.json` | `866dbe3cd47107127c8c4774216b2e3522e50e202e64f83d4cdb5e2fcc69c310` |
+
+The native exit needs observed Windows capture and refusal behavior on the
+exact candidate. Production materiality still needs original clock-frame,
+scale and continuity evidence, together with the existing bounds and
+broker effect owner. The first production Core insertion retains its
+qualified mapping, current trust and checked history prerequisites.
+
+### Q-S09 confirmed local send timing — 10 December 2026
+
+Q-S02/Q-S09 and CHECK-7/9/19/25. The original request owner now moves its
+confirmed send bracket from pending state into the first terminal outcome.
+Report transfer retains the four original process-monotonic readings when
+they are ordered between successful registration and terminal transition.
+Unusable timing leaves the original local send confirmation intact. Missing
+or unconfirmed sends supply no bracket. This reaches the ordinary managed
+and unmanaged acquisition paths without adding another clock read.
+
+The receiving address attempt retains its exact original claim and cutoff.
+Its cutoff-qualified readback also requires the last post-call capture
+reading to precede that cutoff. The other terminal, send and registration
+facts survive an absent timing projection. A Stop may shorten an attempt.
+The reported times describe the local acquisition owner and carry no peer
+response window, native I/O retirement or UTC mapping.
+
+The controls exercise complete send and timeout, Stop before and after
+confirmation, entered but unconfirmed results, all five chronology edges,
+and one tick on either side of the cutoff alongside equality. A live cadence
+test observes a silent peer and no header facts. Another preserves the exact
+timing and window when activation transfers the prior receipt. The public
+type's compile-fail control protects construction. Independent review led
+to two refinements. The silent peer allows the post-call reading to cross
+the cutoff. The repeated completion supplies a distinct closing timestamp.
+
+At tree `e482568caf832002baecda4eefa07ebdeb5bf185`, the source, graph and
+ordinary development rows passed in both GNU Engine profiles. The default
+row ran 344 tests and 98 doctests. Explicit KE ran 744 tests and 99 doctests.
+Both Windows-target compiler and Clippy rows passed their ten stages. All
+three final rows matched 859 product inputs. The first Windows wrapper
+stopped before compilation on a stale GNU receipt directory. The corrected
+wrapper binds both current GNU receipts to the same source. The shared
+checkout contains the verified source delta.
+
+| Record under `resume-pr47-20261210.xUHU9wtG/q-confirmed-send-20261210.XkntkP5L/` | SHA-256 |
+| --- | --- |
+| `gnu-default/verification.json` (before control refinement) | `aaf9e6565b983b8d07301e9e222f2384f54f68b453d949fc1a03382a11aa0a62` |
+| `gnu-ke/verification.json` (before control refinement) | `e75b2f1e6172c03b6406a89d24c19e236bb9eb79366ce6e5e6eeff5fb07e2a0c` |
+| `windows/verification.json` (incomplete) | `1e7950ab19ac000d96ed8b0339529c201b266bafabaef4893f6fdec93c33f8a3` |
+| `gnu-default-r2/verification.json` | `622253456d88dd852c64b34927bdc0cd66b7ac5ea8eae8d91dd93bc29030226b` |
+| `gnu-ke-r2/verification.json` | `2ee94f21cb582a0201e5674a7390f61af05b981520c3f49cfd5822193f3d6a1f` |
+| `windows-r2/verification.json` | `7ea0f6d3359b144c6bd725eeb3ea496d1fcc3c3bc43d26ec57c74b06b8b3b027` |
+
+Native runtime timing, actual response-window evidence, stable serialized
+Q identity and durable handoff need the existing scheduler, policy and clock
+owners. Current metric qualification and positive production Core admission
+retain their existing requirements.
+
+### Q-S09 correlated receive capture — 10 December 2026
+
+Q-S02/Q-S09 and CHECK-7/9/19/25. The ordinary UDP owner now retains the first
+usable selected capture for the original endpoint, outstanding origin and
+complete NTPv4 server header. The local bracket is captured after Tokio
+returns. Both readings must follow the ordered confirmed send, the closing
+reading must be strictly before the original attempt cutoff, and both must
+fit the original terminal record. The observation precedes the separate
+quality and publication decisions and reaches address-round and cadence
+receipt readback.
+
+A post-selection control or policy check may retire the owner before it
+handles the read. In that case the exact earlier capture can survive while
+the selected datagram is still charged and rejected under the original
+terminal result. The retired path shares the structural parser and leaves
+protocol facts, policy, last parser rejection and terminal status intact.
+A capture after terminal time or at the exclusive cutoff leaves no timing
+record. Absent timing leaves peer silence and continuous readiness unknown.
+
+The exact controls cover real matching replies across Stop, wrong origin,
+quality refusal followed by an accepted reply, cadence receipt transfer and
+a quiet peer. Modeled neighbors cover wrong source, version and mode, native
+oversize disposition and one-tick timing boundaries. Fresh source review
+caught the loss of a real pre-retirement capture and checked the history-only
+repair. The initial configured run stopped on an unnecessary qualification
+and an omitted test-fixture field before executing tests. The repaired source
+compiled, and the exact eight selected cases executed in both GNU profiles.
+
+Tree `374f3c50b09bed5271b69724079bc17b31cb6833` passed 346 default and 745
+explicit KE Engine tests, with 99 and 100 doctests respectively. The two
+Windows-target profiles passed all ten combined compiler, Clippy and graph
+stages. All three receipts match the same 858 product hashes, verified again
+after applying the six-file delta to the shared checkout.
+
+| Receipt under `resume-pr47-20261210.xUHU9wtG/q-receive-integrated-20261210.1o48hWOw/` | SHA-256 |
+| --- | --- |
+| `gnu-default/verification.json` (incomplete) | `a1b347c2ea70400346d2dddb78ff4def688cb14b1455e307a989ddb590a21827` |
+| `gnu-default-r2/verification.json` | `b1344872c32015dcd6d8e372554918a287053a4ae1636008b7ec71d4033312e8` |
+| `gnu-ke-r2/verification.json` | `6f7de67bf2b4f346cd0f7123a777a341b80e43a226d7d72a740bd3e0bd58bde0` |
+| `windows-r2/verification.json` | `7d05e0afdde8388e2f3876ce2d9e10fd43a51b6b77cc3af8ffbb0a3f55ac9ce6` |
+
+Carry the original scheduler claim identity through current receipt take,
+activation transfer and superseded or withdrawn settlement before assigning
+a Q ingestion interval. The receiving control needs an original claim that
+finishes after activation and a foreign issuer with equal numeric policy
+values. Preserve driver-entered zero-attempt rounds, pre-driver dispositions
+and unreported registrations as distinct facts. Native receive coverage, a
+qualified clock frame, stable serialized identity, durable writer and first
+production Core admission retain their existing gates.
+
+### Q-S09 original cadence claim receipt identity — 10 December 2026
+
+The issuer assigns a private process-local identity to the one possible claim
+for each admitted schedule. The identity can cross threads independently of
+the update, issuer, frame and control handles. An installed receipt, an unread
+receipt transferred during activation, and a superseded or withdrawn completion
+all carry the original identity. The receiving owner can match a receipt to its
+detached expectation even when another issuer used the same scheduling values.
+The exact original channel and frame still control worker settlement. Pre-driver
+outcomes and the original driver report keep their existing meaning.
+
+Genuine loopback controls inspect the exact receipt after each transfer. One
+receiving thread compares the original receipt after the issuing update goes
+out of scope. Another control preserves the same source, peer and numeric
+schedule across independent issuers and requires foreign identity rejection.
+The legal doctest checks thread transfer, and compile-fail doctests cover
+private claim and receipt construction. The source review confirmed that both
+receipt constructors use their original facts, including historical settlement.
+
+At frozen tree `70de16cc581869f98b24f4dce1ba5488c1680837`, all six selected
+cadence cases executed in both GNU profiles. The default profile ran 346
+Engine tests and 101 doctests. Explicit KE ran 745 Engine tests and 102
+doctests. Both Windows-target static profiles passed all ten combined stages.
+The three final receipts agree on 858 product input hashes, checked again
+after the verified two-file delta reached the shared checkout.
+
+| Receipt under `resume-pr47-20261210.xUHU9wtG/q-cadence-claim-20261210.KgG3ZI4h/` | SHA-256 |
+| --- | --- |
+| `gnu-default-r1/verification.json` | `452f594da2f39a0bdc6e0ce1cd8546a74c0a8d6e206d7deb6f657fa47a481be3` |
+| `gnu-ke-r1/verification.json` | `92df629fdf9ce9439d042bd1231009ffc449aad771c41c6ab650281d248f1e9d` |
+| `windows-r1/verification.json` | `962d6b44b08dbf298cebde6a11e7ceb33b6c338ad70e9414f310d949755b9532` |
+
+The production handoff still needs the scheduler's persisted producer, round
+and attempt identities, qualified attempt-start and clock meaning, and the
+serialized interval owner with bounded writer custody. Ingest only the
+original matched completion, keeping pre-driver dispositions, zero-attempt
+driver reports and unreported registrations distinct. Protected policy and
+clock ownership, native evidence, current metrics and first production Core
+admission retain their existing gates.
+
+### Q-S09 original cadence claim coordinates — 10 December 2026
+
+The controlled scheduler binds its original due coordinate and the fixture
+clock reading that spent the claim before endpoint binding or preparation.
+One receipt conversion carries those facts through a current take, an unread
+receipt displaced by activation, and an exact completion returned after
+supersession or frame withdrawal. A controlled reading at the work cutoff
+still spends the claim with a pre-driver cutoff refusal. An early, foreign or
+busy trigger preserves the existing claim and receipt state.
+
+The portable controls distinguish the original due, guarded read and later
+transfer readings. The changed cases cover cutoff equality without entropy or
+socket work, A's unread transfer to a detached receiver, B's current one-use
+transfer, A's exact held-work completion after B activates, and exact
+settlement after frame withdrawal. The existing foreign-frame and foreign
+completion neighbors exercise the unchanged admission and retirement guards.
+Independent source review traced the original paired facts through the real
+owner and confirmed that preparation and settlement do not replace them with
+a later clock read.
+
+Configured checks on tree `75243097aab97490e511b78e3a6a1fe2fc3a894d`
+executed all six selected cases in both GNU profiles. The default row
+passed 346 Engine tests and 101 doctests. The explicit KE row passed
+745 Engine tests and 102 doctests. The two Windows-target static profiles
+passed ten combined stages. All three passing receipts bound the same
+858 product inputs, verified again after the two-file delta reached the
+shared checkout. The first default run stopped at warnings-denied Clippy
+for missing panic documentation on a test helper. The causal correction
+added the documentation and preserved the test assertions.
+
+| Receipt under `resume-pr47-20261210.xUHU9wtG/q-cadence-claim-time-20261210.7oZfJgx3/` | SHA-256 |
+| --- | --- |
+| `gnu-default-r1/verification.json` (incomplete) | `88ef3368b1168247944369f8645f13ce93ad4faec2546a23b08df480e3486293` |
+| `gnu-default-r2/verification.json` | `3754c5071c19ba718c833176191a5b874dc1d11a2e9a372191d02a66151d5159` |
+| `gnu-ke-r2/verification.json` | `fbc8a9888696b0bf77cbfcd95e4b96188df930b2febd6f5ccb064c938feb5d51` |
+| `windows-r2/verification.json` | `d6e680a201bee45b1892f77cc850954a7ecb8412b9a4252ed4a34c5d73728845` |
+
+These process-local fixture coordinates preserve the scheduler's historical
+decision. The Q producer and interval owner still need a qualified clock
+frame, a persisted attempt-start meaning and stable round and attempt
+identities before durable submission. Current clock permission remains with
+the effect owner.

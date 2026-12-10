@@ -72,9 +72,10 @@ use std::{
 };
 
 use nevrotick_engine::{
-    CertificateTimeProvenance, KePreviewTarget, ManagedProtectedPairReport, ManagedProtectedPlan,
-    ManagedProtectedReceipt, ManagedProtectedReport, ManagedProtectedRestriction,
-    ManagedProtectedTerminal, ProtectedNativeCaptureSpan, ProtectedNativeClockObservation,
+    CertificateTimeProvenance, ExperimentalReferenceNs, KePreviewTarget,
+    ManagedProtectedPairReport, ManagedProtectedPlan, ManagedProtectedReceipt,
+    ManagedProtectedReport, ManagedProtectedRestriction, ManagedProtectedTerminal,
+    ProtectedNativeCaptureSpan, ProtectedNativeClockObservation, ProtectedNativePairRefusal,
     SoftwareClock, SourceAddressSet, SourceConfigurationSnapshot, SourceHandle,
     SourcePolicyAuthority, SourcePolicyError, SourcePolicyLimits, SourcePolicySnapshot,
     SourceProtectedProbeFailure,
@@ -952,11 +953,25 @@ fn write_successor_timing(
             })
         || report.first_nak_at().is_some()
         || report.power_unregistration_error().is_some()
-        || !matches!(report.native_capture_pair(), Some(Ok(())))
         || (report.attempted_sends(), report.fully_submitted_sends()) != (2, 2)
     {
         return Err(SetupFailure::ManagedSuccessorTiming);
     }
+    timing_rows::write(
+        report.native_capture_pair(),
+        || successor_timing_legs(report, expected_peer, [first, successor]),
+        || io::stdout().lock(),
+    )
+}
+
+/// Project only the two original receipt spans of the already matched job.
+/// # Errors
+/// Refuse invalid power, clock, endpoint, capture or QPC observations.
+fn successor_timing_legs(
+    report: &ManagedProtectedReport,
+    expected_peer: SocketAddr,
+    [first, successor]: [&ManagedProtectedReceipt; 2],
+) -> Result<[timing_rows::Leg; 2], SetupFailure> {
     report
         .check_timing_observations()
         .map_err(|_| SetupFailure::ManagedSuccessorTiming)?;
@@ -973,29 +988,185 @@ fn write_successor_timing(
     if first_end > next_start || first_span.frequency_hz() != next_span.frequency_hz() {
         return Err(SetupFailure::ManagedSuccessorTiming);
     }
-    let mut sink: io::StdoutLock<'_> = io::stdout().lock();
-    for (leg, (client_port, peer_port), captures) in [
-        ("first", first_ports, first_span.captures()),
-        ("successor", next_ports, next_span.captures()),
-    ] {
-        for (point, coordinates) in ["pre-send", "send-return", "receive-return"]
-            .into_iter()
-            .zip(captures)
-        {
-            writeln!(
-                sink,
-                "scope=managed-protected-successor-timing leg={leg} point={point} \
-                 client_port={client_port} peer_port={peer_port} \
-                 qpc_before={} filetime_100ns={} qpc_after={} frequency_hz={}",
-                coordinates.qpc_before(),
-                coordinates.filetime_100ns(),
-                coordinates.qpc_after(),
-                coordinates.frequency_hz(),
-            )
-            .map_err(|_| SetupFailure::PeerWitness)?;
+    Ok([
+        timing_rows::Leg::from_span(first_ports, &first_span),
+        timing_rows::Leg::from_span(next_ports, &next_span),
+    ])
+}
+
+/// Emit rows only after the original receiving decision and the facade's checks.
+mod timing_rows {
+    use std::io::Write;
+    use std::num::{NonZeroU16, NonZeroU64};
+
+    use super::{ProtectedNativePairRefusal, SetupFailure};
+
+    /// The retained application coordinates at one original capture point.
+    struct Point {
+        /// QPC tick immediately before the wall read.
+        qpc_before: i64,
+        /// Wall reading in 100 ns FILETIME units.
+        filetime_100ns: u64,
+        /// QPC tick immediately after the wall read.
+        qpc_after: i64,
+        /// QPC ticks per second.
+        frequency_hz: NonZeroU64,
+    }
+
+    /// One loopback exchange's endpoints and three original capture points.
+    pub(super) struct Leg {
+        /// Local client port and expected peer port.
+        ports: (NonZeroU16, NonZeroU16),
+        /// Pre-send, send-return and receive-return in their original order.
+        captures: [Point; 3],
+    }
+
+    #[cfg(windows)]
+    impl Leg {
+        /// Copy the checked original Windows capture coordinates for the sink.
+        pub(super) fn from_span(
+            ports: (NonZeroU16, NonZeroU16),
+            span: &super::ProtectedNativeCaptureSpan,
+        ) -> Self {
+            Self {
+                ports,
+                captures: span.captures().map(|coordinates| Point {
+                    qpc_before: coordinates.qpc_before(),
+                    filetime_100ns: coordinates.filetime_100ns(),
+                    qpc_after: coordinates.qpc_after(),
+                    frequency_hz: coordinates.frequency_hz(),
+                }),
+            }
         }
     }
-    sink.flush().map_err(|_| SetupFailure::PeerWitness)
+
+    /// Gate projection and output on the original joined comparison.
+    /// # Errors
+    /// Preserve a timing refusal or the original sink failure classification.
+    pub(super) fn write<W: Write>(
+        pair: Option<Result<(), ProtectedNativePairRefusal>>,
+        prepare_legs: impl FnOnce() -> Result<[Leg; 2], SetupFailure>,
+        open_sink: impl FnOnce() -> W,
+    ) -> Result<(), SetupFailure> {
+        if !matches!(pair, Some(Ok(()))) {
+            return Err(SetupFailure::ManagedSuccessorTiming);
+        }
+        let legs: [Leg; 2] = prepare_legs()?;
+        let mut sink: W = open_sink();
+        for (leg, captures) in ["first", "successor"].into_iter().zip(legs) {
+            let Leg {
+                ports: (client_port, peer_port),
+                captures,
+            } = captures;
+            for (point, coordinates) in ["pre-send", "send-return", "receive-return"]
+                .into_iter()
+                .zip(captures)
+            {
+                let Point {
+                    qpc_before,
+                    filetime_100ns,
+                    qpc_after,
+                    frequency_hz,
+                } = coordinates;
+                writeln!(
+                    sink,
+                    "scope=managed-protected-successor-timing leg={leg} point={point} \
+                     client_port={client_port} peer_port={peer_port} \
+                     qpc_before={qpc_before} filetime_100ns={filetime_100ns} \
+                     qpc_after={qpc_after} frequency_hz={frequency_hz}",
+                )
+                .map_err(|_| SetupFailure::PeerWitness)?;
+            }
+        }
+        sink.flush().map_err(|_| SetupFailure::PeerWitness)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use std::cell::Cell;
+        use std::num::{NonZeroU16, NonZeroU64};
+
+        use super::{Leg, Point, ProtectedNativePairRefusal, SetupFailure, write};
+
+        /// Independently supplied coordinates for two ordinary fixture exchanges.
+        fn fixture_legs() -> [Leg; 2] {
+            let first: [i64; 3] = [20, 30, 40];
+            let next: [i64; 3] = [50, 60, 70];
+            let port: NonZeroU16 = NonZeroU16::MIN;
+            [first, next].map(|starts: [i64; 3]| Leg {
+                ports: (port, port.saturating_add(1)),
+                captures: starts.map(|start: i64| Point {
+                    qpc_before: start,
+                    filetime_100ns: 134_413_641_600_000_000 + start.unsigned_abs(),
+                    qpc_after: start + 1,
+                    frequency_hz: NonZeroU64::MIN,
+                }),
+            })
+        }
+
+        /// A missing or reversed joined pair cannot open the sink or produce a row.
+        /// # Panics
+        /// Fail if either refusal reaches projection, sink acquisition or row output.
+        #[test]
+        fn refused_joined_pairs_write_no_timing_rows() {
+            for pair in [
+                None,
+                Some(Err(ProtectedNativePairRefusal::FiletimeReversed)),
+            ] {
+                let prepared: Cell<bool> = Cell::new(false);
+                let opened: Cell<bool> = Cell::new(false);
+                let mut sink: Vec<u8> = Vec::new();
+                let result: Result<(), SetupFailure> = write(
+                    pair,
+                    || {
+                        prepared.set(true);
+                        Ok(fixture_legs())
+                    },
+                    || {
+                        opened.set(true);
+                        &mut sink
+                    },
+                );
+                assert!(matches!(result, Err(SetupFailure::ManagedSuccessorTiming)));
+                assert!(!prepared.get());
+                assert!(!opened.get());
+                let expected: [u8; 0] = [];
+                assert_eq!(sink, expected);
+            }
+        }
+
+        /// An accepted joined pair writes all original rows in fixed leg and point order.
+        /// # Panics
+        /// Fail on a refused healthy pair or a changed row label, coordinate or order.
+        #[test]
+        fn accepted_joined_pair_writes_all_six_timing_rows() {
+            let mut sink: Vec<u8> = Vec::new();
+            let result: Result<(), SetupFailure> =
+                write(Some(Ok(())), || Ok(fixture_legs()), || &mut sink);
+            assert!(result.is_ok());
+            let expected: &str = concat!(
+                "scope=managed-protected-successor-timing leg=first point=pre-send ",
+                "client_port=1 peer_port=2 qpc_before=20 ",
+                "filetime_100ns=134413641600000020 qpc_after=21 frequency_hz=1\n",
+                "scope=managed-protected-successor-timing leg=first point=send-return ",
+                "client_port=1 peer_port=2 qpc_before=30 ",
+                "filetime_100ns=134413641600000030 qpc_after=31 frequency_hz=1\n",
+                "scope=managed-protected-successor-timing leg=first point=receive-return ",
+                "client_port=1 peer_port=2 qpc_before=40 ",
+                "filetime_100ns=134413641600000040 qpc_after=41 frequency_hz=1\n",
+                "scope=managed-protected-successor-timing leg=successor point=pre-send ",
+                "client_port=1 peer_port=2 qpc_before=50 ",
+                "filetime_100ns=134413641600000050 qpc_after=51 frequency_hz=1\n",
+                "scope=managed-protected-successor-timing leg=successor point=send-return ",
+                "client_port=1 peer_port=2 qpc_before=60 ",
+                "filetime_100ns=134413641600000060 qpc_after=61 frequency_hz=1\n",
+                "scope=managed-protected-successor-timing leg=successor point=receive-return ",
+                "client_port=1 peer_port=2 qpc_before=70 ",
+                "filetime_100ns=134413641600000070 qpc_after=71 frequency_hz=1\n",
+            );
+            assert_eq!(sink, expected.as_bytes());
+        }
+    }
 }
 
 /// Invoke the actual protected successor facade once with both admitted peers.
@@ -1158,6 +1329,10 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
     let [second_initial, second_terminal]: [&ManagedProtectedReceipt; 2] =
         checked_pair_receipts(second_report, &second_expected, second_udp)?;
 
+    let references: [[ExperimentalReferenceNs; 2]; 2] = pair
+        .nominal_references()
+        .map_err(|_| SetupFailure::ManagedPairOrder)?
+        .ok_or(SetupFailure::ManagedPairOrder)?;
     if first_initial.same_invocation(second_initial)
         || first_initial.same_ke_association(second_initial)
         || first_terminal.committed_at() >= cutoff
@@ -1165,6 +1340,16 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
         || !pair_receipt_precedes(first_initial, first_terminal)
         || !pair_receipt_precedes(first_terminal, second_initial)
         || !pair_receipt_precedes(second_initial, second_terminal)
+        || !references
+            .into_iter()
+            .flatten()
+            .map(|reference: ExperimentalReferenceNs| {
+                (
+                    reference.whole_nanoseconds(),
+                    reference.has_half_nanosecond(),
+                )
+            })
+            .is_sorted()
     {
         return Err(SetupFailure::ManagedPairOrder);
     }

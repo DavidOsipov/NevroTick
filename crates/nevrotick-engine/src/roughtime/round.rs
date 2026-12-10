@@ -369,6 +369,9 @@ pub struct OrderedRound<'a> {
     receipts: Vec<Receipt>,
     /// Current progress or absorbing terminal disposition.
     status: RoundStatus,
+    /// One controlled withdrawal after verification releases the read guards.
+    #[cfg(test)]
+    before_publish: Option<fn(&RoundControl, Option<&RecoveryControl>)>,
 }
 
 impl<'a> OrderedRound<'a> {
@@ -481,6 +484,8 @@ impl<'a> OrderedRound<'a> {
             retries: None,
             receipts,
             status: RoundStatus::Active,
+            #[cfg(test)]
+            before_publish: None,
         })
     }
 
@@ -623,6 +628,12 @@ impl<'a> OrderedRound<'a> {
                 _ => return Err(RoundError::NoProbe),
             };
         drop(read_guard);
+        #[cfg(test)]
+        if matches!(&observed, Ok(Some(_)))
+            && let Some(before_publish) = self.before_publish.take()
+        {
+            before_publish(self.control, self.recovery);
+        }
         let _current: EffectGuards<'a> = match self.current() {
             Ok(guard) => guard,
             Err(error) => return self.unavailable(error),
@@ -724,7 +735,7 @@ impl<'a> OrderedRound<'a> {
 
     /// Admit one complete guarded date and reset its three original retry states.
     ///
-    /// A refused whole-date interpretation spends this admission without reset.
+    /// A refused interpretation or closing age check spends admission without reset.
     ///
     /// # Errors
     /// Refuses incomplete, conflicting, withdrawn, unbound or inadmissible evidence.
@@ -754,7 +765,7 @@ impl<'a> OrderedRound<'a> {
         else {
             return Err(IntervalError::RetryAdmission);
         };
-        let date: ControlledDate<'_> = Self::evaluate_original(
+        let (date, returned_at): (ControlledDate<'_>, Instant) = Self::evaluate_original(
             &self.receipts,
             self.peers.map(|peer| (peer.operator, peer.clock)),
             self.cutoff,
@@ -762,6 +773,13 @@ impl<'a> OrderedRound<'a> {
             |agreement: ControlledAgreement<'_>| ControlledDate::admit(agreement, scope, calendar),
             observe,
         )?;
+        // The checked capture order makes the first send the earliest possible evidence time.
+        let oldest: &Receipt = date
+            .agreement()
+            .receipt(0)
+            .ok_or(IntervalError::NotComplete)?;
+        let ((sent_before, _), _): ((Instant, Instant), (Instant, Instant)) = oldest.captures();
+        policy.fresh_age(sent_before, returned_at)?;
         for retry in [first, second, third] {
             retry.reset();
         }
@@ -786,6 +804,7 @@ impl<'a> OrderedRound<'a> {
             consume,
             || Some(Instant::now()),
         )
+        .map(|(result, _): (T, Instant)| result)
     }
 
     /// Hold the exact completed round's current authority during evaluation.
@@ -806,7 +825,7 @@ impl<'a> OrderedRound<'a> {
         })
     }
 
-    /// Evaluate exact receipts and their consumer under the already-held guard.
+    /// Evaluate exact receipts and return the closing sample under the held guard.
     ///
     /// # Errors
     /// Refuses a projection, interpretation or original time failure.
@@ -817,7 +836,7 @@ impl<'a> OrderedRound<'a> {
         policy: &IntervalPolicy,
         consume: impl FnOnce(ControlledAgreement<'round>) -> Result<T, IntervalError>,
         mut observe: impl FnMut() -> Option<Instant>,
-    ) -> Result<T, IntervalError> {
+    ) -> Result<(T, Instant), IntervalError> {
         let evaluated_at: Instant = observe().ok_or(IntervalError::ClockUnavailable)?;
         let agreement: ControlledAgreement<'round> =
             interval::evaluate(receipts, groups, evaluated_at, cutoff, policy)?;
@@ -829,7 +848,7 @@ impl<'a> OrderedRound<'a> {
         if returned_at >= cutoff {
             return Err(IntervalError::Expired);
         }
-        Ok(result)
+        Ok((result, returned_at))
     }
 
     /// Acquire every original authority needed for publication or native work.

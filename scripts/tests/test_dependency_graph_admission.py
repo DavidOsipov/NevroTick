@@ -12,6 +12,7 @@ from pathlib import Path
 import tempfile
 import tomllib
 from types import ModuleType, SimpleNamespace
+from typing import Any
 import unittest
 from unittest.mock import patch
 
@@ -327,13 +328,14 @@ class GraphAgeControls(unittest.TestCase):
             AGE.require_reproduced_lock(first, second)
 
     def test_root_context_accepts_only_the_bound_fixture_successor(self) -> None:
-        """Keep the historical root receipt and require the adopted nested pair together."""
-        value: dict = policy()
+        """Require the current nested manifest and lock together."""
+        value: dict[str, Any] = policy()
         self.assertEqual(value["cooldown_admission"]["resolution"]["manifests_sha256"][AGE.SERVICE_FIXTURE_MANIFEST],
-                         "dfefc98e518812300628a660a4ce2428248804460126f979107ba300a04b9873")
+                         AGE.SERVICE_FIXTURE_CURRENT_MANIFEST)
         self.assertNotIn(AGE.SERVICE_FIXTURE_MANIFEST, value["manifests_sha256"])
         AGE.validate_root_admission(ROOT, value)
         original_read: Callable[[Path, int], bytes] = AGE.read_input
+        substituted: str
         for substituted in (AGE.SERVICE_FIXTURE_MANIFEST, AGE.SERVICE_FIXTURE_LOCK):
             def read_changed(path: Path, maximum: int, name: str = substituted) -> bytes:
                 original: bytes = original_read(path, maximum)
@@ -345,12 +347,13 @@ class GraphAgeControls(unittest.TestCase):
 
     def test_fixture_serde_exception_is_separate_and_requires_the_exact_proposal(self) -> None:
         receipt_path: Path = ROOT / "policy/dependency-age-service-fixture-serde-json-exception.json"
-        receipt: dict = json.loads(receipt_path.read_bytes())
+        receipt: dict[str, object] = json.loads(receipt_path.read_bytes())
         AGE.validate_exception(receipt, scope="service-fixture")
+        scope: str
         for scope in ("product", "standalone"):
             with self.subTest(scope=scope), self.assertRaisesRegex(AGE.Incomplete, "another resolution scope"):
                 AGE.validate_exception(receipt, scope=scope)
-        prior = AGE.service_fixture_checkpoint(receipt)
+        prior: AGE.ServiceFixtureCheckpoint = AGE.service_fixture_checkpoint(receipt)
         self.assertEqual(prior.prior_resolution_sha256,
                          "f0db356a1c3a660f48d765581d945f90e688631dc5a2215b7b7947fe1357f8dd")
         self.assertEqual(prior.retained_decisions, ("OD-04-PIN-PROJECT-LITE-FIXTURE-20261202",))
@@ -360,11 +363,46 @@ class GraphAgeControls(unittest.TestCase):
             "f95e500b3943daf6cd38fb52956e17611384068e2119db9b68dc16d039425b02",
         )
         AGE.require_serde_json_proposal(*pins, scope="service-fixture")
+        index: int
         for index in range(len(pins)):
             changed: list[str] = list(pins)
             changed[index] = "0" * 64
             with self.subTest(changed_pin=index), self.assertRaisesRegex(AGE.Incomplete, "approved nested baseline"):
                 AGE.require_serde_json_proposal(*changed, scope="service-fixture")
+
+    def test_historical_fixture_serde_json_replay_binds_the_exact_graph(self) -> None:
+        fixtures: Path = ROOT / "scripts/tests/fixtures"
+        raw: bytes = (fixtures / "service-fixture-serde-json-replay.json").read_bytes()
+        emitted_lock: bytes = (fixtures / "service-fixture-serde-json-replay.lock").read_bytes()
+        self.assertEqual(sha(raw), "c59a94b2ff062058993577380ae5c72ef9a7e9f2183f27734fe72292456b0c0e")
+        self.assertEqual(sha(emitted_lock), "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181")
+        record: dict[str, object] = json.loads(raw)
+        self.assertEqual(record["exception"], json.loads(
+            (ROOT / "policy/dependency-age-service-fixture-serde-json-exception.json").read_bytes()))
+        self.assertEqual(record["candidate_lockfile_sha256"], sha(emitted_lock))
+        self.assertEqual(record["candidate_graph_sha256"], AGE.canonical(AGE.lock_document(emitted_lock)))
+
+        # Revert the two approved leaf fields and verify the exact predecessor.
+        selected_leaf: bytes = (
+            b'name = "serde_json"\nversion = "1.0.157"\n'
+            b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+            b'checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"'
+        )
+        predecessor_leaf: bytes = (
+            b'name = "serde_json"\nversion = "1.0.154"\n'
+            b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+            b'checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"'
+        )
+        self.assertEqual(emitted_lock.count(selected_leaf), 1)
+        predecessor: bytes = emitted_lock.replace(selected_leaf, predecessor_leaf, 1)
+        self.assertEqual(sha(predecessor), "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb")
+        selected: list[dict[str, str]] = AGE.registry_records(emitted_lock)
+        predecessor_registry: str = AGE.canonical(AGE.registry_records(predecessor))
+        AGE.validate_resolution(record, selected, scope="service-fixture",
+                                baseline_lock=sha(predecessor), baseline_registry=predecessor_registry)
+        with self.assertRaisesRegex(AGE.Incomplete, "substitutes its retained baseline"):
+            AGE.validate_resolution(record, selected, scope="service-fixture",
+                                    baseline_lock=sha(predecessor + b"\n"), baseline_registry=predecessor_registry)
 
     def test_actual_manifest_change_cannot_publish_unchanged_baseline(self):
         value = policy()
@@ -390,17 +428,9 @@ class GraphAgeControls(unittest.TestCase):
                 destination.write_bytes((ROOT / name).read_bytes())
             (root / "Cargo.lock").write_bytes(changed)
             value["lockfile_sha256"] = record["candidate_lockfile_sha256"] = record["generated_lockfile_sha256"] = sha(changed)
-            with self.assertRaisesRegex(AGE.Incomplete, "requires exact generated lock bytes"):
-                AGE.validate_policy_admission(value)
-            # Grant the re-pinned bytes for this control only. The full graph
-            # comparison must still reject the original graph digest.
-            record["proposed_lockfile_sha256"] = sha(changed)
-            with patch.object(AGE, "require_serde_json_proposal", autospec=True) as proposal:
-                AGE.validate_policy_admission(value)
-                with self.assertRaisesRegex(AGE.Incomplete, "full lock graph"):
-                    AGE.validate_root_admission(root, value)
-                proposal.assert_called_with(record["baseline_lockfile_sha256"], sha(changed),
-                                            record["manifests_sha256"][AGE.SERDE_JSON_MANIFEST], scope="product")
+            AGE.validate_policy_admission(value)
+            with self.assertRaisesRegex(AGE.Incomplete, "full lock graph"):
+                AGE.validate_root_admission(root, value)
 
     def test_missing_or_forged_retained_raw_publication_record_is_not_accepted(self):
         for change in ("absent", "timestamp", "checksum", "row-hash"):
@@ -839,8 +869,11 @@ class ResolutionProducerControls(unittest.TestCase):
             (candidate / ".cargo/config.toml").write_bytes(config)
             (candidate / "Cargo.toml").write_text('[package]\nname="local"\nversion="0.0.0"\nedition="2024"\n[dependencies]\nselected-leaf="1"\n')
             (candidate / "src/lib.rs").write_text("pub fn inert() {}\n")
-            lock = ('version=4\n[[package]]\nname="local"\nversion="0.0.0"\ndependencies=["selected-leaf"]\n'
-                    '[[package]]\nname="selected-leaf"\nversion="1.0.0"\nsource="'+AGE.REGISTRY+'"\nchecksum="'+'c'*64+'"\n').encode()
+            lock: bytes = (
+                'version=4\n[[package]]\nname="local"\nversion="0.0.0"\ndependencies=["selected-leaf"]\n'
+                '[[package]]\nname="selected-leaf"\nversion="1.0.0"\nsource="' + AGE.REGISTRY
+                + '"\nchecksum="' + 'c' * 64 + '"\n'
+            ).encode()
             fixture_baseline: bytes = b""
             root_lock: bytes = b""
             baseline_path: Path = base / "baseline.lock"
@@ -852,6 +885,14 @@ class ResolutionProducerControls(unittest.TestCase):
                     destination: Path = candidate / manifest_name
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     destination.write_bytes((ROOT / manifest_name).read_bytes())
+                if not fixture_successor:
+                    # Restore the historical trailing blank line in the resolver input.
+                    historical_manifest: bytes = (
+                        ROOT / "scripts/tests/fixtures/service-fixture-ppl-baseline.toml"
+                    ).read_bytes() + b"\n"
+                    self.assertEqual(sha(historical_manifest),
+                                     "0f11dd49ef3049dc14438d7915938bb5888e4718cd3fc5e8b2c5e727b1c692d7")
+                    (candidate / AGE.SERVICE_FIXTURE_MANIFEST).write_bytes(historical_manifest)
                 fixture_baseline = (ROOT / "scripts/tests/fixtures/service-fixture-ppl-baseline.lock").read_bytes()
                 self.assertEqual(sha(fixture_baseline), "7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd")
                 baseline_path.write_bytes(fixture_baseline + (b"#wrong baseline\n" if fault == "baseline-lock" else b""))
@@ -870,7 +911,7 @@ class ResolutionProducerControls(unittest.TestCase):
                 self.assertEqual(sha(lock), "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb")
                 if fixture_successor:
                     fixture_baseline = (ROOT / AGE.SERVICE_FIXTURE_LOCK).read_bytes()
-                    self.assertEqual(sha(fixture_baseline), "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181")
+                    self.assertEqual(sha(fixture_baseline), AGE.SERVICE_FIXTURE_CURRENT_LOCK)
                     baseline_path.write_bytes(fixture_baseline)
                     (candidate / AGE.SERVICE_FIXTURE_LOCK).write_bytes(fixture_baseline)
                     fixture_manifest: Path = candidate / AGE.SERVICE_FIXTURE_MANIFEST
@@ -944,14 +985,18 @@ class ResolutionProducerControls(unittest.TestCase):
                 (project / (AGE.SERVICE_FIXTURE_LOCK if service_fixture else "Cargo.lock")).write_bytes(lock)
                 if fault == "root-lock":
                     (project / "Cargo.lock").write_bytes(root_lock + b"#forbidden root change\n")
-                raw = {"name": "selected-leaf", "vers": "1.0.0", "cksum": "c" * 64, "deps": [],
-                       "pubtime": "2020-01-01T00:00:00Z" if fault != "young" else "2099-01-01T00:00:00Z"}
+                raw: dict[str, Any] = {
+                    "name": "selected-leaf", "vers": "1.0.0", "cksum": "c" * 64, "deps": [],
+                    "pubtime": "2020-01-01T00:00:00Z" if fault != "young" else "2099-01-01T00:00:00Z",
+                }
                 if service_fixture:
                     raw = {"name": "pin-project-lite", "vers": "0.2.19",
                            "cksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
                            "deps": [], "pubtime": "2099-01-01T00:00:00Z"}
-                cache = work / ("cargo-home/registry/index/inert/.cache/pi/n-/pin-project-lite" if service_fixture
-                                else "cargo-home/registry/index/inert/.cache/se/le/selected-leaf")
+                cache: Path = work / (
+                    "cargo-home/registry/index/inert/.cache/pi/n-/pin-project-lite" if service_fixture
+                    else "cargo-home/registry/index/inert/.cache/se/le/selected-leaf"
+                )
                 if fixture_successor:
                     raw = {"name": "serde_json", "vers": "1.0.158",
                            "cksum": "a" * 64, "deps": [], "pubtime": "2099-01-01T00:00:00Z"
@@ -1003,8 +1048,8 @@ class ResolutionProducerControls(unittest.TestCase):
                     if fault == "fixture-successor-baseline-drift":
                         self.assertEqual(accepted_fixture_reads, 2)
                 else:
-                    result = AGE.resolve(args)
-                    retained = json.loads((output / "cooldown-resolution.json").read_text())
+                    result: dict[str, Any] = AGE.resolve(args)
+                    retained: dict[str, object] = json.loads((output / "cooldown-resolution.json").read_text())
                     self.assertEqual(retained, result)
                     self.assertEqual((output / "Cargo.lock").read_bytes(), lock)
                     self.assertEqual(result["publication"][0]["index_record"]["pubtime"],
@@ -1014,22 +1059,25 @@ class ResolutionProducerControls(unittest.TestCase):
                     self.assertEqual(result["cargo_sha256"], tool["linux_binary_sha256"]["cargo"])
                     self.assertEqual(result["generated_lockfile_sha256"], result["candidate_lockfile_sha256"])
                     self.assertEqual(result["scope"], "service-fixture" if service_fixture else "standalone")
+                    forged: dict[str, Any]
                     if fixture_successor:
                         self.assertEqual((candidate / "Cargo.lock").read_bytes(), root_lock)
                         self.assertEqual((candidate / AGE.SERVICE_FIXTURE_LOCK).read_bytes(), fixture_baseline)
                         self.assertEqual(result["baseline_admission_sha256"],
-                                         "5bb73f2ad91e8834d44a14f3a1bdb062038008c36be5359038da23cbd9942e7f")
+                                         AGE.SERVICE_FIXTURE_CURRENT_RESOLUTION)
                         self.assertEqual(result["retained_exception_decisions"],
                                          ["OD-04-PIN-PROJECT-LITE-FIXTURE-20261202",
                                           "OD-04-SERDE-JSON-FIXTURE-20261208"])
                         self.assertIsNone(result["exception"])
+                        key: str
+                        replacement: str | list[str]
                         for key, replacement in (
                             ("baseline_admission_sha256", "0" * 64),
                             ("retained_exception_decisions", []),
                             ("retained_exception_decisions", ["OD-04-SERDE-JSON-20261207"]),
                             ("baseline_registry_sha256", "0" * 64),
                         ):
-                            forged: dict = {**result, key: replacement}
+                            forged = {**result, key: replacement}
                             with self.subTest(key=key), self.assertRaises(AGE.Incomplete):
                                 AGE.validate_resolution(
                                     forged, AGE.registry_records(lock), scope="service-fixture",
@@ -1043,7 +1091,7 @@ class ResolutionProducerControls(unittest.TestCase):
                         self.assertEqual(result["retained_exception_decisions"], [])
                         change: str
                         for change in ("scope", "command", "lock", "manifest", "exception"):
-                            forged: dict = copy.deepcopy(result)
+                            forged = copy.deepcopy(result)
                             if change == "scope": forged["scope"] = "product"
                             if change == "command": forged["command"][-1] = "/work/project/Cargo.toml"
                             if change == "lock": forged["baseline_lockfile_sha256"] = sha(root_lock)

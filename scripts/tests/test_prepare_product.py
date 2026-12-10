@@ -423,6 +423,8 @@ class CooldownPublicationControls(unittest.TestCase):
                            "policy/tool-manifest.json", "policy/ui-m0-dependencies.json"}
         # A resolution also binds manifest bytes outside the adopted workspace.
         names.update(self.policy["cooldown_admission"]["resolution"]["manifests_sha256"])
+        # The accepted standalone manifest transition also binds its separate lock.
+        names.add("tools/windows-service-fixture/Cargo.lock")
         for name in names:
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -472,6 +474,29 @@ class CooldownPublicationControls(unittest.TestCase):
             network.assert_called_once()
         self.assertFalse(self.vendor.exists())
         self.assertFalse(list(self.directory.glob(".ui-m0-acquire-*")))
+
+    def test_copied_fixture_lock_must_match_before_archive_acquisition(self) -> None:
+        root: Path = self.checkout()
+        fixture_lock: Path = root / "tools/windows-service-fixture/Cargo.lock"
+        original: bytes = fixture_lock.read_bytes()
+        with (
+            patch.object(PREPARE, "ROOT", root),
+            patch.object(PREPARE.urllib.request, "urlopen",
+                         side_effect=OSError("inert transport sentinel")) as network,
+        ):
+            with self.assertRaisesRegex(OSError, "inert transport sentinel"):
+                PREPARE.acquire(self.vendor, self.policy)
+            network.assert_called_once()
+            network.reset_mock()
+            fixture_lock.unlink()
+            with self.assertRaisesRegex(PREPARE.VERIFY.ENV.Incomplete, "Cargo.lock"):
+                PREPARE.acquire(self.vendor, self.policy)
+            fixture_lock.write_bytes(original + b"\n# changed fixture lock\n")
+            with self.assertRaisesRegex(PREPARE.VERIFY.ENV.Incomplete,
+                                        "Actual complete resolution manifest context differs"):
+                PREPARE.acquire(self.vendor, self.policy)
+            network.assert_not_called()
+        self.assertFalse(self.vendor.exists())
 
 
 if __name__ == "__main__":

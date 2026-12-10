@@ -71,8 +71,9 @@ python3 -I -B tools/windows-service-fixture/msix/check_package.py \
 ```
 
 Success has status `unsigned-guarded-scmfixture-package-checked` and records
-both original receipt digests. The profile checks the three exact archive
-member bytes against their separately admitted static builds. Signing,
+both original receipt digests. The reader requires the admitted MakeAppx
+SDK digests in the inventory, and compares the three exact archive member
+bytes with their separately admitted static builds. Signing,
 installed activation and native startup need their own evidence. Select the
 signed or event-resource check separately for those fixture profiles.
 
@@ -217,7 +218,13 @@ The object remains a private build input outside `payload/`.
 For the guarded MakeAppx handoff, add `--sdk-source "$makeappx_inputs"`
 to stage `payload/`, `sdk/` and `input-set.json` together. Use the
 returned inventory digest and the original independent member pins.
-Pass the staged `payload/` directory to the archive reader below.
+Pass the staged `payload/` directory and the complete inventory pair
+`--input-set "$pack_inputs/input-set.json" --input-set-sha256 "$pack_input_sha256"`
+to the archive reader below. The reader compares every frozen payload
+digest, including the authored manifest, with the independent pins before
+checking the archive. It also matches the SDK digest map to the admitted
+MakeAppx build. A successful receipt includes `input_set_sha256` for this
+selection. Verify the actual SDK files and MakeAppx invocation separately.
 
 Run the [combined reader](msix/check_artwork_package.py) with the complete
 authored directory, the original unsigned MakeAppx archive, the independent

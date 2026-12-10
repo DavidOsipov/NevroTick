@@ -461,12 +461,22 @@ impl StopHandle {
     }
 }
 
+/// An experimental monotonic chart owned by one original two-job invocation.
+#[cfg(any(windows, test))]
+struct ProtectedPairChart {
+    /// Observation made before either job is prepared.
+    origin: Instant,
+}
+
 /// One transaction's immutable time bounds and serialized publication authority.
 struct Control {
     /// Exact instance identity for the worker's write-only first-receipt checkpoint.
     first_receipt_identity: Arc<()>,
     /// Selected successor accounting, written by the actual datagram adapter.
     datagram_work: Option<Arc<datagram::ProtectedDatagramWork>>,
+    /// Exact pair chart, independently of the job's deadline and invocation identity.
+    #[cfg(any(windows, test))]
+    pair_chart: Option<Arc<ProtectedPairChart>>,
     /// Original monotonic origin; earlier supplied times cannot gain lifetime.
     origin: Instant,
     /// Connect/handshake deadline from this transaction's original origin.
@@ -766,6 +776,8 @@ impl Control {
         Ok(Self {
             first_receipt_identity: Arc::new(()),
             datagram_work: None,
+            #[cfg(any(windows, test))]
+            pair_chart: None,
             origin: start,
             handshake_deadline: start.checked_add(HANDSHAKE_TIME).ok_or(Failure::Deadline)?,
             expiry: start.checked_add(EXCHANGE_TIME).ok_or(Failure::Deadline)?,
@@ -1271,6 +1283,7 @@ fn prepare_managed_observed<'target>(
     cutoff: Option<Instant>,
     worker: &job::ManagedWorker,
     target: &'target power_target::PowerTarget,
+    pair_chart: Option<&Arc<ProtectedPairChart>>,
 ) -> Result<ManagedObservedJob<'target>, ObserverStartError> {
     let power_refusal =
         |failure: Failed| ObserverStartError::Preparation(RunFailed::Preparation(failure));
@@ -1280,6 +1293,13 @@ fn prepare_managed_observed<'target>(
         .map_err(power_refusal)?;
     let prepared: job::PreparedInvocation =
         prepare_synchronous(config, cutoff).map_err(ObserverStartError::Preparation)?;
+    let prepared: job::PreparedInvocation = match pair_chart {
+        Some(chart) => prepared
+            .bind_pair_chart(chart)
+            .map_err(Failed::from)
+            .map_err(power_refusal)?,
+        None => prepared,
+    };
     let receiving: receiving::ManagedReceivingContext = prepared
         .managed_receiving()
         .ok_or_else(|| power_refusal(Failed::from(Failure::Control)))?;
@@ -1451,7 +1471,7 @@ fn run_managed_successor_with_power_observer(
         active,
         stop,
         receiving,
-    } = prepare_managed_observed(config, owner_cutoff, &worker, &target)?;
+    } = prepare_managed_observed(config, owner_cutoff, &worker, &target, None)?;
     let close = subscribe_managed_power(Arc::clone(&target))
         .map_err(|()| ObserverStartError::Registration)?;
     let result: Result<datagram::ReceivedInvocation, RunFailed> = receive_managed_submission(

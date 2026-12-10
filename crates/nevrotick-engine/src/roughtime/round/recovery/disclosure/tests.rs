@@ -234,7 +234,7 @@ fn check_allocation_refusal(
         || {},
         LIMIT,
         |output: &mut Vec<u8>, required: usize| {
-            assert!(output.is_empty());
+            assert_eq!(output.as_slice(), []);
             requested = Some(required);
             // A Vec<u8> capacity above isize::MAX is refused before allocation.
             output.try_reserve_exact(usize::MAX)
@@ -253,19 +253,20 @@ fn check_allocation_refusal(
     Ok(())
 }
 
-/// Exercise clock, withdrawal, capacity and incomplete-evidence refusals.
+/// Check the exact clock-read sequence at transfer and return the healthy report size.
+/// Each case clears the recipient before the next action is confirmed.
 ///
 /// # Errors
-/// Returns a fixture, clock-range or unexpected disclosure refusal.
+/// Returns a clock-range, confirmation or recipient observation refusal.
 ///
 /// # Panics
-/// Panics when an invalidated action publishes or a valid neighbor fails.
-#[test]
-fn current_action_is_rechecked_at_the_actual_transfer() -> Result<(), Box<dyn Error>> {
-    let mut evidence: ConflictEvidence = signed_recovery_evidence()?;
-    let lifetime: Duration = Duration::from_secs(3);
+/// Panics if a clock sequence is not consumed or the transfer outcome differs.
+fn check_transfer_clock(
+    evidence: &ConflictEvidence,
+    lifetime: Duration,
+) -> Result<usize, Box<dyn Error>> {
     let mut exact_size: usize = 0;
-    for case in 0..4 {
+    for case in 0_i32..4 {
         let action: DisclosureAction<'_> = evidence
             .confirm_disclosure(lifetime)
             .map_err(|e| format!("{e:?}"))?;
@@ -316,6 +317,21 @@ fn current_action_is_rechecked_at_the_actual_transfer() -> Result<(), Box<dyn Er
             .clear_disclosure_report()
             .map_err(|e| format!("{e:?}"))?;
     }
+    Ok(exact_size)
+}
+
+/// Exercise clock, withdrawal, capacity and incomplete-evidence refusals.
+///
+/// # Errors
+/// Returns a fixture, clock-range or unexpected disclosure refusal.
+///
+/// # Panics
+/// Panics when an invalidated action publishes or a valid neighbor fails.
+#[test]
+fn current_action_is_rechecked_at_the_actual_transfer() -> Result<(), Box<dyn Error>> {
+    let mut evidence: ConflictEvidence = signed_recovery_evidence()?;
+    let lifetime: Duration = Duration::from_secs(3);
+    let exact_size: usize = check_transfer_clock(&evidence, lifetime)?;
     let action: DisclosureAction<'_> = evidence
         .confirm_disclosure(lifetime)
         .map_err(|e| format!("{e:?}"))?;

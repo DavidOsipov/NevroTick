@@ -41,8 +41,12 @@ SERVICE_FIXTURE_SERDE_JSON_EXCEPTION: str = "OD-04-SERDE-JSON-FIXTURE-20261208"
 SERVICE_FIXTURE_SERDE_JSON_BASELINE_MANIFEST: str = "dfefc98e518812300628a660a4ce2428248804460126f979107ba300a04b9873"
 SERVICE_FIXTURE_SERDE_JSON_MANIFEST: str = "f95e500b3943daf6cd38fb52956e17611384068e2119db9b68dc16d039425b02"
 SERVICE_FIXTURE_SERDE_JSON_LOCK: str = "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181"
-SERVICE_FIXTURE_CURRENT_REGISTRY: str = "027eb74b93ba1f4d9314589cd4f1604c16a4aff0c461b11360d2aefc8e9cfcc2"
-SERVICE_FIXTURE_CURRENT_RESOLUTION: str = "5bb73f2ad91e8834d44a14f3a1bdb062038008c36be5359038da23cbd9942e7f"
+SERVICE_FIXTURE_SERDE_JSON_REGISTRY: str = "027eb74b93ba1f4d9314589cd4f1604c16a4aff0c461b11360d2aefc8e9cfcc2"
+SERVICE_FIXTURE_SERDE_JSON_RESOLUTION: str = "5bb73f2ad91e8834d44a14f3a1bdb062038008c36be5359038da23cbd9942e7f"
+SERVICE_FIXTURE_CURRENT_MANIFEST: str = "af58fa07f0fb7f0de4d43924746909bf2ee1151a5375c0c6979f35eacdda974b"
+SERVICE_FIXTURE_CURRENT_LOCK: str = "40fec329d088eca7443fd6b261c64c63e5978b2dd1a3ab106057dbe88ee7478b"
+SERVICE_FIXTURE_CURRENT_REGISTRY: str = "192cdb9893528e3fda7b75ead566632a8ed5a1f86be06dce016fa94a43345ead"
+SERVICE_FIXTURE_CURRENT_RESOLUTION: str = "73ae412f19deb9a28cc54dcabf2000e00c86c1b6cf18acf101484f50a9f45c9c"
 ROOT_RESOLUTION_BEFORE_FIXTURE_SERDE_JSON: str = "759d9481646b5384804c5ac3c241852b88144f5297a9f9c818b8efa5b5942e10"
 SERDE_JSON_EXCEPTION: str = "OD-04-SERDE-JSON-20261207"
 SERDE_JSON_MANIFEST: str = "crates/nevrotick-ui/Cargo.toml"
@@ -60,6 +64,17 @@ APPROVED_EXCEPTIONS: dict[str, str] = {
 # same code review as the existing policy pin. This stores no duplicate graph.
 # Prior concrete exception IDs stay attached to that exact accepted checkpoint.
 APPROVED_BASELINES: dict[str, dict] = {
+    # Preserve the ordinary Serde replacement and all earlier exceptions.
+    "3038a945259e4a533bfc61b4bceac2cbb3a2299aaa394df3dfc7577db783864a": {
+        "lockfile_sha256": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
+        "registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
+        "exception_decisions": [
+            "OD-04-CURVE25519-DALEK-20261202",
+            "OD-04-PIN-PROJECT-LITE-20261202",
+            "OD-04-SERDE-JSON-20261207",
+            "OD-04-URL-20261124"
+        ]
+    },
     # Preserve the exact root serde_json update and prior approved decisions.
     "759d9481646b5384804c5ac3c241852b88144f5297a9f9c818b8efa5b5942e10": {
         "lockfile_sha256": "2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7",
@@ -421,13 +436,21 @@ class ServiceFixtureCheckpoint(NamedTuple):
     retained_decisions: tuple[str, ...]
 
 
-def service_fixture_checkpoint(exception: object) -> ServiceFixtureCheckpoint:
-    """Choose the fixture baseline for ordinary or individually approved resolution."""
+def service_fixture_checkpoint(
+    exception: object, *, baseline_admission_sha256: str | None = None,
+) -> ServiceFixtureCheckpoint:
+    """Choose the current fixture baseline or read back exact predecessor evidence."""
     selected: dict | None = None if exception is None else validate_exception(exception, scope="service-fixture")
     if selected is None:
+        retained_decisions: tuple[str, ...] = (SERVICE_FIXTURE_EXCEPTION, SERVICE_FIXTURE_SERDE_JSON_EXCEPTION)
+        if baseline_admission_sha256 == SERVICE_FIXTURE_SERDE_JSON_RESOLUTION:
+            return ServiceFixtureCheckpoint(
+                SERVICE_FIXTURE_SERDE_JSON_LOCK, SERVICE_FIXTURE_SERDE_JSON_REGISTRY,
+                SERVICE_FIXTURE_SERDE_JSON_RESOLUTION, retained_decisions,
+            )
         return ServiceFixtureCheckpoint(
-            SERVICE_FIXTURE_SERDE_JSON_LOCK, SERVICE_FIXTURE_CURRENT_REGISTRY,
-            SERVICE_FIXTURE_CURRENT_RESOLUTION, (SERVICE_FIXTURE_EXCEPTION, SERVICE_FIXTURE_SERDE_JSON_EXCEPTION),
+            SERVICE_FIXTURE_CURRENT_LOCK, SERVICE_FIXTURE_CURRENT_REGISTRY,
+            SERVICE_FIXTURE_CURRENT_RESOLUTION, retained_decisions,
         )
     if selected["decision_id"] == SERVICE_FIXTURE_SERDE_JSON_EXCEPTION:
         return ServiceFixtureCheckpoint(
@@ -457,7 +480,9 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
             raise Incomplete("Resolution substitutes its approved baseline or prior exception scope.")
         baseline_lock, baseline_registry = checkpoint["lockfile_sha256"], checkpoint["registry_sha256"]
     elif scope == "service-fixture":
-        fixture: ServiceFixtureCheckpoint = service_fixture_checkpoint(record["exception"])
+        fixture: ServiceFixtureCheckpoint = service_fixture_checkpoint(
+            record["exception"], baseline_admission_sha256=record["baseline_admission_sha256"],
+        )
         if (baseline_lock != fixture.lockfile_sha256 or baseline_registry != fixture.registry_sha256
                 or record["baseline_admission_sha256"] != fixture.prior_resolution_sha256
                 or record["retained_exception_decisions"] != list(fixture.retained_decisions)
@@ -588,6 +613,10 @@ def validate_root_admission(root, policy):
         for name, digest in record["manifests_sha256"].items():
             observed: str = hashlib.sha256(read_input(root / name, MAX_MANIFEST_BYTES)).hexdigest()
             if observed == digest:
+                if (name == SERVICE_FIXTURE_MANIFEST and digest == SERVICE_FIXTURE_CURRENT_MANIFEST
+                        and hashlib.sha256(read_input(root / SERVICE_FIXTURE_LOCK, MAX_LOCK_BYTES)).hexdigest()
+                        != SERVICE_FIXTURE_CURRENT_LOCK):
+                    raise Incomplete("Actual complete resolution manifest context differs from the fixture lock.")
                 continue
             # The root resolver retained the independent fixture's predecessor
             # manifest. Admit only this separately reproduced dev-only successor.
@@ -864,10 +893,12 @@ def resolve(args):
             accepted_fixture_bytes = read_input(ROOT / SERVICE_FIXTURE_LOCK, MAX_LOCK_BYTES)
             if accepted_fixture_bytes != baseline:
                 raise Incomplete("Service fixture resolution must start at the current accepted lock.")
-        if fixture_serde_update:
             accepted_fixture_manifest = read_input(ROOT / SERVICE_FIXTURE_MANIFEST, MAX_MANIFEST_BYTES)
-            if hashlib.sha256(accepted_fixture_manifest).hexdigest() != SERVICE_FIXTURE_SERDE_JSON_BASELINE_MANIFEST:
-                raise Incomplete("Fixture serde_json exception requires its exact predecessor manifest.")
+            expected_manifest: str = (
+                SERVICE_FIXTURE_SERDE_JSON_BASELINE_MANIFEST if fixture_serde_update else SERVICE_FIXTURE_CURRENT_MANIFEST
+            )
+            if hashlib.sha256(accepted_fixture_manifest).hexdigest() != expected_manifest:
+                raise Incomplete("Service fixture resolution requires its exact accepted baseline manifest.")
         baseline_admission_sha256 = fixture.prior_resolution_sha256
         retained_exceptions = list(fixture.retained_decisions)
     if args.scope == "product":

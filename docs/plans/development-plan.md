@@ -2371,11 +2371,82 @@ The first production Engine-to-Core sample remains the P2 integration exit.
 Continue the OPEN-8/R-05 current-status method and qualified mapping,
 date/scale and quality inputs through their existing owners.
 
+The [original attempt window](../../tasks/time-assurance-integration.md#q-s09-original-address-attempt-window--10-december-2026)
+now keeps the original claim reading, enforced cutoff and shortening decision
+in both terminal and registered-but-unreported history. The
+[confirmed local send follow-up](../../tasks/time-assurance-integration.md#q-s09-confirmed-local-send-timing--10-december-2026)
+retains the ordered original send readings through terminal transfer and
+cadence settlement. The original cutoff still controls timing eligibility.
+Both checkpoints passed the GNU Engine profiles and Windows-target static
+checks. The [correlated receive follow-up](../../tasks/time-assurance-integration.md#q-s09-correlated-receive-capture--10-december-2026)
+retains the first usable application capture within the original cutoff,
+including when the next owner check retires the request. The exact GNU and
+Windows-target rows passed. The [original claim receipt checkpoint](../../tasks/time-assurance-integration.md#q-s09-original-cadence-claim-receipt-identity--10-december-2026)
+carries detached identity through current, replaced and historical transfers.
+Equal numeric schedules from foreign issuers fail receipt matching. The
+[cadence coordinate follow-up](../../tasks/time-assurance-integration.md#q-s09-original-cadence-claim-coordinates--10-december-2026)
+carries the original due coordinate and guarded claim reading through those
+same transfers. Native response-window coverage, the qualified clock frame,
+stable serialized identity and production writer remain open.
+
+The [TA-W04 post-verification withdrawal controls](../../tasks/time-assurance-integration.md#ta-w04-signed-receipt-publication-after-withdrawal--10-december-2026)
+exercise both the round and recovery guards at signed reply publication.
+GNU loopback observed the retained original receipt, refused successor
+and charged retry, with healthy publication controls. Production
+withdrawal delivery, calibrated mapping and Core admission remain open.
+
+The [TA-W04 local observation checkpoint](../../tasks/time-assurance-integration.md#ta-w04-local-clock-observation-spans-the-signed-enclosure--10-december-2026)
+binds a read-only Windows capture to the complete signed enclosure in the
+isolated candidate. Signed loopback and exact arithmetic checks cover
+both ends of the original capture window. Windows-target static verification
+passed. The native observation and qualified scale and continuity remain open.
+
 The [OPEN-8 singleton readback](../../tasks/s0.1-crypto-feasibility.md#singleton-collector-offline-readback--10-december-2026)
-checks all three expected expired-leaf diagnostic arms. The exact collector
-image and the native cold offline run still need their own admission.
+checks all three expected expired-leaf diagnostic arms. The
+[linked collector checkpoint](../../tasks/s0.1-crypto-feasibility.md#open-8-linked-collector-and-outer-custody-checkpoint--10-december-2026)
+records the statically checked collector and fixed process-owner images. The
+[first-arm relay checkpoint](../../tasks/s0.1-crypto-feasibility.md#first-arm-outer-relay-source-and-offline-readback--10-december-2026)
+binds the fixed launch, enrolled actor and bounded original-process evidence in
+source and passes offline readback controls. The
+[static managed compile](../../tasks/s0.1-crypto-feasibility.md#first-arm-static-managed-compile--10-december-2026)
+binds the two pinned sources to the x64 DLL and checks its PE and CLI metadata.
+[Held output readback](../../tasks/s0.1-crypto-feasibility.md#first-arm-held-output-readback--11-december-2026)
+checks both bounded records against the independently retained attempt.
+The [fixed output publisher](../../tasks/s0.1-crypto-feasibility.md#first-arm-fixed-output-publisher--11-december-2026)
+prepares both files on the original setup thread and returns the original
+attempt only after the writes close within the original deadline. Static
+compilation and eight portable file controls passed. The next prerequisite
+is an authenticated offline status route for that return, with effective
+mapping, writer retirement and Windows load admission. The three cold
+offline guest runs also need renewed signed inputs.
+The [Sandbox MCP status-route readback](../../tasks/s0.1-crypto-feasibility.md#open-8-offline-status-transport-readback--11-december-2026)
+verified the offline frame checks. Stock command collection still lacks
+the setup actor's exclusive status custody and bounded actual retirement
+required for OPEN-8.
 The independent [standalone service checkpoint](../../tasks/build-optimization.md#joined-standalone-service-cross-link-checkpoint--10-december-2026)
 passed the current graph, source checks and fixed-role static cross-link.
+The [W11 dynamic-code follow-up](../../tasks/build-optimization.md#w11-dynamic-code-prohibition-in-the-guarded-service-pack-inputs--10-december-2026)
+requires the guard before either laboratory role connects to SCM. Its
+refreshed guarded link and exact ScmFixture pack inputs passed static
+readback. Effective native denial and installed startup remain open.
+The [MakeAppx inventory check](../../tasks/build-optimization.md#verify-the-admitted-makeappx-inventory-at-archive-readback--11-december-2026)
+now binds both fixture readers to the admitted SDK digests. The targeted
+controls and retained ScmFixture input readback passed. The native pack
+and installed release gates remain open.
+The [current VC runtime readback](../../tasks/build-optimization.md#current-guarded-fixture-vc-runtime-readback--11-december-2026)
+confirms the dynamic import in the current guarded UI and both disabled
+service images. A supported delivery and servicing route still needs
+selection for the complete MSIX.
+The [guarded-service comparison checkpoint](../../tasks/build-optimization.md#rebind-the-guarded-service-crt-comparison--11-december-2026)
+restored the exact vendor and CRT symbol inputs and repaired the fixture's
+bounded worker result layout. Its GNU and MSVC source checks passed.
+The dynamic outputs passed independent static readback. The aggregate
+deadline stopped final custody readback and the static arm. Runtime route
+selection, native loading and servicing remain open.
+The [event-resource signing-output comparison](../../tasks/windows11-integration.md#event-resource-signing-output-layout-check--11-december-2026)
+now checks a returned resource DLL against its exact original build without
+loading either file. The portable layout controls passed. Signature
+verification and installed resource resolution remain with W11-W10.
 
 The [per-receipt Windows capture check](../../tasks/engine-transport-pilot.md#s21-per-receipt-windows-capture-check--8-december-2026)
 now requires both ordinary receipts to supply their own checked application
@@ -2407,6 +2478,13 @@ guarded receiving time. The genuine joined control distinguishes expiry
 from the later job cutoff. The explicit KE GNU and Windows-target static
 checks passed. The first production Core sample still needs a qualified
 mapping issuer, current trust and independently admitted timing inputs.
+
+The [original protected pair chart](../../tasks/engine-transport-pilot.md#retain-one-pre-acquisition-chart-across-original-protected-jobs--11-december-2026)
+carries the same process-local origin through two independently prepared
+jobs. The GNU controls checked all four original midpoints and refused a
+foreign chart with the same numeric origin. The controlled chart supports
+historical comparison. The first production sample still requires the
+qualified same-source history transaction and current supplier evidence.
 
 The [S1.4 claim-day lookup](../../tasks/s1.4-leap-policy.md#calendar-knowledge-at-the-end-of-the-claim-day--7-december-2026)
 can now distinguish the signed event at the peer day's ending midnight from

@@ -1109,7 +1109,10 @@ def product_recheck_source_inputs(dependency_policy: dict) -> tuple[str, ...]:
     resolution: dict | None = dependency_policy.get("cooldown_admission", {}).get("resolution")
     # Product admission reads the complete approved manifest context, including
     # standalone manifests outside the product source identity.
-    manifests: tuple[str, ...] = tuple(resolution["manifests_sha256"]) if resolution is not None else ()
+    resolution_inputs: tuple[str, ...] = tuple(resolution["manifests_sha256"]) if resolution is not None else ()
+    # Root cooldown admission also checks the admitted fixture successor's lock.
+    if PRODUCT.SLINT.COOLDOWN.SERVICE_FIXTURE_MANIFEST in resolution_inputs:
+        resolution_inputs += (PRODUCT.SLINT.COOLDOWN.SERVICE_FIXTURE_LOCK,)
     # Strict configuration admission also consumes fixed launch-role sources
     # outside the product inventory. Capture those same code-owned rosters so
     # copied-source re-admission and Session.check bookend their exact bytes.
@@ -1128,7 +1131,7 @@ def product_recheck_source_inputs(dependency_policy: dict) -> tuple[str, ...]:
         *PRODUCT.STRICT.WINDOWS_ALLOCATION_ROLE_SOURCES,
         *PRODUCT.STRICT.WINDOWS_EVENT_RESOURCE_ROLE_SOURCES,
     )
-    return tuple(dict.fromkeys((*manifests, *role_sources)))
+    return tuple(dict.fromkeys((*resolution_inputs, *role_sources)))
 
 
 def equivalence_source_inputs(dependency_policy: dict, equivalences: list[dict]) -> tuple[str, ...]:

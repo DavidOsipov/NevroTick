@@ -96,26 +96,14 @@ impl ProtectedNativeCaptureSpan {
         Ok(Self { captures })
     }
 
-    /// Check the recorded QPC and `FILETIME` relation to the original successor of this span.
-    /// The caller binds both spans to the same joined job before comparison.
-    ///
-    /// # Errors
-    /// Refuse incompatible QPC frequencies, reversed QPC boundaries, then decreasing
-    /// `FILETIME`. Equal boundaries and wall readings are allowed. Success grants
-    /// no continuity or mapping authority.
-    pub(crate) fn check_successor(
-        &self,
-        successor: &Self,
-    ) -> Result<(), ProtectedNativePairRefusal> {
-        let [_, first_end]: [i64; 2] = self.qpc_bounds();
-        let [next_start, _]: [i64; 2] = successor.qpc_bounds();
-        let [_, _, receive_return]: [ClockCoordinates; 3] = self.captures;
-        let [pre_send, _, _]: [ClockCoordinates; 3] = successor.captures;
-        check_capture_pair(
-            [self.frequency_hz(), successor.frequency_hz()],
-            [first_end, next_start],
-            [receive_return.filetime_100ns(), pre_send.filetime_100ns()],
-        )
+    /// Keep the checked span's exact end coordinates for the joined comparison.
+    pub(crate) fn ordered_extent(&self) -> NativeCaptureExtent {
+        let [pre_send, _, receive_return]: [ClockCoordinates; 3] = self.captures;
+        NativeCaptureExtent {
+            frequency: self.frequency_hz(),
+            qpc: self.qpc_bounds(),
+            filetime: [pre_send.filetime_100ns(), receive_return.filetime_100ns()],
+        }
     }
 
     /// Return the original pre-send, send-return and receive-return brackets.
@@ -135,6 +123,52 @@ impl ProtectedNativeCaptureSpan {
     pub const fn qpc_bounds(&self) -> [i64; 2] {
         let [first, _, last]: [ClockCoordinates; 3] = self.captures;
         [first.qpc_before(), last.qpc_after()]
+    }
+}
+
+/// Endpoints of a previously checked capture span for same-job ordering.
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+#[derive(Clone, Copy)]
+pub(crate) struct NativeCaptureExtent {
+    /// Shared original QPC frequency in ticks per second.
+    frequency: NonZeroU64,
+    /// Inclusive beginning and end of the QPC span.
+    qpc: [i64; 2],
+    /// Raw wall readings at the first and last original capture.
+    filetime: [u64; 2],
+}
+
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+impl NativeCaptureExtent {
+    /// Compare the same job's checked spans without arithmetic or new clock reads.
+    /// # Errors
+    /// Refuse a changed frequency, reversed QPC boundaries, or decreasing `FILETIME`.
+    pub(crate) fn check_successor(self, successor: Self) -> Result<(), ProtectedNativePairRefusal> {
+        let [_, first_end]: [i64; 2] = self.qpc;
+        let [next_begin, _]: [i64; 2] = successor.qpc;
+        let [_, first_wall]: [u64; 2] = self.filetime;
+        let [next_wall, _]: [u64; 2] = successor.filetime;
+        check_capture_pair(
+            [self.frequency, successor.frequency],
+            [first_end, next_begin],
+            [first_wall, next_wall],
+        )
+    }
+
+    /// Supply one deliberate zero-width QPC span to controlled receiving tests.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(crate) const fn fixture(qpc: i64, filetime: [u64; 2]) -> Self {
+        Self {
+            frequency: NonZeroU64::MIN,
+            qpc: [qpc; 2],
+            filetime,
+        }
     }
 }
 

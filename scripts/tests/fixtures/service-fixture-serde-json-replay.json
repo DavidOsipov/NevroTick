@@ -1,0 +1,301 @@
+{
+  "scope": "service-fixture",
+  "baseline_lockfile_sha256": "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb",
+  "baseline_admission_sha256": "f0db356a1c3a660f48d765581d945f90e688631dc5a2215b7b7947fe1357f8dd",
+  "retained_exception_decisions": [
+    "OD-04-PIN-PROJECT-LITE-FIXTURE-20261202"
+  ],
+  "acquisition_filesystem": {
+    "bytes": 536870912,
+    "inodes": 16384,
+    "device": 119
+  },
+  "baseline_registry_sha256": "3e6c156e8b6a01d058113290cb12a3e6b57400c30f8ae60a7ac62f369ff4a465",
+  "candidate_lockfile_sha256": "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181",
+  "candidate_graph_sha256": "fb5dcad70ebdd774d0b659ffbed045f6098b395c19ee021d9adc2e768b9d8630",
+  "candidate_registry_sha256": "027eb74b93ba1f4d9314589cd4f1604c16a4aff0c461b11360d2aefc8e9cfcc2",
+  "operation": "precise",
+  "package": "serde_json@1.0.154",
+  "version": "1.0.157",
+  "started_utc": "2026-12-10T12:17:30Z",
+  "finished_utc": "2026-12-10T12:17:31Z",
+  "cutoff_utc": "2026-11-26T12:17:30Z",
+  "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
+  "configuration_sha256": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
+  "manifests_sha256": {
+    "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
+    "crates/nevrotick-engine/Cargo.toml": "ede79e1161d475b61658e55bec6119c0b0c5642b44bf309695ec97b796e97fca",
+    "crates/nevrotick-ui/Cargo.toml": "7c2fa1f87b28f13546e819125077906600c7aec19d0c44ce130674a0fa679c2b",
+    "crates/ntp-exchange/Cargo.toml": "ddcfb2276783c3583a5c69b1e9027a7f342612fe15ad177a8c05339e6333e18f",
+    "crates/ntp-wire/Cargo.toml": "dc75f8a638a956217d3ecfa666a840b2ecef99c0a06dac7443ab5cf775032579",
+    "crates/time-core/Cargo.toml": "afd9e28e6e05aa040d23d30756595af7be249f48a65214e97f6d1003ef8a6940",
+    "crates/time-domain/Cargo.toml": "e0cb947e288754b7a85d3ca059f048d931bfca6d1264b7dd472fdb62569163ac",
+    "crates/windows-platform-native/Cargo.toml": "64195ca97a7389b0317447799c0cc65ed4b75c51126728d3870abdbb1964c6a2",
+    "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
+    "third-party/accesskit_consumer/Cargo.toml": "4b6bec8f0be554ffc859b58584a5a51d328ec0ebede23493ea8f7ac849c91318",
+    "third-party/accesskit_windows/Cargo.toml": "61fc6b3f480198d28b9292e3aacf098d135b4eb862bdc59eed034800b827d900",
+    "third-party/i-slint-core/Cargo.toml": "6ff63cb3d67f7ab1cddac7b89d4fb04c67ee79036f55f172464cafb9c6961cf9",
+    "third-party/spin_on/Cargo.toml": "ebb6b87bd5f5425ecee070e57ab06933813d538488bbe176317a80638690f32b",
+    "tools/crypto-aes-siv-witness/Cargo.toml": "7e3a49f479c9b39d459f33cc9066f1f0e473cfbf754289ad1a0737882ef2bd14",
+    "tools/crypto-aes-siv-witness/fuzz/Cargo.toml": "7166f8ccadec5d550990523cdddc8660c74eb7a3fbc843570851fa63cbac6753",
+    "tools/crypto-cng-lifecycle/Cargo.toml": "e2eb4dfa6a2417dbf06d626a3dd9ec69a52e3e92154b0cc200b35d46d51a8f15",
+    "tools/crypto-cng-lifecycle/vendor/rustls-cng-crypto/Cargo.toml": "705b266c89c485ed562621a114fcc24f1638f32a4b728fac9157655bce7d5cac",
+    "tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/Cargo.toml": "f97cadbade2e2833889bfb8421737c9a4fe3a0d10adf72f6002867efe32be5e5",
+    "tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/upstream/Cargo.toml": "e3cc8a4ba76111e7c153d31ff28988117442c8f6b522b3f3b1efde9fba4509f2",
+    "tools/state-guidance/engine/Cargo.toml": "24977c21e8278af8296af5600446f0272640f442c8a8729df3c7593facf5f077",
+    "tools/state-guidance/harness/Cargo.toml": "9f53c09ee2f7730ead9694b28e67293f790edb723c31217bdcff6a561a942ea5",
+    "tools/windows-service-fixture/Cargo.toml": "f95e500b3943daf6cd38fb52956e17611384068e2119db9b68dc16d039425b02"
+  },
+  "command": [
+    "/toolchain/bin/cargo",
+    "update",
+    "--package",
+    "serde_json@1.0.154",
+    "--precise",
+    "1.0.157",
+    "--manifest-path",
+    "/work/project/tools/windows-service-fixture/Cargo.toml"
+  ],
+  "exit_code": 0,
+  "failure": null,
+  "added": [
+    {
+      "name": "serde_json",
+      "version": "1.0.157",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+    }
+  ],
+  "removed": [
+    {
+      "name": "serde_json",
+      "version": "1.0.154",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+    }
+  ],
+  "publication": [
+    {
+      "package": {
+        "name": "serde_json",
+        "version": "1.0.157",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+      },
+      "published_utc": "2026-12-07T03:08:15Z",
+      "source_url": "https://index.crates.io/se/rd/serde_json",
+      "index_record_sha256": "3d6acb978dc673ce5c5d2792c68e3117369dca7932c10099b82cf2088b98a55b",
+      "index_record": {
+        "name": "serde_json",
+        "vers": "1.0.157",
+        "deps": [
+          {
+            "name": "automod",
+            "req": "^1.0.11",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "dev"
+          },
+          {
+            "name": "foldhash",
+            "req": "^0.2",
+            "features": [],
+            "optional": true,
+            "default_features": false,
+            "target": null,
+            "kind": "normal"
+          },
+          {
+            "name": "indexmap",
+            "req": "^2.2.3",
+            "features": [],
+            "optional": true,
+            "default_features": false,
+            "target": null,
+            "kind": "normal"
+          },
+          {
+            "name": "indoc",
+            "req": "^2.0.2",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "dev"
+          },
+          {
+            "name": "itoa",
+            "req": "^1.0",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "normal"
+          },
+          {
+            "name": "memchr",
+            "req": "^2",
+            "features": [],
+            "optional": false,
+            "default_features": false,
+            "target": null,
+            "kind": "normal"
+          },
+          {
+            "name": "ref-cast",
+            "req": "^1.0.18",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "dev"
+          },
+          {
+            "name": "rustversion",
+            "req": "^1.0.13",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "dev"
+          },
+          {
+            "name": "serde",
+            "req": "^1.0.220",
+            "features": [],
+            "optional": false,
+            "default_features": false,
+            "target": "cfg(any())",
+            "kind": "normal"
+          },
+          {
+            "name": "serde",
+            "req": "^1.0.194",
+            "features": [
+              "derive"
+            ],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "dev"
+          },
+          {
+            "name": "serde_bytes",
+            "req": "^0.11.10",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "dev"
+          },
+          {
+            "name": "serde_core",
+            "req": "^1.0.220",
+            "features": [],
+            "optional": false,
+            "default_features": false,
+            "target": null,
+            "kind": "normal"
+          },
+          {
+            "name": "serde_derive",
+            "req": "^1.0.166",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "dev"
+          },
+          {
+            "name": "serde_stacker",
+            "req": "^0.1.8",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "dev"
+          },
+          {
+            "name": "trybuild",
+            "req": "^1.0.125",
+            "features": [
+              "diff"
+            ],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "dev"
+          },
+          {
+            "name": "zmij",
+            "req": "^1.0",
+            "features": [],
+            "optional": false,
+            "default_features": true,
+            "target": null,
+            "kind": "normal"
+          }
+        ],
+        "cksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+        "features": {
+          "alloc": [
+            "serde_core/alloc"
+          ],
+          "arbitrary_precision": [],
+          "default": [
+            "std"
+          ],
+          "float_roundtrip": [],
+          "raw_value": [],
+          "std": [
+            "memchr/std",
+            "serde_core/std"
+          ],
+          "unbounded_depth": []
+        },
+        "features2": {
+          "preserve_order": [
+            "indexmap",
+            "alloc",
+            "dep:foldhash"
+          ]
+        },
+        "yanked": false,
+        "rust_version": "1.71",
+        "pubtime": "2026-12-07T03:08:15Z",
+        "v": 2
+      }
+    }
+  ],
+  "exception": {
+    "decision_id": "OD-04-SERDE-JSON-FIXTURE-20261208",
+    "decision_ref": "docs/nevrotick-owner-decisions.md#standalone-fixture-serde_json-cooldown-exception--8-december-2026",
+    "decision_sha256": "9986b9e57572f9e6ade46586cfe01f5f0a898828e97e106eebef042f25910394",
+    "requested_package": "serde_json@1.0.154",
+    "requested_version": "1.0.157",
+    "reason": "Admit only the approved advisory fix in the standalone fixture test graph.",
+    "primary_fix_evidence": [
+      "https://rustsec.org/advisories/RUSTSEC-2026-0649.html",
+      "https://rustsec.org/advisories/RUSTSEC-2026-0650.html"
+    ],
+    "targets": [
+      "x86_64-unknown-linux-gnu",
+      "x86_64-pc-windows-msvc"
+    ],
+    "features": {
+      "service-fixture-dev": {
+        "serde_json": [
+          "std"
+        ],
+        "default_features": false
+      }
+    },
+    "delta_sha256": "5dbb93784210a04fc1d27853a6a417e6289048c79a170cfb82a6a7c82dfa4697"
+  },
+  "metadata_inventory_sha256": "a460cf1242e16283d03006c2eedd4948372fdacfb92e50ef0447ec2ac63bf15f",
+  "result_sha256": "672de1fd070ffa5bd001bd5f7f678ccb53d1f190a0606983ecffa14024f00ca3",
+  "generated_lockfile_sha256": "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181",
+  "proposed_lockfile_sha256": "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181"
+}

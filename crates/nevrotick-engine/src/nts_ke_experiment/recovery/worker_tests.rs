@@ -3433,6 +3433,56 @@ fn assert_pair_invocation_order(
     Ok(())
 }
 
+/// Check exact common-origin midpoints using the original capture endpoints.
+/// # Errors
+/// Refuse incomplete joined history or unavailable chart coordinates.
+/// # Panics
+/// Fail if a job loses the original chart or accepts a foreign equal-origin chart.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_pair_nominal_references(
+    pair: &ManagedProtectedPairReport,
+    second: &ManagedProtectedReport,
+) -> Result<(), Failure> {
+    use crate::nts_ke_experiment::ProtectedPairChart;
+
+    let chart: &Arc<ProtectedPairChart> = pair.original_pair_chart();
+    let foreign: Arc<ProtectedPairChart> = Arc::new(ProtectedPairChart {
+        origin: chart.origin,
+    });
+    let references: [[ExperimentalReferenceNs; 2]; 2] = pair
+        .nominal_references()
+        .map_err(|_| Failure::Control)?
+        .ok_or(Failure::Control)?;
+    for (report, [first_reference, successor_reference]) in
+        [pair.first(), second].into_iter().zip(references)
+    {
+        let first: &crate::ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+        let crate::ManagedProtectedTerminal::Ordinary(successor) = report.terminal() else {
+            return Err(Failure::Control);
+        };
+        for (receipt, reference) in [(first, first_reference), (successor, successor_reference)] {
+            let [send, _, read]: [SoftwareClock; 3] = receipt.application_clock_captures();
+            let pre_send: Instant = send.monotonic();
+            let returning: Instant = read.monotonic();
+            assert!(chart.origin <= pre_send && pre_send <= returning);
+            let expected_twice_ns: u128 =
+                (pre_send - chart.origin).as_nanos() + (returning - chart.origin).as_nanos();
+            assert_eq!(
+                (
+                    u128::from(reference.whole_nanoseconds()),
+                    reference.has_half_nanosecond()
+                ),
+                (expected_twice_ns / 2, expected_twice_ns % 2 == 1)
+            );
+            assert!(matches!(
+                receipt.nominal_reference_on_pair(&foreign),
+                Err(RelativeMeasurementRefusal::DifferentRun)
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Match the two actual joined reports to the independent peer and power histories.
 /// # Errors
 /// Preserve a missing report, peer failure or inconsistent receipt.
@@ -3519,7 +3569,8 @@ fn assert_pair_loopback_reports(
         resume_delivery,
         clock_script,
     );
-    assert_pair_invocation_order(first, second, configurations)
+    assert_pair_invocation_order(first, second, configurations)?;
+    assert_pair_nominal_references(pair, second)
 }
 
 /// Retain one provider, observer and configuration across both loopback jobs.
@@ -3968,6 +4019,7 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
         .err()
         .ok_or(Failure::Control)?;
     assert_eq!(refused.labels(), ("currentness", "control"));
+    assert!(matches!(report.nominal_references(), Ok(None)));
     assert_eq!(submissions.get(), 1);
     assert_eq!(provider.get().map(Weak::strong_count), Some(0));
     assert_eq!(report.power_unregistration_error(), None);
@@ -4078,6 +4130,7 @@ fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Fa
         "an authenticated terminal DENY must veto authorization even with a genuine first receipt"
     );
     assert!(report.second().is_none());
+    assert!(matches!(report.nominal_references(), Ok(None)));
     assert_eq!(report.power_unregistration_error(), None);
     assert_eq!(provider.get().map(Weak::strong_count), Some(0));
     Ok(())

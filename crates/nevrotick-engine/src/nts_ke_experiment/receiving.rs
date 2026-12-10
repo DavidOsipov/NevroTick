@@ -13,6 +13,8 @@ use super::{Control, ScopeGuard, StopScope};
 #[cfg(windows)]
 use super::{ManagedClockRead, ProtectedTimingObservationRefusal, check_managed_clock_reads};
 use crate::SourcePolicyError;
+#[cfg(any(windows, all(test, target_os = "linux")))]
+use crate::clock_capture::NativeCaptureExtent;
 use crate::source_policy::{ConfiguredKePreview, KePreviewPolicyGuard, ProtectedReceiptPolicy};
 #[cfg(windows)]
 use crate::{
@@ -117,8 +119,8 @@ enum ReceivingDecision {
     /// Only this disposition is available for the original receipt.
     Complete(ProtectedReceiptAdmission),
     /// Current guards accepted this receipt's native captures for comparison.
-    #[cfg(windows)]
-    CheckedSpan(ProtectedNativeCaptureSpan),
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    CheckedSpan(NativeCaptureExtent),
 }
 
 /// One original ordinary history moved through the joined receiving decision.
@@ -142,23 +144,23 @@ impl ReceivedOrdinaryReceipt {
         }
     }
 
-    /// Borrow the actual checked span from this receipt's own decision.
-    #[cfg(windows)]
-    pub(super) fn native_capture(&self) -> Option<&ProtectedNativeCaptureSpan> {
+    /// Copy the comparable boundaries from this receipt's checked span.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    pub(super) fn native_capture(&self) -> Option<NativeCaptureExtent> {
         match &self.decision {
-            ReceivingDecision::CheckedSpan(span) => Some(span),
+            ReceivingDecision::CheckedSpan(span) => Some(*span),
             ReceivingDecision::Complete(_) => None,
         }
     }
 
     /// Consume the completed receiving decision for historical report projection.
     pub(super) fn into_parts(self) -> (Arc<ManagedProtectedHistory>, ProtectedReceiptAdmission) {
-        #[cfg(windows)]
+        #[cfg(any(windows, all(test, target_os = "linux")))]
         let admission: ProtectedReceiptAdmission = match self.decision {
             ReceivingDecision::Complete(admission) => admission,
             ReceivingDecision::CheckedSpan(_) => ProtectedReceiptAdmission::MappingUnavailable,
         };
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, all(test, target_os = "linux"))))]
         let ReceivingDecision::Complete(admission): ReceivingDecision = self.decision;
         (self.history, admission)
     }
@@ -178,6 +180,16 @@ impl ReceivedOrdinaryReceipt {
     }
 }
 
+/// Controlled wall coordinates and an ordered point from the scripted capture clock.
+#[cfg(all(test, any(windows, target_os = "linux")))]
+#[derive(Clone, Copy)]
+pub(super) struct FixtureNativeCapture {
+    /// Ordered zero-width QPC bracket used at all three capture points.
+    pub(super) qpc: i64,
+    /// Independent raw wall input for pre-send, send-return and receive-return.
+    pub(super) filetime: [u64; 3],
+}
+
 /// Live guard context retained only by the collector of the original prepared job.
 pub(super) struct ManagedReceivingContext {
     /// Exact definition as issued before the job entered the worker.
@@ -194,6 +206,9 @@ pub(super) struct ManagedReceivingContext {
     /// Independent monotonic observation consumed only at the final guarded point.
     #[cfg(test)]
     observed_at: Option<Instant>,
+    /// Separate modeled clock input bound to the exact two joined histories.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    native_fixture: Option<[(Arc<ManagedProtectedHistory>, FixtureNativeCapture); 2]>,
 }
 
 /// Original receiving context paired with its live power binding.
@@ -303,6 +318,8 @@ impl ManagedReceivingContext {
             fixture: None,
             #[cfg(test)]
             observed_at: None,
+            #[cfg(all(test, any(windows, target_os = "linux")))]
+            native_fixture: None,
         }
     }
 
@@ -327,20 +344,39 @@ impl ManagedReceivingContext {
         if let Some(fixture) = &self.fixture {
             return fixture.receive(self, history);
         }
-        let decision: ReceivingDecision = match self.receiving_time(&history) {
-            #[cfg(windows)]
-            Ok(_) => {
-                match check_windows_mapping_inputs(clock_check, history.history().native_captures())
-                {
-                    Ok(span) => ReceivingDecision::CheckedSpan(span),
-                    Err(refusal) => ReceivingDecision::Complete(refusal),
-                }
-            }
-            #[cfg(not(windows))]
-            Ok(_) => ReceivingDecision::Complete(ProtectedReceiptAdmission::MappingUnavailable),
-            Err(refusal) => ReceivingDecision::Complete(refusal),
-        };
+        if let Err(refusal) = self.receiving_time(&history) {
+            return ReceivedOrdinaryReceipt::with_admission(history, refusal);
+        }
+        #[cfg(all(test, any(windows, target_os = "linux")))]
+        if let Some(captures) = &self.native_fixture {
+            let decision: ReceivingDecision = check_fixture_native_inputs(captures, &history);
+            return ReceivedOrdinaryReceipt { history, decision };
+        }
+        #[cfg(windows)]
+        let decision: ReceivingDecision =
+            match check_windows_mapping_inputs(clock_check, history.history().native_captures()) {
+                Ok(span) => ReceivingDecision::CheckedSpan(span.ordered_extent()),
+                Err(refusal) => ReceivingDecision::Complete(refusal),
+            };
+        #[cfg(not(windows))]
+        let decision: ReceivingDecision =
+            ReceivingDecision::Complete(ProtectedReceiptAdmission::MappingUnavailable);
         ReceivedOrdinaryReceipt { history, decision }
+    }
+
+    /// Bind simulated timing inputs to the actual normally joined allocations.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn with_fixture_native_captures(
+        mut self,
+        histories: &[Arc<ManagedProtectedHistory>; 2],
+        [first, successor]: [FixtureNativeCapture; 2],
+    ) -> Self {
+        let [first_history, successor_history]: &[Arc<ManagedProtectedHistory>; 2] = histories;
+        self.native_fixture = Some([
+            (Arc::clone(first_history), first),
+            (Arc::clone(successor_history), successor),
+        ]);
+        self
     }
 
     /// Bind only an actual current fixture revision to this prepared receipt owner.
@@ -418,6 +454,25 @@ impl ManagedReceivingContext {
         }
         Ok(now)
     }
+}
+
+/// Compare modeled `FILETIME` values only for their bound original history.
+#[cfg(all(test, any(windows, target_os = "linux")))]
+fn check_fixture_native_inputs(
+    captures: &[(Arc<ManagedProtectedHistory>, FixtureNativeCapture); 2],
+    history: &Arc<ManagedProtectedHistory>,
+) -> ReceivingDecision {
+    let Some((_, capture)) = captures
+        .iter()
+        .find(|(original, _)| Arc::ptr_eq(original, history))
+    else {
+        return ReceivingDecision::Complete(ProtectedReceiptAdmission::ForeignReceipt);
+    };
+    if let Err(refusal) = check_native_filetime_order(capture.filetime) {
+        return ReceivingDecision::Complete(refusal);
+    }
+    let [first, _, last]: [u64; 3] = capture.filetime;
+    ReceivingDecision::CheckedSpan(NativeCaptureExtent::fixture(capture.qpc, [first, last]))
 }
 
 /// Check the original job-wide Windows reads and each receipt's own capture span.

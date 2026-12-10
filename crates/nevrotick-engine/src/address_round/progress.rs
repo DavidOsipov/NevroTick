@@ -17,6 +17,50 @@ use std::{net::SocketAddr, time::Instant};
 use super::AddressRoundConfig;
 use crate::PilotError;
 
+/// Original process-local scheduling readings for one issued address attempt.
+///
+/// The window starts at the claim, before setup and socket registration. It
+/// grants no authority and does not measure the time a peer had to reply.
+///
+/// ```compile_fail,E0451
+/// use nevrotick_engine::AddressAttemptWindow;
+/// use std::time::Instant;
+/// fn forge(now: Instant) -> AddressAttemptWindow {
+///     AddressAttemptWindow { claimed_at: now, cutoff: now, shortened_by_round: false }
+/// }
+/// ```
+#[must_use = "retain the original address attempt window"]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AddressAttemptWindow {
+    /// Local clock reading used to issue this claim.
+    claimed_at: Instant,
+    /// Earlier of the request allowance and the effective round cutoff.
+    cutoff: Instant,
+    /// Whether the effective round cutoff strictly shortened that allowance.
+    shortened_by_round: bool,
+}
+
+impl AddressAttemptWindow {
+    /// Return the original reading used to issue the candidate claim.
+    #[must_use]
+    pub const fn claimed_at(&self) -> Instant {
+        self.claimed_at
+    }
+
+    /// Return the exclusive cutoff used by setup and the actual attempt.
+    #[must_use]
+    pub const fn cutoff(&self) -> Instant {
+        self.cutoff
+    }
+
+    /// Return whether the round shortened the request allowance.
+    /// Equal request and round cutoffs preserve the full allowance.
+    #[must_use]
+    pub const fn shortened_by_round(&self) -> bool {
+        self.shortened_by_round
+    }
+}
+
 /// One finite ordered round; private state has no reset, replacement or clone.
 pub(super) struct Progress<'config> {
     /// Already checked immutable input; no raw constructor or second rule.
@@ -69,13 +113,18 @@ impl<'config> Progress<'config> {
             .peers
             .get(usize::from(self.next))
             .ok_or(PilotError::InternalState)?;
-        let remaining = self
+        let remaining: std::time::Duration = self
             .deadline
             .checked_duration_since(now)
             .ok_or(PilotError::DeadlineOverflow)?;
-        let deadline = now
+        let cutoff: Instant = now
             .checked_add(self.config.request_timeout.min(remaining))
             .ok_or(PilotError::DeadlineOverflow)?;
+        let window: AddressAttemptWindow = AddressAttemptWindow {
+            claimed_at: now,
+            cutoff,
+            shortened_by_round: remaining < self.config.request_timeout,
+        };
         let next = self.next.checked_add(1).ok_or(PilotError::InternalState)?;
         let index = self.next;
         self.next = next;
@@ -84,7 +133,7 @@ impl<'config> Progress<'config> {
             cursor: self,
             index,
             peer,
-            deadline,
+            window,
         }))
     }
 }
@@ -98,15 +147,20 @@ pub(super) struct Claim<'cursor, 'config> {
     index: u8,
     /// Exact checked endpoint at that original position.
     peer: SocketAddr,
-    /// Earlier of per-attempt and original whole-round cutoffs.
-    deadline: Instant,
+    /// Exact finite scheduling window issued with this claim.
+    window: AddressAttemptWindow,
 }
 
 impl Claim<'_, '_> {
     /// Copy the original position, endpoint and cutoff without releasing custody.
     #[must_use]
     pub(super) const fn parts(&self) -> (u8, SocketAddr, Instant) {
-        (self.index, self.peer, self.deadline)
+        (self.index, self.peer, self.window.cutoff())
+    }
+
+    /// Return the original window without releasing cursor custody.
+    pub(super) const fn window(&self) -> AddressAttemptWindow {
+        self.window
     }
 
     /// Consume the exact active claim after the parent has completed its work.

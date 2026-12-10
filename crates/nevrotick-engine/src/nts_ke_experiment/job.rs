@@ -98,6 +98,24 @@ impl PreparedInvocation {
         }
     }
 
+    /// Attach a pre-acquisition chart only to this dormant managed protected input.
+    /// # Errors
+    /// Refuse a different mode, a second binding, or an origin after preparation.
+    #[cfg(any(windows, test))]
+    pub(super) fn bind_pair_chart(
+        mut self,
+        chart: &Arc<super::ProtectedPairChart>,
+    ) -> Result<Self, Failure> {
+        if !matches!(&self.config.mode, super::ExchangeMode::ManagedProtected(_))
+            || self.control.pair_chart.is_some()
+            || chart.origin > self.control.origin
+        {
+            return Err(Failure::Control);
+        }
+        self.control.pair_chart = Some(Arc::clone(chart));
+        Ok(self)
+    }
+
     /// Capture the exact collector context for the original managed preparation.
     /// Other modes issue no joined managed receiving context.
     pub(super) fn managed_receiving(&self) -> Option<super::receiving::ManagedReceivingContext> {

@@ -952,7 +952,7 @@ def admit_product(root: Path) -> tuple[dict, dict[str, str]]:
             required_keys = {"package", "lints", "dependencies", "target"}
             if slint_profile:
                 required.update({
-                    "serde": {"version": "=1.0.229", "default-features": False, "features": ["std"]},
+                    "serde": {"version": "=1.0.228", "default-features": False, "features": ["std"]},
                     "serde_json": {"version": "=1.0.157", "default-features": False, "features": ["std"]},
                 })
                 required_target["cfg(windows)"]["dependencies"]["windows-sys"]["features"].append("Win32_UI_Shell")

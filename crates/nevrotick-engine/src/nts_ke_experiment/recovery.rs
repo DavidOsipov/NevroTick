@@ -399,6 +399,9 @@ pub(super) struct Invocation<'scope> {
     origin: Instant,
     /// Same historical chart for every actual context, created before acquisition.
     run_context: Arc<crate::RunClockContext>,
+    /// Independent original pair chart, retained across any change of local Control.
+    #[cfg(any(windows, test))]
+    pair_chart: Option<Arc<super::ProtectedPairChart>>,
     /// Immutable total window shared by all private experimental attempts.
     cutoff: Instant,
     /// Retain the original first Control instead of rebasing it at the first step.
@@ -530,6 +533,8 @@ impl<'scope> Invocation<'scope> {
             stop_scope: Arc::clone(&control.stop_scope),
             origin,
             run_context: Arc::new(crate::RunClockContext { origin }),
+            #[cfg(any(windows, test))]
+            pair_chart: control.pair_chart.clone(),
             cutoff,
             first_control: Some(control),
             limits,
@@ -1113,6 +1118,12 @@ impl BoundProtectedReceiver<'_, '_, '_, '_> {
             Arc::clone(&self.receiver.invocation.run_context),
             self.population,
         ))
+    }
+
+    /// Retain the same pre-acquisition pair chart when projecting bound history.
+    #[cfg(any(windows, test))]
+    pub(super) fn pair_chart(&self) -> Option<Arc<super::ProtectedPairChart>> {
+        self.receiver.invocation.pair_chart.clone()
     }
 
     /// Detach a current genuine fact before closing this actual receiving owner.

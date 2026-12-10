@@ -55,6 +55,8 @@ mod reached {
     use zeroize::Zeroizing;
 
     use super::DatagramError;
+    #[cfg(windows)]
+    use crate::ProtectedNativeClockObservation;
     use crate::clock_capture::ApplicationClockCapture as ProtectedClockCapture;
     use crate::nts_ke_experiment::association::AssociationOwner;
     #[cfg(test)]
@@ -81,10 +83,8 @@ mod reached {
         ExperimentalMeasurement, ExperimentalProfile, MeasurementRefusal, RunClockContext,
         SoftwareClock, SourceConfigurationSnapshot,
     };
-    #[cfg(windows)]
-    use crate::{
-        ProtectedNativeCaptureSpan, ProtectedNativeClockObservation, ProtectedNativePairRefusal,
-    };
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    use crate::{ProtectedNativePairRefusal, clock_capture::NativeCaptureExtent};
 
     /// One counter covers policy waits, readiness waits and nonblocking receive attempts.
     const ATTEMPTS: usize = 64;
@@ -803,9 +803,20 @@ mod reached {
         configuration: SourceConfigurationSnapshot,
         /// Exact policy epochs from the original request, detached from live policy.
         policy: Option<ProtectedReceiptPolicy>,
+        /// Original pair chart bound before worker submission, when selected.
+        #[cfg(any(windows, test))]
+        pair_chart: Option<Arc<super::super::ProtectedPairChart>>,
     }
 
     impl ManagedProtectedHistory {
+        /// Borrow only the original immutable pair chart.
+        #[cfg(any(windows, test))]
+        pub(in super::super) const fn pair_chart(
+            &self,
+        ) -> Option<&Arc<super::super::ProtectedPairChart>> {
+            self.pair_chart.as_ref()
+        }
+
         /// Borrow the original historical policy witness for receiving revalidation.
         pub(in super::super) const fn receipt_policy(&self) -> Option<&ProtectedReceiptPolicy> {
             self.policy.as_ref()
@@ -887,7 +898,7 @@ mod reached {
         #[cfg(windows)]
         clock_reads: Option<[super::super::ManagedClockRead; 2]>,
         /// Historical relation of the two checked capture spans, when both reached that gate.
-        #[cfg(windows)]
+        #[cfg(any(windows, all(test, target_os = "linux")))]
         native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>>,
     }
 
@@ -922,15 +933,14 @@ mod reached {
                         ManagedSuccessorEffect::Restriction(restriction)
                     }
                 });
-            #[cfg(windows)]
+            #[cfg(any(windows, all(test, target_os = "linux")))]
             let native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>> =
                 match (&first, &result) {
                     (Some(first), Ok(ManagedSuccessorEffect::Ordinary(successor))) => {
                         first.native_capture().zip(successor.native_capture()).map(
-                            |(first, successor): (
-                                &ProtectedNativeCaptureSpan,
-                                &ProtectedNativeCaptureSpan,
-                            )| { first.check_successor(successor) },
+                            |(first, successor): (NativeCaptureExtent, NativeCaptureExtent)| {
+                                first.check_successor(successor)
+                            },
                         )
                     }
                     (None, Ok(ManagedSuccessorEffect::Ordinary(_)))
@@ -947,13 +957,13 @@ mod reached {
                 work,
                 #[cfg(windows)]
                 clock_reads,
-                #[cfg(windows)]
+                #[cfg(any(windows, all(test, target_os = "linux")))]
                 native_capture_pair,
             }
         }
 
         /// Return the historical relation computed during this job's joined take.
-        #[cfg(windows)]
+        #[cfg(any(windows, all(test, target_os = "linux")))]
         pub(in super::super) const fn native_capture_pair(
             &self,
         ) -> Option<Result<(), ProtectedNativePairRefusal>> {
@@ -1689,6 +1699,8 @@ mod reached {
                         history,
                         configuration,
                         policy: self.policy,
+                        #[cfg(any(windows, test))]
+                        pair_chart: receiving.pair_chart(),
                     }))
                 }
                 None => InvocationCompletion::Protected(Box::new(history)),

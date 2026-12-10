@@ -79,13 +79,16 @@ impl Dispatcher for NativeDispatcher {
     /// Connect the process using one fixed entry and the mandatory null terminator.
     ///
     /// # Errors
-    /// Require the fixed runtime policies, including permanent handle checks, before SCM.
+    /// Require the fixed runtime policies, including dynamic-code prohibition,
+    /// before SCM.
     /// Preserve an admission or dispatcher failure without a console-mode retry.
     fn dispatch(&mut self, role: LabRole) -> Result<(), FixtureError> {
         windows_platform_native::enforce_current_image_load_policy()
             .map_err(FixtureError::ImageLoadPolicy)?;
         windows_platform_native::enforce_service_critical_error_mode()
             .map_err(FixtureError::ServiceErrorMode)?;
+        windows_platform_native::enforce_current_dynamic_code_policy()
+            .map_err(FixtureError::DynamicCodePolicy)?;
         windows_platform_native::enforce_current_extension_point_policy()
             .map_err(FixtureError::ExtensionPointPolicy)?;
         windows_platform_native::enforce_current_strict_handle_policy()

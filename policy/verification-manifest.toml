@@ -19,6 +19,7 @@ security_modules = [
     { name = "windows-service-configuration", package = "windows-platform-native", files = ["crates/windows-platform-native/src/service_configuration.rs", "crates/windows-platform-native/src/windows_service_configuration.rs"], scope = "read-only configured startup, type, error-control, image and start name plus bounded separate queries for required privileges and service SID type; installed image, effective token and per-file qualification remain separate" },
     { name = "windows-service-security", package = "windows-platform-native", files = ["crates/windows-platform-native/src/service_security.rs", "crates/windows-platform-native/src/windows_service_security.rs"], scope = "bounded native local SCM owner and raw discretionary ACL observation with a separate read-control right; effective access, installed provisioning and per-file qualification remain separate" },
     { name = "windows-service-image-load-policy", package = "windows-platform-native", files = ["crates/windows-platform-native/src/windows_image_load_policy.rs"], scope = "System32-only default DLL search plus current-process image-load and legacy extension-point mitigations with effective readback before both fixed-role service entries connect to SCM; earlier imports, native denial, installed compatibility and per-file qualification remain separate" },
+    { name = "windows-service-dynamic-code-policy", package = "windows-platform-native", files = ["crates/windows-platform-native/src/windows_image_load_policy/dynamic_code.rs"], scope = "Fixed current-process dynamic-code prohibition before both laboratory service roles connect to SCM; rejects opt-out and downgrade, preserves inherited audit and verifies effective state; native compatibility and per-file qualification remain open" },
     { name = "windows-service-error-mode", package = "windows-platform-native", files = ["crates/windows-platform-native/src/windows_service_error_mode.rs"], scope = "critical-error dialog handling for the original fixed service process before SCM connection; preserve inherited mode, refuse unconfirmed readback, and retain installed thread behavior and per-file qualification separately" },
     { name = "fixture-broker-endpoint", package = "nevrotick-windows-service-fixture", files = ["tools/windows-service-fixture/src/broker_endpoint.rs", "tools/windows-service-fixture/src/native_broker_endpoint.rs", "tools/windows-service-fixture/src/native_broker_wait.rs"], scope = "fixed local first-instance laboratory reservation, one accept under Running, bounded owner wake and original completion custody through Stop with confirmed release; no client data grant; native, coverage and mutation qualification tracked separately from installed admission" },
     { name = "fixture-private-broker-status", package = "nevrotick-windows-service-fixture", files = ["tools/windows-service-fixture/src/private_clock_wire.rs", "tools/windows-service-fixture/src/private_clock_status.rs"], scope = "bounded private status framing and one exact reply fragment under current owner and connection guards in the test fixture; coverage, mutation and installed role admission remain open" },
@@ -170,6 +171,7 @@ critical_files = [
     "crates/windows-platform-native/src/service_security.rs",
     "crates/windows-platform-native/src/windows_service_security.rs",
     "crates/windows-platform-native/src/windows_image_load_policy.rs",
+    "crates/windows-platform-native/src/windows_image_load_policy/dynamic_code.rs",
     "crates/windows-platform-native/src/windows_service_error_mode.rs",
     "tools/windows-service-fixture/src/broker_endpoint.rs",
     "tools/windows-service-fixture/src/native_broker_endpoint.rs",
@@ -439,7 +441,7 @@ source_sha256 = [
     { path = "tools/windows-service-fixture/msix/inert_v3.c", sha256 = "e3dc8af8e931437fb825e8e5b1c916a0b7b7ca5ae61e8bdbf66b772f2234050d" },
     { path = "tools/windows-service-fixture/msix/AppxManifest.xml", sha256 = "76f52cde2c3fc40b39a2150f3529df0bcab76d99886293fef81e71e33881b41c" },
     { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "8abe4c945d035211d25eb3bb13e38f3cd2a51b1549e40de03983d38fd99caf85" },
-    { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "0c2a862430dc66641585a6a8768f93bdf387be47d191fe4a26a35c650de63be5" },
+    { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "84dd219398ab5e53fcad6f7e4e5d5150551dc522289e7eab1c17bae815300b9e" },
     { path = "tools/windows-service-fixture/msix/build_inert.py", sha256 = "10fd9298ac3fbc28190649ef37b39fe0361ca3163911d62c58872eda65a27113" },
 ]
 

@@ -95,10 +95,10 @@ pub use relative::{
 };
 pub use series::address_round::cadence;
 pub use series::address_round::{
-    AddressAttempt, AddressBindRefusal, AddressPolicyRefusal, AddressPolicyRefusalScope,
-    AddressRoundConfig, AddressRoundConfigError, AddressRoundEnd, AddressRoundRefreshOutcome,
-    AddressRoundReport, AddressUnreportedAttempt, ConfiguredAddressRound, PreparedAddressRound,
-    execute_address_round, prepare_address_round,
+    AddressAttempt, AddressAttemptWindow, AddressBindRefusal, AddressPolicyRefusal,
+    AddressPolicyRefusalScope, AddressRoundConfig, AddressRoundConfigError, AddressRoundEnd,
+    AddressRoundRefreshOutcome, AddressRoundReport, AddressUnreportedAttempt,
+    ConfiguredAddressRound, PreparedAddressRound, execute_address_round, prepare_address_round,
 };
 pub use series::{
     PreparedSeries, SeriesAttempt, SeriesAttemptTiming, SeriesConfig, SeriesEnd,
@@ -909,6 +909,102 @@ pub enum SendDisposition {
     ConfirmedComplete,
 }
 
+/// Ordered original process-monotonic observations around a confirmed local send.
+///
+/// The two reads in each pair bracket that observation's application clock
+/// capture. They do not identify the syscall, wire transmit time or peer
+/// receive time. The enclosing attempt owns its original cutoff separately.
+///
+/// ```compile_fail,E0451
+/// use nevrotick_engine::ConfirmedSendTiming;
+/// use std::time::Instant;
+/// fn forge(at: Instant) -> ConfirmedSendTiming {
+///     ConfirmedSendTiming { before: [at; 2], after: [at; 2] }
+/// }
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[must_use = "retain the original ordered send observations"]
+pub struct ConfirmedSendTiming {
+    /// Monotonic readings around the pre-call clock capture.
+    before: [Instant; 2],
+    /// Monotonic readings around the post-call clock capture.
+    after: [Instant; 2],
+}
+
+impl ConfirmedSendTiming {
+    /// Retain the exact four readings within the owner-supplied local bounds.
+    fn from_bracket(
+        bracket: &SendBracket,
+        registered_at: Instant,
+        latest: Instant,
+    ) -> Option<Self> {
+        let before: SoftwareClock = bracket.before.software();
+        let after: SoftwareClock = bracket.after.software();
+        if registered_at > before.mono
+            || before.mono > before.mono_after
+            || before.mono_after > after.mono
+            || after.mono > after.mono_after
+            || after.mono_after > latest
+        {
+            return None;
+        }
+        Some(Self {
+            before: [before.mono, before.mono_after],
+            after: [after.mono, after.mono_after],
+        })
+    }
+
+    /// Return the original pre-call capture's opening and closing readings.
+    #[must_use]
+    pub const fn before_call(&self) -> [Instant; 2] {
+        self.before
+    }
+
+    /// Return the original post-call capture's opening and closing readings.
+    #[must_use]
+    pub const fn after_call(&self) -> [Instant; 2] {
+        self.after
+    }
+}
+
+/// Process-local capture of one structurally correlated response.
+///
+/// The selected datagram matched the original endpoint and request origin in
+/// a complete `NTPv4` server header. The capture can precede a protocol or
+/// policy refusal. These are application observations without authentication
+/// or wire-time authority. The readings enclose the clock capture taken after
+/// the receive call returns.
+///
+/// ```compile_fail,E0451
+/// use nevrotick_engine::CorrelatedResponseTiming;
+/// use std::time::Instant;
+/// fn forge(at: Instant) -> CorrelatedResponseTiming {
+///     CorrelatedResponseTiming { capture: [at; 2], cutoff: at }
+/// }
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[must_use = "retain the original response capture and its cutoff together"]
+pub struct CorrelatedResponseTiming {
+    /// Original ordered application clock reads enclosing receive capture.
+    capture: [Instant; 2],
+    /// Exclusive cutoff of the original request owner.
+    cutoff: Instant,
+}
+
+impl CorrelatedResponseTiming {
+    /// Return the exact opening and closing monotonic observations.
+    #[must_use]
+    pub const fn capture(&self) -> [Instant; 2] {
+        self.capture
+    }
+
+    /// Return the original exclusive cutoff, strictly after both readings.
+    #[must_use]
+    pub const fn cutoff(&self) -> Instant {
+        self.cutoff
+    }
+}
+
 /// Position of an issued request when its original socket owner committed Stop.
 /// This classifies only the local Tokio call result. A selected read may be
 /// charged after Stop; the receive count alone establishes neither its order
@@ -941,6 +1037,10 @@ pub struct SlotReport {
     terminal_at: Instant,
     /// Send-API disposition retained by the live socket owner.
     send_disposition: SendDisposition,
+    /// Original ordered send timing, when the complete call supplied valid readings.
+    confirmed_send_timing: Option<ConfirmedSendTiming>,
+    /// First ordered in-window correlated capture seen while processing the original request.
+    first_correlated_response_timing: Option<CorrelatedResponseTiming>,
     /// Selected actual datagram results, including native oversize errors, at most 64.
     received: u16,
     /// Selected datagrams not committed as header/control; at most received.
@@ -1036,6 +1136,24 @@ impl SlotReport {
     /// receipt or native completion.
     pub const fn send_disposition(&self) -> SendDisposition {
         self.send_disposition
+    }
+    /// Return the original local send timing, if it was confirmed and ordered.
+    ///
+    /// A complete send may lack timing if its captures do not fit the original
+    /// socket-owner lifetime. This does not evaluate an address attempt cutoff.
+    #[must_use]
+    pub const fn confirmed_send_timing(&self) -> Option<ConfirmedSendTiming> {
+        self.confirmed_send_timing
+    }
+    /// Return the first selected correlated response with usable local timing.
+    ///
+    /// It precedes the original cutoff and fits the original send and terminal
+    /// observations. It can survive rejection or the post-selection retirement
+    /// check. Absent timing leaves peer silence and continuous receipt coverage
+    /// unknown.
+    #[must_use]
+    pub const fn first_correlated_response_timing(&self) -> Option<CorrelatedResponseTiming> {
+        self.first_correlated_response_timing
     }
     /// Classify only this issued slot's own Stop using its retained send result.
     /// An entered but unconfirmed method remains unknown relative to an OS send.
@@ -1152,8 +1270,8 @@ enum Phase {
     Sending,
     /// Full send confirmed; one matching result may still complete.
     Pending(SendBracket),
-    /// Terminal for this pilot; capacity is not reused for another query.
-    Done(TerminalOutcome),
+    /// Terminal for this pilot, retaining the same original confirmed bracket.
+    Done(TerminalOutcome, Option<SendBracket>),
 }
 
 /// Exclusive runtime owner; no rearm or socket-cloning API.
@@ -1183,11 +1301,11 @@ struct LiveSlot {
     phase: Phase,
     /// First terminal transition only; later control cannot rewrite it.
     terminal_at: Option<Instant>,
-    /// Tokio returned the complete 48-byte request length.
-    sent: bool,
     /// Tokio's send method was entered at least once, independently of
     /// readiness attempts and pre-send capture refusals.
     send_api_invoked: bool,
+    /// First correlated response that had ordered readings inside the cutoff.
+    first_correlated_response_timing: Option<CorrelatedResponseTiming>,
     /// Bounded count of selected native datagram outcomes.
     received: u16,
     /// Bounded count of rejected actual datagrams.
@@ -1223,8 +1341,8 @@ impl LiveSlot {
             profile: value.profile,
             phase: Phase::Sending,
             terminal_at: None,
-            sent: false,
             send_api_invoked: false,
+            first_correlated_response_timing: None,
             received: 0,
             rejected: 0,
             send_attempts: 0,
@@ -1233,21 +1351,29 @@ impl LiveSlot {
     }
     /// Commit a complete terminal outcome once; later outcomes cannot overwrite history.
     fn finish(&mut self, outcome: TerminalOutcome) {
-        if !self.done() {
-            self.terminal_at = Some(Instant::now());
-            self.phase = Phase::Done(outcome);
-        }
+        let confirmed: Option<SendBracket> = match &self.phase {
+            Phase::Done(..) => return,
+            Phase::Sending => None,
+            Phase::Pending(bracket) => Some(*bracket),
+        };
+        self.terminal_at = Some(Instant::now());
+        self.phase = Phase::Done(outcome, confirmed);
     }
     /// Borrow the coupled terminal outcome; active sending/pending phases have none.
     fn terminal(&self) -> Option<&TerminalOutcome> {
         match &self.phase {
-            Phase::Done(outcome) => Some(outcome),
+            Phase::Done(outcome, _) => Some(outcome),
             _ => None,
         }
     }
     /// Report whether this one-query slot is terminal.
     fn done(&self) -> bool {
         self.terminal().is_some()
+    }
+    /// Observe the actual complete local send independently of phase in controls.
+    #[cfg(test)]
+    fn sent(&self) -> bool {
+        matches!(&self.phase, Phase::Pending(_) | Phase::Done(_, Some(_)))
     }
     /// Report whether the sole request still waits for writable readiness.
     fn can_send(&self) -> bool {
@@ -1291,16 +1417,16 @@ impl LiveSlot {
     /// Consume a terminal owner and drop its unique Rust socket ownership.
     ///
     /// # Errors
-    /// Reject a nonterminal state or an index outside the bounded pilot/series report.
+    /// Reject a nonterminal state, inconsistent send confirmation or out-of-range index.
     fn into_report(self, slot: u8) -> Result<SlotReport, PilotError> {
         if slot > 2 {
             return Err(PilotError::InternalState);
         }
-        let Phase::Done(outcome) = self.phase else {
+        let Phase::Done(outcome, confirmed) = self.phase else {
             return Err(PilotError::InternalState);
         };
         let terminal_at: Instant = self.terminal_at.ok_or(PilotError::InternalState)?;
-        let send_disposition: SendDisposition = match (self.send_api_invoked, self.sent) {
+        let send_disposition: SendDisposition = match (self.send_api_invoked, confirmed.is_some()) {
             (false, false) => SendDisposition::NotInvoked,
             (true, false) => SendDisposition::InvokedUnconfirmed,
             (true, true) => SendDisposition::ConfirmedComplete,
@@ -1312,6 +1438,12 @@ impl LiveSlot {
             outcome,
             terminal_at,
             send_disposition,
+            confirmed_send_timing: confirmed.as_ref().and_then(|bracket: &SendBracket| {
+                ConfirmedSendTiming::from_bracket(bracket, self.registered_at, terminal_at)
+            }),
+            first_correlated_response_timing: self
+                .first_correlated_response_timing
+                .filter(|timing: &CorrelatedResponseTiming| timing.capture[1] <= terminal_at),
             received: self.received,
             rejected: self.rejected,
             last_rejection: self.last_rejection,
@@ -1434,7 +1566,6 @@ fn complete_send(slot: &mut LiveSlot, result: io::Result<usize>, bracket: SendBr
     }
     match result {
         Ok(PACKET_BYTES) => {
-            slot.sent = true;
             slot.phase = Phase::Pending(bracket);
         }
         Ok(_) => slot.finish(TerminalOutcome::Io(IoOutcome::ShortSend)), // No automatic repeat after an anomalous send.
@@ -1585,39 +1716,125 @@ struct StagedReply {
     transmit_bits: u64,
 }
 
-/// Stage a whole actual datagram with no owner mutation or external effect.
+/// Match a complete selected header to the original confirmed send.
 ///
 /// # Errors
-/// Return a closed reason for invalid shape/source/token/order/ordinary fields.
-fn stage_reply(
+/// Refuse foreign source, malformed framing, nonserver header, wrong origin
+/// or a read before the confirmed send.
+fn correlate_reply(
     slot: &LiveSlot,
-    bytes: &[u8],
-    source: SocketAddr,
-    read: ApplicationClockCapture,
+    datagram: &ReadDatagram<'_>,
     limits: FrameLimits,
-) -> Result<StagedReply, Rejection> {
-    let Phase::Pending(sent) = &slot.phase else {
-        return Err(Rejection::NoPending);
-    };
-    let sent = *sent;
-    if bytes.len() != PACKET_BYTES {
+    sent: &SendBracket,
+) -> Result<RawHeader, Rejection> {
+    if datagram.bytes.len() != PACKET_BYTES {
         return Err(Rejection::Length);
     }
-    if source != slot.peer {
+    if datagram.source != slot.peer {
         return Err(Rejection::Source);
     }
-    let frame = frame_no_legacy_mac_datagram(bytes, limits).map_err(Rejection::Frame)?;
-    let header = *frame.header();
+    let frame = frame_no_legacy_mac_datagram(datagram.bytes, limits).map_err(Rejection::Frame)?;
+    let header: RawHeader = *frame.header();
     if header.version() != 4 || header.mode() != 4 {
         return Err(Rejection::VersionOrMode);
     }
     if header.origin_timestamp().bits().to_be_bytes().as_slice() != &slot.packet[40..48] {
         return Err(Rejection::Origin);
     }
-    let read_clock: SoftwareClock = read.software();
-    if read_clock.mono < sent.after.software().mono_after {
+    if datagram.read.software().mono < sent.after.software().mono_after {
         return Err(Rejection::ReadBeforeSend);
     }
+    Ok(header)
+}
+
+/// Match a reply while its original request still permits staging.
+///
+/// # Errors
+/// Preserve a missing pending send or the original correlation refusal.
+fn correlate_pending_reply(
+    slot: &LiveSlot,
+    datagram: &ReadDatagram<'_>,
+    limits: FrameLimits,
+) -> Result<(SendBracket, RawHeader), Rejection> {
+    let Phase::Pending(sent) = &slot.phase else {
+        return Err(Rejection::NoPending);
+    };
+    Ok((*sent, correlate_reply(slot, datagram, limits, sent)?))
+}
+
+/// Check availability and timing bounds of the first selected capture.
+fn usable_response_timing(
+    slot: &LiveSlot,
+    datagram: &ReadDatagram<'_>,
+    sent: &SendBracket,
+    deadline: Instant,
+) -> Option<CorrelatedResponseTiming> {
+    let read: SoftwareClock = datagram.read.software();
+    if slot.first_correlated_response_timing.is_some()
+        || read.mono > read.mono_after
+        || read.mono_after >= deadline
+        || slot
+            .terminal_at
+            .is_some_and(|terminal: Instant| read.mono_after > terminal)
+        || ConfirmedSendTiming::from_bracket(sent, slot.registered_at, read.mono).is_none()
+    {
+        return None;
+    }
+    Some(CorrelatedResponseTiming {
+        capture: [read.mono, read.mono_after],
+        cutoff: deadline,
+    })
+}
+
+/// Preserve a selected read that preceded the first terminal transition.
+/// The caller already charged the selection and still handles it as retired.
+fn observe_retired_reply(
+    slot: &mut LiveSlot,
+    datagram: &ReadDatagram<'_>,
+    limits: FrameLimits,
+    deadline: Instant,
+) {
+    let Phase::Done(_, Some(sent)) = &slot.phase else {
+        return;
+    };
+    if let Some(timing) = usable_response_timing(slot, datagram, sent, deadline)
+        && correlate_reply(slot, datagram, limits, sent).is_ok()
+    {
+        slot.first_correlated_response_timing = Some(timing);
+    }
+}
+
+/// Stage a correlated selected reply and preserve its first usable capture.
+///
+/// The original selection has already been charged. This observation does
+/// not change terminal state or grant permission to commit the reply.
+///
+/// # Errors
+/// Preserve the original correlation, ordinary header or policy refusal.
+fn stage_observed_reply(
+    slot: &mut LiveSlot,
+    datagram: &ReadDatagram<'_>,
+    limits: FrameLimits,
+    deadline: Instant,
+) -> Result<StagedReply, Rejection> {
+    let (sent, header): (SendBracket, RawHeader) = correlate_pending_reply(slot, datagram, limits)?;
+    if let Some(timing) = usable_response_timing(slot, datagram, &sent, deadline) {
+        slot.first_correlated_response_timing = Some(timing);
+    }
+    stage_correlated_reply(slot, datagram, sent, header)
+}
+
+/// Stage a correlated reply without mutating its owner or publishing effects.
+///
+/// # Errors
+/// Preserve an ordinary header refusal or the original bound policy refusal.
+fn stage_correlated_reply(
+    slot: &LiveSlot,
+    datagram: &ReadDatagram<'_>,
+    sent: SendBracket,
+    header: RawHeader,
+) -> Result<StagedReply, Rejection> {
+    let read_clock: SoftwareClock = datagram.read.software();
     let stratum = header.stratum();
     if stratum != 0 {
         if header.leap_indicator() == 3 || stratum > 15 {
@@ -1641,7 +1858,7 @@ fn stage_reply(
         policy,
         identity: Arc::clone(&slot.identity),
         run_context: Arc::clone(&slot.run_context),
-        peer: source,
+        peer: datagram.source,
         local: slot.local,
         header,
         measurement: measurement::measure_for_source(
@@ -1655,12 +1872,34 @@ fn stage_reply(
         ),
         profile: slot.profile,
         sent,
-        read,
+        read: datagram.read,
         stratum,
         code: header.reference_id(),
         receive_bits: header.receive_timestamp().bits(),
         transmit_bits: header.transmit_timestamp().bits(),
     })
+}
+
+/// Stage already captured input for direct publication controls.
+///
+/// # Errors
+/// Preserve the same correlation, ordinary header or policy refusal.
+#[cfg(test)]
+fn stage_reply(
+    slot: &LiveSlot,
+    bytes: &[u8],
+    source: SocketAddr,
+    read: ApplicationClockCapture,
+    limits: FrameLimits,
+) -> Result<StagedReply, Rejection> {
+    let datagram: ReadDatagram<'_> = ReadDatagram {
+        bytes,
+        source,
+        read,
+    };
+    let (sent, header): (SendBracket, RawHeader) =
+        correlate_pending_reply(slot, &datagram, limits)?;
+    stage_correlated_reply(slot, &datagram, sent, header)
 }
 
 /// Retire only genuine policy invalidation; next-send floors do not reject replies.
@@ -1907,13 +2146,8 @@ fn process_reply_observing(
     deadline: Instant,
     (before_final_guard, after_final_guard): (impl FnOnce(), impl FnOnce()),
 ) {
-    let staged = stage_reply(
-        &slots[index],
-        datagram.bytes,
-        datagram.source,
-        datagram.read,
-        limits,
-    );
+    let staged: Result<StagedReply, Rejection> =
+        stage_observed_reply(&mut slots[index], datagram, limits, deadline);
     if let Err(reason) = &staged {
         slots[index].last_rejection = Some(*reason);
         slots[index].rejected += 1;
@@ -1995,6 +2229,16 @@ fn handle_wake(
         } => {
             let actual_datagram = charge_selected_datagram(&mut slots[index], &result);
             if slots[index].done() {
+                if let NativeReadOutcome::Datagram { length, source } = result
+                    && let Some(bytes) = buffers[index].get(..length)
+                {
+                    let datagram: ReadDatagram<'_> = ReadDatagram {
+                        bytes,
+                        source,
+                        read,
+                    };
+                    observe_retired_reply(&mut slots[index], &datagram, limits, deadline);
+                }
                 if actual_datagram {
                     slots[index].rejected += 1;
                 }

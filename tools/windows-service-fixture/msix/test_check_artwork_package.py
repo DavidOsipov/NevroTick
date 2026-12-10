@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 
+from prepare_payload import SDK_SHA256
 from test_check_package import block_map, make_zip, with_zip64_end_records
 from test_prepare_artwork_payload import GUARDED_ROLE_SOURCES
 from test_prepare_payload import write_guarded_role_export
@@ -128,6 +129,7 @@ class CombinedPackageTests(unittest.TestCase):
         manifest_sha: str | None = None,
         script: Path = SCRIPT,
         guarded: tuple[str, ...] = (),
+        pack_inputs: tuple[str, ...] = (),
     ) -> subprocess.CompletedProcess[bytes]:
         for name, value in self.data.items():
             path: Path = self.payload / name
@@ -150,7 +152,7 @@ class CombinedPackageTests(unittest.TestCase):
             "--package", str(self.package), "--package-sha256", sha256(archive).hexdigest(),
             "--pins", str(self.pins), "--pins-sha256", sha256(raw_pins).hexdigest(),
             "--manifest-sha256", manifest_sha or sha256(pinned[MANIFEST]).hexdigest(),
-            *guarded,
+            *guarded, *pack_inputs,
         ], capture_output=True, timeout=8, check=False)
 
     def assert_refusal(self, outcome: subprocess.CompletedProcess[bytes], cause: bytes) -> None:
@@ -171,6 +173,7 @@ class CombinedPackageTests(unittest.TestCase):
         receipt: dict[str, object] = json.loads(outcome.stdout)
         self.assertEqual(receipt["status"], "unsigned-combined-artworklab-checked")
         self.assertNotIn("startup_inventory", receipt)
+        self.assertNotIn("input_set_sha256", receipt)
         self.assertNotIn("recovery_dependency_target", receipt)
         self.assertEqual((receipt["payload_count"], receipt["artwork_count"]), (56, 51))
         members: dict[str, dict[str, int | str]] = receipt["members"]
@@ -241,6 +244,50 @@ class CombinedPackageTests(unittest.TestCase):
             "--guarded-ui-source-sha256", "0" * 64,
         )), b"guarded UI link receipt differs from the archived UI")
 
+    def frozen_pack_args(self, members: dict[str, str], *, sdk: dict[str, str] | None = None) -> tuple[str, ...]:
+        """Write the fixed stager inventory shape and pin its original bytes."""
+        inventory: Path = self.root / "input-set.json"
+        sdk_pins: dict[str, str] = SDK_SHA256 if sdk is None else sdk
+        data: bytes = (json.dumps({"sdk": sdk_pins, "payload": members}, sort_keys=True) + "\n").encode("utf-8")
+        inventory.write_bytes(data)
+        return ("--input-set", str(inventory), "--input-set-sha256", sha256(data).hexdigest())
+
+    def test_frozen_pack_input_inventory_agrees_with_independent_pins(self) -> None:
+        frozen_payload: dict[str, str] = {
+            name: sha256(value).hexdigest() for name, value in self.data.items()
+        }
+        args: tuple[str, ...] = self.frozen_pack_args(frozen_payload)
+        healthy: subprocess.CompletedProcess[bytes] = self.run_reader(pack_inputs=args)
+        self.assertEqual(healthy.returncode, 0, healthy.stderr)
+        report: dict[str, object] = json.loads(healthy.stdout)
+        self.assertEqual(report["input_set_sha256"], args[-1])
+        original_archive: bytes = self.package.read_bytes()
+        original_pins: bytes = self.pins.read_bytes()
+
+        sdk: dict[str, str] = {**SDK_SHA256, "opcservices.dll": sha256(b"other SDK selection").hexdigest()}
+        self.assert_refusal(self.run_reader(pack_inputs=self.frozen_pack_args(frozen_payload, sdk=sdk)),
+                            b"frozen input set SDK digests differ from the admitted packer")
+        self.assertEqual(self.package.read_bytes(), original_archive)
+        self.assertEqual(self.pins.read_bytes(), original_pins)
+
+        name: str
+        for name in (MANIFEST, UI):
+            with self.subTest(wrong_frozen_member=name):
+                crossed: dict[str, str] = {**frozen_payload, name: sha256(b"other authored bytes").hexdigest()}
+                outcome: subprocess.CompletedProcess[bytes] = self.run_reader(
+                    pack_inputs=self.frozen_pack_args(crossed),
+                )
+                self.assert_refusal(outcome, b"frozen pack inputs differ from independent member pins")
+                self.assertEqual(self.package.read_bytes(), original_archive)
+                self.assertEqual(self.pins.read_bytes(), original_pins)
+
+        self.frozen_pack_args(frozen_payload)
+        for incomplete in (args[:2], args[2:]):
+            with self.subTest(incomplete=incomplete[0]):
+                self.assert_refusal(self.run_reader(pack_inputs=incomplete), b"pack inputs require a path and digest")
+        self.assert_refusal(self.run_reader(pack_inputs=(*args[:-1], "0" * 64)),
+                            b"frozen input set SHA-256 differs")
+
     def test_guarded_archive_joins_both_original_service_roles(self) -> None:
         role_receipt: Path = self.root / "cross-artwork-roles.json"
         images: dict[str, bytes]
@@ -307,9 +354,13 @@ class CombinedPackageTests(unittest.TestCase):
             )
 
         guarded: tuple[str, ...] = write_receipt(ui_report)
-        healthy: subprocess.CompletedProcess[bytes] = self.run_reader(guarded=guarded)
+        pack_inputs: tuple[str, ...] = self.frozen_pack_args({
+            name: sha256(data).hexdigest() for name, data in self.data.items()
+        })
+        healthy: subprocess.CompletedProcess[bytes] = self.run_reader(guarded=guarded, pack_inputs=pack_inputs)
         self.assertEqual(healthy.returncode, 0, healthy.stderr)
         default_receipt: dict = json.loads(healthy.stdout)
+        self.assertEqual(default_receipt["input_set_sha256"], pack_inputs[-1])
         self.assertNotIn("recovery_dependency_target", default_receipt)
         observed: dict[str, dict[str, object]] = default_receipt["startup_inventory"]["members"]
         self.assertEqual(set(observed), {UI, ENGINE, BROKER})

@@ -1246,6 +1246,31 @@ Use existing admitted verification paths; sanitizer or debugger evidence retains
 its diagnostic scope and does not replace a final installed normal-operation run.
 Historical receipts below are retained without extending their candidate or scope.
 
+#### W1 dynamic-code prohibition for the fixed ScmFixture services — 10 December 2026
+
+Both laboratory service entries require dynamic-code prohibition before SCM
+dispatch. The shared startup owner samples the calling process, rejects
+reserved flags, and accepts initial enforcement only with both thread opt-out
+and remote downgrade clear. Tightening requests prohibition while preserving
+inherited audit. A fresh effective query must confirm enforcement and inherited
+audit before startup proceeds. The first refusal retains its typed native
+stage and data in the fixture's in-process diagnostics. The existing diagnostic
+record carries the native cause class. [Microsoft dynamic-code policy definition](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-process_mitigation_dynamic_code_policy)
+
+This is early runtime after imports and CRT startup. Portable decision
+controls, Windows-target static checks and the guarded link passed. The
+ScmFixture input stager selected both newly linked images byte-for-byte.
+The new policy source is inventoried for per-file qualification.
+[Source, link and pack-input evidence](build-optimization.md#w11-dynamic-code-prohibition-in-the-guarded-service-pack-inputs--10-december-2026)
+
+The two existing ignored fresh-process tests now query the dynamic-code word
+around the real console entry. At native re-entry, reach the expected SCM
+console refusal and compare initial `0x0` or `0x8` with the allowed enforcing
+readback. Confirm inherited audit with an independently established `0x8`
+case. Native behavioral denial and healthy installed dispatch still need
+their admitted W3/W4 evidence. Earlier imports, provider compatibility, all
+other process mitigations and signing retain their existing owners.
+
 #### W1 populated UI startup row — 28 November 2026
 
 **Source record; native evidence pending.** This bounded W1 child records only
@@ -20604,6 +20629,44 @@ The installed event slice still needs the actual product provider identity,
 approved machine-scope capability, package paths, writer and reader token
 admission, and native event delivery and rendering. Package signing and
 installed service qualification retain their existing W11-W05/W11-W10 exits.
+
+#### Event-resource signing-output layout check — 11 December 2026
+
+W11-W08/W11-W10, MD-P4 and CHECK-18/20/23/26. The
+[read-only comparison](../metadata/check_signed_event_resource.py) takes
+independent digests for the admitted unsigned build and the returned
+image. It reuses the original unsigned reader, then checks the returned
+image against every original byte outside the PE checksum and Certificate
+Table directory. The selected profile accepts a single aligned current
+Authenticode entry that consumes exactly the appended extent. The
+comparison reports both image digests and lengths with
+`signature_verification: not-run`.
+
+Thirteen focused checks passed in isolated WSL with Python 3.12.3 and
+warnings denied. Five exercise the new comparison and the CLI. They keep
+the exact healthy unsigned resource and its returned layout, challenge a
+different valid resource with its own digest, and cover header changes,
+an unaligned declared-and-actual extent, incomplete or wrong-type
+certificate records, stale digest pins and a linked input. The eight
+neighboring controls cover the unchanged unsigned builder and event
+resource source role. The appended test payload was an inert marker.
+
+The result binds
+`metadata/check_signed_event_resource.py` SHA-256
+`05cb8779dad7647864bbc3d77de99526090c75333aa41a28864acd48a44745ae`
+and `metadata/tests/test_event_resource_signing.py` SHA-256
+`533529d8da8a5a5993a8a7c1361908e42ea60b76608d56c0956f72b8177b3491`.
+`final.log` under
+`resume-pr47-20261210.xUHU9wtG/event-signing-layout-20261211.F8zkrX7c/`
+hashes to `0cb2608ba537efe0d833de1703d554ef5aec6ea47da9f9b891ab93d2f4ae2ca0`.
+
+At the selected signing checkpoint, verify the native signature, expected
+signer and strict padding policy on the exact candidate. Carry those
+same returned bytes through the package and installed resource checks.
+No signing provider, product event provider or native execution was used
+for this source result.
+[Signing handoff](../docs/windows-time-signing-guide.md#resource-only-dll-signing-handoff--28-november-2026)
+· [Microsoft PE format](https://learn.microsoft.com/windows/win32/debug/pe-format#the-attribute-certificate-table-image-only).
 
 ### Hold the inspected MSIX archive through identity retirement — 23 November 2026
 

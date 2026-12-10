@@ -1322,7 +1322,7 @@ async fn query(fixture: &mut IoFixture) -> Check<[u8; RECEIVE_BYTES]> {
 /// # Panics
 /// Fail if the actual send/pending state, source, length or packet differs.
 async fn read_emitted_query(fixture: &IoFixture) -> Check<[u8; RECEIVE_BYTES]> {
-    assert!(fixture.slots[0].sent);
+    assert!(fixture.slots[0].sent());
     assert!(matches!(fixture.slots[0].phase, Phase::Pending(_)));
     let mut packet = [0_u8; RECEIVE_BYTES];
     let (length, source) = tokio::time::timeout(
@@ -1950,7 +1950,7 @@ fn stop_or_restriction_after_readiness_prevents_the_concrete_managed_send() -> C
             }
             let retained = facts(&fixture.binding)?;
             crate::attempt_send(&mut fixture.slots[0], fixture.deadline, &fixture.control);
-            assert!(!fixture.slots[0].sent);
+            assert!(!fixture.slots[0].sent());
             assert_eq!(facts(&fixture.binding)?, retained);
             let mut bytes = [0_u8; RECEIVE_BYTES];
             assert!(matches!(fixture.peers[0].try_recv_from(&mut bytes), Err(error) if error.kind() == io::ErrorKind::WouldBlock));
@@ -2137,7 +2137,7 @@ async fn active_refresh_keeps_charged_history(invalidate_pending: bool) -> Check
             assert_eq!((slot.received, slot.rejected), (3, 3));
         }
         assert_eq!(slot.last_rejection, Some(Rejection::UnhandledControl));
-        assert!(slot.sent);
+        assert!(slot.sent());
         assert_eq!(slot.send_attempts, 1);
         assert_eq!(fixture.deadline, original_deadline);
         assert_eq!(facts(&fixture.binding)?, changed);
@@ -2284,7 +2284,7 @@ fn modeled_would_block_keeps_both_real_kernel_reservation_debits() -> Check<()> 
             },
         );
         assert!(matches!(fixture.slots[0].phase, Phase::Sending));
-        assert!(!fixture.slots[0].sent);
+        assert!(!fixture.slots[0].sent());
         assert_eq!(facts(&fixture.binding)?, debited);
         {
             let slot = &mut fixture.slots[0];
@@ -3461,7 +3461,7 @@ fn repeated_actual_live_contention_waits_for_each_release_before_a_healthy_send(
                 let observed = observe_live_contention_episode(&mut fixture.slots[0])?;
                 assert_eq!(observed, (true, true));
                 assert!(matches!(fixture.slots[0].phase, Phase::Sending));
-                assert!(!fixture.slots[0].sent);
+                assert!(!fixture.slots[0].sent());
                 assert_eq!(fixture.slots[0].send_attempts, 0);
                 assert_eq!(facts(&fixture.binding)?, retained);
                 let mut bytes = [0_u8; RECEIVE_BYTES];
@@ -3523,7 +3523,7 @@ fn actual_send_rechecks_a_late_future_floor_without_retirement_or_an_attempt() -
             crate::attempt_send(&mut fixture.slots[0], original_deadline, &fixture.control);
             assert!(matches!(fixture.slots[0].phase, Phase::Sending));
             assert!(fixture.slots[0].terminal().is_none());
-            assert!(!fixture.slots[0].sent);
+            assert!(!fixture.slots[0].sent());
             assert_eq!(fixture.slots[0].send_attempts, 0);
             assert_eq!(
                 (fixture.slots[0].received, fixture.slots[0].rejected),
@@ -4169,7 +4169,7 @@ async fn final_policy_failure_case(
             expected_after
         );
         assert_eq!(fixture.slots[0].last_rejection, last_rejection);
-        assert!(fixture.slots[0].sent);
+        assert!(fixture.slots[0].sent());
         assert_eq!(fixture.slots[0].send_attempts, 1);
         assert_eq!(fixture.deadline, original_deadline);
     }
@@ -4413,7 +4413,7 @@ fn modeled_send_floor_neighbors_keep_one_datagram_debit_and_coherent_captures() 
             let mut bytes = [0_u8; RECEIVE_BYTES];
             if due {
                 assert_eq!(count.reads(), 2);
-                assert!(fixture.slots[0].sent);
+                assert!(fixture.slots[0].sent());
                 assert_eq!(fixture.slots[0].send_attempts, 1);
                 let (length, source) = tokio::time::timeout(Duration::from_secs(2), fixture.peers[0].recv_from(&mut bytes)).await??;
                 assert_eq!(length, PACKET_BYTES);
@@ -4423,7 +4423,7 @@ fn modeled_send_floor_neighbors_keep_one_datagram_debit_and_coherent_captures() 
             } else {
                 assert_eq!(count.reads(), 1);
                 assert!(matches!(fixture.slots[0].phase, Phase::Sending));
-                assert!(!fixture.slots[0].sent);
+                assert!(!fixture.slots[0].sent());
                 assert_eq!(fixture.slots[0].send_attempts, 0);
                 assert!(!fixture.slots[0].policy.wants_writable());
                 assert_eq!(facts(&fixture.binding)?, retained);
@@ -4695,7 +4695,7 @@ async fn modeled_send_time_commit_boundary(later: bool) -> Check<()> {
     drop(current);
     assert!(matches!(effect, ManagedEffect::Handled));
     assert_eq!(capture_count.reads(), 2);
-    assert!(fixture.slots[0].sent);
+    assert!(fixture.slots[0].sent());
     assert_eq!(fixture.slots[0].send_attempts, 1);
     let mut query = [0_u8; RECEIVE_BYTES];
     let (length, source) = tokio::time::timeout(
@@ -4839,7 +4839,7 @@ fn modeled_contended_send_and_commit_leave_deferred_observations_unread() -> Che
         drop(held);
         assert!(matches!(effect, ManagedEffect::Handled));
         assert_eq!(count.reads(), 0);
-        assert!(!fixture.slots[0].sent);
+        assert!(!fixture.slots[0].sent());
         assert_eq!(fixture.slots[0].send_attempts, 0);
         assert!(matches!(fixture.slots[0].phase, Phase::Sending));
         assert_eq!(facts(&fixture.binding)?, retained);

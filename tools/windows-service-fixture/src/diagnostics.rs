@@ -31,6 +31,8 @@ pub(super) const fn dispatch_failure_detail(error: &FixtureError) -> DispatchFai
         #[cfg(windows)]
         FixtureError::ServiceErrorMode(error) => DispatchFailureDetail::CriticalErrorMode(*error),
         #[cfg(windows)]
+        FixtureError::DynamicCodePolicy(error) => DispatchFailureDetail::DynamicCode(*error),
+        #[cfg(windows)]
         FixtureError::ExtensionPointPolicy(error) => DispatchFailureDetail::ExtensionPoint(*error),
         #[cfg(windows)]
         FixtureError::StrictHandlePolicy(error) => DispatchFailureDetail::StrictHandle(*error),
@@ -53,6 +55,7 @@ pub(super) const fn primary_cause(error: &FixtureError) -> PrimaryCause {
         #[cfg(windows)]
         FixtureError::ImageLoadPolicy(_)
         | FixtureError::ServiceErrorMode(_)
+        | FixtureError::DynamicCodePolicy(_)
         | FixtureError::ExtensionPointPolicy(_)
         | FixtureError::StrictHandlePolicy(_) => PrimaryCause::Native,
         FixtureError::Lifecycle(error) => match error {

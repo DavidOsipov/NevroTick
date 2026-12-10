@@ -28,7 +28,8 @@ use windows_sys::Win32::{
     },
     System::Threading::{
         GetCurrentProcess, GetProcessMitigationPolicy, PROCESS_MITIGATION_POLICY,
-        ProcessExtensionPointDisablePolicy, ProcessImageLoadPolicy, ProcessStrictHandleCheckPolicy,
+        ProcessDynamicCodePolicy, ProcessExtensionPointDisablePolicy, ProcessImageLoadPolicy,
+        ProcessStrictHandleCheckPolicy,
     },
 };
 
@@ -38,11 +39,13 @@ use crate::{
     retained_dispatch_diagnostics,
 };
 
-/// The three four-byte mitigation layouts observed by this test.
+/// The four DWORD-sized mitigation layouts observed by this test.
 #[derive(Clone, Copy)]
 enum ObservedPolicy {
     /// SDK image-load flags.
     ImageLoad,
+    /// SDK dynamic-code prohibition, exceptions, and audit flags.
+    DynamicCode,
     /// SDK extension-point admission flags.
     ExtensionPointDisable,
     /// SDK invalid-handle exception and permanent-enable flags.
@@ -60,6 +63,7 @@ enum ObservedPolicy {
 fn observed_policy_flags(policy: ObservedPolicy) -> Result<u32, Box<dyn Error>> {
     let selector: PROCESS_MITIGATION_POLICY = match policy {
         ObservedPolicy::ImageLoad => ProcessImageLoadPolicy,
+        ObservedPolicy::DynamicCode => ProcessDynamicCodePolicy,
         ObservedPolicy::ExtensionPointDisable => ProcessExtensionPointDisablePolicy,
         ObservedPolicy::StrictHandleCheck => ProcessStrictHandleCheckPolicy,
     };
@@ -96,11 +100,28 @@ fn observed_process_error_mode() -> u32 {
     unsafe { GetErrorMode() }
 }
 
+/// Confirm that the entry established dynamic-code prohibition and kept inherited audit.
+///
+/// # Errors
+/// Preserve a readback failure or report the observed invalid flag word.
+fn verify_dynamic_code_readback(before: u32) -> Result<(), Box<dyn Error>> {
+    let after: u32 = observed_policy_flags(ObservedPolicy::DynamicCode)?;
+    if !matches!((before, after), (0, 1 | 9) | (8, 9)) {
+        return Err(format!(
+            "unexpected dynamic-code policy after entry ({after:#010x}, before {before:#010x})"
+        )
+        .into());
+    }
+    println!("service_dynamic_code_before={before:#010x} service_dynamic_code_after={after:#010x}");
+    Ok(())
+}
+
 /// Observe policy admission through the real executable entry in a fresh process.
 ///
 /// # Errors
 /// Refuse an already protected setup, unexpected SCM result, incomplete
-/// image, error-mode, extension or strict-handle readback, or an accepted duplicate entry.
+/// image, error-mode, dynamic-code, extension or strict-handle readback, or
+/// an accepted duplicate entry.
 ///
 /// # Panics
 /// Fails if the required diagnostic contradicts the original dispatcher refusal.
@@ -113,6 +134,10 @@ fn verify_console_entry(
     let before: u32 = observed_policy_flags(ObservedPolicy::ImageLoad)?;
     if before & required == required {
         return Err("fixture needs a fresh process with an incomplete image-load policy".into());
+    }
+    let dynamic_before: u32 = observed_policy_flags(ObservedPolicy::DynamicCode)?;
+    if !matches!(dynamic_before, 0 | 8) {
+        return Err("fixture needs a fresh process with dynamic code permitted".into());
     }
     assert!(retained_dispatch_diagnostics().is_none());
     assert!(retained_dispatch_diagnostic().is_none());
@@ -143,6 +168,7 @@ fn verify_console_entry(
     println!(
         "service_error_mode_before={error_mode_before:#010x} service_error_mode_after={error_mode_after:#010x}"
     );
+    verify_dynamic_code_readback(dynamic_before)?;
     let extension_after: u32 = observed_policy_flags(ObservedPolicy::ExtensionPointDisable)?;
     if extension_after != 1 {
         return Err(format!(

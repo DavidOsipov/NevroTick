@@ -2,6 +2,7 @@
 //! Private raw-field, actual request-identity and atomic receiving-state controls.
 
 use super::*;
+use crate::stage_reply;
 
 #[path = "series_process.rs"]
 mod series_process;
@@ -119,6 +120,8 @@ fn duplicate_timeout(original: &Completion) -> Completion {
             outcome: TerminalOutcome::Timeout,
             terminal_at: original.report.terminal_at,
             send_disposition: original.report.send_disposition,
+            confirmed_send_timing: original.report.confirmed_send_timing,
+            first_correlated_response_timing: original.report.first_correlated_response_timing,
             received: original.report.received,
             rejected: original.report.rejected,
             last_rejection: original.report.last_rejection,
@@ -162,6 +165,8 @@ fn duplicate_header(original: &Completion) -> Result<Completion, PilotError> {
             },
             terminal_at: original.report.terminal_at,
             send_disposition: original.report.send_disposition,
+            confirmed_send_timing: original.report.confirmed_send_timing,
+            first_correlated_response_timing: original.report.first_correlated_response_timing,
             received: original.report.received,
             rejected: original.report.rejected,
             last_rejection: original.report.last_rejection,
@@ -296,7 +301,7 @@ async fn pending_native_reply(
         assert!(
             !matches!(
                 &slot.phase,
-                crate::Phase::Done(TerminalOutcome::Budget | TerminalOutcome::Timeout)
+                crate::Phase::Done(TerminalOutcome::Budget | TerminalOutcome::Timeout, _)
             ),
             "fresh predeadline send retired without an exhausted budget"
         );
@@ -1458,7 +1463,7 @@ fn retired_writable_neighbor(shared: &Arc<RunClockContext>) -> Result<(), PilotE
         Some(Status::Timeout)
     );
     assert_eq!(already_done.send_attempts, 0);
-    assert!(!already_done.sent);
+    assert!(!already_done.sent());
     drop(sender);
     Ok(())
 }
@@ -1522,7 +1527,7 @@ fn writable_retirement_neighbors(shared: &Arc<RunClockContext>) -> Result<(), Bo
             Some(expected)
         );
         assert_eq!(active.send_attempts, 0);
-        assert!(!active.sent);
+        assert!(!active.sent());
         if expected == Status::Io {
             assert_eq!(
                 active
@@ -2047,7 +2052,8 @@ fn all_series_debug_outputs_are_exact_fixed_redactions() -> Result<(), Box<dyn E
 /// # Errors
 /// Preserve actual queueing, driver and post-driver observation failures.
 /// # Panics
-/// Require the 64th selected read to work and a queued 65th to remain unconsumed.
+/// Require exact timing for the 64th selected read while a queued 65th remains
+/// unconsumed and contributes no timing.
 #[test]
 fn single_slot_driver_enforces_receive_cap_with_valid_boundary_neighbor()
 -> Result<(), Box<dyn Error>> {
@@ -2077,7 +2083,16 @@ fn single_slot_driver_enforces_receive_cap_with_valid_boundary_neighbor()
                 .status(),
             Status::Header
         );
-        drop(neighbor);
+        let report: SlotReport = neighbor.into_report(0)?;
+        let read: SoftwareClock = report
+            .facts()
+            .ok_or(PilotError::InternalState)?
+            .read_return();
+        let timing: crate::CorrelatedResponseTiming = report
+            .first_correlated_response_timing()
+            .ok_or(PilotError::InternalState)?;
+        assert_eq!(timing.capture(), [read.mono, read.mono_after]);
+        assert_eq!(timing.cutoff(), deadline);
 
         let (mut capped, _) = queued_native_reply().await?;
         // Modeled exhausted history: no claim of 64 prior real receives is made.
@@ -2102,6 +2117,8 @@ fn single_slot_driver_enforces_receive_cap_with_valid_boundary_neighbor()
         let (length, _) = capped.socket.try_recv_from(&mut bytes)?;
         assert_eq!(length, PACKET_BYTES);
         assert!(capped.terminal().and_then(TerminalOutcome::facts).is_none());
+        let report: SlotReport = capped.into_report(0)?;
+        assert!(report.first_correlated_response_timing().is_none());
         Ok::<(), Box<dyn Error>>(())
     })
 }
@@ -2272,7 +2289,7 @@ async fn send_cap_case(prior: u16) -> Result<(), Box<dyn Error>> {
             slot.terminal().ok_or(PilotError::InternalState)?.status(),
             Status::Header
         );
-        assert!(slot.sent, "valid boundary query was not sent");
+        assert!(slot.sent(), "valid boundary query was not sent");
         slot
     } else {
         let (slot, _) = run_request(slot, &mut control, deadline, limits).await;
@@ -2281,7 +2298,7 @@ async fn send_cap_case(prior: u16) -> Result<(), Box<dyn Error>> {
             Status::Budget
         );
         assert!(
-            !slot.sent,
+            !slot.sent(),
             "exhausted send budget performed a native query send"
         );
         slot
@@ -2316,15 +2333,16 @@ fn single_slot_driver_enforces_send_cap_with_valid_boundary_neighbor() -> Result
 /// # Errors
 /// Preserve actual selected-read/fixture failures.
 /// # Panics
-/// Require one actual new charge/rejection and an active neighboring header commit.
+/// Require one actual charge in each case and the exact earlier capture beside
+/// both ordinary header publication and retirement without publication.
 #[test]
 fn selected_native_datagram_after_retirement_is_charged_without_publication()
 -> Result<(), Box<dyn Error>> {
     let runtime = runtime()?;
-    for retired in [false, true] {
+    for (retired, capture_after_terminal) in [(false, false), (true, false), (true, true)] {
         let SelectedReply {
             mut slot,
-            selected,
+            mut selected,
             buffer,
             deadline,
         } = runtime.block_on(selected_native_reply())?;
@@ -2336,6 +2354,19 @@ fn selected_native_datagram_after_retirement_is_charged_without_publication()
             // Establish the handler's retired-entry precondition, not its publication guard.
             slot.finish(TerminalOutcome::Stopped);
         }
+        if capture_after_terminal {
+            let post_terminal: Instant = slot
+                .terminal_at
+                .and_then(|at: Instant| at.checked_add(Duration::from_nanos(1)))
+                .ok_or(PilotError::InternalState)?;
+            let utc: std::time::SystemTime = selected.read.software().utc;
+            selected.read = ApplicationClockCapture::software_only(SoftwareClock {
+                mono: post_terminal,
+                utc,
+                mono_after: post_terminal,
+            });
+        }
+        let raw_read: SoftwareClock = selected.read.software();
         let (sender, mut control) = watch::channel(state);
         let limits = FrameLimits::new(PACKET_BYTES, 0).map_err(|_| PilotError::WireSetup)?;
         let observed = handle_series_read(
@@ -2364,6 +2395,15 @@ fn selected_native_datagram_after_retirement_is_charged_without_publication()
                 Status::Header
             );
         }
+        let report: SlotReport = slot.into_report(0)?;
+        let response: Option<crate::CorrelatedResponseTiming> =
+            report.first_correlated_response_timing();
+        let expected_response: Option<([Instant; 2], Instant)> =
+            (!capture_after_terminal).then_some(([raw_read.mono, raw_read.mono_after], deadline));
+        assert_eq!(
+            response.map(|timing| (timing.capture(), timing.cutoff())),
+            expected_response
+        );
         drop(sender);
     }
     runtime.block_on(modeled_read_boundary_neighbors())?;
@@ -3494,6 +3534,8 @@ struct FinalGuardFixture {
     slot: LiveSlot,
     /// An actual selected and charged reply, present only for publication.
     staged: Option<StagedReply>,
+    /// Original selected read captured before staging and final control delivery.
+    read_capture: Option<[Instant; 2]>,
     /// Peer retained for the zero-send observation on the writable path.
     remote: Option<crate::StdSocket>,
     /// The original request deadline, never renewed by the observer.
@@ -3514,16 +3556,17 @@ async fn final_guard_fixture(path: FinalGuardPath) -> Result<FinalGuardFixture, 
                 buffer,
                 deadline,
             } = selected_native_reply().await?;
-            assert!(charge_selected_datagram(&mut slot, &selected.result));
-            let NativeReadOutcome::Datagram { length, source } = selected.result else {
-                return Err(PilotError::InternalState.into());
-            };
-            let limits = FrameLimits::new(PACKET_BYTES, 0).map_err(|_| PilotError::WireSetup)?;
-            let staged = stage_reply(&slot, &buffer[..length], source, selected.read, limits);
+            let raw_read: SoftwareClock = selected.read.software();
+            let limits: FrameLimits =
+                FrameLimits::new(PACKET_BYTES, 0).map_err(|_| PilotError::WireSetup)?;
+            let staged: Result<StagedReply, Rejection> =
+                stage_selected_series_reply(&mut slot, selected, &buffer, limits, deadline)
+                    .ok_or(PilotError::InternalState)?;
             assert!(staged.is_ok(), "genuine final-guard reply failed staging");
             Ok(FinalGuardFixture {
                 slot,
                 staged: Some(staged.map_err(|_| PilotError::InternalState)?),
+                read_capture: Some([raw_read.mono, raw_read.mono_after]),
                 remote: None,
                 deadline,
             })
@@ -3543,6 +3586,7 @@ async fn final_guard_fixture(path: FinalGuardPath) -> Result<FinalGuardFixture, 
             Ok(FinalGuardFixture {
                 slot,
                 staged: None,
+                read_capture: None,
                 remote: Some(remote),
                 deadline,
             })
@@ -3595,12 +3639,12 @@ fn check_final_guard_retirement(
     );
     match path {
         FinalGuardPath::Reply => {
-            assert!(fixture.slot.sent);
+            assert!(fixture.slot.sent());
             assert_eq!(fixture.slot.send_attempts, 1);
             assert_eq!(fixture.slot.received, 1);
         }
         FinalGuardPath::Writable => {
-            assert!(!fixture.slot.sent);
+            assert!(!fixture.slot.sent());
             assert_eq!(fixture.slot.send_attempts, 0);
             assert_eq!(fixture.slot.received, 0);
             let mut bytes = [0_u8; RECEIVE_BYTES];
@@ -3637,6 +3681,10 @@ fn final_guard_transfer_case(
             fixture.slot.profile,
         );
         receiver.issue(RequestOwner::from_slot(0, &fixture.slot))?;
+        let original_send: Option<crate::SendBracket> = match &fixture.slot.phase {
+            crate::Phase::Pending(bracket) => Some(*bracket),
+            _ => None,
+        };
         let deadline: Instant = fixture.deadline;
         let mut delivery: Result<(), PilotError> = Err(PilotError::InternalState);
         let observed = match path {
@@ -3698,6 +3746,8 @@ fn final_guard_transfer_case(
         );
         let end = current_series_end(&mut control, deadline).ok_or(PilotError::InternalState)?;
         assert_eq!(end, expected_end);
+        let expected_response: Option<([Instant; 2], Instant)> =
+            fixture.read_capture.map(|capture| (capture, deadline));
         let series: SeriesReport = receiver.finish(end, None);
         check_final_guard_summary(
             &series,
@@ -3705,6 +3755,8 @@ fn final_guard_transfer_case(
             expected_status,
             expected_end,
             remaining_cause,
+            original_send,
+            expected_response,
         )?;
         Ok(())
     })
@@ -3714,13 +3766,16 @@ fn final_guard_transfer_case(
 /// # Errors
 /// Preserve a missing report for the actual issued request.
 /// # Panics
-/// Require matching control, counts, remaining-cause and no numerical output.
+/// Require matching control, counts, original timing, remaining cause and no
+/// numerical output.
 fn check_final_guard_summary(
     series: &SeriesReport,
     path: FinalGuardPath,
     expected_status: Status,
     expected_end: SeriesEnd,
     remaining_cause: SeriesNotStartedCause,
+    original_send: Option<crate::SendBracket>,
+    expected_response: Option<([Instant; 2], Instant)>,
 ) -> Result<(), PilotError> {
     assert_eq!(series.end(), expected_end);
     assert!(series.primary_failure().is_none());
@@ -3758,6 +3813,25 @@ fn check_final_guard_summary(
             None
         };
     assert_eq!(first.stop_position(), expected_stop_position);
+    match original_send {
+        Some(bracket) => {
+            let timing: crate::ConfirmedSendTiming = first
+                .confirmed_send_timing()
+                .ok_or(PilotError::InternalState)?;
+            let before: SoftwareClock = bracket.before.software();
+            let after: SoftwareClock = bracket.after.software();
+            assert_eq!(timing.before_call(), [before.mono, before.mono_after]);
+            assert_eq!(timing.after_call(), [after.mono, after.mono_after]);
+        }
+        None => assert!(first.confirmed_send_timing().is_none()),
+    }
+    assert_eq!(
+        first
+            .first_correlated_response_timing()
+            .map(|timing| (timing.capture(), timing.cutoff())),
+        expected_response,
+        "the final guard changed the original correlated read observation"
+    );
     assert_eq!(
         first.sent(),
         first.send_disposition() == crate::SendDisposition::ConfirmedComplete
@@ -3930,6 +4004,7 @@ fn pre_send_capture_refusal_retains_not_invoked_in_series() -> Result<(), Box<dy
             crate::SendDisposition::NotInvoked
         );
         assert!(!report.sent());
+        assert!(report.confirmed_send_timing().is_none());
         assert!(report.facts().is_none());
         assert_eq!(series.admitted_sample_count(), 0);
         Ok::<(), Box<dyn Error>>(())
@@ -3977,6 +4052,7 @@ fn native_send_error_retains_invoked_unconfirmed_in_series() -> Result<(), Box<d
         );
         assert_eq!(report.stop_position(), None);
         assert!(!report.sent());
+        assert!(report.confirmed_send_timing().is_none());
         assert!(report.io_cause().is_some());
         assert!(report.facts().is_none());
         assert_eq!(series.admitted_sample_count(), 0);
@@ -4017,6 +4093,7 @@ fn native_send_error_retains_invoked_unconfirmed_in_series() -> Result<(), Box<d
             Some(crate::StoppedSendPosition::EnteredUnconfirmed)
         );
         assert!(!pending.sent());
+        assert!(pending.confirmed_send_timing().is_none());
         assert_eq!(stopped.admitted_sample_count(), 0);
         Ok::<(), Box<dyn Error>>(())
     })
@@ -4160,32 +4237,25 @@ async fn source_configuration_fixture(
                     Ok(())
                 })
                 .await?;
-            let mut buffer = [0; RECEIVE_BYTES];
-            let length =
+            let mut buffer: [u8; RECEIVE_BYTES] = [0; RECEIVE_BYTES];
+            let received: (usize, SocketAddr) =
                 tokio::time::timeout(Duration::from_secs(2), slot.socket.recv_from(&mut buffer))
                     .await??;
-            let read = SoftwareClock::capture();
-            let native = classify_read_result(NativeDatagramPlatform::current(), Ok(length));
-            assert!(charge_selected_datagram(&mut slot, &native));
-            let NativeReadOutcome::Datagram {
-                length,
-                source: peer,
-            } = native
-            else {
-                return Err(PilotError::InternalState.into());
+            let read: SoftwareClock = SoftwareClock::capture();
+            let selected: SeriesRead = SeriesRead {
+                result: classify_read_result(NativeDatagramPlatform::current(), Ok(received)),
+                read: ApplicationClockCapture::software_only(read),
             };
-            let limits = FrameLimits::new(PACKET_BYTES, 0).map_err(|_| PilotError::WireSetup)?;
-            let staged: StagedReply = stage_reply(
-                &slot,
-                &buffer[..length],
-                peer,
-                ApplicationClockCapture::software_only(read),
-                limits,
-            )
-            .map_err(|_| PilotError::InternalState)?;
+            let limits: FrameLimits =
+                FrameLimits::new(PACKET_BYTES, 0).map_err(|_| PilotError::WireSetup)?;
+            let staged: StagedReply =
+                stage_selected_series_reply(&mut slot, selected, &buffer, limits, deadline)
+                    .ok_or(PilotError::InternalState)?
+                    .map_err(|_| PilotError::InternalState)?;
             Ok(FinalGuardFixture {
                 slot,
                 staged: Some(staged),
+                read_capture: Some([read.mono, read.mono_after]),
                 remote: None,
                 deadline,
             })

@@ -8,16 +8,17 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+#[cfg(any(windows, all(test, target_os = "linux")))]
+use crate::ProtectedNativePairRefusal;
 #[cfg(windows)]
 use crate::{
     ProtectedNativeCaptureRefusal, ProtectedNativeCaptureSpan, ProtectedNativeClockObservation,
-    ProtectedNativePairRefusal,
 };
 use ntp_wire::{NtpTimestamp, RawHeader};
 
 use super::{
     Failed, Failure, InvocationCompletion, ObservedInvocation, ObserverStartError,
-    PowerObserverCleanup, RunFailed, StopHandle,
+    PowerObserverCleanup, ProtectedPairChart, RunFailed, StopHandle,
     association::ledger::{AppliedProtectedControl, Receipt},
     datagram::{ManagedProtectedHistory, ReceivedInvocation},
     failure_labels, handoff, io_label, job,
@@ -723,6 +724,24 @@ impl ManagedProtectedReceipt {
         reference_from_instants(self.run_context.origin, send.monotonic(), read.monotonic())
     }
 
+    /// Project the original captures only in their exact pre-acquisition pair chart.
+    /// # Errors
+    /// Refuse a missing or foreign chart and preserve exact midpoint refusals.
+    pub(super) fn nominal_reference_on_pair(
+        &self,
+        chart: &Arc<ProtectedPairChart>,
+    ) -> Result<ExperimentalReferenceNs, RelativeMeasurementRefusal> {
+        if !self
+            .history
+            .pair_chart()
+            .is_some_and(|original: &Arc<ProtectedPairChart>| Arc::ptr_eq(original, chart))
+        {
+            return Err(RelativeMeasurementRefusal::DifferentRun);
+        }
+        let [send, _, read]: [SoftwareClock; 3] = self.application_clock_captures;
+        reference_from_instants(chart.origin, send.monotonic(), read.monotonic())
+    }
+
     /// Compare the original chart allocation of two historical receipts.
     ///
     /// Equal numeric origins alone do not identify the same invocation. Shared
@@ -925,7 +944,7 @@ pub struct ManagedProtectedReport {
     #[cfg(windows)]
     clock_reads: Option<[super::ManagedClockRead; 2]>,
     /// The relation of the two checked original spans at joined receiving.
-    #[cfg(windows)]
+    #[cfg(any(windows, all(test, target_os = "linux")))]
     native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>>,
 }
 
@@ -950,7 +969,7 @@ impl ManagedProtectedReport {
         };
         #[cfg(windows)]
         let clock_reads: Option<[super::ManagedClockRead; 2]> = received.clock_reads();
-        #[cfg(windows)]
+        #[cfg(any(windows, all(test, target_os = "linux")))]
         let native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>> =
             received.native_capture_pair();
         let profile: Option<ExperimentalProfile> = received.profile();
@@ -993,7 +1012,7 @@ impl ManagedProtectedReport {
             remaining_association_work,
             #[cfg(windows)]
             clock_reads,
-            #[cfg(windows)]
+            #[cfg(any(windows, all(test, target_os = "linux")))]
             native_capture_pair,
         })
     }
@@ -1011,7 +1030,7 @@ impl ManagedProtectedReport {
     /// Success records a shared QPC frequency, ordered spans and a nondecreasing
     /// wall reading from the first receipt's end to the successor's start. Independent
     /// continuity, retirement, calibration and current-admission checks still apply.
-    #[cfg(windows)]
+    #[cfg(any(windows, all(test, target_os = "linux")))]
     #[must_use]
     pub const fn native_capture_pair(&self) -> Option<Result<(), ProtectedNativePairRefusal>> {
         self.native_capture_pair
@@ -1083,6 +1102,14 @@ impl ManagedProtectedReport {
     #[must_use]
     pub const fn terminal(&self) -> &ManagedProtectedTerminal {
         &self.terminal
+    }
+
+    /// Borrow both ordinary receipts as a pair only when neither leg is missing.
+    fn ordinary_receipts(&self) -> Option<[&ManagedProtectedReceipt; 2]> {
+        match &self.terminal {
+            ManagedProtectedTerminal::Ordinary(terminal) => Some([self.first.as_ref()?, terminal]),
+            ManagedProtectedTerminal::Restriction(_) | ManagedProtectedTerminal::Refused(_) => None,
+        }
     }
 
     /// Calculate nominal arithmetic for the original first receipt, if present.
@@ -1209,13 +1236,14 @@ impl fmt::Debug for ManagedProtectedReport {
 }
 
 /// Joined history for an explicit two-job protected acquisition.
-#[derive(Debug)]
 #[must_use = "inspect both original jobs and the owning observer close"]
 pub struct ManagedProtectedPairReport {
     /// First actual normally joined invocation.
     first: ManagedProtectedReport,
     /// Independent second outcome if the first job earned the second attempt.
     second: Option<Result<ManagedProtectedReport, SourceProtectedProbeFailure>>,
+    /// Historical chart originally sent through both independently prepared jobs.
+    chart: Arc<ProtectedPairChart>,
     /// Status of the owning observer's single close attempt.
     power_unregistration_error: Option<NonZeroU32>,
 }
@@ -1234,10 +1262,62 @@ impl ManagedProtectedPairReport {
         self.second.as_ref().map(Result::as_ref)
     }
 
+    /// Read exact nominal midpoints from the shared pre-acquisition chart.
+    ///
+    /// The outer array follows the original job order. Each inner array contains
+    /// that job's first and successor receipt. An incomplete pair returns `Ok(None)`.
+    /// These are historical process-local coordinates. Clock continuity, mapping,
+    /// current source authority and observation eligibility require independent evidence.
+    ///
+    /// # Errors
+    /// Refuse any foreign chart or unusable original capture interval.
+    pub fn nominal_references(
+        &self,
+    ) -> Result<Option<[[ExperimentalReferenceNs; 2]; 2]>, RelativeMeasurementRefusal> {
+        let Some(Ok(second)) = &self.second else {
+            return Ok(None);
+        };
+        let (Some([first, first_successor]), Some([second, second_successor])) =
+            (self.first.ordinary_receipts(), second.ordinary_receipts())
+        else {
+            return Ok(None);
+        };
+        let [first, first_successor, second, second_successor]: [Result<
+            ExperimentalReferenceNs,
+            RelativeMeasurementRefusal,
+        >; 4] = [first, first_successor, second, second_successor].map(
+            |receipt: &ManagedProtectedReceipt| receipt.nominal_reference_on_pair(&self.chart),
+        );
+        Ok(Some([
+            [first?, first_successor?],
+            [second?, second_successor?],
+        ]))
+    }
+
+    /// Observe the original chart for the independent loopback midpoint oracle.
+    #[cfg(test)]
+    pub(super) const fn original_pair_chart(&self) -> &Arc<ProtectedPairChart> {
+        &self.chart
+    }
+
     /// Return the exact nonzero status of the pair's single observer close on failure.
     #[must_use]
     pub const fn power_unregistration_error(&self) -> Option<NonZeroU32> {
         self.power_unregistration_error
+    }
+}
+
+impl fmt::Debug for ManagedProtectedPairReport {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ManagedProtectedPairReport")
+            .field("first", &self.first)
+            .field("second", &self.second)
+            .field(
+                "power_unregistration_error",
+                &self.power_unregistration_error,
+            )
+            .finish_non_exhaustive()
     }
 }
 
@@ -1288,11 +1368,14 @@ pub(super) fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
     mut submit: impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
     #[cfg(windows)] mut read_clock: Option<&mut dyn FnMut() -> super::ManagedClockRead>,
 ) -> Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> {
+    let chart: Arc<ProtectedPairChart> = Arc::new(ProtectedPairChart {
+        origin: Instant::now(),
+    });
     let worker: job::ManagedWorker = job::ManagedWorker::new(slot);
     let target: Arc<super::power_target::PowerTarget> =
         Arc::new(super::power_target::PowerTarget::new());
     let first_job: super::ManagedObservedJob<'_> =
-        super::prepare_managed_observed(first, Some(cutoff), &worker, &target)
+        super::prepare_managed_observed(first, Some(cutoff), &worker, &target, Some(&chart))
             .map_err(SourceProtectedProbeFailure::from_observer_start)?;
     let close: Close = subscribe(Arc::clone(&target)).map_err(|()| {
         SourceProtectedProbeFailure::from_observer_start(ObserverStartError::Registration)
@@ -1310,9 +1393,14 @@ pub(super) fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
                     && matches!(first.terminal(), ManagedProtectedTerminal::Ordinary(_)))
                 .then(|| {
                     let config: super::Config = second()?;
-                    let job: super::ManagedObservedJob<'_> =
-                        super::prepare_managed_observed(config, Some(cutoff), &worker, &target)
-                            .map_err(SourceProtectedProbeFailure::from_observer_start)?;
+                    let job: super::ManagedObservedJob<'_> = super::prepare_managed_observed(
+                        config,
+                        Some(cutoff),
+                        &worker,
+                        &target,
+                        Some(&chart),
+                    )
+                    .map_err(SourceProtectedProbeFailure::from_observer_start)?;
                     run_pair_member(
                         job,
                         &mut submit,
@@ -1323,6 +1411,7 @@ pub(super) fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
             ManagedProtectedPairReport {
                 first,
                 second,
+                chart,
                 power_unregistration_error: None,
             }
         });

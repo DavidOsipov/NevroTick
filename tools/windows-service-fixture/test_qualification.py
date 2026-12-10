@@ -604,8 +604,8 @@ class EngineCompositionGraphTests(unittest.TestCase):
         private_status = (
             ("garde", "0.23.0", ["derive"]),
             ("memchr", "2.8.3", ["alloc", "std"]),
-            ("serde", "1.0.229", ["std"]),
-            ("serde_core", "1.0.229", ["result", "std"]),
+            ("serde", "1.0.228", ["std"]),
+            ("serde_core", "1.0.228", ["result", "std"]),
             ("serde_json", "1.0.157", ["std"]),
             ("zmij", "1.0.23", []),
         )
@@ -634,8 +634,8 @@ class EngineCompositionGraphTests(unittest.TestCase):
         development = normal + ("[dev-dependencies]\n"
                                "|-- nevrotick-engine v0.0.0 (/work/source/crates/nevrotick-engine)|\n"
                                "|-- garde v0.23.0|derive\n"
-                               "|-- serde v1.0.229|std\n"
-                               "|   `-- serde_core v1.0.229|result,std\n"
+                               "|-- serde v1.0.228|std\n"
+                               "|   `-- serde_core v1.0.228|result,std\n"
                                "`-- serde_json v1.0.157|std\n"
                                "    |-- memchr v2.8.3|alloc,std\n"
                                "    `-- zmij v1.0.23|\n")
@@ -897,11 +897,11 @@ class EngineCompositionGraphTests(unittest.TestCase):
         policy, data, normal, development = self.fixture()
         readback = self.receive((policy, data, normal, development))
         self.assertNotIn("serde_json@1.0.157", readback["contexts"])
-        self.assertEqual(readback["development_contexts"]["serde@1.0.229"], {"target": [["std"]]})
+        self.assertEqual(readback["development_contexts"]["serde@1.0.228"], {"target": [["std"]]})
         wrong_normal = normal + "`-- serde_json v1.0.157|std\n"
         for refusal, tree in (
             ("exact direct test-only edges", development.replace("|-- garde v0.23.0|derive\n", "")),
-            ("feature contexts", development.replace("|-- serde v1.0.229|std", "|-- serde v1.0.229|derive,std")),
+            ("feature contexts", development.replace("|-- serde v1.0.228|std", "|-- serde v1.0.228|derive,std")),
         ):
             with self.subTest(refusal=refusal), self.assertRaisesRegex(Q.Incomplete, refusal):
                 self.receive((policy, data, normal, tree))

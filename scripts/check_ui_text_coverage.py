@@ -25,7 +25,7 @@ FACT_PROPERTIES|={'LocalizationCopy.value'}
 # Exact source-owned display facts, not translator-selected copy exemptions.
 # Each exception binds file + component/property + complete literal value.
 LITERAL_FACT_BINDINGS={
- ('crates/nevrotick-ui/ui/about.slint','BodyText','text','Slint 1.18.1; garde 0.23.0; Serde 1.0.229; serde_json 1.0.157.'):'Pinned admitted technology/version facts',
+ ('crates/nevrotick-ui/ui/about.slint','BodyText','text','Slint 1.18.1; garde 0.23.0; Serde 1.0.228; serde_json 1.0.157.'):'Pinned admitted technology/version facts',
  ('crates/nevrotick-ui/ui/about.slint','FactRow','value','https://github.com/DavidOsipov/NevroTick'):'Fixed code-owned repository URI; catalogs cannot choose the target',
  ('crates/nevrotick-ui/ui/components.slint','ActionButton','text','?'):'Fixed help glyph; adjacent maintained text owns the accessible explanation',
  ('crates/nevrotick-ui/ui/settings.slint','FactRow','value','English'):'Initial adopted language identity; no translator chooses an installed locale',

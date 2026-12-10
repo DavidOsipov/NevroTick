@@ -958,3 +958,39 @@ qualified extractor evidence. The readback retains the existing analysis hold.
 The private diagnostic index is
 `audit8-annotations-cutoff-gzz6nhlv/hosted-codeql-readback.json` with SHA-256
 `6738f54dbee34b3ff599ab12e46a4bc74de26c9fa6d4ca5e3c873d18035e23e8`.
+
+## Hosted extraction follow-up at e7cfab1 — 10 December 2026
+
+The [separate hosted Rust job](https://github.com/DavidOsipov/NevroTick/actions/runs/48520041079/job/149060111684)
+completed and uploaded results. At `e7cfab1c416436fc24f0c4e85abcaf6a2b6b2425` it
+scanned 694 Rust files, with 631 extracted without errors and 63 with errors.
+The log again has 332 path-qualified diagnostics across 63 paths. The same
+eight macro diagnostics occur in the same four Engine files as at `e41bd89`.
+Line numbers differ. Complete Rust extraction still requires evidence for
+these affected paths, including the active Engine selector.
+
+The private log and diagnostic readback are retained under
+`resume-pr47-20261210.xUHU9wtG/roughtime-publication-20261210.dTt72t5S/`.
+The log SHA-256 is
+`8248d4a987fa9a1c8550cd04730727033e3cf90b2f3bc07f417c124d550e7132`.
+The diagnostic readback SHA-256 is
+`ac8adea48de3fd4f1c070d65d7d37045de28d9ec41ed4bcd73b99e3caa92b6d0`.
+
+Direct comparison with the `e41bd89` job log found the same 332 warnings across
+63 paths, including repeated warnings. For both logs the SHA-256 is
+`2ad5f740e9210476384f662f0af61ad9ae4d49712865c8bfe2fb9ba40fdd66a1`
+for the compact UTF-8 JSON array of sorted `[path, message]` pairs after removing
+terminal color escapes and omitting line and column numbers. Paths are relative
+to the repository root.
+
+GitHub's database listing reports a Rust database for the exact commit
+`e7cfab1c416436fc24f0c4e85abcaf6a2b6b2425` at 593,134,692 bytes, updated
+`2026-12-10T10:23:50Z`. The readback verified metadata only.
+[GitHub database API](https://docs.github.com/en/rest/code-scanning/code-scanning#list-codeql-databases-for-a-repository)
+
+For a separately admitted cloud check, use that exact database to confirm the
+ready `recv_from` result flows through `selected_read` into the `Wake::Read`
+arm of `handle_wake` in both branch orders. Check `Wake::Deadline` as a
+distinct neighboring outcome. Record the source locations that support each
+observed step and the first missing step in any incomplete path.
+[Candidate selector](https://github.com/DavidOsipov/NevroTick/blob/e7cfab1c416436fc24f0c4e85abcaf6a2b6b2425/crates/nevrotick-engine/src/lib.rs#L1693-L1735)

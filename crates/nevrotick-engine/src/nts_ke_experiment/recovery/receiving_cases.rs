@@ -24,7 +24,8 @@ use crate::nts_ke_experiment::job::{
 use crate::nts_ke_experiment::power_target::{ManagedPowerObservation, PowerTarget};
 use crate::nts_ke_experiment::profile::FullAuthenticationBracket;
 use crate::nts_ke_experiment::receiving::{
-    FixtureLeap, FixtureMapping, FixtureMappingOwner, ManagedReceiving, ManagedReceivingContext,
+    FixtureLeap, FixtureMapping, FixtureMappingOwner, FixtureNativeCapture, ManagedReceiving,
+    ManagedReceivingContext,
 };
 use crate::nts_ke_experiment::{
     Config, InvocationCompletion, ManagedObservedJob, ManagedSuccessorEffect,
@@ -32,8 +33,8 @@ use crate::nts_ke_experiment::{
 };
 use crate::{
     ManagedProtectedReceipt, ManagedProtectedReport, ManagedProtectedTerminal,
-    ProtectedReceiptAdmission, SoftwareClock, SourceConfigurationSnapshot, SourcePolicyAuthority,
-    SourceScale,
+    ProtectedNativePairRefusal, ProtectedReceiptAdmission, SoftwareClock,
+    SourceConfigurationSnapshot, SourcePolicyAuthority, SourceScale,
 };
 
 /// Select an observation after actual worker join, before either receipt transfers.
@@ -62,6 +63,14 @@ const UNCERTAINTY_LIMIT: Duration = Duration::from_nanos(20);
 /// Long enough for one or two jobs in the original loopback fixture.
 const WINDOW: Duration = Duration::from_secs(10);
 
+/// The one controlled clock evidence source for this receiving case.
+enum ReceivingEvidence<'a> {
+    /// An actual fixture lease, bound before submission.
+    Mapping(&'a Arc<FixtureMappingOwner>),
+    /// Numerical clock readings bound to the original allocations after join.
+    NativeOrder([FixtureNativeCapture; 2]),
+}
+
 /// Inputs borrowed or owned by one actual worker dispatch and joined take.
 struct ReceivingCase<'a> {
     /// Original managed worker and provider across permitted reissues.
@@ -72,8 +81,8 @@ struct ReceivingCase<'a> {
     peer: &'a PairLoopbackPeer,
     /// Whether the peer sends one correlated NTS NAK before its ordinary terminal.
     sends_nak: bool,
-    /// Current controlled mapping issuer whose revision is bound before submission.
-    mapping: &'a Arc<FixtureMappingOwner>,
+    /// Selected timing inputs for the guarded receiving path.
+    evidence: ReceivingEvidence<'a>,
     /// Exclusive cutoff shared by the peer and the actual prepared job.
     cutoff: Instant,
     /// Optional controlled monotonic coordinate for the guarded final sample.
@@ -279,7 +288,7 @@ fn receive_originals_with_replies(
         power,
         peer,
         sends_nak,
-        mapping,
+        evidence,
         cutoff,
         receiving_at,
         foreign_context,
@@ -292,12 +301,14 @@ fn receive_originals_with_replies(
         active,
         stop,
         receiving,
-    }: ManagedObservedJob<'_> = prepare_managed_observed(config, Some(cutoff), worker, power)
+    }: ManagedObservedJob<'_> = prepare_managed_observed(config, Some(cutoff), worker, power, None)
         .map_err(|_| Failure::Control)?;
     let observed: bool = foreign_context.is_none();
-    let receiving: ManagedReceivingContext = foreign_context
-        .unwrap_or(receiving)
-        .with_fixture_mapping(mapping);
+    let receiving: ManagedReceivingContext = foreign_context.unwrap_or(receiving);
+    let receiving: ManagedReceivingContext = match evidence {
+        ReceivingEvidence::Mapping(mapping) => receiving.with_fixture_mapping(mapping),
+        ReceivingEvidence::NativeOrder(_) => receiving,
+    };
     let receiving: ManagedReceivingContext = match receiving_at {
         Some(now) => receiving.with_observed_at(now),
         None => receiving,
@@ -323,6 +334,12 @@ fn receive_originals_with_replies(
                 .map_err(RunFailed::Collection)?;
             let facts: OriginalJoinedFacts = OriginalJoinedFacts::capture(&joined)
                 .map_err(|failure: Failure| RunFailed::Operation(failure.into()))?;
+            let receiving: ManagedReceivingContext = match evidence {
+                ReceivingEvidence::Mapping(_) => receiving,
+                ReceivingEvidence::NativeOrder(captures) => {
+                    receiving.with_fixture_native_captures(&facts.histories, captures)
+                }
+            };
             let receiving: ManagedReceiving<'_> = if observed {
                 ManagedReceiving::Observed {
                     context: &receiving,
@@ -575,7 +592,7 @@ fn check_receiving_gates(
             power: &power,
             peer: &peer,
             sends_nak: false,
-            mapping: &mapping,
+            evidence: ReceivingEvidence::Mapping(&mapping),
             cutoff,
             receiving_at: None,
             foreign_context: None,
@@ -649,7 +666,7 @@ fn managed_joined_receiving_preserves_nak_and_ordinary_originals() -> Result<(),
             power: &power,
             peer: &peer,
             sends_nak: true,
-            mapping: &mapping,
+            evidence: ReceivingEvidence::Mapping(&mapping),
             cutoff,
             receiving_at: None,
             foreign_context: None,
@@ -662,6 +679,96 @@ fn managed_joined_receiving_preserves_nak_and_ordinary_originals() -> Result<(),
     assert_eq!(originals.association_work, Some((30, 29, 130_692)));
     assert_eq!((originals.work.0, originals.work.1), (2, 2));
     originals.assert_report(&report)?;
+    Ok(())
+}
+
+/// Retain both real joined histories and charge under each adjacent wall-time case.
+/// # Errors
+/// Preserve fixture refusals, missing histories or failed retirement.
+/// # Panics
+/// Fail if a leg reversal becomes a joined pair, a between-leg one-tick reversal
+/// is accepted, an ordered touching neighbor refuses, or history or charge changes.
+#[test]
+fn managed_joined_receiving_distinguishes_native_wall_order() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    use ProtectedReceiptAdmission::{MappingUnavailable, NativeFiletimeReversed};
+
+    const BASE: u64 = 134_413_641_600_000_000;
+    struct Scenario {
+        /// Wall ticks relative to the same literal origin, in receipt order.
+        wall: [[u64; 3]; 2],
+        /// Expected receiving result for each original receipt.
+        admissions: [ProtectedReceiptAdmission; 2],
+        /// Expected comparison when both receipts reach the pair gate.
+        pair: Option<Result<(), ProtectedNativePairRefusal>>,
+    }
+    let cases: [Scenario; 3] = [
+        Scenario {
+            wall: [[0, 2, 1], [2, 3, 4]],
+            admissions: [NativeFiletimeReversed, MappingUnavailable],
+            pair: None,
+        },
+        Scenario {
+            wall: [[0, 1, 2], [1, 2, 3]],
+            admissions: [MappingUnavailable; 2],
+            pair: Some(Err(ProtectedNativePairRefusal::FiletimeReversed)),
+        },
+        Scenario {
+            wall: [[0, 1, 2], [2, 3, 4]],
+            admissions: [MappingUnavailable; 2],
+            pair: Some(Ok(())),
+        },
+    ];
+    for ((scenario, slot), admission) in cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS) {
+        let worker: ManagedWorker = ManagedWorker::new(slot);
+        let power: PowerTarget = PowerTarget::new();
+        let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
+        let peer: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
+        let cutoff: Instant = Instant::now()
+            .checked_add(WINDOW)
+            .ok_or(Failure::Deadline)?;
+        let [first_wall, successor_wall]: [[u64; 3]; 2] = scenario.wall;
+        let (report, originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
+            &authority,
+            admission,
+            ReceivingCase {
+                worker: &worker,
+                power: &power,
+                peer: &peer,
+                sends_nak: false,
+                evidence: ReceivingEvidence::NativeOrder([
+                    FixtureNativeCapture {
+                        qpc: 10,
+                        filetime: first_wall.map(|delta: u64| BASE + delta),
+                    },
+                    FixtureNativeCapture {
+                        qpc: 11,
+                        filetime: successor_wall.map(|delta: u64| BASE + delta),
+                    },
+                ]),
+                cutoff,
+                receiving_at: None,
+                foreign_context: None,
+                hooks: Hooks::none(),
+                gate_control: None,
+            },
+        )?;
+        let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+        let ManagedProtectedTerminal::Ordinary(successor) = report.terminal() else {
+            return Err(Failure::Control);
+        };
+        assert_eq!(
+            [first.admission(), successor.admission()],
+            scenario.admissions
+        );
+        assert_eq!(report.native_capture_pair(), scenario.pair);
+        assert_eq!(
+            (report.attempted_sends(), report.fully_submitted_sends()),
+            (2, 2)
+        );
+        originals.assert_report(&report)?;
+    }
     Ok(())
 }
 
@@ -745,7 +852,7 @@ fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Res
             power: &power,
             peer: &first,
             sends_nak: false,
-            mapping: &mapping,
+            evidence: ReceivingEvidence::Mapping(&mapping),
             cutoff,
             receiving_at: None,
             foreign_context: None,
@@ -762,7 +869,7 @@ fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Res
             power: &power,
             peer: &fresh,
             sends_nak: false,
-            mapping: &mapping,
+            evidence: ReceivingEvidence::Mapping(&mapping),
             cutoff,
             receiving_at: None,
             foreign_context: None,
@@ -898,7 +1005,7 @@ fn check_receiving_fault(
             power: &power,
             peer: &peer,
             sends_nak: false,
-            mapping: &mapping,
+            evidence: ReceivingEvidence::Mapping(&mapping),
             cutoff,
             receiving_at,
             foreign_context,
@@ -1248,7 +1355,7 @@ fn check_joined_leap_claim(
                 power: &power,
                 peer: &peer,
                 sends_nak: false,
-                mapping: &mapping,
+                evidence: ReceivingEvidence::Mapping(&mapping),
                 cutoff,
                 receiving_at: matches!(extent, ClaimExtent::AtCutoff).then_some(cutoff),
                 foreign_context: None,

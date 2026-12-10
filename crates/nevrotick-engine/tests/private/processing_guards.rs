@@ -80,7 +80,7 @@ pub(super) fn require_retirement_contract(
     let mut slot = live_slot(prepared)?;
     slot.finish(TerminalOutcome::Timeout);
     assert!(
-        matches!(&slot.phase, Phase::Done(TerminalOutcome::Timeout)),
+        matches!(&slot.phase, Phase::Done(TerminalOutcome::Timeout, None)),
         "registered retirement prerequisite lost the actual Done phase"
     );
     assert!(
@@ -92,11 +92,19 @@ pub(super) fn require_retirement_contract(
         "registered retirement prerequisite remained active"
     );
     slot.finish(TerminalOutcome::Stopped);
-    assert!(matches!(&slot.phase, Phase::Done(TerminalOutcome::Timeout)));
+    assert!(matches!(
+        &slot.phase,
+        Phase::Done(TerminalOutcome::Timeout, None)
+    ));
     assert!(matches!(slot.terminal(), Some(TerminalOutcome::Timeout)));
     assert!(slot.done());
     assert_eq!(
-        (slot.sent, slot.send_attempts, slot.received, slot.rejected),
+        (
+            slot.sent(),
+            slot.send_attempts,
+            slot.received,
+            slot.rejected
+        ),
         (false, 0, 0, 0)
     );
     drop(slot);
@@ -252,12 +260,12 @@ async fn send_query(
                 "fixture send exceeded sixty-five readiness decisions",
             ));
         }
-        if slot.sent && !(1..=64).contains(&slot.send_attempts) {
+        if slot.sent() && !(1..=64).contains(&slot.send_attempts) {
             return Err(io::Error::other(
                 "confirmed send lacks a bounded actual attempt count",
             ));
         }
-        if !slot.sent || !matches!(&slot.phase, Phase::Pending(_)) {
+        if !slot.sent() || !matches!(&slot.phase, Phase::Pending(_)) {
             return Err(
                 match slot
                     .terminal()
@@ -351,7 +359,7 @@ fn check_unmanaged_send_cutoff(upper_position: Ordering) -> Result<(), Box<dyn E
             let peer: UdpSocket = UdpSocket::from_std(peer)?;
             let (length, source): (usize, SocketAddr) =
                 tokio::time::timeout(IO_LIMIT, peer.recv_from(&mut packet)).await??;
-            assert!(slot.sent);
+            assert!(slot.sent());
             assert_eq!(read_count.reads(), 2);
             assert_eq!(length, 48);
             assert_eq!(source, slot.local);
@@ -377,7 +385,7 @@ fn check_unmanaged_send_cutoff(upper_position: Ordering) -> Result<(), Box<dyn E
                 matches!(&received, Err(error) if error.kind() == io::ErrorKind::WouldBlock),
                 "closed send cutoff allowed a loopback payload: {received:?}"
             );
-            assert!(!slot.sent);
+            assert!(!slot.sent());
             assert_eq!(read_count.reads(), 1);
             assert!(matches!(slot.terminal(), Some(TerminalOutcome::Timeout)));
         }
@@ -457,7 +465,7 @@ fn unmanaged_send_cutoff_uses_both_clock_readings() -> Result<(), Box<dyn Error>
         assert!(!checkpoint.stop);
         assert_eq!(checkpoint.epoch, 0);
         assert_eq!(count.reads(), 1);
-        assert!(!slot.sent);
+        assert!(!slot.sent());
         assert_eq!((slot.send_attempts, slot.received, slot.rejected), (1, 0, 0));
         assert!(matches!(slot.terminal(), Some(TerminalOutcome::Timeout)));
         Ok(())
@@ -621,7 +629,7 @@ fn check_outcomes(
             (before.read_return.mono, before.read_return.utc),
         ]
     );
-    assert!(slot.sent);
+    assert!(slot.sent());
     assert_eq!(slot.send_attempts, attempts);
     assert!(outcome.control_code().is_none());
     assert!(outcome.io_cause().is_none());
@@ -2104,7 +2112,7 @@ fn check_send_completion(
     scenario: u8,
     bracket: SendBracket,
 ) -> Result<(), Box<dyn Error>> {
-    let result = match scenario {
+    let result: io::Result<usize> = match scenario {
         0 => Err(io::Error::new(
             io::ErrorKind::WouldBlock,
             "synthetic readiness race",
@@ -2121,7 +2129,7 @@ fn check_send_completion(
         (0, 0, 0)
     );
     match scenario {
-        0 => assert!(slot.can_send() && !slot.sent && slot.terminal().is_none()),
+        0 => assert!(slot.can_send() && !slot.sent() && slot.terminal().is_none()),
         1 => {
             let cause = slot
                 .terminal()
@@ -2129,20 +2137,20 @@ fn check_send_completion(
                 .ok_or_else(|| io::Error::other("synthetic completed send lost native cause"))?;
             assert_eq!(cause.native_code(), Some(5));
             assert_eq!(cause.kind(), io::Error::from_raw_os_error(5).kind());
-            assert!(!slot.sent && !slot.can_send());
+            assert!(!slot.sent() && !slot.can_send());
         }
         2..=4 => {
             assert!(matches!(
                 slot.terminal(),
                 Some(TerminalOutcome::Io(IoOutcome::ShortSend))
             ));
-            assert!(!slot.sent && !slot.can_send());
+            assert!(!slot.sent() && !slot.can_send());
         }
         _ => {
             let Phase::Pending(saved) = &slot.phase else {
                 return Err(io::Error::other("full completion did not become pending").into());
             };
-            assert!(slot.sent && !slot.can_send());
+            assert!(slot.sent() && !slot.can_send());
             assert_eq!(saved.before.software().mono, bracket.before.software().mono);
             assert_eq!(saved.before.software().utc, bracket.before.software().utc);
             assert_eq!(saved.after.software().mono, bracket.after.software().mono);
@@ -2152,8 +2160,19 @@ fn check_send_completion(
         }
     }
     if scenario != 0 {
-        complete_send(slot, Ok(48), bracket);
-        assert_eq!(slot.sent, scenario == 5);
+        let after: SoftwareClock = bracket.after.software();
+        let replacement: SendBracket = SendBracket {
+            before: bracket.before,
+            after: ApplicationClockCapture::software_only(SoftwareClock {
+                mono_after: after
+                    .mono_after
+                    .checked_add(Duration::from_secs(1))
+                    .ok_or(PilotError::DeadlineOverflow)?,
+                ..after
+            }),
+        };
+        complete_send(slot, Ok(48), replacement);
+        assert_eq!(slot.sent(), scenario == 5);
         if scenario != 5 {
             assert!(slot.done());
         }
@@ -2184,15 +2203,141 @@ fn completed_send_results_preserve_rearm_causes_and_one_way_history() -> Result<
             peers: _peers,
         } = fixture()?;
         runtime.block_on(async {
-            let [prepared, _neighbor] = prepared;
-            let mut slot = live_slot(prepared)?;
-            let bracket = SendBracket {
+            let [prepared, _neighbor]: [PreparedSlot; 2] = prepared;
+            let mut slot: LiveSlot = live_slot(prepared)?;
+            let bracket: SendBracket = SendBracket {
                 before: ApplicationClockCapture::software_only(SoftwareClock::capture()),
                 after: ApplicationClockCapture::software_only(SoftwareClock::capture()),
             };
-            check_send_completion(&mut slot, scenario, bracket)
+            // Model the wrapper's method entry independently of its selected return.
+            slot.send_api_invoked = true;
+            check_send_completion(&mut slot, scenario, bracket)?;
+            slot.finish(TerminalOutcome::Timeout);
+            slot.finish(TerminalOutcome::Stopped);
+            let report: SlotReport = slot.into_report(0)?;
+            if scenario == 5 {
+                assert_eq!(report.status(), Status::Timeout);
+                assert_eq!(
+                    report.send_disposition(),
+                    SendDisposition::ConfirmedComplete
+                );
+                let timing: ConfirmedSendTiming = report
+                    .confirmed_send_timing()
+                    .ok_or_else(|| io::Error::other("timeout lost its original confirmed send"))?;
+                let before: SoftwareClock = bracket.before.software();
+                let after: SoftwareClock = bracket.after.software();
+                assert_eq!(timing.before_call(), [before.mono, before.mono_after]);
+                assert_eq!(timing.after_call(), [after.mono, after.mono_after]);
+            } else {
+                assert_eq!(
+                    report.status(),
+                    if scenario == 0 {
+                        Status::Timeout
+                    } else {
+                        Status::Io
+                    }
+                );
+                assert_eq!(
+                    report.send_disposition(),
+                    SendDisposition::InvokedUnconfirmed
+                );
+                assert!(report.confirmed_send_timing().is_none());
+            }
+            assert!(report.facts().is_none());
+            Ok::<(), Box<dyn Error>>(())
         })?;
     }
+    Ok(())
+}
+
+/// Challenge every ordering edge of a modeled confirmed send at report transfer.
+/// The registered socket and terminal transition are real. The supplied capture
+/// and terminal readings are deterministic fixture values.
+///
+/// # Errors
+/// Preserve actual registration/transfer or unrepresentable fixture time.
+///
+/// # Panics
+/// Fail if malformed timing is exposed or if it erases the confirmed send.
+#[test]
+fn confirmed_send_timing_checks_every_local_ordering_edge() -> Result<(), Box<dyn Error>> {
+    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_io()
+        .enable_time()
+        .max_blocking_threads(2)
+        .build()?;
+    let entered: tokio::runtime::EnterGuard<'_> = runtime.enter();
+    let cases: [([usize; 4], bool); 7] = [
+        ([1, 2, 2, 3], true),
+        ([1, 1, 1, 1], true),
+        ([2, 1, 2, 3], false),
+        ([1, 2, 1, 3], false),
+        ([1, 1, 3, 2], false),
+        ([0, 1, 2, 3], false),
+        ([1, 2, 3, 4], false),
+    ];
+    for (indices, expected_timing) in cases {
+        let Fixture {
+            prepared: [prepared, _neighbor],
+            peers: _peers,
+        } = fixture()?;
+        let mut slot: LiveSlot = live_slot(prepared)?;
+        let registered: Instant = slot.registered_at;
+        let offset: Duration = Duration::from_millis(1);
+        let at: [Instant; 5] = [
+            registered
+                .checked_sub(offset)
+                .ok_or(PilotError::DeadlineOverflow)?,
+            registered,
+            registered
+                .checked_add(offset)
+                .ok_or(PilotError::DeadlineOverflow)?,
+            registered
+                .checked_add(offset * 2)
+                .ok_or(PilotError::DeadlineOverflow)?,
+            registered
+                .checked_add(offset * 3)
+                .ok_or(PilotError::DeadlineOverflow)?,
+        ];
+        let [start, send, returned, checked]: [Instant; 4] = indices.map(|index: usize| at[index]);
+        let bracket: SendBracket = SendBracket {
+            before: ApplicationClockCapture::software_only(SoftwareClock {
+                mono: start,
+                utc: SystemTime::UNIX_EPOCH,
+                mono_after: send,
+            }),
+            after: ApplicationClockCapture::software_only(SoftwareClock {
+                mono: returned,
+                utc: SystemTime::UNIX_EPOCH,
+                mono_after: checked,
+            }),
+        };
+        slot.send_api_invoked = true;
+        complete_send(&mut slot, Ok(PACKET_BYTES), bracket);
+        slot.finish(TerminalOutcome::Stopped);
+        slot.terminal_at = Some(at[3]);
+        let report: SlotReport = slot.into_report(0)?;
+        assert_eq!(report.status(), Status::Stopped);
+        assert_eq!(
+            report.send_disposition(),
+            SendDisposition::ConfirmedComplete
+        );
+        assert_eq!(
+            report.stop_position(),
+            Some(StoppedSendPosition::AfterConfirmedLocalSend)
+        );
+        let timing: Option<ConfirmedSendTiming> = report.confirmed_send_timing();
+        assert_eq!(
+            timing.is_some(),
+            expected_timing,
+            "capture positions {indices:?}"
+        );
+        if let Some(timing) = timing {
+            assert_eq!(timing.before_call(), [start, send]);
+            assert_eq!(timing.after_call(), [returned, checked]);
+        }
+    }
+    drop(entered);
     Ok(())
 }
 
@@ -2343,6 +2488,7 @@ async fn two_origin_rejections(
         );
         assert_eq!((slots[0].received, slots[0].rejected), (count, count));
         assert_eq!(slots[0].last_rejection, Some(Rejection::Origin));
+        assert!(slots[0].first_correlated_response_timing.is_none());
         assert!(matches!(&slots[0].phase, Phase::Pending(_)));
     }
     Ok(query)
@@ -2355,8 +2501,8 @@ async fn two_origin_rejections(
 /// Preserve actual fixture I/O and missing committed neighbor facts.
 ///
 /// # Panics
-/// Fail if retirement loses a selected read, overwrites terminal history, or
-/// charges an unconsumed ordinary error as another datagram.
+/// Fail if retirement loses a selected read or its earlier capture, overwrites
+/// terminal history, or charges an unconsumed error as another datagram.
 async fn check_retired_selected_read(
     prepared: [PreparedSlot; 2],
     peers: [StdSocket; 2],
@@ -2385,7 +2531,7 @@ async fn check_retired_selected_read(
             (slot.send_attempts, slot.received, slot.rejected),
             (0, 0, 0)
         );
-        assert!(!slot.sent);
+        assert!(!slot.sent());
     }
     let saved_neighbor = commit_neighbor(&mut slots, &peers[1], &mut receiver, deadline).await?;
     let query = two_origin_rejections(&mut slots, &peers[0], &mut receiver, deadline).await?;
@@ -2415,7 +2561,7 @@ async fn check_retired_selected_read(
         slots[0].terminal().map(TerminalOutcome::status),
         Some(Status::Stopped)
     );
-    assert!(slots[0].sent);
+    assert!(slots[0].sent());
     handle_wake(
         &mut slots,
         &mut receiver,
@@ -2439,19 +2585,29 @@ async fn check_retired_selected_read(
     );
     check_fact_getters(&snapshot_facts(&slots[1])?, &saved_neighbor);
     assert_eq!((slots[1].received, slots[1].rejected), (1, 0));
+    let [retired, _neighbor]: [LiveSlot; 2] = slots;
+    let timing: CorrelatedResponseTiming = retired
+        .into_report(0)?
+        .first_correlated_response_timing()
+        .ok_or("post-selection Stop lost the earlier response capture")?;
+    assert_eq!(
+        timing.capture(),
+        [selected.read.mono, selected.read.mono_after]
+    );
+    assert_eq!(timing.cutoff(), deadline);
     Ok(())
 }
 
-/// The typed Windows oversize result is synthetic; all preceding query/origin
-/// rejections and the following stratum-fifteen neighbor are real loopback I/O.
+/// The typed Windows oversize result is synthetic. The origin rejections,
+/// correlated quality refusal and subsequent valid response use real loopback I/O.
 /// No native Windows consumption/release claim follows from this handler check.
 ///
 /// # Errors
 /// Preserve finite native I/O, fixed wire setup or missing committed facts.
 ///
 /// # Panics
-/// Fail if consumed oversize loses either counter, parses partial bytes, retires
-/// the pending slot, or later overwrites its healthy historical result.
+/// Fail if oversize or a wrong origin establishes correlation, a quality refusal
+/// loses its capture, or the later valid reply overwrites that first history.
 async fn check_typed_oversize_accounting(
     prepared: [PreparedSlot; 2],
     peers: [StdSocket; 2],
@@ -2491,6 +2647,21 @@ async fn check_typed_oversize_accounting(
     assert_eq!((slots[0].received, slots[0].rejected), (3, 3));
     assert_eq!(slots[0].last_rejection, Some(Rejection::Length));
     assert!(slots[0].can_receive());
+    assert!(slots[0].first_correlated_response_timing.is_none());
+    let invalid: Received = response(&slots[0], &peers[0], &query, 16, false).await?;
+    handle_wake(
+        &mut slots,
+        &mut receiver,
+        &mut open,
+        invalid.wake(0),
+        &[invalid.bytes, [0_u8; RECEIVE_BYTES]],
+        limits,
+        deadline,
+    );
+    assert_eq!((slots[0].received, slots[0].rejected), (4, 4));
+    assert_eq!(slots[0].last_rejection, Some(Rejection::Quality));
+    assert!(slots[0].can_receive());
+    let expected: [Instant; 2] = [invalid.read.mono, invalid.read.mono_after];
     let actual = response(&slots[0], &peers[0], &query, 15, false).await?;
     handle_wake(
         &mut slots,
@@ -2501,7 +2672,7 @@ async fn check_typed_oversize_accounting(
         limits,
         deadline,
     );
-    assert_eq!((slots[0].received, slots[0].rejected), (4, 3));
+    assert_eq!((slots[0].received, slots[0].rejected), (5, 4));
     assert_eq!(
         slots[0].terminal().and_then(TerminalOutcome::stratum),
         Some(15)
@@ -2511,6 +2682,13 @@ async fn check_typed_oversize_accounting(
     assert_eq!(committed.read_return.utc, actual.read.utc);
     check_fact_getters(&snapshot_facts(&slots[1])?, &saved_neighbor);
     assert_eq!((slots[1].received, slots[1].rejected), (1, 0));
+    let [completed, _neighbor]: [LiveSlot; 2] = slots;
+    let timing: CorrelatedResponseTiming = completed
+        .into_report(0)?
+        .first_correlated_response_timing()
+        .ok_or("correlated quality refusal lost its original capture")?;
+    assert_eq!(timing.capture(), expected);
+    assert_eq!(timing.cutoff(), deadline);
     Ok(())
 }
 
@@ -2532,6 +2710,107 @@ fn selected_read_accounting_survives_retirement_and_typed_oversize() -> Result<(
     runtime.block_on(check_retired_selected_read(prepared, peers))?;
     let Fixture { prepared, peers } = fixture()?;
     runtime.block_on(check_typed_oversize_accounting(prepared, peers))?;
+    Ok(())
+}
+
+/// Verify the original cutoff and owner chronology with exact modeled readings.
+///
+/// The synthetic return codes and readings exercise the real correlation and
+/// report owners after an actual socket registration.
+///
+/// # Errors
+/// Preserve fixture registration, clock representation and report refusal.
+/// # Panics
+/// Fail if unusable timing is exposed or changes protocol staging or confirmation.
+#[test]
+fn correlated_response_capture_requires_original_cutoff_and_order() -> Result<(), Box<dyn Error>> {
+    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_io()
+        .enable_time()
+        .max_blocking_threads(2)
+        .build()?;
+    let _entered: tokio::runtime::EnterGuard<'_> = runtime.enter();
+    let limits: FrameLimits = FrameLimits::new(48, 0).map_err(|_| PilotError::WireSetup)?;
+    for (read_offsets, terminal, first_byte, refusal, retained) in [
+        ([3, 5], 5, 0x24, None, true),
+        ([3, 6], 8, 0x24, None, false),
+        ([3, 7], 8, 0x24, None, false),
+        ([5, 3], 8, 0x24, None, false),
+        ([1, 5], 8, 0x24, Some(Rejection::ReadBeforeSend), false),
+        ([3, 5], 8, 0x24, Some(Rejection::Source), false),
+        ([3, 5], 8, 0x23, Some(Rejection::VersionOrMode), false),
+        ([3, 5], 8, 0x1c, Some(Rejection::VersionOrMode), false),
+        ([3, 5], 4, 0x24, None, false),
+        ([2, 2], 2, 0x24, None, true),
+    ] {
+        let Fixture {
+            prepared: [prepared, neighbor],
+            peers: _peers,
+        } = fixture()?;
+        let mut slot: LiveSlot = live_slot(prepared)?;
+        let registration: Instant = slot.registered_at;
+        let at = |nanos: u64| {
+            registration
+                .checked_add(Duration::from_nanos(nanos))
+                .ok_or(PilotError::DeadlineOverflow)
+        };
+        let pre: Instant = at(1)?;
+        let post: Instant = at(2)?;
+        let capture = |[mono, mono_after]: [Instant; 2]| {
+            ApplicationClockCapture::software_only(SoftwareClock {
+                mono,
+                utc: SystemTime::UNIX_EPOCH,
+                mono_after,
+            })
+        };
+        slot.send_api_invoked = true;
+        complete_send(
+            &mut slot,
+            Ok(PACKET_BYTES),
+            SendBracket {
+                before: capture([pre; 2]),
+                after: capture([post; 2]),
+            },
+        );
+        let mut bytes: [u8; PACKET_BYTES] = [0; PACKET_BYTES];
+        bytes[0] = first_byte;
+        bytes[1] = 1;
+        bytes[24..32].copy_from_slice(&slot.packet[40..48]);
+        bytes[32..48].fill(1);
+        let source: SocketAddr = if refusal == Some(Rejection::Source) {
+            neighbor.peer
+        } else {
+            slot.peer
+        };
+        let observed: [Instant; 2] = [at(read_offsets[0])?, at(read_offsets[1])?];
+        let cutoff: Instant = at(6)?;
+        let staged: Result<StagedReply, Rejection> = stage_observed_reply(
+            &mut slot,
+            &ReadDatagram {
+                bytes: &bytes,
+                source,
+                read: capture(observed),
+            },
+            limits,
+            cutoff,
+        );
+        assert_eq!(staged.err(), refusal);
+        slot.finish(TerminalOutcome::Timeout);
+        slot.terminal_at = Some(at(terminal)?);
+        let report: SlotReport = slot.into_report(0)?;
+        assert_eq!(report.status(), Status::Timeout);
+        assert_eq!(
+            report.send_disposition(),
+            SendDisposition::ConfirmedComplete
+        );
+        assert_eq!(
+            report.first_correlated_response_timing(),
+            retained.then_some(CorrelatedResponseTiming {
+                capture: observed,
+                cutoff,
+            })
+        );
+    }
     Ok(())
 }
 
@@ -2694,7 +2973,7 @@ fn check_independent_staged_context_guards(
         "known-valid experimental profile was refused",
     )?);
     let accounting = (
-        slot.sent,
+        slot.sent(),
         slot.received,
         slot.rejected,
         slot.send_attempts,
@@ -2767,7 +3046,7 @@ fn check_independent_staged_context_guards(
         );
         assert_eq!(
             (
-                slot.sent,
+                slot.sent(),
                 slot.received,
                 slot.rejected,
                 slot.send_attempts,

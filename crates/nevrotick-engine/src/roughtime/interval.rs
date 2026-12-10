@@ -60,6 +60,27 @@ impl IntervalPolicy {
             max_width,
         })
     }
+
+    /// Check elapsed age from an original send bracket without refreshing its time.
+    ///
+    /// # Errors
+    /// Refuses a reversed clock reading or evidence at or beyond its exclusive age limit.
+    pub(super) fn fresh_age(
+        &self,
+        sent_before: Instant,
+        observed_at: Instant,
+    ) -> Result<Duration, IntervalError> {
+        if observed_at < sent_before {
+            return Err(IntervalError::CaptureOrder);
+        }
+        let age: Duration = observed_at
+            .checked_duration_since(sent_before)
+            .ok_or(IntervalError::CaptureOrder)?;
+        if age >= self.max_age {
+            return Err(IntervalError::Stale);
+        }
+        Ok(age)
+    }
 }
 
 /// The first reason controlled receipt evidence cannot supply an agreement.
@@ -358,12 +379,7 @@ fn project(
     let youngest: Duration = evaluated_at
         .checked_duration_since(receive_after)
         .ok_or(IntervalError::CaptureOrder)?;
-    let oldest: Duration = evaluated_at
-        .checked_duration_since(send_before)
-        .ok_or(IntervalError::CaptureOrder)?;
-    if oldest >= policy.max_age {
-        return Err(IntervalError::Stale);
-    }
+    let oldest: Duration = policy.fresh_age(send_before, evaluated_at)?;
     let margin: u128 = policy
         .projection_margin
         .as_nanos()

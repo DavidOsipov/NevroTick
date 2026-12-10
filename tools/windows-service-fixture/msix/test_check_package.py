@@ -17,6 +17,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 import zlib
 
 from check_package import Refused, parse_xml
+from prepare_payload import SDK_SHA256
 
 
 HERE = Path(__file__).resolve().parent
@@ -41,14 +42,6 @@ LOGO = "Assets/PackageLogo.png"
 BLOCK_BYTES = 65536
 XML_BYTES_LIMIT = 64 * 1024
 XML_DECLARATION = b'<?xml version="1.0" encoding="UTF-8"?>\n'
-SDK_NAMES = (
-    "makeappx.exe",
-    "appxpackaging.dll",
-    "opcservices.dll",
-    "Microsoft.Windows.Build.Appx.AppxPackaging.dll.manifest",
-    "Microsoft.Windows.Build.Appx.OpcServices.dll.manifest",
-    "en-US/AppxPackaging.dll.mui",
-)
 
 
 def payload_blocks(data):
@@ -185,13 +178,22 @@ class PackageReaderTests(unittest.TestCase):
             path.write_bytes(data)
         self.write_input_set(self.payload)
 
-    def write_input_set(self, payload):
-        inputs = json.dumps({
+    def write_input_set(self, payload: dict[str, bytes], *, sdk: dict[str, str] | None = None) -> None:
+        inputs: bytes = json.dumps({
             "payload": {name: sha256(data).hexdigest() for name, data in payload.items()},
-            "sdk": {name: sha256(name.encode("ascii")).hexdigest() for name in SDK_NAMES},
+            "sdk": SDK_SHA256 if sdk is None else sdk,
         }).encode("utf-8")
         self.input_set.write_bytes(inputs)
         self.input_set_digest = sha256(inputs).hexdigest()
+
+    def test_frozen_input_set_refuses_a_different_sdk_with_the_same_payload(self) -> None:
+        members: dict[str, bytes] = self.write_package()
+        self.assert_accepted(members)
+        sdk: dict[str, str] = {**SDK_SHA256, "makeappx.exe": sha256(b"other SDK selection").hexdigest()}
+        self.write_input_set(self.payload, sdk=sdk)
+        self.assert_refused("frozen input set SDK digests differ from the admitted packer")
+        self.write_input_set(self.payload)
+        self.assert_accepted(members)
 
     def write_package(self, *, payload=None, compressed_member=None, size_case=None,
                       xml_prefix=None, types_xml=None, local_extras=None, central_extras=None,

@@ -178,6 +178,9 @@ pub enum FixtureError {
     /// The process critical-error mode could not be confirmed before SCM entry.
     #[cfg(windows)]
     ServiceErrorMode(windows_platform_native::ServiceErrorModeError),
+    /// Dynamic-code prohibition could not be confirmed before SCM entry.
+    #[cfg(windows)]
+    DynamicCodePolicy(windows_platform_native::DynamicCodePolicyError),
     /// The required legacy extension-point restriction was not confirmed.
     #[cfg(windows)]
     ExtensionPointPolicy(windows_platform_native::ExtensionPointPolicyError),
@@ -217,6 +220,8 @@ impl fmt::Display for FixtureError {
             #[cfg(windows)]
             Self::ServiceErrorMode(_) => "laboratory service critical-error mode refused",
             #[cfg(windows)]
+            Self::DynamicCodePolicy(_) => "laboratory service dynamic-code policy refused",
+            #[cfg(windows)]
             Self::ExtensionPointPolicy(_) => "laboratory service extension-point policy refused",
             #[cfg(windows)]
             Self::StrictHandlePolicy(_) => "laboratory service strict-handle policy refused",
@@ -241,6 +246,8 @@ impl Error for FixtureError {
             Self::ImageLoadPolicy(error) => Some(error),
             #[cfg(windows)]
             Self::ServiceErrorMode(error) => Some(error),
+            #[cfg(windows)]
+            Self::DynamicCodePolicy(error) => Some(error),
             #[cfg(windows)]
             Self::ExtensionPointPolicy(error) => Some(error),
             #[cfg(windows)]

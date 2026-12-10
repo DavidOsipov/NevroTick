@@ -8552,3 +8552,342 @@ The records are under the joined checkout
 | `joined-exact-20261210-checkpoint.json` | `08bff69f4c10ab37934518ec243c44e3f80f721d41f0ee952eeaefdb420fce6b` |
 | `cross-joined-exact-20261210-links.json` | `3e2e7a06beb2383887bf47f9c04e68543161da8998fbc10c366ac8aa091fe66a` |
 | Private `service-evidence/final-artifact-readback-r2.json` | `76732f0a21511e524cecf61fc098463fb90707929bfa2b4936b3b72bce2aae8a` |
+
+### Hosted copied admission inputs — 10 December 2026
+
+The [Rust product job at signed `e7cfab1`](https://github.com/DavidOsipov/NevroTick/actions/runs/48520043895/job/149060108326)
+stopped in the acquisition controls before Rust compilation. The synthetic
+checkout contained the reviewed standalone service manifest but omitted its
+lockfile. Root admission therefore failed before the test could change Cargo
+configuration during the mocked download. The same omission reproduced
+locally.
+
+The [acquisition control](../scripts/tests/test_prepare_product.py) now
+copies the actual admitted standalone lock. Its original one-download,
+configuration-drift and no-publication expectations all pass. The
+[analysis input roster](../scripts/portable-analysis.py) also retains the
+lock when the approved manifest context includes the service fixture. The
+copied-source control checks its exact bytes and refuses drift in either
+copy. The actual Engine equivalence fixture reproduced the same missing-lock
+failure on `e7cfab1`. These changes preserve the graph and existing closed
+analysis campaigns. They supply no new native, mutation or hosted pass.
+The isolated Python checks passed 30 acquisition, 52 graph admission,
+198 portable-analysis and 229 Engine-analysis controls. In particular, the
+existing Engine equivalence consumer re-admitted the copied context with the
+standalone lock in place.
+
+Private evidence is under
+`resume-pr47-20261210.xUHU9wtG/artwork-inventory-20261210.kEILTn1A/`.
+
+| Log | SHA-256 |
+| --- | --- |
+| `hosted-149060108326-failure.log` | `690a6c5d7f2d0f920a740509b3bcf35fe0cc21e420ed1ab1841511b98c8d6bc1` |
+| `ci-preparation-red.log` | `902b3402f277bf97ef38c10c1e46b67604feeddfb8b67bce18c90c50fe0936ad` |
+| `ci-test_prepare_product.log` | `f02c6ceea74b8ee6a3ec3605669c2e14609f05650e5f28ec83b5775b30ac4abd` |
+| `ci-test_dependency_graph_admission.log` | `cc1fd55ad6348bc881625c2d64503dda03cdc2d97287980192d047293fbc0fda` |
+| `ci-equivalence-red.log` | `72cd53576fb96e1ac4b43dc79ec6eb3b16d1e87eca06bba816c321fa42da6ec3` |
+| `ci-test_portable_analysis.log` | `5b123f73d184bca2a24038d8d5956cf84a57a8671ec80a107d3705699a44c3fd` |
+| `ci-test_verify_engine_analysis.log` | `63120fbbfac1dfe049e2b6e90213165811106d0f1e11212b032004ade171a649` |
+
+### AUD9 dependency admission and exact fixture replay — 10 December 2026
+
+R4-B-02 and CHECK-23. The copied-source controls now require the complete
+current fixture manifest and lock before archive transport. The healthy case
+reaches the mocked transport once. Missing and altered locks refuse before
+transport and leave no published output. The historical Pin-project-lite
+resolver control reconstructs the original manifest from `7412739` alongside
+its checked-in lock. The 124 focused combined Python cases passed, including
+the real Engine equivalence consumer, the copied-lock refusals, the explicit
+test types and encoded UI PE relocation neighbors. A larger combined
+selection exhausted its resource allowance without a completed result.
+
+The original standalone `serde_json` resolver output remains unavailable.
+A fresh replay used the unchanged guarded producer and approval from
+`e7cfab1`, the nested manifest and lock from `9e8990e`, and the exact
+approved successor manifest and proposed lock from `e7cfab1`. In an owned
+512-MiB/16,384-inode resolution mount, the pinned Cargo child reproduced the
+approved lock byte for byte. A separately altered predecessor manifest
+refused before acquisition. The replay receives its own evidence identity.
+
+Both ordinary guarded workspace resolutions replace the yanked Serde
+1.0.229 trio with 1.0.228. All other package records and edges are preserved
+except `serde_derive` selecting the already locked Syn 2.0.119 instead of
+Syn 3.0.9. The 14-day rule and both histories of prior exact exceptions
+remain in force. Independent archive readback matched all three locked
+checksums, file maps, licence grants and the same upstream revision
+`a866b336f14aa57a07f0d0be9f8762746e64ecb4`. The 1.0.157 version of
+`serde_json` remains selected in both scopes.
+
+All four configured root dependency profiles passed all 30 stages on the
+Serde slice. Their exact GNU and MSVC metadata, per-owner feature trees and
+fresh advisory checks passed. The standalone fixture's six frozen GNU/MSVC
+graph commands passed on its 1,004-input source snapshot. Those graph receipts
+precede the Engine and QA merge. The combined candidate retains their exact
+dependency choices. The [Engine and facade checkpoints](engine-transport-pilot.md#aud9-joined-timing-export-and-cadence-receipt-controls--10-december-2026)
+record their own source and execution scopes.
+
+Private evidence is retained beneath
+`resume-pr47-20261210.xUHU9wtG/aud9-repairs-20261210.Yro6enzq/`.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| `exact-fixture-replay/resolution/cooldown-resolution.json` | `c59a94b2ff062058993577380ae5c72ef9a7e9f2183f27734fe72292456b0c0e` |
+| `exact-fixture-replay/resolution/resolver-result.json` | `d78737205db1f2115b3e3867bef878cf67bf2fbd9349a373a0dec3d84acd4446` |
+| `exact-fixture-replay/predecessor-drift.log` | `542dd93a9b37d9844cbc926484a6a25b01ce73fb601a74abd4d1e45344645d96` |
+| `serde-228/product/cooldown-resolution.json` | `8842702a5defb23bae4e3f8d909e06bc38bb14c25c264df51890b061fedbb054` |
+| `serde-228/service-fixture/cooldown-resolution.json` | `208895dfeca19784d3c614659fd5a959532a6ac8fae23d99a2f3e00f966428ea` |
+| `serde-228/advisory-acquisition.json` | `5a891d819dc85c9eee0d7cc3d2ebecbcdead2141bddaba0b868f0482a2b57dcf` |
+| `fixture-serde-228-graph.6AZJ1tvy/serde-228-gnu-msvc-graph.json` | `3c383f30f43c139d0868fe6366bf6990897f1b1f8469ada34a2b3bda48eea528` |
+| `combined-focused-python.log` | `a2837a53248434071027ab3132273c95ec542773e8a9a9729bb9bbfbb83ed9e6` |
+
+The first combined portable explicit KE row reached compiler, Clippy,
+rustdoc and the UI, wire, domain and exchange tests. Its 8.1-GiB scratch
+filesystem ran out of space while linking Core tests. The same candidate
+passed all 53 stages after re-entry through the existing nested WSL
+boundary with a 16-GiB private tmpfs capacity. The preflight verified
+ordinary user execution, four-CPU affinity, a separate ENOSPC control
+and unchanged inner limits. The retry bound all 856 product inputs and
+passed 2,136 ordinary tests, 1,549 optimized tests and 410 doctests.
+It took 519.47 seconds under the measured scratch, memory-plus-swap and
+output guards. Owned scratch retired. The shared checkout received the
+audit repair alongside its prior staged work. Its 84 focused admission
+controls passed with the same dependency graph and audit source bytes.
+
+The joined-timing follow-up repeated six copied-source controls on the exact
+858-input product snapshot, including the real Engine equivalence reader and
+the missing- and changed-lock archive admission cases. All six passed. The
+current registry rows confirm `1.0.228` is unyanked for Serde, Serde Core and
+Serde Derive. The missing local bindings in the UI compiler-output control
+now use `Path` and `str`. Pinned Python 3.12.3 passed all 240 verifier and all
+35 PE tests, including the actual encoded relocation control. The six-case
+log is `copied-source-current.log` under
+`resume-pr47-20261210.xUHU9wtG/aud9-joined-timing-20261210.DyeuY4qD/`, with
+SHA-256 `39394e044341498d22b6cadaa244f141ed5b35c4ba7f767749393bea37de1fed`.
+Hosted verification still needs the corrected candidate.
+
+| Combined and shared-checkout evidence | SHA-256 |
+| --- | --- |
+| `combined-portable-ke.json` (scratch exhaustion) | `13a6405e1ac4175672014dac3ac54aac63678248eb920b10aa29d8e824c38852` |
+| `portable-ram/portable-ke-ram.json` | `9f16b3ce8e28461d1a2a1680772a3cc5d977108987403355bbdf8838bcc7ed22` |
+| `portable-ram/portable-ke-ram-inner-owner.json` | `42321d14b5be457d17c223422482860928962559c473db2a2e78ff8dac1983c6` |
+| `portable-ram/portable-ke-ram-outer-owner.json` | `46f24a3d5be873b1fab9b838f202060a6c14badf0663390a270cd61404e86a76` |
+| `primary-admission-controls.log` | `1f547c84b6f908df43f5919ee77ccf2276890eb45d629924ca330111b3a7bcec` |
+
+Hosted acceptance, live Windows capture-to-join reversal controls and
+qualification of the complete signed package remain open.
+
+#### Retained fixture replay and independent readback
+
+The [guarded replay receipt](../scripts/tests/fixtures/service-fixture-serde-json-replay.json)
+and its [emitted lock](../scripts/tests/fixtures/service-fixture-serde-json-replay.lock)
+are retained as historical test inputs. The graph-admission control binds the
+complete emitted graph and owner decision, reconstructs the predecessor by
+reverting only the approved version and checksum, and verifies its pinned
+bytes. The actual historical receipt reader accepts that pair and refuses a
+byte-changed predecessor with the same registry records. This is an offline
+readback of the fresh replay. The original resolver output remains unavailable.
+
+Pinned Python 3.12.3 passed 312 product-preparation, verifier, PE and selected
+copied-source controls, plus 53 dependency-graph controls including the new
+replay case. The read-only isolated checkout retained the original setup
+failure and the initial test failure from a mistyped digest. The passing logs
+are under `resume-pr47-20261210.xUHU9wtG/aud9-final-check-20261210.gnfULmBu/`.
+
+| Passing log | SHA-256 |
+| --- | --- |
+| `affected-readback.log` | `ef692f9089a34c7e6bb050721cfedcb5b0c1f2da3031fd17545653816ca0c394` |
+| `dependency-graph-current-r3.log` | `6ee89acfd65a2f960ee082e635b11dc022adbac227878042151661a5653c1256` |
+
+The [hosted failure](https://github.com/DavidOsipov/NevroTick/actions/runs/48520043895/job/149060108326)
+remains attached to `e7cfab1`. The repaired checkout has no hosted result.
+
+### W11 dynamic-code prohibition in the guarded service pack inputs — 10 December 2026
+
+W11-W05/W11-W10 W1 and CHECK-16/20/26/27. The fixed Engine and Broker
+laboratory roles now require the dynamic-code guard before SCM. The five
+portable adapter controls covered enforcement, tightening, lost inherited
+audit, weakening flags, reserved bits and the first native error. Independent
+source review checked the SDK layout, dispatch ordering and diagnostic custody.
+Windows-target compilation also checked the extended diagnostic and ignored
+fresh-process observers. [Service startup contract and native exit](windows11-integration.md#w1-dynamic-code-prohibition-for-the-fixed-scmfixture-services--10-december-2026)
+
+The frozen isolated source tree `3817ed62fe9031ca8bccf51b223c7c4770a3b713`
+passed six standalone graph, twelve source-checkpoint and four guarded MSVC
+link commands with 1,007 protected inputs. Each GNU profile passed 101
+platform tests and 227 fixture parent-level tests. The internal child worker
+entry is ignored by the parent harness and exercised by its owning tests.
+The platform also passed 37 doctests. The first graph admission refused the
+old vendor set before any command. The current admitted vendor set passed.
+The link receipt passed before the local wrapper reported a nonempty scratch
+root. The cross-link directory had a separately prefixed name. Its exact
+derived work was retired and the receipt and artifacts were preserved.
+
+The actual ScmFixture input stager admitted the exact new PE/PDB pairs,
+entry object and linker maps from the guarded link. It staged both role
+images with the retained verified Inert image and six pinned SDK inputs.
+Independent readback rehashed all thirteen files and confirmed the two
+disabled `localService` declarations. The shared checkout also contains the
+source patch. Exact build and pack-input evidence binds the isolated
+candidate. Native denial, installed compatibility, per-file metrics,
+archive construction and complete signed MSIX qualification remain open.
+
+| Receipt under `resume-pr47-20261210.xUHU9wtG/w11-service-dynamic-code-20261210.0hyyBDEn/` | SHA-256 |
+| --- | --- |
+| `native/verification.json` | `2d704cb1d1f258f87bb807e0a710b7c2c45d809a73a5f784e189f69523dfb0f0` |
+| `source/artifacts/windows-services/recovery-20261107-v1/w11-dynamic-graph.json` (incomplete) | `f18513c2fc20080a9caafc87efcf589ca99cb8d581595d310651697d720cd4cb` |
+| `source/artifacts/windows-services/recovery-20261107-v1/w11-dynamic-r2-graph.json` | `2c34d8d3fa90e12b1c70428016930d2577cbf6fa8e19cdb3ffcd05fc80837f88` |
+| `source/artifacts/windows-services/recovery-20261107-v1/w11-dynamic-r2-checkpoint.json` | `fe0be22672806952885571629e5fdeef819fc5598d68b5932543db5653209ce0` |
+| `source/artifacts/windows-services/recovery-20261107-v1/cross-w11-dynamic-r2-links.json` | `28aec1c04c33c9d568be74cc99cdcdf91503a4ff9c160bbeb54f184434664db0` |
+| `stage/pack-inputs/input-set.json` | `33110781d8a613e633adf6fbf4ed201d24008bdb3be16efee0167e7725e923e1` |
+| `static-input-readback.json` | `a2f32740ad723dcdcd46310678f458be1190d798251345950e0cc20667788660` |
+
+### Verify the admitted MakeAppx inventory at archive readback — 11 December 2026
+
+W11-W10/P6 and CHECK-18/23/26. The ScmFixture and combined ArtworkLab
+readers share an input-set check. It previously verified each SDK
+filename and the form of its SHA-256 value, allowing an inventory with
+one substituted value to pass after the caller supplied its new input-set
+digest. Both CLI controls reproduced that acceptance with the payload
+and archive held fixed.
+
+The reader now checks the complete SDK digest map against an independent
+pin from the admitted MakeAppx 10.0.28000.2705 inventory. The producer
+still stages its original approved SDK bytes. Each reader refuses the
+substituted SDK value with the intended diagnostic before returning a
+receipt. The original map passes. The ScmFixture role policy binds the
+updated reader. Independent review recalculated the canonical SDK
+inventory hash from the six producer pins and matched the policy source
+digests.
+
+In isolated WSL, Python 3.12.3 passed 128 package-reader, staging, Inert
+role and event-resource role tests with zero failures or skips. The
+broader first run ended with exit 137 before its final summary. The
+selected rerun retained the same input and command limits and scoped the
+role controls to the affected consumers. The repaired reader also
+accepted the retained dynamic-code ScmFixture input-set digest
+`33110781d8a613e633adf6fbf4ed201d24008bdb3be16efee0167e7725e923e1`.
+Separate readback matched all seven payload files and six SDK files
+and checked the staged manifest. Actual MakeAppx execution, package
+signatures, and installed Windows behavior still require their own
+evidence.
+
+| Record under `resume-pr47-20261210.xUHU9wtG/msix-sdk-inventory-20261211.mu9smgNk/` | SHA-256 |
+| --- | --- |
+| `inventory-before.log` | `1c46605af2ca7d55902b7ea6ad2355b522416f0f8d45b162dc5705894fba8d15` |
+| `affected.log` (incomplete) | `d44d8f3efad9a5ad744204072fa4f6b460ff5f3ed03cf3a4102cd5eb3abbc4c0` |
+| `selected.log` | `c8787a09830bd6692f57c26b9fd3319df68190783225062b4e36b3be2f109bcf` |
+| `retained-stage.json` | `57ca6038ba65019f2315322650de270005ad5365dc6859169bd814341c9144c1` |
+
+### Current guarded fixture VC runtime readback — 11 December 2026
+
+W11-W10/P6 and CHECK-16/18/20/26. The current joined Slint receipt and the
+dynamic-code ScmFixture input-set digest select four held Windows images.
+The existing PE reader and LLVM 18.1.3 agreed on all direct and delay
+module names. The bytes matched the original selected digests before
+and after readback.
+
+| Selected image | Direct imports | Delay imports | Direct `vcruntime140.dll` |
+| --- | ---: | ---: | --- |
+| Guarded Slint UI | 27 | 0 | Present |
+| Dynamic-code ScmFixture Engine | 26 | 0 | Present |
+| Dynamic-code ScmFixture Broker | 26 | 0 | Present |
+| ScmFixture Inert launcher | 1 | 0 | Absent |
+
+This confirms the runtime dependency on these newer fixture bytes. The
+old static-link comparison remains feasibility evidence for its own
+images. A provisioned guest demonstrates a lab input, while the complete
+MSIX needs the selected dependency delivery and servicing contract.
+Microsoft documents a packaged desktop framework for the dynamic route.
+That route still needs a supported dependency supply for both target OS
+families and reconciliation with the selected complete-package policy.
+A static route needs an exact current guarded link and independent
+servicing and distribution basis for the linked runtime. Neither
+candidate has been adopted for release.
+[Existing VC runtime decision and comparison](windows11-integration.md#vc-runtime-linkage-for-a-complete-direct-msix--22-november-2026)
+· [Microsoft desktop framework](https://learn.microsoft.com/en-us/troubleshoot/developer/visualstudio/cpp/libraries/c-runtime-packages-desktop-bridge)
+· [Microsoft runtime deployment](https://learn.microsoft.com/cpp/windows/deployment-in-visual-cpp?view=msvc-170).
+
+The read-only WSL check ran on the pinned receipt and input-set SHA-256
+values. `imports.json` under
+`resume-pr47-20261210.xUHU9wtG/p6-current-crt-readback-20261211.MeVRwtR4/`
+hashes to `dc688a8e8f12b4b592782be90d286f1dc1aaa3455398642254feb0e5d3f6e8ed`.
+Effective Windows load paths, loaded module bytes, native startup and
+the signed package remain separate.
+
+#### Rebind the guarded service CRT comparison — 11 December 2026
+
+W11-W10/P6 and CHECK-16/18/20/23/26. The private comparison uses the
+current guarded fixed-role service source, with the original C entry,
+x86-64-v3 and required hardening flags. The experimental arm appends
+`+crt-static` and seals the original type-server companions beside their
+matching CRT archives. Its outputs have a separate evidence location from
+the service pack-input stager. This comparison evaluates linking and static
+image admission. The supported runtime delivery and servicing choice, native
+loading and redistribution clearance remain open.
+
+The original Microsoft Desktop CRT archive rehashed to the previously
+admitted `b86f502f4092c11af0c99de3e1b535da17d0116af07e8b18dfec58e0b514485c`.
+The two extracted PDBs match the distinct names referenced by `libcmt` and
+`libvcruntime` objects in the independently pinned SDK libraries. LLVM
+readback observed the shared GUID and the different original object and
+PDB ages. Crossed companions failed the exact digest checks. The first
+readback's parser omitted the LLVM type-server index. The corrected probe
+matched both original records. The temporary download and object captures
+retired. The restored, stock-admitted vendor has 595 packages and 29,772
+files with canonical SHA-256
+`7cdfac7c0a0b0bb7944394c918086bd24d03690c69e8fd97fee1a2510e9a28dc`,
+matching the previous guarded-link inventory. Private `/dev/shm` source
+and a separate `/mnt/wsl` scratch directory allow the stock runner's two
+4 GiB free-space floors. The ext4 checkout was below its floor.
+
+The first six-command graph passed. The fixture checkpoint then stopped at
+GNU Clippy. Its test-only Engine worker result had grown to 1,008 bytes for
+the Series variant and 560 bytes for the address-round variant. The
+[one-result slot](../tools/windows-service-fixture/src/engine_worker.rs)
+is allocated before worker startup. Keeping the result inline preserves
+allocation-free publication. The repair uses a local fulfilled lint
+expectation and a 1,024-byte compile-time ceiling. The second graph and all
+twelve configured source commands passed, including warnings-denied GNU
+and MSVC test-target Clippy. Both GNU profiles passed 101 platform and 227
+parent-level fixture cases. The fixture parent invokes the ignored internal
+child worker under its own controls. Platform doctests passed 37 cases.
+The shared checkout received the identical checked worker file.
+
+The comparison used one 570-second allowance, retaining the first failed
+checkpoint and the time spent before the causal retry. The repaired graph
+and checkpoint agree on all 1,006 protected inputs of private tree
+`a780c21671f72756e3109fba145f9fd0778902c2`. The worker file hashes to
+`c2ca1dd5ae192738076a2f379f9edb9d4eca6058731cf70f4f540eec94b65fb0`.
+See the [original CRT comparison](windows11-integration.md#vc-runtime-linkage-for-a-complete-direct-msix--22-november-2026).
+
+| Receipt under `resume-pr47-20261210.xUHU9wtG/p6-crt-symbols-20261211.9jzsjvli/` | SHA-256 |
+| --- | --- |
+| `acquisition.json` | `2f3ad365cbd4c9a820e137e43c087e60b154d8b6e739ad57605d181667b1eeb2` |
+| `type-server-readback.json` | `a6a83e86e422bb092498b8d5316a559a6166780c8cae32ee4d1c1c187c4edbee` |
+| `p6-guarded-checkpoint.json` (failed) | `fb256a618b0776c08533af47fd0dafd3172e3d6d373032330a20779e3954fc9b` |
+| `p6-guarded-r2-graph.json` | `b3aa2241fb8def875a34e6da209b449a5452a5999cf220c9772cadea380c30cb` |
+| `p6-guarded-r2-checkpoint.json` | `7e69089fb82709ae24340f1cb3cdb8c0e3fb7a00586ad58a1e528930386496dc` |
+
+The exact vendor replay receipt is `p6-service-vendor-replay-20261211.p30zispt/vendor-admission.json`,
+SHA-256 `c705357221332f97c9f66579a0b951f24f578930b4538bdfedd7648fcb546dc3`.
+
+The remaining allowance expired 73.393 seconds into the repaired dynamic
+command. Its two linker calls carried `/WX`, the original guarded entry,
+and separate role maps. Both EXE/PDB pairs and maps survived. The existing
+hardening, entry, and TLS readbacks passed on their exact bytes, and LLVM
+agreed with the PE reader on 26 direct modules per role, including
+`vcruntime140.dll`, and zero delay imports. The outer timeout left the
+configured custody receipt incomplete and prevented static dispatch. These
+retained images supply scoped static readback only. The comparison stage
+therefore remains incomplete. The timed-out build scratch retired under the
+same writer lock. The private source, graph, checkpoint and exact vendor
+remain available for identity-checked reuse within a separately bounded
+contrast. Finish the existing startup and runtime-dependency comparison
+before using the static route as a delivery candidate.
+
+| Closeout receipt in the same packet | SHA-256 |
+| --- | --- |
+| `probe-execution.json` (initial checkpoint stop) | `dd4d13c725874c62d33fcc46b00155449df27cdc11b27cb18d39e1e01ff6014a` |
+| `probe-execution-r2.json` (aggregate timeout) | `514d3d718716307a98b79739b1f9c523ecadf60512c05f77987cc3a9f0e11d36` |
+| `dynamic-partial-readback.json` | `97adf182911f57fbf7f00f6eae575270ba175e5c3bb83a58d327ce83afb76f0c` |
+| `comparison-retirement.json` | `87ec8564797fe5c7b1fef5cadcdfaf9201ba765cd63877da847dddb121838eb3` |

@@ -14,6 +14,7 @@ mod progress;
 #[path = "address_round/refresh.rs"]
 mod refresh;
 
+pub use progress::AddressAttemptWindow;
 pub use refresh::AddressRoundRefreshOutcome;
 
 use std::{
@@ -35,9 +36,10 @@ use super::{
 };
 use crate::source_policy::{RoundBindings, SourceContext, SourceMode};
 use crate::{
-    Control, ControlHandle, ControlSchedule, FailureSummary, IoCause, IoOutcome, LiveSlot,
-    MAX_TIMEOUT, PACKET_BYTES, PilotError, RECEIVE_BYTES, RunClockContext, SlotReport, Status,
-    TerminalOutcome, TimerAction, attempt_send, finish_timer, latest, prepare_slot, start_timer,
+    ConfirmedSendTiming, Control, ControlHandle, ControlSchedule, FailureSummary, IoCause,
+    IoOutcome, LiveSlot, MAX_TIMEOUT, PACKET_BYTES, PilotError, RECEIVE_BYTES, RunClockContext,
+    SlotReport, Status, TerminalOutcome, TimerAction, attempt_send, finish_timer, latest,
+    prepare_slot, start_timer,
 };
 use progress::Progress;
 
@@ -280,6 +282,9 @@ pub struct PreparedAddressRound {
     /// Test-only observation of a selected slot's actual guarded effects.
     #[cfg(test)]
     test_final_guard_observer: Option<Arc<TestAddressRoundObserver>>,
+    /// Test-only omission of one original terminal time at the receiving boundary.
+    #[cfg(test)]
+    test_withhold_terminal_time_at: Option<u8>,
 }
 
 impl PreparedAddressRound {
@@ -415,6 +420,8 @@ fn prepare_in_context(
             refresh: None,
             #[cfg(test)]
             test_final_guard_observer: None,
+            #[cfg(test)]
+            test_withhold_terminal_time_at: None,
         },
         handle,
     ))
@@ -517,6 +524,8 @@ impl AddressBindRefusal {
 pub struct AddressAttempt {
     /// Checked destination consumed by this actual socket owner.
     peer: SocketAddr,
+    /// Original claim clock reading and guarded request allowance.
+    window: AddressAttemptWindow,
     /// Local monotonic reading after this socket's successful Tokio registration.
     registered_at: Instant,
     /// Historical terminal report; it is never promoted to source admission.
@@ -534,6 +543,22 @@ impl AddressAttempt {
     #[must_use]
     pub fn report(&self) -> &SlotReport {
         &self.report
+    }
+
+    /// Return the original scheduling window retained by this attempt.
+    pub const fn window(&self) -> AddressAttemptWindow {
+        self.window
+    }
+
+    /// Return ordered local send timing whose post-call capture ended strictly
+    /// before this attempt's original exclusive cutoff.
+    ///
+    /// Missing timing leaves the original send disposition intact. This
+    /// history establishes neither OS send timing nor a peer response window.
+    #[must_use]
+    pub fn confirmed_send_before_cutoff(&self) -> Option<ConfirmedSendTiming> {
+        let timing: ConfirmedSendTiming = self.report.confirmed_send_timing()?;
+        (timing.after_call()[1] < self.window.cutoff()).then_some(timing)
     }
 
     /// Return the local monotonic instant after this socket registered with Tokio.
@@ -565,6 +590,8 @@ pub struct AddressUnreportedAttempt {
     index: u8,
     /// Checked destination bound to the registered socket.
     peer: SocketAddr,
+    /// Original claim window, retained beside the unreported registration.
+    window: AddressAttemptWindow,
     /// Original process-local reading after its successful registration.
     registered_at: Instant,
 }
@@ -580,6 +607,11 @@ impl AddressUnreportedAttempt {
     #[must_use]
     pub const fn peer(&self) -> SocketAddr {
         self.peer
+    }
+
+    /// Return the scheduling window for this exact registered candidate.
+    pub const fn window(&self) -> AddressAttemptWindow {
+        self.window
     }
 
     /// Return the original local monotonic reading after registration.
@@ -1163,16 +1195,18 @@ where
     O: FnMut(u8, RoundCheckpoint),
 {
     let (index, peer, _): (u8, SocketAddr, Instant) = claim.parts();
+    let window: AddressAttemptWindow = claim.window();
     let registered_at: Instant = slot.registered_at;
     // Keep accepted setup custody before consuming the only live report owner.
     // Successful transfer replaces it with the terminal attempt.
     report.unreported_attempt = Some(AddressUnreportedAttempt {
         index,
         peer,
+        window,
         registered_at,
     });
     let completed: SlotReport = slot.into_report(index)?;
-    if completed.terminal_at < registered_at {
+    if registered_at < window.claimed_at() || completed.terminal_at < registered_at {
         return Err(PilotError::InternalState);
     }
     if completed.facts().is_some_and(|facts| {
@@ -1187,6 +1221,7 @@ where
     let policy_cause = completed.source_policy_refusal();
     report.attempts.push(AddressAttempt {
         peer,
+        window,
         registered_at,
         report: completed,
     });
@@ -1291,6 +1326,14 @@ where
         #[cfg(test)]
         let slot: LiveSlot = attach_test_final_guard_observer(slot, &prepared);
         let slot = run_attempt(slot, &mut prepared.control, plan.request_end, limits).await;
+        #[cfg(test)]
+        let slot: LiveSlot = {
+            let mut slot: LiveSlot = slot;
+            if prepared.test_withhold_terminal_time_at == Some(claim.parts().0) {
+                slot.terminal_at = None;
+            }
+            slot
+        };
         match transfer_candidate_report(
             slot,
             claim,

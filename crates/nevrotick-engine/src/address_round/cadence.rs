@@ -9,6 +9,7 @@ use std::{
     fmt,
     num::NonZeroU64,
     rc::Rc,
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -215,6 +216,33 @@ impl CadenceTiming {
     }
 }
 
+/// Process-local identity of the sole possible claim under an issued schedule.
+/// This detached identity can travel with historical observations across threads.
+/// The schedule may remain unspent or never become effective. Issuance alone
+/// supplies no completed round, current authority or persistent identity.
+///
+/// ```
+/// use nevrotick_engine::cadence::{CadenceClaimIdentity, CadenceRoundReceipt};
+/// fn transferable<T: Send + Sync>() {}
+/// transferable::<CadenceClaimIdentity>();
+/// transferable::<CadenceRoundReceipt>();
+/// fn is_original(claim: &CadenceClaimIdentity, receipt: &CadenceRoundReceipt) -> bool {
+///     receipt.matches_claim(claim)
+/// }
+/// ```
+///
+/// ```compile_fail,E0451
+/// use nevrotick_engine::cadence::CadenceClaimIdentity;
+/// use std::sync::Arc;
+/// let _forged: CadenceClaimIdentity = CadenceClaimIdentity { allocation: Arc::new(()) };
+/// ```
+#[derive(Clone)]
+#[must_use = "retain the original claim identity for receipt matching"]
+pub struct CadenceClaimIdentity {
+    /// Unique inert allocation for the original issuer's operation.
+    allocation: Arc<()>,
+}
+
 /// A sealed operation carrying its original fixture policy and clock facts.
 ///
 /// ```
@@ -245,6 +273,15 @@ pub struct CadenceUpdate {
     facts: Rc<UpdateFacts>,
 }
 
+impl CadenceUpdate {
+    /// Borrow the detached identity for this schedule's sole possible claim.
+    /// Clone it before handing an expected identity to a receiving owner.
+    #[must_use]
+    pub fn claim_identity(&self) -> &CadenceClaimIdentity {
+        &self.facts.claim_identity
+    }
+}
+
 /// Complete identity and checked timing attached to an original operation.
 struct UpdateFacts {
     /// Actual issuer allocation.
@@ -257,6 +294,8 @@ struct UpdateFacts {
     candidate: NonZeroU64,
     /// Original frame and checked interval, due and cutoff.
     timing: CadenceTiming,
+    /// Detached identity for the only claim this operation can install.
+    claim_identity: CadenceClaimIdentity,
 }
 
 /// Declared evidence available to the controlled fixture policy issuer.
@@ -344,6 +383,9 @@ impl CadencePolicyIssuer {
             predecessor,
             candidate,
             timing,
+            claim_identity: CadenceClaimIdentity {
+                allocation: Arc::new(()),
+            },
         });
         self.frame = Some(Rc::clone(&clock.frame));
         self.last_operation = operation.get();
@@ -544,7 +586,52 @@ enum RoundClaim {
     /// The owner may consider a due trigger.
     Unspent,
     /// The claim was consumed. It retains its returned outcome until transfer.
-    Spent(Option<CadenceRoundOutcome>),
+    Spent(Option<CompletedRound>),
+}
+
+/// Original schedule and its guarded reading when the owner spends its due claim.
+struct ClaimedRound {
+    /// The admitted operation and checked coordinates in the original frame.
+    facts: Rc<UpdateFacts>,
+    /// The reading from that frame at the owner's due guard.
+    reading: Instant,
+}
+
+impl ClaimedRound {
+    /// Bind the owner's checked frame reading to one original schedule once due.
+    fn at_due(facts: &Rc<UpdateFacts>, reading: Instant) -> Option<Self> {
+        let (_, due, _): (Duration, Instant, Instant) = facts.timing.coordinates;
+        if reading < due {
+            return None;
+        }
+        Some(Self {
+            facts: Rc::clone(facts),
+            reading,
+        })
+    }
+}
+
+/// A spent claim with its original pre-driver disposition or returned driver outcome.
+struct CompletedRound {
+    /// The original checked schedule and due-guard reading.
+    claim: ClaimedRound,
+    /// The first outcome for that claim.
+    outcome: CadenceRoundOutcome,
+}
+
+impl CompletedRound {
+    /// Transfer the original outcome and process-local facts independently of the schedule.
+    fn into_receipt(self) -> CadenceRoundReceipt {
+        let (_, due, cutoff): (Duration, Instant, Instant) = self.claim.facts.timing.coordinates;
+        CadenceRoundReceipt {
+            claim_identity: self.claim.facts.claim_identity.clone(),
+            revision: self.claim.facts.candidate,
+            due,
+            claim_reading: self.claim.reading,
+            cutoff,
+            outcome: self.outcome,
+        }
+    }
 }
 
 /// Original installed schedule and its own claim state.
@@ -558,23 +645,17 @@ struct InstalledSchedule {
 impl InstalledSchedule {
     /// Transfer the returned result, leaving the original claim spent.
     fn take_round_receipt(&mut self) -> Option<CadenceRoundReceipt> {
-        let RoundClaim::Spent(outcome) = &mut self.claim else {
+        let RoundClaim::Spent(completed) = &mut self.claim else {
             return None;
         };
-        Some(CadenceRoundReceipt {
-            revision: self.facts.candidate,
-            cutoff: self.facts.timing.coordinates.2,
-            outcome: outcome.take()?,
-        })
+        completed.take().map(CompletedRound::into_receipt)
     }
 }
 
 /// Retained custody of the original operation while its prepared work is outside the owner.
 struct InFlightRound {
-    /// Original schedule operation, including its original frame.
-    facts: Rc<UpdateFacts>,
-    /// Checked inner deadline passed unchanged to the prepared round.
-    cutoff: Instant,
+    /// Original claim with its checked work cutoff and guarded reading.
+    claim: ClaimedRound,
     /// Exact actual watch channel kept through completion transfer.
     handle: ControlHandle,
 }
@@ -621,7 +702,7 @@ impl CadenceRoundWork<'_> {
         &mut self,
         observer: impl Fn(crate::series::TestFinalGuardEvent, &ControlHandle) + Send + Sync + 'static,
     ) {
-        self.prepared.test_final_guard_observer = Some(std::sync::Arc::new(observer));
+        self.prepared.test_final_guard_observer = Some(Arc::new(observer));
     }
 }
 
@@ -642,17 +723,28 @@ pub(super) struct CadenceRoundCompletion {
 ///
 /// ```compile_fail,E0451
 /// use std::{num::NonZeroU64, time::Instant};
-/// use nevrotick_engine::cadence::{CadenceRoundOutcome, CadenceRoundReceipt};
-/// let _forged: CadenceRoundReceipt = CadenceRoundReceipt {
-///     revision: NonZeroU64::MIN,
-///     cutoff: Instant::now(),
-///     outcome: CadenceRoundOutcome::CutoffElapsed,
-/// };
+/// use nevrotick_engine::cadence::{CadenceClaimIdentity, CadenceRoundOutcome, CadenceRoundReceipt};
+/// fn forge(claim_identity: CadenceClaimIdentity) -> CadenceRoundReceipt {
+///     CadenceRoundReceipt {
+///         claim_identity,
+///         revision: NonZeroU64::MIN,
+///         due: Instant::now(),
+///         claim_reading: Instant::now(),
+///         cutoff: Instant::now(),
+///         outcome: CadenceRoundOutcome::CutoffElapsed,
+///     }
+/// }
 /// ```
 #[must_use = "retain the original cadence outcome"]
 pub struct CadenceRoundReceipt {
+    /// Original allocation used by the receiving owner to match this claim.
+    claim_identity: CadenceClaimIdentity,
     /// The original policy revision.
     revision: NonZeroU64,
+    /// The original checked due coordinate.
+    due: Instant,
+    /// The original clock reading used by the due and cutoff guards.
+    claim_reading: Instant,
     /// The original work deadline.
     cutoff: Instant,
     /// The original refusal or report.
@@ -660,10 +752,32 @@ pub struct CadenceRoundReceipt {
 }
 
 impl CadenceRoundReceipt {
+    /// Compare this receipt with the detached identity of the expected claim.
+    /// Equality binds the receipt to one original issuance. Admission and
+    /// accounting at the receiving owner keep their own guards.
+    #[must_use]
+    pub fn matches_claim(&self, expected: &CadenceClaimIdentity) -> bool {
+        Arc::ptr_eq(&self.claim_identity.allocation, &expected.allocation)
+    }
+
     /// Read the original policy revision.
     #[must_use]
     pub const fn revision(&self) -> NonZeroU64 {
         self.revision
+    }
+
+    /// Read the original due coordinate in the process-local fixture frame.
+    #[must_use]
+    pub const fn due(&self) -> Instant {
+        self.due
+    }
+
+    /// Read the fixture clock coordinate that spent the original due claim.
+    ///
+    /// This reading can be at or after the original work cutoff.
+    #[must_use]
+    pub const fn claim_reading(&self) -> Instant {
+        self.claim_reading
     }
 
     /// Read the original work cutoff in the process-local monotonic domain.
@@ -688,7 +802,10 @@ impl fmt::Debug for CadenceRoundReceipt {
     /// Inspect historical metadata and the closed outcome without exposing peer or packet data.
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let Self {
+            claim_identity: _,
             revision,
+            due,
+            claim_reading,
             cutoff,
             outcome,
         } = self;
@@ -702,6 +819,8 @@ impl fmt::Debug for CadenceRoundReceipt {
         formatter
             .debug_struct("CadenceRoundReceipt")
             .field("revision", revision)
+            .field("due", due)
+            .field("claim_reading", claim_reading)
             .field("cutoff", cutoff)
             .field("outcome", &category)
             .finish()
@@ -867,7 +986,7 @@ impl<'a> ControlledCadence<'a> {
                 .installed
                 .as_ref()
                 .is_some_and(|current: &InstalledSchedule| {
-                    Rc::ptr_eq(&current.facts, &active.facts)
+                    Rc::ptr_eq(&current.facts, &active.claim.facts)
                 })
         {
             active
@@ -967,7 +1086,9 @@ impl<'a> ControlledCadence<'a> {
     #[must_use]
     pub fn round_outcome(&self) -> Option<&CadenceRoundOutcome> {
         match &self.installed.as_ref()?.claim {
-            RoundClaim::Spent(outcome) => outcome.as_ref(),
+            RoundClaim::Spent(completed) => completed
+                .as_ref()
+                .map(|round: &CompletedRound| &round.outcome),
             RoundClaim::Unspent => None,
         }
     }
@@ -976,6 +1097,22 @@ impl<'a> ControlledCadence<'a> {
     ///
     /// The claim remains spent. A borrowed result or an absent result does
     /// not alter the original worker or its pending settlement.
+    ///
+    /// ```compile_fail
+    /// #![deny(unused_must_use)]
+    /// use nevrotick_engine::cadence::ControlledCadence;
+    /// fn discard(driver: &mut ControlledCadence<'_>) {
+    ///     driver.take_round_receipt();
+    /// }
+    /// ```
+    ///
+    /// ```
+    /// use nevrotick_engine::cadence::{CadenceRoundOutcome, CadenceRoundReceipt, ControlledCadence};
+    /// fn receive(driver: &mut ControlledCadence<'_>) -> Option<CadenceRoundOutcome> {
+    ///     driver.take_round_receipt().map(CadenceRoundReceipt::into_outcome)
+    /// }
+    /// ```
+    #[must_use = "handle the original cadence round receipt"]
     pub fn take_round_receipt(&mut self) -> Option<CadenceRoundReceipt> {
         self.installed.as_mut()?.take_round_receipt()
     }
@@ -1032,13 +1169,13 @@ impl<'a> ControlledCadence<'a> {
         if !matches!(schedule.claim, RoundClaim::Unspent) {
             return CadenceRoundStart::Disposition(CadenceTrigger::AlreadyClaimed);
         }
-        let (_, due, cutoff): (Duration, Instant, Instant) = schedule.facts.timing.coordinates;
-        if now < due {
+        let Some(claim): Option<ClaimedRound> = ClaimedRound::at_due(&schedule.facts, now) else {
             return CadenceRoundStart::Disposition(CadenceTrigger::Early);
-        }
+        };
         schedule.claim = RoundClaim::Spent(None);
+        let (_, _, cutoff): (Duration, Instant, Instant) = claim.facts.timing.coordinates;
         let preparation: Result<(PreparedAddressRound, ControlHandle), CadenceRoundOutcome> =
-            if now >= cutoff {
+            if claim.reading >= cutoff {
                 Err(CadenceRoundOutcome::CutoffElapsed)
             } else {
                 self.source
@@ -1052,14 +1189,13 @@ impl<'a> ControlledCadence<'a> {
             };
         match preparation {
             Err(outcome) => {
-                schedule.claim = RoundClaim::Spent(Some(outcome));
+                schedule.claim = RoundClaim::Spent(Some(CompletedRound { claim, outcome }));
                 CadenceRoundStart::Disposition(CadenceTrigger::Claimed)
             }
             Ok((prepared, handle)) => {
                 *active = Some(handle.clone());
                 self.in_flight = Some(InFlightRound {
-                    facts: Rc::clone(&schedule.facts),
-                    cutoff,
+                    claim,
                     handle: handle.clone(),
                 });
                 CadenceRoundStart::Prepared(CadenceRoundWork {
@@ -1101,18 +1237,18 @@ impl<'a> ControlledCadence<'a> {
             return Err(completion);
         };
         *frame_active = None;
+        let completed: CompletedRound = CompletedRound {
+            claim: original.claim,
+            outcome: completion.outcome,
+        };
         if self.frame.reading.get().is_some()
             && let Some(schedule) = self.installed.as_mut()
-            && Rc::ptr_eq(&schedule.facts, &original.facts)
+            && Rc::ptr_eq(&schedule.facts, &completed.claim.facts)
         {
-            schedule.claim = RoundClaim::Spent(Some(completion.outcome));
+            schedule.claim = RoundClaim::Spent(Some(completed));
             return Ok(None);
         }
-        Ok(Some(CadenceRoundReceipt {
-            revision: original.facts.candidate,
-            cutoff: original.cutoff,
-            outcome: completion.outcome,
-        }))
+        Ok(Some(completed.into_receipt()))
     }
 
     /// Run the synchronous facade through the same start and exact settlement path.

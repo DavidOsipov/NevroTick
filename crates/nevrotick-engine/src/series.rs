@@ -25,11 +25,11 @@ use super::SoftwareClock;
 use super::{
     ApplicationClockCapture, Control, ControlHandle, ControlSchedule, ExperimentalProfile,
     FailureSummary, IoCause, IoOutcome, LiveSlot, MAX_TIMEOUT, NativeDatagramPlatform,
-    NativeReadOutcome, PACKET_BYTES, PilotError, RECEIVE_BYTES, Rejection, ReplyCommit,
-    RunClockContext, SlotReport, SourceConfigurationSnapshot, SourceIdentity, StagedReply, Status,
-    TerminalOutcome, TimerAction, attempt_send, charge_selected_datagram, classify_read_result,
-    finish_timer, latest, prepare_slot, refresh_source_policy, stage_reply, start_timer,
-    try_commit_reply,
+    NativeReadOutcome, PACKET_BYTES, PilotError, RECEIVE_BYTES, ReadDatagram, Rejection,
+    ReplyCommit, RunClockContext, SlotReport, SourceConfigurationSnapshot, SourceIdentity,
+    StagedReply, Status, TerminalOutcome, TimerAction, attempt_send, charge_selected_datagram,
+    classify_read_result, finish_timer, latest, observe_retired_reply, prepare_slot,
+    refresh_source_policy, stage_observed_reply, start_timer, try_commit_reply,
 };
 use ntp_wire::FrameLimits;
 
@@ -1205,17 +1205,29 @@ fn publish_series_reply_observing(
 }
 
 /// Charge each consumed native datagram once and stage only its whole payload.
-/// A retired slot retains its historical terminal state. I/O and truncation
-/// are consumed here, while staged parse results are returned for publication.
+/// A retired slot retains its terminal state and can preserve an earlier
+/// capture. I/O and truncation are consumed here. Stage pending reads under the original request
+/// cutoff and return their parse result for publication.
 fn stage_selected_series_reply(
     slot: &mut LiveSlot,
     selected: SeriesRead,
     buffer: &[u8; RECEIVE_BYTES],
     limits: FrameLimits,
+    deadline: Instant,
 ) -> Option<Result<StagedReply, Rejection>> {
     let SeriesRead { result, read } = selected;
     let actual = charge_selected_datagram(slot, &result);
     if slot.done() {
+        if let NativeReadOutcome::Datagram { length, source } = result
+            && let Some(bytes) = buffer.get(..length)
+        {
+            let datagram: ReadDatagram<'_> = ReadDatagram {
+                bytes,
+                source,
+                read,
+            };
+            observe_retired_reply(slot, &datagram, limits, deadline);
+        }
         if actual {
             slot.rejected += 1;
         }
@@ -1224,7 +1236,12 @@ fn stage_selected_series_reply(
     match result {
         NativeReadOutcome::Datagram { length, source } => {
             if let Some(bytes) = buffer.get(..length) {
-                return Some(stage_reply(slot, bytes, source, read, limits));
+                let datagram: ReadDatagram<'_> = ReadDatagram {
+                    bytes,
+                    source,
+                    read,
+                };
+                return Some(stage_observed_reply(slot, &datagram, limits, deadline));
             }
             slot.last_rejection = Some(Rejection::Length);
             slot.rejected += 1;
@@ -1249,7 +1266,7 @@ fn handle_series_read(
     deadline: Instant,
     state: Control,
 ) -> Control {
-    stage_selected_series_reply(slot, selected, buffer, limits).map_or(state, |staged| {
+    stage_selected_series_reply(slot, selected, buffer, limits, deadline).map_or(state, |staged| {
         publish_series_reply(slot, control, staged, deadline)
     })
 }
@@ -1275,7 +1292,7 @@ async fn drive_serial_read(
     mut state: Control,
 ) -> Control {
     let Some(staged): Option<Result<StagedReply, Rejection>> =
-        stage_selected_series_reply(slot, selected, buffer, limits)
+        stage_selected_series_reply(slot, selected, buffer, limits, window.deadline)
     else {
         return state;
     };

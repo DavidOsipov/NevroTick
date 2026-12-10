@@ -658,6 +658,29 @@ class WindowsPeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, reason):
                     PE.ui_linked_entry_declarations(original, map_text, entry_object=entry_object)
 
+    def test_ui_linked_entry_decodes_packed_base_relocation_write_intervals(self) -> None:
+        image: bytearray
+        entry_object: bytes
+        map_text: str
+        image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
+        original: dict[str, object] = PE.ui_linked_entry_declarations(
+            bytes(image), map_text, entry_object=entry_object)
+        block_file_offset: int = 0x220  # File-backed block at the fixture's relocation directory RVA.
+        page_rva: int = 0x1000
+        dir64_type_bits: int = 10 << 12
+        before: int = _UI_LINK_GATE_RVA - page_rva - 8
+        after: int = _UI_LINK_GATE_RVA + len(_UI_LINK_TEXT) - page_rva
+        # Both eight-byte writes touch a boundary of the entry without crossing it.
+        struct.pack_into("<IIHH", image, block_file_offset, page_rva, 12,
+                         dir64_type_bits | before, dir64_type_bits | after)
+        self.assertEqual(PE.ui_linked_entry_declarations(
+            bytes(image), map_text, entry_object=entry_object), original)
+
+        # Move only the first write one byte into the compared entry.
+        struct.pack_into("<H", image, block_file_offset + 8, dir64_type_bits | (before + 1))
+        with self.assertRaisesRegex(ValueError, "UI linked entry is covered by a base relocation"):
+            PE.ui_linked_entry_declarations(bytes(image), map_text, entry_object=entry_object)
+
     def test_ui_linked_entry_refuses_coff_relocation_and_symbol_bounds(self) -> None:
         image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
         pin: str = hashlib.sha256(entry_object).hexdigest()

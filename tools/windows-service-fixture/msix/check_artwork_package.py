@@ -358,6 +358,8 @@ def main() -> int:
     cli.add_argument("--pins", required=True, type=Path, help="flat source-name/SHA-256 JSON map")
     cli.add_argument("--pins-sha256", required=True)
     cli.add_argument("--manifest-sha256", required=True, help="digest from the independently held authored manifest")
+    cli.add_argument("--input-set", type=Path, help="original frozen pack-input inventory")
+    cli.add_argument("--input-set-sha256", help="independently retained digest of the pack-input inventory")
     cli.add_argument("--guarded-ui-receipt", type=Path)
     cli.add_argument("--guarded-ui-sha256")
     cli.add_argument("--guarded-ui-source-sha256",
@@ -369,7 +371,11 @@ def main() -> int:
                      help="require the guarded combined fixture with the main-package dependency opt-in")
     args: argparse.Namespace = cli.parse_args()
     recovery_dependency_target: bool = args.recovery_dependency_target
+    input_set: Path | None = args.input_set
+    input_set_sha256: str | None = args.input_set_sha256
     try:
+        reader.require((input_set is None) == (input_set_sha256 is None),
+                       "frozen pack inputs require a path and digest")
         reader.require(all(reader.is_sha256(value) for value in
                            (args.package_sha256, args.pins_sha256, args.manifest_sha256)),
                        "external SHA-256 digests must be lowercase")
@@ -388,6 +394,10 @@ def main() -> int:
                            "guarded startup requires both pinned link receipts, the original UI map and the UI source digest")
         pins: dict[str, str] = read_pins(args.pins, args.pins_sha256)
         pins[MANIFEST] = args.manifest_sha256
+        if input_set is not None and input_set_sha256 is not None:
+            reader.require(reader.is_sha256(input_set_sha256), "frozen pack input SHA-256 must be lowercase")
+            staged_pins: dict[str, str] = reader.read_input_set(input_set, input_set_sha256, PAYLOAD_NAMES)
+            reader.require(staged_pins == pins, "frozen pack inputs differ from independent member pins")
         package: bytes = reader.read_regular(args.package, MAX_ARCHIVE, "package")
         package_sha: str = sha256(package).hexdigest()
         reader.require(package_sha == args.package_sha256, "package SHA-256 differs")
@@ -433,6 +443,8 @@ def main() -> int:
             "payload": signing,
         },
     }
+    if input_set_sha256 is not None:
+        report["input_set_sha256"] = input_set_sha256
     if startup is not None:
         report["startup_inventory"] = startup
     if recovery_dependency_target:

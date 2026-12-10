@@ -302,6 +302,15 @@ direct-download readback, then qualify the installed provider/resource path
 without adding executable content. Final signature, installed resolution and
 applicable padding results remain separate observations.
 
+The [portable signing-output comparison](../metadata/README.md#compare-the-returned-event-resource-dll-with-the-admitted-build)
+binds the two independent image digests and compares the original resource-only
+PE with the returned layout. This source profile permits the checksum and
+Certificate Table directory changes and one aligned, appended current
+Authenticode entry. The certificate payload stays opaque. The
+[Windows qualification handoff](../tasks/windows11-integration.md#event-resource-signing-output-layout-check--11-december-2026)
+retains signature, signer, package membership and installed observations.
+[Microsoft PE format](https://learn.microsoft.com/windows/win32/debug/pe-format#the-attribute-certificate-table-image-only).
+
 ## 5. Authenticode verification before publishing
 
 Apply the per-file Authenticode checks to required supported artifacts on every route. The MSI command applies only if MSI is selected; section 6.1 supplies the separate direct-package/catalog checks. Unsupported commands do not waive required signatures: choose the admitted format verifier and retain distinct results. For section 7.1's accepted interim self-signed MSI, use its separately labelled verification environment and clean-machine trust observation; the recipe below is not permission to suppress an untrusted-chain error or claim public trust.

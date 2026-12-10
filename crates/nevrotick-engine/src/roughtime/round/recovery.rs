@@ -29,6 +29,8 @@ use tokio::{
 
 mod disclosure;
 mod proof;
+#[cfg(test)]
+mod publication_tests;
 
 pub use disclosure::{DisclosureAction, DisclosureError, DisclosureView};
 pub use proof::{ConflictProof, ConflictProofError};

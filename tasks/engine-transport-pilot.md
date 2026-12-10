@@ -40958,3 +40958,148 @@ passed all five stages. Both bind the same 856 source pins and staged tree
 The exact native joined refusal and facade output still need an admitted
 Windows observation. Current mapping withdrawal, calibrated sample admission
 and current metric qualification retain their existing owners.
+
+### AUD9 joined timing export and cadence receipt controls — 10 December 2026
+
+S2.1/W11-W01, Q-S09 and CHECK-07/19/25. The timing facade now keeps the
+joined-pair check in the writer that gates capture projection and opens the
+sink. Its two exact row writer controls exercise absent and `FiletimeReversed`
+pair outcomes without touching the projection or sink, and an accepted pair
+with all six original rows. The facade still requires the original histories,
+peer and local endpoints, complete send accounting, power observations and
+ordered capture spans. The full combined x64-v3 MSVC facade cross-build
+passed all 20 configured stages on 856 product and 17 helper inputs. The
+first attempt refused its WSL-mounted output path during admission. The first
+compiler attempt stopped in warnings-denied Clippy on a capture span passed
+by value. Borrowing the already checked span preserved the inputs and output.
+
+The remaining live control must carry each original Windows reversal through
+the actual joined report, preserve original charge/history, and measure the
+facade output under an admitted native method. The extracted writer tests
+inject the joined disposition. Native Windows runtime and physical clock
+mapping remain open.
+
+The cadence's one-use receipt transfer now has a method-level must-use
+annotation. Compile-fail and legal doctests exercise the external API. A
+separate Rust 1.100 compiler probe against the actual cross-built library
+accepted outcome transfer and emitted the exact ignored-call diagnostic under
+`-D unused-must-use`. The first probe lacked Cargo's recorded dependency
+search paths and received no contract credit. The real activation/receipt test
+checks spent readback and one-use transfer. The quiet-loopback round also tests a genuine first timeout
+and later successful registration whose terminal time is deliberately
+withheld by the private test seam. The original configuration, first timeout,
+second registration and failure survive. The third peer sees no request.
+The first fixture attempt exceeded its two-endpoint admission. The three-peer
+control now supplies the matching endpoint capacity. The configured GNU
+explicit KE row on that source passed nine stages, 741 ordinary tests and
+97 doctests. Its retained input snapshot precedes the Serde merge.
+
+| Receipt under `resume-pr47-20261210.xUHU9wtG/aud9-repairs-20261210.Yro6enzq/` | SHA-256 |
+| --- | --- |
+| `engine/gnu-address-receipt-r2/verification.json` | `a1f9b60aab709d39bb40bc7222b0b699f4e90c8ba7e544d734c906b442fd6dda` |
+| `combined-facade-repair/verification.json` | `3fbc04517389313225afd0fdc99071a543037bc48c1b14c690a23a4c8619603b` |
+| `cadence-external-probe-r2.log` | `da9f6cc927c1f266d5a85c720199ff47315eb58295cdcfc338c12bb956697d88` |
+
+#### Joined wall-order follow-up
+
+The new loopback control binds modeled wall readings to the two exact original
+receipt allocations after normal worker join. The real receiving path applies
+its original guards before using the modeled inputs. A decrease within the
+first receipt produces `NativeFiletimeReversed` and leaves the pair unevaluated.
+A one-tick decrease across individually ordered receipts produces the pair
+refusal `FiletimeReversed`. Equal wall readings at the joined boundary pass
+the comparison. Each case verifies both original histories and the exact
+charged work after report projection.
+
+Windows still checks the original job observation, each packet capture and its
+full QPC and FILETIME ordering before deriving the extent for the joined
+comparison. The timing writer controls above verify that a missing or refused
+pair produces zero rows and an accepted pair produces six. The modeled joined
+test and writer controls cover those two boundaries in portable execution.
+Actual Windows clock capture through the full native timing export remains open.
+The native observation must distinguish the typed within-exchange refusal from
+the between-exchange refusal in the joined report. The original captured
+histories and charges must survive both refusals. The writer must emit zero
+timing rows in those cases and six for the healthy neighbor. Empty timing
+output alone cannot establish the refusal cause.
+
+On tree `c275c0e948d0eb0c0a682ec4dcd5eb491e9b0d07`, GNU Engine ran 344 default
+and 743 explicit KE tests, plus 98 and 99 doctests respectively. The executed
+KE roster contains the new joined wall-order control. Both MSVC target static
+profiles passed all ten combined stages. The x64-v3 facade cross-build passed
+all twenty stages, including PE/PDB readback. These receipts agree on all 858
+product inputs. The cross-build also binds 17 helper inputs. The first model
+attempt stopped at compilation because its receiving branch was missing.
+The next attempt discovered the test under its actual nested path and stopped
+before execution because the selection used a shorter path. Both incomplete
+receipts are retained. The verified five-file delta was applied to the shared
+checkout after matching the input hashes.
+
+| Receipt under `resume-pr47-20261210.xUHU9wtG/aud9-joined-timing-20261210.DyeuY4qD/` | SHA-256 |
+| --- | --- |
+| `gnu-ke/verification.json` (incomplete) | `296150d7fb4ca98afd9852187a0e543909825a4b1c3a42c4caf2126e0026aa1b` |
+| `gnu-current/verification.json` (incomplete) | `333bc532cc1e44733d660bea2d0dec77300af410c15d32e2f4834d0be9110c20` |
+| `gnu-current-r2/verification.json` | `1c8d7b33ff9b86e9fea8c5fadb013fe2deb315bd091e29461d57e4ee97431576` |
+| `gnu-default-current/verification.json` | `ce9694f837024cb55799ba014de37e6523ccc1dc85198fff4307d2f133407725` |
+| `windows-current/verification.json` | `853e9e7732f297b65da9b8ae9acd5610136e2e99412f43a7da5b8dd59b2d8505` |
+| `facade-current/verification.json` | `171124a9134170ddd35ba3950bdda945749d05a3339a3fdbf8fcde5b1ad88fc3` |
+
+### Retain one pre-acquisition chart across original protected jobs — 11 December 2026
+
+S2.1/S2.2 with S1.2/S1.4 and CHECK-7/11/25/27. The [original receiving
+contract](#receiving-transaction-reconciliation--7-november-2026) needs a
+common origin before any accumulated history can use successive
+observations. The controlled two-job owner now captures it before the
+first preparation. Each dormant Control carries the exact chart into
+its worker. The invocation retains it across replacement Controls and
+binds it to immutable managed history after matching the actual Control
+of the committed receipt. Both jobs retain their own invocation IDs,
+individual origins, source revisions, deadlines, Stop and association
+custody. The extra chart pointer is inside the existing managed history
+allocation, outside the inline terminal receipt.
+
+The pair's [readout](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs)
+requires all four original normally joined ordinary receipts. It compares
+each chart allocation with the exact original pair chart and computes the
+shared nominal midpoints from the retained pre-send and receive-return
+readings. It retains whole and half nanoseconds. Partial history produces
+no complete readout. The [controlled facade](../tools/windows-sandbox/engine-facade-consumer.rs)
+checks the four midpoints in original order, alongside its existing
+configuration, exchange, native capture, work and retirement checks.
+This diagnostic supplies no calibrated mapping, current trust, usable
+sample or clock authority. The separately admitted same-source
+history transaction and production suppliers remain open.
+
+The loopback controls compared the four original midpoints with a
+separate integer oracle, refused an equal-valued foreign chart, and
+retained individual source and operation identity across same- and
+different-configuration acquisitions. A delivered suspend before the
+second submission and a terminal authenticated denial left no complete
+chart readout. The first GNU selection mistakenly included a Windows-only
+abnormal join observation. Discovery refused that exact case before test
+execution. The corrected selection used the same frozen candidate and
+completed all nine configured GNU KE commands, including 745 ordinary
+tests and 102 doctests. Five named controls matched discovery and fresh
+JUnit. The independent source review confirmed the binding and layout.
+The exact pre-preparation origin relies on source order and the Control
+guard. A dedicated abnormal-second case remains open.
+
+The formatted snapshot was tree `23a5723e4352cc042cba068807463f73dda33f1b`.
+The GNU checks bind 858 product inputs with canonical SHA-256
+`68d9b3525f240293e202402b50e290a229cd476a16fdad693ab3b889982a50ea`.
+The run retained its first 48.551-second setup attempt and spent 68.185
+seconds on the corrected selection under the original 260-second
+execution allowance. The configured MSVC facade build passed all 20
+stages, including warnings-denied Clippy, the x86-64-v3 link and PE/PDB
+readback. It bound the identical 858 product inputs and exported four
+matching PE/PDB pairs. The copied exports matched their original
+digests and the owned build and source scratch retired. Native Windows
+execution and current affected-file line and mutation qualification
+retain their existing admission and limits.
+
+| Record under `p2-pair-chart-20261211.TXtuChUM/` | SHA-256 |
+| --- | --- |
+| `gnu-ke-r1/verification.json` (incomplete selection) | `a9a22bb26f1e718fe8c3545fc615060c73c9f6a7921bb36538ce2cc1420d2779` |
+| `gnu-ke-r2/verification.json` | `32a8971313c3d3b201dd716e507ff4f703f661a6ffbd00d09b117b835e125074` |
+| `windows-facade/verification.json` | `4f61ae992432a47d61b0165b0fb491e40c405f79c9421a1062bfcc4fd9be5a7a` |
+| `windows-readback-and-retirement.json` | `edc99e62327a91754f41ae0d05a31794564f29eaa05b754a8a0448030f84a6dd` |

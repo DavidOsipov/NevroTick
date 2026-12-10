@@ -320,6 +320,8 @@ class CompileResourceControls(unittest.TestCase):
                     self.assertEqual(arguments[-1], "/baseline-build/entry.obj")
                     (compiled / "entry.obj").write_bytes(b"inert compiler object")
 
+            entry: Path
+            pin: str
             with patch.object(VERIFY, "admit_ui_entry_tools"):
                 entry, pin = VERIFY.compile_ui_entry(work, run)
             self.assertEqual((entry, pin), (compiled / "entry.obj", digest(b"inert compiler object")))
@@ -1331,7 +1333,7 @@ class ProductAdmissionTests(unittest.TestCase):
         """Prepare the existing inert schema-3 source/lock fixture without Cargo."""
         ui = self.root / "crates/nevrotick-ui/Cargo.toml"
         ui.write_text(ui.read_text().replace("[dependencies]\n", '[dependencies]\n'
-            'serde={version="=1.0.229",default-features=false,features=["std"]}\n'
+            'serde={version="=1.0.228",default-features=false,features=["std"]}\n'
             'serde_json={version="=1.0.157",default-features=false,features=["std"]}\n').replace("[target.'cfg(windows)'.dependencies]\n", "[target.'cfg(windows)'.dependencies]\n"
             'slint={version="=1.18.1",default-features=false,features=["std","backend-winit","renderer-software","accessibility","compat-1-18","unstable-winit-030"]}\n'
             'windows={version="=0.62.2",default-features=false,features=["ApplicationModel","Data_Xml_Dom","Foundation","UI_Notifications","Win32_System_Com","Win32_System_WinRT"]}\n').replace(
@@ -1526,7 +1528,7 @@ class ProductAdmissionTests(unittest.TestCase):
         core.write_text(core_healthy)
         self.policy["manifests_sha256"]["crates/time-core/Cargo.toml"] = VERIFY.sha256(core)
         self.write_policy()
-        for name, version in (("serde", "1.0.229"), ("serde_json", "1.0.157")):
+        for name, version in (("serde", "1.0.228"), ("serde_json", "1.0.157")):
             exact = f'{name}={{version="={version}",default-features=false,features=["std"]}}'
             alternatives = (
                 exact.replace('default-features=false', 'default-features=true'),
@@ -3626,8 +3628,10 @@ class ExecutionAccountingTests(unittest.TestCase):
         self.assertNotIn("run", rows["windows-link"])
         self.assertIn("--bin", rows["windows-link"])
 
-    def windows_release_fixture(self, *, ui_resources: tuple[bytes, bytes] | None = None,
-                                static_imports: dict[str, dict[str, tuple[str, ...]]] | None = None):
+    def windows_release_fixture(
+        self, *, ui_resources: tuple[bytes, bytes] | None = None,
+        static_imports: dict[str, dict[str, tuple[str, ...]]] | None = None,
+    ) -> tuple[Path, Path, dict[str, bytes]]:
         fixture_path = Path(__file__).with_name("test_windows_pe.py")
         spec = importlib.util.spec_from_file_location("windows_export_fixtures", fixture_path)
         fixtures = importlib.util.module_from_spec(spec)
@@ -3667,7 +3671,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         entry_path.write_bytes(original_object)
         return image, entry_path
 
-    def complete_msix_handoff_fixture(self, *, guarded: bool = False):
+    def complete_msix_handoff_fixture(self, *, guarded: bool = False) -> Path:
         """Publish the maintained export with checked metadata and controlled PE and PNG bytes."""
         from test_windows_versioninfo import _MANIFEST, record, version_resource
 
@@ -3743,12 +3747,13 @@ class ExecutionAccountingTests(unittest.TestCase):
             base_artwork=artwork, authoring=authoring, ui_entry_object=entry_path)
         return output
 
-    def run_msix_handoff(self, output, pin):
+    def run_msix_handoff(self, output: Path, pin: str) -> tuple[int, str, str]:
         """Exercise the independent receipt pin through the maintained CLI readback mode."""
-        stdout, stderr = io.StringIO(), io.StringIO()
+        stdout: io.StringIO = io.StringIO()
+        stderr: io.StringIO = io.StringIO()
         with (patch.object(VERIFY, "execute", side_effect=AssertionError("Handoff reader entered build")),
               redirect_stdout(stdout), redirect_stderr(stderr)):
-            result = VERIFY.main(["--inspect-msix-handoff", str(output), "--handoff-receipt-sha256", pin])
+            result: int = VERIFY.main(["--inspect-msix-handoff", str(output), "--handoff-receipt-sha256", pin])
         return result, stdout.getvalue(), stderr.getvalue()
 
     def test_msix_handoff_marks_every_observed_leaf_and_leaves_all_production_slots_open(self):
@@ -3859,6 +3864,9 @@ class ExecutionAccountingTests(unittest.TestCase):
         receipt: Path = output / "verification.json"
         original: bytes = receipt.read_bytes()
         pin: str = digest(original)
+        result: int
+        stdout: str
+        stderr: str
 
         sidecar.write_bytes(object_bytes + b"changed")
         result, stdout, stderr = self.run_msix_handoff(output, pin)
@@ -3914,6 +3922,9 @@ class ExecutionAccountingTests(unittest.TestCase):
         report["ui_versioninfo"]["pe_declarations"]["image_sha256"] = changed_pin
         report["ui_preentry"]["image_sha256"] = changed_pin
         receipt.write_text(json.dumps(report), encoding="utf-8")
+        result: int
+        stdout: str
+        stderr: str
         result, stdout, stderr = self.run_msix_handoff(output, digest(receipt.read_bytes()))
         self.assertEqual((result, stdout), (1, ""))
         self.assertIn("Linked UI entry instructions differ from the COFF object", stderr)
@@ -3923,8 +3934,12 @@ class ExecutionAccountingTests(unittest.TestCase):
         self.assertEqual(self.run_msix_handoff(output, digest(original_receipt))[0], 0)
 
     def test_windows_publication_refuses_missing_or_changed_ui_object_before_handoff(self) -> None:
+        release: Path
+        output: Path
         release, output, _ = self.windows_release_fixture()
         output.rmdir()
+        image: Path
+        object_path: Path
         image, object_path = self.write_linked_ui_fixture(release)
         entry: dict[str, object] = VERIFY.read_ui_entry(
             self.work, ROOT, digest(object_path.read_bytes()), digest(image.read_bytes()), entry_object=object_path)

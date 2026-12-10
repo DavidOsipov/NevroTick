@@ -37,6 +37,10 @@ type AcquisitionResult = Result<AcquisitionReport, BoundedAcquisitionError>;
 type AddressRoundResult = Result<AddressRoundReport, BoundedAcquisitionError>;
 
 /// Exactly one producer can publish the invocation's retained result.
+#[expect(
+    clippy::large_enum_variant,
+    reason = "the one result slot is allocated before starting the worker, so publishing original facts needs no allocation"
+)]
 #[must_use]
 enum WorkerResult {
     /// The unchanged fixed-peer series path.
@@ -44,6 +48,10 @@ enum WorkerResult {
     /// The configured, original-cutoff address-round path.
     AddressRound(AddressRoundResult),
 }
+
+/// Fixed inline budget for the worker's single publication slot.
+const MAX_INLINE_WORKER_RESULT_BYTES: usize = 1024;
+const _: () = assert!(size_of::<WorkerResult>() <= MAX_INLINE_WORKER_RESULT_BYTES);
 
 /// Move one prepared owner into the common acquisition thread exactly once.
 enum PreparedWork {

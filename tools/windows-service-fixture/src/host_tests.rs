@@ -2096,10 +2096,10 @@ fn process_mode_refusal_consumes_the_original_dispatch_attempt() {
 
 /// Supply independent policy refusal and historical-detail expectations.
 #[cfg(windows)]
-fn dispatch_policy_refusal_cases() -> [(FixtureError, DispatchFailureDetail); 8] {
+fn dispatch_policy_refusal_cases() -> [(FixtureError, DispatchFailureDetail); 10] {
     use windows_platform_native::{
-        ExtensionPointPolicyError, ImageLoadPolicyError, ServiceErrorModeError,
-        StrictHandlePolicyError,
+        DynamicCodePolicyError, ExtensionPointPolicyError, ImageLoadPolicyError,
+        ServiceErrorModeError, StrictHandlePolicyError,
     };
     [
         (
@@ -2125,6 +2125,20 @@ fn dispatch_policy_refusal_cases() -> [(FixtureError, DispatchFailureDetail); 8]
                 sampled: 0x8000,
                 previous: 0x0002,
             }),
+        ),
+        (
+            FixtureError::DynamicCodePolicy(DynamicCodePolicyError::NotEffective {
+                requested: 9,
+                observed: 1,
+            }),
+            DispatchFailureDetail::DynamicCode(DynamicCodePolicyError::NotEffective {
+                requested: 9,
+                observed: 1,
+            }),
+        ),
+        (
+            FixtureError::DynamicCodePolicy(DynamicCodePolicyError::ReadEffective(0)),
+            DispatchFailureDetail::DynamicCode(DynamicCodePolicyError::ReadEffective(0)),
         ),
         (
             FixtureError::ExtensionPointPolicy(ExtensionPointPolicyError::UnknownInitialFlags(3)),
@@ -2164,6 +2178,7 @@ fn dispatch_policy_refusal_cases() -> [(FixtureError, DispatchFailureDetail); 8]
 #[test]
 fn dispatch_policy_diagnostic_preserves_original_typed_details() -> Result<(), &'static str> {
     use windows_platform::diagnostics::{DecodedRecord, LifecycleObservationClaim};
+    use windows_platform_native::DynamicCodePolicyError;
 
     /// Returns one scripted policy refusal through the actual receipt owner.
     struct RefusingDriver(Option<FixtureError>);
@@ -2175,7 +2190,7 @@ fn dispatch_policy_diagnostic_preserves_original_typed_details() -> Result<(), &
         }
     }
 
-    let cases: [(FixtureError, DispatchFailureDetail); 8] = dispatch_policy_refusal_cases();
+    let cases: [(FixtureError, DispatchFailureDetail); 10] = dispatch_policy_refusal_cases();
     for (error, expected) in cases {
         let once: AtomicBool = AtomicBool::new(false);
         let outcome: OnceLock<super::HostReceipt> = OnceLock::new();
@@ -2197,6 +2212,17 @@ fn dispatch_policy_diagnostic_preserves_original_typed_details() -> Result<(), &
             windows_platform::service::ServiceRole::ClockBroker
         );
         assert_eq!(diagnostic.detail(), expected);
+        if let DispatchFailureDetail::DynamicCode(cause) = expected {
+            let source: Option<&DynamicCodePolicyError> = retained
+                .error
+                .source()
+                .and_then(|error| error.downcast_ref::<DynamicCodePolicyError>());
+            assert_eq!(source, Some(&cause));
+            assert_eq!(
+                retained.error.to_string(),
+                "laboratory service dynamic-code policy refused"
+            );
+        }
         let raw: &[u8; 128] = diagnostic
             .snapshot()
             .required()
@@ -2217,6 +2243,21 @@ fn dispatch_policy_diagnostic_preserves_original_typed_details() -> Result<(), &
         assert_eq!(record.sequence(), 1);
         assert_eq!(record.observation(), LifecycleObservationClaim::Unavailable);
         assert_eq!(diagnostic.snapshot().required().history().len(), 1);
+        assert_eq!(
+            dispatch_with_outcome(
+                LabRole::Engine,
+                &once,
+                &mut driver,
+                &outcome,
+                &dispatch_failure,
+            ),
+            Err(&FixtureError::AlreadyDispatched)
+        );
+        assert!(
+            dispatch_failure
+                .get()
+                .is_some_and(|after| std::ptr::eq(after, retained))
+        );
     }
     Ok(())
 }

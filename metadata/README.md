@@ -181,6 +181,26 @@ The build receipt covers the unsigned DLL. Package assembly, individual
 signing, installed provider access, retention and rendered events remain
 with their existing owners. See the [compiled DLL checkpoint](../tasks/windows11-integration.md#maintained-event-resource-dll-build--21-november-2026).
 
+### Compare the returned event-resource DLL with the admitted build
+
+The [read-only comparison](check_signed_event_resource.py) accepts the exact
+unsigned build digest and the independently retained signing-output digest.
+It checks the original resource-only layout and requires the returned image
+to preserve all original bytes outside the PE checksum and Certificate Table
+directory. It expects one current Authenticode entry at the end of the file.
+
+```sh
+python3 -I -B metadata/check_signed_event_resource.py \
+  --unsigned "$admitted_unsigned_dll" --unsigned-sha256 "$build_digest" \
+  --candidate "$returned_dll" --candidate-sha256 "$signing_output_digest"
+```
+
+The result records both complete image digests and lengths and reports
+`signature_verification: not-run`. Verify the actual signature, signer,
+padding and installed resource resolution through the
+[release signing handoff](../docs/windows-time-signing-guide.md#resource-only-dll-signing-handoff--28-november-2026).
+The existing unsigned event-resource stager has its own admission route.
+
 ## Edit field values and dispositions
 
 The main product/component sections own their existing facts. The `[fields]`

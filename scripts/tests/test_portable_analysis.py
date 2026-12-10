@@ -3007,8 +3007,9 @@ class EvidenceTests(unittest.TestCase):
             vendor: Path = base / "vendor"
             vendor.mkdir()
             proof: str = "tasks/review.md"
-            contexts: tuple[str, str] = ("tools/peer/Cargo.toml", "tools/service/Cargo.toml")
+            contexts: tuple[str, str] = ("tools/peer/Cargo.toml", "tools/windows-service-fixture/Cargo.toml")
             manifests: tuple[str, ...] = ("Cargo.toml", *contexts)
+            fixture_lock: str = "tools/windows-service-fixture/Cargo.lock"
             role_sources: tuple[str, ...] = (
                 "crates/nevrotick-ui/Cargo.toml", "crates/nevrotick-ui/src/main.rs",
                 "crates/nevrotick-engine/Cargo.toml", "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
@@ -3059,7 +3060,7 @@ class EvidenceTests(unittest.TestCase):
                 "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1",
                 "tools/windows-service-fixture/msix/test_prestart_observer.ps1",
             )
-            for name in (*manifests, *role_sources, proof, SCOPE.policy, "scripts/portable-analysis.py",
+            for name in (*manifests, fixture_lock, *role_sources, proof, SCOPE.policy, "scripts/portable-analysis.py",
                          "scripts/prepare-product.py", "scripts/analysis-runtime.py", "scripts/check-analysis.py",
                          "policy/analysis-tools.json", "policy/verification-manifest.toml", ".cargo/mutants.toml"):
                 path: Path = root / name
@@ -3082,7 +3083,7 @@ class EvidenceTests(unittest.TestCase):
                     report: dict = {}
                     session: MODULE.Session = MODULE.Session(root, args, report, SCOPE, {}, ())
                     self.assertEqual(session.product_identity, product)
-                    for relative in (*contexts, *role_sources, proof):
+                    for relative in (*contexts, fixture_lock, *role_sources, proof):
                         copied: Path = session.source / relative
                         if entries:
                             self.assertEqual(copied.read_bytes(), (root / relative).read_bytes())
@@ -3092,7 +3093,7 @@ class EvidenceTests(unittest.TestCase):
                             self.assertNotIn(relative, report["source_sha256"])
                     session.check()
                     if entries:
-                        for relative in (contexts[1], *role_sources):
+                        for relative in (fixture_lock, *role_sources):
                             copied_input: Path = session.source / relative
                             original: bytes = copied_input.read_bytes()
                             copied_input.write_text("# Changed copied role input\n")

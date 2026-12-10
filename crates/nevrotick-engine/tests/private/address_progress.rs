@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{AddressRoundConfig, Progress};
+use super::{AddressAttemptWindow, AddressRoundConfig, Claim, Progress};
 use crate::PilotError;
 
 /// Preserve typed product and fixture failures without unwrapping or suppression.
@@ -55,6 +55,45 @@ fn config(peers: &[SocketAddr], attempt: u64, whole: u64) -> Check<AddressRoundC
         ),
         "the independent fixture has distinct loopback peers and valid finite budgets",
     )?)
+}
+
+/// Distinguish a full allowance and an exact tie from one tick of shortening.
+/// # Errors
+/// Preserve fixture configuration and legal claim failures.
+/// # Panics
+/// Reject an altered original sample, cutoff or strict boundary decision.
+#[test]
+fn original_window_distinguishes_full_tied_and_shortened_allowances() -> Check<()> {
+    let endpoint: SocketAddr = peers()[0];
+    let configuration: AddressRoundConfig = config(&[endpoint], 2, 4)?;
+    let origin: Instant = Instant::now();
+    let cutoff: Instant = origin + Duration::from_secs(4);
+    let boundary: Instant = origin + Duration::from_secs(2);
+    let tick: Duration = Duration::from_nanos(1);
+    let earlier: Instant = boundary
+        .checked_sub(tick)
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let earlier_cutoff: Instant = cutoff
+        .checked_sub(tick)
+        .ok_or(PilotError::DeadlineOverflow)?;
+    for (reading, expected_cutoff, shortened) in [
+        (earlier, earlier_cutoff, false),
+        (boundary, cutoff, false),
+        (boundary + tick, cutoff, true),
+    ] {
+        let mut progress: Progress<'_> = Progress::new(&configuration, cutoff);
+        let claim: Claim<'_, '_> = product_some(
+            progress.claim_next(reading),
+            "candidate before the round cutoff",
+        )?;
+        let window: AddressAttemptWindow = claim.window();
+        assert_eq!(window.claimed_at(), reading);
+        assert_eq!(window.cutoff(), expected_cutoff);
+        assert_eq!(window.shortened_by_round(), shortened);
+        assert_eq!(claim.parts(), (0, endpoint, expected_cutoff));
+        claim.finish(0)?;
+    }
+    Ok(())
 }
 
 /// Consume three independent endpoint expectations in their original order.

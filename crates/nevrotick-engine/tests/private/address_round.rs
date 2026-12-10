@@ -101,6 +101,8 @@ fn occupied_bind_refusal() -> io::Result<io::Error> {
 enum ReplyKind {
     /// A literal ordinary server header with matching origin and nonzero times.
     Ordinary,
+    /// A matching server header whose unsynchronized leap state rejects ordinary time.
+    Unsynchronized,
     /// Observe the real query while the peer sends no response.
     Silent,
     /// A literal RATE control; no address retry may evade its terminal result.
@@ -320,6 +322,9 @@ fn serve_once(
                 reply[24..32].copy_from_slice(&seen.bytes[40..48]);
                 reply[32..40].copy_from_slice(&1_u64.to_be_bytes());
                 reply[40..48].copy_from_slice(&2_u64.to_be_bytes());
+                if matches!(kind, ReplyKind::Unsynchronized) {
+                    reply[0] = 0xe4; // LI=3, VN=4, server mode=4.
+                }
                 if matches!(kind, ReplyKind::RejectedThenOrdinary) {
                     let mut wrong_origin = reply;
                     wrong_origin[24] ^= 0xff;
@@ -1766,14 +1771,15 @@ fn membership_selected_after_socket_setup_fences_the_actual_final_send() -> Chec
     })?;
     authority.select_initial_round_membership(&configuration, SourceAddressSet::new(&[peer])?)?;
     let checkpoint: Control = attempt_send(&mut slot, deadline, &prepared.control);
-    let sent: bool = slot.sent;
+    let sent: bool = slot.sent();
     let queries: u16 = observe_queries(&peer_socket)?.0;
     assert!(
         matches!(
             slot.phase,
-            crate::Phase::Done(TerminalOutcome::SourcePolicy(
-                SourcePolicyError::ConfigurationChanged
-            ))
+            crate::Phase::Done(
+                TerminalOutcome::SourcePolicy(SourcePolicyError::ConfigurationChanged),
+                None
+            )
         ),
         "final send accepted an old membership at the same administrative revision: {sent}, {queries}"
     );
@@ -2341,6 +2347,72 @@ fn wrong_origin_and_mode_do_not_advance_before_the_valid_reply() -> Check<()> {
     Ok(())
 }
 
+/// Preserve a matching reply's original capture even when its time quality is refused.
+/// # Errors
+/// Preserve native driver, peer, report and missing-capture failures.
+/// # Panics
+/// Reject a changed capture, receive count or terminal outcome for either peer reply.
+#[test]
+fn correlated_receive_capture_survives_quality_rejection() -> Check<()> {
+    drop(runtime()?);
+    for (kind, end, status, rejection) in [
+        (
+            ReplyKind::Ordinary,
+            AddressRoundEnd::Reply,
+            Status::Header,
+            None,
+        ),
+        (
+            ReplyKind::Unsynchronized,
+            AddressRoundEnd::Exhausted,
+            Status::Timeout,
+            Some(crate::Rejection::Quality),
+        ),
+    ] {
+        let socket: UdpSocket = bind_peer(IpAddr::V4(Ipv4Addr::LOCALHOST))?;
+        let peer: SocketAddr = socket.local_addr()?;
+        let config: AddressRoundConfig =
+            AddressRoundConfig::new(&[peer], Duration::from_secs(1), Duration::from_secs(2))?;
+        let (prepared, _control): (PreparedAddressRound, ControlHandle) =
+            prepare_address_round(config)?;
+        let schedule: ControlSchedule = ControlSchedule::new(None, None)?;
+        let responder: ReplyPeer = ReplyPeer::spawn(socket, kind)?;
+        let result: Result<AddressRoundReport, PilotError> =
+            execute_address_round(prepared, &schedule);
+        let (report, seen): (AddressRoundReport, Option<SeenQuery>) =
+            joined_result(result, responder.finish())?;
+        let query: SeenQuery = require_query(seen)?;
+        check_query(&query);
+
+        assert_eq!(report.round_end(), end);
+        let [attempt]: &[AddressAttempt] = report.attempts() else {
+            return Err(io::Error::other("expected one original receive attempt").into());
+        };
+        let slot: &SlotReport = attempt.report();
+        assert_eq!(slot.status(), status);
+        assert_eq!(slot.received(), 1);
+        assert_eq!(slot.rejected(), u16::from(rejection.is_some()));
+        assert_eq!(slot.last_rejection(), rejection);
+        let timing: crate::CorrelatedResponseTiming = slot
+            .first_correlated_response_timing()
+            .ok_or("matching v4 server reply did not retain its capture")?;
+        let [opening, closing]: [Instant; 2] = timing.capture();
+        assert_eq!(timing.cutoff(), attempt.window().cutoff());
+        assert!(query.received <= opening && opening <= closing);
+        assert!(closing < timing.cutoff() && closing <= attempt.terminal_at());
+        let facts: Option<&crate::TransportFacts> = slot.facts();
+        assert_eq!(facts.is_none(), rejection.is_some());
+        if let Some(facts) = facts {
+            let committed: crate::SoftwareClock = facts.read_return();
+            assert_eq!(
+                [opening, closing],
+                [committed.monotonic(), committed.monotonic_after()]
+            );
+        }
+    }
+    Ok(())
+}
+
 /// Exhaustion records every original candidate once and preserves distinct tokens.
 /// # Errors
 /// Preserve actual socket/preparation/driver/observation failures.
@@ -2749,6 +2821,113 @@ fn setup_failure_retains_prior_timeout_and_the_actual_injected_cause() -> Check<
     Ok(())
 }
 
+/// Retain a completed timeout when the next real registration cannot transfer its report.
+/// # Errors
+/// Preserve fixture setup, socket and report-read errors.
+/// # Panics
+/// Require the original attempt and registration, failure, and absence of a third send.
+#[test]
+fn later_terminal_transfer_refusal_retains_completed_attempt_and_registration() -> Check<()> {
+    let sockets: [UdpSocket; 3] = [
+        bind_peer(IpAddr::V4(Ipv4Addr::LOCALHOST))?,
+        bind_peer(IpAddr::V4(Ipv4Addr::LOCALHOST))?,
+        bind_peer(IpAddr::V4(Ipv4Addr::LOCALHOST))?,
+    ];
+    let peers: [SocketAddr; 3] = [
+        sockets[0].local_addr()?,
+        sockets[1].local_addr()?,
+        sockets[2].local_addr()?,
+    ];
+    let mut authority: crate::SourcePolicyAuthority = crate::source_policy::isolated_authority(
+        crate::SourcePolicyLimits::new(1, 3, Duration::from_millis(1), Duration::from_millis(4))?,
+    )?;
+    let source: crate::SourceHandle = authority.source(0)?;
+    let configuration: crate::SourceConfigurationSnapshot =
+        authority.install_source_configuration(&source, crate::SourceAddressSet::new(&peers)?)?;
+    let bindings: RoundBindings = source.bind_round(&peers)?;
+    let (mut prepared, _control): (PreparedAddressRound, ControlHandle) =
+        prepare_with_policy(checked_config(&peers)?, Some(bindings.clone()), |bytes| {
+            fixed_entropy(bytes);
+            Ok(())
+        })?;
+    prepared.test_withhold_terminal_time_at = Some(1);
+    let runtime: tokio::runtime::Runtime = runtime()?;
+    let origin: Instant = Instant::now();
+    let deadline: Instant = origin
+        .checked_add(Duration::from_secs(2))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let mut registrations: [Option<(Instant, Instant)>; 3] = [None; 3];
+    let mut acknowledged: [bool; 3] = [false; 3];
+    let report: AddressRoundReport = runtime.block_on(run_round_with(
+        prepared,
+        origin,
+        deadline,
+        &mut |peer, packet, context, control, request_end, round_end| {
+            let mode: SourceMode = candidate_mode(Some(&bindings), peer)?;
+            let outcome: SetupOutcome = setup_address_request_bound(
+                peer,
+                packet,
+                context,
+                control,
+                request_end,
+                round_end,
+                mode,
+            )?;
+            if let SetupOutcome::Ready(slot) = &outcome {
+                let position: usize = peers
+                    .iter()
+                    .position(|candidate: &SocketAddr| *candidate == peer)
+                    .ok_or(PilotError::InternalState)?;
+                registrations[position] = Some((slot.registered_at, request_end));
+            }
+            Ok(outcome)
+        },
+        &mut |index: u8, checkpoint: RoundCheckpoint| {
+            if checkpoint == RoundCheckpoint::After {
+                acknowledged[usize::from(index)] = true;
+            }
+        },
+    ));
+    let [first]: &[AddressAttempt] = report.attempts() else {
+        return Err("the original timeout must be the only transferred attempt".into());
+    };
+    let second: &AddressUnreportedAttempt = report
+        .unreported_attempt()
+        .ok_or("the second registration was discarded")?;
+    assert!(report.driver_entered());
+    assert!(
+        report
+            .source_configuration()
+            .is_some_and(|original| original.same_configuration(&configuration))
+    );
+    assert_eq!(report.round_end(), AddressRoundEnd::Failure);
+    assert!(matches!(
+        report.primary_error(),
+        Some(PilotError::InternalState)
+    ));
+    assert_eq!(first.peer(), peers[0]);
+    assert_eq!(first.report().status(), Status::Timeout);
+    assert_eq!(
+        Some((first.registered_at(), first.window().cutoff())),
+        registrations[0]
+    );
+    assert!(!first.window().shortened_by_round());
+    assert_eq!(second.index(), 1);
+    assert_eq!(second.peer(), peers[1]);
+    assert_eq!(
+        Some((second.registered_at(), second.window().cutoff())),
+        registrations[1]
+    );
+    assert!(first.terminal_at() <= second.window().claimed_at());
+    assert!(second.window().claimed_at() <= second.registered_at());
+    assert_eq!(registrations[2], None);
+    assert_eq!(acknowledged, [true, false, false]);
+    assert_eq!(observe_queries(&sockets[0])?.0, 1);
+    assert_eq!(observe_queries(&sockets[1])?.0, 1);
+    assert_eq!(observe_queries(&sockets[2])?.0, 0);
+    Ok(())
+}
+
 /// A local address refusal can advance the configured round without a peer debit.
 /// The controlled bind result is paired with a real loopback successor.
 /// # Errors
@@ -3037,6 +3216,71 @@ fn global_summary_cutoff_distinguishes_one_nanosecond_before_at_and_after() -> C
     Ok(())
 }
 
+/// Check the terminal report projection when the last post-call reading crosses
+/// the original cutoff, independently of driver wake timing.
+/// # Errors
+/// Preserve fixture chronology, configuration and claim failures.
+/// # Panics
+/// Reject a cutoff check against an earlier reading or a rewritten send result.
+#[test]
+fn confirmed_send_cutoff_checks_the_last_original_capture_reading() -> Check<()> {
+    let origin: Instant = Instant::now();
+    let read = |nanos: u64| -> Result<Instant, PilotError> {
+        origin
+            .checked_add(Duration::from_nanos(nanos))
+            .ok_or(PilotError::DeadlineOverflow)
+    };
+    let clock = |pair: [Instant; 2]| -> crate::ApplicationClockCapture {
+        crate::ApplicationClockCapture::software_only(crate::SoftwareClock {
+            mono: pair[0],
+            utc: std::time::SystemTime::UNIX_EPOCH,
+            mono_after: pair[1],
+        })
+    };
+    let bracket: crate::SendBracket = crate::SendBracket {
+        before: clock([origin, read(1)?]),
+        after: clock([read(2)?, read(4)?]),
+    };
+    let terminal_at: Instant = read(6)?;
+    let timing: ConfirmedSendTiming =
+        ConfirmedSendTiming::from_bracket(&bracket, origin, terminal_at)
+            .ok_or("valid fixture clock bracket was refused")?;
+    let peer: SocketAddr = declared_peer(8162);
+    let config: AddressRoundConfig = checked_config(&[peer])?;
+
+    for (cutoff, expected) in [(read(3)?, None), (read(4)?, None), (read(5)?, Some(timing))] {
+        let mut progress: Progress<'_> = Progress::new(&config, cutoff);
+        let claim: progress::Claim<'_, '_> = progress
+            .claim_next(origin)?
+            .ok_or("positive fixture request window was not issued")?;
+        assert_eq!(claim.window().cutoff(), cutoff);
+        let attempt: AddressAttempt = AddressAttempt {
+            peer,
+            window: claim.window(),
+            registered_at: origin,
+            report: SlotReport {
+                slot: 0,
+                local: declared_peer(8161),
+                outcome: TerminalOutcome::Timeout,
+                terminal_at,
+                send_disposition: crate::SendDisposition::ConfirmedComplete,
+                confirmed_send_timing: Some(timing),
+                first_correlated_response_timing: None,
+                received: 0,
+                rejected: 0,
+                last_rejection: None,
+            },
+        };
+        assert_eq!(attempt.confirmed_send_before_cutoff(), expected);
+        assert!(attempt.report().sent());
+        assert_eq!(attempt.report().confirmed_send_timing(), Some(timing));
+        assert_eq!(attempt.report().status(), Status::Timeout);
+        assert_eq!(attempt.terminal_at(), terminal_at);
+        claim.finish(0)?;
+    }
+    Ok(())
+}
+
 /// The real default setup distinguishes a reached request cutoff from global expiry.
 /// Waiting is a fixture action after actual claim admission; neither original
 /// cutoff is changed. An overscheduled request-only fixture is incomplete.
@@ -3251,11 +3495,11 @@ fn final_writable_guard_rechecks_controls_after_actual_socket_readiness() -> Che
             classify_writable_result(&slot, expected)?;
             if let Some(status) = expected {
                 assert_eq!(slot.terminal().map(TerminalOutcome::status), Some(status));
-                assert!(!slot.sent);
+                assert!(!slot.sent());
                 assert_eq!(slot.send_attempts, 0);
             } else {
                 assert!(
-                    slot.sent,
+                    slot.sent(),
                     "quiet writable neighbor never sent its actual query"
                 );
                 assert_eq!(slot.send_attempts, 1);
@@ -4594,7 +4838,7 @@ fn managed_setup_binding_mismatch(case: &SetupBindingMismatch) -> Check<()> {
             )?;
             if let SetupOutcome::Ready(slot) = &outcome {
                 assert_eq!(slot.peer, actual_peer);
-                assert!(!slot.sent);
+                assert!(!slot.sent());
                 assert_eq!((slot.received, slot.rejected), (0, 0));
                 let observed = slot
                     .policy
@@ -4717,6 +4961,8 @@ enum AddressTransferProposal {
     Missing,
     /// Move the terminal reading one nanosecond before socket registration.
     ReversedTiming,
+    /// Move registration one nanosecond before the exact fixture claim.
+    RegistrationBeforeClaim,
     /// Remove the terminal reading required to build a slot report.
     MissingTerminalTime,
 }
@@ -4759,7 +5005,7 @@ fn joined_source_transfer_slot(
         .into());
     }
     assert_eq!(terminal.status(), Status::Header);
-    assert!(slot.sent);
+    assert!(slot.sent());
     assert_eq!((slot.received, slot.rejected), (1, 0));
     Ok(slot)
 }
@@ -4800,12 +5046,18 @@ fn assert_source_transfer_refusal(
     report: &AddressRoundReport,
     observed: u8,
     peer: SocketAddr,
-    registered_at: Instant,
+    (registered_at, window): (Instant, AddressAttemptWindow),
 ) {
-    let registration: Option<(u8, SocketAddr, Instant)> = report
-        .unreported_attempt()
-        .map(|attempt| (attempt.index(), attempt.peer(), attempt.registered_at()));
-    assert_eq!(registration, Some((0, peer, registered_at)));
+    let registration: Option<(u8, SocketAddr, Instant, AddressAttemptWindow)> =
+        report.unreported_attempt().map(|attempt| {
+            (
+                attempt.index(),
+                attempt.peer(),
+                attempt.registered_at(),
+                attempt.window(),
+            )
+        });
+    assert_eq!(registration, Some((0, peer, registered_at, window)));
     assert_eq!(observed, 0);
     assert!(report.attempts().is_empty() && report.policy_refusals().is_empty());
     assert_eq!(report.end(), AddressRoundEnd::Exhausted);
@@ -4834,7 +5086,14 @@ fn propose_address_transfer_history(
                 .ok_or(PilotError::DeadlineOverflow)?,
         );
     }
-    let crate::Phase::Done(TerminalOutcome::Header { facts, .. }) = &mut slot.phase else {
+    if matches!(proposal, AddressTransferProposal::RegistrationBeforeClaim) {
+        slot.registered_at = slot
+            .run_context
+            .origin
+            .checked_sub(Duration::from_nanos(1))
+            .ok_or(PilotError::DeadlineOverflow)?;
+    }
+    let crate::Phase::Done(TerminalOutcome::Header { facts, .. }, _) = &mut slot.phase else {
         return Err("genuine ordinary terminal result lost its facts".into());
     };
     assert!(
@@ -4862,7 +5121,8 @@ fn propose_address_transfer_history(
     match proposal {
         AddressTransferProposal::Original
         | AddressTransferProposal::OriginalAfterReplacement
-        | AddressTransferProposal::ReversedTiming => {}
+        | AddressTransferProposal::ReversedTiming
+        | AddressTransferProposal::RegistrationBeforeClaim => {}
         AddressTransferProposal::ReplacedConfiguration => {
             facts.source_context = SourceMode::Managed(source.bind(peer)?).source_context();
         }
@@ -4910,6 +5170,7 @@ fn source_transfer_case(proposal: AddressTransferProposal) -> Check<()> {
     let claim = cursor
         .claim_next(origin)?
         .ok_or("known-valid source-transfer phase had no first claim")?;
+    let window: AddressAttemptWindow = claim.window();
     let plan = checked_candidate_setup(&prepared, &claim, &context, deadline)?;
     let limits = FrameLimits::new(PACKET_BYTES, 0).map_err(|_| PilotError::WireSetup)?;
     let responder = ReplyPeer::spawn(socket, ReplyKind::Ordinary)?;
@@ -4943,6 +5204,7 @@ fn source_transfer_case(proposal: AddressTransferProposal) -> Check<()> {
         &foreign,
         peers[0],
     )?;
+    let observed_registration: (Instant, AddressAttemptWindow) = (slot.registered_at, window);
     let mut report = AddressRoundReport::empty(None);
     let mut observed = 0_u8;
     let transferred = transfer_candidate_report(
@@ -4957,14 +5219,16 @@ fn source_transfer_case(proposal: AddressTransferProposal) -> Check<()> {
         AddressTransferProposal::Original | AddressTransferProposal::OriginalAfterReplacement => {
             assert_eq!(transferred?, Some(AddressRoundEnd::Reply));
             assert_source_transfer_history(&report, &source, peers[0], observed, timing);
+            assert_eq!(report.attempts()[0].window(), window);
         }
         AddressTransferProposal::Foreign
         | AddressTransferProposal::Missing
         | AddressTransferProposal::ReplacedConfiguration
         | AddressTransferProposal::ReversedTiming
+        | AddressTransferProposal::RegistrationBeforeClaim
         | AddressTransferProposal::MissingTerminalTime => {
             assert!(matches!(transferred, Err(PilotError::InternalState)));
-            assert_source_transfer_refusal(&report, observed, peers[0], timing.0);
+            assert_source_transfer_refusal(&report, observed, peers[0], observed_registration);
             assert!(matches!(
                 cursor.claim_next(origin),
                 Err(PilotError::InternalState)
@@ -4990,6 +5254,7 @@ fn managed_source_provenance_address_transfer_binds_the_original_candidate() -> 
         AddressTransferProposal::Foreign,
         AddressTransferProposal::Missing,
         AddressTransferProposal::ReversedTiming,
+        AddressTransferProposal::RegistrationBeforeClaim,
         AddressTransferProposal::MissingTerminalTime,
     ] {
         source_transfer_case(proposal)?;
