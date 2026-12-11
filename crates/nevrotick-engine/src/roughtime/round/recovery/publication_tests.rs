@@ -271,7 +271,7 @@ fn round_withdrawal_between_read_and_publication() -> TestResult<()> {
         assert!(matches!(first.progress, Ok(ProbeProgress::Accepted)));
         check_receipt(&round, 0, &first.frames)?;
         if withdrawn {
-            round.before_publish = Some(withdraw_round);
+            round.before_publish.arm(withdraw_round);
         }
         let second: ObservedProbe = observe_probe(&peers[1], round.start_next(), || round.poll())?;
         check_publication(
@@ -319,7 +319,7 @@ fn recovery_withdrawal_between_read_and_publication() -> TestResult<()> {
         assert!(matches!(first.progress, Ok(ProbeProgress::Accepted)));
         check_receipt(&round.round, 0, &first.frames)?;
         if withdrawn {
-            round.round.before_publish = Some(withdraw_recovery);
+            round.round.before_publish.arm(withdraw_recovery);
         }
         let second: ObservedProbe = observe_probe(&peers[1], round.start_next(), || round.poll())?;
         check_publication(
@@ -355,6 +355,32 @@ fn recovery_withdrawal_between_read_and_publication() -> TestResult<()> {
 /// Panics on narrowed support, wrong capture custody or successful refused publication.
 #[test]
 fn local_observation_encloses_the_whole_original_capture() -> TestResult<()> {
+    check_local_observation(Withdrawal::ClockFrame, |invocation, _| {
+        invocation.withdraw(Withdrawal::ClockFrame)
+    })
+}
+
+/// Refuse publication when the exact completed round withdraws during the coordinate read.
+/// # Errors
+/// Returns a fixture, readback or original round withdrawal refusal.
+/// # Panics
+/// Panics if the complete round publishes a sample after its own acknowledged withdrawal.
+#[test]
+fn local_clock_readback_refuses_original_round_withdrawal_during_capture() -> TestResult<()> {
+    check_local_observation(Withdrawal::Round, |_, round| {
+        round.withdraw(Withdrawal::Round)
+    })
+}
+
+/// Exercise the same signed receiver and healthy capture before withdrawing one authority.
+/// # Errors
+/// Returns socket, signed-transcript, enclosure or withdrawal failure.
+/// # Panics
+/// Panics on narrowed support, wrong capture custody or successful refused publication.
+fn check_local_observation(
+    cause: Withdrawal,
+    withdraw: impl FnOnce(&RecoveryControl, &RoundControl) -> Result<(), RoundError>,
+) -> TestResult<()> {
     let calendar: LeapKnowledge<'static> = bundled_leap_knowledge()?;
     let peers: [Operator; PEERS] = fixture_peers()?;
     let mut bindings: [RetryBinding<'_>; PEERS] = [
@@ -388,7 +414,7 @@ fn local_observation_encloses_the_whole_original_capture() -> TestResult<()> {
     let span: Duration = Duration::from_millis(5);
     let closing: Instant = opening + span;
     let (point, (), [(), ()]): (ControlledEnclosedDate<'_>, (), [(); 2]) =
-        checked(round.observe_local_clock_with_state(
+        checked(round.observe_local_clock_for_test(
             || opening,
             || (),
             || Ok::<(), IntervalError>(()),
@@ -403,6 +429,16 @@ fn local_observation_encloses_the_whole_original_capture() -> TestResult<()> {
     let enclosure: &ControlledEnclosure<'_> = bracket.enclosure();
     assert_eq!(enclosure.evaluation_window(), [opening, closing]);
     assert_eq!(enclosure.bounds_unix_ns(), (point_bounds.0, expected_upper));
+    check_state_capture_refusals(&round, opening);
+    check_capture_closing_refusals(&round, opening, closing);
+    check_capture_withdrawal(&round, opening, closing, cause, || {
+        withdraw(&invocation, &original)
+    })?;
+    assert_eq!(
+        refused_clock_without_read(&round),
+        Some(IntervalError::Withdrawn(cause))
+    );
+    assert_eq!(round.status(), RoundStatus::Complete);
     for position in 0..EXCHANGES {
         let exposed: &Receipt = enclosure
             .receipt(position)
@@ -413,46 +449,30 @@ fn local_observation_encloses_the_whole_original_capture() -> TestResult<()> {
             .ok_or("missing original receipt")?;
         assert!(std::ptr::eq(exposed, original));
     }
-
-    check_state_capture_refusals(&round, opening);
-    check_capture_closing_refusals(&round, opening, closing);
-    check_capture_withdrawal(&round, &invocation, opening, closing)?;
-    assert_eq!(
-        refused_clock_without_read(&round),
-        Some(IntervalError::Withdrawn(Withdrawal::ClockFrame))
-    );
-    assert_eq!(round.status(), RoundStatus::Complete);
-    let held: &Receipt = enclosure
-        .receipt(EXCHANGES - 1)
-        .ok_or("missing retained enclosure receipt")?;
-    let original: &Receipt = round
-        .round
-        .receipt(EXCHANGES - 1)
-        .ok_or("missing original receipt after withdrawal")?;
-    assert!(std::ptr::eq(held, original));
     Ok(())
 }
 
-/// Deliver a clock-frame withdrawal during the original coordinate read.
+/// Deliver withdrawal of one original authority during the coordinate read.
 /// # Errors
-/// Returns a refusal to record withdrawal on the original invocation.
+/// Returns a refusal to record withdrawal on the selected authority.
 /// # Panics
 /// Panics if the receiver proceeds to the closing publication check.
 fn check_capture_withdrawal(
     round: &RecoveryRound<'_>,
-    invocation: &RecoveryControl,
     opening: Instant,
     closing: Instant,
+    cause: Withdrawal,
+    withdraw: impl FnOnce() -> Result<(), RoundError>,
 ) -> TestResult<()> {
     let read_time: Cell<Instant> = Cell::new(opening);
     let returned: Cell<bool> = Cell::new(false);
     let withdrawal: Cell<Option<Result<(), RoundError>>> = Cell::new(None);
     let observed: Result<(ControlledEnclosedDate<'_>, (), [(); 2]), IntervalError> = round
-        .observe_local_clock_with_state(
+        .observe_local_clock_for_test(
             || read_time.replace(closing),
             || (),
             || {
-                withdrawal.set(Some(invocation.withdraw(Withdrawal::ClockFrame)));
+                withdrawal.set(Some(withdraw()));
                 Ok(())
             },
             || {
@@ -460,10 +480,7 @@ fn check_capture_withdrawal(
                 Some(closing)
             },
         );
-    assert_eq!(
-        observed.err(),
-        Some(IntervalError::Withdrawn(Withdrawal::ClockFrame))
-    );
+    assert_eq!(observed.err(), Some(IntervalError::Withdrawn(cause)));
     assert!(!returned.get());
     checked(
         withdrawal
@@ -505,7 +522,7 @@ fn check_state_capture<'a>(
     let state: Cell<LocalState> = Cell::new(states[0]);
     let coordinates: u64 = 941;
     let (date, retained, observed): (ControlledEnclosedDate<'_>, u64, [LocalState; 2]) =
-        checked(round.observe_local_clock_with_state(
+        checked(round.observe_local_clock_for_test(
             || {
                 calls.borrow_mut().push(LocalRead::CaptureTime);
                 capture_time.replace(closing)
@@ -576,7 +593,7 @@ fn check_state_capture_refusals(round: &RecoveryRound<'_>, opening: Instant) {
     ] {
         let calls: RefCell<Vec<LocalRead>> = RefCell::new(Vec::new());
         let refused: Result<(ControlledEnclosedDate<'_>, (), [(); 2]), LocalReadRefusal> = round
-            .observe_local_clock_with_state(
+            .observe_local_clock_for_test(
                 || {
                     calls.borrow_mut().push(LocalRead::CaptureTime);
                     start
@@ -602,7 +619,7 @@ fn check_state_capture_refusals(round: &RecoveryRound<'_>, opening: Instant) {
 fn refused_clock_without_read(round: &RecoveryRound<'_>) -> Option<IntervalError> {
     let calls: RefCell<Vec<LocalRead>> = RefCell::new(Vec::new());
     let refused: Result<(ControlledEnclosedDate<'_>, (), [(); 2]), IntervalError> = round
-        .observe_local_clock_with_state(
+        .observe_local_clock_for_test(
             || {
                 calls.borrow_mut().push(LocalRead::CaptureTime);
                 Instant::now()
@@ -644,7 +661,7 @@ fn check_capture_closing_refusals(round: &RecoveryRound<'_>, opening: Instant, c
     ] {
         let read_time: Cell<Instant> = Cell::new(start);
         let observation: Result<(ControlledEnclosedDate<'_>, (), [(); 2]), IntervalError> = round
-            .observe_local_clock_with_state(
+            .observe_local_clock_for_test(
                 || read_time.replace(end),
                 || (),
                 || Ok(()),

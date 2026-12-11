@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import textwrap
 import unittest
 from unittest.mock import patch
 
@@ -24,8 +25,8 @@ SPEC.loader.exec_module(MODULE)
 LIBRARY: str = "src/lib.rs"
 INTEGRATION: str = "tests/roughtime_verification.rs"
 ROSTER: dict[str, list[str]] = {
-    LIBRARY: [f"roughtime::fixture::unit_{index:02}" for index in range(32)],
-    INTEGRATION: [f"fixture::integration_{index:02}" for index in range(63)],
+    LIBRARY: [f"roughtime::fixture::unit_{index:02}" for index in range(40)],
+    INTEGRATION: [f"fixture::integration_{index:02}" for index in range(67)],
 }
 LIB_HEADER: str = (
     "     Running unittests src/lib.rs "
@@ -35,6 +36,34 @@ INTEGRATION_HEADER: str = (
     "     Running tests/roughtime_verification.rs "
     "(/work/target/llvm-cov-target/x86_64-unknown-linux-gnu/debug/build/nevrotick-engine/"
     "fedcba9876543210/out/roughtime_verification-fedcba9876543210)")
+
+
+MODULE_DECLARATION: re.Pattern[str] = re.compile(
+    r'(?m)^(?:#\[path = "([^"\n]+)"\]\n)?(?:pub(?:\([^)]+\))? )?mod (\w+)(;| \{)$'
+)
+
+
+def declared_tests(path: Path, prefix: tuple[str, ...] = ()) -> list[str]:
+    """Read test identities from the current formatted source's declared module tree."""
+    def collect(source: str, directory: Path, names: tuple[str, ...]) -> list[str]:
+        result: list[str] = []
+        for test in re.finditer(r"(?m)^#\[test\]\nfn (\w+)\(", source):
+            result.append("::".join((*names, test[1])))
+        for module in MODULE_DECLARATION.finditer(source):
+            override, name, placement = module.groups()
+            qualified: tuple[str, ...] = (*names, name)
+            if placement == ";":
+                child: Path = path.parent / override if override else directory / (name + ".rs")
+                result.extend(declared_tests(child, qualified))
+            else:
+                body: str = source[module.end():]
+                close: re.Match[str] | None = re.search(r"(?m)^}", body)
+                if close is None:
+                    raise AssertionError("Inline test module has no closing delimiter.")
+                result.extend(collect(textwrap.dedent(body[:close.start()]), directory / name, qualified))
+        return result
+
+    return sorted(collect(path.read_text(), path.with_suffix(""), prefix))
 
 
 def libtest_block(header: str, names: list[str], filtered: int) -> str:
@@ -70,10 +99,10 @@ class RoughtimeLineExecutionTests(unittest.TestCase):
             "wrong executable in correct header": text.replace(
                 "/out/nevrotick_engine-", "/out/roughtime_verification-", 1),
             "ignored case": text.replace(f"test {unit} ... ok", f"test {unit} ... ignored", 1)
-            .replace("32 passed; 0 failed; 0 ignored", "31 passed; 0 failed; 1 ignored", 1),
+            .replace("40 passed; 0 failed; 0 ignored", "39 passed; 0 failed; 1 ignored", 1),
             "undeclared ignored case": text.replace(
                 f"test {unit} ... ok", f"test {unit} ... ok\ntest extra ... ignored", 1),
-            "misstated filtered count": text.replace("283 filtered out", "282 filtered out", 1),
+            "misstated filtered count": text.replace("311 filtered out", "310 filtered out", 1),
         }
         for label, damaged in cases.items():
             with self.subTest(label=label), self.assertRaises(MODULE.Incomplete):
@@ -81,12 +110,27 @@ class RoughtimeLineExecutionTests(unittest.TestCase):
 
     @staticmethod
     def healthy() -> str:
-        return (libtest_block(LIB_HEADER, ROSTER[LIBRARY], 283) + "\n"
+        return (libtest_block(LIB_HEADER, ROSTER[LIBRARY], 311) + "\n"
                 + libtest_block(INTEGRATION_HEADER, ROSTER[INTEGRATION], 0))
 
 
 class RoughtimeLineAdmissionTests(unittest.TestCase):
     """Check policy, manifest and CLI role isolation without opening a Session."""
+
+    def test_reads_exact_current_declarations_by_binary(self) -> None:
+        _, roster = MODULE.read_roughtime_line_policy(ROOT)
+        engine: Path = ROOT / "crates/nevrotick-engine"
+        self.assertIn(
+            '#[cfg(feature = "roughtime-verification")]\npub mod roughtime;',
+            (engine / LIBRARY).read_text(),
+        )
+        declared: dict[str, list[str]] = {
+            LIBRARY: declared_tests(engine / "src/roughtime.rs", ("roughtime",)),
+            INTEGRATION: declared_tests(engine / INTEGRATION),
+        }
+        self.assertEqual({binary: len(names) for binary, names in declared.items()},
+                         {LIBRARY: 40, INTEGRATION: 67})
+        self.assertEqual(roster, declared)
 
     def test_registered_sources_separate_fixture_implementations(self) -> None:
         policy, _ = MODULE.read_roughtime_line_policy(ROOT)
@@ -102,16 +146,19 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
 
     def test_test_source_does_not_supply_production_line_credit(self) -> None:
         scope = MODULE.ROUGHTIME_LINE_SCOPE
-        disclosure: str = "/work/source/" + scope.select("all")["disclosure"]
-        fixture: str = disclosure.removesuffix(".rs") + "/tests.rs"
-        report: dict[str, object] = {"data": [{"files": [
-            {"filename": disclosure, "summary": {"lines": {"count": 100, "covered": 89}}},
-            {"filename": fixture, "summary": {"lines": {"count": 300, "covered": 300}}},
-        ]}]}
-        with self.assertRaisesRegex(MODULE.Incomplete, "below 90 percent"):
-            MODULE.COMMON.coverage_counts(scope, report, disclosure)
-        report["data"][0]["files"][0]["summary"]["lines"]["covered"] = 90
-        self.assertEqual(MODULE.COMMON.coverage_counts(scope, report, disclosure)["covered_lines"], 90)
+        for owner, fixture_name in (("disclosure", "tests"), ("clock_observation", "test_support")):
+            production: str = "/work/source/" + scope.select("all")[owner]
+            fixture: str = production.removesuffix(".rs") + f"/{fixture_name}.rs"
+            production_lines: dict[str, int] = {"count": 100, "covered": 89}
+            report: dict[str, object] = {"data": [{"files": [
+                {"filename": production, "summary": {"lines": production_lines}},
+                {"filename": fixture, "summary": {"lines": {"count": 300, "covered": 300}}},
+            ]}]}
+            with self.subTest(owner=owner):
+                with self.assertRaisesRegex(MODULE.Incomplete, "below 90 percent"):
+                    MODULE.COMMON.coverage_counts(scope, report, production)
+                production_lines["covered"] = 90
+                self.assertEqual(MODULE.COMMON.coverage_counts(scope, report, production)["covered_lines"], 90)
 
     def test_reads_current_policy_and_challenges_threshold_and_manifest(self) -> None:
         scope_path: Path = Path("policy/engine-roughtime-line-analysis.json")
@@ -125,9 +172,9 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
             shutil.copyfile(ROOT / manifest_path, manifest_file)
             policy, roster = MODULE.read_roughtime_line_policy(root)
             self.assertEqual({name: len(cases) for name, cases in roster.items()},
-                             {LIBRARY: 32, INTEGRATION: 63})
+                             {LIBRARY: 40, INTEGRATION: 67})
             self.assertEqual(policy["line_minimum_percent"], 90)
-            self.assertEqual(len(policy["critical_files"]), 11)
+            self.assertEqual(len(policy["critical_files"]), 12)
 
             policy_bytes: bytes = policy_file.read_bytes()
             policy_file.write_text(json.dumps({**policy, "line_minimum_percent": 89}))
@@ -148,6 +195,15 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
             with self.assertRaisesRegex(MODULE.Incomplete, "registered security owner"):
                 MODULE.read_roughtime_line_policy(root)
 
+            clock: str = '"crates/nevrotick-engine/src/roughtime/round/recovery/clock_observation.rs"'
+            self.assertEqual(manifest.count(clock), 2)
+            for index in (manifest.index(clock), manifest.rindex(clock)):
+                with self.subTest(clock_entry=index), self.assertRaisesRegex(
+                        MODULE.Incomplete, "registered security owner"):
+                    manifest_file.write_text(manifest[:index] + clock.replace(".rs", "_other.rs")
+                                             + manifest[index + len(clock):])
+                    MODULE.read_roughtime_line_policy(root)
+
             disclosure: str = '"crates/nevrotick-engine/src/roughtime/round/recovery/disclosure.rs"'
             self.assertEqual(manifest.count(disclosure), 2)
             for changed in (
@@ -167,7 +223,7 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
                     manifest_file.write_text(before + replacement + after)
                     MODULE.read_roughtime_line_policy(root)
 
-    def test_refuses_missing_misassigned_and_substituted_disclosure_tests(self) -> None:
+    def test_refuses_missing_misassigned_and_substituted_current_cases(self) -> None:
         scope_path: Path = Path("policy/engine-roughtime-line-analysis.json")
         manifest_path: Path = Path("policy/verification-manifest.toml")
         with tempfile.TemporaryDirectory() as folder:
@@ -176,16 +232,19 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
             shutil.copyfile(ROOT / scope_path, root / scope_path)
             shutil.copyfile(ROOT / manifest_path, root / manifest_path)
             policy, roster = MODULE.read_roughtime_line_policy(root)
-            disclosure: str = "roughtime::round::recovery::disclosure::tests::base64_literal_padding_cases"
-            self.assertIn(disclosure, roster[LIBRARY])
+            clock: str = (
+                "roughtime::round::recovery::publication_tests::"
+                "local_clock_readback_refuses_original_round_withdrawal_during_capture"
+            )
+            self.assertIn(clock, roster[LIBRARY])
             for label in ("missing", "wrong binary", "same count substitution"):
                 inventory: dict[str, list[str]] = {binary: names.copy() for binary, names in roster.items()}
-                inventory[LIBRARY].remove(disclosure)
+                inventory[LIBRARY].remove(clock)
                 if label == "wrong binary":
                     integration_case: str = inventory[INTEGRATION].pop(0)
                     inventory[LIBRARY].append(integration_case)
                     inventory[LIBRARY].sort()
-                    inventory[INTEGRATION].append(disclosure)
+                    inventory[INTEGRATION].append(clock)
                     inventory[INTEGRATION].sort()
                 elif label == "same count substitution":
                     inventory[LIBRARY].append("roughtime::fixture::alien")

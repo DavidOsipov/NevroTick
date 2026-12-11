@@ -1400,24 +1400,20 @@ struct ManagedClockRead {
         Result<crate::clock_capture::JobClockBracket, windows_platform_native::ClockReadError>,
 }
 
-/// Compare the original submission and join observations for timing use.
-/// Equal successful reads convey no continuity or calibrated mapping.
+/// Compare the original compatibility and adjustment settings at two ordered read sites.
+/// Each site's raw clock bracket has separate receiving and ordering checks.
 /// # Errors
-/// Preserve absent, failed or unsupported presentation before checking adjustment.
+/// Preserve failed or unsupported presentation before checking adjustment.
 /// Refuse an adjustment read failure or a change in any of its three fields.
 #[cfg(windows)]
-fn check_managed_clock_reads(
-    reads: Option<[ManagedClockRead; 2]>,
+fn check_managed_clock_settings(
+    [before, after]: [ManagedClockRead; 2],
 ) -> Result<(), ProtectedTimingObservationRefusal> {
     use ProtectedTimingObservationRefusal::{
-        AdjustmentChanged, AdjustmentReadFailed, PresentationReadFailed, PresentationUnavailable,
-        UnsupportedPresentation,
+        AdjustmentChanged, AdjustmentReadFailed, PresentationReadFailed, UnsupportedPresentation,
     };
     use windows_platform_native::LeapPresentation::Compatibility;
 
-    let Some([before, after]): Option<[ManagedClockRead; 2]> = reads else {
-        return Err(PresentationUnavailable);
-    };
     match (before.presentation, after.presentation) {
         (Ok(Compatibility), Ok(Compatibility)) => (),
         (Ok(_), Ok(_)) => return Err(UnsupportedPresentation),
@@ -1440,7 +1436,7 @@ fn check_managed_job_clock_reads(
 ) -> Result<[crate::clock_capture::JobClockBracket; 2], ProtectedTimingObservationRefusal> {
     let [opening, closing]: [ManagedClockRead; 2] =
         reads.ok_or(ProtectedTimingObservationRefusal::PresentationUnavailable)?;
-    check_managed_clock_reads(reads)?;
+    check_managed_clock_settings([opening, closing])?;
     Ok([
         opening
             .job_clock

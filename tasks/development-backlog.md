@@ -1461,6 +1461,48 @@ Clippy check passed.
 Explicit Clone/Copy refusals, updated compiler and per-file metric bindings,
 native persistence, production ownership and physical durability remain open.
 
+#### AUD11 journal recovery and historical compatibility — 11 December 2026
+
+S3.3 / ER-W02 and CHECK-10/12/15. The locked file reader distinguishes a
+short booked extent from other read or barrier failures. Both refusal cases
+retain the original fence, charge, record count and single applied effect.
+A separate file case persists both the reservation and its no-effect outcome
+with uncertain acknowledgements, then confirms the original outcome by
+readback. It checks the two exact records, one charge, zero effects, spent
+witnesses and historical replay. The standalone GNU fixture passed 239 tests
+across its executed targets, with one explicitly ignored subprocess entry.
+The parent controls separately observe their intended child exits. GNU and
+MSVC-target fixture Clippy passed.
+
+The matched GNU/debug compiler role binds the 861-input current product and
+28 protected inputs. It executed its legal consumer before 16 exact compiler
+error refusals and three exact `unused_must_use` refusals. The added cases
+challenge both witnesses' private fields, separate `Clone` and `Copy` uses,
+and the storage capability required for each readback. The earlier eleven-case
+receipt and journal metric results keep their historical source identities.
+
+The compatibility run compiled the exact `af6a55a` and current journal owner,
+codec and locked file adapter against the admitted GNU fixture dependencies.
+Both readers replayed the former writer's legacy file. The current writer
+appended a schema-2 no-effect outcome beside the legacy history. The former
+reader returned `Unsupported` with identical file bytes and effect trace.
+The current reader then reopened the same mixed file and replayed both
+outcomes while preserving the total charge and original effect count.
+
+| Retained result | SHA-256 |
+| --- | --- |
+| `aud11-supp-service-gnu-dec11c.json` | `3a6ed559409593582b62fd834b20eb6b493197e593aed25f926ce8d740ffa230` |
+| `analysis-aud11-supp-contracts-dec11a/verification.json` | `8df7af6d8f264e65227f58749c01f17b9f080f67e64534c792f900a29bf88733` |
+| `aud11-supplement-20261211.rkJRkiAp/fixture-clippy-r2.json` | `222a47f9ed1e55beee9db06e432f542330c29421af147c44a92b15c7de431711` |
+| `aud11-supplement-20261211.rkJRkiAp/journal-compatibility-final/verification.json` | `d45f1f0019aa7c6b07ee82fc3c72d99f59ef06b68fa1a3804cd644a5bc10f825` |
+
+The earlier fixture compile caught two now-redundant I/O type qualifications.
+The first Clippy run caught the extended append body and three opaque empty
+trace assertions. The correction preserves the acknowledgement cutpoint and
+shows the observed trace on assertion failure. The same packet retains the complete
+legacy and mixed files, original reader source and exact compatibility commands.
+Current journal metrics, native storage custody and physical durability remain open.
+
 #### Same-owner uncertain outcome confirmation — 11 December 2026
 
 S3.3 / ER-W02, CHECK-10/12/15. An outcome append that explicitly returns

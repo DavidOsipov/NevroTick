@@ -526,7 +526,7 @@ pub enum JournalRecord {
 pub enum ReadFailure {
     /// Required provisioned storage is missing.
     Missing,
-    /// Complete protected read or strict representation checks failed.
+    /// Storage is truncated, malformed or inconsistent with the expected records.
     Corrupt,
     /// Custody, I/O or recovery durability barrier is unavailable.
     Unavailable,
@@ -578,7 +578,7 @@ pub trait JournalStorage {
 /// Volatile proof that the original reservation returned uncertainty before any effect.
 ///
 /// Only the live journal owner creates this value. A storage adapter receives a
-/// temporary borrow and cannot construct the proof from recovered bytes.
+/// temporary borrow. Neither `Clone` nor `Copy` is available for this proof.
 pub struct UnattemptedReservation {
     /// Exact original reservation and its operation identity.
     operation: ClockOperation,
@@ -609,8 +609,9 @@ pub trait ReservationReadbackStorage: JournalStorage {
 
 /// The live owner's exact known result after its outcome append returned uncertainty.
 ///
-/// Only the original owner can construct this value. Storage receives a borrowed
-/// expectation to compare against durable bytes.
+/// Only the original owner can construct this value. Storage borrows the
+/// expectation to compare against durable bytes. Neither `Clone` nor `Copy` is
+/// available for this expectation.
 pub struct UnconfirmedOutcome {
     /// Exact charged operation with a possibly persisted outcome slot.
     operation: ClockOperation,
@@ -793,7 +794,8 @@ pub enum OperationError {
     OutcomeReadback(ReadFailure),
     /// This owner retains no eligible evidence for the requested settlement.
     SettlementUnavailable,
-    /// Explicit settlement retry definitely wrote nothing; eligibility remains.
+    /// The settlement append definitely wrote nothing. The original live owner
+    /// retains eligibility to retry the known outcome.
     OutcomeNotWritten,
 }
 
@@ -1060,7 +1062,8 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
     /// # Errors
     /// `SettlementUnavailable` means no eligible live proof or trailing slot.
     /// A refused readback consumes eligibility and leaves the reservation fenced.
-    /// An outcome `NoWrite` permits only the existing known-outcome retry.
+    /// An outcome `NoWrite` returns `OutcomeNotWritten` and permits only the
+    /// existing known-outcome retry.
     /// A returned uncertain outcome permits only exact readback. An unwinding
     /// settlement leaves neither retry eligibility nor a terminal acknowledgement.
     pub fn reconcile_unattempted_reservation(&mut self) -> Result<Execution, OperationError>

@@ -58,8 +58,8 @@ use crate::{
     native_pipe_write::{NativeWritePoll, NativeWriteStart},
 };
 
-/// Stable slots include the native pipe histories and the split power-cycle case.
-const BROKER_CASES: usize = 63;
+/// Stable slots include the native pipe histories and the reply-order controls.
+const BROKER_CASES: usize = 64;
 /// Each scenario owns one fresh registered mailbox and one independent counter.
 static MAILBOXES: [BrokerClockChanges; BROKER_CASES] =
     [const { BrokerClockChanges::new() }; BROKER_CASES];
@@ -314,7 +314,7 @@ fn private_status_requires_its_role_and_charges_every_frame() -> Result<(), Box<
             .err();
         let reply: Reply = session.receive(pending.delivery())?;
         let repeated: Option<SessionFault> = session.receive(pending.delivery()).err();
-        let available: bool = pending.resolve(reply)?;
+        let available: bool = session.resolve_reply(pending, reply)?;
         let following = client.request()?;
         let exhausted: Option<SessionFault> = session.receive(following.delivery()).err();
         let closed: Option<SessionFault> = session.receive(following.delivery()).err();
@@ -368,7 +368,8 @@ fn split_requests_publish_once_and_charge_one_attempt() -> Result<(), Box<dyn Er
                 request.complete_fragment(last).err(),
                 Some(SessionFault::Closed)
             );
-            *slot = pending.resolve(reply)?;
+            drop(request);
+            *slot = session.resolve_reply(pending, reply)?;
         }
         let next = client.request()?;
         let refused: Option<SessionFault> = session.receive(next.delivery()).err();
@@ -552,6 +553,17 @@ fn private_status_refuses_withdrawal_at_reply_consumption() -> Result<(), Box<dy
     assert_inline_status_withdrawal()
 }
 
+/// Reply decision and original connection accounting after inline consumption.
+#[derive(Debug, Eq, PartialEq)]
+struct InlineStatusObservation<T> {
+    response: Result<T, SessionFault>,
+    final_observation_reached: bool,
+    connection_open: bool,
+    last_request: Option<super::RequestId>,
+    next_request: Option<u64>,
+    remaining: u8,
+}
+
 /// Check the synchronous convenience consumer at its own final owner observation.
 /// # Errors
 /// Propagate fixture admission or cleanup failures.
@@ -559,34 +571,35 @@ fn private_status_refuses_withdrawal_at_reply_consumption() -> Result<(), Box<dy
 /// Fails if the old status is returned, the connection is closed, or the request
 /// is left unaccounted after withdrawal.
 fn assert_inline_status_withdrawal() -> Result<(), Box<dyn Error>> {
-    let observed: Result<_, SessionFault> = with_broker::<62, _>(|owner, clock, stop| {
-        let (mut session, mut client): (
-            BrokerStatusSession<'_, Reporter, ScriptClock<'_>>,
-            EngineStatusClient,
-        ) = BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
-        // Admission, receipt and dispatch see revision 1. Consumption withdraws it.
-        session.clock.final_action = Some((3, DecisionAction::Deliver(0x10)));
-        let response: Result<BrokerAvailability, SessionFault> =
-            client.read_availability(&mut session);
-        Ok((
-            response,
-            session.clock.reached,
-            session.connection.get(),
-            session.last,
-            client.next,
-            session.remaining,
-        ))
-    })?;
+    let observed: Result<InlineStatusObservation<BrokerAvailability>, SessionFault> =
+        with_broker::<62, _>(|owner, clock, stop| {
+            let (mut session, mut client): (
+                BrokerStatusSession<'_, Reporter, ScriptClock<'_>>,
+                EngineStatusClient,
+            ) = BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
+            // Admission, receipt and dispatch see revision 1. Consumption withdraws it.
+            session.clock.final_action = Some((3, DecisionAction::Deliver(0x10)));
+            let response: Result<BrokerAvailability, SessionFault> =
+                client.read_availability(&mut session);
+            Ok(InlineStatusObservation {
+                response,
+                final_observation_reached: session.clock.reached,
+                connection_open: session.connection.get(),
+                last_request: session.last,
+                next_request: client.next,
+                remaining: session.remaining,
+            })
+        })?;
     assert_eq!(
         observed,
-        Ok((
-            Err(SessionFault::ClockRevisionWithdrawn),
-            true,
-            true,
-            super::RequestId::new(1).ok(),
-            Some(2),
-            super::FRAME_BUDGET - 1,
-        ))
+        Ok(InlineStatusObservation {
+            response: Err(SessionFault::ClockRevisionWithdrawn),
+            final_observation_reached: true,
+            connection_open: true,
+            last_request: super::RequestId::new(1).ok(),
+            next_request: Some(2),
+            remaining: super::FRAME_BUDGET - 1,
+        })
     );
     Ok(())
 }
@@ -666,7 +679,9 @@ fn broker_poll_samples_during_a_partial_frame() -> Result<(), Box<dyn Error>> {
         let reply: Reply = request
             .complete_fragment(body)?
             .ok_or(SessionFault::Frame(FrameError::Length))?;
-        Ok((partial, before, poll, after, pending.resolve(reply)?))
+        drop(request);
+        let available: bool = session.resolve_reply(pending, reply)?;
+        Ok((partial, before, poll, after, available))
     })?;
     assert_eq!(
         actual,
@@ -738,8 +753,8 @@ fn split_status_across_power_cycle<const N: usize>(
     let crossing_reply: Reply = request
         .complete_fragment(body)?
         .ok_or(SessionFault::Frame(FrameError::Length))?;
-    let crossing: bool = pending.resolve(crossing_reply)?;
     drop(request);
+    let crossing: bool = session.resolve_reply(pending, crossing_reply)?;
     let crossing_reads: u32 = GETTERS[N].load(SeqCst);
     let after_crossing: u8 = session.remaining;
 
@@ -1662,10 +1677,9 @@ fn native_anonymous_request_refuses_before_dispatch() -> Result<(), Box<dyn Erro
         let retired: bool = matches!(read.begin(1), Err(IdentifiedReadError::Retired));
         drop(request);
         let late: Frame = encode_reply(pending.id, true);
-        let refused: Result<bool, SessionFault> = pending.resolve(Reply {
-            connection: std::rc::Rc::clone(&session.connection),
-            frame: late,
-            positive_revision: None,
+        let refused: Result<bool, SessionFault> = pending.resolve_delivery(Delivery {
+            connection: &session.connection,
+            bytes: late.as_bytes(),
         });
         assert_eq!(start, NativeReadStart::Queued);
         assert!(
@@ -2121,7 +2135,8 @@ fn private_status_refuses_foreign_mismatched_and_late_replies() -> Result<(), Bo
                 let other_pending: PendingStatus<'_> = other_sender.request()?;
                 other_session.receive(other_pending.delivery())?
             };
-            let foreign_result: Result<bool, SessionFault> = pending.resolve(foreign);
+            let foreign_result: Result<bool, SessionFault> =
+                session.resolve_reply(pending, foreign);
             let other_live: BrokerAvailability =
                 other_sender.read_availability(&mut other_session)?;
             let earlier: [u8; 18] = [1, 0, 1, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, b'{', b'}'];
@@ -2131,11 +2146,15 @@ fn private_status_refuses_foreign_mismatched_and_late_replies() -> Result<(), Bo
                     bytes: &earlier,
                 })
                 .err();
-            let wrong_id: Result<bool, SessionFault> = sender.request()?.resolve(local);
+            let wrong_id: Result<bool, SessionFault> =
+                session.resolve_reply(sender.request()?, local);
             let late_pending = sender.request()?;
             let late_reply: Reply = session.receive(late_pending.delivery())?;
             drop(session);
-            let late: Result<bool, SessionFault> = late_pending.resolve(late_reply);
+            let late: Result<bool, SessionFault> = late_pending.resolve_delivery(Delivery {
+                connection: &late_reply.connection,
+                bytes: late_reply.frame.as_bytes(),
+            });
             let reopened: Option<SessionFault> =
                 BrokerStatusSession::open(owner, clock, stop, LabRole::Engine).err();
             Ok::<_, SessionFault>((
@@ -2311,45 +2330,85 @@ fn private_status_client_refuses_send_at_original_cutoff() -> Result<(), Box<dyn
     Ok(())
 }
 
-/// A broker reply admitted before expiry cannot be newly published at expiry.
+/// A correlated reply is refused at expiry, and a stale ID is refused before that guard.
 /// # Errors
 /// Preserves a fixture startup or shutdown failure.
 /// # Panics
-/// Fails if the completed broker dispatch or the later client refusal is lost.
+/// Fails if expiry precedes correlation or a completed dispatch publishes at expiry.
 #[test]
 #[cfg_attr(
     windows,
     ignore = "requires an explicitly admitted read-only Windows clock fixture"
 )]
 fn private_status_client_rechecks_cutoff_after_broker_reply() -> Result<(), Box<dyn Error>> {
-    let observed: Result<_, SessionFault> = with_broker::<22, _>(|owner, clock, stop| {
-        let (mut session, mut client) =
-            BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
-        let exchange_cutoff: Instant = session.cutoff;
-        // Send admission, request receipt and broker decision all see the
-        // earlier time. Only the receiving client's final observation expires.
-        session.clock.final_action = Some((3, DecisionAction::Advance(exchange_cutoff)));
-        let response: Result<BrokerAvailability, SessionFault> =
-            client.read_availability(&mut session);
-        Ok((
-            response,
-            session.clock.reached,
-            client.next,
-            session.remaining,
-            session.last,
-            session.connection.get(),
-        ))
-    })?;
+    let observed: Result<InlineStatusObservation<BrokerAvailability>, SessionFault> =
+        with_broker::<22, _>(|owner, clock, stop| {
+            let (mut session, mut client): (
+                BrokerStatusSession<'_, Reporter, ScriptClock<'_>>,
+                EngineStatusClient,
+            ) = BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
+            let exchange_cutoff: Instant = session.cutoff;
+            // Only the consuming client's final observation is at expiry.
+            session.clock.final_action = Some((3, DecisionAction::Advance(exchange_cutoff)));
+            let response: Result<BrokerAvailability, SessionFault> =
+                client.read_availability(&mut session);
+            Ok(InlineStatusObservation {
+                response,
+                final_observation_reached: session.clock.reached,
+                connection_open: session.connection.get(),
+                last_request: session.last,
+                next_request: client.next,
+                remaining: session.remaining,
+            })
+        })?;
     assert_eq!(
         observed,
-        Ok((
-            Err(SessionFault::Expired),
-            true,
-            Some(2),
-            super::FRAME_BUDGET - 1,
-            super::RequestId::new(1).ok(),
-            false
-        ))
+        Ok(InlineStatusObservation {
+            response: Err(SessionFault::Expired),
+            final_observation_reached: true,
+            connection_open: false,
+            last_request: super::RequestId::new(1).ok(),
+            next_request: Some(2),
+            remaining: super::FRAME_BUDGET - 1,
+        })
+    );
+
+    let miscorrelated: Result<InlineStatusObservation<bool>, SessionFault> =
+        with_broker::<63, _>(|owner, clock, stop| {
+            let (mut session, mut client): (
+                BrokerStatusSession<'_, Reporter, ScriptClock<'_>>,
+                EngineStatusClient,
+            ) = BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
+            let earlier_reply: Reply = {
+                let earlier: PendingStatus<'_> = client.request()?;
+                session.receive(earlier.delivery())?
+            };
+            let current: PendingStatus<'_> = client.request()?;
+            let _current_reply: Reply = session.receive(current.delivery())?;
+            // The complete stale-ID reply competes with an exact expiry if the
+            // owner is sampled before correlation. Both requests remain charged.
+            session.clock.final_action = Some((0, DecisionAction::Advance(session.cutoff)));
+            let response: Result<bool, SessionFault> =
+                session.resolve_reply(current, earlier_reply);
+            Ok(InlineStatusObservation {
+                response,
+                final_observation_reached: session.clock.reached,
+                connection_open: session.connection.get(),
+                last_request: session.last,
+                next_request: client.next,
+                remaining: session.remaining,
+            })
+        })?;
+    assert_eq!(
+        miscorrelated,
+        Ok(InlineStatusObservation {
+            response: Err(SessionFault::Frame(FrameError::Correlation)),
+            final_observation_reached: false,
+            connection_open: true,
+            last_request: super::RequestId::new(2).ok(),
+            next_request: Some(3),
+            remaining: super::FRAME_BUDGET - 2,
+        })
     );
     Ok(())
 }

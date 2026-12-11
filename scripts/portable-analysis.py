@@ -525,6 +525,7 @@ ENGINE_ROUGHTIME_LINE_SUBJECTS = (
     ("round", "crates/nevrotick-engine/src/roughtime/round.rs"),
     ("selection", "crates/nevrotick-engine/src/roughtime/round/selection.rs"),
     ("recovery", "crates/nevrotick-engine/src/roughtime/round/recovery.rs"),
+    ("clock_observation", "crates/nevrotick-engine/src/roughtime/round/recovery/clock_observation.rs"),
     ("disclosure", "crates/nevrotick-engine/src/roughtime/round/recovery/disclosure.rs"),
     ("proof", "crates/nevrotick-engine/src/roughtime/round/recovery/proof.rs"),
     ("interval", "crates/nevrotick-engine/src/roughtime/interval.rs"),
@@ -4414,6 +4415,11 @@ class Session:
         self.listing_deadline = listing_deadline
         _require_private_output(self.root, args.output_dir)
         self.dependency_policy, self.product_identity = PRODUCT.admit_product(self.root)
+        if scope.policy == ENGINE_ROUGHTIME_LINE_POLICY or is_roughtime_inventory_scope(scope):
+            candidate: str = canonical_sha256(self.product_identity)
+            report.update(product_candidate_sha256=candidate, product_source_file_count=len(self.product_identity))
+            if candidate != policy.get("candidate_sha256"):
+                raise Incomplete("Engine Roughtime requires its exact declared product candidate.")
         external_contracts = policy.get("admission_status") in {
             "admitted-engine-external-contracts-only", "admitted-domain-external-contracts-only"}
         if external_contracts:

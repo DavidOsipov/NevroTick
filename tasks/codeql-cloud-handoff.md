@@ -1012,3 +1012,14 @@ files outside its loaded manifest and syntax diagnostics in formal sources.
 The job summary does not map all 63 files to those diagnostic classes. The
 selector-flow follow-up must verify the selected branches and edges in the
 extracted database before relying on its results for that Engine path.
+
+## Hosted extraction follow-up at ed85e28 — 11 December 2026
+
+The [completed Rust job](https://github.com/DavidOsipov/NevroTick/actions/runs/48733612412/job/149808571204)
+reports 698 Rust files scanned, 635 extracted without errors and 63 with
+errors. Comparing the path and text of the actual extractor diagnostics
+with `af6a55a` preserves all 332 previous records across the same 63 paths.
+The two additional records are expansion failures for `panic_2021` in
+the Engine's `receiving_cases.rs` and `worker_tests.rs`. The Engine `select!`
+expansion failure also persists. Complete extraction and database-level
+selector-flow readback remain open.

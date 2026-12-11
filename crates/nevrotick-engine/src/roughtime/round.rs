@@ -37,7 +37,11 @@ pub mod recovery;
 mod selection;
 
 #[cfg(test)]
+use self::publication_checkpoint::BeforePublish;
+#[cfg(test)]
 mod date_tests;
+#[cfg(test)]
+mod publication_checkpoint;
 #[cfg(test)]
 mod worker_tests;
 
@@ -348,6 +352,26 @@ impl RoundControl {
     }
 }
 
+/// The production receiver proceeds directly to the original publication guard.
+#[cfg(not(test))]
+struct BeforePublish;
+
+#[cfg(not(test))]
+impl BeforePublish {
+    /// No publication preparation is required.
+    const READY: Self = Self;
+
+    /// Keep the original verification result and the authority unchanged.
+    fn after_read(
+        &mut self,
+        _: &Result<Option<StagedReceipt<'_>>, ExchangeError>,
+        _: &RoundControl,
+        _: Option<&RecoveryControl>,
+    ) {
+        let Self = self;
+    }
+}
+
 /// Fixed-roster owner of exactly one live probe and up to nine original receipts.
 #[must_use = "retain the ordered round until its original authority settles"]
 pub struct OrderedRound<'a> {
@@ -382,9 +406,8 @@ pub struct OrderedRound<'a> {
     receipts: Vec<Receipt>,
     /// Current progress or absorbing terminal disposition.
     status: RoundStatus,
-    /// One controlled withdrawal after verification releases the read guards.
-    #[cfg(test)]
-    before_publish: Option<fn(&RoundControl, Option<&RecoveryControl>)>,
+    /// Publication checkpoint after verification releases the read guards.
+    before_publish: BeforePublish,
 }
 
 impl<'a> OrderedRound<'a> {
@@ -497,8 +520,7 @@ impl<'a> OrderedRound<'a> {
             retries: None,
             receipts,
             status: RoundStatus::Active,
-            #[cfg(test)]
-            before_publish: None,
+            before_publish: BeforePublish::READY,
         })
     }
 
@@ -641,12 +663,8 @@ impl<'a> OrderedRound<'a> {
                 _ => return Err(RoundError::NoProbe),
             };
         drop(read_guard);
-        #[cfg(test)]
-        if matches!(&observed, Ok(Some(_)))
-            && let Some(before_publish) = self.before_publish.take()
-        {
-            before_publish(self.control, self.recovery);
-        }
+        self.before_publish
+            .after_read(&observed, self.control, self.recovery);
         let _current: EffectGuards<'a> = match self.current() {
             Ok(guard) => guard,
             Err(error) => return self.unavailable(error),

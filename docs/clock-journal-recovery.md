@@ -120,10 +120,22 @@ historical replay. The charge, operation count and consumed slot stay accounted
 for. Confirmation calls no append, current-guard check or backend effect.
 
 Absent, partial or different records and failed synchronization leave the
-owner fenced. A readback failure or unwind spends the expectation. A proven
+owner fenced. The file adapter classifies unexpected EOF at the booked extent
+as corrupt and other read or synchronization I/O failures as unavailable.
+A readback failure or unwind spends the expectation. A proven
 `NoWrite` allows only the append path above. An unknown effect, append unwind
 or restart supplies no live expectation. A restarted owner can still recover a
 complete terminal record through ordinary validated recovery.
+
+The fixture deliberately replaces an applied outcome with a well-formed
+`NoEffect(BackendRejected)` record for the same operation. The live owner
+rejects it during exact readback and stays fenced. After restart, recovery
+replays the persisted no-effect result, retains the original charge and clears
+the fence. The independent trace still contains the one applied effect.
+Production storage must preserve the integrity and authorized provenance of the
+exact booked outcome across restart. Shape checks and a fresh durability barrier
+alone cannot establish that the bytes describe the actual effect. The fixture
+trace serves as a test oracle, and production storage qualification remains open.
 
 ### Same-owner reconciliation of an unattempted reservation
 
@@ -140,8 +152,10 @@ describes durable historical no effect. No current guard is queried, no effect
 is attempted and the original charge remains consumed. Fresh work goes through
 ordinary current admission. Failed readback or unwind consumes the live proof
 and keeps the fence. After successful reservation readback, proven outcome
-`NoWrite` permits the existing known-outcome retry. An explicitly uncertain
-outcome append permits only the confirmation above. Restart never reconstructs
+`NoWrite` returns `OutcomeNotWritten` and permits the existing known-outcome
+retry. An explicitly uncertain outcome append permits only the confirmation
+above. Successful confirmation after both uncertain appends returns the
+durable historical no-effect result with the original charge. Restart never reconstructs
 the live proof, including when it finds an intact reservation with no outcome.
 
 ## Identity, authority and retained allowances
@@ -265,15 +279,18 @@ exact-source equivalence and no unresolved survivors. Its selected compiler
 contracts and exact-index secret scan have their recorded scope. Production
 storage, Windows durability and complete emergency recovery remain open.
 
-The current source candidate includes the same-owner retry above. Its initial
-metric failure remains historical. Two discriminating private bookkeeping
-controls now produce a passed configured metric gate: **439/447 executable
-lines**, **80 assertion-backed catches**, 32 compiler-unviable variants and only
-the two reviewed equivalent misses. Raw score is 80/82; adjusted score is 80/80,
-with zero unresolved survivors/timeouts. Current compiler contracts also pass.
-These portable results qualify no production storage, Windows durability,
-complete function/guard semantics or integrated clock authority. The
-[current S3.3 continuation](../tasks/development-backlog.md#same-owner-known-outcome-persistence-retry--4-december-2026)
-retains that patch, failed checkpoint and next controls. The
+**Historical same-owner retry checkpoint — 4 December 2026.** Two private
+bookkeeping controls passed the configured metric gate for the reviewed source
+at `d62bc0d68d66e234c25ee6b74ebe46db6526d9d9`. Coverage reached **439/447
+executable lines**. The 114 mutants yielded **80 assertion-backed catches**, 32
+compiler-unviable variants and two exact independently reviewed equivalent
+misses. The raw score was 80/82 and the adjusted score was 80/80, with zero
+unresolved survivors or timeouts. Compiler controls passed for the recorded
+candidate. The archived Python fixture exercises evidence receiving for these
+exact review inputs. Current source metrics and compiler evidence require their
+own candidate binding. The results leave production storage, Windows durability,
+complete function and guard semantics, and integrated clock authority open. The
+[S3.3 continuation](../tasks/development-backlog.md#same-owner-known-outcome-persistence-retry--4-december-2026)
+retains the patch, original failed checkpoint and corrective controls. The
 [development queue](plans/development-plan.md#7-next-executable-task-for-a-development-agent)
 keeps its existing order and holds.

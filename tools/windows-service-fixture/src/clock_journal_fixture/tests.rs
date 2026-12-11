@@ -3,7 +3,7 @@
 
 use std::{
     fs::{File, OpenOptions},
-    io::{Seek as _, SeekFrom, Write as _},
+    io::{ErrorKind, Seek as _, SeekFrom, Write as _},
 };
 
 use windows_platform::clock_journal::{
@@ -550,6 +550,105 @@ fn same_owner_confirms_uncertain_reservation_and_persists_no_effect() -> Result<
     lab.finish()
 }
 
+/// Confirm both uncertain appends in order on the same locked journal.
+///
+/// # Errors
+/// Propagates checked construction, owned file/trace reads, recovery and cleanup.
+/// # Panics
+/// Fails if either readback loses custody, repeats an append or effect, or
+/// changes the reservation's original accounting.
+#[test]
+fn same_owner_confirms_two_uncertain_appends_without_an_effect() -> Result<(), TestError> {
+    let lab: Lab = Lab::new()?;
+    let request: ClockOperation = operation(81, 25)?;
+    let future: ClockOperation = operation(82, -15)?;
+    let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?
+        .with_fault(WriteFault::UncertainReservationThenOutcome);
+    let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+        owner(storage, &lab.trace(), BackendPlan::Stable)?;
+    let no_effect: KnownOutcome =
+        KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged);
+    assert_eq!(
+        journal.execute(request),
+        Err(OperationError::ReservationUncertain)
+    );
+    assert_status(journal.status(), 25, 1, 1);
+    assert_eq!(
+        journal.status().fence(),
+        Some(FenceReason::ReservationUncertain)
+    );
+    assert!(matches!(
+        LabFile::recover(&lab.journal()),
+        Err(StoreError::Locked)
+    ));
+    assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
+
+    assert_eq!(
+        journal.reconcile_unattempted_reservation(),
+        Err(OperationError::OutcomeUncertain)
+    );
+    assert_status(journal.status(), 25, 1, 2);
+    assert_eq!(
+        journal.status().fence(),
+        Some(FenceReason::OutcomeUncertain)
+    );
+    assert_eq!(
+        journal.execute(request),
+        Err(OperationError::UnknownOutcome)
+    );
+    assert_eq!(
+        journal.execute(future),
+        Err(OperationError::Fenced(FenceReason::OutcomeUncertain))
+    );
+    assert_eq!(
+        journal.reconcile_unattempted_reservation(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        journal.retry_known_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
+    let before: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
+    assert_eq!(before.len(), FILE_BYTES);
+    assert_eq!(&before[..SLOT_BYTES], &raw_slot(HEADER)?);
+    assert_eq!(&before[SLOT_BYTES..2 * SLOT_BYTES], &raw_slot(RESERVED)?);
+    assert_eq!(
+        &before[2 * SLOT_BYTES..3 * SLOT_BYTES],
+        &raw_slot(RESERVATION_NOT_ACKNOWLEDGED)?
+    );
+    assert!(before[3 * SLOT_BYTES..].iter().all(|byte: &u8| *byte == 0));
+
+    assert_eq!(
+        journal.reconcile_uncertain_outcome(),
+        Ok(Execution::Replayed(no_effect))
+    );
+    assert_eq!(
+        journal.reconcile_uncertain_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(journal.execute(request), Ok(Execution::Replayed(no_effect)));
+    assert_status(journal.status(), 25, 1, 2);
+    assert_eq!(journal.status().fence(), None);
+    assert_eq!(
+        std::fs::read(lab.journal()).map_err(|_| TestError::Io)?,
+        before
+    );
+    assert!(matches!(
+        LabFile::recover(&lab.journal()),
+        Err(StoreError::Locked)
+    ));
+    assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
+    assert_eq!(
+        journal.execute(future),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    assert_status(journal.status(), 40, 2, 4);
+    assert_eq!(observed_effects(&lab.trace())?, vec![(82, -15)]);
+    drop(journal);
+    lab.finish()
+}
+
 /// Missing, partial or freshly unsynchronized reservations cannot be settled.
 ///
 /// # Errors
@@ -987,16 +1086,16 @@ fn same_owner_confirms_uncertain_outcome_without_repeating_effect() -> Result<()
     lab.finish()
 }
 
-/// An absent, partial, different, or freshly unsynchronized outcome remains fenced.
+/// An absent, partial, different, unreadable or unsynchronized outcome remains fenced.
 ///
 /// # Errors
 /// Propagates checked construction, owned file I/O, recovery and trace reads.
 /// # Panics
 /// Fails if refusal changes bytes, repeats the effect, loses the charged fence,
-/// or allows retry or a reopened owner to use the original witness.
+/// or allows retry or a reopened owner to use the original witness. The
+/// deliberately substituted terminal record also tests what recovery replays.
 #[test]
-fn same_file_outcome_readback_refuses_absent_partial_wrong_and_failed_sync() -> Result<(), TestError>
-{
+fn failed_outcome_readback_preserves_fence_and_charge() -> Result<(), TestError> {
     let applied: [u8; SLOT_BYTES] = raw_slot(APPLIED)?;
     let mut partial: [u8; SLOT_BYTES] = [0; SLOT_BYTES];
     partial[..3].copy_from_slice(&applied[..3]);
@@ -1019,6 +1118,16 @@ fn same_file_outcome_readback_refuses_absent_partial_wrong_and_failed_sync() -> 
             ReadFailure::Unavailable,
             applied,
         ),
+        (
+            WriteFault::UncertainOutcomeReadbackReadError(ErrorKind::UnexpectedEof),
+            ReadFailure::Corrupt,
+            applied,
+        ),
+        (
+            WriteFault::UncertainOutcomeReadbackReadError(ErrorKind::WouldBlock),
+            ReadFailure::Unavailable,
+            applied,
+        ),
     ] {
         let lab: Lab = Lab::new()?;
         let request: ClockOperation = operation(81, 25)?;
@@ -1037,6 +1146,10 @@ fn same_file_outcome_readback_refuses_absent_partial_wrong_and_failed_sync() -> 
             journal.reconcile_uncertain_outcome(),
             Err(OperationError::SettlementUnavailable)
         );
+        assert_eq!(
+            journal.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
         assert_status(journal.status(), 25, 1, 2);
         assert_eq!(
             journal.status().fence(),
@@ -1050,6 +1163,11 @@ fn same_file_outcome_readback_refuses_absent_partial_wrong_and_failed_sync() -> 
             journal.execute(operation(82, -15)?),
             Err(OperationError::Fenced(FenceReason::OutcomeUncertain))
         );
+        assert!(matches!(
+            LabFile::recover(&lab.journal()),
+            Err(StoreError::Locked)
+        ));
+        assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
         drop(journal);
 
         let bytes: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
@@ -1058,23 +1176,65 @@ fn same_file_outcome_readback_refuses_absent_partial_wrong_and_failed_sync() -> 
         assert_eq!(&bytes[SLOT_BYTES..2 * SLOT_BYTES], &raw_slot(RESERVED)?);
         assert_eq!(&bytes[2 * SLOT_BYTES..3 * SLOT_BYTES], &outcome_slot);
         assert!(bytes[3 * SLOT_BYTES..].iter().all(|byte: &u8| *byte == 0));
-        let recovery: Result<LabFile, StoreError> = LabFile::recover(&lab.journal());
-        if fault == WriteFault::PartialOutcome {
-            assert!(matches!(
-                recovery,
-                Err(StoreError::Read(ReadFailure::Corrupt))
-            ));
-        } else {
-            let mut reopened: JournalOwner<LabFile, SimulatedBackend> =
-                owner(recovery?, &lab.trace(), BackendPlan::Stable)?;
-            assert_eq!(
-                reopened.reconcile_uncertain_outcome(),
-                Err(OperationError::SettlementUnavailable)
-            );
-        }
+        assert_recovery_after_outcome_readback_refusal(&lab, request, fault)?;
         assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
         lab.finish()?;
     }
+    Ok(())
+}
+
+/// Check what ordinary recovery can publish from the persisted bytes.
+///
+/// # Errors
+/// Propagates unexpected file recovery or backend setup failure.
+/// # Panics
+/// Fails if recovery admits a malformed slot, reconstructs a live witness,
+/// or changes the original charge or persisted outcome.
+fn assert_recovery_after_outcome_readback_refusal(
+    lab: &Lab,
+    request: ClockOperation,
+    fault: WriteFault,
+) -> Result<(), TestError> {
+    let recovery: Result<LabFile, StoreError> = LabFile::recover(&lab.journal());
+    if fault == WriteFault::PartialOutcome {
+        assert!(matches!(
+            recovery,
+            Err(StoreError::Read(ReadFailure::Corrupt))
+        ));
+        return Ok(());
+    }
+    let mut reopened: JournalOwner<LabFile, SimulatedBackend> =
+        owner(recovery?, &lab.trace(), BackendPlan::Stable)?;
+    assert_eq!(
+        reopened.reconcile_uncertain_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    if fault == WriteFault::AbsentOutcome {
+        assert_eq!(
+            reopened.execute(request),
+            Err(OperationError::UnknownOutcome)
+        );
+        assert_status(reopened.status(), 25, 1, 1);
+        assert_eq!(
+            reopened.status().fence(),
+            Some(FenceReason::UnresolvedReservation)
+        );
+        return Ok(());
+    }
+    // Recovery has only the admitted terminal record. The trace remains an
+    // independent observation of the original effect.
+    let recovered_outcome: KnownOutcome =
+        if matches!(fault, WriteFault::UncertainOutcomeWithReplacement(_)) {
+            KnownOutcome::NoEffect(NoEffectReason::BackendRejected)
+        } else {
+            KnownOutcome::Applied
+        };
+    assert_eq!(
+        reopened.execute(request),
+        Ok(Execution::Replayed(recovered_outcome))
+    );
+    assert_status(reopened.status(), 25, 1, 2);
+    assert_eq!(reopened.status().fence(), None);
     Ok(())
 }
 

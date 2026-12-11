@@ -153,6 +153,7 @@ pub(super) struct ReceivedOrdinaryReceipt {
 }
 
 /// The original receipt and its detached receiving facts for historical projection.
+#[must_use = "retain the original receipt and its receiving decision"]
 pub(super) struct OrdinaryReportFacts {
     /// Original immutable exchange facts.
     pub(super) history: Arc<ManagedProtectedHistory>,

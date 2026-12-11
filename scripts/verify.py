@@ -25,7 +25,7 @@ import tempfile
 import time
 import tomllib
 from types import ModuleType
-from typing import TYPE_CHECKING, Any, BinaryIO
+from typing import TYPE_CHECKING, Any, BinaryIO, Protocol
 import xml.etree.ElementTree as ET
 
 if TYPE_CHECKING:
@@ -2745,7 +2745,13 @@ def read_msix_calendar_source(source: Path, source_sha256: object) -> dict[str, 
     return {"data_revision": int(revisions[0]), "source_sha256": selected}
 
 
-def check_msix_calendar_generation(source: Path, source_sha256: dict[str, str], run) -> dict[str, object]:
+class _MsixCalendarRunner(Protocol):
+    def __call__(self, label: str, command: list[str], *, extra: tuple[str, ...]) -> object: ...
+
+
+def check_msix_calendar_generation(
+    source: Path, source_sha256: dict[str, str], run: _MsixCalendarRunner,
+) -> dict[str, object]:
     """Require offline regeneration of the actual Rust module before compiling the Windows row."""
     run(MSIX_CALENDAR_LANE, list(MSIX_CALENDAR_COMMAND), extra=("--remount-ro", "/work"))
     return read_msix_calendar_source(source, source_sha256)

@@ -16,6 +16,7 @@ SCHEMA_VERSION: int = 1
 SUBJECTS: dict[str, str] = {"journal": "crates/windows-platform/src/clock_journal.rs"}
 LEGAL_NAME: str = "journal_legal"
 LEGAL_MARKER: str = "JOURNAL_CONTRACT_LEGAL_PASS"
+RESULT_SCOPE: str = "public journal compiler contracts; portable GNU source evidence only"
 INPUTS: tuple[str, ...] = (
     "scripts/service_journal_contracts.py", "scripts/tests/test_service_journal_contracts.py",
     "scripts/verify-service-analysis.py", "scripts/tests/test_verify_service_analysis.py",
@@ -172,7 +173,7 @@ def _probe(imports: str, signature: str, expression: str) -> str:
     return imports + "\n" + signature + " {\n    " + expression + "\n}\nfn main() {}\n"
 
 def contract_examples() -> dict[str, Specimen]:
-    """Return the eleven existing claims with exact causes and primary lines."""
+    """Return the closed set of public claims with exact causes and primary lines."""
     prefix: str = "use windows_platform::clock_journal::"
     definitions: tuple[tuple[str, str, str, str, str, list[str], str], ...] = (
         ("journal_correction_literal", "Correction100ns;", "pub fn probe() -> Correction100ns", "Correction100ns { ticks: 0 }", "E0451", ["Correction100ns", "ticks", "private"], "legal_values"),
@@ -182,6 +183,12 @@ def contract_examples() -> dict[str, Specimen]:
         ("journal_attempt_literal", "{ClockOperation, EffectAttempt};", "pub fn probe(operation: ClockOperation) -> EffectAttempt", "EffectAttempt { operation }", "E0451", ["EffectAttempt", "operation", "private"], "attempt_wrapper"),
         ("journal_owner_clone", "{CurrentAuthority, JournalOwner, JournalStorage};", "pub fn probe<S: JournalStorage + Clone, B: CurrentAuthority + Clone>(owner: JournalOwner<S, B>) -> JournalOwner<S, B>", "owner.clone()", "E0599", ["JournalOwner", "clone"], "move_owner"),
         ("journal_attempt_clone", "EffectAttempt;", "pub fn probe(attempt: EffectAttempt) -> EffectAttempt", "attempt.clone()", "E0599", ["EffectAttempt", "clone"], "attempt_wrapper"),
+        ("journal_reservation_proof_literal", "{ClockOperation, UnattemptedReservation};", "pub fn probe(operation: ClockOperation) -> UnattemptedReservation", "UnattemptedReservation { operation }", "E0451", ["UnattemptedReservation", "operation", "private"], "confirm_uncertain_reservation"),
+        ("journal_outcome_expectation_literal", "{ClockOperation, KnownOutcome, UnconfirmedOutcome};", "pub fn probe(operation: ClockOperation, outcome: KnownOutcome) -> UnconfirmedOutcome", "UnconfirmedOutcome { operation, outcome }", "E0451", ["UnconfirmedOutcome", "operation", "outcome", "private"], "confirm_uncertain_outcome"),
+        ("journal_reservation_proof_clone", "UnattemptedReservation;", "pub fn probe(proof: UnattemptedReservation) -> UnattemptedReservation", "proof.clone()", "E0599", ["UnattemptedReservation", "clone"], "confirm_uncertain_reservation"),
+        ("journal_outcome_expectation_clone", "UnconfirmedOutcome;", "pub fn probe(outcome: UnconfirmedOutcome) -> UnconfirmedOutcome", "outcome.clone()", "E0599", ["UnconfirmedOutcome", "clone"], "confirm_uncertain_outcome"),
+        ("journal_reservation_readback_without_capability", "{CurrentAuthority, Execution, JournalOwner, JournalStorage, OperationError};", "pub fn probe<S: JournalStorage, B: CurrentAuthority>(owner: &mut JournalOwner<S, B>) -> Result<Execution, OperationError>", "owner.reconcile_unattempted_reservation()", "E0277", ["ReservationReadbackStorage", "trait bound"], "legal_readbacks"),
+        ("journal_outcome_readback_without_capability", "{CurrentAuthority, Execution, JournalOwner, JournalStorage, OperationError};", "pub fn probe<S: JournalStorage, B: CurrentAuthority>(owner: &mut JournalOwner<S, B>) -> Result<Execution, OperationError>", "owner.reconcile_uncertain_outcome()", "E0277", ["OutcomeReadbackStorage", "trait bound"], "legal_readbacks"),
     )
     rows: dict[str, Specimen] = {}
     name: str
@@ -193,8 +200,18 @@ def contract_examples() -> dict[str, Specimen]:
     neighbor: str
     for name, imports, signature, expression, code, tokens, neighbor in definitions:
         rows[name] = {"source": _probe(prefix + imports, signature, expression), "kind": "rust-error", "code": code, "line": 3, "tokens": tokens, "call": expression, "legal_neighbor": neighbor}
-    rows["journal_attempt_copy_bound"] = {"source": prefix + "EffectAttempt;\npub fn needs_copy<T: Copy>() {}\nfn main() { needs_copy::<EffectAttempt>(); }\n", "kind": "rust-error", "code": "E0277", "line": 3, "tokens": ["EffectAttempt", "Copy"], "call": "needs_copy::<EffectAttempt>();", "legal_neighbor": "legal_copy_clone"}
     owner: str
+    for name, owner in (
+        ("journal_attempt_copy_bound", "EffectAttempt"),
+        ("journal_reservation_proof_copy_bound", "UnattemptedReservation"),
+        ("journal_outcome_expectation_copy_bound", "UnconfirmedOutcome"),
+    ):
+        expression = f"needs_copy::<{owner}>();"
+        rows[name] = {
+            "source": prefix + owner + ";\npub fn needs_copy<T: Copy>() {}\nfn main() { " + expression + " }\n",
+            "kind": "rust-error", "code": "E0277", "line": 3, "tokens": [owner, "Copy"],
+            "call": expression, "legal_neighbor": "legal_copy_clone",
+        }
     for name, owner in (("journal_execution_wrapper_discard", "Execution"), ("journal_effect_result_wrapper_discard", "EffectResult")):
         imports = "{Execution, KnownOutcome};" if owner == "Execution" else "EffectResult;"
         expression = "Execution::Replayed(KnownOutcome::Applied)" if owner == "Execution" else "EffectResult::Applied"
@@ -207,9 +224,16 @@ def policy_template() -> dict[str, object]:
     cases: dict[str, object] = {}
     name: str
     row: Specimen
-    for name, row in contract_examples().items():
+    registry: dict[str, Specimen] = contract_examples()
+    for name, row in registry.items():
         cases[name] = {"kind": row["kind"], "code": row["code"], "line": row["line"], "tokens": list(row["tokens"]), "call": row["call"], "legal_neighbor": row["legal_neighbor"]}
-    return {"schema_version": 1, "admission_status": ROLE, "package": "windows-platform", "subjects": dict(SUBJECTS), "critical_files": list(SUBJECTS.values()), "tool_admission_profile": "stable-core", "lane": "contracts", "target": "ordinary-host", "host": "x86_64-unknown-linux-gnu", "profile": "debug", "features": [], "jobs": 6, "test_threads": 1, "contracts_wall_seconds": 300, "library_seconds": 120, "compiler_seconds": 15, "legal_build_seconds": 30, "legal_seconds": 15, "negative_count": 11, "e_code_count": 8, "must_use_count": 3, "legal_count": 1, "library_build_count": 1, "legal_name": LEGAL_NAME, "legal_marker": LEGAL_MARKER, "negative_cases": cases, "mutation_equivalences": [], "campaigns_admitted": False, "native_execution": False, "formal_execution": False, "binding": None}
+    return {"schema_version": 1, "admission_status": ROLE, "package": "windows-platform", "subjects": dict(SUBJECTS), "critical_files": list(SUBJECTS.values()), "tool_admission_profile": "stable-core", "lane": "contracts", "target": "ordinary-host", "host": "x86_64-unknown-linux-gnu", "profile": "debug", "features": [], "jobs": 6, "test_threads": 1, "contracts_wall_seconds": 300, "library_seconds": 120, "compiler_seconds": 15, "legal_build_seconds": 30, "legal_seconds": 15, **_specimen_counts(registry), "legal_count": 1, "library_build_count": 1, "legal_name": LEGAL_NAME, "legal_marker": LEGAL_MARKER, "negative_cases": cases, "mutation_equivalences": [], "campaigns_admitted": False, "native_execution": False, "formal_execution": False, "binding": None}
+
+def _specimen_counts(registry: dict[str, Specimen]) -> dict[str, int]:
+    """Count closed source cases by their independently attributed causes."""
+    must_use: int = sum(row["kind"] == "must-use" for row in registry.values())
+    return {"negative_count": len(registry), "e_code_count": len(registry) - must_use,
+            "must_use_count": must_use}
 
 def _binding(value: object) -> Binding:
     """Reject incomplete product or protected helper identities."""
@@ -246,13 +270,15 @@ def validate_policy(value: object, *, require_binding: bool = True) -> dict[str,
     return expected
 
 def legal_contract_source() -> str:
-    """Concrete checked construction, move and one genuine attempt before negatives."""
+    """Exercise checked construction, the actual attempt and both readback capabilities."""
     return r'''#![deny(unused_must_use)]
 use std::{cell::{Cell, RefCell}, rc::Rc};
 use windows_platform::clock_journal::{AuthorityUnavailable, ClockOperation, Correction100ns,
     CurrentAuthority, CurrentGuard, EffectAttempt, EffectResult, Execution, InstallationId,
     JournalHeader, JournalLimits, JournalOwner, JournalRecord, JournalStorage, KnownOutcome,
-    OperationId, ReadFailure, ValidationError, WriteFailure};
+    NoEffectReason, OperationError, OperationId, OutcomeReadbackStorage, ReadFailure,
+    ReservationReadbackStorage, UnattemptedReservation, UnconfirmedOutcome, ValidationError,
+    WriteFailure};
 #[derive(Clone)]
 struct Storage { header: JournalHeader, records: Rc<RefCell<Vec<JournalRecord>>> }
 impl JournalStorage for Storage {
@@ -263,6 +289,34 @@ impl JournalStorage for Storage {
     }
     fn append_and_sync(&mut self, record: JournalRecord) -> Result<(), WriteFailure> {
         self.records.borrow_mut().push(record); Ok(())
+    }
+}
+struct ReadbackStorage { inner: Storage, expected: ClockOperation }
+impl JournalStorage for ReadbackStorage {
+    fn read_header(&mut self) -> Result<JournalHeader, ReadFailure> { self.inner.read_header() }
+    fn read_record(&mut self, index: u32) -> Result<Option<JournalRecord>, ReadFailure> {
+        self.inner.read_record(index)
+    }
+    fn append_and_sync(&mut self, record: JournalRecord) -> Result<(), WriteFailure> {
+        self.inner.append_and_sync(record)?;
+        Err(WriteFailure::Uncertain)
+    }
+}
+impl ReservationReadbackStorage for ReadbackStorage {
+    fn confirm_uncertain_reservation(&mut self, proof: &UnattemptedReservation) -> Result<(), ReadFailure> {
+        assert_eq!(proof.operation(), self.expected);
+        assert_eq!(*self.inner.records.borrow(), [JournalRecord::Reserved(self.expected)]);
+        Ok(())
+    }
+}
+impl OutcomeReadbackStorage for ReadbackStorage {
+    fn confirm_uncertain_outcome(&mut self, expectation: &UnconfirmedOutcome) -> Result<(), ReadFailure> {
+        let terminal: JournalRecord = JournalRecord::Outcome {
+            operation: self.expected, outcome: KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged),
+        };
+        assert_eq!(expectation.record(), terminal);
+        assert_eq!(*self.inner.records.borrow(), [JournalRecord::Reserved(self.expected), terminal]);
+        Ok(())
     }
 }
 #[derive(Clone)]
@@ -309,6 +363,20 @@ fn legal_values() -> Result<ClockOperation, ValidationError> {
     assert_eq!(operation.id(), id); assert_eq!(operation.expected_guard(), guard); assert_eq!(operation.correction(), correction);
     Ok(operation)
 }
+fn legal_readbacks(storage: Storage, backend: Backend) -> Result<(), Box<dyn std::error::Error>> {
+    let request: ClockOperation = backend.expected;
+    let effects: Rc<Cell<u32>> = Rc::clone(&backend.effects);
+    let guards: Rc<Cell<u32>> = Rc::clone(&backend.guards);
+    let mut owner: JournalOwner<ReadbackStorage, Backend> = JournalOwner::recover(
+        ReadbackStorage { inner: storage, expected: request }, backend, InstallationId::new(1)?)?;
+    assert_eq!(owner.execute(request), Err(OperationError::ReservationUncertain));
+    assert_eq!(owner.reconcile_unattempted_reservation(), Err(OperationError::OutcomeUncertain));
+    let settled: Execution = owner.reconcile_uncertain_outcome()?;
+    assert_eq!(settled, Execution::Replayed(KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged)));
+    assert_eq!(effects.get(), 0); assert_eq!(guards.get(), 1);
+    assert_eq!(owner.status().gross_charge_100ns(), 25); assert_eq!(owner.status().record_count(), 2);
+    Ok(())
+}
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let request: ClockOperation = legal_values()?; let limits: JournalLimits = JournalLimits::new(50, 100, 2)?;
     let header: JournalHeader = JournalHeader::new(InstallationId::new(1)?, limits)?;
@@ -326,7 +394,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(owner.status().record_count(), 2); assert_eq!(owner.status().fence(), None);
     let result: EffectResult = effect_result_wrapper(); assert_eq!(result, EffectResult::Applied);
     let historical: Execution = execution_wrapper(); assert_eq!(historical, Execution::Replayed(KnownOutcome::Applied));
-    legal_copy_clone(request, result, historical); println!("JOURNAL_CONTRACT_LEGAL_PASS"); Ok(())
+    legal_copy_clone(request, result, historical);
+    let storage: Storage = Storage { header, records: Rc::new(RefCell::new(Vec::new())) };
+    let backend: Backend = Backend { expected: request, effects: Rc::new(Cell::new(0)),
+        movement: Rc::new(Cell::new(0)), guards: Rc::new(Cell::new(0)) };
+    legal_readbacks(storage, backend)?;
+    println!("JOURNAL_CONTRACT_LEGAL_PASS"); Ok(())
 }
 '''
 
@@ -448,7 +521,7 @@ def _run(session: SessionInterface, deadline: float, label: str, command: list[s
     return output, raw
 
 def contracts(session: SessionInterface, selected: dict[str, object], report: Report, deadline: float) -> None:
-    """Execute the concrete legal consumer first, then attribute all11 refusals.
+    """Execute the concrete legal consumer first, then attribute every refusal.
 
     Caller owns Session.finish and promotes success only after final custody.
     """
@@ -511,7 +584,7 @@ def contracts(session: SessionInterface, selected: dict[str, object], report: Re
             lint: LintCause = {"code": row["code"], "line": row["line"], "tokens": list(row["tokens"]), "call": row["call"]}
             COMMON.compiler_must_use_cause(raw, lint, source_path)
         checked[name] = {"kind": row["kind"], "code": row["code"], "line": row["line"], "tokens": row["tokens"], "call": row["call"], "legal_neighbor": row["legal_neighbor"], "source_sha256": COMMON.PRODUCT.sha256(inputs / (name + ".rs")), "exit_code": raw["exit_code"], "raw_lane": raw["lane"]}
-    report["journal_contracts"] = {"schema_version": 1, "role": ROLE, "negative_count": 11, "e_code_count": 8, "must_use_count": 3, "negative": checked, "legal_count": 1, "legal_first": True, "legal_executed": True, "legal_name": LEGAL_NAME, "legal_marker": LEGAL_MARKER, "legal_marker_count": 1, "legal_source_sha256": COMMON.PRODUCT.sha256(inputs / (LEGAL_NAME + ".rs")), "legal_binary_sha256": COMMON.PRODUCT.sha256(binary), "library_artifact": library, "immutable_dependencies_sha256": COMMON.PRODUCT.inventory(dependencies), "contract_inputs_sha256": COMMON.PRODUCT.inventory(inputs), "candidate_sha256": binding["candidate_sha256"], "scope": "eleven public journal compiler contracts; no native or metric qualification"}
+    report["journal_contracts"] = {"schema_version": 1, "role": ROLE, **_specimen_counts(registry), "negative": checked, "legal_count": 1, "legal_first": True, "legal_executed": True, "legal_name": LEGAL_NAME, "legal_marker": LEGAL_MARKER, "legal_marker_count": 1, "legal_source_sha256": COMMON.PRODUCT.sha256(inputs / (LEGAL_NAME + ".rs")), "legal_binary_sha256": COMMON.PRODUCT.sha256(binary), "library_artifact": library, "immutable_dependencies_sha256": COMMON.PRODUCT.inventory(dependencies), "contract_inputs_sha256": COMMON.PRODUCT.inventory(inputs), "candidate_sha256": binding["candidate_sha256"], "scope": RESULT_SCOPE}
     validate_result(report)
 
 def validate_result(report: object) -> None:
@@ -522,11 +595,12 @@ def validate_result(report: object) -> None:
     """
     outer: dict[str, object] = _object(report, "Journal producer report")
     summary: dict[str, object] = _object(outer.get("journal_contracts"), "Journal contract result")
-    expected: dict[str, object] = {"schema_version": 1, "role": ROLE, "negative_count": 11,
-        "e_code_count": 8, "must_use_count": 3, "legal_count": 1, "legal_first": True,
+    registry: dict[str, Specimen] = contract_examples()
+    expected: dict[str, object] = {"schema_version": 1, "role": ROLE, **_specimen_counts(registry),
+        "legal_count": 1, "legal_first": True,
         "legal_executed": True, "legal_name": LEGAL_NAME, "legal_marker": LEGAL_MARKER,
         "legal_marker_count": 1, "legal_source_sha256": _sha(legal_contract_source()),
-        "scope": "eleven public journal compiler contracts; no native or metric qualification"}
+        "scope": RESULT_SCOPE}
     fields: set[str] = set(expected) | {"negative", "legal_binary_sha256", "library_artifact",
         "immutable_dependencies_sha256", "contract_inputs_sha256", "candidate_sha256"}
     if set(summary) != fields or any(not _exact(summary[key], value) for key, value in expected.items()):
@@ -539,10 +613,9 @@ def validate_result(report: object) -> None:
     if type(library) is not str or not library.startswith("/work/target/debug/") or not library.endswith(".rlib") or ".." in Path(library).parts:
         raise Incomplete("Journal result has a foreign library artifact")
     context: RuntimeContext = _context(outer.get("journal_runtime_context"), outer)
-    registry: dict[str, Specimen] = contract_examples()
     negative: dict[str, object] = _object(summary["negative"], "Journal refused cases")
     if set(negative) != set(registry):
-        raise Incomplete("Journal result differs from its exact eleven case IDs")
+        raise Incomplete("Journal result differs from its exact case IDs")
     name: str
     specimen: Specimen
     for name, specimen in registry.items():

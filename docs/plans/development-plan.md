@@ -2432,6 +2432,15 @@ The [clock-frame withdrawal control](../../tasks/time-assurance-integration.md#r
 shows that a change acknowledged during read-only sampling refuses publication
 under the original guards. Production withdrawal delivery remains open.
 
+The [AUD11 Roughtime reconciliation](../../tasks/time-assurance-integration.md#aud11-rt3-and-rt4--current-roughtime-coverage-and-inventory)
+passed the current GNU line gate for all twelve owners with 107 actual cases.
+The current inventory exceeds the existing campaign cap. Mutation qualification
+and native clock evidence remain open. The
+[journal recovery and compatibility checkpoint](../../tasks/development-backlog.md#aud11-journal-recovery-and-historical-compatibility--11-december-2026)
+verified both readback capabilities, exact compiler refusals and the former
+reader's byte-preserving refusal of the mixed file. Native persistence and
+current journal metrics retain their separate prerequisites.
+
 The [OPEN-8 singleton readback](../../tasks/s0.1-crypto-feasibility.md#singleton-collector-offline-readback--10-december-2026)
 checks all three expected expired-leaf diagnostic arms. The
 [linked collector checkpoint](../../tasks/s0.1-crypto-feasibility.md#open-8-linked-collector-and-outer-custody-checkpoint--10-december-2026)

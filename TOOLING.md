@@ -1540,11 +1540,11 @@ The separate journal compiler role uses the same frontend and protected
 COMMON.Session, with fixed policy `policy/service-journal-contracts.json`:
 `--role journal-contracts --lane contracts`. It accepts only an original remaining
 absolute monotonic deadline of at most 300 seconds. A concrete legal consumer
-must compile and run before all eleven privacy/capability/must-use refusals.
+must compile and run before all nineteen privacy, capability and must-use refusals.
 `compiler_cause` remains E-code-only; the separate type-lint receiver admits only
 `unused_must_use` at the exact owned bare-wrapper call. Raw diagnostics, source
 pins and complete export remain required; generic compile failure is insufficient.
-The source policy has a genuine 847-input workspace/28-input helper binding.
+The earlier eleven-case run had an exact 847-input workspace and 28-input helper binding.
 After preserving and repairing the first receiver-mismatch failure, the corrected
 configured WSL job compiled and executed its legal consumer, then observed all
 eleven intended privacy/capability/type-lint refusals. Independent readback
@@ -1770,7 +1770,7 @@ The [Engine Roughtime line checkpoint](tasks/time-assurance-integration.md#326-t
 uses `scripts/verify-engine-analysis.py --profile roughtime --lane coverage
 --tool-admission-profile stable-core` with the selected `--vendor-dir` and a
 fresh private Linux `--output-dir`. Its policy binds the GNU feature, exact
-binary case rosters and ten registered files. The command and result reader
+binary case rosters and twelve registered files. The command and result reader
 each enforce 90% executable-line coverage per file.
 
 The [Engine Roughtime mutation inventory](tasks/time-assurance-integration.md#327-ta-w030406-engine-roughtime-mutation-inventory)

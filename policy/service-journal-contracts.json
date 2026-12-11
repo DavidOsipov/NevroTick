@@ -21,8 +21,8 @@
   "compiler_seconds": 15,
   "legal_build_seconds": 30,
   "legal_seconds": 15,
-  "negative_count": 11,
-  "e_code_count": 8,
+  "negative_count": 19,
+  "e_code_count": 16,
   "must_use_count": 3,
   "legal_count": 1,
   "library_build_count": 1,
@@ -109,6 +109,75 @@
       "call": "attempt.clone()",
       "legal_neighbor": "attempt_wrapper"
     },
+    "journal_reservation_proof_literal": {
+      "kind": "rust-error",
+      "code": "E0451",
+      "line": 3,
+      "tokens": [
+        "UnattemptedReservation",
+        "operation",
+        "private"
+      ],
+      "call": "UnattemptedReservation { operation }",
+      "legal_neighbor": "confirm_uncertain_reservation"
+    },
+    "journal_outcome_expectation_literal": {
+      "kind": "rust-error",
+      "code": "E0451",
+      "line": 3,
+      "tokens": [
+        "UnconfirmedOutcome",
+        "operation",
+        "outcome",
+        "private"
+      ],
+      "call": "UnconfirmedOutcome { operation, outcome }",
+      "legal_neighbor": "confirm_uncertain_outcome"
+    },
+    "journal_reservation_proof_clone": {
+      "kind": "rust-error",
+      "code": "E0599",
+      "line": 3,
+      "tokens": [
+        "UnattemptedReservation",
+        "clone"
+      ],
+      "call": "proof.clone()",
+      "legal_neighbor": "confirm_uncertain_reservation"
+    },
+    "journal_outcome_expectation_clone": {
+      "kind": "rust-error",
+      "code": "E0599",
+      "line": 3,
+      "tokens": [
+        "UnconfirmedOutcome",
+        "clone"
+      ],
+      "call": "outcome.clone()",
+      "legal_neighbor": "confirm_uncertain_outcome"
+    },
+    "journal_reservation_readback_without_capability": {
+      "kind": "rust-error",
+      "code": "E0277",
+      "line": 3,
+      "tokens": [
+        "ReservationReadbackStorage",
+        "trait bound"
+      ],
+      "call": "owner.reconcile_unattempted_reservation()",
+      "legal_neighbor": "legal_readbacks"
+    },
+    "journal_outcome_readback_without_capability": {
+      "kind": "rust-error",
+      "code": "E0277",
+      "line": 3,
+      "tokens": [
+        "OutcomeReadbackStorage",
+        "trait bound"
+      ],
+      "call": "owner.reconcile_uncertain_outcome()",
+      "legal_neighbor": "legal_readbacks"
+    },
     "journal_attempt_copy_bound": {
       "kind": "rust-error",
       "code": "E0277",
@@ -118,6 +187,28 @@
         "Copy"
       ],
       "call": "needs_copy::<EffectAttempt>();",
+      "legal_neighbor": "legal_copy_clone"
+    },
+    "journal_reservation_proof_copy_bound": {
+      "kind": "rust-error",
+      "code": "E0277",
+      "line": 3,
+      "tokens": [
+        "UnattemptedReservation",
+        "Copy"
+      ],
+      "call": "needs_copy::<UnattemptedReservation>();",
+      "legal_neighbor": "legal_copy_clone"
+    },
+    "journal_outcome_expectation_copy_bound": {
+      "kind": "rust-error",
+      "code": "E0277",
+      "line": 3,
+      "tokens": [
+        "UnconfirmedOutcome",
+        "Copy"
+      ],
+      "call": "needs_copy::<UnconfirmedOutcome>();",
       "legal_neighbor": "legal_copy_clone"
     },
     "journal_execution_wrapper_discard": {
@@ -159,11 +250,11 @@
   "native_execution": false,
   "formal_execution": false,
   "binding": {
-    "source_file_count": 847,
-    "candidate_sha256": "a000e36f0a8ec988befda0913d24cbc2c4488c5d8f3b4f0494dd46140f244238",
+    "source_file_count": 861,
+    "candidate_sha256": "5ab498dd0b4db4d3fec976e2eaa8f823a4a1b6b7e3f5fde8fc2428095566b495",
     "inputs_sha256": {
       "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
-      "Cargo.lock": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+      "Cargo.lock": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
       "rust-toolchain.toml": "6cd2b242c217bc0d383324c0a05a2f3f7dbf7608083afd4950f37a5eba561ca9",
       "rustfmt.toml": "e98945f7a321644d11671515c1eff79ed12eccd8db2a517aa9c0e9106cac508a",
       "clippy.toml": "6e6800cb3d293f1ec076d5f3efa33cfecd93850e497a952cc058d7fc6503af50",
@@ -172,24 +263,24 @@
       "policy/rust-workspace.toml": "c24281adc9de8b53b9b0d88e0942a53a029375e2d8a422ddb48f7734d095f8df",
       "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
       "crates/windows-platform/src/lib.rs": "7eb26e9d5dd4bed232483ff5b443bf6a77ed9ea695136a3a05ec3cf58b9f9b80",
-      "crates/windows-platform/src/clock_journal.rs": "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94",
-      "crates/windows-platform/tests/clock_journal.rs": "981246ba7737c75ee9c26e5cc2ac86ee8691cc6dc07d03a0faae430ba13b7682",
-      "scripts/service_journal_contracts.py": "b50551c250f10e12c22f1c12989ffed5819415216ad13df0fca34d85cc06cb0c",
-      "scripts/tests/test_service_journal_contracts.py": "a4ad7bf8ecef22c2dedda7ea9c9a956deef9bed913cb44c8802c566e539739b5",
+      "crates/windows-platform/src/clock_journal.rs": "4a0c8d75a81af774e62663b5bb2f91cbb741ec09071b6b4d27ae474c838ca773",
+      "crates/windows-platform/tests/clock_journal.rs": "947460df3d3f419038404ec216620af5bc582b13d6367f8d653d9729edc798ce",
+      "scripts/service_journal_contracts.py": "77721c9a0cc90f2f191c62bf427d402de4eddfbe7b5c73c39f0f7ab7b081cfeb",
+      "scripts/tests/test_service_journal_contracts.py": "044dde1283ae8ea9ec270eb0d2cd52c23a81916b826330f7e4d3b2616729d035",
       "scripts/verify-service-analysis.py": "fe8fe9b905d02df605489ef39c0eaa7ee1933a8d2c4756c4366b22766bbe2c47",
       "scripts/tests/test_verify_service_analysis.py": "fca742a2efcff38f4d53f60cd81571150a6c3a3ecf0551c08d3fa67775d69d69",
       "scripts/run-service-analysis.py": "62bcb874e521af0b376596c32f5b7fed314a4e81918429d433c12b2cf0eedb16",
-      "scripts/portable-analysis.py": "6836245a1fdc9296225ef1ddfeada2af631d32d864990f9fab94286b2be9fc79",
-      "scripts/tests/test_portable_analysis.py": "d14e2a57a236f90dfa9504aa71a2d47d97becb5bcc43d6b35713b31f2d62ea46",
+      "scripts/portable-analysis.py": "c50e1e33399ba5497e95bab6a031ac9c2bfec7c70737713ba37b49974b874272",
+      "scripts/tests/test_portable_analysis.py": "c452a13cf5f66be24b498852c635f957d1d6895067ab714f821249dcf564488b",
       "scripts/analysis-runtime.py": "0de6d23b2e52fea78ee81f038d216c962ef87511df53443984bb6e6aacb79dc9",
       "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
-      "scripts/verify.py": "9fd256c27c33b7bb6dae4a0b0b992fca373debff42741a8c14050dfd5d41af9f",
-      "scripts/slint_dependency_profile.py": "e49c17faff516efd26ac574bf515f938388d7f2847c99de435c9cb797066a71a",
-      "policy/verification-manifest.toml": "11686a299cd5ecc04a9f2892b9c16880a5f751d759167b7bf21feb2ad73d3506",
+      "scripts/verify.py": "15892306ca1bec5ce22aa7c046054260017c22a5574b92d6cc7386dd93be5de5",
+      "scripts/slint_dependency_profile.py": "386165994d919cacb3be715d687cdfe9b5664e3ba0828d9464cca82c9a75b137",
+      "policy/verification-manifest.toml": "ec1e1b8eadfd3b6ef2abdaa6655de0bc3cd2caa1b5499d93f8df50e3d0fbbb60",
       "policy/analysis-tools.json": "be49c57c0262415314daeb41ff06b65283a221ab2b68b3f7edf372449f152f53",
       "policy/tool-manifest.json": "8e549bf8bd15cf431729008ab37bfad71dba9e57b6e5d3ffbc784fd7e00a88ba",
-      "policy/ui-m0-dependencies.json": "5904851bc6bb86ac20d5149617bcf0086be451fe176980c156452eaaf56f8e94"
+      "policy/ui-m0-dependencies.json": "ef711c6b5ed1f1389bfa5353d166eb913e909c1885104ddea9ae4764aa91acd2"
     }
   }
 }

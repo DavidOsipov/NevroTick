@@ -41662,3 +41662,75 @@ retain their respective requirements.
 | `gnu-default/verification.json` | `cb4406e625028e285fdab277736c9618c197fe42d75024930c83f1034e353a61` |
 | `windows-static/verification.json` | `b7db8b426f95b4435d58d5ec391bdab1acd87c6d9b1bf6fe16dae8cce32d0e53` |
 | `vectors.log` | `9d5a6fe62b56bce847544f07c239fb641d007bc3ec8356cd46da0a621fc7ea0a` |
+
+
+### AUD11-T1 — compare the original clock brackets between jobs
+
+P2/S2.1 and CHECK-24/25/27. The Windows pair diagnostic compared the
+first closing and second opening settings while leaving their original
+coordinate results unread. Packet capture order checks the final packet
+receive and the next packet pre-send. Those two reads can stay ordered
+when the clock readings nearer the job boundary reverse.
+
+The pair diagnostic now keeps the presentation and adjustment refusal
+precedence, then propagates the original first closing or second opening
+read failure. It uses the existing native order predicate for QPC
+frequency, QPC bracket order and raw FILETIME. Equal wall values and
+touching QPC endpoints pass. The existing facade success condition
+already requires this result along with both original member checks and
+independent packet capture order. The diagnostic describes the retained
+observations. Physical continuity, calibrated mapping and receipt admission
+keep their existing owners.
+
+The Windows-target joined control supplies the settings and coordinates
+through the real worker's receiving seam before report construction.
+Two actual authenticated loopback jobs retain their original receipt
+allocations, charges, packet capture order and nominal references while
+the boundary control varies equality, a one-tick increase or decrease,
+QPC overlap, frequency, coordinate read failure and settings precedence.
+The existing joined packet tests also cover missing job reads, and the
+worker tests cover an unavailable second job. Independent source review
+checked the comparison and facade gate. The GNU KE row ran 755 ordinary
+tests and 103 doctests, including the joined packet-capture control with
+modeled readings. Windows-target KE compilation and Clippy passed for the
+same 859 product inputs, including the job-boundary matrix. That matrix,
+native Windows sampling and facade execution remain unexecuted. The
+historical result grants no Core sample authority.
+
+| Verification record under `aud11-repair.UF3jETCC/` | SHA-256 |
+| --- | --- |
+| `engine-ke-gnu-final/verification.json` | `d8be1223caa44e18028e9a3356e5feea6af9c7a5312e30851ab0334c438cb55f` |
+| `engine-ke-msvc-final/verification.json` | `1a4f265646fc1e97a78d7cbc050ae1e74111770b93e2b81c713c7e4a2a8d952b` |
+
+### AUD11-ENG1–3 and INT1 — receiving contracts and timing writer handoff
+
+P2/S2.1 and CHECK-24/25/27. The managed pair's injectable kernel is private,
+with a test-only sibling adapter. The original receipt projection returns a
+`#[must_use]` value and the report consumes its history and receiving
+decision. The affected receipt and time-coordinate patterns expose their
+existing types.
+
+On the current 861-input candidate, GNU KE ran 755 ordinary cases and
+103 doctests after compiler and Clippy checks. A legal sibling retained the
+projected decision. The otherwise identical bare call failed under the
+workspace's `unused_must_use` denial. The MSVC compiler and Clippy passed
+for the actual Engine features and Windows-target test definitions. A
+production parent import of the managed pair kernel failed with E0603.
+Those compiler observations establish the visibility and ignored-result
+contracts. The Windows-only timing matrix remains pending execution.
+
+The portable timing test now uses two client ports and the original common
+peer. `scripts/verify-timing-writer.py` runs the verbatim facade writer
+with modeled Engine inputs using the pinned compiler and the existing
+isolated boundary. The Python reader accepted its six emitted rows with
+exact clock coordinates and row identities, and refused a separately
+bound equal-port stream. The Rust refusal controls preserve the original
+typed cause and write zero timing rows. The export occurs only during the
+explicit portable test run. Native Windows capture and final facade
+execution remain open.
+
+| Result under `aud11-supplement-20261211.rkJRkiAp/` | SHA-256 |
+| --- | --- |
+| `gnu-ke/verification.json` | `4eda4df456b497bd8e47eb2bc8ccf63b9ad73a8e3a1fe7207d9e21d1df99d20f` |
+| `windows-ke/verification.json` | `7ddf50469f3fd366731c87725e2aa582a339aee6eadbc01bc26cc7675244f065` |
+| `timing-writer-configured/verification.json` | `20f90a038164108ebad5425f361b2f08e449e50daaf22e844e5173c055c8f0c0` |

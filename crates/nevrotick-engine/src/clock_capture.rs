@@ -48,16 +48,16 @@ pub enum ProtectedNativeCaptureRefusal {
     CaptureOrder,
 }
 
-/// A contradiction between the two checked ordinary capture spans of one job.
+/// A contradiction between two original native clock observations or capture spans.
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ProtectedNativePairRefusal {
     /// The two spans have different original QPC frequencies.
     FrequencyChanged,
-    /// The first receive-return bracket ends after the successor pre-send starts.
+    /// The earlier observation's QPC bracket ends after the later one starts.
     CaptureOrder,
-    /// The successor's original pre-send `FILETIME` is lower than the first receipt's receive-return value.
+    /// The later observation's raw `FILETIME` is lower than the earlier one.
     FiletimeReversed,
 }
 
@@ -174,6 +174,21 @@ impl JobClockBracket {
             qpc: [coordinates.qpc_before(), coordinates.qpc_after()],
             filetime: coordinates.filetime_100ns(),
         }
+    }
+
+    /// Compare two original job-facing brackets without reading either clock again.
+    /// Touching QPC endpoints and equal raw `FILETIME` readings are valid.
+    /// # Errors
+    /// Refuse a changed QPC frequency, unordered QPC brackets, or decreasing `FILETIME`.
+    #[cfg(windows)]
+    pub(crate) fn check_successor(self, successor: Self) -> Result<(), ProtectedNativePairRefusal> {
+        let [_, first_end]: [i64; 2] = self.qpc;
+        let [next_begin, _]: [i64; 2] = successor.qpc;
+        check_capture_pair(
+            [self.frequency, successor.frequency],
+            [first_end, next_begin],
+            [self.filetime, successor.filetime],
+        )
     }
 
     /// Create one ordered job bracket for controlled receiving checks.

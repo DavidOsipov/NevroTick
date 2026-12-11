@@ -40,6 +40,20 @@ EXPECTED: dict[str, tuple[str, int, str, str]] = {
     "journal_owner_clone": ("E0599", 3, "JournalOwner", "owner.clone()"),
     "journal_attempt_clone": ("E0599", 3, "EffectAttempt", "attempt.clone()"),
     "journal_attempt_copy_bound": ("E0277", 3, "EffectAttempt", "needs_copy::<EffectAttempt>()"),
+    "journal_reservation_proof_literal": (
+        "E0451", 3, "UnattemptedReservation", "UnattemptedReservation { operation }"),
+    "journal_outcome_expectation_literal": (
+        "E0451", 3, "UnconfirmedOutcome", "UnconfirmedOutcome { operation, outcome }"),
+    "journal_reservation_proof_clone": ("E0599", 3, "UnattemptedReservation", "proof.clone()"),
+    "journal_outcome_expectation_clone": ("E0599", 3, "UnconfirmedOutcome", "outcome.clone()"),
+    "journal_reservation_proof_copy_bound": (
+        "E0277", 3, "UnattemptedReservation", "needs_copy::<UnattemptedReservation>()"),
+    "journal_outcome_expectation_copy_bound": (
+        "E0277", 3, "UnconfirmedOutcome", "needs_copy::<UnconfirmedOutcome>()"),
+    "journal_reservation_readback_without_capability": (
+        "E0277", 3, "ReservationReadbackStorage", "owner.reconcile_unattempted_reservation()"),
+    "journal_outcome_readback_without_capability": (
+        "E0277", 3, "OutcomeReadbackStorage", "owner.reconcile_uncertain_outcome()"),
     "journal_execution_wrapper_discard": ("unused_must_use", 5, "Execution", "wrapper();"),
     "journal_effect_result_wrapper_discard": ("unused_must_use", 5, "EffectResult", "wrapper();"),
     "journal_attempt_wrapper_discard": ("unused_must_use", 5, "EffectAttempt", "wrapper(attempt);"),
@@ -72,11 +86,13 @@ def diagnostic(name: str) -> dict[str, object]:
         message = f"unused `{owner}` that must be used"
     elif code == "E0451":
         field: str = "ticks" if owner == "Correction100ns" else "value" if owner == "OperationId" else "operation"
-        message = f"field `{field}` of struct `{owner}` is private"
+        message = (f"fields `operation` and `outcome` of struct `{owner}` are private"
+                   if owner == "UnconfirmedOutcome" else f"field `{field}` of struct `{owner}` is private")
     elif code == "E0599":
         message = f"no method named `clone` found for struct `{owner}`"
     else:
-        message = "the trait bound `EffectAttempt: Copy` is not satisfied"
+        bound: str = f"{owner}: Copy" if name.endswith("_copy_bound") else f"S: {owner}"
+        message = f"the trait bound `{bound}` is not satisfied"
     return {"$message_type": "diagnostic", "message": message,
             "code": {"code": code, "explanation": None}, "level": "error",
             "spans": [span(f"/work/contract-inputs/{name}.rs", line, call)],
@@ -97,14 +113,14 @@ def abort_summary(errors: int = 1) -> dict[str, object]:
 
 
 class JournalRegistryControls(unittest.TestCase):
-    """Pin the eleven restrictions and their concrete legal neighbors."""
+    """Pin the restrictions and their concrete legal neighbors."""
 
-    def test_exact_eleven_owned_causes_and_primary_lines(self) -> None:
+    def test_exact_owned_causes_and_primary_lines(self) -> None:
         cases: dict[str, dict[str, object]] = JOURNAL.contract_examples()
         self.assertEqual(set(cases), set(EXPECTED))
-        self.assertEqual(len(cases), 11)
-        self.assertEqual(len({case["source"] for case in cases.values()}), 11)
-        self.assertEqual(sum(case["kind"] == "rust-error" for case in cases.values()), 8)
+        self.assertEqual(len(cases), 19)
+        self.assertEqual(len({case["source"] for case in cases.values()}), 19)
+        self.assertEqual(sum(case["kind"] == "rust-error" for case in cases.values()), 16)
         self.assertEqual(sum(case["kind"] == "must-use" for case in cases.values()), 3)
         for name, (code, line, owner, call) in EXPECTED.items():
             with self.subTest(name=name):
@@ -122,9 +138,12 @@ class JournalRegistryControls(unittest.TestCase):
         owner_source: str = cases["journal_owner_clone"]["source"]
         self.assertIn("JournalStorage + Clone", owner_source)
         self.assertIn("CurrentAuthority + Clone", owner_source)
-        copy_source: str = cases["journal_attempt_copy_bound"]["source"]
-        self.assertIn("<T: Copy>", copy_source)
-        self.assertNotIn("Clone", copy_source)
+        for name in ("journal_attempt_copy_bound", "journal_reservation_proof_copy_bound",
+                     "journal_outcome_expectation_copy_bound"):
+            with self.subTest(name=name):
+                copy_source: str = cases[name]["source"]
+                self.assertIn("<T: Copy>", copy_source)
+                self.assertNotIn("Clone", copy_source)
         for name in MUST_USE:
             with self.subTest(name=name):
                 source: str = cases[name]["source"]
@@ -194,7 +213,7 @@ class JournalPolicyControls(unittest.TestCase):
             "target": "ordinary-host", "host": "x86_64-unknown-linux-gnu", "profile": "debug",
             "features": [], "jobs": 6, "test_threads": 1, "contracts_wall_seconds": 300,
             "library_seconds": 120, "compiler_seconds": 15, "legal_build_seconds": 30,
-            "legal_seconds": 15, "negative_count": 11, "e_code_count": 8, "must_use_count": 3,
+            "legal_seconds": 15, "negative_count": 19, "e_code_count": 16, "must_use_count": 3,
             "legal_count": 1, "library_build_count": 1, "campaigns_admitted": False,
             "native_execution": False, "formal_execution": False,
         }
@@ -481,7 +500,7 @@ class JournalDispatchControls(unittest.TestCase):
             JOURNAL.contracts(session, session.policy, report, time.monotonic() + 300.0)
         return session, report
 
-    def test_positive_executes_first_then_all_eleven_real_receivers_inspect_raw_results(self) -> None:
+    def test_positive_executes_first_then_every_real_receiver_inspects_raw_results(self) -> None:
         session: SyntheticSession
         report: dict[str, object]
         with tempfile.TemporaryDirectory() as temporary:
@@ -489,9 +508,9 @@ class JournalDispatchControls(unittest.TestCase):
             self.assertEqual(session.events[:3], ["journal-contract-library",
                 "journal-contract-legal-build", "journal-contract-legal-execution"])
             self.assertEqual(set(session.events[3:]), {f"journal-contract-{name}" for name in EXPECTED})
-            self.assertEqual(len(session.events[3:]), 11)
+            self.assertEqual(len(session.events[3:]), 19)
             summary: dict[str, object] = report["journal_contracts"]
-            self.assertEqual((summary["negative_count"], summary["e_code_count"], summary["must_use_count"]), (11, 8, 3))
+            self.assertEqual((summary["negative_count"], summary["e_code_count"], summary["must_use_count"]), (19, 16, 3))
             self.assertEqual(set(summary["negative"]), set(EXPECTED))
             self.assertTrue(summary["legal_first"])
             self.assertTrue(summary["legal_executed"])

@@ -93,7 +93,11 @@ class AnalysisByteReader(Protocol):
 
 JOURNAL_SOURCE: str = "crates/windows-platform/src/clock_journal.rs"
 JOURNAL_PROOF: str = "tasks/clock-journal-mutation-equivalences.md"
-REVIEWED_LOCK: Path = ROOT / "scripts/tests/fixtures/service-journal-reviewed-root.lock"
+# Unmodified bytes from d62bc0d68d66e234c25ee6b74ebe46db6526d9d9.
+REVIEWED_FIXTURES: dict[str, str] = {
+    "Cargo.lock": "service-journal-reviewed-root.lock",
+    JOURNAL_SOURCE: "service-journal-reviewed-owner.rs.txt",
+}
 REVIEWED_INPUTS: dict[str, str] = {
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
     "Cargo.lock": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
@@ -251,13 +255,14 @@ class JournalMetricArchiveControls(unittest.TestCase):
 
 
 class JournalMetricEquivalenceControls(unittest.TestCase):
-    """Actual receiving operations retain the closed exact current-source review boundary."""
+    """Exercise the receiver against the exact archived review and changed inputs."""
 
     def reviewed_root(self) -> Path:
         """Stage the exact reviewed file bytes for the receiver's real reads."""
         root: Path = Path(self.enterContext(TemporaryDirectory())).resolve(strict=True)
         for name, expected in REVIEWED_INPUTS.items():
-            source: Path = REVIEWED_LOCK if name == "Cargo.lock" else ROOT / name
+            fixture: str | None = REVIEWED_FIXTURES.get(name)
+            source: Path = ROOT / "scripts/tests/fixtures" / fixture if fixture is not None else ROOT / name
             data: bytes = COMMON.read_analysis_bytes(source, maximum=COMMON.ANALYSIS_JSON_MAX_BYTES)
             self.assertEqual(hashlib.sha256(data).hexdigest(), expected, name)
             destination: Path = root / name

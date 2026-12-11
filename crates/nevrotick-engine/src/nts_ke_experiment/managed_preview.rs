@@ -949,7 +949,7 @@ pub enum ProtectedTimingObservationRefusal {
     PowerUnavailable,
     /// The original binding received a power event before retirement.
     PowerInvalidated,
-    /// The job supplied no pair of process presentation queries.
+    /// The requested comparison lacks an original pair of presentation queries.
     PresentationUnavailable,
     /// At least one presentation query failed and its raw result is retained.
     PresentationReadFailed,
@@ -963,6 +963,8 @@ pub enum ProtectedTimingObservationRefusal {
     OpeningClockRead(windows_platform_native::ClockReadError),
     /// The job-facing closing clock bracket could not be read.
     ClosingClockRead(windows_platform_native::ClockReadError),
+    /// The first closing and second opening clock brackets contradict observed order.
+    BetweenJobsClockOrder(ProtectedNativePairRefusal),
 }
 
 /// Joined historical results for the explicit managed protected invocation.
@@ -1106,9 +1108,10 @@ impl ManagedProtectedReport {
         if !matches!(self.native_capture_pair(), Some(Ok(()))) {
             return None;
         }
-        let (Some(first), ManagedProtectedTerminal::Ordinary(successor)) =
-            (&self.first, &self.terminal)
-        else {
+        let (Some(first), ManagedProtectedTerminal::Ordinary(successor)): (
+            &Option<ManagedProtectedReceipt>,
+            &ManagedProtectedTerminal,
+        ) = (&self.first, &self.terminal) else {
             return None;
         };
         match (&first.native_captures, &successor.native_captures) {
@@ -1382,30 +1385,43 @@ impl ManagedProtectedPairReport {
         Some(second.and_then(|span: NativeCaptureExtent| first.check_successor(span)))
     }
 
-    /// Compare the first job's closing clock reads with the second job's opening reads.
+    /// Compare the original first closing and second opening clock observations.
     ///
-    /// Without a normally joined second job, returns `None`. Otherwise, missing
-    /// or contradictory reads yield the typed timing refusal. This checks
-    /// only the retained boundary observations. Each job's own timing checks and
-    /// qualified continuity and mapping evidence remain separate.
+    /// Success describes compatible settings, ordered QPC brackets with the
+    /// same frequency, and nondecreasing raw `FILETIME`. This historical
+    /// diagnostic is separate from each job's checks, packet capture order,
+    /// physical clock continuity, calibrated mapping and sample admission.
+    /// Without a normally joined second job, returns `None`.
     ///
     /// # Errors
-    /// Preserve absent, failed or unsupported presentation, then a failed adjustment
-    /// read or a change in either adjustment word or the mode.
+    /// Preserve absent, failed or unsupported presentation before failed or
+    /// changed adjustment settings. Then preserve the first closing or second
+    /// opening bracket's original read failure before comparing the two brackets.
     #[cfg(windows)]
     #[must_use]
     pub fn clock_observations_between_jobs(
         &self,
     ) -> Option<Result<(), ProtectedTimingObservationRefusal>> {
+        use crate::clock_capture::JobClockBracket;
+        use ProtectedTimingObservationRefusal::{
+            BetweenJobsClockOrder, ClosingClockRead, OpeningClockRead, PresentationUnavailable,
+        };
+
         let second: &ManagedProtectedReport = self.second.as_ref()?.as_ref().ok()?;
-        let edges: Option<[super::ManagedClockRead; 2]> =
-            match (self.first.clock_reads, second.clock_reads) {
-                (Some([_, first_close]), Some([second_open, _])) => {
-                    Some([first_close, second_open])
-                }
-                _ => None,
-            };
-        Some(super::check_managed_clock_reads(edges))
+        let [Some([_, first_close]), Some([second_open, _])]: [Option<[super::ManagedClockRead; 2]>;
+            2] = [self.first.clock_reads, second.clock_reads]
+        else {
+            return Some(Err(PresentationUnavailable));
+        };
+        Some(
+            super::check_managed_clock_settings([first_close, second_open]).and_then(|()| {
+                let closing: JobClockBracket = first_close.job_clock.map_err(ClosingClockRead)?;
+                let opening: JobClockBracket = second_open.job_clock.map_err(OpeningClockRead)?;
+                closing
+                    .check_successor(opening)
+                    .map_err(BetweenJobsClockOrder)
+            }),
+        )
     }
 
     /// Read exact nominal midpoints from the shared pre-acquisition chart.
@@ -1510,7 +1526,7 @@ fn run_pair_member(
 /// # Errors
 /// Preserve first preparation, registration, submission and collection refusals.
 /// Retain terminal operation history and independent observer close status.
-pub(super) fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
+fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
     first: super::Config,
     second: impl FnOnce() -> Result<super::Config, SourceProtectedProbeFailure>,
     cutoff: Instant,
@@ -1573,6 +1589,31 @@ pub(super) fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
         Err(failure) => failure.worker.cleanup.unregistration_error = status,
     }
     result
+}
+
+/// Supply controlled observers and submissions to the real pair owner in sibling tests.
+/// # Errors
+/// Preserve the original preparation, worker and observer outcomes.
+#[cfg(test)]
+pub(super) fn run_managed_pair_for_test<Close: FnOnce() -> Result<(), NonZeroU32>>(
+    first: super::Config,
+    second: impl FnOnce() -> Result<super::Config, SourceProtectedProbeFailure>,
+    cutoff: Instant,
+    slot: &'static job::WorkerSlot,
+    subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
+    submit: impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
+    #[cfg(windows)] read_clock: Option<&mut super::ManagedClockReader<'_>>,
+) -> Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> {
+    run_managed_pair_with(
+        first,
+        second,
+        cutoff,
+        slot,
+        subscribe,
+        submit,
+        #[cfg(windows)]
+        read_clock,
+    )
 }
 
 /// Bounded source, worker or operation refusal from the explicit protected invocation.

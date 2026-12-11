@@ -1189,13 +1189,15 @@ mod timing_rows {
             ProtectedReceiptAdmission, SetupFailure, write,
         };
 
-        /// Independently supplied coordinates for two ordinary fixture exchanges.
+        /// Independently supplied coordinates for two client sockets with a common peer.
         fn fixture_legs() -> [Leg; 2] {
-            let first: [i64; 3] = [20, 30, 40];
-            let next: [i64; 3] = [50, 60, 70];
-            let port: NonZeroU16 = NonZeroU16::MIN;
-            [first, next].map(|starts: [i64; 3]| Leg {
-                ports: (port, port.saturating_add(1)),
+            let first: NonZeroU16 = NonZeroU16::MIN;
+            let successor: NonZeroU16 = first.saturating_add(1);
+            let peer: NonZeroU16 = first.saturating_add(2);
+            let fixtures: [(NonZeroU16, [i64; 3]); 2] =
+                [(first, [20, 30, 40]), (successor, [50, 60, 70])];
+            fixtures.map(|(client, starts): (NonZeroU16, [i64; 3])| Leg {
+                ports: (client, peer),
                 captures: starts.map(|start: i64| Point {
                     qpc_before: start,
                     filetime_100ns: 134_413_641_600_000_000 + start.unsigned_abs(),
@@ -1307,10 +1309,12 @@ mod timing_rows {
         }
 
         /// An accepted joined pair writes all original rows in fixed leg and point order.
+        /// # Errors
+        /// Report failure to retain the exact bytes for the portable reader control.
         /// # Panics
         /// Fail on a refused healthy pair or a changed row label, coordinate or order.
         #[test]
-        fn accepted_joined_pair_writes_all_six_timing_rows() {
+        fn accepted_joined_pair_writes_all_six_timing_rows() -> std::io::Result<()> {
             let mut sink: Vec<u8> = Vec::new();
             let result: Result<(), SetupFailure> = write(
                 Some(Ok(())),
@@ -1321,25 +1325,32 @@ mod timing_rows {
             assert!(result.is_ok());
             let expected: &str = concat!(
                 "scope=managed-protected-successor-timing leg=first point=pre-send ",
-                "client_port=1 peer_port=2 qpc_before=20 ",
+                "client_port=1 peer_port=3 qpc_before=20 ",
                 "filetime_100ns=134413641600000020 qpc_after=21 frequency_hz=1\n",
                 "scope=managed-protected-successor-timing leg=first point=send-return ",
-                "client_port=1 peer_port=2 qpc_before=30 ",
+                "client_port=1 peer_port=3 qpc_before=30 ",
                 "filetime_100ns=134413641600000030 qpc_after=31 frequency_hz=1\n",
                 "scope=managed-protected-successor-timing leg=first point=receive-return ",
-                "client_port=1 peer_port=2 qpc_before=40 ",
+                "client_port=1 peer_port=3 qpc_before=40 ",
                 "filetime_100ns=134413641600000040 qpc_after=41 frequency_hz=1\n",
                 "scope=managed-protected-successor-timing leg=successor point=pre-send ",
-                "client_port=1 peer_port=2 qpc_before=50 ",
+                "client_port=2 peer_port=3 qpc_before=50 ",
                 "filetime_100ns=134413641600000050 qpc_after=51 frequency_hz=1\n",
                 "scope=managed-protected-successor-timing leg=successor point=send-return ",
-                "client_port=1 peer_port=2 qpc_before=60 ",
+                "client_port=2 peer_port=3 qpc_before=60 ",
                 "filetime_100ns=134413641600000060 qpc_after=61 frequency_hz=1\n",
                 "scope=managed-protected-successor-timing leg=successor point=receive-return ",
-                "client_port=1 peer_port=2 qpc_before=70 ",
+                "client_port=2 peer_port=3 qpc_before=70 ",
                 "filetime_100ns=134413641600000070 qpc_after=71 frequency_hz=1\n",
             );
             assert_eq!(sink, expected.as_bytes());
+            #[cfg(not(windows))]
+            if std::env::var_os("NEVROTICK_TIMING_FIXTURE").is_some() {
+                let mut output: std::fs::File =
+                    std::fs::File::create_new("/work/timing-writer-stdout.txt")?;
+                std::io::Write::write_all(&mut output, &sink)?;
+            }
+            Ok(())
         }
     }
 }

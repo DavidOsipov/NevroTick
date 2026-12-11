@@ -14,6 +14,8 @@ use super::{
     pair_loopback_config, pair_loopback_peer, pair_loopback_peers, poison_joined_receiving_stop,
     spawn_pair_loopback_peer_with_nak, submit_pair_loopback,
 };
+#[cfg(windows)]
+use crate::ProtectedTimingObservationRefusal;
 use crate::clock_capture::JobClockBracket;
 use crate::nts_ke_experiment::datagram::{
     ManagedProtectedHistory, ProtectedHistory, ReceivedInvocation, receive_joined,
@@ -33,11 +35,15 @@ use crate::nts_ke_experiment::{
     ManagedSuccessorTerminal, ProtectedPairChart, RunFailed, StopHandle, finish_observing,
     prepare_managed_observed,
 };
+#[cfg(windows)]
+use crate::nts_ke_experiment::{ManagedAdjustmentRead, ManagedClockRead, RawClockAdjustment};
 use crate::{
     ManagedProtectedPairReport, ManagedProtectedReceipt, ManagedProtectedReport,
     ManagedProtectedTerminal, ProtectedNativePairRefusal, ProtectedReceiptAdmission, SoftwareClock,
     SourceConfigurationSnapshot, SourcePolicyAuthority, SourceScale,
 };
+#[cfg(windows)]
+use windows_platform_native::{ClockReadError, LeapPresentation};
 
 /// Select an observation after actual worker join, before either receipt transfers.
 enum ReceivingGateControl {
@@ -77,6 +83,9 @@ enum ReceivingEvidence<'a> {
         job_brackets: Option<[JobClockBracket; 2]>,
         /// Original chart to bind before this managed job starts, when supplied.
         chart: Option<&'a Arc<ProtectedPairChart>>,
+        /// Original job reads supplied at the typed receiving seam on Windows.
+        #[cfg(windows)]
+        clock_reads: Option<&'a [ManagedClockRead; 2]>,
     },
 }
 
@@ -86,6 +95,15 @@ impl ReceivingEvidence<'_> {
         match self {
             Self::Mapping(_) => None,
             Self::NativeOrder { chart, .. } => *chart,
+        }
+    }
+
+    /// Retain the selected modeled observations for this original job.
+    #[cfg(windows)]
+    fn clock_reads(&self) -> Option<[ManagedClockRead; 2]> {
+        match self {
+            Self::Mapping(_) => None,
+            Self::NativeOrder { clock_reads, .. } => clock_reads.copied(),
         }
     }
 
@@ -341,6 +359,8 @@ fn receive_originals_with_replies(
     let observed: bool = foreign_context.is_none();
     let receiving: ManagedReceivingContext =
         evidence.prepare_context(foreign_context.unwrap_or(receiving), receiving_at);
+    #[cfg(windows)]
+    let clock_reads: Option<[ManagedClockRead; 2]> = evidence.clock_reads();
     std::thread::scope(|scope| {
         let peer_job: PairPeerJoin<'_> =
             spawn_receiving_peer(scope, &peer.socket, replies, sends_nak)?;
@@ -390,7 +410,7 @@ fn receive_originals_with_replies(
                     None,
                     Some(receiving),
                     #[cfg(windows)]
-                    || None,
+                    || clock_reads,
                 ),
             }?;
             facts
@@ -806,6 +826,8 @@ fn managed_joined_receiving_distinguishes_native_wall_order() -> Result<(), Fail
                     ],
                     job_brackets: None,
                     chart: None,
+                    #[cfg(windows)]
+                    clock_reads: None,
                 },
                 cutoff,
                 receiving_at: None,
@@ -838,7 +860,9 @@ fn assert_original_scale(
     admissions: [ProtectedReceiptAdmission; 2],
 ) -> Result<(), Failure> {
     let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
-    let ManagedProtectedTerminal::Ordinary(successor) = report.terminal() else {
+    let ManagedProtectedTerminal::Ordinary(successor): &ManagedProtectedTerminal =
+        report.terminal()
+    else {
         return Err(Failure::Control);
     };
     assert_eq!([first.admission(), successor.admission()], admissions);
@@ -946,6 +970,8 @@ fn managed_joined_receiving_requires_original_job_clock_bounds() -> Result<(), F
                         JobClockBracket::fixture(scenario.frequency, [11, 11], WALL),
                     ]),
                     chart: None,
+                    #[cfg(windows)]
+                    clock_reads: None,
                 },
                 cutoff,
                 receiving_at: None,
@@ -965,6 +991,92 @@ fn managed_joined_receiving_requires_original_job_clock_bounds() -> Result<(), F
     Ok(())
 }
 
+/// Three native packet wall readings for each of a job's two receipts.
+type NativeJobWall = [[u64; 3]; 2];
+
+/// Shared raw FILETIME origin in the controlled native capture pairs.
+const PAIR_FILETIME_BASE: u64 = 134_413_641_600_000_000;
+
+/// Receive two genuine worker and packet histories, then assemble their controlled pair.
+/// # Errors
+/// Preserve original preparation, worker, receiving or peer fixture refusals.
+/// # Panics
+/// Fail if either report loses original receipt identity or spent work.
+fn receive_native_capture_pair(
+    [first_wall, second_wall]: [NativeJobWall; 2],
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    #[cfg(windows)] [first_reads, second_reads]: [Option<[ManagedClockRead; 2]>; 2],
+) -> Result<ManagedProtectedPairReport, Failure> {
+    let worker: ManagedWorker = ManagedWorker::new(slot);
+    let power: PowerTarget = PowerTarget::new();
+    let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
+    let [first_peer, second_peer]: [PairLoopbackPeer; 2] =
+        pair_loopback_peers(&mut authority, PairConfigurations::Distinct)?;
+    let origin: Instant = Instant::now();
+    let cutoff: Instant = origin.checked_add(WINDOW).ok_or(Failure::Deadline)?;
+    let chart: Arc<ProtectedPairChart> = Arc::new(ProtectedPairChart { origin });
+    let run = |peer: &PairLoopbackPeer,
+               wall: NativeJobWall,
+               ticks: [i64; 2],
+               #[cfg(windows)] clock_reads: Option<&[ManagedClockRead; 2]>| {
+        let [first, successor]: NativeJobWall = wall;
+        let [first_tick, successor_tick]: [i64; 2] = ticks;
+        let captures: [FixtureNativeCapture; 2] =
+            [(first, first_tick), (successor, successor_tick)].map(
+                |(points, qpc): ([u64; 3], i64)| FixtureNativeCapture {
+                    qpc,
+                    filetime: points.map(|delta: u64| PAIR_FILETIME_BASE + delta),
+                },
+            );
+        receive_originals(
+            &authority,
+            admission,
+            ReceivingCase {
+                worker: &worker,
+                power: &power,
+                peer,
+                sends_nak: false,
+                evidence: ReceivingEvidence::NativeOrder {
+                    captures,
+                    job_brackets: None,
+                    chart: Some(&chart),
+                    #[cfg(windows)]
+                    clock_reads,
+                },
+                cutoff,
+                receiving_at: None,
+                foreign_context: None,
+                hooks: Hooks::none(),
+                gate_control: None,
+            },
+        )
+    };
+    let (first, first_originals): (ManagedProtectedReport, OriginalJoinedFacts) = run(
+        &first_peer,
+        first_wall,
+        [10, 11],
+        #[cfg(windows)]
+        first_reads.as_ref(),
+    )?;
+    let (second, second_originals): (ManagedProtectedReport, OriginalJoinedFacts) = run(
+        &second_peer,
+        second_wall,
+        [12, 13],
+        #[cfg(windows)]
+        second_reads.as_ref(),
+    )?;
+    let pair: ManagedProtectedPairReport =
+        ManagedProtectedPairReport::from_fixture_jobs(first, second, chart);
+    first_originals.assert_report(pair.first())?;
+    second_originals.assert_report(
+        pair.second()
+            .ok_or(Failure::Control)?
+            .map_err(|_| Failure::Control)?,
+    )?;
+    Ok(pair)
+}
+
 /// Compare original checked spans from two independently joined jobs.
 /// # Errors
 /// Preserve any actual fixture acquisition or managed receiving refusal.
@@ -976,10 +1088,8 @@ fn managed_joined_native_captures_gate_order_across_two_jobs() -> Result<(), Fai
     static SLOTS: [WorkerSlot; 4] = [const { WorkerSlot::new() }; 4];
     static ADMISSIONS: [ProcessAdmission; 4] = [const { ProcessAdmission::new() }; 4];
 
-    const BASE: u64 = 134_413_641_600_000_000;
     type Order = Option<Result<(), ProtectedNativePairRefusal>>;
-    type Wall = [[u64; 3]; 2];
-    type Scenario = ([Wall; 2], [Order; 2], Order);
+    type Scenario = ([NativeJobWall; 2], [Order; 2], Order);
     let pass: Order = Some(Ok(()));
     let reverse: Order = Some(Err(ProtectedNativePairRefusal::FiletimeReversed));
     let cases: [Scenario; 4] = [
@@ -1004,61 +1114,154 @@ fn managed_joined_native_captures_gate_order_across_two_jobs() -> Result<(), Fai
             None,
         ),
     ];
-    for ((([first_wall, second_wall], expected_jobs, expected), slot), admission) in
+    for (((wall, expected_jobs, expected), slot), admission) in
         cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS)
     {
-        let worker: ManagedWorker = ManagedWorker::new(slot);
-        let power: PowerTarget = PowerTarget::new();
-        let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
-        let [first_peer, second_peer]: [PairLoopbackPeer; 2] =
-            pair_loopback_peers(&mut authority, PairConfigurations::Distinct)?;
-        let origin: Instant = Instant::now();
-        let cutoff: Instant = origin.checked_add(WINDOW).ok_or(Failure::Deadline)?;
-        let chart: Arc<ProtectedPairChart> = Arc::new(ProtectedPairChart { origin });
-        let run = |peer: &PairLoopbackPeer, wall: Wall, ticks: [i64; 2]| {
-            let [first, successor]: Wall = wall;
-            let [first_tick, successor_tick]: [i64; 2] = ticks;
-            let captures: [FixtureNativeCapture; 2] =
-                [(first, first_tick), (successor, successor_tick)].map(
-                    |(points, qpc): ([u64; 3], i64)| FixtureNativeCapture {
-                        qpc,
-                        filetime: points.map(|delta: u64| BASE + delta),
-                    },
-                );
-            receive_originals(
-                &authority,
-                admission,
-                ReceivingCase {
-                    worker: &worker,
-                    power: &power,
-                    peer,
-                    sends_nak: false,
-                    evidence: ReceivingEvidence::NativeOrder {
-                        captures,
-                        job_brackets: None,
-                        chart: Some(&chart),
-                    },
-                    cutoff,
-                    receiving_at: None,
-                    foreign_context: None,
-                    hooks: Hooks::none(),
-                    gate_control: None,
-                },
-            )
-        };
-        let (first, first_originals): (ManagedProtectedReport, OriginalJoinedFacts) =
-            run(&first_peer, first_wall, [10, 11])?;
-        let (second, second_originals): (ManagedProtectedReport, OriginalJoinedFacts) =
-            run(&second_peer, second_wall, [12, 13])?;
-        let pair: ManagedProtectedPairReport =
-            ManagedProtectedPairReport::from_fixture_jobs(first, second, chart);
+        let pair: ManagedProtectedPairReport = receive_native_capture_pair(
+            wall,
+            slot,
+            admission,
+            #[cfg(windows)]
+            [None; 2],
+        )?;
         let second: &ManagedProtectedReport = pair
             .second()
             .ok_or(Failure::Control)?
             .map_err(|_| Failure::Control)?;
         assert_capture_pair_results(&pair, second, expected_jobs, expected);
-        first_originals.assert_report(pair.first())?;
-        second_originals.assert_report(second)?;
+    }
+    Ok(())
+}
+
+/// Name, original job readings and expected between-job result.
+#[cfg(windows)]
+type ManagedClockBoundaryCase = (
+    &'static str,
+    [Option<[ManagedClockRead; 2]>; 2],
+    Result<(), ProtectedTimingObservationRefusal>,
+);
+
+/// Select the original boundary readings and their independently expected diagnostic.
+#[cfg(windows)]
+fn managed_clock_boundary_cases() -> [ManagedClockBoundaryCase; 9] {
+    use ProtectedNativePairRefusal::{CaptureOrder, FiletimeReversed, FrequencyChanged};
+    use ProtectedTimingObservationRefusal::{
+        AdjustmentReadFailed, BetweenJobsClockOrder, ClosingClockRead, OpeningClockRead,
+        UnsupportedPresentation,
+    };
+
+    let read = |qpc: [i64; 2], wall: u64, frequency: NonZeroU64| -> ManagedClockRead {
+        ManagedClockRead {
+            presentation: Ok(LeapPresentation::Compatibility),
+            adjustment: ManagedAdjustmentRead::Scripted(RawClockAdjustment {
+                adjustment: 5,
+                increment: 7,
+                periodic_adjustment_disabled: true,
+            }),
+            job_clock: Ok(JobClockBracket::fixture(
+                frequency,
+                qpc,
+                PAIR_FILETIME_BASE + wall,
+            )),
+        }
+    };
+    let hz: NonZeroU64 = NonZeroU64::MIN;
+    let first_open: ManagedClockRead = read([5, 6], 0, hz);
+    let first_close: ManagedClockRead = read([11, 12], 7, hz);
+    let second_open: ManagedClockRead = read([12, 12], 7, hz);
+    let second_close: ManagedClockRead = read([14, 15], 13, hz);
+    let first_failed: ManagedClockRead = ManagedClockRead {
+        job_clock: Err(ClockReadError::After(41)),
+        ..first_close
+    };
+    let second_failed: ManagedClockRead = ManagedClockRead {
+        job_clock: Err(ClockReadError::Before(42)),
+        ..second_open
+    };
+    let reads = |closing: ManagedClockRead, opening: ManagedClockRead| {
+        [Some([first_open, closing]), Some([opening, second_close])]
+    };
+    let adjustment_failed: ManagedClockRead = ManagedClockRead {
+        adjustment: ManagedAdjustmentRead::Native(Err(43)),
+        ..first_failed
+    };
+    let unsupported: ManagedClockRead = ManagedClockRead {
+        presentation: Ok(LeapPresentation::SixtySecond),
+        ..second_failed
+    };
+    [
+        ("equal", reads(first_close, second_open), Ok(())),
+        (
+            "increase",
+            reads(first_close, read([12, 13], 8, hz)),
+            Ok(()),
+        ),
+        (
+            "one FILETIME tick lower",
+            reads(first_close, read([12, 13], 6, hz)),
+            Err(BetweenJobsClockOrder(FiletimeReversed)),
+        ),
+        (
+            "one QPC tick overlaps",
+            reads(first_close, read([11, 12], 8, hz)),
+            Err(BetweenJobsClockOrder(CaptureOrder)),
+        ),
+        (
+            "different frequency before QPC and FILETIME",
+            reads(
+                first_close,
+                read([11, 12], 6, NonZeroU64::MIN.saturating_add(1)),
+            ),
+            Err(BetweenJobsClockOrder(FrequencyChanged)),
+        ),
+        (
+            "first closing read failed before second opening",
+            reads(first_failed, second_failed),
+            Err(ClosingClockRead(ClockReadError::After(41))),
+        ),
+        (
+            "second opening read failed",
+            reads(first_close, second_failed),
+            Err(OpeningClockRead(ClockReadError::Before(42))),
+        ),
+        (
+            "settings before clock brackets",
+            reads(adjustment_failed, second_failed),
+            Err(AdjustmentReadFailed),
+        ),
+        (
+            "presentation before adjustment and clock brackets",
+            reads(adjustment_failed, unsupported),
+            Err(UnsupportedPresentation),
+        ),
+    ]
+}
+
+/// Compare retained first-closing and second-opening coordinates from real joined reports.
+/// # Errors
+/// Preserve fixture setup, worker and original peer failures.
+/// # Panics
+/// Fail if job clock order is lost or confused with the independent packet capture order.
+#[cfg(windows)]
+#[test]
+fn managed_joined_clock_reads_gate_order_across_two_jobs() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 9] = [const { WorkerSlot::new() }; 9];
+    static ADMISSIONS: [ProcessAdmission; 9] = [const { ProcessAdmission::new() }; 9];
+    const WALL: [NativeJobWall; 2] = [[[0, 1, 2], [2, 3, 4]], [[9, 10, 11], [11, 12, 13]]];
+    for (((name, reads, expected), slot), admission) in managed_clock_boundary_cases()
+        .into_iter()
+        .zip(&SLOTS)
+        .zip(&ADMISSIONS)
+    {
+        let pair: ManagedProtectedPairReport =
+            receive_native_capture_pair(WALL, slot, admission, reads)?;
+        assert_eq!(pair.native_capture_order(), Some(Ok(())), "{name}");
+        assert!(matches!(pair.nominal_references(), Ok(Some(_))), "{name}");
+        assert_eq!(
+            pair.clock_observations_between_jobs(),
+            Some(expected),
+            "{name}"
+        );
     }
     Ok(())
 }
@@ -1086,7 +1289,7 @@ fn assert_capture_pair_results(
     assert_eq!(
         pair.clock_observations_between_jobs(),
         Some(Err(
-            crate::ProtectedTimingObservationRefusal::PresentationUnavailable
+            ProtectedTimingObservationRefusal::PresentationUnavailable
         ))
     );
 }
@@ -1565,6 +1768,8 @@ fn check_joined_rollover_receipts(
                 ],
                 job_brackets: None,
                 chart: None,
+                #[cfg(windows)]
+                clock_reads: None,
             },
             ProtectedReceiptAdmission::MappingUnavailable,
         ),
@@ -1606,7 +1811,9 @@ fn check_joined_rollover_receipts(
             Some([first_reply, ROLLOVER_TERMINAL]),
         )?;
     let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
-    let ManagedProtectedTerminal::Ordinary(successor) = report.terminal() else {
+    let ManagedProtectedTerminal::Ordinary(successor): &ManagedProtectedTerminal =
+        report.terminal()
+    else {
         return Err(Failure::Control);
     };
     super::assert_peer_timestamps(first, first_times);

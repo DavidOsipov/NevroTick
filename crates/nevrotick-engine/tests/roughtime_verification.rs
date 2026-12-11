@@ -2711,6 +2711,78 @@ mod ordered_round {
         Ok(())
     }
 
+    /// Keep the wider feasible pair even when all three groups agree on a narrower interval.
+    /// # Errors
+    /// Returns the first fixture or unexpected enclosure failure.
+    /// # Panics
+    /// Panics if one-fault support is clipped to the all-three overlap or either bound is lost.
+    #[test]
+    fn one_fault_enclosure_outlasts_narrow_all_group_overlap() -> TestResult<()> {
+        let servers: [Server; 3] = operators()?;
+        let control: RoundControl = RoundControl::new();
+        let policy: IntervalPolicy = agreement_policy(ROUND_BUDGET, Duration::from_secs(70))?;
+        let round: OrderedRound<'_> = completed_round(
+            &control,
+            &servers,
+            [
+                (990, 30),
+                (1_010, 30),
+                (1_000, 5),
+                (990, 30),
+                (1_010, 30),
+                (1_000, 5),
+                (990, 30),
+                (1_010, 30),
+                (1_000, 5),
+            ],
+        )?;
+
+        // Within the six-second observation budget, the two broad groups'
+        // common 980..1020 span still contains every possible advance of the
+        // narrow group's 995..1005 span. In each limiting group its first
+        // receive and last send govern the lower and upper bounds respectively.
+        let cases: [(ControlledFaultBudget, [(usize, u128); 2]); 2] = [
+            (
+                ControlledFaultBudget::NoFaults,
+                [(2, 995_000_000_000), (8, 1_005_000_000_000)],
+            ),
+            (
+                ControlledFaultBudget::OneFault,
+                [(1, 980_000_000_000), (6, 1_020_000_000_000)],
+            ),
+        ];
+        for (budget, [(lower_index, lower_ns), (upper_index, upper_ns)]) in cases {
+            let enclosure: ControlledEnclosure<'_> = round
+                .evaluate_enclosure(&policy, budget)
+                .map_err(|error| format!("unexpected supported enclosure refusal: {error:?}"))?;
+            let lower_receipt: &Receipt =
+                round.receipt(lower_index).ok_or("missing lower receipt")?;
+            let upper_receipt: &Receipt =
+                round.receipt(upper_index).ok_or("missing upper receipt")?;
+            let (_, (_, received_after)): ((Instant, Instant), (Instant, Instant)) =
+                lower_receipt.captures();
+            let ((sent_before, _), _): ((Instant, Instant), (Instant, Instant)) =
+                upper_receipt.captures();
+            let evaluated_at: Instant = enclosure.evaluated_at();
+            let lower_advance: Duration = evaluated_at
+                .checked_duration_since(received_after)
+                .ok_or("evaluation precedes lower receipt")?;
+            let upper_advance: Duration = evaluated_at
+                .checked_duration_since(sent_before)
+                .ok_or("evaluation precedes upper receipt")?;
+            assert_eq!(enclosure.fault_budget(), budget);
+            assert_eq!(
+                enclosure.bounds_unix_ns(),
+                (
+                    lower_ns + lower_advance.as_nanos(),
+                    upper_ns + upper_advance.as_nanos(),
+                ),
+                "{budget:?}"
+            );
+        }
+        Ok(())
+    }
+
     /// Require the third visit to agree with the first two visits to its group.
     ///
     /// # Errors

@@ -116,8 +116,7 @@ impl EngineStatusClient {
         receiver.check_client_edge(&self.connection)?;
         let pending: PendingStatus<'_> = self.request()?;
         let reply: Reply = receiver.receive(pending.delivery())?;
-        receiver.check_receive_edge()?;
-        let available: bool = pending.resolve(reply)?;
+        let available: bool = receiver.resolve_reply(pending, reply)?;
         Ok(if available {
             BrokerAvailability::Available
         } else {
@@ -160,23 +159,6 @@ impl PendingStatus<'_> {
             connection: &self.client.connection,
             bytes: self.frame.as_bytes(),
         }
-    }
-
-    /// Consume the result once and check actual transport identity and the enclosed ID.
-    /// # Errors
-    /// Refuses foreign, closed, malformed, miscorrelated or withdrawn replies.
-    fn resolve(self, reply: Reply) -> Result<bool, SessionFault> {
-        let Reply {
-            connection,
-            frame,
-            positive_revision,
-        } = reply;
-        let available: bool = self.resolve_delivery(Delivery {
-            connection: &connection,
-            bytes: frame.as_bytes(),
-        })?;
-        require_current_positive(positive_revision.as_ref())?;
-        Ok(available)
     }
 
     /// Consume exactly one actual reply delivery on the pending request's connection.
@@ -317,9 +299,9 @@ impl<'a, R: StatusReporter<Error = NativeError>, C: Clock, P: Worker, W: EventWr
         Ok(())
     }
 
-    /// Authorize a sender on the exact live connection and the original cutoff.
+    /// Observe the exact client's live connection and its original cutoff.
     /// # Errors
-    /// Refuses closed, foreign, stopped or expired custody before submission.
+    /// Refuses closed, foreign, stopped or expired custody.
     fn check_client_edge(&mut self, connection: &Connection) -> Result<(), SessionFault> {
         if !connection.get() {
             return Err(SessionFault::Closed);
@@ -328,6 +310,30 @@ impl<'a, R: StatusReporter<Error = NativeError>, C: Clock, P: Worker, W: EventWr
             return Err(SessionFault::ForeignConnection);
         }
         self.check_receive_edge()
+    }
+
+    /// Correlate one complete reply before observing its original owner and cutoff.
+    /// # Errors
+    /// Refuses invalid correlation, expired or closed custody, or withdrawal
+    /// of the original positive revision at the final owner observation.
+    fn resolve_reply(
+        &mut self,
+        pending: PendingStatus<'_>,
+        reply: Reply,
+    ) -> Result<bool, SessionFault> {
+        let Reply {
+            connection,
+            frame,
+            positive_revision,
+        } = reply;
+        let available: bool = pending.resolve_delivery(Delivery {
+            connection: &connection,
+            bytes: frame.as_bytes(),
+        })?;
+        // The owner observation can withdraw the revision that produced the reply.
+        self.check_client_edge(&connection)?;
+        require_current_positive(positive_revision.as_ref())?;
+        Ok(available)
     }
 
     /// Reserve the producer's exact reply for one serialized delivery.

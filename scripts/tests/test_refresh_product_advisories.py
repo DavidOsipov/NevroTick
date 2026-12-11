@@ -79,7 +79,10 @@ class MetadataAcquisitionControls(unittest.TestCase):
         path = transient / name
         path.parent.mkdir(parents=True, exist_ok=True)
         if name == PEER_INDEX_PATH:
-            path.write_bytes(b"\x03\0etag:test\01.0.0\0" + json.dumps(PEER_INDEX_RECORD).encode() + b"\0")
+            # Match the pinned Cargo sparse-cache header and NUL-separated fields.
+            record: bytes = json.dumps(PEER_INDEX_RECORD).encode("utf-8")
+            fields: tuple[bytes, ...] = (b"etag: test", b"1.0.0", record, b"")
+            path.write_bytes(b"\x03\x02\x00\x00\x00" + b"\x00".join(fields))
         else:
             path.write_text("controlled public metadata")
         return {"command": command, "exit_code": 0, "failure": None, "output": output}
@@ -138,6 +141,13 @@ class MetadataAcquisitionControls(unittest.TestCase):
         self.assertEqual(set(record["files"]), {
             PEER_INDEX_PATH, "advisory-dbs/reviewed-db/advisory.toml",
         })
+        cache: bytes = (self.home / PEER_INDEX_PATH).read_bytes()
+        self.assertEqual(cache[:5], bytes.fromhex("0302000000"))
+        fields: list[bytes] = cache[5:].split(b"\0")
+        self.assertEqual(len(fields), 4)
+        self.assertEqual(fields[:2], [b"etag: test", b"1.0.0"])
+        self.assertEqual(json.loads(fields[2]), PEER_INDEX_RECORD)
+        self.assertEqual(fields[3], b"")
         row_digest: str = hashlib.sha256(
             json.dumps(PEER_INDEX_RECORD, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         self.assertEqual(record["standalone_registry_index"], {"peer-control@1.0.0": row_digest})

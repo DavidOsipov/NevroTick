@@ -9,6 +9,9 @@ use windows_platform_native::{
     read_clock_adjustment, read_clock_coordinates, read_leap_presentation,
 };
 
+#[cfg(test)]
+mod test_support;
+
 /// One raw Windows bracket and the signed recovery enclosure spanning its read.
 ///
 /// The enclosed calendar describes the remote evidence. The local raw
@@ -139,7 +142,7 @@ impl RecoveryRound<'_> {
     /// # Errors
     /// Refuses an expired opening before reading state, and preserves the original coordinate
     /// refusal without reading closing state. Enclosure and return checks remain mandatory.
-    pub(super) fn observe_local_clock_with_state<C, S, E: From<IntervalError>>(
+    fn observe_local_clock_with_state<C, S, E: From<IntervalError>>(
         &self,
         mut capture_time: impl FnMut() -> Instant,
         mut state: impl FnMut() -> S,
@@ -170,7 +173,7 @@ impl RecoveryRound<'_> {
     ///
     /// # Errors
     /// Preserves the first admission, capture, enclosure or calendar refusal.
-    pub(super) fn observe_local_clock_with<C, E: From<IntervalError>>(
+    fn observe_local_clock_with<C, E: From<IntervalError>>(
         &self,
         capture: impl FnOnce() -> Result<([Instant; 2], C), E>,
         close: impl FnOnce() -> Option<Instant>,

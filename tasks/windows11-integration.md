@@ -20384,6 +20384,48 @@ full-exchange mapping, date and scale, current trust and quality. The
 production clock authority, installed lifecycle and affected metric
 qualification remain open.
 
+#### Correlate the private clock reply before checking its cutoff — 11 December 2026
+
+AUD11-W2, P4 and CHECK-25/27, through the existing W11-W02 fixture.
+At `ed85e28` the inline Engine exchange observed the owner before
+correlating the reply. The [client cutoff contract](#client-cutoff-and-distinct-process-broker-pid-observation--22-november-2026)
+requires correlation first. The complete reply now resolves its original
+connection and request ID before the consumer observes the same owner and
+absolute cutoff. The consumer checks the original positive revision after
+that observation, which can withdraw it. Expiry retires the connection.
+Revision withdrawal on a complete reply keeps the connection open for a
+fresh request. Both refusals retain the original charges.
+
+The cutoff control now also offers the actual earlier reply from the
+same connection while the next owner observation would report exact
+expiry. It expects `Frame(Correlation)` before that observation, with both
+requests charged and the connection open. The correlated exact-cutoff
+case expects `Expired` and retirement. The existing one-nanosecond
+neighbor and inline withdrawal cases cover permitted publication and
+refusal when the final owner observation withdraws a positive revision.
+The paired native and split-write consumer keeps its own final guard.
+
+The service source inventory includes the status module and its tests.
+The previous graph and development receipts retain candidate
+`d2bc5af231a1951db8b85938cc01d85afbdaacbaa243c600d22e5570d4adea28`.
+The W2-only 1,008-input inventory hashes to
+`7015c6c471c4ffef404a03ed747d3ebfa98b94fe256f05e4141f94bf31f1b1c8`.
+The cross-link receipt reader admitted both historical records under
+their original source identity and refused both for the revised
+inventory. Rustfmt and diff whitespace checks passed. The integrated
+1,012-input service candidate
+`7a9d0ce51dff81918ee9af4d5259f73833e78ef4de9e1ee0c8e439478b574b3a`
+passed the six graph commands and 238 top-level GNU fixture tests.
+The internal journal child worker is reserved for parent-driven execution.
+The run includes the cutoff, revision-withdrawal and contradictory
+journal outcome readback controls. The dedicated ordering mutation check,
+native Windows, product IPC and metric qualification remain open.
+
+| Verification record under `artifacts/windows-services/recovery-20261107-v1/` | SHA-256 |
+| --- | --- |
+| `aud11-service-graph-dec11b.json` | `c639b04bce9fe4355a49724ed0eaf352ba21d67e2048ac655b833955f624c6f4` |
+| `aud11-service-gnu-dec11b.json` | `d24832853813899b922dd44753720dd08501b2d64684fe66e78e7c23e2a85e91` |
+
 #### Measure the terminal reader and bind its mutation assertion
 
 The durable GNU `broker-clock-coverage` run bound the original

@@ -18,6 +18,77 @@ assert _SPEC is not None and _SPEC.loader is not None
 TRIAL = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(TRIAL)
 
+_PORTABLE_WRITER_PREAMBLE: bytes = b"""\
+//! Portable fixture for the exact facade timing writer and its refusal tests.
+#![deny(warnings, unsafe_code)]
+#![expect(dead_code, reason = "The fixture includes the full facade setup diagnostic")]
+
+use std::io::{self, Write};
+use std::process::ExitCode;
+
+// Model the Engine's inputs to the writer. These types do not execute Engine admission.
+#[derive(Clone, Copy)]
+enum ProtectedNativeJobCaptureRefusal {
+    FiletimeBeforeOpening,
+    FiletimeAfterClosing,
+}
+
+enum ProtectedNativePairRefusal {
+    CaptureOrder,
+    FiletimeReversed,
+}
+
+#[derive(Clone, Copy)]
+enum ProtectedReceiptAdmission {
+    NativeJobCaptures(ProtectedNativeJobCaptureRefusal),
+    NativeFiletimeReversed,
+    SourceScaleUnknown,
+    MappingUnavailable,
+}
+"""
+
+
+def portable_writer_source(facade: bytes) -> bytes:
+    """Project complete, verbatim top-level items from the frozen facade source."""
+    if not 0 < len(facade) <= 128 * 1024:
+        raise ValueError("timing facade source exceeds fixture bounds")
+    items: list[bytes] = []
+    declaration: bytes
+    for declaration in (b"enum SetupFailure", b"enum PeerFailure", b"impl SetupFailure", b"mod timing_rows"):
+        opening: bytes = b"\n" + declaration + b" {\n"
+        if facade.count(opening) != 1:
+            raise ValueError(f"expected one facade item {declaration.decode('ascii')}")
+        body: bytes
+        closing: bytes
+        body, closing, _ = facade.partition(opening)[2].partition(b"\n}\n")
+        if not closing:
+            raise ValueError(f"incomplete facade item {declaration.decode('ascii')}")
+        items.append(opening + body + closing)
+    return _PORTABLE_WRITER_PREAMBLE + b"".join(items)
+
+
+def check_portable_writer_output(stream: bytes) -> None:
+    """Pass the exact Rust fixture bytes through the retained-capture reader."""
+    # The receipt is a test envelope for the supplied bytes, not a completed native run.
+    receipt: bytes = RetainedCaptureTests.receipt(stream, frequency=1)
+    pair: tuple[TRIAL.RetainedExchange, TRIAL.RetainedExchange] = TRIAL.read_retained_captures(
+        receipt, sha256(receipt).hexdigest(), stream,
+    )
+    check: unittest.TestCase = unittest.TestCase()
+    check.assertEqual(tuple((leg.client_port, leg.peer_port, leg.frequency_hz) for leg in pair),
+                      ((1, 3, 1), (2, 3, 1)))
+    captures: tuple[TRIAL.ApplicationCapture, ...] = tuple(
+        point for leg in pair for point in (leg.pre_send, leg.send_return, leg.receive_return)
+    )
+    check.assertEqual(tuple((point.qpc_before, point.filetime_100ns, point.qpc_after) for point in captures),
+                      tuple((start, 134_413_641_600_000_000 + start, start + 1) for start in range(20, 80, 10)))
+    check.assertEqual(tuple(point.row_sha256 for point in captures),
+                      tuple(sha256(row).hexdigest() for row in stream.splitlines(keepends=True)))
+    equal_ports: bytes = stream.replace(b"client_port=2 ", b"client_port=1 ")
+    equal_receipt: bytes = RetainedCaptureTests.receipt(equal_ports, frequency=1)
+    with check.assertRaisesRegex(TRIAL.TrialRefused, "exchange sockets differ from the ordinary successor shape"):
+        TRIAL.read_retained_captures(equal_receipt, sha256(equal_receipt).hexdigest(), equal_ports)
+
 
 class ReferenceTrialTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -143,7 +214,8 @@ class RetainedCaptureTests(unittest.TestCase):
         ]
         self.stream: bytes = b"\r\n".join(self.rows) + b"\r\n"
 
-    def receipt(self, stream: bytes, run_id: str = "ketiming_000000000001", *, frequency: int = 10_000_000) -> bytes:
+    @staticmethod
+    def receipt(stream: bytes, run_id: str = "ketiming_000000000001", *, frequency: int = 10_000_000) -> bytes:
         document: dict[str, object] = {
             "scope": "native-authenticated-ordinary-timing",
             "scenario": "ordinary-timing",

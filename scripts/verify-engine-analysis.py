@@ -10417,13 +10417,14 @@ ROUGHTIME_LINE_FACTS: dict[str, object] = {
     "test_threads": 1,
     "critical_files": list(ROUGHTIME_LINE_SCOPE.select("all").values()),
 }
-ROUGHTIME_RESULT_FILES: dict[str, tuple[str, int]] = {
-    "unittests src/lib.rs": ("nevrotick_engine", 283),
-    "tests/roughtime_verification.rs": ("roughtime_verification", 0),
+ROUGHTIME_RESULT_FILES: dict[str, tuple[str, int, int]] = {
+    # Stem, selected cases and unselected cases in the fixed GNU feature build.
+    "unittests src/lib.rs": ("nevrotick_engine", 40, 311),
+    "tests/roughtime_verification.rs": ("roughtime_verification", 67, 0),
 }
 # This binds the planned exact identities, not an assertion that discovery or
 # coverage has executed. The live result reader must still observe every case.
-ROUGHTIME_TEST_INVENTORY_SHA256: str = "1462c0fa0a3cb2841c3a8c260df246bb39d89ced3b5cee84e64124133378998a"
+ROUGHTIME_TEST_INVENTORY_SHA256: str = "fb14be47a5708e6faeed7b3182f6aa069ab32978a54e7ab505fb37ad9c9ce83e"
 
 
 def read_roughtime_line_policy(root: Path) -> tuple[dict[str, object], dict[str, list[str]]]:
@@ -10441,7 +10442,8 @@ def read_roughtime_line_policy(root: Path) -> tuple[dict[str, object], dict[str,
         raise Incomplete("Engine Roughtime requires both exact test binaries.")
     roster: dict[str, list[str]] = {}
     for binary, names in inventory.items():
-        expected_count: int = 32 if binary == "src/lib.rs" else 63
+        header: str = "unittests " + binary if binary == "src/lib.rs" else binary
+        _, expected_count, _ = ROUGHTIME_RESULT_FILES[header]
         if (type(names) is not list or len(names) != expected_count
                 or any(type(name) is not str or re.fullmatch(r"\w+(?:::\w+)*", name, re.ASCII) is None
                        or len(name) > 256 for name in names)
@@ -10478,11 +10480,12 @@ def roughtime_line_execution(text: str, roster: dict[str, list[str]]) -> dict[st
     previous_end: int = 0
     for header, block in zip(headers, blocks, strict=True):
         binary: str = header[1].removeprefix("unittests ")
-        stem, filtered = ROUGHTIME_RESULT_FILES[header[1]]
+        stem, selected, filtered = ROUGHTIME_RESULT_FILES[header[1]]
         records: list[str] = re.findall(r"(?m)^test (\S+) \.\.\. ok$", block[2])
         expected: list[str] = roster[binary]
         if (header[3] != stem or not previous_end <= header.start() < header.end() <= block.start()
-                or block[3] != "ok" or int(block[1]) != len(expected) or int(block[4]) != len(expected)
+                or len(expected) != selected or block[3] != "ok"
+                or int(block[1]) != selected or int(block[4]) != selected
                 or any(int(block[index]) for index in (5, 6, 7))
                 or int(block[8]) != filtered
                 or len(re.findall(r"(?m)^test ", block[2])) != len(records)
@@ -10496,7 +10499,7 @@ def roughtime_line_execution(text: str, roster: dict[str, list[str]]) -> dict[st
 
 
 def execute_roughtime_line_profile(args: argparse.Namespace, report: dict[str, object]) -> None:
-    """Measure the eleven GNU owners with fixed source, graph, tool and result custody."""
+    """Measure the registered GNU owners with fixed source, graph, tool and result custody."""
     policy, roster = read_roughtime_line_policy(ROOT)
     COMMON.admission_profile(args, ROUGHTIME_LINE_SCOPE, policy)
     subjects: dict[str, str] = ROUGHTIME_LINE_SCOPE.select("all")
@@ -10507,9 +10510,8 @@ def execute_roughtime_line_profile(args: argparse.Namespace, report: dict[str, o
     session: COMMON.Session = COMMON.Session(ROOT, args, report, ROUGHTIME_LINE_SCOPE, policy, inputs)
     try:
         copied_policy, copied_roster = read_roughtime_line_policy(session.source)
-        if (copied_policy != policy or copied_roster != roster
-                or COMMON.canonical_sha256(session.product_identity) != policy["candidate_sha256"]):
-            raise Incomplete("Engine Roughtime coverage requires its exact declared product candidate.")
+        if copied_policy != policy or copied_roster != roster:
+            raise Incomplete("Engine Roughtime coverage policy changed during source capture.")
         try:
             PRODUCT.SLINT.profile_rows(session.dependency_policy, PRODUCT.SLINT.RGT_PROFILE)
         except PRODUCT.SLINT.Incomplete as error:
@@ -10583,7 +10585,7 @@ def read_roughtime_inventory_policy(root: Path) -> dict[str, object]:
 
 
 def execute_roughtime_inventory_profile(args: argparse.Namespace, report: dict[str, object]) -> None:
-    """Generate eleven GNU source inventories without compiling or testing mutants."""
+    """Generate the registered GNU source inventories without compiling or testing mutants."""
     deadline: float = time.monotonic() + 120
     policy: dict[str, object] = read_roughtime_inventory_policy(ROOT)
     COMMON.admission_profile(args, ROUGHTIME_INVENTORY_SCOPE, policy)
@@ -10596,9 +10598,8 @@ def execute_roughtime_inventory_profile(args: argparse.Namespace, report: dict[s
     session: COMMON.Session = COMMON.Session(ROOT, args, report, ROUGHTIME_INVENTORY_SCOPE, policy, inputs,
                                              listing_deadline=deadline)
     try:
-        if (read_roughtime_inventory_policy(session.source) != policy
-                or COMMON.canonical_sha256(session.product_identity) != policy["candidate_sha256"]):
-            raise Incomplete("Engine Roughtime inventory requires its exact declared product candidate.")
+        if read_roughtime_inventory_policy(session.source) != policy:
+            raise Incomplete("Engine Roughtime inventory policy changed during source capture.")
         try:
             PRODUCT.SLINT.profile_rows(session.dependency_policy, PRODUCT.SLINT.RGT_PROFILE)
         except PRODUCT.SLINT.Incomplete as error:

@@ -6081,3 +6081,66 @@ Durable Q submission still needs the scheduler's persisted producer, round
 and attempt identities, qualified time semantics, and the bounded writer
 handoff. Positive Engine-to-Core admission and native Windows and metric
 qualification retain their existing requirements.
+
+
+### QA-RT1 and QA-RT2 — signed enclosure and round withdrawal controls
+
+TA-W04/C-CB-001 and CHECK-9/24/25/27. The earlier split-support control
+exercises a one-fault enclosure when the all-three overlap is empty.
+The new signed nine-receipt control gives two groups an overlapping
+broad range and the third a narrower range inside that overlap. Zero
+faults retain the projected all-three interval. One fault retains the
+wider pairwise enclosure. The expected endpoints come from the
+literal signed bounds and the limiting receipts' original send and
+receive samples, so an all-three-first shortcut loses the expected
+outer endpoints even when the all-three intersection succeeds.
+
+A second signed control withdraws the exact round from inside the
+local coordinate read. The recovery invocation stays live. The
+receiver must refuse with the round's cause before the closing check,
+then refuse a later read before sampling begins. The original completed
+history and all nine receipt identities remain observable. The
+invocation clock-frame withdrawal and healthy readback remain controls
+through the same signed receiver. Both controls passed in the GNU
+Roughtime development row with 351 unit cases, 67 integration cases and
+113 doctests. GNU and Windows-target graph and Clippy checks also passed.
+The retained record is
+`aud11-repair.UF3jETCC/roughtime-control-r2/verify/verification.json`
+with SHA-256
+`adc7e7d36de3c41ee344101f49303b82a931454b2eeda90e02dd3e76b0ee1f96`.
+Native sampling, cross-process withdrawal, physical clock mapping and
+Core admission retain their existing qualification requirements.
+
+### AUD11-RT3 and RT4 — current Roughtime coverage and inventory
+
+TA-W03/04/06 and CHECK-9/24/25/27. The admitted line and inventory
+readers now include all twelve registered owners, including
+`clock_observation.rs`. The exact roster binds 40 unit and 67 integration
+cases. The publication withdrawal callback lives in a test-only module
+outside the coverage subjects. The Windows entry point uses its fixed
+clock sources. Sibling tests reach the same sampling owner through a
+test-only forwarding method. Both generic sampling methods are private.
+Windows-target Clippy and the fixed Windows caller passed. A production
+parent's calls to both generic sampling methods received E0624.
+
+For the 861-input candidate `5ab498dd0b4db4d3fec976e2eaa8f823a4a1b6b7e3f5fde8fc2428095566b495`,
+the configured GNU coverage run executed all 107 selected cases. Each of
+the twelve files exceeded 90%, including `clock_observation.rs` at 42/44
+and the lowest file, `exchange.rs`, at 312/339. Independent readback
+reconciled the raw libtest output and all twelve line denominators. The
+GNU denominator excludes Windows-native sampling. The separate inventory
+listed 761 descriptors across the twelve files, above the existing 512-case
+campaign cap. The listing neither built nor ran mutants. The 95% requirement
+and campaign hold remain. The Rust workflow now runs the focused Python
+coverage and inventory reader controls.
+
+Coverage record `aud11-supplement-20261211.rkJRkiAp/roughtime-coverage-r3/verification.json`
+has SHA-256 `cebff0c46795cfd4d4a2bee43dd240de0a2416ac6afe3a7929e0dc8059ba31e8`.
+The sibling `roughtime-inventory/verification.json` has SHA-256
+`aec217cc3b15fa25cd83a8a28c17416d9dddf26f0eb9485502396cd6c3b1a3d1`.
+The sibling `roughtime-windows/verification.json` has SHA-256
+`8151dbec98c9c8ce570f69f052727011c39b2c27de15e1721a9a3077befa41c6`.
+The first two coverage attempts stopped at output-path admission, before
+compiler execution. The private Linux output used by the third attempt met
+the original boundary. Historical receipts keep their original candidate
+and qualification scope.

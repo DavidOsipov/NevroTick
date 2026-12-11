@@ -9,7 +9,7 @@ import shutil
 import tempfile
 import time
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 ROOT: Path = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
@@ -32,6 +32,7 @@ FILES: tuple[tuple[str, str], ...] = (
     ("round", f"{ENGINE}/roughtime/round.rs"),
     ("selection", f"{ENGINE}/roughtime/round/selection.rs"),
     ("recovery", f"{ENGINE}/roughtime/round/recovery.rs"),
+    ("clock_observation", f"{ENGINE}/roughtime/round/recovery/clock_observation.rs"),
     ("disclosure", f"{ENGINE}/roughtime/round/recovery/disclosure.rs"),
     ("proof", f"{ENGINE}/roughtime/round/recovery/proof.rs"),
     ("interval", f"{ENGINE}/roughtime/interval.rs"),
@@ -87,9 +88,9 @@ class RoughtimeInventoryTests(unittest.TestCase):
             with self.subTest(key=key, value=value), self.assertRaises(COMMON.Incomplete):
                 COMMON.admission_profile(changed, SCOPE, self.policy)
 
-    def test_role_keeps_eleven_owners_and_campaign_closed(self) -> None:
+    def test_role_keeps_twelve_owners_and_campaign_closed(self) -> None:
         wrong_scopes: tuple[COMMON.Scope, ...] = (
-            SCOPE._replace(subjects=FILES[:-1]),
+            SCOPE._replace(subjects=tuple(row for row in FILES if row[0] != "clock_observation")),
             SCOPE._replace(policy=COMMON.ENGINE_ROUGHTIME_LINE_POLICY),
             SCOPE._replace(package="ntp-wire"),
         )
@@ -128,6 +129,33 @@ class RoughtimeInventoryTests(unittest.TestCase):
             policy_file.write_text(json.dumps(policy))
             with self.assertRaisesRegex(COMMON.Incomplete, "different candidates or policies"):
                 ENGINE_ANALYSIS.read_roughtime_inventory_policy(root)
+
+    def test_current_candidate_remains_required_before_tool_or_vendor_admission(self) -> None:
+        identity: dict[str, str] = {FILES[0][1]: "c" * 64}
+        candidate: str = COMMON.canonical_sha256(identity)
+        for scope, lane, role_policy in (
+            (SCOPE, "enumerate", self.policy),
+            (ENGINE_ANALYSIS.ROUGHTIME_LINE_SCOPE, "coverage", ENGINE_ANALYSIS.ROUGHTIME_LINE_FACTS),
+        ):
+            args: argparse.Namespace = argparse.Namespace(**{
+                **self.arguments, "lane": lane, "output_dir": Path("/unused/analysis"),
+            })
+            deadline: float | None = time.monotonic() + 120 if lane == "enumerate" else None
+            with (self.subTest(lane=lane),
+                  patch.object(COMMON, "_require_private_output"),
+                  patch.object(COMMON.PRODUCT, "admit_product", return_value=({}, identity)),
+                  patch.object(COMMON.ANALYSIS, "admit",
+                               side_effect=RuntimeError("reached downstream tool admission")) as downstream):
+                report: dict[str, object] = {}
+                with self.assertRaisesRegex(COMMON.Incomplete, "exact declared product candidate"):
+                    COMMON.Session(ROOT, args, report, scope, {**role_policy, "candidate_sha256": "a" * 64},
+                                   (), listing_deadline=deadline)
+                downstream.assert_not_called()
+                self.assertEqual(report["product_candidate_sha256"], candidate)
+                with self.assertRaisesRegex(RuntimeError, "reached downstream tool admission"):
+                    COMMON.Session(ROOT, args, {}, scope, {**role_policy, "candidate_sha256": candidate},
+                                   (), listing_deadline=deadline)
+                downstream.assert_called_once_with(ROOT, profile="stable-core")
 
     def test_exact_listing_arguments_at_shared_effect_boundary(self) -> None:
         for subject, filename in FILES:
@@ -200,7 +228,7 @@ class RoughtimeInventoryTests(unittest.TestCase):
                 subject: {"raw_output": json.dumps([descriptor]), "warning": None}
                 for subject, descriptor in descriptors.items()
             },
-            "mutation_enumerated_total": 11,
+            "mutation_enumerated_total": 12,
             "mutation_campaign_budget_exceeded": False,
         })
 

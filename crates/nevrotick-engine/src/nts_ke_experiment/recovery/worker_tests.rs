@@ -3858,7 +3858,7 @@ fn assert_managed_pair_reissue(
 ) -> Result<(), Failure> {
     use std::cell::OnceCell;
 
-    use crate::nts_ke_experiment::managed_preview::run_managed_pair_with;
+    use crate::nts_ke_experiment::managed_preview::run_managed_pair_for_test;
 
     let mut authority: crate::SourcePolicyAuthority = pair_loopback_authority()?;
     let [first, second]: [PairLoopbackPeer; 2] =
@@ -3883,7 +3883,7 @@ fn assert_managed_pair_reissue(
             let cutoff: Instant = Instant::now()
                 .checked_add(WAIT.checked_mul(2).ok_or(Failure::Deadline)?)
                 .ok_or(Failure::Deadline)?;
-            let pair: ManagedProtectedPairReport = run_managed_pair_with(
+            let pair: ManagedProtectedPairReport = run_managed_pair_for_test(
                 config,
                 || {
                     pair_first_taken(slot, cutoff, submissions.get(), &first_lifetime, &provider);
@@ -3972,7 +3972,7 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
     use std::cell::OnceCell;
 
     use crate::nts_ke_experiment::managed_preview::{
-        ManagedProtectedPairReport, run_managed_pair_with,
+        ManagedProtectedPairReport, run_managed_pair_for_test,
     };
     use crate::nts_ke_experiment::power_target::{PowerEvent, PowerTarget};
 
@@ -3994,7 +3994,7 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
         std::thread::scope(|scope: &std::thread::Scope<'_, '_>| {
             let peer: PairPeerJoin<'_> =
                 spawn_pair_loopback_peer(scope, &first.socket, LoopbackSuccessor::ApplyOrdinary)?;
-            let report: ManagedProtectedPairReport = run_managed_pair_with(
+            let report: ManagedProtectedPairReport = run_managed_pair_for_test(
                 config,
                 || {
                     assert_eq!(SLOT.observer().poll_until(cutoff), Observation::Taken);
@@ -4117,7 +4117,7 @@ fn assert_pair_replacement_revision(
     use std::cell::OnceCell;
 
     use crate::SourceConfigurationSnapshot;
-    use crate::nts_ke_experiment::managed_preview::run_managed_pair_with;
+    use crate::nts_ke_experiment::managed_preview::run_managed_pair_for_test;
 
     let mut authority: crate::SourcePolicyAuthority = pair_loopback_authority()?;
     let [first, second]: [PairLoopbackPeer; 2] =
@@ -4141,7 +4141,7 @@ fn assert_pair_replacement_revision(
             })
             .transpose()?;
         let mut replacement: Option<SourceConfigurationSnapshot> = None;
-        let pair: ManagedProtectedPairReport = run_managed_pair_with(
+        let pair: ManagedProtectedPairReport = run_managed_pair_for_test(
             config,
             || {
                 pair_first_taken(slot, cutoff, submissions.get(), &first_lifetime, &provider);
@@ -4248,7 +4248,7 @@ fn assert_pair_replacement_outcome(
 #[test]
 fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Failure> {
     use crate::nts_ke_experiment::managed_preview::{
-        ManagedProtectedPairReport, run_managed_pair_with,
+        ManagedProtectedPairReport, run_managed_pair_for_test,
     };
     use crate::nts_ke_experiment::power_target::PowerTarget;
 
@@ -4264,7 +4264,7 @@ fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Fa
     let report: ManagedProtectedPairReport = std::thread::scope(|scope| {
         let peer: PairPeerJoin<'_> =
             spawn_pair_loopback_peer(scope, &first.socket, LoopbackSuccessor::ApplyDeny)?;
-        let report: ManagedProtectedPairReport = run_managed_pair_with(
+        let report: ManagedProtectedPairReport = run_managed_pair_for_test(
             config,
             || {
                 second_preparations.set(second_preparations.get() + 1);
@@ -4388,7 +4388,7 @@ fn assert_unavailable_pair_presentation(report: &ManagedProtectedReport) {
 #[test]
 fn managed_pair_joined_stop_refusal_suppresses_second_job() -> Result<(), Failure> {
     use crate::nts_ke_experiment::managed_preview::{
-        ManagedProtectedPairReport, run_managed_pair_with,
+        ManagedProtectedPairReport, run_managed_pair_for_test,
     };
     use crate::nts_ke_experiment::power_target::PowerTarget;
 
@@ -4405,7 +4405,7 @@ fn managed_pair_joined_stop_refusal_suppresses_second_job() -> Result<(), Failur
     let second_preparations: Cell<usize> = Cell::new(0);
     let closes: Cell<usize> = Cell::new(0);
     let producer_entries: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let report: ManagedProtectedPairReport = run_managed_pair_with(
+    let report: ManagedProtectedPairReport = run_managed_pair_for_test(
         config,
         || {
             second_preparations.set(second_preparations.get() + 1);
@@ -4479,7 +4479,7 @@ fn managed_pair_joined_stop_refusal_suppresses_second_job() -> Result<(), Failur
 #[test]
 fn managed_pair_abnormal_join_omits_closing_process_observation() -> Result<(), Failure> {
     use crate::nts_ke_experiment::managed_preview::{
-        ManagedProtectedPairReport, run_managed_pair_with,
+        ManagedProtectedPairReport, run_managed_pair_for_test,
     };
     use crate::nts_ke_experiment::power_target::PowerTarget;
 
@@ -4493,7 +4493,7 @@ fn managed_pair_abnormal_join_omits_closing_process_observation() -> Result<(), 
     let second_preparations: Cell<usize> = Cell::new(0);
 
     let result: Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> =
-        run_managed_pair_with(
+        run_managed_pair_for_test(
             config,
             || {
                 second_preparations.set(second_preparations.get() + 1);
@@ -4571,7 +4571,7 @@ fn managed_pair_keeps_first_join_when_second_retirement_panics() -> Result<(), F
         let second_peer: PairPeerJoin<'_> =
             spawn_pair_loopback_peer(scope, &second.socket, LoopbackSuccessor::ApplyOrdinary)?;
         let pair: ManagedProtectedPairReport =
-            crate::nts_ke_experiment::managed_preview::run_managed_pair_with(
+            crate::nts_ke_experiment::managed_preview::run_managed_pair_for_test(
                 config,
                 || {
                     pair_first_taken(&SLOT, cutoff, submissions.get(), &first_lifetime, &provider);
@@ -6455,7 +6455,7 @@ fn verify_joined_capture_history(
         Some(Recorded(raw_pre_send)),
         Some(Recorded(raw_send_return)),
         Some(Recorded(raw_receive_return)),
-    ] = original
+    ]: [Option<ProtectedNativeClockObservation>; 3] = original
     else {
         return Err(Failure::Control);
     };

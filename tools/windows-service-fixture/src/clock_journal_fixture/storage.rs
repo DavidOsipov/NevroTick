@@ -8,7 +8,7 @@
 
 use std::{
     fs::{File, OpenOptions, TryLockError},
-    io::{Read as _, Seek as _, SeekFrom, Write as _},
+    io::{Error as IoError, ErrorKind, Read as _, Seek as _, SeekFrom, Write as _},
     path::Path,
 };
 
@@ -36,7 +36,7 @@ pub(super) enum StoreError {
     Read(ReadFailure),
 }
 
-/// One bounded injection in the real append path, never a filesystem guarantee.
+/// Bounded fixture faults in the real append and readback paths.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum WriteFault {
     /// Ordinary complete write and synchronization.
@@ -53,6 +53,8 @@ pub(super) enum WriteFault {
     PartialOutcome,
     /// Persist the reservation but withhold successful durability observation.
     UncertainReservation,
+    /// Withhold both append acknowledgements, permitting the intervening readback.
+    UncertainReservationThenOutcome,
     /// Report uncertainty with an entirely unwritten reservation slot.
     AbsentReservation,
     /// Change the first committed record while making the next reservation uncertain.
@@ -67,6 +69,30 @@ pub(super) enum WriteFault {
     UncertainOutcomeWithReplacement(KnownOutcome),
     /// Persist the outcome but refuse the later readback sync.
     UncertainOutcomeReadbackSyncRefused,
+    /// Persist the outcome but inject an exact-read error on live confirmation.
+    UncertainOutcomeReadbackReadError(ErrorKind),
+}
+
+impl WriteFault {
+    /// Select which completed append will return an uncertain acknowledgement.
+    fn withholds_acknowledgement(self, reservation: bool) -> bool {
+        matches!(
+            (self, reservation),
+            (
+                Self::UncertainReservation
+                    | Self::UncertainReservationThenOutcome
+                    | Self::UncertainReservationWithChangedPrefix(_)
+                    | Self::UncertainReservationReadbackSyncRefused,
+                true
+            ) | (
+                Self::UncertainOutcome
+                    | Self::UncertainOutcomeWithReplacement(_)
+                    | Self::UncertainOutcomeReadbackSyncRefused
+                    | Self::UncertainOutcomeReadbackReadError(_),
+                false
+            )
+        )
+    }
 }
 
 /// Test selection for the mandatory post-validation recovery durability barrier.
@@ -100,7 +126,7 @@ pub(super) struct LabFile {
     snapshot: Snapshot,
     /// Physical ambiguity fences appends pending exact confirmation of the record.
     fenced: bool,
-    /// Test-selected single failure in the canonical physical write path.
+    /// Test-selected faults in the canonical physical append and readback paths.
     fault: WriteFault,
     /// Optional process-cut observer after an actual durable append.
     after_sync: Option<fn(JournalRecord) -> Result<(), WriteFailure>>,
@@ -127,7 +153,7 @@ impl LabFile {
             .create_new(true)
             .open(path)
             .map_err(|error: std::io::Error| {
-                if error.kind() == std::io::ErrorKind::AlreadyExists {
+                if error.kind() == ErrorKind::AlreadyExists {
                     StoreError::AlreadyExists
                 } else {
                     StoreError::Read(ReadFailure::Unavailable)
@@ -163,8 +189,8 @@ impl LabFile {
     /// # Errors
     /// Returns the complete reader's `StoreError`: `Locked` for lock contention;
     /// `Read(Missing)` for absent storage; `Read(Unsupported)` for an unsupported
-    /// schema/profile; `Read(Corrupt)` for malformed or incompletely read storage;
-    /// or `Read(Unavailable)` for other open/lock/metadata or sync failures.
+    /// schema/profile; `Read(Corrupt)` for malformed or truncated storage;
+    /// or `Read(Unavailable)` for other open/lock/I/O or sync failures.
     pub(super) fn recover(path: &Path) -> Result<Self, StoreError> {
         Self::recover_with_sync(path, RecoverySync::Perform)
     }
@@ -175,8 +201,8 @@ impl LabFile {
     /// # Errors
     /// Returns `StoreError::Locked` for lock contention. `StoreError::Read`
     /// preserves `Missing` for an absent file, `Unsupported` for schema/profile
-    /// refusal, `Corrupt` for extent/framing/record/order or exact-read failure,
-    /// and `Unavailable` for other open/lock/metadata failures or a refused or
+    /// refusal, `Corrupt` for extent/framing/record/order or an early EOF,
+    /// and `Unavailable` for other open/lock/I/O failures or a refused or
     /// failed recovery synchronization barrier.
     pub(super) fn recover_with_sync(path: &Path, sync: RecoverySync) -> Result<Self, StoreError> {
         let mut file: File = OpenOptions::new()
@@ -184,7 +210,7 @@ impl LabFile {
             .write(true)
             .open(path)
             .map_err(|error: std::io::Error| {
-                let failure: ReadFailure = if error.kind() == std::io::ErrorKind::NotFound {
+                let failure: ReadFailure = if error.kind() == ErrorKind::NotFound {
                     ReadFailure::Missing
                 } else {
                     ReadFailure::Unavailable
@@ -192,7 +218,7 @@ impl LabFile {
                 StoreError::Read(failure)
             })?;
         lock(&file)?;
-        let snapshot: Snapshot = read_snapshot(&mut file).map_err(StoreError::Read)?;
+        let snapshot: Snapshot = read_snapshot(&mut file, None).map_err(StoreError::Read)?;
         sync_validated(&file, sync).map_err(StoreError::Read)?;
         Ok(Self {
             file,
@@ -203,7 +229,7 @@ impl LabFile {
         })
     }
 
-    /// Select one fixture fault without granting access to the owned handle.
+    /// Select a fixture fault without granting access to the owned handle.
     pub(super) fn with_fault(mut self, fault: WriteFault) -> Self {
         self.fault = fault;
         self
@@ -291,20 +317,7 @@ impl LabFile {
             self.replace_first_record(replacement)?;
         }
         self.file.sync_all().map_err(|_| WriteFailure::Uncertain)?;
-        if matches!(
-            (self.fault, reservation),
-            (
-                WriteFault::UncertainReservation
-                    | WriteFault::UncertainReservationWithChangedPrefix(_)
-                    | WriteFault::UncertainReservationReadbackSyncRefused,
-                true
-            ) | (
-                WriteFault::UncertainOutcome
-                    | WriteFault::UncertainOutcomeWithReplacement(_)
-                    | WriteFault::UncertainOutcomeReadbackSyncRefused,
-                false
-            )
-        ) {
+        if self.fault.withholds_acknowledgement(reservation) {
             return Err(WriteFailure::Uncertain);
         }
         if let Some(observer) = self.after_sync {
@@ -354,9 +367,10 @@ impl LabFile {
     /// then complete a fresh barrier before advancing the cached frontier.
     ///
     /// # Errors
-    /// Returns `Unavailable` if no append is fenced or the read/barrier fails,
-    /// `Corrupt` for changed bytes or malformed storage, or `Unsupported` for
-    /// an unsupported profile. Failure preserves the cached image and fence.
+    /// Returns `Unavailable` if no append is fenced or the I/O/barrier is
+    /// unavailable, `Corrupt` for changed bytes or malformed or truncated
+    /// storage, or `Unsupported` for an unsupported profile. Failure preserves
+    /// the cached image and fence.
     fn confirm_record(
         &mut self,
         record: JournalRecord,
@@ -377,7 +391,11 @@ impl LabFile {
             .checked_add(SLOT_BYTES)
             .ok_or(ReadFailure::Corrupt)?;
         let expected: Slot = codec::encode_record(record)?;
-        let candidate: Snapshot = read_snapshot(&mut self.file)?;
+        let exact_read_error: Option<ErrorKind> = match self.fault {
+            WriteFault::UncertainOutcomeReadbackReadError(kind) => Some(kind),
+            _ => None,
+        };
+        let candidate: Snapshot = read_snapshot(&mut self.file, exact_read_error)?;
         if candidate.header != self.snapshot.header
             || candidate.next != frontier
             || candidate.bytes.get(..prefix_end) != self.snapshot.bytes.get(..prefix_end)
@@ -433,9 +451,11 @@ impl ReservationReadbackStorage for LabFile {
                 RecoverySync::Perform
             };
         self.confirm_record(JournalRecord::Reserved(reservation.operation()), sync)?;
-        if self.fault == WriteFault::UncertainReservation {
-            self.fault = WriteFault::None;
-        }
+        self.fault = match self.fault {
+            WriteFault::UncertainReservation => WriteFault::None,
+            WriteFault::UncertainReservationThenOutcome => WriteFault::UncertainOutcome,
+            other => other,
+        };
         Ok(())
     }
 }
@@ -460,12 +480,15 @@ impl OutcomeReadbackStorage for LabFile {
 
 /// Read and parse the complete fixed extent from the start of the locked handle.
 /// The returned image still needs a new durability barrier before publication.
+/// An injected exact-read error occurs after validating the extent and seeking.
 ///
 /// # Errors
 /// Returns `Unsupported` for schema/profile refusal, `Corrupt` for extent,
-/// framing, ordering or exact-read failure, or `Unavailable` for metadata or
-/// seek failure.
-fn read_snapshot(file: &mut File) -> Result<Snapshot, ReadFailure> {
+/// framing, ordering or an early EOF, or `Unavailable` for other I/O failures.
+fn read_snapshot(
+    file: &mut File,
+    exact_read_error: Option<ErrorKind>,
+) -> Result<Snapshot, ReadFailure> {
     let metadata: std::fs::Metadata = file.metadata().map_err(|_| ReadFailure::Unavailable)?;
     let expected_length: u64 = u64::try_from(FILE_BYTES).map_err(|_| ReadFailure::Corrupt)?;
     if !metadata.is_file() || metadata.len() != expected_length {
@@ -474,8 +497,14 @@ fn read_snapshot(file: &mut File) -> Result<Snapshot, ReadFailure> {
     file.seek(SeekFrom::Start(0))
         .map_err(|_| ReadFailure::Unavailable)?;
     let mut bytes: [u8; FILE_BYTES] = [0; FILE_BYTES];
-    file.read_exact(&mut bytes)
-        .map_err(|_| ReadFailure::Corrupt)?;
+    let read: std::io::Result<()> = match exact_read_error {
+        Some(kind) => Err(IoError::from(kind)),
+        None => file.read_exact(&mut bytes),
+    };
+    read.map_err(|error: IoError| match error.kind() {
+        ErrorKind::UnexpectedEof => ReadFailure::Corrupt,
+        _ => ReadFailure::Unavailable,
+    })?;
     let (slots, remainder): (&[[u8; SLOT_BYTES]], &[u8]) = bytes.as_chunks::<SLOT_BYTES>();
     if !remainder.is_empty() {
         return Err(ReadFailure::Corrupt);

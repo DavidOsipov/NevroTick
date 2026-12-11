@@ -69,7 +69,11 @@ jobs:
           check_isolated --analysis-controls /usr/bin/python3 -X dev -Werror -B -m unittest -v \
             scripts.tests.test_portable_analysis \
             scripts.tests.test_verify_service_analysis \
-            scripts.tests.test_service_journal_contracts
+            scripts.tests.test_service_journal_contracts \
+            scripts.tests.test_service_journal_metrics
+          check_isolated --analysis-controls /usr/bin/python3 -X dev -Werror -B -m unittest -v \
+            scripts.tests.test_engine_roughtime_line_analysis \
+            scripts.tests.test_engine_roughtime_inventory
           check_isolated --analysis-controls /usr/bin/python3 -X dev -Werror -B -m unittest -v \
             scripts.tests.test_core_test_layout \
             scripts.tests.test_phase_step_analysis
@@ -96,6 +100,11 @@ jobs:
         run: python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_native_input_source.py -v
       - name: Acquire the pinned compiler in private runner storage
         run: python3 -B .github/security/prepare_rust.py
+      - name: Read the actual portable Rust timing writer output
+        run: |
+          env -u RUSTUP_TOOLCHAIN python3 -X dev -Werror -B scripts/verify-timing-writer.py \
+            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu" \
+            --output-dir "${RUNNER_TEMP}/timing-writer-controls"
       - name: Verify dependency resolution and metadata-only registry refresh
         run: |
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_dependency_graph_admission.py -v

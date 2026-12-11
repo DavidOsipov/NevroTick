@@ -821,6 +821,9 @@ class WindowsPeTests(unittest.TestCase):
                     PE.ui_linked_entry_declarations(bytes(changed_import), map_text, entry_object=entry_object)
 
     def test_ui_linked_entry_readback_requires_the_selected_crt_members_and_mapped_tls(self) -> None:
+        image: bytearray
+        entry_object: bytes
+        map_text: str
         image, entry_object, map_text = linked_ui_entry_fixture(_with_tls(_image(2)))
         original: bytes = bytes(image)
         object_digest: str = hashlib.sha256(entry_object).hexdigest()
@@ -848,12 +851,15 @@ class WindowsPeTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "TLS index CRT origin differs"):
             PE.ui_preentry_declarations(original, static_map, object_sha256=object_digest)
+        wrong_startup: str
         for wrong_startup in ("msvcrt:exe_main.obj", "libcmt:other.obj"):
             with self.subTest(startup=wrong_startup), self.assertRaisesRegex(
                     ValueError, "CRT public has a different library member"):
                 PE.ui_preentry_declarations(
                     original, static_map.replace("libcmt:exe_main.obj", wrong_startup),
                     object_sha256=object_digest, crt_profile="static-comparison")
+        changed_map: str
+        reason: str
         for changed_map, reason in (
             (static_map.replace("libcmt:tlssup.obj", "msvcrt:tlssup.obj"), "TLS index CRT origin differs"),
             (static_map.replace("libcmt:tlssup.obj", "libcmt:other.obj"), "TLS index CRT origin differs"),
