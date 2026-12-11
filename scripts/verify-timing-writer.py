@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from importlib.machinery import ModuleSpec
 from importlib.util import module_from_spec, spec_from_file_location
 import json
 import os
@@ -39,7 +40,7 @@ def read_file(path: Path, limit: int) -> bytes:
 
 def load_module(name: str, path: Path) -> ModuleType:
     """Load one exact repository-owned module by path."""
-    spec = spec_from_file_location(name, path)
+    spec: ModuleSpec | None = spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"Required module is unavailable: {path}")
     module: ModuleType = module_from_spec(spec)

@@ -1029,6 +1029,13 @@ fn receive_native_capture_pair(
                     filetime: points.map(|delta: u64| PAIR_FILETIME_BASE + delta),
                 },
             );
+        // Bind the same original reads to the member containment check.
+        // Unavailable brackets leave their original typed faults in clock_reads.
+        #[cfg(windows)]
+        let job_brackets: Option<[JobClockBracket; 2]> =
+            clock_reads.and_then(|[opening, closing]: &[ManagedClockRead; 2]| {
+                Some([opening.job_clock.ok()?, closing.job_clock.ok()?])
+            });
         receive_originals(
             &authority,
             admission,
@@ -1039,6 +1046,9 @@ fn receive_native_capture_pair(
                 sends_nak: false,
                 evidence: ReceivingEvidence::NativeOrder {
                     captures,
+                    #[cfg(windows)]
+                    job_brackets,
+                    #[cfg(not(windows))]
                     job_brackets: None,
                     chart: Some(&chart),
                     #[cfg(windows)]
@@ -1133,41 +1143,48 @@ fn managed_joined_native_captures_gate_order_across_two_jobs() -> Result<(), Fai
     Ok(())
 }
 
-/// Name, original job readings and expected between-job result.
+/// Name, original job readings, between-job result and any second member packet refusal.
 #[cfg(windows)]
 type ManagedClockBoundaryCase = (
     &'static str,
     [Option<[ManagedClockRead; 2]>; 2],
     Result<(), ProtectedTimingObservationRefusal>,
+    Option<crate::ProtectedNativeJobCaptureRefusal>,
 );
+
+/// Construct one retained bracket with the fixed compatible clock settings.
+#[cfg(windows)]
+fn managed_boundary_read(qpc: [i64; 2], wall: u64, frequency: NonZeroU64) -> ManagedClockRead {
+    ManagedClockRead {
+        presentation: Ok(LeapPresentation::Compatibility),
+        adjustment: ManagedAdjustmentRead::Scripted(RawClockAdjustment {
+            adjustment: 5,
+            increment: 7,
+            periodic_adjustment_disabled: true,
+        }),
+        job_clock: Ok(JobClockBracket::fixture(
+            frequency,
+            qpc,
+            PAIR_FILETIME_BASE + wall,
+        )),
+    }
+}
 
 /// Select the original boundary readings and their independently expected diagnostic.
 #[cfg(windows)]
-fn managed_clock_boundary_cases() -> [ManagedClockBoundaryCase; 9] {
+fn managed_clock_boundary_cases() -> [ManagedClockBoundaryCase; 10] {
+    use self::managed_boundary_read as read;
+    use crate::ProtectedNativeJobCaptureRefusal;
     use ProtectedNativePairRefusal::{CaptureOrder, FiletimeReversed, FrequencyChanged};
     use ProtectedTimingObservationRefusal::{
         AdjustmentReadFailed, BetweenJobsClockOrder, ClosingClockRead, OpeningClockRead,
         UnsupportedPresentation,
     };
 
-    let read = |qpc: [i64; 2], wall: u64, frequency: NonZeroU64| -> ManagedClockRead {
-        ManagedClockRead {
-            presentation: Ok(LeapPresentation::Compatibility),
-            adjustment: ManagedAdjustmentRead::Scripted(RawClockAdjustment {
-                adjustment: 5,
-                increment: 7,
-                periodic_adjustment_disabled: true,
-            }),
-            job_clock: Ok(JobClockBracket::fixture(
-                frequency,
-                qpc,
-                PAIR_FILETIME_BASE + wall,
-            )),
-        }
-    };
     let hz: NonZeroU64 = NonZeroU64::MIN;
     let first_open: ManagedClockRead = read([5, 6], 0, hz);
-    let first_close: ManagedClockRead = read([11, 12], 7, hz);
+    let first_close: ManagedClockRead = read([11, 11], 7, hz);
+    let first_close_touching: ManagedClockRead = read([11, 12], 7, hz);
     let second_open: ManagedClockRead = read([12, 12], 7, hz);
     let second_close: ManagedClockRead = read([14, 15], 13, hz);
     let first_failed: ManagedClockRead = ManagedClockRead {
@@ -1178,7 +1195,9 @@ fn managed_clock_boundary_cases() -> [ManagedClockBoundaryCase; 9] {
         job_clock: Err(ClockReadError::Before(42)),
         ..second_open
     };
-    let reads = |closing: ManagedClockRead, opening: ManagedClockRead| {
+    let reads = |closing: ManagedClockRead,
+                 opening: ManagedClockRead|
+     -> [Option<[ManagedClockRead; 2]>; 2] {
         [Some([first_open, closing]), Some([opening, second_close])]
     };
     let adjustment_failed: ManagedClockRead = ManagedClockRead {
@@ -1190,49 +1209,68 @@ fn managed_clock_boundary_cases() -> [ManagedClockBoundaryCase; 9] {
         ..second_failed
     };
     [
-        ("equal", reads(first_close, second_open), Ok(())),
+        (
+            "touching QPC endpoints and equal FILETIME",
+            reads(first_close_touching, second_open),
+            Ok(()),
+            None,
+        ),
         (
             "increase",
-            reads(first_close, read([12, 13], 8, hz)),
+            reads(first_close, read([12, 12], 8, hz)),
             Ok(()),
+            None,
         ),
         (
             "one FILETIME tick lower",
-            reads(first_close, read([12, 13], 6, hz)),
+            reads(first_close, read([12, 12], 6, hz)),
             Err(BetweenJobsClockOrder(FiletimeReversed)),
+            None,
         ),
         (
             "one QPC tick overlaps",
-            reads(first_close, read([11, 12], 8, hz)),
+            reads(first_close_touching, read([11, 12], 8, hz)),
             Err(BetweenJobsClockOrder(CaptureOrder)),
+            None,
+        ),
+        (
+            "second opening overlaps first packet",
+            reads(first_close, read([12, 13], 8, hz)),
+            Ok(()),
+            Some(ProtectedNativeJobCaptureRefusal::BeforeOpening),
         ),
         (
             "different frequency before QPC and FILETIME",
             reads(
-                first_close,
+                first_close_touching,
                 read([11, 12], 6, NonZeroU64::MIN.saturating_add(1)),
             ),
             Err(BetweenJobsClockOrder(FrequencyChanged)),
+            Some(ProtectedNativeJobCaptureRefusal::FrequencyChanged),
         ),
         (
             "first closing read failed before second opening",
             reads(first_failed, second_failed),
             Err(ClosingClockRead(ClockReadError::After(41))),
+            None,
         ),
         (
             "second opening read failed",
             reads(first_close, second_failed),
             Err(OpeningClockRead(ClockReadError::Before(42))),
+            None,
         ),
         (
             "settings before clock brackets",
             reads(adjustment_failed, second_failed),
             Err(AdjustmentReadFailed),
+            None,
         ),
         (
             "presentation before adjustment and clock brackets",
             reads(adjustment_failed, unsupported),
             Err(UnsupportedPresentation),
+            None,
         ),
     ]
 }
@@ -1245,17 +1283,45 @@ fn managed_clock_boundary_cases() -> [ManagedClockBoundaryCase; 9] {
 #[cfg(windows)]
 #[test]
 fn managed_joined_clock_reads_gate_order_across_two_jobs() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 9] = [const { WorkerSlot::new() }; 9];
-    static ADMISSIONS: [ProcessAdmission; 9] = [const { ProcessAdmission::new() }; 9];
+    static SLOTS: [WorkerSlot; 10] = [const { WorkerSlot::new() }; 10];
+    static ADMISSIONS: [ProcessAdmission; 10] = [const { ProcessAdmission::new() }; 10];
     const WALL: [NativeJobWall; 2] = [[[0, 1, 2], [2, 3, 4]], [[9, 10, 11], [11, 12, 13]]];
-    for (((name, reads, expected), slot), admission) in managed_clock_boundary_cases()
-        .into_iter()
-        .zip(&SLOTS)
-        .zip(&ADMISSIONS)
+    for (((name, reads, expected, second_packet_refusal), slot), admission) in
+        managed_clock_boundary_cases()
+            .into_iter()
+            .zip(&SLOTS)
+            .zip(&ADMISSIONS)
     {
         let pair: ManagedProtectedPairReport =
             receive_native_capture_pair(WALL, slot, admission, reads)?;
-        assert_eq!(pair.native_capture_order(), Some(Ok(())), "{name}");
+        let second: &ManagedProtectedReport = pair
+            .second()
+            .ok_or(Failure::Control)?
+            .map_err(|_| Failure::Control)?;
+        let packet_order: Option<Result<(), ProtectedNativePairRefusal>> =
+            match second_packet_refusal {
+                Some(refusal) => {
+                    let first_packet: &ManagedProtectedReceipt =
+                        second.first().ok_or(Failure::Control)?;
+                    assert_eq!(
+                        first_packet.admission(),
+                        ProtectedReceiptAdmission::NativeJobCaptures(refusal),
+                        "{name}"
+                    );
+                    None
+                }
+                None => Some(Ok(())),
+            };
+        assert_eq!(pair.first().native_capture_pair(), Some(Ok(())), "{name}");
+        assert_eq!(second.native_capture_pair(), packet_order, "{name}");
+        assert_eq!(pair.native_capture_order(), packet_order, "{name}");
+        if matches!(
+            expected,
+            Ok(()) | Err(ProtectedTimingObservationRefusal::BetweenJobsClockOrder(_))
+        ) {
+            assert_eq!(pair.first().check_timing_observations(), Ok(()), "{name}");
+            assert_eq!(second.check_timing_observations(), Ok(()), "{name}");
+        }
         assert!(matches!(pair.nominal_references(), Ok(Some(_))), "{name}");
         assert_eq!(
             pair.clock_observations_between_jobs(),

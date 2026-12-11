@@ -41724,8 +41724,13 @@ peer. `scripts/verify-timing-writer.py` runs the verbatim facade writer
 with modeled Engine inputs using the pinned compiler and the existing
 isolated boundary. The Python reader accepted its six emitted rows with
 exact clock coordinates and row identities, and refused a separately
-bound equal-port stream. The Rust refusal controls preserve the original
-typed cause and write zero timing rows. The export occurs only during the
+bound equal-port stream. The general facade exports the original local
+ports, which can be reused by sequential exchanges. This reference trial
+uses distinct client ports and a common peer to identify the two legs in
+its independently observed packet capture. Reuse leaves the general
+history intact and makes that specific trial unusable. The Rust refusal
+controls preserve the original typed cause and write zero timing rows.
+The export occurs only during the
 explicit portable test run. Native Windows capture and final facade
 execution remain open.
 
@@ -41734,3 +41739,27 @@ execution remain open.
 | `gnu-ke/verification.json` | `4eda4df456b497bd8e47eb2bc8ccf63b9ad73a8e3a1fe7207d9e21d1df99d20f` |
 | `windows-ke/verification.json` | `7ddf50469f3fd366731c87725e2aa582a339aee6eadbc01bc26cc7675244f065` |
 | `timing-writer-configured/verification.json` | `20f90a038164108ebad5425f361b2f08e449e50daaf22e844e5173c055c8f0c0` |
+
+### AUD12-T1 — isolate the between-job reversal from member containment
+
+P2/S2.1 and CHECK-24/25/27. The joined fixture checks packet containment
+against the original completed member brackets before reporting packet
+order. The accepted and one-tick reversal cases share valid member spans,
+ordered packets and the one-tick QPC gap. Only the second opening FILETIME
+changes. A separate case retains touching endpoints. An opening bracket
+overlapping the first packet preserves the typed member refusal, even when
+the between-job bracket order is valid. The original receipts and charged
+work remain part of the assertions.
+
+The first Windows-target Clippy check flagged the scenario factory's length.
+Factoring only the fixed bracket construction preserved the test cases.
+The revised 861-input candidate
+`8644e0a49218841c831ea9fe770027b941d4600247dc276662b9c1d51ddc9cd3`
+passed 755 ordinary and 103 doctests in the GNU KE row, plus Windows-target
+compilation and Clippy for the same profile. The Windows-only boundary
+matrix and native clock capture still require their native execution lane.
+
+| Record under `a12-integrated-20261211.vQPQGl4e/` | SHA-256 |
+| --- | --- |
+| `gnu-ke-final/verification.json` | `6730e847ea2779930ea2b9c68a04c45b788f24b39399deffd7d8eaec852c0513` |
+| `windows-ke-final/verification.json` | `19b671bd10eb0ad23322f1b2dd40ba64559bd722c0b47e09c025d58cab8ccd88` |

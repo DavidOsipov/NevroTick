@@ -14,7 +14,7 @@ use windows_platform::clock_journal::{
 
 use super::{
     codec::{self, SLOT_BYTES, Slot},
-    storage::{FILE_BYTES, LabFile, RecoverySync, StoreError, WriteFault},
+    storage::{FILE_BYTES, LabFile, LockedFileBytes, RecoverySync, StoreError, WriteFault},
     support::{
         BackendPlan, Lab, SimulatedBackend, TestError, current_guard, header, installation,
         observed_effects, operation, owner,
@@ -564,6 +564,7 @@ fn same_owner_confirms_two_uncertain_appends_without_an_effect() -> Result<(), T
     let future: ClockOperation = operation(82, -15)?;
     let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?
         .with_fault(WriteFault::UncertainReservationThenOutcome);
+    let locked_bytes: LockedFileBytes = storage.observe_bytes();
     let mut journal: JournalOwner<LabFile, SimulatedBackend> =
         owner(storage, &lab.trace(), BackendPlan::Stable)?;
     let no_effect: KnownOutcome =
@@ -609,8 +610,7 @@ fn same_owner_confirms_two_uncertain_appends_without_an_effect() -> Result<(), T
         Err(OperationError::SettlementUnavailable)
     );
     assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
-    let before: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
-    assert_eq!(before.len(), FILE_BYTES);
+    let before: [u8; FILE_BYTES] = locked_bytes.read().map_err(StoreError::Read)?;
     assert_eq!(&before[..SLOT_BYTES], &raw_slot(HEADER)?);
     assert_eq!(&before[SLOT_BYTES..2 * SLOT_BYTES], &raw_slot(RESERVED)?);
     assert_eq!(
@@ -630,10 +630,7 @@ fn same_owner_confirms_two_uncertain_appends_without_an_effect() -> Result<(), T
     assert_eq!(journal.execute(request), Ok(Execution::Replayed(no_effect)));
     assert_status(journal.status(), 25, 1, 2);
     assert_eq!(journal.status().fence(), None);
-    assert_eq!(
-        std::fs::read(lab.journal()).map_err(|_| TestError::Io)?,
-        before
-    );
+    assert_eq!(locked_bytes.read().map_err(StoreError::Read)?, before);
     assert!(matches!(
         LabFile::recover(&lab.journal()),
         Err(StoreError::Locked)
@@ -646,6 +643,7 @@ fn same_owner_confirms_two_uncertain_appends_without_an_effect() -> Result<(), T
     assert_status(journal.status(), 40, 2, 4);
     assert_eq!(observed_effects(&lab.trace())?, vec![(82, -15)]);
     drop(journal);
+    assert_eq!(locked_bytes.read(), Err(ReadFailure::Unavailable));
     lab.finish()
 }
 

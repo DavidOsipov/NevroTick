@@ -10,6 +10,7 @@ use std::{
     fs::{File, OpenOptions, TryLockError},
     io::{Error as IoError, ErrorKind, Read as _, Seek as _, SeekFrom, Write as _},
     path::Path,
+    rc::{Rc, Weak},
 };
 
 use windows_platform::clock_journal::{
@@ -116,12 +117,36 @@ struct Snapshot {
     next: usize,
 }
 
+/// Read-only test observation of the file retained by the live owner.
+/// The observer retains no lock or file after the owner is dropped.
+pub(super) struct LockedFileBytes(Weak<File>);
+
+impl LockedFileBytes {
+    /// Read exactly the fixed extent through the original locked handle.
+    /// Preserve its stream position and do not synchronize or alter its bytes.
+    ///
+    /// # Errors
+    /// Returns `Unavailable` if the owner is gone or an I/O operation fails.
+    /// Returns `Corrupt` if the physical extent is wrong or the read ends early.
+    pub(super) fn read(&self) -> Result<[u8; FILE_BYTES], ReadFailure> {
+        let held: Rc<File> = self.0.upgrade().ok_or(ReadFailure::Unavailable)?;
+        let mut file: &File = &held;
+        let position: u64 = file
+            .stream_position()
+            .map_err(|_| ReadFailure::Unavailable)?;
+        let bytes: Result<[u8; FILE_BYTES], ReadFailure> = read_fixed_bytes(file, None);
+        file.seek(SeekFrom::Start(position))
+            .map_err(|_| ReadFailure::Unavailable)?;
+        bytes
+    }
+}
+
 /// The canonical physical handle, bounded decoded records and append frontier.
 /// The lock is retained by the sole writable handle until this owner is dropped.
 #[must_use]
 pub(super) struct LabFile {
     /// Sole open writable handle retaining the exclusive operating-system lock.
-    file: File,
+    file: Rc<File>,
     /// Last confirmed file image. Physical uncertainty never modifies it.
     snapshot: Snapshot,
     /// Physical ambiguity fences appends pending exact confirmation of the record.
@@ -167,7 +192,7 @@ impl LabFile {
         file.sync_all()
             .map_err(|_| StoreError::Read(ReadFailure::Unavailable))?;
         Ok(Self {
-            file,
+            file: Rc::new(file),
             snapshot: Snapshot {
                 bytes,
                 header,
@@ -205,7 +230,7 @@ impl LabFile {
     /// and `Unavailable` for other open/lock/I/O failures or a refused or
     /// failed recovery synchronization barrier.
     pub(super) fn recover_with_sync(path: &Path, sync: RecoverySync) -> Result<Self, StoreError> {
-        let mut file: File = OpenOptions::new()
+        let file: File = OpenOptions::new()
             .read(true)
             .write(true)
             .open(path)
@@ -218,15 +243,20 @@ impl LabFile {
                 StoreError::Read(failure)
             })?;
         lock(&file)?;
-        let snapshot: Snapshot = read_snapshot(&mut file, None).map_err(StoreError::Read)?;
+        let snapshot: Snapshot = read_snapshot(&file, None).map_err(StoreError::Read)?;
         sync_validated(&file, sync).map_err(StoreError::Read)?;
         Ok(Self {
-            file,
+            file: Rc::new(file),
             snapshot,
             fenced: false,
             fault: WriteFault::None,
             after_sync: None,
         })
+    }
+
+    /// Permit bounded byte observation without transferring or extending custody.
+    pub(super) fn observe_bytes(&self) -> LockedFileBytes {
+        LockedFileBytes(Rc::downgrade(&self.file))
     }
 
     /// Select a fixture fault without granting access to the owned handle.
@@ -287,8 +317,8 @@ impl LabFile {
             .checked_add(SLOT_BYTES)
             .ok_or(WriteFailure::NoWrite)?;
         let file_offset: u64 = u64::try_from(offset).map_err(|_| WriteFailure::NoWrite)?;
-        self.file
-            .seek(SeekFrom::Start(file_offset))
+        let mut file: &File = &self.file;
+        file.seek(SeekFrom::Start(file_offset))
             .map_err(|_| WriteFailure::NoWrite)?;
         self.fenced = true;
         if matches!(
@@ -302,14 +332,12 @@ impl LabFile {
             (WriteFault::PartialReservation, true) | (WriteFault::PartialOutcome, false)
         ) {
             // Persist the length and one JSON byte; the incomplete body is refused.
-            self.file
-                .write_all(&slot.bytes()[..3])
+            file.write_all(&slot.bytes()[..3])
                 .map_err(|_| WriteFailure::Uncertain)?;
             self.file.sync_all().map_err(|_| WriteFailure::Uncertain)?;
             return Err(WriteFailure::Uncertain);
         }
-        self.file
-            .write_all(slot.bytes())
+        file.write_all(slot.bytes())
             .map_err(|_| WriteFailure::Uncertain)?;
         if let (WriteFault::UncertainReservationWithChangedPrefix(replacement), true) =
             (self.fault, reservation)
@@ -355,11 +383,10 @@ impl LabFile {
         }
         let slot: Slot = codec::encode_record(record).map_err(|_| WriteFailure::Uncertain)?;
         let offset: u64 = u64::try_from(SLOT_BYTES).map_err(|_| WriteFailure::Uncertain)?;
-        self.file
-            .seek(SeekFrom::Start(offset))
+        let mut file: &File = &self.file;
+        file.seek(SeekFrom::Start(offset))
             .map_err(|_| WriteFailure::Uncertain)?;
-        self.file
-            .write_all(slot.bytes())
+        file.write_all(slot.bytes())
             .map_err(|_| WriteFailure::Uncertain)
     }
 
@@ -395,7 +422,7 @@ impl LabFile {
             WriteFault::UncertainOutcomeReadbackReadError(kind) => Some(kind),
             _ => None,
         };
-        let candidate: Snapshot = read_snapshot(&mut self.file, exact_read_error)?;
+        let candidate: Snapshot = read_snapshot(&self.file, exact_read_error)?;
         if candidate.header != self.snapshot.header
             || candidate.next != frontier
             || candidate.bytes.get(..prefix_end) != self.snapshot.bytes.get(..prefix_end)
@@ -478,17 +505,16 @@ impl OutcomeReadbackStorage for LabFile {
     }
 }
 
-/// Read and parse the complete fixed extent from the start of the locked handle.
-/// The returned image still needs a new durability barrier before publication.
+/// Read the complete fixed extent using the original locked handle.
 /// An injected exact-read error occurs after validating the extent and seeking.
 ///
 /// # Errors
-/// Returns `Unsupported` for schema/profile refusal, `Corrupt` for extent,
-/// framing, ordering or an early EOF, or `Unavailable` for other I/O failures.
-fn read_snapshot(
-    file: &mut File,
+/// Returns `Corrupt` for the wrong extent or early EOF, or
+/// `Unavailable` for other I/O failures.
+fn read_fixed_bytes(
+    mut file: &File,
     exact_read_error: Option<ErrorKind>,
-) -> Result<Snapshot, ReadFailure> {
+) -> Result<[u8; FILE_BYTES], ReadFailure> {
     let metadata: std::fs::Metadata = file.metadata().map_err(|_| ReadFailure::Unavailable)?;
     let expected_length: u64 = u64::try_from(FILE_BYTES).map_err(|_| ReadFailure::Corrupt)?;
     if !metadata.is_file() || metadata.len() != expected_length {
@@ -505,6 +531,20 @@ fn read_snapshot(
         ErrorKind::UnexpectedEof => ReadFailure::Corrupt,
         _ => ReadFailure::Unavailable,
     })?;
+    Ok(bytes)
+}
+
+/// Read and parse the complete fixed extent from the start of the locked handle.
+/// The returned image still needs a new durability barrier before publication.
+///
+/// # Errors
+/// Returns `Unsupported` for schema/profile refusal, `Corrupt` for extent,
+/// framing, ordering or an early EOF, or `Unavailable` for other I/O failures.
+fn read_snapshot(
+    file: &File,
+    exact_read_error: Option<ErrorKind>,
+) -> Result<Snapshot, ReadFailure> {
+    let bytes: [u8; FILE_BYTES] = read_fixed_bytes(file, exact_read_error)?;
     let (slots, remainder): (&[[u8; SLOT_BYTES]], &[u8]) = bytes.as_chunks::<SLOT_BYTES>();
     if !remainder.is_empty() {
         return Err(ReadFailure::Corrupt);

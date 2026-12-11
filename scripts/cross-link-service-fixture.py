@@ -89,9 +89,9 @@ METRICS_READER = Q.TOOL + "/metrics.py"
 METRICS_EXPORT_HELPER = "scripts/run-service-analysis.py"
 # The reviewed rosters retain the original reply binding and journal Garde controls,
 # and include the compiler settlement cutoff control, live reservation, known-outcome
-# readback, and clock revision controls.
+# readback, clock revision and direct correlated-expiry controls.
 SOURCE_TEST_ROSTERS = {
-    "fixture-test": "2833a7f707c1a2f32fb7a05313e639320501682adcac021ddfccff4eda3f90ed",
+    "fixture-test": "deaf2267f5f37a1397d3a73b1a61e43b289eee3f44b6018317d0f7fa40d7440b",
     "platform-test": "2851c9cb6d14e700d3d8e19308a5da98fe93b092c56125d82a9317e2e324b6bb",
     "platform-doc": "bdfc7a1395a1518479d5c02ecd61e096b3d4c4673edc94f9b2a7088c3fac4678",
     "fixture-doc": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

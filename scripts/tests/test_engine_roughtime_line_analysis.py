@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import redirect_stderr, redirect_stdout
+from importlib.machinery import ModuleSpec
 import importlib.util
 import io
 import json
@@ -11,15 +12,16 @@ import re
 import shutil
 import tempfile
 import textwrap
+from types import ModuleType
 import unittest
 from unittest.mock import patch
 
 ROOT: Path = Path(__file__).resolve().parents[2]
-SPEC = importlib.util.spec_from_file_location(
+SPEC: ModuleSpec | None = importlib.util.spec_from_file_location(
     "engine_roughtime_line_test", ROOT / "scripts/verify-engine-analysis.py")
 if SPEC is None or SPEC.loader is None:
     raise RuntimeError("Engine analysis wrapper is unavailable.")
-MODULE = importlib.util.module_from_spec(SPEC)
+MODULE: ModuleType = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 LIBRARY: str = "src/lib.rs"
@@ -50,6 +52,9 @@ def declared_tests(path: Path, prefix: tuple[str, ...] = ()) -> list[str]:
         for test in re.finditer(r"(?m)^#\[test\]\nfn (\w+)\(", source):
             result.append("::".join((*names, test[1])))
         for module in MODULE_DECLARATION.finditer(source):
+            override: str | None
+            name: str
+            placement: str
             override, name, placement = module.groups()
             qualified: tuple[str, ...] = (*names, name)
             if placement == ";":
@@ -118,6 +123,7 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
     """Check policy, manifest and CLI role isolation without opening a Session."""
 
     def test_reads_exact_current_declarations_by_binary(self) -> None:
+        roster: dict[str, list[str]]
         _, roster = MODULE.read_roughtime_line_policy(ROOT)
         engine: Path = ROOT / "crates/nevrotick-engine"
         self.assertIn(
@@ -133,6 +139,7 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
         self.assertEqual(roster, declared)
 
     def test_registered_sources_separate_fixture_implementations(self) -> None:
+        policy: dict[str, object]
         policy, _ = MODULE.read_roughtime_line_policy(ROOT)
         fixture_declarations: str = (
             r'(?:#\[path = "[^"\n]+"\]\s*)?'
@@ -170,6 +177,8 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
             manifest_file: Path = root / manifest_path
             shutil.copyfile(ROOT / scope_path, policy_file)
             shutil.copyfile(ROOT / manifest_path, manifest_file)
+            policy: dict[str, object]
+            roster: dict[str, list[str]]
             policy, roster = MODULE.read_roughtime_line_policy(root)
             self.assertEqual({name: len(cases) for name, cases in roster.items()},
                              {LIBRARY: 40, INTEGRATION: 67})

@@ -6144,3 +6144,37 @@ The first two coverage attempts stopped at output-path admission, before
 compiler execution. The private Linux output used by the third attempt met
 the original boundary. Historical receipts keep their original candidate
 and qualification scope.
+
+### Roughtime per-file mutation campaign preparation
+
+TA-W03/04/06 and CHECK-9/24/25/27. The retained 761-descriptor inventory
+supports two reservations below the existing 512-descriptor campaign cap.
+Each reservation contains whole file inventories so the 95% rule applies
+to each owner's complete viable denominator.
+
+The AUD12 candidate `8644e0a49218841c831ea9fe770027b941d4600247dc276662b9c1d51ddc9cd3`
+ran all 107 GNU coverage tests and passed the line gate for all twelve
+files. The new listing matches all twelve prior descriptor count and hash
+bindings. Under `a12-integrated-20261211.vQPQGl4e/`, the coverage receipt
+`roughtime-coverage-final/verification.json` has SHA-256
+`01d759804a7bc1b0d958d77fbd24e6e91cb9f2b1b2be87f55971634c806e774a`.
+The inventory receipt `roughtime-inventory-final/verification.json` has SHA-256
+`637acb2ea4c5efaebb67055a35b7d3963be60aaf08b250efaee2403024a0eade`.
+The initial inventory attempt stopped at the reserved output-path guard
+before descriptor listing. The retained result uses the admitted local path.
+
+| Reservation | Complete file inventories | Descriptors on the recorded candidate |
+| --- | --- | ---: |
+| Acquisition | verifier 36, exchange 99, request 8, tcp 70, retry 51, round 108 | 372 |
+| Assessment | selection 58, recovery 78, clock_observation 11, disclosure 89, proof 26, interval 127 | 389 |
+
+The current profile admits coverage and enumeration only. Before a campaign,
+review the execution recipe and reserve bounded work for both groups on one
+exact candidate. Bind the full generated descriptor list per file, exact
+baseline and test roster, admitted tools, and original failure evidence.
+Verify the disjoint owner sets and exact union of descriptor identities
+against the full listing before receiving any result. Run reservations
+serially within the accepted resource limits. Retain incomplete work and
+uncovered native or generated behavior under their existing owners. This
+partition grants no mutation admission. Focused checks of newly added tests
+carry only the corresponding regression evidence.

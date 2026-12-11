@@ -59,7 +59,7 @@ use crate::{
 };
 
 /// Stable slots include the native pipe histories and the reply-order controls.
-const BROKER_CASES: usize = 64;
+const BROKER_CASES: usize = 65;
 /// Each scenario owns one fresh registered mailbox and one independent counter.
 static MAILBOXES: [BrokerClockChanges; BROKER_CASES] =
     [const { BrokerClockChanges::new() }; BROKER_CASES];
@@ -2408,6 +2408,53 @@ fn private_status_client_rechecks_cutoff_after_broker_reply() -> Result<(), Box<
             last_request: super::RequestId::new(2).ok(),
             next_request: Some(3),
             remaining: super::FRAME_BUDGET - 2,
+        })
+    );
+    Ok(())
+}
+
+/// A healthy, matching reply must expire in the direct resolution path.
+/// # Errors
+/// Preserves broker startup, exchange setup or shutdown failures.
+/// # Panics
+/// Fails if the matching reply is published at expiry, if the final observation
+/// is skipped, or if retiring the connection refunds the executed request.
+#[test]
+#[cfg_attr(
+    windows,
+    ignore = "requires an explicitly admitted read-only Windows clock fixture"
+)]
+fn private_status_matching_reply_expires_in_resolve_reply() -> Result<(), Box<dyn Error>> {
+    let observed: Result<InlineStatusObservation<bool>, SessionFault> =
+        with_broker::<64, _>(|owner, clock, stop| {
+            let (mut session, mut client): (
+                BrokerStatusSession<'_, Reporter, ScriptClock<'_>>,
+                EngineStatusClient,
+            ) = BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
+            let pending: PendingStatus<'_> = client.request()?;
+            let reply: Reply = session.receive(pending.delivery())?;
+            // The broker has already issued a matching reply. Only the direct
+            // consumer's next observation can reach the original cutoff.
+            session.clock.final_action = Some((0, DecisionAction::Advance(session.cutoff)));
+            let response: Result<bool, SessionFault> = session.resolve_reply(pending, reply);
+            Ok(InlineStatusObservation {
+                response,
+                final_observation_reached: session.clock.reached,
+                connection_open: session.connection.get(),
+                last_request: session.last,
+                next_request: client.next,
+                remaining: session.remaining,
+            })
+        })?;
+    assert_eq!(
+        observed,
+        Ok(InlineStatusObservation {
+            response: Err(SessionFault::Expired),
+            final_observation_reached: true,
+            connection_open: false,
+            last_request: super::RequestId::new(1).ok(),
+            next_request: Some(2),
+            remaining: super::FRAME_BUDGET - 1,
         })
     );
     Ok(())

@@ -20426,6 +20426,39 @@ native Windows, product IPC and metric qualification remain open.
 | `aud11-service-graph-dec11b.json` | `c639b04bce9fe4355a49724ed0eaf352ba21d67e2048ac655b833955f624c6f4` |
 | `aud11-service-gnu-dec11b.json` | `d24832853813899b922dd44753720dd08501b2d64684fe66e78e7c23e2a85e91` |
 
+#### Direct reply resolution observes the original cutoff — 11 December 2026
+
+AUD12-W2. The control receives an original reply with the correct request ID
+and calls `resolve_reply` directly. The next owner observation is exactly
+at the original cutoff. The control observes expiry and connection retirement
+with the preceding accepted request ID and the new request's spent frame
+charge preserved. This covers the final guard at its actual consumer while
+the earlier wrong-ID and convenience-client controls cover their own routes.
+
+The integrated fixture checkpoint passed 240 GNU tests in each of the debug
+and optimized profiles, plus GNU and Windows-target Clippy. The cross-link
+source reader reconciled both actual fixture rosters and all other required
+command outputs under their original 1,010-input source and index. Its
+fixture roster pin is `deaf2267f5f37a1397d3a73b1a61e43b289eee3f44b6018317d0f7fa40d7440b`.
+The checkpoint under `a12-integrated-20261211.vQPQGl4e/aud12-service-checkpoint-final.json`
+has SHA-256 `bc1eb31a82121bb4717ab004b072df9ee126f641bae908ae83dd58f9e7e7875c`.
+
+After the Windows-only Engine test helper was reformatted, the revised
+1,010-input service candidate
+`5287b92d9d904f5b58f6b5fad0eca71fe8c39312c3b91886601d5f937c3c9962`
+passed a fresh six-command graph and the exact 240-test GNU fixture roster.
+Readback checked both named AUD12 tests and matched every recorded input to
+the integrated source. The paired raw receipts are retained under
+`a12-integrated-20261211.vQPQGl4e/`.
+
+| Retained receipt | SHA-256 |
+| --- | --- |
+| `aud12-admitted-service-graph.json` | `1d1751301c7f0d82e11e8dfd75ea8b78046f81cf0abcabeb39fdf73d7469e8d5` |
+| `aud12-admitted-service-gnu.json` | `6c67fea0d233833fb3365f5cf44b0fe9ac473be47be99b8df2f14af09b37e460` |
+
+These are source qualification records. Native fixture execution retains
+its existing qualification requirements.
+
 #### Measure the terminal reader and bind its mutation assertion
 
 The durable GNU `broker-clock-coverage` run bound the original

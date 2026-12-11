@@ -2478,10 +2478,43 @@ retirement. The [ExistingLogin return candidate](../../tasks/s0.1-crypto-feasibi
 adds the bounded final status file to the fixed mapped output and admits
 it through the held-directory reader only after an independently
 authenticated zero guest exit. Isolated WSL exercised the producer and
-reader with a modeled CLI reply. Continue at the original direct
-dispatch owner's timeout retention and separate pre-resume witness.
-Loaded-image and mapping admission, bounded native I/O, writer and job
-retirement, and renewed signed inputs remain open.
+reader with a modeled CLI reply. The
+[pre-resume permit candidate](../../tasks/s0.1-crypto-feasibility.md#bind-the-open-8-permit-to-the-suspended-attempt--11-december-2026)
+passed the portable guest/host witness exchange and exact-byte terminal
+readback. It binds a separately supplied enrollment after dispatch and
+preserves visible or uncertain permits even when host admission refuses.
+The [direct dispatch candidate](../../tasks/s0.1-crypto-feasibility.md#retain-the-original-direct-open-8-invocation--11-december-2026)
+retains one original host process across observation withdrawal and expiry.
+Its portable process controls passed. Exact child-produced success and
+failure replies reached the real guest-exit reader. The
+[independent enrollment candidate](../../tasks/s0.1-crypto-feasibility.md#bind-the-original-open-8-enrollment-before-witness-admission--11-december-2026)
+passed the joined portable setup pipe, supervisor publication and host
+permit path with a fixture account lookup. A separate foreign SID withheld
+the permit until the original setup expired. The
+[supervisor retirement candidate](../../tasks/s0.1-crypto-feasibility.md#settle-the-original-open-8-supervisor-after-status-expiry--11-december-2026)
+can observe and retire the original outer custody under the prebound
+retirement cutoff after status refusal. Its 40 portable controls and
+fixed-entry image readback passed. The
+[inner setup writer candidate](../../tasks/s0.1-crypto-feasibility.md#retain-the-original-inner-open-8-setup-writer-through-refusal--11-december-2026)
+retains unresolved writer custody independently of the original bridge,
+with a cutoff guard on adoption, inheritance and the single close. The
+setup and rebound supervisor passed 74 portable controls and fixed-entry
+readback. The
+[permit window candidate](../../tasks/s0.1-crypto-feasibility.md#bind-the-open-8-permit-to-the-original-guest-window--11-december-2026)
+seals the original guest window before witness publication, checks host
+time before linking the permit, and retains the original resume
+disposition through retirement. Its portable joined cases include a
+valid permit arriving after the guest has refused. The
+[host terminal binding](../../tasks/s0.1-crypto-feasibility.md#bind-open-8-terminal-acceptance-to-the-original-host-dispatch--11-december-2026)
+passes the original settled reply to one protected reader and checks
+live host time and withdrawal through the completed result. The
+[three-root binding](../../tasks/s0.1-crypto-feasibility.md#bind-all-open-8-output-roots-before-dispatch--11-december-2026)
+joins the pre-dispatch directory identities, original permit owner and
+held terminal reader in the portable fixture. Continue with the
+effective native mappings and original reader and writer lifetimes,
+and qualify the elapsed bound through the actual resume effect. Loaded-image
+admission, bounded native I/O, actual custody observations and renewed
+signed inputs remain open.
 The independent [standalone service checkpoint](../../tasks/build-optimization.md#joined-standalone-service-cross-link-checkpoint--10-december-2026)
 passed the current graph, source checks and fixed-role static cross-link.
 The [W11 dynamic-code follow-up](../../tasks/build-optimization.md#w11-dynamic-code-prohibition-in-the-guarded-service-pack-inputs--10-december-2026)

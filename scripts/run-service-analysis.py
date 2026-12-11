@@ -279,7 +279,11 @@ def validate_role(role: str, lane: str, deadline: object, now: float) -> None:
 
 def validate_journal_export(common: ModuleType, report: dict, exported: dict[str, dict]) -> None:
     """Bind the final compiler result to the already hashed retained raw files."""
-    journal_module(common).validate_result(report)
+    helper: ModuleType = journal_module(common)
+    policy: dict[str, object] = helper.validate_policy(common.read_analysis_json(ROOT / helper.POLICY))
+    binding: dict[str, object] = policy["binding"]
+    candidate_sha256: str = binding["candidate_sha256"]
+    helper.validate_result(report, candidate_sha256=candidate_sha256)
     require(report.get("journal_custody_finished") is True
             and report.get("contracts_qualification_passed") is True,
             "Journal compiler result lacks completed final custody.")

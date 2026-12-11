@@ -16,6 +16,11 @@ SCHEMA_VERSION: int = 1
 SUBJECTS: dict[str, str] = {"journal": "crates/windows-platform/src/clock_journal.rs"}
 LEGAL_NAME: str = "journal_legal"
 LEGAL_MARKER: str = "JOURNAL_CONTRACT_LEGAL_PASS"
+LIBRARY_MANIFEST: str = "/work/source/crates/windows-platform/Cargo.toml"
+LIBRARY_HOST_ARTIFACT: re.Pattern[str] = re.compile(
+    r"/work/target/debug/(?:libwindows_platform\.rlib|"
+    r"(?:deps/|build/windows-platform/[a-f0-9]{16}/out/)libwindows_platform-[a-f0-9]{16}\.rlib)"
+)
 RESULT_SCOPE: str = "public journal compiler contracts; portable GNU source evidence only"
 INPUTS: tuple[str, ...] = (
     "scripts/service_journal_contracts.py", "scripts/tests/test_service_journal_contracts.py",
@@ -201,16 +206,20 @@ def contract_examples() -> dict[str, Specimen]:
     for name, imports, signature, expression, code, tokens, neighbor in definitions:
         rows[name] = {"source": _probe(prefix + imports, signature, expression), "kind": "rust-error", "code": code, "line": 3, "tokens": tokens, "call": expression, "legal_neighbor": neighbor}
     owner: str
-    for name, owner in (
-        ("journal_attempt_copy_bound", "EffectAttempt"),
-        ("journal_reservation_proof_copy_bound", "UnattemptedReservation"),
-        ("journal_outcome_expectation_copy_bound", "UnconfirmedOutcome"),
+    bound: str
+    for name, owner, bound, neighbor in (
+        ("journal_attempt_copy_bound", "EffectAttempt", "Copy", "legal_copy_clone"),
+        ("journal_reservation_proof_copy_bound", "UnattemptedReservation", "Copy", "legal_copy_clone"),
+        ("journal_outcome_expectation_copy_bound", "UnconfirmedOutcome", "Copy", "legal_copy_clone"),
+        ("journal_reservation_proof_clone_bound", "UnattemptedReservation", "Clone", "confirm_uncertain_reservation"),
+        ("journal_outcome_expectation_clone_bound", "UnconfirmedOutcome", "Clone", "confirm_uncertain_outcome"),
     ):
-        expression = f"needs_copy::<{owner}>();"
+        helper: str = f"needs_{bound.lower()}"
+        expression = f"{helper}::<{owner}>();"
         rows[name] = {
-            "source": prefix + owner + ";\npub fn needs_copy<T: Copy>() {}\nfn main() { " + expression + " }\n",
-            "kind": "rust-error", "code": "E0277", "line": 3, "tokens": [owner, "Copy"],
-            "call": expression, "legal_neighbor": "legal_copy_clone",
+            "source": prefix + owner + f";\npub fn {helper}<T: {bound}>() {{}}\nfn main() {{ {expression} }}\n",
+            "kind": "rust-error", "code": "E0277", "line": 3, "tokens": [owner, bound],
+            "call": expression, "legal_neighbor": neighbor,
         }
     for name, owner in (("journal_execution_wrapper_discard", "Execution"), ("journal_effect_result_wrapper_discard", "EffectResult")):
         imports = "{Execution, KnownOutcome};" if owner == "Execution" else "EffectResult;"
@@ -344,8 +353,10 @@ impl CurrentAuthority for Backend {
 }
 fn move_owner<S: JournalStorage + Clone, B: CurrentAuthority + Clone>(owner: JournalOwner<S, B>) -> JournalOwner<S, B> { owner }
 fn needs_copy<T: Copy>() {}
+fn needs_clone<T: Clone>() {}
 fn legal_copy_clone(operation: ClockOperation, result: EffectResult, execution: Execution) {
     needs_copy::<ClockOperation>(); needs_copy::<EffectResult>(); needs_copy::<Execution>();
+    needs_clone::<ClockOperation>();
     let copied_operation: ClockOperation = operation; let cloned_operation: ClockOperation = operation.clone();
     let copied_result: EffectResult = result; let cloned_result: EffectResult = result.clone();
     let copied_execution: Execution = execution; let cloned_execution: Execution = execution.clone();
@@ -550,7 +561,7 @@ def contracts(session: SessionInterface, selected: dict[str, object], report: Re
     output: str
     raw: RawResult
     output, raw = _run(session, stop, "journal-contract-library", [cargo, "build", "--package", "windows-platform", "--frozen", "--jobs", "6", "--lib", "--message-format=json"], _limit(policy, "library_seconds"))
-    library: str = COMMON.library_artifact(output, "windows-platform", "/work/source/crates/windows-platform/Cargo.toml")
+    library: str = COMMON.library_artifact(output, "windows-platform", LIBRARY_MANIFEST)
     dependencies: Path = COMMON.copy_cargo_contract_dependencies(session, output, {"libwindows_platform.rlib": library})
     inputs: Path = session.work / "contract-inputs"
     legal_directory: Path = session.work / "contracts-legal"
@@ -585,10 +596,10 @@ def contracts(session: SessionInterface, selected: dict[str, object], report: Re
             COMMON.compiler_must_use_cause(raw, lint, source_path)
         checked[name] = {"kind": row["kind"], "code": row["code"], "line": row["line"], "tokens": row["tokens"], "call": row["call"], "legal_neighbor": row["legal_neighbor"], "source_sha256": COMMON.PRODUCT.sha256(inputs / (name + ".rs")), "exit_code": raw["exit_code"], "raw_lane": raw["lane"]}
     report["journal_contracts"] = {"schema_version": 1, "role": ROLE, **_specimen_counts(registry), "negative": checked, "legal_count": 1, "legal_first": True, "legal_executed": True, "legal_name": LEGAL_NAME, "legal_marker": LEGAL_MARKER, "legal_marker_count": 1, "legal_source_sha256": COMMON.PRODUCT.sha256(inputs / (LEGAL_NAME + ".rs")), "legal_binary_sha256": COMMON.PRODUCT.sha256(binary), "library_artifact": library, "immutable_dependencies_sha256": COMMON.PRODUCT.inventory(dependencies), "contract_inputs_sha256": COMMON.PRODUCT.inventory(inputs), "candidate_sha256": binding["candidate_sha256"], "scope": RESULT_SCOPE}
-    validate_result(report)
+    validate_result(report, candidate_sha256=binding["candidate_sha256"])
 
-def validate_result(report: object) -> None:
-    """Reject passed-status-only, missing/substituted cases and wrong legal facts.
+def validate_result(report: object, *, candidate_sha256: str) -> None:
+    """Match the independently selected candidate, raw lanes and scoped result.
 
     Frontend additionally owns complete archive hashes and final Session custody.
     This receiver never promotes metrics, native or whole-product qualification.
@@ -609,6 +620,8 @@ def validate_result(report: object) -> None:
         value: object = summary[key]
         if type(value) is not str or HEX.fullmatch(value) is None:
             raise Incomplete("Journal result lacks an exact byte identity")
+    if summary["candidate_sha256"] != candidate_sha256:
+        raise Incomplete("Journal result differs from its frozen candidate")
     library: object = summary["library_artifact"]
     if type(library) is not str or not library.startswith("/work/target/debug/") or not library.endswith(".rlib") or ".." in Path(library).parts:
         raise Incomplete("Journal result has a foreign library artifact")
@@ -616,19 +629,6 @@ def validate_result(report: object) -> None:
     negative: dict[str, object] = _object(summary["negative"], "Journal refused cases")
     if set(negative) != set(registry):
         raise Incomplete("Journal result differs from its exact case IDs")
-    name: str
-    specimen: Specimen
-    for name, specimen in registry.items():
-        row: dict[str, object] = _object(negative[name], "Journal refused case")
-        facts: dict[str, object] = {"kind": specimen["kind"], "code": specimen["code"],
-            "line": specimen["line"], "tokens": specimen["tokens"], "call": specimen["call"],
-            "legal_neighbor": specimen["legal_neighbor"], "source_sha256": _sha(specimen["source"]),
-            "raw_lane": "journal-contract-" + name}
-        if set(row) != set(facts) | {"exit_code"} or any(not _exact(row[key], value) for key, value in facts.items()):
-            raise Incomplete("Journal refusal code, owner, source or primary line differs")
-        exit_code: object = row["exit_code"]
-        if type(exit_code) is not int or exit_code <= 0:
-            raise Incomplete("Journal refusal has no actual failing child status")
     for key in ("immutable_dependencies_sha256", "contract_inputs_sha256"):
         inventory: dict[str, object] = _object(summary[key], "Journal immutable inventory")
         if not inventory or any(type(value) is not str or HEX.fullmatch(value) is None
@@ -663,6 +663,16 @@ def validate_result(report: object) -> None:
         "windows-platform", "--frozen", "--jobs", "6", "--lib", "--message-format=json"]
     if not _exact(lanes[0].get("command"), _wrapped(context, order[0], build)):
         raise Incomplete("Journal library command is not its exact admitted host build")
+    library_output: object = lanes[0].get("output")
+    if type(library_output) is not str or not library_output.strip():
+        raise Incomplete("Journal result lacks raw Cargo output")
+    emitted_library: str = COMMON.library_artifact(library_output, "windows-platform", LIBRARY_MANIFEST)
+    if library != emitted_library:
+        raise Incomplete("Journal reported library differs from its raw Cargo artifact")
+    if LIBRARY_HOST_ARTIFACT.fullmatch(emitted_library) is None:
+        raise Incomplete("Journal Cargo library has the wrong package or host layout")
+    if dependencies.get(Path(emitted_library).name) != dependencies["libwindows_platform.rlib"]:
+        raise Incomplete("Journal Cargo artifact differs from the sealed compiler library")
     compiler: str = str(Path(context["stable"]) / "bin/rustc")
     for index, name in enumerate([LEGAL_NAME, *registry]):
         lane_index: int = 1 if index == 0 else index + 2
@@ -680,6 +690,16 @@ def validate_result(report: object) -> None:
         status: object = lane.get("exit_code")
         if type(text) is not str or type(status) is not int or status <= 0 or lane.get("failure") is not None:
             raise Incomplete("Journal refusal lacks a complete actual raw failure")
+        specimen: Specimen = registry[name]
+        row: dict[str, object] = _object(negative[name], "Journal refused case")
+        facts: dict[str, object] = {"kind": specimen["kind"], "code": specimen["code"],
+            "line": specimen["line"], "tokens": specimen["tokens"], "call": specimen["call"],
+            "legal_neighbor": specimen["legal_neighbor"], "source_sha256": _sha(specimen["source"]),
+            "raw_lane": order[lane_index]}
+        if set(row) != set(facts) | {"exit_code"} or any(not _exact(row[key], value) for key, value in facts.items()):
+            raise Incomplete("Journal refusal code, owner, source or primary line differs")
+        if not _exact(row["exit_code"], status):
+            raise Incomplete("Journal refusal summary differs from its raw compiler exit code")
         command_value: object = lane["command"]
         if not isinstance(command_value, list):
             raise Incomplete("Journal raw command is not an argv list")
@@ -691,7 +711,6 @@ def validate_result(report: object) -> None:
             actual_command.append(item)
         actual: RawResult = {"lane": "journal-contract-" + name, "command": actual_command,
                              "output": text, "exit_code": status, "failure": None}
-        specimen = registry[name]
         cause: Cause = {"code": specimen["code"], "line": specimen["line"], "tokens": list(specimen["tokens"])}
         if specimen["kind"] == "rust-error":
             COMMON.compiler_cause(actual, cause, argv[5])

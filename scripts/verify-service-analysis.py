@@ -157,7 +157,7 @@ def journal_module() -> ModuleType:
 
 
 def execute_journal(args: argparse.Namespace, report: dict) -> None:
-    """Keep the eleven diagnostic probes within the existing stable custodian.
+    """Keep the registered diagnostic probes within the existing stable custodian.
 
     A null freeze, changed source or missing stable-core admission refuses before
     compiler dispatch. This role cannot borrow coverage, mutation or fuzz lanes.

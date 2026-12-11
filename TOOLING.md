@@ -1540,7 +1540,7 @@ The separate journal compiler role uses the same frontend and protected
 COMMON.Session, with fixed policy `policy/service-journal-contracts.json`:
 `--role journal-contracts --lane contracts`. It accepts only an original remaining
 absolute monotonic deadline of at most 300 seconds. A concrete legal consumer
-must compile and run before all nineteen privacy, capability and must-use refusals.
+must compile and run before the registered privacy, capability and must-use refusals.
 `compiler_cause` remains E-code-only; the separate type-lint receiver admits only
 `unused_must_use` at the exact owned bare-wrapper call. Raw diagnostics, source
 pins and complete export remain required; generic compile failure is insufficient.
@@ -1562,11 +1562,13 @@ an archive alone does not establish their current availability. Follow the
 for the causal source repair and next admission conditions. The hosted fixture
 environment retains its separate prerequisites; do not manufacture an installed
 pointer or substitute that fixture runner.
-The distinct current journal metric role now has a fully read-back 391/398-line
-and 99-descriptor result: 72 assertion-backed kills, 26 compiler-unviable and
-one reviewed equivalent, with no unresolved survivors. Its scoped metric pass
-never establishes overall/native qualification; retain the omitted-function and
-Garde/guard reconciliation in the owning task.
+The journal metric role's historical 391/398-line, 99-descriptor result recorded
+72 assertion-backed kills, 26 compiler-unviable variants and one reviewed
+equivalent, with no unresolved survivors. It applies to its original bound
+candidate. See the [journal recovery guide](docs/clock-journal-recovery.md#remaining-work-and-operational-meaning)
+for the later historical results and the remaining current metric and native
+requirements. Retain the omitted-function and Garde/guard reconciliation in the
+owning task.
 This role grants no metric, fuzz, native or formal admission.
 The frontend owns the hard aggregate process-group deadline through export and
 bookends. Direct producer invocation checks remaining time per child and after

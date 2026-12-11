@@ -111,7 +111,7 @@ Canonical sections set exact limits; keep boundaries:
 
 ## Choose skills by the changed guarantee
 
-Use [skills index](.agents/skills/README.md): relevant leaves/conditional references only. Small understood edit: concise action/check; no report tree/orchestration campaign.
+Applicable [repository skills](.agents/skills/README.md) are binding project rules. Deviate only when necessary and clearly justify the exception. Keep small edits and checks concise.
 
 | Work | Start with |
 | --- | --- |

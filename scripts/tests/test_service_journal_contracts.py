@@ -50,6 +50,10 @@ EXPECTED: dict[str, tuple[str, int, str, str]] = {
         "E0277", 3, "UnattemptedReservation", "needs_copy::<UnattemptedReservation>()"),
     "journal_outcome_expectation_copy_bound": (
         "E0277", 3, "UnconfirmedOutcome", "needs_copy::<UnconfirmedOutcome>()"),
+    "journal_reservation_proof_clone_bound": (
+        "E0277", 3, "UnattemptedReservation", "needs_clone::<UnattemptedReservation>()"),
+    "journal_outcome_expectation_clone_bound": (
+        "E0277", 3, "UnconfirmedOutcome", "needs_clone::<UnconfirmedOutcome>()"),
     "journal_reservation_readback_without_capability": (
         "E0277", 3, "ReservationReadbackStorage", "owner.reconcile_unattempted_reservation()"),
     "journal_outcome_readback_without_capability": (
@@ -91,7 +95,13 @@ def diagnostic(name: str) -> dict[str, object]:
     elif code == "E0599":
         message = f"no method named `clone` found for struct `{owner}`"
     else:
-        bound: str = f"{owner}: Copy" if name.endswith("_copy_bound") else f"S: {owner}"
+        bound: str
+        if name.endswith("_copy_bound"):
+            bound = f"{owner}: Copy"
+        elif name.endswith("_clone_bound"):
+            bound = f"{owner}: Clone"
+        else:
+            bound = f"S: {owner}"
         message = f"the trait bound `{bound}` is not satisfied"
     return {"$message_type": "diagnostic", "message": message,
             "code": {"code": code, "explanation": None}, "level": "error",
@@ -118,9 +128,9 @@ class JournalRegistryControls(unittest.TestCase):
     def test_exact_owned_causes_and_primary_lines(self) -> None:
         cases: dict[str, dict[str, object]] = JOURNAL.contract_examples()
         self.assertEqual(set(cases), set(EXPECTED))
-        self.assertEqual(len(cases), 19)
-        self.assertEqual(len({case["source"] for case in cases.values()}), 19)
-        self.assertEqual(sum(case["kind"] == "rust-error" for case in cases.values()), 16)
+        self.assertEqual(len(cases), 21)
+        self.assertEqual(len({case["source"] for case in cases.values()}), 21)
+        self.assertEqual(sum(case["kind"] == "rust-error" for case in cases.values()), 18)
         self.assertEqual(sum(case["kind"] == "must-use" for case in cases.values()), 3)
         for name, (code, line, owner, call) in EXPECTED.items():
             with self.subTest(name=name):
@@ -144,6 +154,17 @@ class JournalRegistryControls(unittest.TestCase):
                 copy_source: str = cases[name]["source"]
                 self.assertIn("<T: Copy>", copy_source)
                 self.assertNotIn("Clone", copy_source)
+        neighbor: str
+        for name, neighbor in (
+                ("journal_reservation_proof_clone_bound", "confirm_uncertain_reservation"),
+                ("journal_outcome_expectation_clone_bound", "confirm_uncertain_outcome")):
+            with self.subTest(name=name):
+                clone_source: str = cases[name]["source"]
+                self.assertIn("<T: Clone>", clone_source)
+                self.assertNotIn("Copy", clone_source)
+                self.assertNotIn(".clone()", clone_source)
+                self.assertEqual(cases[name]["legal_neighbor"], neighbor)
+        self.assertIn("needs_clone::<ClockOperation>()", JOURNAL.legal_contract_source())
         for name in MUST_USE:
             with self.subTest(name=name):
                 source: str = cases[name]["source"]
@@ -213,7 +234,7 @@ class JournalPolicyControls(unittest.TestCase):
             "target": "ordinary-host", "host": "x86_64-unknown-linux-gnu", "profile": "debug",
             "features": [], "jobs": 6, "test_threads": 1, "contracts_wall_seconds": 300,
             "library_seconds": 120, "compiler_seconds": 15, "legal_build_seconds": 30,
-            "legal_seconds": 15, "negative_count": 19, "e_code_count": 16, "must_use_count": 3,
+            "legal_seconds": 15, "negative_count": 21, "e_code_count": 18, "must_use_count": 3,
             "legal_count": 1, "library_build_count": 1, "campaigns_admitted": False,
             "native_execution": False, "formal_execution": False,
         }
@@ -391,6 +412,7 @@ class SyntheticSession:
             "analysis_admission": {"profile": "stable-core",
                                    "readonly_roots": [str(path) for path in self.payload_readonly]}}
         self.product_identity: dict[str, str] = {"synthetic-fixture": "d" * 64}
+        self.candidate_sha256: str = COMMON.canonical_sha256(self.product_identity)
         self.policy: dict[str, object] = JOURNAL.policy_template()
         inputs: dict[str, str] = {}
         for relative in JOURNAL.BOUND_INPUTS:
@@ -399,7 +421,7 @@ class SyntheticSession:
             destination.write_bytes(b"synthetic frozen input: " + relative.encode())
             inputs[relative] = hashlib.sha256(destination.read_bytes()).hexdigest()
         self.policy["binding"] = {"source_file_count": 1,
-                                  "candidate_sha256": COMMON.canonical_sha256(self.product_identity),
+                                  "candidate_sha256": self.candidate_sha256,
                                   "inputs_sha256": inputs}
         policy_file: Path = self.source / JOURNAL.POLICY
         policy_file.parent.mkdir(parents=True, exist_ok=True)
@@ -508,9 +530,9 @@ class JournalDispatchControls(unittest.TestCase):
             self.assertEqual(session.events[:3], ["journal-contract-library",
                 "journal-contract-legal-build", "journal-contract-legal-execution"])
             self.assertEqual(set(session.events[3:]), {f"journal-contract-{name}" for name in EXPECTED})
-            self.assertEqual(len(session.events[3:]), 19)
+            self.assertEqual(len(session.events[3:]), 21)
             summary: dict[str, object] = report["journal_contracts"]
-            self.assertEqual((summary["negative_count"], summary["e_code_count"], summary["must_use_count"]), (19, 16, 3))
+            self.assertEqual((summary["negative_count"], summary["e_code_count"], summary["must_use_count"]), (21, 18, 3))
             self.assertEqual(set(summary["negative"]), set(EXPECTED))
             self.assertTrue(summary["legal_first"])
             self.assertTrue(summary["legal_executed"])
@@ -549,8 +571,8 @@ class JournalDispatchControls(unittest.TestCase):
     def test_result_receiver_rejects_missing_substituted_and_incomplete_evidence(self) -> None:
         report: dict[str, object]
         with tempfile.TemporaryDirectory() as temporary:
-            _session, report = self.run_control(temporary, "healthy")
-            JOURNAL.validate_result(report)
+            session, report = self.run_control(temporary, "healthy")
+            JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
             variants: list[dict[str, object]] = []
             wrong: dict[str, object] = copy.deepcopy(report)
             wrong["journal_contracts"]["negative"].pop("journal_attempt_copy_bound")
@@ -569,7 +591,7 @@ class JournalDispatchControls(unittest.TestCase):
             variants.append(wrong)
             for wrong in variants:
                 with self.subTest(count=wrong["journal_contracts"]["negative_count"]), self.assertRaises(COMMON.Incomplete):
-                    JOURNAL.validate_result(wrong)
+                    JOURNAL.validate_result(wrong, candidate_sha256=session.candidate_sha256)
 
     def test_wrapped_dispatch_rejects_changed_wrapper_or_return_text(self) -> None:
         for mode in ("wrong-wrapper", "wrong-return", "normalized-negative"):
@@ -581,7 +603,7 @@ class JournalDispatchControls(unittest.TestCase):
             self.assertTrue(report["lanes"][0]["output"].startswith("\n "))
             self.assertTrue(report["lanes"][3]["output"].endswith("\n"))
             self.assertEqual(report["lanes"][0]["command"][0], "/usr/bin/bwrap")
-            JOURNAL.validate_result(report)
+            JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
 
     def test_receiver_checks_entire_wrapper_and_precise_inner_payload(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -612,8 +634,8 @@ class JournalDispatchControls(unittest.TestCase):
             variants.append(wrong)
             for wrong in variants:
                 with self.subTest(command=wrong["lanes"][0]["command"]), self.assertRaises(COMMON.Incomplete):
-                    JOURNAL.validate_result(wrong)
-            JOURNAL.validate_result(report)
+                    JOURNAL.validate_result(wrong, candidate_sha256=session.candidate_sha256)
+            JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
 
     def test_receiver_rejects_missing_crossed_and_malformed_context_and_accepts_lower_cap(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -637,22 +659,82 @@ class JournalDispatchControls(unittest.TestCase):
             variants.append(wrong)
             for wrong in variants:
                 with self.subTest(context=wrong.get("journal_runtime_context")), self.assertRaises(COMMON.Incomplete):
-                    JOURNAL.validate_result(wrong)
+                    JOURNAL.validate_result(wrong, candidate_sha256=session.candidate_sha256)
             lower: dict[str, object] = copy.deepcopy(report)
             lower["journal_runtime_context"]["child_cpu_seconds"]["journal-contract-library"] = 1
             command: list[str] = lower["lanes"][0]["command"]
             command[command.index("--cpu=120")] = "--cpu=1"
-            JOURNAL.validate_result(lower)
+            JOURNAL.validate_result(lower, candidate_sha256=session.candidate_sha256)
             (session.work / "target").rmdir()
             with self.assertRaises(COMMON.Incomplete):
-                JOURNAL.validate_result(report)
+                JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
             self.assertFalse((session.work / "target").exists())
+
+    def test_result_and_export_reject_each_inconsistent_compiler_fact(self) -> None:
+        exporter: ModuleType = load_module("journal_control_consistency_export", "scripts/run-service-analysis.py")
+        session: SyntheticSession
+        report: dict[str, object]
+        with tempfile.TemporaryDirectory() as temporary:
+            session, report = self.run_control(temporary, "healthy")
+            report["journal_custody_finished"] = True
+            report["contracts_qualification_passed"] = True
+            exported: dict[str, dict[str, str]] = {
+                "work/" + str(path.relative_to(session.work)): {
+                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                for directory in ("contract-inputs", "contract-deps", "contracts-legal")
+                for path in (session.work / directory).iterdir()
+            }
+            wrong_candidate: dict[str, object] = copy.deepcopy(report)
+            wrong_candidate["journal_contracts"]["candidate_sha256"] = "a" * 64
+            wrong_exit: dict[str, object] = copy.deepcopy(report)
+            wrong_exit["journal_contracts"]["negative"]["journal_reservation_proof_clone"]["exit_code"] = 2
+            wrong_library: dict[str, object] = copy.deepcopy(report)
+            wrong_library["journal_contracts"]["library_artifact"] = "/work/target/debug/libunrelated.rlib"
+            foreign_library: dict[str, object] = copy.deepcopy(wrong_library)
+            library_output: str = foreign_library["lanes"][0]["output"]
+            foreign_library["lanes"][0]["output"] = library_output.replace(
+                "/work/target/debug/libwindows_platform.rlib", "/work/target/debug/libunrelated.rlib")
+            self.assertNotEqual(foreign_library["lanes"][0]["output"], library_output)
+            intermediate: str = "libwindows_platform-0123456789abcdef.rlib"
+            intermediate_path: str = "/work/target/debug/deps/" + intermediate
+            unsealed_library: dict[str, object] = copy.deepcopy(report)
+            unsealed_library["journal_contracts"]["library_artifact"] = intermediate_path
+            unsealed_library["lanes"][0]["output"] = library_output.replace(
+                "/work/target/debug/libwindows_platform.rlib", intermediate_path)
+            missing_cargo: dict[str, object] = copy.deepcopy(report)
+            del missing_cargo["lanes"][0]["output"]
+            policy: dict[str, object] = COMMON.read_analysis_json(session.source / JOURNAL.POLICY)
+            with patch.object(COMMON, "read_analysis_json", return_value=policy) as read_policy:
+                JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
+                exporter.validate_journal_export(COMMON, report, exported)
+                changed: dict[str, object]
+                reason: str
+                for changed, reason in (
+                        (wrong_candidate, "frozen candidate"), (wrong_exit, "raw compiler exit"),
+                        (wrong_library, "raw Cargo artifact"), (missing_cargo, "raw Cargo output"),
+                        (foreign_library, "wrong package or host layout"),
+                        (unsealed_library, "sealed compiler library")):
+                    with self.subTest(consumer="result", reason=reason), self.assertRaisesRegex(COMMON.Incomplete, reason):
+                        JOURNAL.validate_result(changed, candidate_sha256=session.candidate_sha256)
+                    with self.subTest(consumer="export", reason=reason), self.assertRaisesRegex(COMMON.Incomplete, reason):
+                        exporter.validate_journal_export(COMMON, changed, exported)
+                JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
+                exporter.validate_journal_export(COMMON, report, exported)
+                sealed: dict[str, str] = unsealed_library["journal_contracts"]["immutable_dependencies_sha256"]
+                sealed[intermediate] = sealed["libwindows_platform.rlib"]
+                retained: dict[str, dict[str, str]] = {
+                    **exported, "work/contract-deps/" + intermediate: {"sha256": sealed[intermediate]},
+                }
+                JOURNAL.validate_result(unsealed_library, candidate_sha256=session.candidate_sha256)
+                exporter.validate_journal_export(COMMON, unsealed_library, retained)
+                read_policy.assert_called_with(ROOT / JOURNAL.POLICY)
 
     def test_export_requires_final_custody_and_matching_archived_inputs_and_binary(self) -> None:
         exporter: ModuleType = load_module("journal_control_export", "scripts/run-service-analysis.py")
         report: dict[str, object]
         with tempfile.TemporaryDirectory() as temporary:
-            _session, report = self.run_control(temporary, "healthy")
+            session, report = self.run_control(temporary, "healthy")
+            self.enterContext(patch.object(COMMON, "read_analysis_json", return_value=session.policy))
             summary: dict[str, object] = report["journal_contracts"]
             exported: dict[str, dict[str, str]] = {}
             field: str

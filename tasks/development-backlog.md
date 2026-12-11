@@ -1503,6 +1503,40 @@ shows the observed trace on assertion failure. The same packet retains the compl
 legacy and mixed files, original reader source and exact compatibility commands.
 Current journal metrics, native storage custody and physical durability remain open.
 
+#### AUD12 locked journal and compiler evidence — 11 December 2026
+
+S3.3 / ER-W02 and CHECK-10/12/15. The compound uncertainty fixture reads
+the exact fixed extent through the live owner's original exclusive file
+handle. Its weak observer restores the cursor, performs no synchronization
+and cannot access the journal after the owner releases the lock. The test
+keeps the one-charge, zero-effect, spent-witness and exact replay checks
+and exercises a later independent operation on the same owner.
+
+The compiler receiver binds its candidate to the admitted policy, matches
+summary exit codes to original compiler results and resolves the attributed
+Cargo library to the sealed copy used by the external compiler. The export
+receiver matches the immutable inputs and legal executable against the
+archive. The controls challenge candidate drift, differing exit codes,
+missing Cargo output, a wrong summary path, a matching foreign path and
+a shaped path missing its matching sealed copy. Two independent `Clone`
+trait-bound refusals complement the existing method and `Copy` controls and
+retain the real legal readback consumers.
+
+Readback of the AUD11 frozen service receipt confirmed 239 top-level passes
+and one ignored child-worker entry. It binds 1,010 inputs at `94b8279` and
+matches its own six-command graph receipt. Its hash is
+`ef4259dba124d3e9caa949eccf4ba56694e22bef23cce475f9cb9857a7498f22`.
+The earlier 1,014-input receipt includes four generated Python cache files.
+Both receipts contain the same 239 test identities.
+
+On the 861-input candidate `8644e0a49218841c831ea9fe770027b941d4600247dc276662b9c1d51ddc9cd3`,
+the configured GNU/debug runner executed the library build, legal build and
+consumer, then 18 intended compiler errors and three intended must-use lint
+refusals. Both new trait-bound probes reached E0277 and exit 1. The export
+retained 931 files after final custody. The record under
+`a12-integrated-20261211.vQPQGl4e/journal-contracts-final/verification.json`
+has SHA-256 `a8c805cabf55ccf561260e59e5441e0435fa44d6a8271a46e81deefea0c0a9a7`.
+
 #### Same-owner uncertain outcome confirmation — 11 December 2026
 
 S3.3 / ER-W02, CHECK-10/12/15. An outcome append that explicitly returns
