@@ -40,7 +40,7 @@ jobs:
           bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv \
             --ro-bind / / -- /usr/bin/true
           env -i PATH=/usr/bin:/bin /usr/bin/pkg-config --exists fontconfig
-      - name: Verify required CPU and hardening policy in isolation
+      - name: Verify integration controls and required CPU and hardening policy in isolation
         run: |
           check_isolated() {
             local scratch_bytes=67108864
@@ -66,10 +66,15 @@ jobs:
           check_isolated /usr/bin/python3 -X dev -Werror -B -m unittest discover \
             -s scripts/tests -p test_check_environment.py -v
           check_isolated /usr/bin/python3 -B .agents/skills/scripts/check_skills.py
+          check_isolated /usr/bin/python3 -I -X dev -Werror -B -m unittest discover \
+            -s scripts/tests -p test_timing_reference_trial.py -v
+          check_isolated /usr/bin/python3 -I -X dev -Werror -B -m unittest discover \
+            -s scripts/tests -p test_service_cross_link.py -v
           check_isolated --analysis-controls /usr/bin/python3 -X dev -Werror -B -m unittest -v \
             scripts.tests.test_portable_analysis \
             scripts.tests.test_verify_service_analysis \
             scripts.tests.test_service_journal_contracts \
+            scripts.tests.test_journal_archive \
             scripts.tests.test_service_journal_metrics
           check_isolated --analysis-controls /usr/bin/python3 -X dev -Werror -B -m unittest -v \
             scripts.tests.test_engine_roughtime_line_analysis \

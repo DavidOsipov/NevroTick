@@ -64,10 +64,11 @@ defines network-protocol scope: NTP, NTS and Roughtime, with no V1 GPS/PPS/refcl
 or special timing-hardware requirement. Physical-reference qualification is
 **HELD/BLOCKED** because no admitted reference/evidence route is identified.
 This records scope, not an equipment inventory or a claim that no equipment exists.
-Ordinary resumption must not restart device questions, procurement or a general
-hardware survey. Follow the [bounded receiving source child](engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026)
-and the [re-entry/reconciliation record](#v1-reference-routing-and-documentation-reconciliation--27-november-2026);
-positive production mapping/Core admission and all existing holds remain open.
+Re-enter on concrete changed reference, access, calibration or method evidence,
+or an owner decision, as recorded in the
+[reference disposition](#v1-reference-routing-and-documentation-reconciliation--27-november-2026).
+Follow [current development §7](../docs/plans/development-plan.md#current-v1-continuation)
+for the clock revision/withdrawal supplier and production Core admission.
 
 **Deferred clock-permissions routing — 27 November 2026:**
 [§4.43](#443-deferred-clock-permissions-feature--27-november-2026) imports CLK-0
@@ -167,7 +168,7 @@ or [ST-T owners](../docs/plans/windows-protected-storage.md#7-focused-threat-sce
 | Clock domains, sleep invalidation, restricted identities, maintenance inhibition, DNS ownership and fixed resource limits | Retained; native mechanisms below make existing contracts and observations more concrete. |
 | Packet timestamps, native DNS adapters, WSH, resource hints and CNG batches | Candidates to assess within their existing slice. Optional enhancement failure must have a truthful declared outcome; selecting none of these does not waive an existing required property. |
 | Modern Standby, service-setting activation, Restart Manager and powerful process handles | Added composition cases for existing timing, service, mitigation and package owners; source documentation establishes no effective state. |
-| Current development and user interface | Development §7 routes the original-receipt receiving source child separately from HELD/BLOCKED physical-reference qualification. P0–P7 and UI-M0's fixture-only scope remain; D1, D2 and D3 stay Deferred until their existing re-entry gates. |
+| Current development and user interface | [Development §7](../docs/plans/development-plan.md#current-v1-continuation) routes the remaining supplier and receiving qualification after the original-receipt source checkpoint. Physical-reference qualification is held. UI-M0 is fixture-only, with D1, D2 and D3 deferred until their re-entry gates. |
 | DNS and storage policy | DoQ-only upstream with leaf/intermediate pins remains; no implicit DoH/DoT/DNSCrypt/plaintext fallback or ZTDNS enablement. Optional VBS/TPM/no-cache state remains separate from mandatory clock authority. |
 | Release operations | The release policy prepares support records, containment and corrective recovery; its first-stable support baseline remains proposed. Existing W11-W10/W11-W05 and CHECK/OPEN owners retain actual decisions, rehearsals and native evidence. |
 
@@ -264,9 +265,10 @@ with optional packet-adapter qualification at its own trigger.
 **Current source disposition:** [§4.26](#426-s21-timestamp-provenance-preparation--5-november-2026)
 records the finite supplier/receiver contract and its capture continuation.
 Production mapping capability, the actual invalidation issuer, physical error
-bounds and the claimed native scope remain open. The [27 November routing](#v1-reference-routing-and-documentation-reconciliation--27-november-2026)
-holds physical qualification and selects the bounded receiving source child;
-the matrix below refines the existing acceptance without reopening that hold.
+bounds and the claimed native scope remain open. The bounded receiving source
+checkpoint passed. Use [current development §7](../docs/plans/development-plan.md#current-v1-continuation)
+for the supplier and remaining qualification, and the [reference disposition](#v1-reference-routing-and-documentation-reconciliation--27-november-2026)
+for re-entry to the held trial.
 
 **Work:** distinguish application, software-QPC and NIC timestamps. Bind metadata
 to the exchange, socket generation, actual interface and current conversion
@@ -6164,11 +6166,12 @@ and his request to repair the documentation govern this amendment. The
 the acceptance basis. The clarification changes live scheduling and Roughtime's
 V1 placement; it establishes no equipment availability, calibration or test result.
 
-**Current route:** the physical trial is HELD/BLOCKED with the changed-input
-re-entry rule above. The next executable source child is
+**27 November routing.** The physical trial is HELD/BLOCKED with the changed-input
+re-entry rule above. The 27 November continuation selected the
 [consume-once admission handoff for original joined protected receipts](engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026).
-It uses the actual Engine join and report path; controlled source evidence does
-not supply a production mapping issuer or permit positive Core history.
+The handoff has passed its controlled source checkpoint on the actual Engine
+join and report path. [Current development §7](../docs/plans/development-plan.md#current-v1-continuation)
+routes the production mapping issuer and first Core history transaction.
 Independent service, package and UI source work continues at its own gates.
 RGT-C01 moves to P2/P7 through the existing time-assurance task; reserve/replacement
 and other post-V1 work retain their distinct exits.
@@ -6370,6 +6373,9 @@ position distinguish the two exchanges and separate equal-valued runs. T1
 and T4 projections bind their modeled local-wall intervals to the original
 rows for the existing held-out comparison.
 [Application capture reader](../tools/windows-sandbox/timing_reference_trial.py)
+
+The [QA-CI-1 follow-up](engine-transport-pilot.md#qa-ci-1--include-the-python-timing-reader-tests-in-hosted-verification)
+tracks hosted execution of the expanded reader suite.
 
 On `5845260` plus the reader and test changes, CPython 3.12.3 ran 13
 controls with `python3 -I -B -Werror -m unittest discover -s scripts/tests -p test_timing_reference_trial.py`.
@@ -20459,6 +20465,39 @@ the integrated source. The paired raw receipts are retained under
 These are source qualification records. Native fixture execution retains
 its existing qualification requirements.
 
+#### AUD13-E1 — admit process and profile evidence at cross-link intake
+
+The cross-link prerequisite reader uses the service metrics owner's process
+custody and profile-aware test-roster checks. It admits the expected graph and
+checkpoint wrappers, then compares the actual debug and release observations
+to their pinned test identities. A missing wrapper, nonserial journal runner
+or debug transcript used for the release row refuses even when the copied Cargo
+arguments and names are unchanged. The archived AUD12 graph and 12-command
+checkpoint passed the stronger readback at their original source and index.
+Cross-link and native qualification of the revised files remain separate.
+
+The first combined AUD13 checkpoint passed 241 debug and 241 optimized GNU
+fixture tests, including the new cursor-restoration control. The names in
+both raw transcripts match the current fixture pin
+`b4d7af431d3101bb64483341f517e6b625efc84220c3a474fed2a86fddb97d93`.
+The strengthened cross-link reader accepted the complete 12-command
+checkpoint and its six graph observations at their original source and
+index. The 1,010-input candidate was
+`f4ea0660cbf84498c924ac20fae6e096991d9e4921acffc8738f4fa42365adc4`.
+The receipt under `aud13-integrated-20261211.EnfcDlhk/aud13-service-checkpoint.json`
+has SHA-256 `14d83005c4bc72ed2be87cfd95992b8c8525e4f123ddc0b9dd770704bbca542a`.
+
+After the Windows-only Engine test typing correction, the final 1,010-input
+service candidate `7c90f728abb05d60dc87f26d50174b6a181e4d67e9d97eca2ef3699a2e015eed`
+passed six graph commands and 241 GNU fixture tests. Readback checked the
+process wrapper and exact test roster for this debug run. The full debug and
+optimized checkpoint above belongs to the preceding source identity.
+
+| Receipt under `aud13-integrated-20261211.EnfcDlhk/` | SHA-256 |
+| --- | --- |
+| `aud13-service-final-graph.json` | `2dc96ae945713f030fb914379f39ab9546b45f085ccb733b21d537151be572fa` |
+| `aud13-service-final-gnu.json` | `7ff252976164c696118e12dd79bda1937c50b48be1f9606eb76b1a856484ec07` |
+
 #### Measure the terminal reader and bind its mutation assertion
 
 The durable GNU `broker-clock-coverage` run bound the original
@@ -29786,7 +29825,7 @@ all-stage approval rounds or a reason to postpone independent preparation.
 
 | Existing owner / trigger | Remaining deliverable, independent controls and joined exit |
 | --- | --- |
-| **Production source/freshness profile and temporal integration:** OPEN-5/6, OD-03, Core/Engine, W11-W01 and S0.7/S2.1/S2.2/P4. | Follow the [current development dependency](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent), [timestamp handoff](#426-s21-timestamp-provenance-preparation--5-november-2026) and canonical §22.1. The [27 November routing](#v1-reference-routing-and-documentation-reconciliation--27-november-2026) selects the original-receipt source child while physical qualification is HELD/BLOCKED; no recurring equipment inquiry follows. Production source grouping/population, fresh votes versus prediction and age/uncertainty/fault assumptions need their owner's explicit profile. The finite supplier/receiver contract is settled; actual qualified issuer/reference, observation custody, final consume-once history and current broker feedback still need their own implementation/evidence. Useful independent fresh sources must work beside duplicate identities, missing/stale votes, bad mappings and old generations. No timestamp/identity observation alone admits a production sample. CHECK-6/7/8/11/14/21/25/27. |
+| **Production source/freshness profile and temporal integration:** OPEN-5/6, OD-03, Core/Engine, W11-W01 and S0.7/S2.1/S2.2/P4. | Follow the [current development dependency](../docs/plans/development-plan.md#current-v1-continuation), [timestamp handoff](#426-s21-timestamp-provenance-preparation--5-november-2026) and canonical §22.1. The original-receipt source checkpoint passed. The [reference disposition](#v1-reference-routing-and-documentation-reconciliation--27-november-2026) governs re-entry to physical qualification. Production source grouping/population, fresh votes versus prediction and age/uncertainty/fault assumptions need their owner's explicit profile. The finite supplier/receiver contract is settled; actual qualified issuer/reference, observation custody, final consume-once history and current broker feedback still need their own implementation/evidence. Useful independent fresh sources must work beside duplicate identities, missing/stale votes, bad mappings and old generations. No timestamp/identity observation alone admits a production sample. CHECK-6/7/8/11/14/21/25/27. |
 | **Correction, boot epochs and conditional retained-rate exposure:** OPEN-5/7, S0.4/S0.7, broker/Core and W11-W05/P4. | Use [§4.31](#431-clock-correction-limits-preparation--5-november-2026) for the measured field/provenance matrix and owner-approved defaults/ceilings/units, step/rate/cumulative authority and recovery policy. Qualify cold boot, restart, Fast Startup, sleep/hibernate and VM restore without invented fresh budgets. Pair legitimate correction and owned settlement with unknown epochs, lost acknowledgements, old-generation late completion and successor ownership. Actual mode/rate/trajectory and durable physical settlement remain distinct from current Core publication. Finite retained-rate error requires qualified rate and exposure assumptions; a configured restart delay or observed maximum cannot supply an unconditional deadline. CHECK-5/10/11/12/13/15/27. |
 | **Three time authorities and exact updater client:** OPEN-6/8/11, R-02/R-05, time/security, release and narrow maintenance owner; [§4.40](#440-tuf-authenticated-updater-integration--25-november-2026) and [update assessment §12.3](../docs/windows-time-update-assessment.md#123-bounded-continuation-and-acceptance-ownership). | Qualify NTS bootstrap/date/era/floor supersession, independent updater freshness and actual Windows PKI/deployment behavior separately. A supplied-time client fixture does not establish production UTC provenance, and an Engine or local-clock assertion cannot independently authorize update freshness. Exact client/provider/algorithm/graph, clock/storage seams and durable progress need admission and valid/forged/expired/future-clock/backward-repair/rotation/concurrent-user controls. Preserve the [wrong-clock/offline matrix](../docs/windows-time-signing-guide.md#51-wrong-clock-and-offline-activation-matrix). Trust/time/storage and surviving Windows recovery must both pass before live Apply; neither substitutes for the other. CHECK-9/12/13/15/18/20/23/25/26/27. |
 | **Sustainable publisher operations:** OPEN-11, David/release/security, P6/P7; [signing §10](../docs/windows-time-signing-guide.md#10-updater-signing-and-key-operations) and [release §7.5](../docs/release-policy.md#75-tuf-publisher-operations--25-november-2026). | Resolve actual key/provider/hosting custody, required Windows and TUF signing, renewal/expiry, backup/rotation, absence/offline support and compromise/corrective delivery through those owners' bounded cards. Pair useful final-byte publication and supported offline return with stale metadata, unavailable keys/provider, signer transition and compromised authority. Require actual rehearsal outcomes and compatible corrective installation, not a provider name or written runbook. Optional enhanced provenance remains optional; existing required artifact custody, signatures and exact release approval remain. CHECK-13/18/20/23/24/26. |

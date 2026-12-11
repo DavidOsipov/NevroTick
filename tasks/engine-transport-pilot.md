@@ -32117,11 +32117,13 @@ still gets no production measurement declaration. Core history in the test
 composition uses fixture timing and a fixed divisor. The seven-owner Core
 result qualifies its selected fixture scope.
 
-**Scheduling amendment — 27 November 2026:** the settled supplier/receiver
-contract remains. Implement the [bounded receiving source child](#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026)
-next; the [physical-reference trial is HELD/BLOCKED](windows11-integration.md#v1-reference-routing-and-documentation-reconciliation--27-november-2026).
-The numbered stages retain their production dependencies, not an instruction
-to repeat equipment questions or reopen the completed contract design.
+**Scheduling readback — 11 December 2026.** The
+[bounded receiving source child](#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026)
+passed its source checkpoint. Continue the clock revision and withdrawal
+supplier and the outstanding production dependencies below under
+[current development §7 routing](../docs/plans/development-plan.md#current-v1-continuation).
+The [physical-reference trial](windows11-integration.md#v1-reference-routing-and-documentation-reconciliation--27-november-2026)
+is held pending changed reference evidence or an owner decision.
 
 1. **Canonical laboratory pair.** The completed private pair retains the
    exact images in the preceding receipt. The separate publication candidate
@@ -41740,6 +41742,35 @@ execution remain open.
 | `windows-ke/verification.json` | `7ddf50469f3fd366731c87725e2aa582a339aee6eadbc01bc26cc7675244f065` |
 | `timing-writer-configured/verification.json` | `20f90a038164108ebad5425f361b2f08e449e50daaf22e844e5173c055c8f0c0` |
 
+### QA-CI-1 — include the Python timing reader tests in hosted verification
+
+S2.1/W11-W01, TQ-09 and CHECK-7/11/25. On `0579c8b`, the
+[Rust push workflow](../.github/workflows/rust.yml) calls the
+[portable writer verifier](../scripts/verify-timing-writer.py). It loads two
+helpers from the Python timing test module, runs three Rust writer tests and
+checks their six-row output and the reader's equal-port refusal.
+The [Python reader tests](../scripts/tests/test_timing_reference_trial.py)
+are outside the workflow's test discovery. CPython 3.12.3 ran all 34 locally
+with zero failures or skips.
+
+```sh
+/usr/bin/python3 -I -X dev -Werror -B -m unittest discover \
+  -s scripts/tests -p test_timing_reference_trial.py -v
+```
+
+The portable job now discovers the timing and cross-link reader suites in
+its isolated prerequisite step, before compiler acquisition. Cross-link
+controls challenge receipt and roster rejection with synthetic results.
+Actual standalone rosters are checked at cross-link admission.
+
+On `0579c8b` plus the workflow patch, 34 timing and 44 cross-link cases
+passed. Empty and failing selections stopped the step. Bubblewrap passed
+34 timing and 48 cross-link cases on the combined working tree.
+
+Close QA-CI-1 when the hosted candidate log shows timing-reader execution
+and a passing Rust-writer check. Native facade and physical-reference
+qualification remain open.
+
 ### AUD12-T1 — isolate the between-job reversal from member containment
 
 P2/S2.1 and CHECK-24/25/27. The joined fixture checks packet containment
@@ -41763,3 +41794,24 @@ matrix and native clock capture still require their native execution lane.
 | --- | --- |
 | `gnu-ke-final/verification.json` | `6730e847ea2779930ea2b9c68a04c45b788f24b39399deffd7d8eaec852c0513` |
 | `windows-ke-final/verification.json` | `19b671bd10eb0ad23322f1b2dd40ba64559bd722c0b47e09c025d58cab8ccd88` |
+
+### AUD13-L1 — preserve joined history after failed clock coordinates
+
+P2/S2.1 and CHECK-24/25/27. The Windows test supplies one typed opening
+coordinate failure to the first real observed join and an otherwise healthy
+second job. It expects `ClockObservations` for both affected exchanges, absent
+checked spans, the original captured packet history and the original work
+charges. The healthy neighbor traverses the same joined receiver. Native
+execution of this Windows-specific control and qualified physical mapping
+retain their existing prerequisites.
+
+Windows-target Clippy rejected the first candidate's complex test tuple.
+A named timing type preserves the same values and assertions. The revised
+861-input candidate `0a6c44f722324513499b38b1bdead0843409ce8e59f500403e902bca48cec068`
+passed 755 GNU KE tests and 103 doctests, plus MSVC-target compilation and
+Clippy. The Windows-only test was compiled in that target row.
+
+| Record under `aud13-integrated-20261211.EnfcDlhk/` | SHA-256 |
+| --- | --- |
+| `gnu-ke-final/verification.json` | `c46e87f9654191e3c817153865d4b4d21ab4943d0200994d159b56abd18e0946` |
+| `windows-ke-final/verification.json` | `ae268a6cc9328e0dd21e0064561f56845ac70547b7aab6ee20c881dfb23f4dfb` |

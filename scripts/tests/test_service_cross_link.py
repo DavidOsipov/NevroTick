@@ -11,7 +11,7 @@ from pathlib import Path
 import shutil
 import struct
 import tempfile
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
 from uuid import UUID
@@ -1109,18 +1109,25 @@ class ServiceSourcePrerequisites(unittest.TestCase):
         self.records = Path(scratch.name)
         self.graph_path = self.records / "graph.json"
         self.checkpoint_path = self.records / "checkpoint.json"
-        self.index = {"path": "/checkout/.git/index", "sha256": "index"}
+        self.index = {"path": "/checkout/.git/index", "sha256": "1" * 64}
         self.identity = {CROSS.Q.SELF: CROSS.C.PRODUCT.sha256(ROOT / CROSS.Q.SELF),
                          "service.rs": "product-source"}
         self.policy = {"name": "guarded-service-policy"}
         self.feature_delta = {"standalone_lock": "locked"}
         self.cargo = "/toolchain/bin/cargo"
+        self.work = "/private/fixture-run"
         self.vendor = {"path": "/reviewed/vendor", "inventory_sha256": "vendor-bytes", "files": 2}
         self.fixture_names = ["integration::gnu_executable", "unit::fixture_control"]
         self.platform_names = ["unit::platform_control"]
         self.doc_names = ["crates/windows-platform/src/lib.rs - (line 9) - compile fail"]
+        journal_prefix: str = "clock_journal_fixture::tests::process::"
+        journal_names: list[str] = [journal_prefix + name for name in (
+            "healthy_process_reply_and_concurrent_writer_refusal",
+            "ordinary_child_error_after_durable_marker_is_not_forced_termination",
+            "process_termination_at_reservation_effect_outcome_and_reply",
+        )]
         self.expected = {
-            "fixture-test": CROSS.Q.canonical(self.fixture_names),
+            "fixture-test": CROSS.Q.canonical(sorted(self.fixture_names + journal_names)),
             "platform-test": CROSS.Q.canonical(self.platform_names),
             "platform-doc": CROSS.Q.canonical(self.doc_names),
             "fixture-doc": CROSS.Q.canonical([]),
@@ -1134,15 +1141,49 @@ class ServiceSourcePrerequisites(unittest.TestCase):
         ):
             self.enterContext(patch.object(CROSS.Q, name, value))
 
-    @staticmethod
-    def command(argv, output=""):
-        return {"argv": argv, "namespace_argv": argv, "exit_code": 0, "failure": None, "output": output}
+    def command(self, argv: list[str], output: str = "") -> dict[str, object]:
+        """Model the retained process evidence separately from the intended Cargo argv."""
+        return {
+            "argv": argv.copy(), "namespace_argv": argv.copy(), "exit_code": 0, "failure": None,
+            "command": [
+                "/usr/bin/bwrap", "--clearenv", "--ro-bind", self.work + "/source", "/work/source",
+                "--chdir", "/work/source", "--setenv", "RUST_TEST_THREADS", "1", "--",
+                "/usr/bin/prlimit", "--as=8589934592", "--cpu=180", "--nproc=128", "--nofile=256",
+                "--fsize=268435456", "--", *argv,
+            ],
+            "output": output,
+        }
 
     @staticmethod
-    def successful_test_output(names):
-        cases = "".join("test " + name + " ... ok\n" for name in names)
+    def successful_test_output(names: list[str]) -> str:
+        cases: str = "".join("test " + name + " ... ok\n" for name in names)
         return (cases + f"test result: ok. {len(names)} passed; 0 failed; 0 ignored; "
                 "0 measured; 0 filtered out; finished in 0.00s\n")
+
+    def source_test_output(self, lane: str, journal_fixture: ModuleType) -> str:
+        """Give each observed debug, release or doctest lane its own executable roles."""
+        if lane == "fixture-doc":
+            return "   Doc-tests nevrotick_windows_service_fixture\n" + self.successful_test_output([])
+        if lane == "platform-doc":
+            return "   Doc-tests windows_platform\n" + self.successful_test_output(self.doc_names)
+        profile: str = "release" if lane.endswith("-optimized") else "debug"
+        digest: str = "12345678abcdef00"
+        if lane.startswith("platform-"):
+            root: str = f"/work/target/{profile}/build/windows-platform/{digest}/out"
+            return (f"     Running unittests src/lib.rs ({root}/windows_platform-{digest})\n"
+                    + self.successful_test_output(self.platform_names))
+        fixture_root: str = f"/work/target/{profile}/build/nevrotick-windows-service-fixture/{digest}/out"
+        return (journal_fixture.journal_launch(profile=profile)
+                + journal_fixture.journal_execution((self.fixture_names[1],))
+                + "".join(
+                    f"     Running unittests src/bin/{source}.rs ({fixture_root}/{name}-{digest})\n"
+                    + self.successful_test_output([])
+                    for source, name in (
+                        ("broker", "nevrotick_lab_s02_broker"), ("engine", "nevrotick_lab_s02_engine"),
+                        ("prestart_compiler_owner", "prestart_compiler_owner"),
+                    ))
+                + f"     Running tests/entrypoints.rs ({fixture_root}/entrypoints-{digest})\n"
+                + self.successful_test_output([self.fixture_names[0]]))
 
     def records_for_candidate(self):
         binding = {
@@ -1151,7 +1192,9 @@ class ServiceSourcePrerequisites(unittest.TestCase):
             "config_sha256": "bf3fb733cfe6fb5967458dbedebabe113c6e322b137f88b9e920e796cf38815d",
             "feature_delta": self.feature_delta,
             "vendor": self.vendor,
-            "tools": {"stable": "/reviewed/toolchain"},
+            "tools": {"stable": "/reviewed/toolchain", "helpers": {
+                "bwrap": {"path": "/usr/bin/bwrap"}, "prlimit": {"path": "/usr/bin/prlimit"},
+            }},
         }
         common = {
             **binding,
@@ -1165,6 +1208,7 @@ class ServiceSourcePrerequisites(unittest.TestCase):
             "native_execution": False,
             "source_sha256": self.identity,
             "graph_binding": dict(binding),
+            "work": self.work,
         }
         graph_commands = [self.command(argv, f"observed result {index}") for index, argv in
                           enumerate(CROSS.Q.graph_commands(self.cargo))]
@@ -1172,13 +1216,12 @@ class ServiceSourcePrerequisites(unittest.TestCase):
             {"target": target, "raw": [row["output"] for row in graph_commands[index:index + 3]]}
             for index, target in zip((0, 3), CROSS.Q.TARGETS, strict=True)
         ]}
-        test_commands = {
-            tuple(CROSS.Q.lane_commands(lane, self.cargo)[0]): self.successful_test_output(names)
-            for lane, names in (
-                ("fixture-test", self.fixture_names), ("fixture-optimized", self.fixture_names),
-                ("platform-test", self.platform_names), ("platform-optimized", self.platform_names),
-                ("platform-doc", self.doc_names), ("fixture-doc", []),
-            )
+        journal_fixture: ModuleType = CROSS.C.load_module(
+            "service_cross_link_journal_fixture", ROOT / CROSS.Q.TOOL / "test_metrics.py")
+        test_commands: dict[tuple[str, ...], str] = {
+            tuple(CROSS.Q.lane_commands(lane, self.cargo)[0]): self.source_test_output(lane, journal_fixture)
+            for lane in ("fixture-test", "fixture-optimized", "platform-test", "platform-optimized",
+                         "platform-doc", "fixture-doc")
         }
         checkpoint = {**common, "lane": "privilege-checkpoint", "commands": [
             self.command(argv, test_commands.get(tuple(argv), "successful configured command"))
@@ -1250,16 +1293,83 @@ class ServiceSourcePrerequisites(unittest.TestCase):
         with self.assertRaisesRegex(CROSS.Incomplete, "checkpoint command"):
             self.admit()
 
+    def test_optimized_checkpoint_rejects_debug_transcript_with_the_same_roster(self) -> None:
+        graph, checkpoint = self.records_for_candidate()
+        self.write_records(graph, checkpoint)
+        self.admit()
+        fixture_rows: dict[str, dict[str, object]] = {
+            lane: next(row for row in checkpoint["commands"]
+                       if row["argv"] == CROSS.Q.lane_commands(lane, self.cargo)[0])
+            for lane in ("fixture-test", "fixture-optimized")
+        }
+        original: object = fixture_rows["fixture-optimized"]["output"]
+        fixture_rows["fixture-optimized"]["output"] = fixture_rows["fixture-test"]["output"]
+        self.write_records(graph, checkpoint)
+        with self.assertRaisesRegex(CROSS.Incomplete, "fixture-optimized.*profile"):
+            self.admit()
+        fixture_rows["fixture-optimized"]["output"] = original
+        self.write_records(graph, checkpoint)
+        self.admit()
+
+    def test_graph_and_checkpoint_require_the_actual_process_wrapper(self) -> None:
+        graph, checkpoint = self.records_for_candidate()
+        for receipt, label in ((graph, "graph"), (checkpoint, "checkpoint")):
+            with self.subTest(receipt=label):
+                row: dict[str, object] = receipt["commands"][0]
+                wrapper: object = row.pop("command")
+                self.write_records(graph, checkpoint)
+                with self.assertRaisesRegex(CROSS.Incomplete, "actual process command"):
+                    self.admit()
+                row["command"] = wrapper
+                self.write_records(graph, checkpoint)
+                self.admit()
+
+    def test_process_helper_paths_require_valid_bound_shapes(self) -> None:
+        graph, checkpoint = self.records_for_candidate()
+        tools: object = checkpoint["tools"]
+        if type(tools) is not dict:
+            self.fail("Fixture tool binding is not an object.")
+        original: object = tools["helpers"]
+        for helpers in (None, {"bwrap": []}, {"bwrap": {"path": "bwrap"}}):
+            with self.subTest(helpers=helpers):
+                tools["helpers"] = helpers
+                self.write_records(graph, checkpoint)
+                with self.assertRaisesRegex(CROSS.Incomplete, "admitted process helper path"):
+                    self.admit()
+        tools["helpers"] = original
+        self.write_records(graph, checkpoint)
+        self.admit()
+
+    def test_journal_checkpoint_requires_serial_captured_execution_environment(self) -> None:
+        graph, checkpoint = self.records_for_candidate()
+        row: dict[str, object] = next(row for row in checkpoint["commands"]
+                                     if row["argv"] == CROSS.Q.lane_commands("fixture-test", self.cargo)[0])
+        self.write_records(graph, checkpoint)
+        self.admit()
+        wrapper: object = row["command"]
+        if type(wrapper) is not list:
+            self.fail("Fixture process command is not a list.")
+        index: int = wrapper.index("RUST_TEST_THREADS") + 1
+        row["command"] = [*wrapper[:index], "2", *wrapper[index + 1:]]
+        self.write_records(graph, checkpoint)
+        with self.assertRaisesRegex(CROSS.Incomplete, "serial captured environment"):
+            self.admit()
+        row["command"] = wrapper
+        self.write_records(graph, checkpoint)
+        self.admit()
+
     def test_same_size_substitution_and_ignored_case_are_refused(self):
         graph, checkpoint = self.records_for_candidate()
         commands = checkpoint["commands"]
         fixture_command = next(row for row in commands if row["argv"] ==
                                CROSS.Q.lane_commands("fixture-optimized", self.cargo)[0])
-        fixture_command["output"] = self.successful_test_output([self.fixture_names[0], "unit::unknown_case"])
+        original = fixture_command["output"]
+        fixture_command["output"] = original.replace(self.fixture_names[0], "unit::unknown_case")
         self.write_records(graph, checkpoint)
         with self.assertRaisesRegex(CROSS.Incomplete, "fixture-optimized.*roster"):
             self.admit()
-        fixture_command["output"] = self.successful_test_output(self.fixture_names).replace("0 ignored", "1 ignored")
+        summary_parts: tuple[str, str, str] = original.rpartition("0 ignored")
+        fixture_command["output"] = summary_parts[0] + "1 ignored" + summary_parts[2]
         self.write_records(graph, checkpoint)
         with self.assertRaisesRegex(CROSS.Incomplete, "fixture-optimized.*skipped"):
             self.admit()

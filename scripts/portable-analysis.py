@@ -2118,13 +2118,19 @@ def library_artifact(output: str, package: str, manifest: str) -> str:
             item = json.loads(line)
         except json.JSONDecodeError:
             continue
+        if type(item) is not dict:
+            raise Incomplete("Cargo artifact record is not an object.")
         if item.get("reason") != "compiler-artifact" or item.get("manifest_path") != manifest:
             continue
         target = item.get("target", {})
-        if (item.get("package_id") != expected_id or target.get("name") != package.replace("-", "_")
+        if (type(target) is not dict or item.get("package_id") != expected_id
+                or target.get("name") != package.replace("-", "_")
                 or target.get("kind") != ["lib"]):
             raise Incomplete("Cargo artifact has the wrong local identity or target.")
-        libraries = [name for name in item.get("filenames", []) if name.endswith(".rlib")]
+        filenames: object = item.get("filenames")
+        if type(filenames) is not list or any(type(name) is not str for name in filenames):
+            raise Incomplete("Cargo artifact has an invalid emitted file inventory.")
+        libraries = [name for name in filenames if name.endswith(".rlib")]
         if len(libraries) != 1:
             raise Incomplete("Cargo artifact has no unique emitted library.")
         path = Path(libraries[0])
@@ -2136,8 +2142,9 @@ def library_artifact(output: str, package: str, manifest: str) -> str:
     return found[0]
 
 
-def copy_cargo_contract_dependencies(session, output: str, libraries: dict[str, str]) -> Path:
-    """Seal only attributed debug host-build libraries, on either Cargo layout.
+def cargo_contract_dependency_paths(output: str, libraries: dict[str, str], *,
+                                    source: Path, vendor: Path) -> dict[str, str]:
+    """Attribute complete debug host-build units to exact lock and manifest owners.
 
     The invocation is a frozen ordinary host `cargo build --lib`, without a
     target override. The sealed lock/manifests own package and target identity;
@@ -2146,8 +2153,16 @@ def copy_cargo_contract_dependencies(session, output: str, libraries: dict[str, 
     resolution: an external consumer must still reach its intended contract.
     """
     registry = "registry+https://github.com/rust-lang/crates.io-index"
-    locked = tomllib.loads((session.source / "Cargo.lock").read_text())["package"]
-    copied, units, emitted = {}, set(), {}
+    locked: object
+    try:
+        locked = tomllib.loads((source / "Cargo.lock").read_text()).get("package")
+    except (OSError, ValueError) as error:
+        raise Incomplete("Cargo artifact lock is unavailable or invalid.") from error
+    if type(locked) is not list or any(type(row) is not dict for row in locked):
+        raise Incomplete("Cargo artifact lock has an invalid package inventory.")
+    copied: dict[str, str] = {}
+    units: set[tuple[str, str, str]] = set()
+    emitted: dict[str, str] = {}
     def unique_pairs(pairs):
         result = {}
         for key, value in pairs:
@@ -2165,7 +2180,9 @@ def copy_cargo_contract_dependencies(session, output: str, libraries: dict[str, 
             return tomllib.loads(path.read_text())
         except (OSError, ValueError, UnicodeError) as error:
             raise Incomplete("Cargo artifact manifest is unavailable or invalid.") from error
-    for line in output.splitlines():
+    raw_line: str
+    for raw_line in output.splitlines():
+        line: str = raw_line.lstrip()
         if not line.startswith("{"):
             continue
         if len(line.encode()) > 1024 * 1024:
@@ -2184,20 +2201,20 @@ def copy_cargo_contract_dependencies(session, output: str, libraries: dict[str, 
                 or ".." in Path(manifest).parts or Path(manifest).name != "Cargo.toml"):
             raise Incomplete("Cargo artifact lacks a package/manifest identity.")
         if manifest.startswith("/work/source/") and ".." not in Path(manifest).parts:
-            local_manifest = session.source / manifest.removeprefix("/work/source/")
-            declared = manifest_document(local_manifest, session.source)
+            local_manifest = source / manifest.removeprefix("/work/source/")
+            declared = manifest_document(local_manifest, source)
             owners = [row for row in locked if "source" not in row
                       and row["name"] == declared.get("package", {}).get("name")
                       and identifier == "path+file://" + str(Path(manifest).parent) + "#" + row["version"]]
         else:
             owners = [row for row in locked if row.get("source") == registry
                       and identifier == registry + "#" + row["name"] + "@" + row["version"]
-                      and manifest == str(session.vendor / (row["name"] + "-" + row["version"]) / "Cargo.toml")]
+                      and manifest == str(vendor / (row["name"] + "-" + row["version"]) / "Cargo.toml")]
             local_manifest = Path(manifest)
         if len(owners) != 1:
             raise Incomplete("Cargo artifact package/manifest is outside the frozen lock.")
         owner = owners[0]
-        declared = manifest_document(local_manifest, session.source if manifest.startswith("/work/source/") else session.vendor)
+        declared = manifest_document(local_manifest, source if manifest.startswith("/work/source/") else vendor)
         if (declared.get("package", {}).get("name") != owner["name"]
                 or declared.get("package", {}).get("version") != owner["version"]):
             raise Incomplete("Cargo artifact manifest differs from its locked package.")
@@ -2257,6 +2274,13 @@ def copy_cargo_contract_dependencies(session, output: str, libraries: dict[str, 
         if name in copied and copied[name] != emitted_path:
             raise Incomplete("External-contract library alias collides with another artifact.")
         copied[name] = emitted_path
+    return copied
+
+
+def copy_cargo_contract_dependencies(session, output: str, libraries: dict[str, str]) -> Path:
+    """Seal the attributed libraries as independent immutable compiler inputs."""
+    copied: dict[str, str] = cargo_contract_dependency_paths(
+        output, libraries, source=session.source, vendor=session.vendor)
     destination = session.work / "contract-deps"
     destination.mkdir(mode=0o700)
     try:
@@ -3983,7 +4007,7 @@ def admission_profile(args, scope, policy):
         raise Incomplete("Analysis admission profile differs from the current policy.")
     if _journal_metric_equivalence_role(scope, policy):
         # This additive role has its own policy perimeter. Keep historical
-        # service schemas and the separate eleven-case compiler role intact.
+        # service schemas and the separate compiler role intact.
         require_journal_metric_role(scope, policy)
         if profile != "stable-core" or args.lane not in {"coverage", "mutation", "all"}:
             raise Incomplete("Journal metrics require their exact stable package, files, lanes, gates and budgets.")

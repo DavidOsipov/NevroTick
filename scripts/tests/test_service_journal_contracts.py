@@ -40,6 +40,8 @@ EXPECTED: dict[str, tuple[str, int, str, str]] = {
     "journal_owner_clone": ("E0599", 3, "JournalOwner", "owner.clone()"),
     "journal_attempt_clone": ("E0599", 3, "EffectAttempt", "attempt.clone()"),
     "journal_attempt_copy_bound": ("E0277", 3, "EffectAttempt", "needs_copy::<EffectAttempt>()"),
+    "journal_attempt_clone_bound": ("E0277", 3, "EffectAttempt", "needs_clone::<EffectAttempt>()"),
+    "journal_owner_clone_bound": ("E0277", 3, "JournalOwner", "needs_clone::<JournalOwner<S, B>>()"),
     "journal_reservation_proof_literal": (
         "E0451", 3, "UnattemptedReservation", "UnattemptedReservation { operation }"),
     "journal_outcome_expectation_literal": (
@@ -66,6 +68,8 @@ MUST_USE: tuple[str, ...] = (
     "journal_execution_wrapper_discard", "journal_effect_result_wrapper_discard",
     "journal_attempt_wrapper_discard",
 )
+LIBRARY_BASENAME: str = "libwindows_platform.rlib"
+METADATA_BASENAME: str = "libwindows_platform-0123456789abcdef.rmeta"
 
 
 def span(path: str, line: int, text: str, *, primary: bool = True) -> dict[str, object]:
@@ -128,9 +132,9 @@ class JournalRegistryControls(unittest.TestCase):
     def test_exact_owned_causes_and_primary_lines(self) -> None:
         cases: dict[str, dict[str, object]] = JOURNAL.contract_examples()
         self.assertEqual(set(cases), set(EXPECTED))
-        self.assertEqual(len(cases), 21)
-        self.assertEqual(len({case["source"] for case in cases.values()}), 21)
-        self.assertEqual(sum(case["kind"] == "rust-error" for case in cases.values()), 18)
+        self.assertEqual(len(cases), 23)
+        self.assertEqual(len({case["source"] for case in cases.values()}), 23)
+        self.assertEqual(sum(case["kind"] == "rust-error" for case in cases.values()), 20)
         self.assertEqual(sum(case["kind"] == "must-use" for case in cases.values()), 3)
         for name, (code, line, owner, call) in EXPECTED.items():
             with self.subTest(name=name):
@@ -145,9 +149,10 @@ class JournalRegistryControls(unittest.TestCase):
 
     def test_copy_clone_and_wrappers_are_independent_guarantees(self) -> None:
         cases: dict[str, dict[str, object]] = JOURNAL.contract_examples()
-        owner_source: str = cases["journal_owner_clone"]["source"]
-        self.assertIn("JournalStorage + Clone", owner_source)
-        self.assertIn("CurrentAuthority + Clone", owner_source)
+        for name in ("journal_owner_clone", "journal_owner_clone_bound"):
+            owner_source: str = cases[name]["source"]
+            self.assertIn("JournalStorage + Clone", owner_source)
+            self.assertIn("CurrentAuthority + Clone", owner_source)
         for name in ("journal_attempt_copy_bound", "journal_reservation_proof_copy_bound",
                      "journal_outcome_expectation_copy_bound"):
             with self.subTest(name=name):
@@ -157,7 +162,9 @@ class JournalRegistryControls(unittest.TestCase):
         neighbor: str
         for name, neighbor in (
                 ("journal_reservation_proof_clone_bound", "confirm_uncertain_reservation"),
-                ("journal_outcome_expectation_clone_bound", "confirm_uncertain_outcome")):
+                ("journal_outcome_expectation_clone_bound", "confirm_uncertain_outcome"),
+                ("journal_attempt_clone_bound", "attempt_wrapper"),
+                ("journal_owner_clone_bound", "move_owner")):
             with self.subTest(name=name):
                 clone_source: str = cases[name]["source"]
                 self.assertIn("<T: Clone>", clone_source)
@@ -234,7 +241,7 @@ class JournalPolicyControls(unittest.TestCase):
             "target": "ordinary-host", "host": "x86_64-unknown-linux-gnu", "profile": "debug",
             "features": [], "jobs": 6, "test_threads": 1, "contracts_wall_seconds": 300,
             "library_seconds": 120, "compiler_seconds": 15, "legal_build_seconds": 30,
-            "legal_seconds": 15, "negative_count": 21, "e_code_count": 18, "must_use_count": 3,
+            "legal_seconds": 15, "negative_count": 23, "e_code_count": 20, "must_use_count": 3,
             "legal_count": 1, "library_build_count": 1, "campaigns_admitted": False,
             "native_execution": False, "formal_execution": False,
         }
@@ -377,7 +384,8 @@ class JournalCauseControls(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(COMMON.Incomplete):
                 COMMON.compiler_cause(raw_result(diagnostic(name)), case,
                                       f"/work/contract-inputs/{name}.rs")
-        for name in ("journal_correction_literal", "journal_owner_clone", "journal_attempt_copy_bound"):
+        for name in ("journal_correction_literal", "journal_owner_clone", "journal_attempt_copy_bound",
+                     "journal_owner_clone_bound", "journal_attempt_clone_bound"):
             self.classify(name, raw_result(diagnostic(name)))
             for variant in ({"message": "unrelated u8 and u16"},
                             {"code": {"code": "E0432", "explanation": None}},
@@ -408,30 +416,53 @@ class SyntheticSession:
         self.mode: str = mode
         self.events: list[str] = []
         self.finished: bool = False
+        inventories: list[dict[str, object]] = [{"name": "stable", "entries": 5, "sha256": "c" * 64}]
         self.report: dict[str, object] = {"lanes": [], "work": str(self.work),
             "analysis_admission": {"profile": "stable-core",
-                                   "readonly_roots": [str(path) for path in self.payload_readonly]}}
+                                   "readonly_roots": [str(path) for path in self.payload_readonly],
+                                   "inventories": inventories},
+            "analysis_admission_after": {"profile": "stable-core", "inventories": inventories,
+                                         "unchanged": True}}
         self.product_identity: dict[str, str] = {"synthetic-fixture": "d" * 64}
         self.candidate_sha256: str = COMMON.canonical_sha256(self.product_identity)
         self.policy: dict[str, object] = JOURNAL.policy_template()
         inputs: dict[str, str] = {}
+        cargo_inputs: dict[str, bytes] = {
+            "Cargo.lock": b'version=4\n[[package]]\nname="windows-platform"\nversion="0.0.0"\n',
+            "crates/windows-platform/Cargo.toml": b'[package]\nname="windows-platform"\nversion="0.0.0"\n',
+        }
         for relative in JOURNAL.BOUND_INPUTS:
             destination: Path = self.source / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_bytes(b"synthetic frozen input: " + relative.encode())
-            inputs[relative] = hashlib.sha256(destination.read_bytes()).hexdigest()
+            content: bytes = cargo_inputs.get(relative, b"synthetic frozen input: " + relative.encode())
+            destination.write_bytes(content)
+            inputs[relative] = hashlib.sha256(content).hexdigest()
         self.policy["binding"] = {"source_file_count": 1,
                                   "candidate_sha256": self.candidate_sha256,
                                   "inputs_sha256": inputs}
         policy_file: Path = self.source / JOURNAL.POLICY
         policy_file.parent.mkdir(parents=True, exist_ok=True)
-        policy_file.write_text(json.dumps(self.policy), encoding="utf-8")
+        policy_bytes: bytes = json.dumps(self.policy).encode()
+        policy_file.write_bytes(policy_bytes)
+        self.source_identity: dict[str, str] = {**inputs, JOURNAL.POLICY: hashlib.sha256(policy_bytes).hexdigest()}
+        self.report["source_sha256"] = self.source_identity.copy()
 
     def protect(self, path: Path) -> None:
         """Require a real control directory, without claiming namespace protection."""
         if not path.is_dir():
             raise AssertionError("Synthetic protection requires an existing directory")
         self.protected_islands[path] = {}
+
+    def export_map(self) -> dict[str, dict[str, str]]:
+        """Model the read-only export inventory with independently hashed fixture files."""
+        prefixes: tuple[str, ...] = ("contract-inputs", "contract-deps", "contracts-legal")
+        result: dict[str, dict[str, str]] = {
+            "work/" + str(path.relative_to(self.work)): {"sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+            for prefix in prefixes for path in (self.work / prefix).iterdir()
+        }
+        result.update({"work/source/" + name: {"sha256": digest}
+                       for name, digest in self.source_identity.items()})
+        return result
 
     def finish(self) -> None:
         """Expose final custody to the independent clock control."""
@@ -446,8 +477,12 @@ class SyntheticSession:
             output = json.dumps({"reason": "compiler-artifact",
                 "package_id": "path+file:///work/source/crates/windows-platform#0.0.0",
                 "manifest_path": "/work/source/crates/windows-platform/Cargo.toml",
-                "target": {"name": "windows_platform", "kind": ["lib"]},
-                "filenames": ["/work/target/debug/libwindows_platform.rlib"]})
+                "target": {"name": "windows_platform", "kind": ["lib"], "crate_types": ["lib"],
+                           "src_path": "/work/source/crates/windows-platform/src/lib.rs"},
+                "profile": {"test": False, "opt_level": "0",
+                            "debug_assertions": True, "overflow_checks": True},
+                "filenames": ["/work/target/debug/" + LIBRARY_BASENAME,
+                              "/work/target/debug/deps/" + METADATA_BASENAME]})
         elif label == "journal-contract-legal-build":
             if self.mode == "legal-build-failure":
                 raise COMMON.Incomplete("Synthetic legal compiler setup failure")
@@ -516,7 +551,8 @@ class JournalDispatchControls(unittest.TestCase):
         session: SyntheticSession = SyntheticSession(work, mode=mode)
         dependencies: Path = session.work / "contract-deps"
         dependencies.mkdir()
-        (dependencies / "libwindows_platform.rlib").write_bytes(b"synthetic dependency")
+        (dependencies / LIBRARY_BASENAME).write_bytes(b"synthetic dependency")
+        (dependencies / METADATA_BASENAME).write_bytes(b"synthetic metadata")
         report: dict[str, object] = session.report
         with patch.object(COMMON, "copy_cargo_contract_dependencies", side_effect=lambda *_args: (session.protect(dependencies), dependencies)[1]):
             JOURNAL.contracts(session, session.policy, report, time.monotonic() + 300.0)
@@ -530,9 +566,9 @@ class JournalDispatchControls(unittest.TestCase):
             self.assertEqual(session.events[:3], ["journal-contract-library",
                 "journal-contract-legal-build", "journal-contract-legal-execution"])
             self.assertEqual(set(session.events[3:]), {f"journal-contract-{name}" for name in EXPECTED})
-            self.assertEqual(len(session.events[3:]), 21)
+            self.assertEqual(len(session.events[3:]), 23)
             summary: dict[str, object] = report["journal_contracts"]
-            self.assertEqual((summary["negative_count"], summary["e_code_count"], summary["must_use_count"]), (21, 18, 3))
+            self.assertEqual((summary["negative_count"], summary["e_code_count"], summary["must_use_count"]), (23, 20, 3))
             self.assertEqual(set(summary["negative"]), set(EXPECTED))
             self.assertTrue(summary["legal_first"])
             self.assertTrue(summary["legal_executed"])
@@ -678,12 +714,8 @@ class JournalDispatchControls(unittest.TestCase):
             session, report = self.run_control(temporary, "healthy")
             report["journal_custody_finished"] = True
             report["contracts_qualification_passed"] = True
-            exported: dict[str, dict[str, str]] = {
-                "work/" + str(path.relative_to(session.work)): {
-                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
-                for directory in ("contract-inputs", "contract-deps", "contracts-legal")
-                for path in (session.work / directory).iterdir()
-            }
+            source: exporter.JournalSource = exporter.JournalSource(session.candidate_sha256, session.source_identity)
+            exported: dict[str, dict[str, str]] = session.export_map()
             wrong_candidate: dict[str, object] = copy.deepcopy(report)
             wrong_candidate["journal_contracts"]["candidate_sha256"] = "a" * 64
             wrong_exit: dict[str, object] = copy.deepcopy(report)
@@ -703,58 +735,105 @@ class JournalDispatchControls(unittest.TestCase):
                 "/work/target/debug/libwindows_platform.rlib", intermediate_path)
             missing_cargo: dict[str, object] = copy.deepcopy(report)
             del missing_cargo["lanes"][0]["output"]
-            policy: dict[str, object] = COMMON.read_analysis_json(session.source / JOURNAL.POLICY)
-            with patch.object(COMMON, "read_analysis_json", return_value=policy) as read_policy:
-                JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
-                exporter.validate_journal_export(COMMON, report, exported)
-                changed: dict[str, object]
-                reason: str
-                for changed, reason in (
-                        (wrong_candidate, "frozen candidate"), (wrong_exit, "raw compiler exit"),
-                        (wrong_library, "raw Cargo artifact"), (missing_cargo, "raw Cargo output"),
-                        (foreign_library, "wrong package or host layout"),
-                        (unsealed_library, "sealed compiler library")):
-                    with self.subTest(consumer="result", reason=reason), self.assertRaisesRegex(COMMON.Incomplete, reason):
-                        JOURNAL.validate_result(changed, candidate_sha256=session.candidate_sha256)
-                    with self.subTest(consumer="export", reason=reason), self.assertRaisesRegex(COMMON.Incomplete, reason):
-                        exporter.validate_journal_export(COMMON, changed, exported)
-                JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
-                exporter.validate_journal_export(COMMON, report, exported)
-                sealed: dict[str, str] = unsealed_library["journal_contracts"]["immutable_dependencies_sha256"]
-                sealed[intermediate] = sealed["libwindows_platform.rlib"]
-                retained: dict[str, dict[str, str]] = {
-                    **exported, "work/contract-deps/" + intermediate: {"sha256": sealed[intermediate]},
-                }
-                JOURNAL.validate_result(unsealed_library, candidate_sha256=session.candidate_sha256)
-                exporter.validate_journal_export(COMMON, unsealed_library, retained)
-                read_policy.assert_called_with(ROOT / JOURNAL.POLICY)
+            JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
+            exporter.validate_journal_export(COMMON, report, exported,
+                source=source, archived_source=session.source)
+            changed: dict[str, object]
+            reason: str
+            for changed, reason in (
+                    (wrong_candidate, "frozen candidate"), (wrong_exit, "raw compiler exit"),
+                    (wrong_library, "raw Cargo artifact"), (missing_cargo, "raw Cargo output"),
+                    (foreign_library, "wrong package or host layout"),
+                    (unsealed_library, "sealed compiler library")):
+                with self.subTest(consumer="result", reason=reason), self.assertRaisesRegex(COMMON.Incomplete, reason):
+                    JOURNAL.validate_result(changed, candidate_sha256=session.candidate_sha256)
+                with self.subTest(consumer="export", reason=reason), self.assertRaisesRegex(COMMON.Incomplete, reason):
+                    exporter.validate_journal_export(COMMON, changed, exported,
+                        source=source, archived_source=session.source)
+            JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
+            exporter.validate_journal_export(COMMON, report, exported,
+                source=source, archived_source=session.source)
+            sealed: dict[str, str] = unsealed_library["journal_contracts"]["immutable_dependencies_sha256"]
+            sealed[intermediate] = sealed["libwindows_platform.rlib"]
+            retained: dict[str, dict[str, str]] = {
+                **exported, "work/contract-deps/" + intermediate: {"sha256": sealed[intermediate]},
+            }
+            JOURNAL.validate_result(unsealed_library, candidate_sha256=session.candidate_sha256)
+            exporter.validate_journal_export(COMMON, unsealed_library, retained,
+                source=source, archived_source=session.source)
 
     def test_export_requires_final_custody_and_matching_archived_inputs_and_binary(self) -> None:
         exporter: ModuleType = load_module("journal_control_export", "scripts/run-service-analysis.py")
         report: dict[str, object]
         with tempfile.TemporaryDirectory() as temporary:
             session, report = self.run_control(temporary, "healthy")
-            self.enterContext(patch.object(COMMON, "read_analysis_json", return_value=session.policy))
-            summary: dict[str, object] = report["journal_contracts"]
-            exported: dict[str, dict[str, str]] = {}
-            field: str
-            prefix: str
-            for field, prefix in (("contract_inputs_sha256", "work/contract-inputs/"),
-                                  ("immutable_dependencies_sha256", "work/contract-deps/")):
-                for name, digest in summary[field].items():
-                    exported[prefix + name] = {"sha256": digest}
-            exported["work/contracts-legal/journal_legal"] = {"sha256": summary["legal_binary_sha256"]}
+            source: exporter.JournalSource = exporter.JournalSource(session.candidate_sha256, session.source_identity)
+            exported: dict[str, dict[str, str]] = session.export_map()
             with self.assertRaisesRegex(ValueError, "final custody"):
-                exporter.validate_journal_export(COMMON, report, exported)
+                exporter.validate_journal_export(COMMON, report, exported,
+                    source=source, archived_source=session.source)
             report["journal_custody_finished"] = True
             report["contracts_qualification_passed"] = True
-            exporter.validate_journal_export(COMMON, report, exported)
+            exporter.validate_journal_export(COMMON, report, exported,
+                source=source, archived_source=session.source)
+            custody: dict[str, object] = report["analysis_admission_after"]
+            for changed_custody in (None, {**custody, "inventories": []}):
+                with self.subTest(custody=changed_custody), self.assertRaisesRegex(ValueError, "final tool custody"):
+                    exporter.validate_journal_export(COMMON, {**report, "analysis_admission_after": changed_custody},
+                        exported, source=source, archived_source=session.source)
             for name in ("work/contracts-legal/journal_legal", "work/contract-inputs/journal_legal.rs",
                          "work/contract-deps/libwindows_platform.rlib"):
                 changed: dict[str, dict[str, str]] = copy.deepcopy(exported)
                 changed[name]["sha256"] = "0" * 64
                 with self.subTest(name=name), self.assertRaises(ValueError):
-                    exporter.validate_journal_export(COMMON, report, changed)
+                    exporter.validate_journal_export(COMMON, report, changed,
+                        source=source, archived_source=session.source)
+
+    def test_archive_requires_raw_build_fields_and_host_library_profile(self) -> None:
+        """Reject missing raw facts and wrong Cargo units at both archive readers."""
+        exporter: ModuleType = load_module("journal_control_profile_export", "scripts/run-service-analysis.py")
+        with tempfile.TemporaryDirectory() as temporary:
+            session, report = self.run_control(temporary, "healthy")
+            report["journal_custody_finished"] = True
+            report["contracts_qualification_passed"] = True
+            source: exporter.JournalSource = exporter.JournalSource(session.candidate_sha256, session.source_identity)
+            exported: dict[str, dict[str, str]] = session.export_map()
+            JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
+            exporter.validate_journal_export(COMMON, report, exported,
+                source=source, archived_source=session.source)
+            missing_legal_output: dict[str, object] = copy.deepcopy(report)
+            del missing_legal_output["lanes"][1]["output"]
+            missing_negative_failure: dict[str, object] = copy.deepcopy(report)
+            del missing_negative_failure["lanes"][3]["failure"]
+            missing_sealed_metadata: dict[str, object] = copy.deepcopy(report)
+            del missing_sealed_metadata["journal_contracts"]["immutable_dependencies_sha256"][METADATA_BASENAME]
+            faults: list[tuple[str, dict[str, object]]] = [
+                ("raw legal compiler output", missing_legal_output),
+                ("raw failure field", missing_negative_failure),
+                ("sealed dependency inventory", missing_sealed_metadata),
+            ]
+            reason: str
+            variant: dict[str, object]
+            artifact: dict[str, object] = json.loads(report["lanes"][0]["output"])
+            profile: dict[str, object] = {
+                "test": False, "opt_level": "0", "debug_assertions": True, "overflow_checks": True,
+            }
+            for reason, variant in (
+                    ("wrong debug build profile", {"profile": {**profile, "test": True}}),
+                    ("wrong debug build profile", {"profile": {**profile, "opt_level": "3"}}),
+                    ("artifact inventory is incomplete", {"filenames": ["/work/target/debug/" + LIBRARY_BASENAME]})):
+                changed: dict[str, object] = copy.deepcopy(report)
+                changed["lanes"][0]["output"] = json.dumps({**artifact, **variant}) + "\n"
+                faults.append((reason, changed))
+            for reason, changed in faults:
+                with self.subTest(consumer="result", reason=reason), self.assertRaisesRegex(COMMON.Incomplete, reason):
+                    JOURNAL.validate_result(changed, candidate_sha256=session.candidate_sha256)
+                with self.subTest(consumer="export", reason=reason), self.assertRaisesRegex(COMMON.Incomplete, reason):
+                    exporter.validate_journal_export(COMMON, changed, exported,
+                        source=source, archived_source=session.source)
+            JOURNAL.validate_result(report, candidate_sha256=session.candidate_sha256)
+            exporter.validate_journal_export(COMMON, report, exported,
+                source=source, archived_source=session.source)
 
     def test_producer_final_custody_overrun_cannot_publish_scoped_success(self) -> None:
         producer: ModuleType = load_module("journal_control_producer", "scripts/verify-service-analysis.py")
@@ -763,7 +842,8 @@ class JournalDispatchControls(unittest.TestCase):
             session.finished = False
             dependencies: Path = session.work / "contract-deps"
             dependencies.mkdir()
-            (dependencies / "libwindows_platform.rlib").write_bytes(b"synthetic dependency")
+            (dependencies / LIBRARY_BASENAME).write_bytes(b"synthetic dependency")
+            (dependencies / METADATA_BASENAME).write_bytes(b"synthetic metadata")
             # Exact synthetic seconds keep this final-custody case independent
             # of rounding when adding 300 seconds to the host's clock origin.
             started: float = 1000.0

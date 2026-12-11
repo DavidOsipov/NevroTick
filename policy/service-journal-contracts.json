@@ -21,8 +21,8 @@
   "compiler_seconds": 15,
   "legal_build_seconds": 30,
   "legal_seconds": 15,
-  "negative_count": 21,
-  "e_code_count": 18,
+  "negative_count": 23,
+  "e_code_count": 20,
   "must_use_count": 3,
   "legal_count": 1,
   "library_build_count": 1,
@@ -233,6 +233,28 @@
       "call": "needs_clone::<UnconfirmedOutcome>();",
       "legal_neighbor": "confirm_uncertain_outcome"
     },
+    "journal_attempt_clone_bound": {
+      "kind": "rust-error",
+      "code": "E0277",
+      "line": 3,
+      "tokens": [
+        "EffectAttempt",
+        "Clone"
+      ],
+      "call": "needs_clone::<EffectAttempt>();",
+      "legal_neighbor": "attempt_wrapper"
+    },
+    "journal_owner_clone_bound": {
+      "kind": "rust-error",
+      "code": "E0277",
+      "line": 3,
+      "tokens": [
+        "JournalOwner",
+        "Clone"
+      ],
+      "call": "needs_clone::<JournalOwner<S, B>>();",
+      "legal_neighbor": "move_owner"
+    },
     "journal_execution_wrapper_discard": {
       "kind": "must-use",
       "code": "unused_must_use",
@@ -273,7 +295,7 @@
   "formal_execution": false,
   "binding": {
     "source_file_count": 861,
-    "candidate_sha256": "8644e0a49218841c831ea9fe770027b941d4600247dc276662b9c1d51ddc9cd3",
+    "candidate_sha256": "0a6c44f722324513499b38b1bdead0843409ce8e59f500403e902bca48cec068",
     "inputs_sha256": {
       "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
       "Cargo.lock": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
@@ -287,12 +309,13 @@
       "crates/windows-platform/src/lib.rs": "7eb26e9d5dd4bed232483ff5b443bf6a77ed9ea695136a3a05ec3cf58b9f9b80",
       "crates/windows-platform/src/clock_journal.rs": "4a0c8d75a81af774e62663b5bb2f91cbb741ec09071b6b4d27ae474c838ca773",
       "crates/windows-platform/tests/clock_journal.rs": "947460df3d3f419038404ec216620af5bc582b13d6367f8d653d9729edc798ce",
-      "scripts/service_journal_contracts.py": "f72cf44740f8d13d092beac9d071562520490c3335ad3f36fb7d196da8b99f35",
-      "scripts/tests/test_service_journal_contracts.py": "cdde5f289947e85742ac96e30f3c806d2e8609c2eac2a94ff60892b27191f910",
+      "scripts/service_journal_contracts.py": "b054eb1a4b04fbb6b65518978e9767a93195b77033a65a6e7288ccfe422bfab1",
+      "scripts/tests/test_service_journal_contracts.py": "20d25cdbe0fd2196d1481e56a686e7de7b81abd2bd0dc378249a8a17140faf22",
+      "scripts/tests/test_journal_archive.py": "37ade9d09efd6128a36a8ce0d53ee9dc5ded025250b138c68bdf44b5c2f5dac1",
       "scripts/verify-service-analysis.py": "7e647200f84fc817f857458c77751eac36694f11204bed7b3927738e247c17cc",
       "scripts/tests/test_verify_service_analysis.py": "fca742a2efcff38f4d53f60cd81571150a6c3a3ecf0551c08d3fa67775d69d69",
-      "scripts/run-service-analysis.py": "b57eab2875ab3fa1c035f11e43af242d53fe69c2378380c391556fe7c65f6a1e",
-      "scripts/portable-analysis.py": "c50e1e33399ba5497e95bab6a031ac9c2bfec7c70737713ba37b49974b874272",
+      "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
+      "scripts/portable-analysis.py": "9c8a2a4c82b13338b1be6cfe53366949985d2794127e95dcb59e896570fa4f26",
       "scripts/tests/test_portable_analysis.py": "c452a13cf5f66be24b498852c635f957d1d6895067ab714f821249dcf564488b",
       "scripts/analysis-runtime.py": "0de6d23b2e52fea78ee81f038d216c962ef87511df53443984bb6e6aacb79dc9",
       "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",

@@ -13,6 +13,13 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+Start with the [current V1 continuation](plans/development-plan.md#current-v1-continuation).
+It records the checked commit, the next Engine-to-Core admission dependency,
+and the owners and re-entry conditions for work that can progress in parallel.
+The [dated progress check](plans/development-plan.md#v1-progress-check--11-december-2026)
+gives planning context. Use the linked task receipts and phase gates to decide
+which claims are qualified for the current candidate.
+
 **Post-V1 PQC plan — 5 December 2026:**
 [OD-24](nevrotick-owner-decisions.md#28-od-24--post-v1-post-quantum-cryptography)
 records David's low-impact assessment of passive recording/later decryption of
@@ -1052,9 +1059,11 @@ now passes 509 ordinary/509 optimized tests, 98 doctests, scoped contracts and
 all four line/mutation gates. Its 699 variants comprise 424 caught, 271 unviable
 and four reviewed equivalent misses without kill credit; the task separates
 frozen native inputs from corrected read-only union verification. Its former
-association/request preparation route is historical; current Core/Engine work
-follows the [12 November source checkpoint](../tasks/engine-transport-pilot.md#materialized-cutoff-control-gnu-checkpoint--12-november-2026)
-and development §7. Full S1.4/P1, production controller policy and engine
+association/request preparation route and the
+[12 November source checkpoint](../tasks/engine-transport-pilot.md#materialized-cutoff-control-gnu-checkpoint--12-november-2026)
+retain their recorded scopes. Follow the
+[current V1 continuation](plans/development-plan.md#current-v1-continuation)
+for Core/Engine work. Full S1.4/P1, production controller policy and engine
 integration remain open. The actual
 capture/mapping supplier contract is settled as source
 preparation under

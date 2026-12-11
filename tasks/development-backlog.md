@@ -1537,6 +1537,42 @@ retained 931 files after final custody. The record under
 `a12-integrated-20261211.vQPQGl4e/journal-contracts-final/verification.json`
 has SHA-256 `a8c805cabf55ccf561260e59e5441e0435fa44d6a8271a46e81deefea0c0a9a7`.
 
+#### AUD13 journal archive and compiler evidence — 11 December 2026
+
+S3.3 / ER-W02, CHECK-10/12/15. The compiler frontend independently admits
+the complete product inventory and bound helper bytes before dispatch. The
+producer's captured map and the archived source namespace must each match
+that freeze. The receiver checks the archived source bytes again before
+replaying compiler attribution. An unreadable directory, missing or extra
+file, changed byte or inconsistent producer map leaves the archive incomplete.
+The original deadline controls producer dispatch, copy and final readback,
+with checks through publication and draft cleanup. Expiry retains the original
+producer output and any completed archive work. A blocking filesystem call can
+delay failure cleanup. The frontend's terminal outcome includes its exit result.
+The receiver also matches the invocation's output and vendor roots and requires
+the original and final stable-tool inventories to agree.
+
+The compiler reader requires complete raw results and applies the same
+debug Cargo unit, file inventory and owner checks as the producer. Replay
+uses the archive plus the original producer work tree and sandbox config,
+tool admission and the admitted registry manifests. The new `EffectAttempt` and
+`JournalOwner` `Clone` specimens keep their independent legal move neighbors.
+The owner specimen uses otherwise cloneable storage and authority parameters.
+The locked-file fixture directly checks a nonzero cursor after success, an
+injected read failure, and successful restoration.
+
+On `0a6c44f722324513499b38b1bdead0843409ce8e59f500403e902bca48cec068`,
+the GNU/debug producer and frontend passed 26 observed commands. The legal
+consumer ran before 20 intended compiler errors and three must-use refusals.
+Both new `Clone` specimens produced E0277 at line 3 with exit 1. The frontend
+matched the 874 frozen source entries and recorded byte hashes for all 934
+exported files.
+The terminal receipt `aud13-integrated-20261211.EnfcDlhk/journal-verification.json`
+has SHA-256 `0e5c4223700caa88957f96a2e0548c494dfbeb3dbd31d3a86ac13ef259ca9073`.
+The integrated isolated Python selection passed 439 controls. These results
+cover archive and compiler evidence. Native storage and current mutation
+qualification remain separate.
+
 #### Same-owner uncertain outcome confirmation — 11 December 2026
 
 S3.3 / ER-W02, CHECK-10/12/15. An outcome append that explicitly returns
@@ -1967,7 +2003,7 @@ source child from held physical-reference qualification.
 | S0.6/P4/P6 recovery — feasibility open | Compatible trusted code, protected data, current authority and independent invocation together; pending-obligation removal/Reset, failed successor/no login/reboot, valid successor transfer and final retirement. | [MSIX §7.6](../docs/plans/windows-msix-store.md#76-independent-removal-with-outstanding-recovery--5-november-2026) and W11-W05/W10; before takeover/dependent actuation/live Apply. |
 | P5/P6 updater — contract adopted; implementation/qualification open | Separately evidenced UTC issuer, admitted client/publisher/process graph, trust-state commits/floor/decommission, bounded allocations and Windows caller/registration/recovery profile. BOTH feasibility tracks precede live Apply. | [Updater closure deliverables](../docs/windows-time-update-assessment.md#concrete-closure-deliverables--26-november-2026) and [W11 §4.40/closure inventory](windows11-integration.md#440-tuf-authenticated-updater-integration--25-november-2026). |
 | P6/P7 supported delivery and publisher operations — qualification open | Exact platform/protection/update-owner profile, finite aggregate limits, public-safe custody/renewal/offline/absence/retention record and useful corrective/recovery rehearsals on final delivered bytes. | W11-W08/W10, [publisher readiness](../docs/windows-time-signing-guide.md#104-publisher-readiness-record--26-november-2026), [release rehearsals](../docs/release-policy.md#publisher-rehearsal-evidence--26-november-2026) and existing WinGet owners. Signing remains at its deferred checkpoint. |
-| Current S2.1/S2.2/W11-W01/Core — receiving source child ready; physical qualification HELD/BLOCKED | Implement the original joined-receipt consuming handoff under the settled supplier contract. Independent reference/mapping/withdrawal, date/scale/uncertainty and genuine quality remain prerequisites for positive production history. Controlled reissue must permit a fresh useful receipt; stale/duplicate/unknown observations add no production history/freshness. | [Bounded source child](engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026), [held reference disposition](windows11-integration.md#v1-reference-routing-and-documentation-reconciliation--27-november-2026) and development §7. Handoff does not restart equipment inquiries. |
+| Current S2.1/S2.2/W11-W01/Core — receiving source checkpoint passed, physical qualification held | Continue the clock revision and withdrawal supplier. Independent reference/mapping/withdrawal, date/scale/uncertainty and genuine quality remain prerequisites for positive production history. Qualified reissue must permit a fresh useful receipt. Stale, duplicate and unknown observations add no production history or freshness. | [Current development §7](../docs/plans/development-plan.md#current-v1-continuation), [receiving checkpoint](engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026) and [held reference disposition](windows11-integration.md#v1-reference-routing-and-documentation-reconciliation--27-november-2026). |
 
 Each owner records the accepted decision/artifact separately from implementation
 and candidate-specific qualification. At activation, bind actual input/writer/
@@ -2687,7 +2723,7 @@ must still fail explicitly instead of becoming Direct.
 
 | Future card / role owner | Prerequisites and next bounded action | Independent observation required for exit |
 | --- | --- | --- |
-| S2.1 UDP/DNS observation / engine/platform | The [rebuilt authenticated pair](engine-transport-pilot.md#replay-the-rebuilt-authenticated-timing-pair) supplies exact laboratory capture evidence. The next [receiving source child](engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026) connects original receipt custody and consumes its admission handoff once; physical qualification remains HELD/BLOCKED under the current W11 disposition. Later source changes require their own affected checks. | Controlled IPv4/IPv6 exchanges yield independently checked, explicitly ineligible nominal measurements or diagnosed refusal. Qualify calibrated mapping through the actual guard before positive sample admission. Wrong endpoint/correlation/generation and forged/stale KoD retain bounded refusal and a healthy neighbor. CHECK-6/7/8/11/14/21/24/25/27. |
+| S2.1 UDP/DNS observation / engine/platform | The [rebuilt authenticated pair](engine-transport-pilot.md#replay-the-rebuilt-authenticated-timing-pair) supplies exact laboratory capture evidence. The [receiving source checkpoint](engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026) passed for original receipt custody and consume-once admission. Use [current §7](../docs/plans/development-plan.md#current-v1-continuation) for the supplier and remaining qualification. W11-W01 holds physical qualification. | Controlled IPv4/IPv6 exchanges yield independently checked, explicitly ineligible nominal measurements or diagnosed refusal. Qualify calibrated mapping through the actual guard before positive sample admission. Wrong endpoint/correlation/generation and forged/stale KoD retain bounded refusal and a healthy neighbor. CHECK-6/7/8/11/14/21/24/25/27. |
 | [S2.2 ordinary composition](engine-transport-pilot.md#ordinary-full-nts-composition--s22-preparation-5-november-2026) / engine/protocol/security | The private two-leg KE/UDP pair advanced the earlier never-send lab witness. Its scoped evidence and the current facade/peer build retain separate identities. Actual issuers, admitted provider/trust/AEAD graph, runtime/lifetime and cookie-policy gates precede production use. | Fresh KE publishes one complete association and current eligible protected UDP evidence reaches the actual Core consumer exactly once. Authentic but stale, unmapped or out-of-envelope neighbors add zero current history or freshness. Paired path/packet/resource/trust controls retain independent vectors/interoperability. CHECK-6/7/8/9/17/20/21/25/26/27, AC-04. |
 | S2.3 reuse/recovery / engine/security/storage | Qualified ordinary NTS first; selected V1 protected restoration under OD-04 §6.8.1, OPEN-8 and optional-state construction/provider/pause gates; freeze one compatible-restart or selected coarse-recovery child under TA §4.7. TLS session resumption remains a separate unselected choice. | Compatible reuse succeeds beside unavailable/stale/substituted state; strict authentication remains and pending requests are not restored. Qualified Roughtime effects use only the existing broker with current authority and durable accounting; plain hints add no vote or direct effect. Two-helper failure creates no silent one-helper path. CHECK-8/9/10/12/15/25/26, AC-02/09/10; applicable ST-T cases. |
 | S2.4 adversarial closure / protocol/security/QA | Reached S2.1–S2.3 entrypoints and frozen retry/endpoint/native-job contracts; choose the remaining discriminating failure case. | Replay/endpoint changes, storms, stuck native work and cancellation preserve bounded real-job custody, atomic state and redacted output while valid neighboring acquisition works. CHECK-6/8/9/17/26/27; complete the linked checklist. |

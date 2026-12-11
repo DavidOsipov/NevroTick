@@ -6178,3 +6178,13 @@ serially within the accepted resource limits. Retain incomplete work and
 uncovered native or generated behavior under their existing owners. This
 partition grants no mutation admission. Focused checks of newly added tests
 carry only the corresponding regression evidence.
+
+The AUD13 candidate `0a6c44f722324513499b38b1bdead0843409ce8e59f500403e902bca48cec068`
+reran the 107 GNU coverage cases and passed all twelve per-file line gates.
+The current listing matches all twelve descriptor bindings and retains 761
+descriptors. Campaign admission remains closed.
+
+| Receipt under `aud13-integrated-20261211.EnfcDlhk/` | SHA-256 |
+| --- | --- |
+| `roughtime-coverage-final/verification.json` | `acf53a9d79cc0e4b53a405d229f6d595f6d29e64a3cfb0c0deeb053e9600686d` |
+| `roughtime-inventory-final/verification.json` | `ea204e666b17e499f80dc79f0d86b39c48bc72f05727cb82758ae19c854af2d1` |

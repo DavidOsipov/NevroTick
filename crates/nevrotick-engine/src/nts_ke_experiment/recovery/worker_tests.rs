@@ -28,6 +28,8 @@ use super::{
     Instant, Ordering, ProcessAdmission, ProviderScope, Receiver, ScriptProducer, StopDisposition,
     StopHandle, SyncSender, Weak, failed, runtime, sync_channel,
 };
+#[cfg(windows)]
+use crate::clock_capture::JobClockBracket;
 use crate::nts_ke_experiment::association::ledger::AppliedProtectedControl;
 #[cfg(any(windows, target_os = "linux"))]
 use crate::nts_ke_experiment::datagram::tests::{LoopbackPeerLeg, serve_managed_loopback};
@@ -3282,19 +3284,23 @@ fn pair_clock_read(
         presentation,
         adjustment,
     }: ScriptedClockSettings = script.reads[index];
+    let job_clock: Result<JobClockBracket, ClockReadError> =
+        match (index, script.opening_coordinate_refusal) {
+            (0, Some(error)) => Err(error),
+            _ => read_clock_coordinates().map(JobClockBracket::from_windows),
+        };
     ManagedClockRead {
         presentation,
         adjustment,
-        job_clock: read_clock_coordinates()
-            .map(crate::clock_capture::JobClockBracket::from_windows),
+        job_clock,
     }
 }
 
-/// Choose original native observations or four literal successful test observations.
+/// Select original clock reads, controlled settings or a single coordinate refusal.
 #[cfg(windows)]
 #[derive(Clone, Copy)]
-enum PairAdjustmentCase {
-    /// Repeat one native value, optionally refusing the designated first-job read.
+enum PairClockCase {
+    /// Repeat one native adjustment value, optionally refusing the designated first-job read.
     Native(Option<usize>),
     /// Give both jobs compatible presentations and independently specified settings.
     Scripted {
@@ -3304,6 +3310,13 @@ enum PairAdjustmentCase {
         first_timing: Result<(), ProtectedTimingObservationRefusal>,
         /// The exact expected result for the first close and second open.
         between_timing: Result<(), ProtectedTimingObservationRefusal>,
+    },
+    /// Refuse the first opening coordinate while keeping every setting compatible.
+    FailedOpeningCoordinate {
+        /// Stable original adjustment settings across all four reads.
+        settings: RawClockAdjustment,
+        /// Typed outcome of the first original opening coordinate.
+        error: ClockReadError,
     },
 }
 
@@ -3317,28 +3330,37 @@ struct ScriptedClockSettings {
     adjustment: ManagedAdjustmentRead,
 }
 
+/// Expected timing results for the first job, between jobs, and the second job.
+#[cfg(windows)]
+type PairTimingDecisions = [Result<(), ProtectedTimingObservationRefusal>; 3];
+
 /// All private clock observations and the expected no-event decisions for two jobs.
 #[cfg(windows)]
 struct PairClockScript {
     /// The four original read values, in expected callback order.
     reads: [ScriptedClockSettings; 4],
     /// Expected timing for the first job, the boundary, and the second job.
-    timing: [Result<(), ProtectedTimingObservationRefusal>; 3],
+    timing: PairTimingDecisions,
+    /// Failure supplied in place of the first opening coordinate.
+    opening_coordinate_refusal: Option<ClockReadError>,
 }
 
 /// Build the fixture independently of the managed report's observation projections.
 /// # Errors
 /// Refuse if the healthy fixture cannot obtain an original adjustment value.
 #[cfg(windows)]
-fn pair_clock_script(case: PairAdjustmentCase) -> Result<PairClockScript, Failure> {
-    use ProtectedTimingObservationRefusal::{AdjustmentReadFailed, UnsupportedPresentation};
+fn pair_clock_script(case: PairClockCase) -> Result<PairClockScript, Failure> {
+    use ProtectedTimingObservationRefusal::{
+        AdjustmentReadFailed, OpeningClockRead, UnsupportedPresentation,
+    };
 
-    let (adjustments, timing, second_close): (
+    let (adjustments, timing, second_close, opening_coordinate_refusal): (
         [ManagedAdjustmentRead; 4],
-        [Result<(), ProtectedTimingObservationRefusal>; 3],
+        PairTimingDecisions,
         LeapPresentation,
+        Option<ClockReadError>,
     ) = match case {
-        PairAdjustmentCase::Native(failed_read) => {
+        PairClockCase::Native(failed_read) => {
             let native: ClockAdjustmentRead =
                 Ok(read_clock_adjustment().map_err(|_| Failure::Control)?);
             let mut adjustments: [ManagedAdjustmentRead; 4] =
@@ -3360,9 +3382,10 @@ fn pair_clock_script(case: PairAdjustmentCase) -> Result<PairClockScript, Failur
                 adjustments,
                 [first_timing, between_timing, Err(UnsupportedPresentation)],
                 LeapPresentation::SixtySecond,
+                None,
             )
         }
-        PairAdjustmentCase::Scripted {
+        PairClockCase::Scripted {
             settings,
             first_timing,
             between_timing,
@@ -3370,6 +3393,13 @@ fn pair_clock_script(case: PairAdjustmentCase) -> Result<PairClockScript, Failur
             settings.map(ManagedAdjustmentRead::Scripted),
             [first_timing, between_timing, Ok(())],
             LeapPresentation::Compatibility,
+            None,
+        ),
+        PairClockCase::FailedOpeningCoordinate { settings, error } => (
+            [ManagedAdjustmentRead::Scripted(settings); 4],
+            [Err(OpeningClockRead(error)), Ok(()), Ok(())],
+            LeapPresentation::Compatibility,
+            Some(error),
         ),
     };
     let mut reads: [ScriptedClockSettings; 4] =
@@ -3378,7 +3408,11 @@ fn pair_clock_script(case: PairAdjustmentCase) -> Result<PairClockScript, Failur
             adjustment,
         });
     reads[3].presentation = Ok(second_close);
-    Ok(PairClockScript { reads, timing })
+    Ok(PairClockScript {
+        reads,
+        timing,
+        opening_coordinate_refusal,
+    })
 }
 
 /// Check both projections from this job's actual joined report using the input script.
@@ -3520,6 +3554,39 @@ fn assert_pair_nominal_references(
     Ok(())
 }
 
+/// Check the report's guarded spans independently of its raw packet history.
+/// # Panics
+/// Fail if a receipt retains a guarded span after job observation failed,
+/// or if the coordinate refusal changes its complete historical captures.
+#[cfg(windows)]
+fn assert_pair_native_captures(
+    report: &ManagedProtectedReport,
+    receipts: [&crate::ManagedProtectedReceipt; 2],
+    receiving: ProtectedReceiptAdmission,
+) {
+    let spans_checked: bool = receiving == ProtectedReceiptAdmission::SourceScaleUnknown;
+    assert_eq!(
+        report.native_capture_pair(),
+        spans_checked.then_some(Ok(()))
+    );
+    assert_eq!(
+        report.joined_native_capture_spans().is_some(),
+        spans_checked
+    );
+    for receipt in receipts {
+        assert_eq!(receipt.has_checked_native_capture(), spans_checked);
+        if matches!(
+            receiving,
+            ProtectedReceiptAdmission::ClockObservations(
+                ProtectedTimingObservationRefusal::OpeningClockRead(_)
+            )
+        ) {
+            // The failed job-wide read must leave the original packet captures available.
+            assert!(receipt.native_capture_span().is_ok());
+        }
+    }
+}
+
 /// Match the two actual joined reports to the independent peer and power histories.
 /// # Errors
 /// Preserve a missing report, peer failure or inconsistent receipt.
@@ -3596,10 +3663,7 @@ fn assert_pair_loopback_reports(
             [receiving; 2]
         );
         #[cfg(windows)]
-        assert_eq!(
-            report.native_capture_pair(),
-            (receiving == ProtectedReceiptAdmission::SourceScaleUnknown).then_some(Ok(())),
-        );
+        assert_pair_native_captures(report, [first_receipt, terminal], receiving);
     }
     #[cfg(windows)]
     assert_pair_timing_observations(
@@ -3631,7 +3695,7 @@ fn managed_pair_reuses_provider_across_two_joined_loopback_jobs() -> Result<(), 
         PairResumeDelivery::None,
         |_| Ok(()),
         #[cfg(windows)]
-        PairAdjustmentCase::Native(None),
+        PairClockCase::Native(None),
     )
 }
 
@@ -3654,7 +3718,7 @@ fn managed_pair_late_power_event_invalidates_only_first_joined_observation() -> 
         PairResumeDelivery::BeforeWorkerRetirement,
         |_| Ok(()),
         #[cfg(windows)]
-        PairAdjustmentCase::Native(None),
+        PairClockCase::Native(None),
     )
 }
 
@@ -3675,7 +3739,7 @@ fn managed_pair_closing_read_resume_invalidates_only_first_joined_observation()
         PairConfigurations::Shared,
         PairResumeDelivery::DuringClosingRead,
         |_| Ok(()),
-        PairAdjustmentCase::Native(Some(1)),
+        PairClockCase::Native(Some(1)),
     )
 }
 
@@ -3696,7 +3760,48 @@ fn managed_pair_refuses_a_failed_opening_or_closing_adjustment_read() -> Result<
             PairConfigurations::Shared,
             PairResumeDelivery::None,
             |_| Ok(()),
-            PairAdjustmentCase::Native(Some(index)),
+            PairClockCase::Native(Some(index)),
+        )?;
+    }
+    Ok(())
+}
+
+/// Refuse one original opening coordinate through the joined Windows receiver.
+/// # Errors
+/// Preserve native preparation, acquisition and independent peer refusal.
+/// # Panics
+/// Fail if the typed observation refusal loses charged history, leaves a checked
+/// span, or affects the second job. The healthy case uses the same settings.
+#[cfg(windows)]
+#[test]
+fn managed_pair_refuses_a_failed_opening_clock_coordinate_without_losing_joined_history()
+-> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    let settings: RawClockAdjustment = RawClockAdjustment {
+        adjustment: 0x1_0000_0011,
+        increment: 0x2_0000_0023,
+        periodic_adjustment_disabled: false,
+    };
+    let cases: [PairClockCase; 2] = [
+        PairClockCase::Scripted {
+            settings: [settings; 4],
+            first_timing: Ok(()),
+            between_timing: Ok(()),
+        },
+        PairClockCase::FailedOpeningCoordinate {
+            settings,
+            error: ClockReadError::Before(83),
+        },
+    ];
+    for ((case, slot), admission) in cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS) {
+        assert_managed_pair_reissue(
+            slot,
+            admission,
+            PairConfigurations::Shared,
+            PairResumeDelivery::None,
+            |_| Ok(()),
+            case,
         )?;
     }
     Ok(())
@@ -3732,20 +3837,20 @@ fn managed_pair_retains_unequal_successful_adjustment_reads() -> Result<(), Fail
         periodic_adjustment_disabled: true,
         ..opening
     };
-    let unchanged: PairAdjustmentCase = PairAdjustmentCase::Scripted {
+    let unchanged: PairClockCase = PairClockCase::Scripted {
         settings: [opening; 4],
         first_timing: Ok(()),
         between_timing: Ok(()),
     };
-    let changed: [[PairAdjustmentCase; 2]; 3] = [changed_word, changed_increment, changed_mode]
-        .map(|second: RawClockAdjustment| {
+    let changed: [[PairClockCase; 2]; 3] =
+        [changed_word, changed_increment, changed_mode].map(|second: RawClockAdjustment| {
             [
-                PairAdjustmentCase::Scripted {
+                PairClockCase::Scripted {
                     settings: [opening, second, second, second],
                     first_timing: Err(AdjustmentChanged),
                     between_timing: Ok(()),
                 },
-                PairAdjustmentCase::Scripted {
+                PairClockCase::Scripted {
                     settings: [opening, opening, second, second],
                     first_timing: Ok(()),
                     between_timing: Err(AdjustmentChanged),
@@ -3790,7 +3895,7 @@ fn managed_pair_reissues_after_delivered_suspend_and_automatic_resume() -> Resul
             target.deliver(PowerEvent::AutomaticResume)
         },
         #[cfg(windows)]
-        PairAdjustmentCase::Native(None),
+        PairClockCase::Native(None),
     )
 }
 
@@ -3854,7 +3959,7 @@ fn assert_managed_pair_reissue(
     configurations: PairConfigurations,
     delivery: PairResumeDelivery,
     after_first_take: impl FnOnce(&PowerTarget) -> Result<(), Failure>,
-    #[cfg(windows)] adjustment_case: PairAdjustmentCase,
+    #[cfg(windows)] clock_case: PairClockCase,
 ) -> Result<(), Failure> {
     use std::cell::OnceCell;
 
@@ -3872,7 +3977,7 @@ fn assert_managed_pair_reissue(
     #[cfg(windows)]
     let presentation_reads: Cell<usize> = Cell::new(0);
     #[cfg(windows)]
-    let clock_script: PairClockScript = pair_clock_script(adjustment_case)?;
+    let clock_script: PairClockScript = pair_clock_script(clock_case)?;
 
     let pair: ManagedProtectedPairReport =
         std::thread::scope(|scope: &std::thread::Scope<'_, '_>| {

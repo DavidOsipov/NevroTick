@@ -24,6 +24,7 @@ LIBRARY_HOST_ARTIFACT: re.Pattern[str] = re.compile(
 RESULT_SCOPE: str = "public journal compiler contracts; portable GNU source evidence only"
 INPUTS: tuple[str, ...] = (
     "scripts/service_journal_contracts.py", "scripts/tests/test_service_journal_contracts.py",
+    "scripts/tests/test_journal_archive.py",
     "scripts/verify-service-analysis.py", "scripts/tests/test_verify_service_analysis.py",
     "scripts/run-service-analysis.py", "scripts/portable-analysis.py", "scripts/tests/test_portable_analysis.py",
 )
@@ -126,6 +127,8 @@ class CommonInterface(Protocol):
     def canonical_sha256(self, value: dict[str, str]) -> str: ...
     def read_analysis_json(self, path: Path) -> object: ...
     def library_artifact(self, output: str, package: str, manifest: str) -> str: ...
+    def cargo_contract_dependency_paths(self, output: str, libraries: dict[str, str], *,
+                                        source: Path, vendor: Path) -> dict[str, str]: ...
     def copy_cargo_contract_dependencies(self, session: SessionInterface, output: str,
                                          libraries: dict[str, str]) -> Path: ...
     def compiler_cause(self, result: RawResult, specimen: Cause, path: str) -> None: ...
@@ -213,6 +216,7 @@ def contract_examples() -> dict[str, Specimen]:
         ("journal_outcome_expectation_copy_bound", "UnconfirmedOutcome", "Copy", "legal_copy_clone"),
         ("journal_reservation_proof_clone_bound", "UnattemptedReservation", "Clone", "confirm_uncertain_reservation"),
         ("journal_outcome_expectation_clone_bound", "UnconfirmedOutcome", "Clone", "confirm_uncertain_outcome"),
+        ("journal_attempt_clone_bound", "EffectAttempt", "Clone", "attempt_wrapper"),
     ):
         helper: str = f"needs_{bound.lower()}"
         expression = f"{helper}::<{owner}>();"
@@ -221,6 +225,14 @@ def contract_examples() -> dict[str, Specimen]:
             "kind": "rust-error", "code": "E0277", "line": 3, "tokens": [owner, bound],
             "call": expression, "legal_neighbor": neighbor,
         }
+    owner_call: str = "needs_clone::<JournalOwner<S, B>>();"
+    rows["journal_owner_clone_bound"] = {
+        "source": _probe(prefix + "{CurrentAuthority, JournalOwner, JournalStorage};",
+                         "pub fn probe<S: JournalStorage + Clone, B: CurrentAuthority + Clone>()",
+                         owner_call) + "pub fn needs_clone<T: Clone>() {}\n",
+        "kind": "rust-error", "code": "E0277", "line": 3, "tokens": ["JournalOwner", "Clone"],
+        "call": owner_call, "legal_neighbor": "move_owner",
+    }
     for name, owner in (("journal_execution_wrapper_discard", "Execution"), ("journal_effect_result_wrapper_discard", "EffectResult")):
         imports = "{Execution, KnownOutcome};" if owner == "Execution" else "EffectResult;"
         expression = "Execution::Replayed(KnownOutcome::Applied)" if owner == "Execution" else "EffectResult::Applied"
@@ -277,6 +289,11 @@ def validate_policy(value: object, *, require_binding: bool = True) -> dict[str,
     else:
         expected["binding"] = _binding(raw["binding"])
     return expected
+
+def policy_binding(value: object) -> Binding:
+    """Admit the closed policy and return its required, checked binding."""
+    policy: dict[str, object] = validate_policy(value)
+    return _binding(policy["binding"])
 
 def legal_contract_source() -> str:
     """Exercise checked construction, the actual attempt and both readback capabilities."""
@@ -598,11 +615,12 @@ def contracts(session: SessionInterface, selected: dict[str, object], report: Re
     report["journal_contracts"] = {"schema_version": 1, "role": ROLE, **_specimen_counts(registry), "negative": checked, "legal_count": 1, "legal_first": True, "legal_executed": True, "legal_name": LEGAL_NAME, "legal_marker": LEGAL_MARKER, "legal_marker_count": 1, "legal_source_sha256": COMMON.PRODUCT.sha256(inputs / (LEGAL_NAME + ".rs")), "legal_binary_sha256": COMMON.PRODUCT.sha256(binary), "library_artifact": library, "immutable_dependencies_sha256": COMMON.PRODUCT.inventory(dependencies), "contract_inputs_sha256": COMMON.PRODUCT.inventory(inputs), "candidate_sha256": binding["candidate_sha256"], "scope": RESULT_SCOPE}
     validate_result(report, candidate_sha256=binding["candidate_sha256"])
 
-def validate_result(report: object, *, candidate_sha256: str) -> None:
+def validate_result(report: object, *, candidate_sha256: str, source: Path | None = None) -> None:
     """Match the independently selected candidate, raw lanes and scoped result.
 
     Frontend additionally owns complete archive hashes and final Session custody.
-    This receiver never promotes metrics, native or whole-product qualification.
+    Export supplies the verified archived source. The original vendor manifests
+    still supply registry compilation-unit identities, as in the live copier.
     """
     outer: dict[str, object] = _object(report, "Journal producer report")
     summary: dict[str, object] = _object(outer.get("journal_contracts"), "Journal contract result")
@@ -651,9 +669,13 @@ def validate_result(report: object, *, candidate_sha256: str) -> None:
                         "journal-contract-legal-execution", *("journal-contract-" + name for name in registry)]
     if len(lanes) != len(order) or [lane.get("lane") for lane in lanes] != order:
         raise Incomplete("Journal legal control did not precede every exact refusal")
+    if any("failure" not in lane for lane in lanes):
+        raise Incomplete("Journal compiler result lacks a raw failure field")
     for lane in lanes[:3]:
         if lane.get("failure") is not None or type(lane.get("exit_code")) is not int or lane["exit_code"] != 0:
             raise Incomplete("Journal library or positive control failed")
+    if type(lanes[1].get("output")) is not str:
+        raise Incomplete("Journal result lacks raw legal compiler output")
     legal_output: object = lanes[2].get("output")
     if type(legal_output) is not str or legal_output.splitlines() != [LEGAL_MARKER]:
         raise Incomplete("Journal raw legal output lacks its exact unique marker")
@@ -673,6 +695,12 @@ def validate_result(report: object, *, candidate_sha256: str) -> None:
         raise Incomplete("Journal Cargo library has the wrong package or host layout")
     if dependencies.get(Path(emitted_library).name) != dependencies["libwindows_platform.rlib"]:
         raise Incomplete("Journal Cargo artifact differs from the sealed compiler library")
+    compiler_source: Path = Path(context["work"]) / "source" if source is None else source
+    cargo_dependencies: dict[str, str] = COMMON.cargo_contract_dependency_paths(
+        library_output, {"libwindows_platform.rlib": emitted_library},
+        source=compiler_source, vendor=Path(context["vendor"]))
+    if dependencies.keys() != cargo_dependencies.keys():
+        raise Incomplete("Journal sealed dependency inventory differs from the raw Cargo build")
     compiler: str = str(Path(context["stable"]) / "bin/rustc")
     for index, name in enumerate([LEGAL_NAME, *registry]):
         lane_index: int = 1 if index == 0 else index + 2

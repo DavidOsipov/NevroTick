@@ -129,12 +129,25 @@ impl LockedFileBytes {
     /// Returns `Unavailable` if the owner is gone or an I/O operation fails.
     /// Returns `Corrupt` if the physical extent is wrong or the read ends early.
     pub(super) fn read(&self) -> Result<[u8; FILE_BYTES], ReadFailure> {
+        self.read_selected(None)
+    }
+
+    /// Observe bytes through the same handle, optionally refusing the exact read
+    /// after it has already moved the cursor. Always attempt cursor restoration.
+    ///
+    /// # Errors
+    /// Preserve the same typed read failure as `read`. A failed restoration is
+    /// reported as unavailable.
+    fn read_selected(
+        &self,
+        exact_read_error: Option<ErrorKind>,
+    ) -> Result<[u8; FILE_BYTES], ReadFailure> {
         let held: Rc<File> = self.0.upgrade().ok_or(ReadFailure::Unavailable)?;
         let mut file: &File = &held;
         let position: u64 = file
             .stream_position()
             .map_err(|_| ReadFailure::Unavailable)?;
-        let bytes: Result<[u8; FILE_BYTES], ReadFailure> = read_fixed_bytes(file, None);
+        let bytes: Result<[u8; FILE_BYTES], ReadFailure> = read_fixed_bytes(file, exact_read_error);
         file.seek(SeekFrom::Start(position))
             .map_err(|_| ReadFailure::Unavailable)?;
         bytes
@@ -615,4 +628,51 @@ fn lock(file: &File) -> Result<(), StoreError> {
         TryLockError::WouldBlock => StoreError::Locked,
         TryLockError::Error(_) => StoreError::Read(ReadFailure::Unavailable),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{
+        fs::File,
+        io::{ErrorKind, Seek as _, SeekFrom},
+    };
+
+    use windows_platform::clock_journal::ReadFailure;
+
+    use super::super::support::{Lab, TestError, header};
+    use super::{LabFile, LockedFileBytes};
+
+    /// Observe the owner's actual cursor after successful and failed byte reads.
+    ///
+    /// # Errors
+    /// Preserve owned file setup, cursor I/O and cleanup failures.
+    /// # Panics
+    /// Fail if either path leaves the cursor at the start or end of the fixed file.
+    #[test]
+    fn locked_byte_observer_restores_cursor_after_success_and_read_failure() -> Result<(), TestError>
+    {
+        const POSITION: u64 = 37;
+        let lab: Lab = Lab::new()?;
+        let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?;
+        let observer: LockedFileBytes = storage.observe_bytes();
+        let mut file: &File = &storage.file;
+        assert_eq!(
+            file.seek(SeekFrom::Start(POSITION))
+                .map_err(|_| TestError::Io)?,
+            POSITION,
+        );
+
+        assert_eq!(observer.read(), Ok(storage.snapshot.bytes));
+        assert_eq!(file.stream_position().map_err(|_| TestError::Io)?, POSITION);
+        assert_eq!(
+            observer.read_selected(Some(ErrorKind::PermissionDenied)),
+            Err(ReadFailure::Unavailable),
+        );
+        assert_eq!(file.stream_position().map_err(|_| TestError::Io)?, POSITION);
+        assert_eq!(observer.read(), Ok(storage.snapshot.bytes));
+        assert_eq!(file.stream_position().map_err(|_| TestError::Io)?, POSITION);
+
+        drop(storage);
+        lab.finish()
+    }
 }

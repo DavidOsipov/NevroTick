@@ -185,6 +185,27 @@ may have bounded records under `tasks/`, linked here, without duplicating the
 architecture. Raw generated logs/builds belong in owned external output locations
 or the architecture's phase evidence location, not in the maintained design bundle.
 
+### V1 progress check — 11 December 2026
+
+The 11 December review estimated V1 engineering completion at about **38/100**
+on [`94b8279`](https://github.com/DavidOsipov/NevroTick/commit/94b82799d68ee376fe5ce0580565c3bc16eb1348),
+with a planning range of 30–45. The P0–P7 scores of 50/80/50/40/20/35/25/0
+using the weights below give 38.25 points, up 3 points since 28 November.
+The scores and range remain the reviewer's planning judgments.
+
+The repository recheck through [`0579c8b`](https://github.com/DavidOsipov/NevroTick/commit/0579c8b0d6b3345ecaabe1198929d5631161d905)
+confirmed scoped advances in Core correction selection, controlled Engine
+timing, journal recovery and static package preparation. All eight P0–P7
+acceptance exits remain open and release is blocked. Use the
+[current V1 continuation](#current-v1-continuation) and its exact-candidate
+task records to assign work.
+
+On `0579c8b`, the hosted security gate passed with CodeQL deferred.
+The Rust timing writer and default portable product steps passed. The explicit
+KE step was still running at readback.
+[Repository security results](https://github.com/DavidOsipov/NevroTick/actions/runs/48763660544)
+and [Rust product job](https://github.com/DavidOsipov/NevroTick/actions/runs/48763660792/job/149909735962).
+
 ### V1 progress estimate — 28 November 2026
 
 **Advisory estimate: approximately 35/100, with a planning range of 30–45.**
@@ -1462,6 +1483,56 @@ explicit residual populations.
 
 ## 7. Next executable task for a development agent
 
+### Current V1 continuation
+
+**11 December 2026, main `0579c8b`.** Use this routing with the
+[dependency order](#resume-in-dependency-order--23-november-2026) and
+[evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
+The dated results below retain their original candidate and environment.
+
+**P2 priority — S2.1/S2.2 with W11-W01 and S1.2/S1.4.** The bounded
+[original-receipt receiving child](../../tasks/engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026)
+passed its source checkpoint. For ordinary protected receipts, the
+[receiver](../../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs)
+still reaches `MappingUnavailable` when its preceding checks succeed.
+Continue the local-clock revision and withdrawal supplier through the
+[broker reply consumer](../../tasks/windows11-integration.md#refuse-withdrawal-at-private-clock-reply-consumption--11-december-2026)
+and the [Engine receiving handoff](../../tasks/engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026).
+Positive admission requires qualified full-span mapping and withdrawal,
+current strict NTS trust, and independent date/era/scale and quality evidence.
+The [physical-reference qualification](../../tasks/windows11-integration.md#reference-feasibility-disposition--26-november-2026)
+is held until concrete reference, access, calibration or method evidence changes,
+or David approves a different approach.
+
+At the integrated exit, one authenticated, qualified current exchange appends
+exactly once at the real Core history consumer. A fresh exchange succeeds after
+qualified reissue. Unmapped, stale, foreign, duplicate, span-crossing and
+excess-error exchanges add zero history and leave freshness unchanged.
+Check withdrawal just before commit and late delivery at the same consumer.
+Both preserve the original observation age, work charge and retirement.
+Insufficient agreement stays below Tracking and the slice performs no clock write.
+
+| Existing owner | Next work or re-entry condition |
+| --- | --- |
+| QA-CI-1 / S2.1, W11-W01 and Rust CI | The portable job now discovers [timing and cross-link reader tests](../../tasks/engine-transport-pilot.md#qa-ci-1--include-the-python-timing-reader-tests-in-hosted-verification) before compiler acquisition. Close QA-CI-1 after exact-candidate hosted timing-reader and Rust-writer checks pass. |
+| AUD11-T1 and AUD12-T1 / Engine timing | The [GNU KE suite](../../tasks/engine-transport-pilot.md#aud12-t1--isolate-the-between-job-reversal-from-member-containment) passed with modeled inputs. The Windows-specific matrix passed MSVC-target compile and Clippy. Rebind the changed receiving test and current roster before affected metric qualification. Native execution of the matrix and actual capture remain open. |
+| PEER-01 / standalone NTS-KE peer and dependency owner | Both [standalone policy rows](../../tasks/engine-transport-pilot.md#restore-standalone-advisory-acquisition-and-reproduce-the-policy-stop) refused yanked `pin-project-lite 0.2.17`. Re-enter with a separately admitted successor lock, fresh metadata and both frozen policy checks. A matching peer link and in-window trust inputs gate its offline replay. |
+| OPEN-8/R-05 / crypto and Windows platform | Advance the native access and custody matrix for the [three-root OPEN-8 binding](../../tasks/s0.1-crypto-feasibility.md#bind-all-open-8-output-roots-before-dispatch--11-december-2026). Portable exchange passed. Native mappings, reader/writer lifetime, actual resume bound and exact service-context revocation remain open. Renew and rebind expired signed inputs at admitted native re-entry. |
+| CORE-MUT / S1.3 and QA | The [`phase_plan` attempt](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026) stopped at 473 of 509 outcomes, with no accepted owner result or nine-owner union. Campaign admission is closed. Apply the [Core stop and re-entry rules](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026) before a new bounded attempt, preserving spent work and the 90%/95% gates. |
+| AUD11-RT3/RT4 / TA-W03/04/06 | The [AUD12 Roughtime readback](../../tasks/time-assurance-integration.md#roughtime-per-file-mutation-campaign-preparation) passed 107 GNU cases and all 12 line gates. Prepare admission for the proposed serial 372- and 389-descriptor whole-file groups under the existing cap of 512 per campaign. Current admission covers line coverage and enumeration. Per-file mutation and native evidence remain open. |
+| AUD11-W2 and AUD12 / W11-W02 and S3.3 | Use the [direct cutoff and exact fixture roster](../../tasks/windows11-integration.md#direct-reply-resolution-observes-the-original-cutoff--11-december-2026) and [locked-journal/compiler readback](../../tasks/development-backlog.md#aud12-locked-journal-and-compiler-evidence--11-december-2026) at their recorded GNU/static scopes. Native IPC, current journal metrics and physical durability have their own pending exits. |
+| AUD13 / S3.3, W11-W02 and S2.1 | Use the [journal archive and compiler controls](../../tasks/development-backlog.md#aud13-journal-archive-and-compiler-evidence--11-december-2026), [cross-link receipt checks](../../tasks/windows11-integration.md#aud13-e1--admit-process-and-profile-evidence-at-cross-link-intake) and [joined coordinate-failure control](../../tasks/engine-transport-pilot.md#aud13-l1--preserve-joined-history-after-failed-clock-coordinates). Keep exact source and execution identities. Native controls and current mutation qualification remain open. |
+| W11-W10 / delivery | Continue [complete MSIX preparation](../../tasks/build-optimization.md#check-the-guarded-uis-linked-crt-transition-at-artifact-admission--11-december-2026) through the supported CRT distribution and servicing choice and the runtime inventory for all shipped roles. Signing, installed lifecycle, TUF integration and final acceptance remain open. |
+
+The [LOG-01 timing and QA-01 reporting repair](../../tasks/s1.3-source-selection-readiness.md#automaticadaptive-proposal-timing-repair--5-december-2026),
+[QA-T01/QA-T02 oracle repairs](../../tasks/development-backlog.md#journal-retry-independent-audit-and-history-control--4-december-2026)
+and [AUD9 fixture lockfile verification](../../tasks/build-optimization.md#aud9-dependency-admission-and-exact-fixture-replay--10-december-2026)
+are resolved within their recorded scopes.
+Independent service, delivery and fixture UI source work can proceed under the
+existing [execution holds and accepted deferrals](#resume-in-dependency-order--23-november-2026).
+The [OD-10 proof deferral](../nevrotick-owner-decisions.md#141-first-release-deferral--6-november-2026)
+places formal verification after V1.
+
 **B1 source checkpoint — 6 December:** the
 [selected Engine image and managed-observer binding](../../tasks/build-optimization.md#b1-selected-engine-native-image-and-managed-observer-source-child--6-december-2026)
 distinguishes the alternative Cargo libtest/facade image, its actual feature
@@ -2433,9 +2504,11 @@ shows that a change acknowledged during read-only sampling refuses publication
 under the original guards. Production withdrawal delivery remains open.
 
 The [AUD11 Roughtime reconciliation](../../tasks/time-assurance-integration.md#aud11-rt3-and-rt4--current-roughtime-coverage-and-inventory)
-passed the current GNU line gate for all twelve owners with 107 actual cases.
-The current inventory exceeds the existing campaign cap. Mutation qualification
-and native clock evidence remain open. The
+passed the recorded GNU line gate for all twelve owners with 107 actual cases.
+The [AUD12 continuation](../../tasks/time-assurance-integration.md#roughtime-per-file-mutation-campaign-preparation)
+reproduced all 761 descriptors and identifies two whole-file reservations
+within the existing cap. Admission and mutation execution remain open, as
+does native clock evidence. The
 [journal recovery and compatibility checkpoint](../../tasks/development-backlog.md#aud11-journal-recovery-and-historical-compatibility--11-december-2026)
 verified both readback capabilities, exact compiler refusals and the former
 reader's byte-preserving refusal of the mixed file. Native persistence and
@@ -7503,7 +7576,7 @@ is selected by this workstream.
 
 | Preparation order and existing owners | Deliverable and readiness boundary |
 | --- | --- |
-| Current S2.1/S2.2/W11-W01/Core | Continue §7's bounded original-receipt receiving source child. Physical-reference qualification is HELD/BLOCKED under the current W11 disposition; qualified mapping/withdrawal and real consume-once Core history remain open. Preserve the settled supplier contract and do not restart equipment inquiries on resumption. A controlled-profile observation need not wait for a shipped default preset. |
+| Current S2.1/S2.2/W11-W01/Core | The bounded original-receipt receiving child passed its source checkpoint. Follow [current §7 routing](#current-v1-continuation) for the clock revision/withdrawal supplier and Core history consumer. W11-W01 holds physical-reference qualification pending changed evidence or an owner decision. A controlled-profile observation can proceed independently of the shipped default preset when its prerequisites are met. |
 | Parallel S0.2/S0.3/S0.6, W11-W04/W05/W10 | Prepare supported pre-start isolation/admission and independently invocable recovery through the [Windows closure inventory](../../tasks/windows11-integration.md#442-architectural-closure-execution-inventory--26-november-2026). Distinguish evidence already retained from rights, invocation, current authorization and final-profile gaps. Native execution still needs its scoped admission. |
 | Before dependent P1/P2/P4 behavior, R-02/R-04/R-05 and S0.4/S0.7 | Bind configured `q` (default three), current working NTS-group population `W`, `W >= 2`, `q <= W` and majority to actual Core/Engine consumers; join [Advanced settings](../../tasks/slint-gui-handoff.md#advanced-nts-quorum-handoff--29-november-2026) through S0.5/D2 before live policy Apply. Complete remaining source/freshness/fault qualification and accepted ordinary NTS lifetime/local trust enforcement. Date/era/floor and correction/holdover/epoch decisions remain separate; W11 §4.31 owns correction. S2.3 protected restoration is selected for V1; its construction, original-age/current-trust enforcement and native qualification remain open, while TLS resumption remains a separate choice. Preserve observation age, current revisions, expiry and distinct uncertainty claims; source loss changes status, never saved `q`. |
 | Before each mandatory production writer/reuse path, S3.3 and original state owners | [OD-04 §6.6](../nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026) accepts bounded per-owner state; prepare the [first broker-ledger proof](../../tasks/development-backlog.md#s33-broker-ledger-proof--29-november-2026) with a simulated effect when S3.3 is due. Freeze [§12.1.4's physical lifetime](../windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery), actual schemas/commits/readers/caps/lawful retirement and bounded recovery. Join mandatory Engine restrictions and distinct updater trust/installed/floor classes through their writers. ST-W03 supplies object evidence; native qualification and optional-cache work retain their separate scope. |

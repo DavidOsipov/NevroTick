@@ -1570,10 +1570,12 @@ for the later historical results and the remaining current metric and native
 requirements. Retain the omitted-function and Garde/guard reconciliation in the
 owning task.
 This role grants no metric, fuzz, native or formal admission.
-The frontend owns the hard aggregate process-group deadline through export and
-bookends. Direct producer invocation checks remaining time per child and after
-final custody, but filesystem/tool admission itself has no independent hard
-watchdog; use the frontend for the complete bounded execution contract.
+The frontend uses one absolute deadline for producer dispatch, archive copying,
+final source readback, bookends and verdict publication. It kills and reaps the
+producer process group at its timeout. Bounded archive steps check elapsed time
+through verdict publication, while a blocking filesystem operation can delay
+failure cleanup. Expiry preserves raw or partial evidence and an incomplete
+receipt. Direct producer invocation checks time per child and after final custody.
 
 Each label must be fresh. Primary raw logs/reports, profiles and coverage binaries
 are retained under `artifacts/windows-services/recovery-20261107-v1/`; preserve

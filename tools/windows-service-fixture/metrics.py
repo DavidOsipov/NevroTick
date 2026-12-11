@@ -455,12 +455,21 @@ def source_command_custody(row, argv, receipt, binding):
             and "--" in wrapper, "Source receipt omits its actual process command.")
     split = wrapper.index("--")
     options = wrapper[:split]
-    helpers = binding["tools"]["helpers"]
-    limiter = ["--", helpers["prlimit"]["path"], "--as=8589934592", f"--cpu={Q.SECONDS}",
-               "--nproc=128", "--nofile=256", "--fsize=268435456", "--", *argv]
+    tools: object = binding.get("tools")
+    helpers: object = tools.get("helpers") if type(tools) is dict else None
+    helper_paths: dict[str, str] = {}
+    name: str
+    for name in ("bwrap", "prlimit"):
+        helper: object = helpers.get(name) if type(helpers) is dict else None
+        path: object = helper.get("path") if type(helper) is dict else None
+        if type(path) is not str or not PurePosixPath(path).is_absolute():
+            raise Incomplete("Source receipt lacks a valid admitted process helper path.")
+        helper_paths[name] = path
+    limiter: list[str] = ["--", helper_paths["prlimit"], "--as=8589934592", f"--cpu={Q.SECONDS}",
+                         "--nproc=128", "--nofile=256", "--fsize=268435456", "--", *argv]
     work = receipt.get("work")
     require(type(work) is str and PurePosixPath(work).is_absolute()
-            and wrapper[0] == helpers["bwrap"]["path"] and wrapper[split:] == limiter
+            and wrapper[0] == helper_paths["bwrap"] and wrapper[split:] == limiter
             and options.count("--chdir") == 1
             and options[options.index("--chdir") + 1:][:1] == ["/work/source"]
             and options.count("/work/source") == 2

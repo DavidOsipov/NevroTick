@@ -91,7 +91,7 @@ METRICS_EXPORT_HELPER = "scripts/run-service-analysis.py"
 # and include the compiler settlement cutoff control, live reservation, known-outcome
 # readback, clock revision and direct correlated-expiry controls.
 SOURCE_TEST_ROSTERS = {
-    "fixture-test": "deaf2267f5f37a1397d3a73b1a61e43b289eee3f44b6018317d0f7fa40d7440b",
+    "fixture-test": "b4d7af431d3101bb64483341f517e6b625efc84220c3a474fed2a86fddb97d93",
     "platform-test": "2851c9cb6d14e700d3d8e19308a5da98fe93b092c56125d82a9317e2e324b6bb",
     "platform-doc": "bdfc7a1395a1518479d5c02ecd61e096b3d4c4673edc94f9b2a7088c3fac4678",
     "fixture-doc": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -145,20 +145,23 @@ def source_prerequisites(path):
     Q.require({key: graph.get(key) for key in binding_keys} == binding,
               "Raw graph receipt fields differ from the checkpoint's graph binding.")
     Q.receive_graph(graph, binding, policy, SOURCE_CARGO)
-    Q.require(all(row.get("namespace_argv") == row["argv"] for row in graph["commands"]),
-              "Actual graph namespace command differs from its configured invocation.")
+    try:
+        for row, argv in zip(graph["commands"], Q.graph_commands(SOURCE_CARGO), strict=True):
+            readers.source_command_custody(row, argv, graph, binding)
+    except readers.Incomplete as error:
+        raise Incomplete(f"Actual graph namespace command custody failed. {error}") from error
 
     commands = checkpoint.get("commands")
     expected = Q.lane_commands("privilege-checkpoint", SOURCE_CARGO)
     Q.require(type(commands) is list and len(commands) == len(expected),
               "A required actual checkpoint command is missing from the configured checkpoint commands.")
-    output_by_command = {}
-    for row, argv in zip(commands, expected, strict=True):
-        Q.require(type(row) is dict and row.get("argv") == row.get("namespace_argv") == argv
-                  and type(row.get("exit_code")) is int and row["exit_code"] == 0
-                  and "failure" in row and row["failure"] is None and type(row.get("output")) is str,
-                  "A required actual checkpoint command changed or failed.")
-        output_by_command[tuple(argv)] = row["output"]
+    output_by_command: dict[tuple[str, ...], str] = {}
+    try:
+        for row, argv in zip(commands, expected, strict=True):
+            readers.source_command_custody(row, argv, checkpoint, binding)
+            output_by_command[tuple(argv)] = row["output"]
+    except readers.Incomplete as error:
+        raise Incomplete(f"A required actual checkpoint command changed or failed. {error}") from error
     for lane, roster in (
         ("platform-test", "platform-test"), ("platform-optimized", "platform-test"),
         ("fixture-test", "fixture-test"), ("fixture-optimized", "fixture-test"),
@@ -166,7 +169,7 @@ def source_prerequisites(path):
     ):
         argv, = Q.lane_commands(lane, SOURCE_CARGO)
         try:
-            names = readers.executed_tests(output_by_command[tuple(argv)], allow_empty=lane == "fixture-doc")
+            names: list[str] = readers.source_test_roster(output_by_command[tuple(argv)], argv)
         except readers.Incomplete as error:
             raise Incomplete(f"{lane}: {error}") from error
         Q.require(Q.canonical(names) == SOURCE_TEST_ROSTERS[roster], f"The {lane} executed test roster changed.")

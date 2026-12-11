@@ -820,6 +820,12 @@ impl ManagedProtectedReceipt {
         self.history.history().native_captures()
     }
 
+    /// Observe whether guarded receiving retained a checked native span.
+    #[cfg(all(windows, test))]
+    pub(super) const fn has_checked_native_capture(&self) -> bool {
+        matches!(&self.native_captures, ReceiptNativeCaptures::Joined(_))
+    }
+
     /// Admit the original application brackets for a QPC span comparison.
     ///
     /// # Errors
