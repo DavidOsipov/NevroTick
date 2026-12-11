@@ -32211,6 +32211,109 @@ route the production policy inputs at their dependent stages. They neither
 replace calibrated mapping evidence nor reopen the supplier abstraction; the
 actual current, consume-once Core join above remains the implementation exit.
 
+###### Clock withdrawal at the Engine history boundary — 11 December 2026
+
+S2.1/S2.2, W11-W01/W02, OPEN-4 and CHECK-6/11/25/27. The
+`plan-code-change`, `qa-subagent-dispatch` and `qa-context-checkpoint`
+source pass on `02955b5` traced two different owners. The
+[Broker sampler](../tools/windows-service-fixture/src/broker_clock_change.rs)
+withdraws its own awake revision when a notice wins, on closure or when
+sampling loses continuity. The
+[private reply contract](windows11-integration.md#first-protected-p3-status-receiver--bounded-handoff-29-november-2026)
+reports redacted availability at reply submission. Its original revision
+survives locally for submission and confirmation, and the in-process
+client control can check it again. The wire carries no revision or
+freshness authority. The
+[Engine receiver](../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs)
+still has no Broker revision or qualified mapping and preserves the
+original attempt on refusal.
+
+A delivered invalidation can veto an original receipt. An asynchronous
+notice or a fresh status request cannot order withdrawal against the
+later Engine append because a notice can arrive after the final read.
+The Broker and Engine owners need a final decision ordered against the
+same original revision through the consume-once history operation,
+including retirement on channel loss or Broker replacement. Keep the
+existing availability verb and its wire format. The next source
+prerequisite is an identified, authenticated, bounded continuity
+delivery and commit boundary under OPEN-4 and the Engine history owner.
+Physical uncertainty from retrospective Windows events remains subject
+to W11-W01's independently qualified full-span envelope.
+
+At that boundary, require a healthy original receipt and fresh
+post-reissue receipt to each proceed once. A withdrawal at the final
+guard, loss of the original channel, an equal revision from a foreign
+Broker, or late delivery must produce zero new rows and no freshness
+change, preserving original age, charge and retirement. No native or
+clock-effect lane ran for this source pass. Positive history remains
+open until the actual supplier, admitted full-span calibration,
+trust, date/era/scale and quality inputs are available. The
+[physical reference hold](windows11-integration.md#reference-feasibility-disposition--26-november-2026)
+keeps its existing re-entry conditions.
+
+###### Feasibility of an original Broker withdrawal event — 11 December 2026
+
+S2.1/S2.2, W11-W01/W02, OPEN-4, THR-22 and CHECK-2/3/6/11/25/27.
+`plan-architecture`, `plan-threat-model`, `security-local-ipc`,
+`plan-independent-review` and `qa-context-checkpoint` narrowed the source
+preparation on `02955b5`. The [Broker revision owner](../tools/windows-service-fixture/src/broker_clock_change.rs)
+already withdraws local authority. The [native wait adapter](../tools/windows-service-fixture/src/native_broker_wait.rs)
+borrows live events across a wait, and the [peer process adapter](../crates/windows-platform-native/src/windows_peer_process.rs)
+retains one noninherited original process handle with limited query and wait
+rights. The private availability reply still supplies no continuity authority.
+
+**Candidate for an inert feasibility check.** Bind one never-reset event to
+one original authenticated Broker channel and revision before it supplies a
+capture span. Carry those same objects through receipt commitment. For an explicit
+Broker withdrawal, a successful event signal would be the ordering point.
+It must precede local retirement, acknowledgement and making a successor
+effective. Signaling after today's local revision write would leave an
+admission gap. The Engine would receive only wait rights to the exact event.
+Keep the original Broker process handle through the final decision so a dead
+producer cannot keep the old event usable. Require independently proven
+handle binding and effective access under the intended service tokens. A PID,
+wire Boolean or numeric handle claim supplies no proof. The native wait may
+use the original live handles with zero timeout. Signaled, failed and
+unexpected results refuse. [Win32 events](https://learn.microsoft.com/en-us/windows/win32/sync/event-objects)
+and [Win32 wait semantics](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-waitformultipleobjects)
+describe the platform operations. They do not establish the application's
+ownership, handle transport or retirement contract.
+
+At the serialized Engine history owner, complete bounded reservation and
+fallible checks before the final acceptance check. Keep that owner through the
+original channel check, the wait and a closing read of the original absolute
+cutoff. The independent review found that a pre-wait cutoff check alone leaves
+a scheduling gap. A successful commit is ordered at the wait and becomes
+visible through the reserved, infallible transition only if the closing read
+also remains before cutoff. A refused observation leaves the original age,
+charge and retirement intact. Keep the actual Core history mutation and its
+freshness update behind that owner. Any later current use requires the original
+generation to remain usable. A synchronous status RPC followed by an
+append cannot provide this ordering, and a shared lock that an ordinary
+Engine can hold must not block Broker recovery.
+
+**Unresolved boundary.** The wait could observe a live Broker and unsignaled
+event after the raw pipe breaks but before either owner observes retirement.
+It cannot qualify that interval. A signal failure while the Broker stays
+alive also leaves the old handle unsignaled. The platform/IPC owner needs
+fail-closed delivery for both cases, plus the same ordering for notices, Stop,
+endpoint retirement, sampled discontinuity and service replacement. Before
+selecting a transport, establish the exact peer-token path that conveys a
+wait-only event without granting the Engine broader Broker process access.
+Use one original channel and at most one successor under the existing cutoff
+in an admitted inert case. Require one healthy and one fresh reissued receipt
+to reach their own acceptance point once each. Signal before the wait, terminate the original
+Broker, retire the channel, substitute an equal-number foreign Broker, and
+cross the original cutoff during the wait. Each must leave zero new current
+history and unchanged freshness. Observe original handles through retirement.
+If the channel or rights guarantee cannot be established, keep this candidate
+held and retain the existing OPEN-4 local RPC fallback condition.
+
+This is a source feasibility disposition. No native wait, handle transfer,
+Core admission or clock effect executed. An event also carries no physical
+timing envelope. W11-W01 calibration and the independent trust, date, scale
+and quality prerequisites continue to gate positive sample admission.
+
 ###### Consume-once admission handoff for original joined protected receipts — 27 November 2026
 
 **Current source child. Implementation and configured development checks passed.
@@ -41767,9 +41870,22 @@ On `0579c8b` plus the workflow patch, 34 timing and 44 cross-link cases
 passed. Empty and failing selections stopped the step. Bubblewrap passed
 34 timing and 48 cross-link cases on the combined working tree.
 
-Close QA-CI-1 when the hosted candidate log shows timing-reader execution
-and a passing Rust-writer check. Native facade and physical-reference
-qualification remain open.
+**QA-CI-1 closed on `02955b5246a0d9d09209dab1a04230c4094eb3e7`.**
+The [hosted Rust job](https://github.com/DavidOsipov/NevroTick/actions/runs/48775510585/job/149950245185)
+reported that exact checkout, 34 timing-reader cases and 48 cross-link
+cases passing, and `PASSED — portable timing writer and reader`. The
+named raw cases include the original FILETIME order and wrong-second-leg
+refusals. The complete job passed with the explicit KE graph and product
+steps. The inert service checkpoint was skipped.
+
+The `qa-subagent-dispatch` and `qa-context-checkpoint` readback used
+`qa-ci-1-hosted-20261211.SasEcmcG/job-log-excerpt.txt` under the private
+NevroTick evidence root (SHA-256
+`22bdace7d2423f43a1f056f6de95388097fa16a42c32854361d260e31b958544`).
+Raw lines 117–118, 601–603, 654–656 and 2059–2069 bind the checkout,
+counts and writer-to-reader result. GitHub published no separate writer
+artifact. Native facade and W11-W01 physical-reference qualification remain
+open.
 
 ### AUD12-T1 — isolate the between-job reversal from member containment
 

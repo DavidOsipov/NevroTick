@@ -28,7 +28,7 @@ LIBRARY: str = "src/lib.rs"
 INTEGRATION: str = "tests/roughtime_verification.rs"
 ROSTER: dict[str, list[str]] = {
     LIBRARY: [f"roughtime::fixture::unit_{index:02}" for index in range(40)],
-    INTEGRATION: [f"fixture::integration_{index:02}" for index in range(67)],
+    INTEGRATION: [f"fixture::integration_{index:02}" for index in range(68)],
 }
 LIB_HEADER: str = (
     "     Running unittests src/lib.rs "
@@ -135,7 +135,7 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
             INTEGRATION: declared_tests(engine / INTEGRATION),
         }
         self.assertEqual({binary: len(names) for binary, names in declared.items()},
-                         {LIBRARY: 40, INTEGRATION: 67})
+                         {LIBRARY: 40, INTEGRATION: 68})
         self.assertEqual(roster, declared)
 
     def test_registered_sources_separate_fixture_implementations(self) -> None:
@@ -181,7 +181,7 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
             roster: dict[str, list[str]]
             policy, roster = MODULE.read_roughtime_line_policy(root)
             self.assertEqual({name: len(cases) for name, cases in roster.items()},
-                             {LIBRARY: 40, INTEGRATION: 67})
+                             {LIBRARY: 40, INTEGRATION: 68})
             self.assertEqual(policy["line_minimum_percent"], 90)
             self.assertEqual(len(policy["critical_files"]), 12)
 

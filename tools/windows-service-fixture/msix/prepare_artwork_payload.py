@@ -13,8 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prepare_payload as stage
 from check_artwork_package import PRI_SIGNATURE
 from check_package import is_sha256, parse_xml
+from metadata.pipeline.delivery import _equal
 import verify
-from windows_pe import MAX_PE_BYTES, read_export_pair, ui_resource_payloads
+from windows_pe import MAX_PE_BYTES, pe_image_declarations, read_export_pair, ui_resource_payloads
 
 IDENTITY: str = "NevroTick.S06.ArtworkLab"
 UI_IMAGE: str = "nevrotick-ui.exe"
@@ -141,7 +142,7 @@ def guarded_ui_snapshot(
     path: Path, pin: str, map_path: Path, *, generation: str, matching_ui: bytes,
     matching_build: UiBuildInputs,
 ) -> tuple[bytes, UiBuildInputs]:
-    """Join the guarded UI to the selected authoring generation and build inputs."""
+    """Admit held guarded UI bytes and build inputs before returning them for staging."""
     descriptor: int
     anchor: Path
     with stage.held_directory(path) as (descriptor, anchor):
@@ -186,6 +187,18 @@ def guarded_ui_snapshot(
         stage.require(all(type(entry.get(name)) is type(value) and entry[name] == value
                           for name, value in observed.items()),
                       "Guarded UI PE entry differs from the pinned link receipt.")
+        versioninfo: dict[str, object] = report["ui_versioninfo"]
+        has_object: bool = "object_artifact" in entry
+        # Earlier map-only receipts may omit the static module inventory.
+        if has_object or "static_imports" in versioninfo:
+            stage.require(_equal(versioninfo.get("static_imports"), {
+                "direct": observed["direct_import_modules"], "delay": [],
+            }), "Guarded UI static imports differ from the pinned receipt.")
+        declarations: dict[str, str | int] = pe_image_declarations(
+            data, Path(image), subsystem="gui", imports=True,
+        )
+        stage.require(_equal(versioninfo.get("pe_declarations"), declarations),
+                      "Guarded UI PE declarations differ from the pinned receipt.")
         stage.require(ui_resource_payloads(data) == ui_resource_payloads(matching_ui),
                       "Guarded UI embedded resources differ from the checked authoring handoff.")
         return data, guarded_build

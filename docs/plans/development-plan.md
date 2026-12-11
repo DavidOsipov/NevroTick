@@ -732,7 +732,7 @@ or evidence before the corresponding acceptance claim.
 | Integration and compatibility migration — [evolve-data-contracts], affected Rust/service/UI/security owners and [qa-integration-tests]/[qa-contract-tests] | Connect actual producers, adapters and consumers; implement the agreed version/state/lifecycle transition and recovery/rollback behavior. Assign every cross-worker seam, inspect combined source/artifacts and exercise affected integrated paths. Component results retain their scope until the combined candidate is verified. |
 | Build, package and release preparation — [maintain-windows-metadata], [security-build-deployment], affected dependency/service/security owners and [qa-package-artifacts] | Prepare the complete hardened MSIX, service/helper provisioning, metadata, shipped/signing inventory and install/update/recovery behavior under the existing delivery decisions. Independent source/metadata/package work can proceed when interfaces are settled; one owner controls each package/signing output. Preserve source, submitted and delivered identities, actual trust/lifecycle gates and David's submission/public-release authority. |
 | Verification, independent review and qualification — phase-required/triggered QA leaves, [qa-test-planning], [qa-regression-selection], [qa-test-orchestrator] when needed, [qa-independent-review]/[qa-final-qualification] at prescribed exits | Design and execute complementary positive/negative/boundary, property/model, mutation, fuzz, security and other required strategies from the matrix below. Tie independent expectations to actual consumers and effects. Reconcile every obligation on the integrated candidate; reviews and test counts do not substitute for implementation or missing evidence. |
-| Documentation, handoff and resume — [plan-code-change], [qa-context-checkpoint]; [qa-pre-commit] for authorized commit preparation | Update existing canonical/task records with actual decisions, implemented artifacts, source/patch identity, results, incomplete work, live effects, budgets and next action. Reconcile worker completion and integration before reassignment. Resume the next ready dependency under existing authorization, retaining required review, signing and release boundaries. |
+| Documentation, handoff and resume — [plan-code-change], [qa-context-checkpoint]; [qa-pre-commit] for staged-candidate review or authorized commit preparation | Update existing canonical/task records with actual decisions, implemented artifacts, source/patch identity, results, incomplete work, live effects, budgets and next action. Reconcile worker completion and integration before reassignment. Resume the next ready dependency under existing authorization, retaining required review, signing and release boundaries. |
 
 ### Checkpoint skill application
 
@@ -747,9 +747,13 @@ before dependent work. Use [development delegation](#development-delegation),
 
 Keep one compact record in the **existing task**, using:
 `stage | skill/path + requirement/trigger | concrete action | evidence/status | gap owner/next condition`.
-Before work, state intended action/evidence; afterward record actual application
-and result. Small understood edits need a short entry, no extra report tree.
-Reuse unchanged guidance and valid evidence; re-read/recheck affected changes.
+Before each stage, record the intended action and evidence. For behavior or
+verification changes, name the actual consumer, a healthy case, an independently
+chosen refusal and the target that can observe both.
+Record the candidate, executed checks, unmet conditions and next action in
+the same entry. Reload it after compaction or handoff. Reconcile actual files,
+index, running work and budgets before continuing. Small edits need only a
+short entry. Reuse evidence under the existing testing contract.
 
 Account for every due obligation: **planned**, **executed with result**,
 **qualified evidence reused**, **blocked/incomplete**, **N/A with applicability
@@ -843,7 +847,8 @@ and again at closeout when relevant evidence has changed.
 
 UI-M0 history stays on its existing task; the selected Slint migration uses the
 existing [S0.5 amendment](../../tasks/s0.5-ui-comparison.md#ordered-work-and-observable-exits): [implement-native-ui], section 3 Rust/contracts,
-applicable [qa-component-tests]/[qa-contract-tests]/[qa-static-checks], native
+applicable [qa-component-tests]/[qa-contract-tests]/[qa-static-checks],
+[qa-i18n-localization] for affected catalog and presentation paths, native
 memory guidance and M0 observations. Full P5 reading/testing does not activate
 D1–D3 early merely because an agent is working on the fixture UI. Read
 [dependency-updates] for the newly selected Slint graph; apply full
@@ -860,11 +865,13 @@ tool on every change.
 | CPU baseline admission or runtime feature dispatch | [implement-cpu-dispatch]; [optimize-rust-performance] for measured path selection. Preserve x86-64-v3 and qualify actual process/OS admission. |
 | Unknown producer-to-consumer/effect path | [qa-data-flow-analysis]; its CodeQL reference when the source path cannot otherwise be established. Tool extraction coverage limits remain explicit. |
 | Coherent module completion, V1 release reconciliation or a named early sanitizer diagnostic/prerequisite | [qa-sanitizer-qualification] and only its applicable manuals; use [hardening §9.5.3](../windows-time-development-hardening.md#953-sanitizer-qualification-at-module-completion-and-before-v1) and [additional applicability §9.5.4](../windows-time-development-hardening.md#954-additional-sanitizer-and-hardening-applicability). Keep ordinary development checks, separate native/analysis scopes, mechanism/product evidence and existing execution holds; route deployment protections to their existing owners. |
-| A failure, regression or disputed result | [qa-failure-triage]; [qa-system-stabilization] only for a bounded multi-defect convergence effort. Preserve first failure and healthy control. |
+| A failure, regression or disputed result | [qa-failure-triage]; [qa-system-stabilization] for a bounded failure spanning stages or unclear dependencies. Preserve first failure and healthy control. |
+| Requested independent audit of a commit, range or PR | [qa-independent-commit-audit](../../.agents/skills/testing/qa-independent-commit-audit/SKILL.md). Freeze the reviewed candidate and reconcile specialist and judge evidence. |
+| New or materially revised skill, or demonstrated agent workflow failure | [qa-skill-evaluations](../../.agents/skills/testing/qa-skill-evaluations/SKILL.md). Use a bounded representative case and independent outcome checks. |
 | Useful independent development slices, multiple delegated owners or interrupted work | [plan-code-change] and [development delegation](#development-delegation); [qa-subagent-dispatch]/[qa-context-checkpoint] as triggered. One record, exclusive mutable ownership and integrated acceptance. |
 | Wire/persistence/version/units/validation acceptance changes | [evolve-data-contracts] with [qa-contract-tests], including old/new consumer and interrupted-migration cases. |
 | Windows product/package/distribution metadata, manifests or generated resources | [maintain-windows-metadata], affected build/deployment owners and [qa-package-artifacts]. Resolve canonical fields and generated projections before signing or artifact claims. |
-| More state transitions/interleavings than ordinary examples cover | [qa-model-based-testing], [qa-state-concurrency-lifecycle]; choose Loom/Kani only for a named feasible model/proof obligation. |
+| More state transitions/interleavings than ordinary examples cover | [qa-model-based-testing], [qa-state-concurrency-lifecycle]; admit Loom only for a named feasible model. Kani follows the [post-V1 proof deferral](../nevrotick-owner-decisions.md#141-first-release-deferral--6-november-2026). |
 | Concrete compiler diagnostic, borrow/drop issue, or Send/Sync problem | Respectively [rust-compiler-errors], [rust-borrow-semantics], [rust-send-sync]. Do not change architecture just to silence the compiler. |
 | Available admitted native Windows UI automation | [winapp-ui-automation]; automation supplements actual keyboard/Narrator observations. Do not install a tool just to follow a preferred path. |
 | Owned Windows Sandbox configuration or Windows/WSL-to-guest control | [manage-windows-sandbox](../../.agents/skills/environment/manage-windows-sandbox/SKILL.md). Check the incident and task holds before any Windows command, including preflight or launch. The skill does not clear a hold, admit a blocked artifact or qualify guest/product recovery. |
@@ -873,7 +880,7 @@ tool on every change.
 | Other native handles, callbacks, FFI or cancellation | [Rust/Windows boundaries](../../.agents/skills/implementation/implement-rust/references/rust-windows.md) and relevant [Windows memory diagnostics](../../.agents/skills/testing/references/windows-memory.md); service mechanics apply only when that owner is reached. |
 | Optional NTS/DNS persistence, root protection or fallback | [Protected-storage plan](windows-protected-storage.md), [upstream lessons](windows-protected-storage-upstream-lessons.md), [security-crypto-secrets], [security-windows-privileges], [security-privacy-logging] and [evolve-data-contracts]; apply [qa-contract-tests], [qa-security-boundaries], [qa-state-concurrency-lifecycle] and [qa-fault-recovery] at the stage-specific exits in section 8.4. Native memory/resource and package checks join when those environments are admitted. |
 | Numerical/protocol oracle or native acceptance | [Numerical/protocol truth](../../.agents/skills/testing/references/numerical-protocol.md), [Windows evidence](../../.agents/skills/testing/references/windows-evidence.md), as applicable. |
-| Authorized stage/commit preparation | [qa-pre-commit]. A phase pass itself grants no commit, push, signing or release authorization. |
+| Review a staged candidate or prepare an authorized commit | [qa-pre-commit]. A phase pass itself grants no commit, push, signing or release authorization. |
 
 ## 6. Phase implementation and acceptance gates
 
@@ -1485,7 +1492,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**11 December 2026, main `0579c8b`.** Use this routing with the
+**11 December 2026, main `02955b5`.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1497,7 +1504,10 @@ passed its source checkpoint. For ordinary protected receipts, the
 still reaches `MappingUnavailable` when its preceding checks succeed.
 Continue the local-clock revision and withdrawal supplier through the
 [broker reply consumer](../../tasks/windows11-integration.md#refuse-withdrawal-at-private-clock-reply-consumption--11-december-2026)
-and the [Engine receiving handoff](../../tasks/engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026).
+and the [Engine history boundary](../../tasks/engine-transport-pilot.md#clock-withdrawal-at-the-engine-history-boundary--11-december-2026).
+The [withdrawal-event feasibility review](../../tasks/engine-transport-pilot.md#feasibility-of-an-original-broker-withdrawal-event--11-december-2026)
+identifies the original handle access and channel-loss conditions to settle
+before selecting a continuity transport.
 Positive admission requires qualified full-span mapping and withdrawal,
 current strict NTS trust, and independent date/era/scale and quality evidence.
 The [physical-reference qualification](../../tasks/windows11-integration.md#reference-feasibility-disposition--26-november-2026)
@@ -1514,15 +1524,15 @@ Insufficient agreement stays below Tracking and the slice performs no clock writ
 
 | Existing owner | Next work or re-entry condition |
 | --- | --- |
-| QA-CI-1 / S2.1, W11-W01 and Rust CI | The portable job now discovers [timing and cross-link reader tests](../../tasks/engine-transport-pilot.md#qa-ci-1--include-the-python-timing-reader-tests-in-hosted-verification) before compiler acquisition. Close QA-CI-1 after exact-candidate hosted timing-reader and Rust-writer checks pass. |
+| QA-CI-1 / S2.1, W11-W01 and Rust CI | Closed on `02955b5`. The [raw hosted readback](../../tasks/engine-transport-pilot.md#qa-ci-1--include-the-python-timing-reader-tests-in-hosted-verification) confirms the timing and cross-link case runs and the portable Rust writer-to-Python reader pass. |
 | AUD11-T1 and AUD12-T1 / Engine timing | The [GNU KE suite](../../tasks/engine-transport-pilot.md#aud12-t1--isolate-the-between-job-reversal-from-member-containment) passed with modeled inputs. The Windows-specific matrix passed MSVC-target compile and Clippy. Rebind the changed receiving test and current roster before affected metric qualification. Native execution of the matrix and actual capture remain open. |
 | PEER-01 / standalone NTS-KE peer and dependency owner | Both [standalone policy rows](../../tasks/engine-transport-pilot.md#restore-standalone-advisory-acquisition-and-reproduce-the-policy-stop) refused yanked `pin-project-lite 0.2.17`. Re-enter with a separately admitted successor lock, fresh metadata and both frozen policy checks. A matching peer link and in-window trust inputs gate its offline replay. |
 | OPEN-8/R-05 / crypto and Windows platform | Advance the native access and custody matrix for the [three-root OPEN-8 binding](../../tasks/s0.1-crypto-feasibility.md#bind-all-open-8-output-roots-before-dispatch--11-december-2026). Portable exchange passed. Native mappings, reader/writer lifetime, actual resume bound and exact service-context revocation remain open. Renew and rebind expired signed inputs at admitted native re-entry. |
 | CORE-MUT / S1.3 and QA | The [`phase_plan` attempt](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026) stopped at 473 of 509 outcomes, with no accepted owner result or nine-owner union. Campaign admission is closed. Apply the [Core stop and re-entry rules](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026) before a new bounded attempt, preserving spent work and the 90%/95% gates. |
-| AUD11-RT3/RT4 / TA-W03/04/06 | The [AUD12 Roughtime readback](../../tasks/time-assurance-integration.md#roughtime-per-file-mutation-campaign-preparation) passed 107 GNU cases and all 12 line gates. Prepare admission for the proposed serial 372- and 389-descriptor whole-file groups under the existing cap of 512 per campaign. Current admission covers line coverage and enumeration. Per-file mutation and native evidence remain open. |
+| AUD11-RT3/RT4 / TA-W03/04/06 | The [12-owner listing](../../tasks/time-assurance-integration.md#re-admit-the-vendor-snapshot-and-run-the-live-listing--11-december-2026) reproduced 761 descriptors on its original candidate. The [silent-peer regression](../../tasks/time-assurance-integration.md#refuse-tcp-fallback-for-the-silent-udp-only-peer--11-december-2026) reached both fallback refusals in the new 108-case GNU coverage run. Refresh the inventory for the new identity before relying on it. The bounded campaign recipe, per-file mutation qualification and native evidence remain open. |
 | AUD11-W2 and AUD12 / W11-W02 and S3.3 | Use the [direct cutoff and exact fixture roster](../../tasks/windows11-integration.md#direct-reply-resolution-observes-the-original-cutoff--11-december-2026) and [locked-journal/compiler readback](../../tasks/development-backlog.md#aud12-locked-journal-and-compiler-evidence--11-december-2026) at their recorded GNU/static scopes. Native IPC, current journal metrics and physical durability have their own pending exits. |
 | AUD13 / S3.3, W11-W02 and S2.1 | Use the [journal archive and compiler controls](../../tasks/development-backlog.md#aud13-journal-archive-and-compiler-evidence--11-december-2026), [cross-link receipt checks](../../tasks/windows11-integration.md#aud13-e1--admit-process-and-profile-evidence-at-cross-link-intake) and [joined coordinate-failure control](../../tasks/engine-transport-pilot.md#aud13-l1--preserve-joined-history-after-failed-clock-coordinates). Keep exact source and execution identities. Native controls and current mutation qualification remain open. |
-| W11-W10 / delivery | Continue [complete MSIX preparation](../../tasks/build-optimization.md#check-the-guarded-uis-linked-crt-transition-at-artifact-admission--11-december-2026) through the supported CRT distribution and servicing choice and the runtime inventory for all shipped roles. Signing, installed lifecycle, TUF integration and final acceptance remain open. |
+| W11-W10 / delivery | The [guarded pack-input stager](../../tasks/windows11-integration.md#reconcile-the-guarded-replacement-ui-before-publishing-pack-inputs--11-december-2026) checks the replacement UI's original PE claims. Complete the PRI binding, supported CRT distribution and servicing choice and runtime inventory for all shipped roles. Signing, installed lifecycle, TUF integration and final acceptance remain open. |
 
 The [LOG-01 timing and QA-01 reporting repair](../../tasks/s1.3-source-selection-readiness.md#automaticadaptive-proposal-timing-repair--5-december-2026),
 [QA-T01/QA-T02 oracle repairs](../../tasks/development-backlog.md#journal-retry-independent-audit-and-history-control--4-december-2026)

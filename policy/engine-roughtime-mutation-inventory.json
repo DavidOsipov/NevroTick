@@ -12,6 +12,6 @@
   "maximum_mutants": 512,
   "mutation_jobs": 1,
   "campaign_admission": false,
-  "candidate_sha256": "0a6c44f722324513499b38b1bdead0843409ce8e59f500403e902bca48cec068",
-  "line_policy_sha256": "6903a759668d72dfb6672fdbb4f1db193fabd1d010dc187eabdf8421da31b796"
+  "candidate_sha256": "4f67e3984cd4ec56d1da032c7f92882c42850d65b72844c10d21ade034cb1901",
+  "line_policy_sha256": "2abb5ae5dac731cfd673e420738fe1c20ea2fca03288f902a79aff226468c33f"
 }

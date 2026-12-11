@@ -156,6 +156,21 @@ no model, global configuration, feature flag or worker limit. Current official
 sources and adaptation limits are in the
 [planning source register](.agents/skills/planning/SOURCES.md#codex-development-delegation--19-november-2026).
 
+### Codex skill checkpoint hooks
+
+The [project hooks](.codex/hooks.json) restore the workflow pointer on resume
+or compaction and pass it to fresh subagents. They emit fixed reminders.
+Review both project entries with `/hooks` and trust the checked definitions to
+enable them. [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+
+Use [development §5](docs/plans/development-plan.md#checkpoint-skill-application)
+to select skills and record their actions and evidence in the existing task.
+The hooks restore that route. Configured checks and task evidence establish
+what actually ran.
+
+Codex CLI 0.175.0 listed both entries pending trust. WSL controls ran both
+fixed-output commands. The phase map resolves all 68 repository skill leaves.
+
 ## Development CPU budget
 
 David requested **12 parallel workers** on 30 October 2026. The repository
@@ -1782,7 +1797,11 @@ uses the same entry point with `--profile roughtime --lane enumerate
 --tool-admission-profile stable-core`, a selected `--vendor-dir` and a fresh
 private `--output-dir`. The inventory policy binds the checked product map and
 exact listing command for each file. It exports raw descriptors and their
-digests. Campaign admission, viability and scoring remain separate.
+digests. Its `inventory_reservations` field lists the whole file owners
+in each planned reservation, their full descriptor digest and their
+count against the existing per-reservation cap. The aggregate listing
+still reports when it exceeds the single-campaign cap. Campaign
+admission, viability and scoring remain separate.
 
 The GNU-host harness separately admits its locked source/features and native
 LLVM-exception notice and uses archive-verified vendor metadata. This test-only

@@ -17,6 +17,7 @@ import xml.etree.ElementTree as ET
 import check_artwork_pri as pri_reader
 import prepare_artwork_payload as producer
 from test_prepare_payload import write_guarded_role_export
+from windows_pe import pe_image_declarations
 
 sys.path.insert(0, str(producer.stage.ROOT / "scripts/tests"))
 from test_windows_pe import _image, _OBSERVE_GUID, _OPTIONAL, _pdb, _UI_GUID, _ui_resource_image, linked_ui_entry_fixture
@@ -670,6 +671,12 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                 "object_sha256": object_hash, "map_sha256": sha256(link_map).hexdigest(),
             },
         }
+        versioninfo: dict[str, object] = receipt["ui_versioninfo"]
+        versioninfo["pe_declarations"] = pe_image_declarations(
+            guarded, Path(self.ui_path.name), subsystem="gui", imports=True,
+        )
+        if with_entry_object:
+            versioninfo["static_imports"] = {"direct": ["kernel32.dll"], "delay": []}
         if missing_guard:
             del receipt["ui_preentry"]
         raw: bytes = json.dumps(receipt).encode("utf-8")
@@ -816,6 +823,79 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             *self.artwork, *role_images, self.ui_path.name, "AppxManifest.xml", "resources.pri",
         })
         self.assertFalse((self.output / object_path.name).exists())
+
+    def test_guarded_ui_refuses_conflicting_pe_claims_before_publishing(self) -> None:
+        fixture: tuple[tuple[str, ...], bytes] = self.guarded_fixture(with_entry_object=True)
+        options: tuple[str, ...] = fixture[0]
+        receipt: Path = Path(options[1]) / "verification.json"
+        original: bytes = receipt.read_bytes()
+        report: dict[str, object] = json.loads(original)
+        versioninfo: object = report["ui_versioninfo"]
+        assert isinstance(versioninfo, dict)
+        declarations: object = versioninfo["pe_declarations"]
+        assert isinstance(declarations, dict)
+        self.assertEqual(declarations["direct_import_descriptors"], 1)
+        cases: tuple[tuple[str, str, object, str], ...] = (
+            ("substituted-import", "static_imports", {"direct": ["version.dll"], "delay": []}, "static imports"),
+            ("missing-imports", "static_imports", None, "static imports"),
+            ("boolean-count", "pe_declarations", {**declarations, "direct_import_descriptors": True},
+             "PE declarations"),
+            ("missing-declarations", "pe_declarations", None, "PE declarations"),
+        )
+        label: str
+        field: str
+        value: object
+        diagnostic: str
+        for label, field, value, diagnostic in cases:
+            self.output = self.root / label
+            changed_versioninfo: dict[str, object] = dict(versioninfo)
+            if value is None:
+                del changed_versioninfo[field]
+            else:
+                changed_versioninfo[field] = value
+            changed: bytes = json.dumps({**report, "ui_versioninfo": changed_versioninfo}).encode("utf-8")
+            receipt.write_bytes(changed)
+            repinned: tuple[str, ...] = (*options[:3], sha256(changed).hexdigest(), *options[4:])
+            with self.subTest(label=label), patch.object(producer.stage, "role_images", return_value={}) as roles:
+                result: tuple[int, str, str] = self.invoke(self.role_args + repinned)
+                self.assertEqual(result[:2], (1, ""), result[2])
+                self.assertIn(diagnostic, result[2])
+                roles.assert_not_called()
+                self.assertFalse(self.output.exists())
+
+        receipt.write_bytes(original)
+        self.output = self.root / "restored-guarded-ui"
+        with patch.object(producer.stage, "role_images", return_value={}) as roles:
+            restored: tuple[int, str, str] = self.invoke(self.role_args + options)
+            self.assertEqual((restored[0], restored[2]), (0, ""))
+            roles.assert_called_once()
+        self.assertEqual((self.output / self.ui_path.name).read_bytes(), fixture[1])
+
+    def test_map_only_guarded_ui_keeps_the_original_declarations_requirement(self) -> None:
+        fixture: tuple[tuple[str, ...], bytes] = self.guarded_fixture()
+        options: tuple[str, ...] = fixture[0]
+        receipt: Path = Path(options[1]) / "verification.json"
+        original: bytes = receipt.read_bytes()
+        report: dict[str, object] = json.loads(original)
+        versioninfo: object = report["ui_versioninfo"]
+        assert isinstance(versioninfo, dict)
+        self.assertNotIn("static_imports", versioninfo)
+        del versioninfo["pe_declarations"]
+        changed: bytes = json.dumps(report).encode("utf-8")
+        receipt.write_bytes(changed)
+        repinned: tuple[str, ...] = (*options[:3], sha256(changed).hexdigest(), *options[4:])
+        with patch.object(producer.stage, "role_images", return_value={}) as roles:
+            refused: tuple[int, str, str] = self.invoke(self.role_args + repinned)
+            self.assertEqual(refused[:2], (1, ""), refused[2])
+            self.assertIn("PE declarations", refused[2])
+            roles.assert_not_called()
+            self.assertFalse(self.output.exists())
+
+            receipt.write_bytes(original)
+            restored: tuple[int, str, str] = self.invoke(self.role_args + options)
+            self.assertEqual((restored[0], restored[2]), (0, ""))
+            roles.assert_called_once()
+        self.assertEqual((self.output / self.ui_path.name).read_bytes(), fixture[1])
 
     def test_guarded_ui_refuses_changed_entry_code_even_with_a_matching_image_pin(self) -> None:
         options, guarded = self.guarded_fixture(with_entry_object=True)

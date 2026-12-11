@@ -318,6 +318,12 @@ def guarded_startup_inventory(
         raise reader.Refused("guarded UI resource facts differ from the archived PE")
     reader.require(_equal(claimed_resources.get("pe_declarations"), declarations),
                    "guarded UI PE declarations differ from the archived PE")
+    # Both guarded entry readers refuse delay imports and read the original direct modules.
+    # Map-only receipts issued before the import field retain their historical scope.
+    if has_object or "static_imports" in claimed_resources:
+        reader.require(_equal(claimed_resources.get("static_imports"), {
+            "direct": observed_ui["direct_import_modules"], "delay": [],
+        }), "guarded UI static imports differ from the archived PE")
     observed: dict[str, dict[str, object]] = {
         UI: {"sha256": image_pin, "map_sha256": entry["map_sha256"], **observed_ui},
     }

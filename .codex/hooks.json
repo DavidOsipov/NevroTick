@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(resume|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' 'Resume NevroTick work from the existing task checkpoint. Reconcile candidate, live work and holds. At stage entry use docs/plans/development-plan.md section 5 to select lifecycle, phase and triggered skills. Read the full SKILL.md for each. Record actions, evidence and next condition.'",
+            "commandWindows": "cmd.exe /d /c echo Resume NevroTick work from the existing task checkpoint. Reconcile candidate, live work and holds. At stage entry use docs/plans/development-plan.md section 5 to select lifecycle, phase and triggered skills. Read the full SKILL.md for each. Record actions, evidence and next condition.",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' 'Use the assigned NevroTick task and AGENTS.md. Before affected work apply the stage, phase and triggered skills from docs/plans/development-plan.md section 5. Read their full SKILL.md files. Return exact candidate, actions, evidence and gaps.'",
+            "commandWindows": "cmd.exe /d /c echo Use the assigned NevroTick task and AGENTS.md. Before affected work apply the stage, phase and triggered skills from docs/plans/development-plan.md section 5. Read their full SKILL.md files. Return exact candidate, actions, evidence and gaps.",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

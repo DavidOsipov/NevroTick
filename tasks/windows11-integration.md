@@ -21207,6 +21207,76 @@ mapped-object identity, descendant custody and complete-output bounds.
 Actual MakeAppx execution, signing and installed resource resolution
 remain open.
 
+#### Bind the guarded ArtworkLab import receipt to the archive — 11 December 2026
+
+W11-W10/P6, MD-P4 and CHECK-18/20/26. The archive CLI checks the
+archived UI bytes and guarded link evidence against independent pins.
+The selected slice reconciles the producer's direct and delay import
+lists at that same receiver, where a caller can supply a newly pinned
+receipt without going through the handoff reader. The readback of the
+original archived PE already checks the import names and refuses delay
+imports for the guarded profile.
+
+- Planning and custody — `plan-code-change`, `qa-context-checkpoint`
+  and `qa-subagent-dispatch`. One read-only worker traces the actual
+  archive receiver and retained artifact cohort on `02955b5`. The
+  coordinator owns the archive checker and its controls.
+- Implementation and test selection — `maintain-windows-metadata`,
+  `security-build-deployment`, `qa-package-artifacts`, `qa-test-planning`,
+  `qa-environment-preflight` and `qa-regression-selection`. Preserve
+  the exact original matching PE, map, object and role receipts. The
+  CLI must accept the matching roster and refuse a wrong direct
+  module, a claimed delayed module and an omitted roster in an
+  object-backed receipt, with all outer pins rebound. Earlier
+  map-only receipts can omit the list. Use the same archived bytes for
+  the refusal and healthy replay. Run one focused predecessor check
+  and one final isolated check of the affected archive and stager
+  suites, each with a 100-second outer limit.
+
+This slice exercises private archive qualification. The production
+maintenance helper, production service artifacts, CRT delivery
+selection and native module closure remain W11-W10 dependencies.
+
+The focused predecessor exercise reached all three object-backed
+subcases. Each returned success with a mismatched or absent claim, and
+each failed its refusal assertion. The corrected receiver shares the
+original entry reader's module list and empty delay roster. It preserves
+the legacy map-only receipt without a roster and refuses a false claim
+when that format supplies one. The restored object-backed receipt produces
+byte-identical output to its first accepted run.
+
+`qa-final-qualification` readback used the two-file candidate tree
+`804035b69f6b584eaeb0619dcacddd652bf44dcd` over `02955b5`. Python
+3.12.3 under a read-only Bubblewrap checkout and private network and
+temporary storage ran all 130 tests in the ArtworkLab and service
+archive/staging suites in 30.552 seconds, with no failure or skip.
+`scripts/check-strict.py --workspace` and Git whitespace checks passed.
+Fresh `qa-independent-review` traced both entry readers to the same
+archive bytes and identified one missing healthy compatibility case.
+The final tree `129cf5668e8a1f1bdc0f3cf7406bfa00a676d1f4` adds that
+matching map-only receipt control and keeps the checker unchanged. The
+focused archive CLI method passed on the final tree in 7.871 seconds.
+The first suite result retains its original tree. This changes a
+portable packaging verifier, with no changed Rust metric owner or native
+execution.
+
+| Record under `p6-archive-imports-20261211.jXCCqc7U/` | SHA-256 |
+| --- | --- |
+| `candidate.patch` | `d506fc0ccbacc78b8f08b7657ddba38e9cf3d09787e827529cfcd48a9c9be385` |
+| `red.log` | `1f0630066cc4a6a249ea0ed8ee8971b5cce1dc3f99f14412c2a667e5934667ef` |
+| `green.log` | `985aaae5b9b849e94b59db88ed973455c26138d97111c864c75b7768e1ef14dd` |
+| `strict.log` | `824436bccf77218e231dbb32aa390eddbd2e952d4a203a2c10e5210fe0807814` |
+| `final.patch` | `e962e7f0d5c6d29736bd20f75fe930fc8c811e7dc724d1273c72586fd9d5eda7` |
+| `final-focused.log` | `a31a909774c7b76322b75e791d8780b14ba3c3257f28d04fdd420aa74e71292a` |
+
+The matching guarded UI and laboratory service cohort contains the
+linked images and receipts. A matched packed artifact was unavailable
+for this check. The historical map-only compatibility controls use
+synthetic archive bytes. Re-enter artifact qualification with the
+actual complete package, exact admitted per-role CRT delivery and
+source/module inventories, and the already required native lifecycle
+prerequisites.
+
 #### Build the matching guarded ArtworkLab inputs — 11 December 2026
 
 W11-W10/P6 and CHECK-18/20/24/26. Freeze the shared source tree for the guarded
@@ -30472,4 +30542,50 @@ archive reader. The final 25-case run on combined tree
 
 This is guarded laboratory archive inspection. Native mitigation,
 signature verification, product role assembly and installed MSIX
+qualification remain open.
+
+#### Reconcile the guarded replacement UI before publishing pack inputs — 11 December 2026
+
+W11-W10/P6, MD-P4 and CHECK-18/20/26/27. The
+[ArtworkLab pack-input stager](../tools/windows-service-fixture/msix/prepare_artwork_payload.py)
+now compares the guarded replacement PE's imports and typed declarations
+with its independently pinned receipt before loading the service roles or
+publishing the payload. Both receipt formats require PE declarations.
+Historical map-only receipts may omit the static-import roster. When they
+carry it, the roster must match the original image. The existing entry,
+PE/PDB, generated-resource and exact-build checks apply before staging.
+
+`plan-code-change`, `security-build-deployment`, `maintain-windows-metadata`,
+`qa-package-artifacts`, `qa-integration-tests` and `qa-regression-selection`
+traced the guarded export through staging and archive readback. The predecessor
+staged the same original PE with all four contradictory object-backed receipts.
+The final CLI controls refuse a same-count import substitution, either missing
+field, a Boolean replacing an integer declaration, and a map-only receipt
+with missing declarations. Each refusal leaves output absent and makes no
+service-role call. Restored receipts stage the exact original PE. A fresh
+independent review identified that map-only declarations must remain required
+and verified the corrected branch and control.
+
+The read-only, network-isolated Python 3.12.3 run passed all 43 payload tests
+on source tree `311a92a2a8ab09c2ab8fc4dc8892ef07cffc9aec`. The unchanged
+archive reader passed all 25 tests in the same slice. Both retained guarded
+exports passed the final PE admission path: the 30 November map-only export
+and the 11 December object-backed export each matched 18 declarations, 27
+direct imports, zero delay imports and `0xA00` dependent-load flags.
+
+| Record under `p6-guarded-payload-static-20261211.dQhzbyTM/` | SHA-256 |
+| --- | --- |
+| `red.log` | `bde5556aa3542837fce8f14bd384827da26d56b63dd9eb1e6ff755b08c7ba34d` |
+| `payload-final.log` | `9add86495a1b624128a15f0401ca28dfc9f3e4119ea37ce65102573fb3fcd549` |
+| `archive-final.log` | `1aee27ae460b992bcf220455623e5c5e2cefd5323aa82fd1c4f278279bc6820e` |
+| `retained-final.jsonl` | `d4ebc80ce1123678d035f42330b53135a1101721f47b7319897a3c2f0c5ef41c` |
+
+The PRI custody review matched all 55 held input files and the 53 historical
+recipe inputs, including the original 51 PNGs. The original output directory
+is absent. The archived session retained the recipe and documentation, with
+no recovered original Detailed XML or pinned paired receipt. The archived
+PRI remains historical evidence. The pack prerequisite is the complete
+original PRI/XML/receipt set or a fresh admitted offline 51/50 case under the
+existing mapping, output and descendant-lifetime conditions. Production CRT
+servicing, native loading, the four product role inputs, signing and installed
 qualification remain open.

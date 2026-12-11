@@ -4235,6 +4235,92 @@ mod ordered_round {
         Ok(())
     }
 
+    /// Only the silent peer's own advertised route can admit a fresh TCP chain.
+    ///
+    /// # Errors
+    /// Returns an unexpected fixture, round, or original retry result.
+    ///
+    /// # Panics
+    /// Panics if either entry waits or borrows another peer's route, changes the signed
+    /// prefix, or releases the silent peer's retry floor.
+    #[test]
+    fn unanswered_udp_only_peer_cannot_use_another_peers_tcp_route() -> TestResult<()> {
+        let (servers, listener): ([Server; 3], TcpListener) = same_address_fallback_peers()?;
+        let tcp: SocketAddr = listener.local_addr()?;
+        let mut bindings: [RetryBinding<'_>; 3] = transport_bound_fallback(&servers, tcp)?;
+        let calendar: LeapKnowledge<'static> = bundled_leap_knowledge()?;
+        let authority: RecoveryControl = RecoveryControl::new();
+        let controls: [RoundControl; 2] = [RoundControl::new(), RoundControl::new()];
+        let runtime: Runtime = Builder::new_current_thread().enable_time().build()?;
+        let peers: [RetryRoundPeer<'_>; 3] =
+            bound_retry_roster(&mut bindings, &servers, Some(tcp))?;
+        let mut recovery: ControlledRecovery<'_> = checked(ControlledRecovery::new_with_fallback(
+            &authority,
+            ROUND_BUDGET + ROUND_BUDGET,
+            recovery_date_policy(&calendar)?,
+            peers,
+            UDP_WAIT,
+        ))?;
+        let mut prefix: Vec<SignedFrames> = Vec::with_capacity(2);
+        let terminal: (Instant, Instant) = {
+            let mut first: RecoveryRound<'_> =
+                checked(recovery.begin_bound(&controls[0], ROUND_BUDGET, PROBE_BUDGET))?;
+            for server in &servers[..2] {
+                let (frames, progress): (SignedFrames, Result<ProbeProgress, RoundError>) =
+                    recovery_leg(&mut first, server, DATE_UNIX_SECONDS)?;
+                assert_eq!(checked(progress)?, ProbeProgress::Accepted);
+                prefix.push(frames);
+            }
+            assert_eq!(checked(first.start_next())?, servers[2].address);
+            let (_request, _sender): (Vec<u8>, SocketAddr) = receive_request(&servers[2].socket)?;
+            // Let the original response cutoff pass without spending the read budget.
+            thread::sleep(UDP_WAIT);
+            let before: Instant = Instant::now();
+            let silence: Result<ProbeProgress, RoundError> = first.poll();
+            assert!(
+                matches!(
+                    silence,
+                    Err(RoundError::Exchange(ExchangeError::Unanswered))
+                ),
+                "unexpected silence outcome: {silence:?}"
+            );
+            let after: Instant = Instant::now();
+            assert_eq!(first.status(), RoundStatus::Unavailable);
+            (before, after)
+        };
+        let scheduled: TestResult<()> = runtime.block_on(async {
+            tokio::select! {
+                biased;
+                result = recovery.begin_scheduled_fallback(&controls[1], ROUND_BUDGET, PROBE_BUDGET) => {
+                    assert!(matches!(result, Err(RoundError::FallbackUnavailable)));
+                    Ok(())
+                }
+                () = ready(()) => Err("UDP-only peer entered a fallback wait".into()),
+            }
+        });
+        scheduled?;
+        assert!(matches!(
+            recovery.begin_bound(&controls[1], ROUND_BUDGET, PROBE_BUDGET),
+            Err(RoundError::FallbackUnavailable)
+        ));
+        let retained: &[Receipt] = recovery.fallback_prefix().ok_or("missing signed prefix")?;
+        assert_eq!(retained.len(), 2);
+        for (receipt, (request, response)) in retained.iter().zip(prefix) {
+            assert_eq!(receipt.request_frame(), request);
+            assert_eq!(receipt.response_frame(), response);
+        }
+        assert!(matches!(listener.accept(), Err(error) if error.kind() == ErrorKind::WouldBlock));
+        drop(recovery);
+        refused_retry_floor(
+            &mut bindings[2],
+            &servers[2].socket,
+            servers[2].address,
+            terminal,
+            FIRST_RETRY_WAIT,
+        )?;
+        Ok(())
+    }
+
     /// Exercise scheduler admission at the same UDP and TCP address after silence.
     ///
     /// # Errors

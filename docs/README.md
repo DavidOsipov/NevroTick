@@ -1514,6 +1514,64 @@ The [LLVM settings matrix](windows-time-development-hardening.md#66-llvm-setting
 
 **Deterministic fixture work, 30 October 2026:** [S1.1e](../tasks/s1.1-deterministic-harness.md) records its qualified private driver/oracle candidate; its reviewed test delta is in the shared checkout. [S1.2](../tasks/s1.2-regression-readiness.md) records the qualified private coefficient, residual, normalization and atomic-history candidates, their independent expectations and actual test, per-file analysis, fuzz and cross-build evidence. The reviewed core and current build-policy merge are now in the shared checkout. The exact integrated staging candidate passed 191 ordinary tests, 53 doctests and 164 optimized tests, Linux and Windows dependency checks, and a Windows cross-build. Native Windows behavior, production integration and full S1.2/P1 remain incomplete.
 
+## Agent workstream routing
+
+Use the [current continuation](plans/development-plan.md#current-v1-continuation),
+[task map](../tasks/README.md) and [workspace roster](../Cargo.toml). The
+[source owner map](plans/development-plan.md#1-purpose-authority-and-current-state)
+distinguishes shipped candidates, fixtures and planned components. Use the
+affected routes below at stage entry.
+
+- **Core, Engine and time.** Follow [S1.3](../tasks/s1.3-source-selection-readiness.md),
+  [Engine receiving](../tasks/engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026),
+  and [S1.4 leap policy](../tasks/s1.4-leap-policy.md). Qualify actual clock
+  mapping, withdrawal, trust, scale and once-only Core admission. Scope the
+  engine-only current-thread runtime and TLS provider graph through
+  [architecture §18.6.1](windows-time-architecture.md#1861-engine-runtime-decision-and-alternatives)
+  and [§18.7.1](windows-time-architecture.md#1871-license-gate-and-finite-provider-choice).
+  Use [OD-23](nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)
+  for working-population agreement and [OD-02 §4.7](nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
+  for brokered recovery.
+- **Windows adapters and IPC.** Reuse [role-owned adapters](windows-time-architecture.md#34-shared-windows-adapters-and-diagnostics)
+  and the [IPC contracts](windows-time-architecture.md#54-native-ipc-implementation-and-qualification).
+  Use the [W11 task](../tasks/windows11-integration.md), its
+  [second-pass assignments](../tasks/windows11-integration.md#44-microsoft-learn-second-pass-integration--3-november-2026)
+  and the [two-family matrix](../tasks/windows11-integration.md#432-two-family-windows-qualification-matrix--5-november-2026).
+  Reconcile SDK declarations with generated bindings. Qualify effective caller
+  identity, endpoint ownership, fatal reversion and original native completion
+  under [hardening §9.9](windows-time-development-hardening.md#99-ipc-identity-framing-and-native-lifetime-verification).
+  W11-W01 resumes on changed reference or method evidence, or an owner decision.
+- **Protected storage.** Use [architecture §12.1.2](windows-time-architecture.md#1212-protected-optional-storage-and-explicit-fallback),
+  the [storage task](../tasks/windows-protected-storage.md) and the
+  [imported queue](plans/development-plan.md#imported-hardening-work-queue).
+  ST-W01 documentation is complete and its engineering freeze is open.
+  ST-W02 is unadmitted. Apply ST-W03–ST-W07 before related filesystem, CNG,
+  mitigation, IPC-completion, sensitive-memory or diagnostic adapters.
+  Retain the storage pause, actual completion, mandatory-state ownership
+  and the candidate gates for RedirectionGuard and hardware rollback epochs.
+- **UI.** Use [architecture §16.5](windows-time-architecture.md#165-restricted-first-ui-milestone-ui-m0),
+  the [Slint handoff](../tasks/slint-gui-handoff.md) and
+  [S0.5 addenda](../tasks/s0.5-ui-comparison.md). Follow the
+  [design and brand references](#ui-design-and-brand-references) for v0.4.
+  Apply the [localization design](plans/ui-localization.md) to actual
+  catalog, Rust and toolkit consumers. Check the
+  [archived React dependency findings](../tasks/ui-m0.md#publication-and-hosted-qualification)
+  before executing the historical viewer.
+- **Windows hardening and delivery.** Apply
+  [hardening §6.2–6.4](windows-time-development-hardening.md#62-target-specific-windows-compilerlinker-settings)
+  and the [build task](../tasks/build-optimization.md#required-v3-and-maximum-compatible-hardening--6-november-2026)
+  to exact process roles and emitted bytes. W11-W10 owns complete direct MSIX
+  and TUF delivery. Preserve [all-file signing](windows-time-signing-guide.md#41-required-signatures-for-the-shipped-inventory),
+  [native trust checks](windows-time-signing-guide.md#61-direct-msix-trust-and-publication-boundaries),
+  and [release authority](release-policy.md). Use the
+  [updater plan](windows-time-update-assessment.md) for the single Update now
+  decision and qualified client, time and recovery prerequisites.
+- **Diagnostics.** Follow [architecture §12.3](windows-time-architecture.md#123-logging-and-support)
+  and [hardening §9.8](windows-time-development-hardening.md#98-diagnostics-and-shared-adapter-verification).
+  Use typed fields, per-process sinks, required-event routing and authorized
+  expiring DEBUG sessions. Derive current UI and clock-journal state from
+  their actual owners.
+
 ## Reading guide
 
 | Order | Document | Scope and status |

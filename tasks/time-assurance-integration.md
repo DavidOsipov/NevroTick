@@ -6188,3 +6188,218 @@ descriptors. Campaign admission remains closed.
 | --- | --- |
 | `roughtime-coverage-final/verification.json` | `acf53a9d79cc0e4b53a405d229f6d595f6d29e64a3cfb0c0deeb053e9600686d` |
 | `roughtime-inventory-final/verification.json` | `ea204e666b17e499f80dc79f0d86b39c48bc72f05727cb82758ae19c854af2d1` |
+
+#### Bind the whole-file reservation readback — 11 December 2026
+
+TA-W03/04/06 and CHECK-9/24/25/27. The ready verification slice binds
+the two documented reservations to the actual inventory receiver.
+It preserves the original per-file lists as the source of the
+denominator. A complete listing partitions every file once and reports
+each reservation's raw descriptor count and digest. A missing, repeated
+or foreign file refuses the reservation readback. An over-cap group is
+reported as such, even when the other group fits. No mutation command,
+campaign admission or score follows this report.
+
+- Scope and custody — `plan-code-change`, `qa-context-checkpoint` and
+  `qa-subagent-dispatch`. A read-only reviewer traces the existing
+  listing consumer and the frozen AUD13 evidence. The coordinator owns
+  changes to the Engine inventory verifier and its tests.
+- Checkpoint — `qa-mutation-testing`, `qa-coverage-gap-analysis`,
+  `qa-test-planning`, `qa-environment-preflight` and
+  `qa-regression-selection`. Exercise the inventory receiver through
+  its existing twelve-file enumeration. Keep healthy whole-file groups,
+  omitted or substituted owners and an exact-cap and over-cap neighbor.
+  Replay the externally pinned AUD13 raw listing through the checked
+  parser and receiving function against the current product and line
+  policy. Allow one isolated focused test run and one read-only replay
+  with 60 seconds each. Tool invocation is outside this replay.
+
+All 19 focused Roughtime inventory and line-admission controls passed
+in network-isolated Python 3.12.3 on tree
+`8bcec8e20fc68d4d2f3275a1e00671f8e1c7473c` over `02955b5`. The
+strict workspace policy and Git whitespace checks passed. The 512/513
+neighbors distinguish the inclusive cap. The receiver checks
+the exact twelve owners, including a same-count foreign substitution,
+and uses all descriptor fields, including the rendered diffs, for
+the reservation digest. The existing normalized per-file hashes
+retain their earlier definition.
+
+The read-only replay re-admitted all 861 product inputs and matched
+both historical receipt pins and the 40/67 binary rosters. It checked
+all twelve original raw listing commands and outputs. The current
+enumeration receiver consumed those outputs through its normal listing
+parser, with only dispatch supplied by the retained-evidence adapter.
+The two resulting counts are 372 and 389, for the complete 761. Both
+reservations fit the 512 cap. The unpartitioned listing still exceeds
+that cap. No score or campaign credit was assigned. The only captured
+source differences are the verifier and its inventory tests.
+Fresh `qa-independent-review` independently reconstructed the
+owner maps and full reservation digests from the raw outputs and
+traced the existing closed-campaign checks. It matched both groups.
+The retained replay covers publication of the reservations by the
+profile itself, in addition to the focused helper controls.
+
+| Record under `roughtime-reservations-20261211.eLFACA4Z/` | SHA-256 |
+| --- | --- |
+| `candidate.patch` | `4e4ce214563fbbb0fc291c19b167f84ec257dc3b6cc8401168cd098cc47ae4ee` |
+| `tests.log` | `d034894705ac4d472c9aad2ab27d6b1ee113cf488401f8bd1648a19177deaabe` |
+| `replay.py` | `11a7c0943656a347aa9b8462341b3eda66fd44bbf110772f4f64e0b25af56d7c` |
+| `replay.json` | `0958e7245c06b74e5b8087a5287eadfe64832cc547a6b8adbdde85bdebadb0a3` |
+
+No Cargo or mutation tool ran in this replay. The former private
+vendor tree and the pointer's selected vendor tree are unavailable.
+Fresh execution requires a separately re-admitted vendor snapshot and
+the existing execution bounds. Retain the twelve-file behavioral
+disposition and requirement-to-mutation coverage review before any
+campaign decision. The 90%/95% thresholds and existing native holds
+continue to apply.
+
+#### Re-admit the vendor snapshot and run the live listing — 11 December 2026
+
+TA-W03/04/06, CHECK-9/24/25/27. Use `qa-context-checkpoint`,
+`qa-environment-preflight`, `dependency-updates` and the existing
+listing-only `qa-mutation-testing` admission. A read-only worker
+reconciles retained inputs. The coordinator owns one private vendor
+restoration and one isolated listing on the two-file verifier
+candidate from the preceding checkpoint. Reuse the retained store and
+four independently pinned crate archives, with the stock archive
+reader and complete vendor admission. Require the previous
+29,772-file digest and the unchanged 861-input product fingerprint.
+
+The receiving control is the existing twelve-file listing CLI.
+Require twelve successful, actual listing subprocesses, exact
+reproduction of the retained whole-file maps and group digests,
+and a report that still denies campaign admission. On source,
+tool, dependency, resource or deadline refusal, retain the first
+observed cause without loosening its guard. Allow one 60-second
+vendor restoration and one listing under its existing shared
+120-second deadline. No mutant compilation, baseline run, score,
+registry refresh, native trial or lockfile change is in this slice.
+
+The owned vendor copy re-admitted 595 packages and 29,772 files at
+`7cdfac7c0a0b0bb7944394c918086bd24d03690c69e8fd97fee1a2510e9a28dc`.
+It uses 591 retained packages and four separately pinned archives with
+the stock parser and checksum verifier. The product fingerprint remains
+`0a6c44f722324513499b38b1bdead0843409ce8e59f500403e902bca48cec068`.
+The tool pointer and canonical vendor configuration are untouched.
+
+The first attempt spent approximately 25 seconds and stopped at the
+reserved `/dev` work-path check with zero listing lanes. Preparatory
+private-mount attempts encountered a userspace mount refusal, a Git
+index write on a read-only checkout and a redundant capability-drop
+refusal. Those checks stopped before the analysis process. The final
+launcher used an owned, mode-0700 3 GiB scratch mount in a private
+Bubblewrap namespace outside the reserved paths. Git verification
+ran before entering the read-only namespace. Independent observation
+confirmed UID 1000, zero effective and ambient capabilities and
+`NoNewPrivs=1`. The original tool, source, dependency, subprocess and
+deadline checks still ran inside the configured listing command.
+
+The retry took approximately 54 seconds, measured from the retained
+log timestamps, within the remaining 90-second outer allowance. The
+initial attempt and corrected run consumed about 79 seconds together.
+All twelve actual subprocesses exited zero. Independent readback
+matched every raw descriptor and the normalized file bindings to
+the retained listing. Both current reservation digests and counts
+match the prior replay. Source, vendor and tool bookends passed.
+The receipt remains `enumerated`, with campaign admission and
+qualification false. No mutants or baseline tests were executed.
+
+| Record under `roughtime-live-inventory-20261211.pXkzdW9r/` | SHA-256 |
+| --- | --- |
+| `restore-vendor.py` | `b2dd3930892ea14e17e019dc4afa23cd0639b9da896f4f3db4cf8a0662306dd1` |
+| `vendor.json` | `cb22681d3f2e14739b693a2de510c14911f68ba4706954d87dd56ec1442cacae` |
+| `verification.json` (first refusal) | `419d6f9279acd1b10247a0432f2408f969d3a153b445cf288df38dabd8efac5f` |
+| `live-verification.json` | `9c4b4865da0bfd8e02d8b7db68d607b441c4b0d42b5c3a0844db63781c95bdd8` |
+| `readback.py` | `14c92d1d08d28345f029728684fb82b138473179a50148b1b32ddb48492b420b` |
+| `readback.json` | `72f438270c1c3a7e7b5a0a4bc92f7f77d4efe78a4b3fdcb4a1df01b344ccf19d` |
+
+The private vendor copy remains in `/mnt/wsl/nevrotick-roughtime-live.yhwsRSb7/vendor`
+for the next authorized check while that mount survives. Revalidate
+its full identity at use. The retested listing and reservation
+readback are complete. The requirement-to-mutation review, authorized
+bounded execution recipe, 95% per-file result and native evidence
+remain open.
+
+#### Reconcile Roughtime operations with the live listing — 11 December 2026
+
+TA-W03/04/06 and CHECK-6/7/9/24/25/27. Reuse the live listing and
+AUD13 GNU coverage receipts above after digest and source readback.
+The coordinator owns clock observation and the combined result.
+Independent read-only workers cover acquisition, round/recovery and
+signed-evidence assessment in parallel. Apply `plan-code-change`,
+`qa-context-checkpoint`, `qa-subagent-dispatch`, `qa-mutation-testing`,
+`qa-coverage-gap-analysis` and `qa-independent-review` to advance the
+existing §3.27 reconciliation without updating its historical result.
+The exit is a current disposition for all twelve file owners, grounded
+in exact listed operation families, named observed controls and explicit
+remaining obligations. Reuse the 107 executed GNU cases at their
+recorded scope. No new Rust, mutation or native execution is part of
+this source/evidence review.
+
+The three review scopes and the coordinator's clock-observation
+readback agreed with the live listing's 761 descriptors and the
+source hashes shared with the 107-case GNU receipt. The tables
+describe representative safety-relevant operations within each
+owner. A whole-function replacement does not test the placement,
+arguments or order of an individual call.
+
+| Owner and listed count | Individually listed | Independent GNU controls and remaining gap |
+| --- | --- | --- |
+| Keyed verifier, 36 | Nonce, signature results, key checks and Merkle fold comparisons. | The keyed commitment byte sweep, signed-context checks and depth-two and depth-32 controls ran. The original constructor's commitment comparison and exact provider-call selection have no individual descriptors. Provider strictness and live root admission stay with the trust owner. |
+| Request encoder, 8 | Bounds and offset arithmetic. | The UDP peer checks the emitted request and the TCP peer checks original offered bytes. Individual literal prefix, copy and zero-padding writes have no descriptors. The UDP test's padding countercheck challenges the peer oracle. |
+| UDP exchange, 99 | Send/receive size, chronology, attribution, cutoff and publication conditions. | The actual peer-cap, foreign reply, withdrawal and shared retry controls ran. Send debit, socket retirement and receipt handoff have no individual edit. Winsock oversize and native retirement stay open. |
+| TCP exchange, 70 | Dispatch, frame and idle limits, deadline and chronology. | Fragmentation, coalescing, EOF, oversize, partial-write and Stop controls ran. Worker-witness attachment, original write slice and native retirement have no individual edit. Windows connect completion remains open. |
+| Retry, 51 | Route, floor, readiness and backoff conditions. | The current duplicate legacy alias, first-floor boundary, in-flight/reversed chronology and complete-date reset controls ran. The legacy distinctness comparison and original lease/floor assignments lack individual descriptors. |
+| Ordered round, 108 | Retry pairing, chronology, cutoff, completion and delay checks. | The independent round and invocation withdrawals between read and publication ran, as did age/cutoff-before-reset neighbors. Witness enrollment, guard reacquisition and the reset transfer lack individual descriptors. A previously verified receipt returned late at the final publication boundary remains unobserved. |
+| Selection, 58 | Roster and identity checks, route filters and rank sampling. | The six permutations, 16-peer bound, both adjacent invalid roster sizes and actual retry-ready trio reuse ran. Readiness snapshot, exact selected binding and order table lack independent edits. Entropy-provider behavior stays with the actual target. |
+| Recovery, 78 | Cutoff, round-slot, first-conflict and retry-floor conditions. | Scheduled due, drop, Stop and late-wake cases, the healthy advertised TCP neighbor, malformed UDP refusal and first-conflict preservation ran. The missing TCP route for the actual silent peer has no individual descriptor and zero entry in the retained GNU coverage. Notification order and exact evidence transfers lack individual edits. |
+| Clock observation, 11 | Opening cutoff comparison. Eight whole-function descriptors are Windows-only; two more are for shared sampling helpers. | The signed-loopback local-clock cases ran with scripted reads, checking state/coordinate order, original query failure, outward enclosure and both independent withdrawals. They provide no Windows getter, native error mapping, continuity or clock-authority evidence. GNU's 42/44 line count excludes the native body. |
+| Disclosure, 89 | Generation, deadline, transfer gates and output/base64 arithmetic. | Current-owner transfer, retirement, no-recipient-on-refusal, bounded allocation and exact authenticated report cap ran. Reservation release, lock order, recipient assignment and byte reconstruction/encoding call sites have no individual edits. Production DATA-18 privacy and authorized publication stay open. |
+| Conflict proof, 26 | Prefix shape, identity/nonce and first conflict selection. | The actual verifier accepted the signed prefix, refused corrupted or foreign material, and refused a correctly chained repeated-randomness case. Keyed replay calls, retained link insertion and duplicate-link lookup lack individual descriptors. Production importer and native disclosure stay open. |
+| Interval, 127 | Order, age, width, scaling, rounding and reference-error conditions. | Constructor refusals, original age, disjoint and overlapping one-fault enclosures, whole calendar scope and signed far-end error limits ran. The policy constructor has no descriptor; calendar/checked margin and inner hull composition lack individual edits. Qualified physical scale, calibration and actuation retain their prerequisites. |
+
+No listed descriptor earned a kill, equivalence or exclusion from
+this review. In particular, the GNU listing includes Windows-gated
+code. A GNU build that ignores those descriptors would give no
+evidence about the Windows effect, and the review leaves their
+target-specific disposition open. The live snapshot still denies
+campaign execution. The first ready discriminating GNU follow-up is
+the missing-advertised-route branch through bounded real loopback
+recovery, paired with the existing healthy advertised peer.
+
+#### Refuse TCP fallback for the silent UDP-only peer — 11 December 2026
+
+TA-W06 source regression, CHECK-6/9/25/27. Use `implement-rust`,
+`implement-rust-contracts`, `qa-integration-tests`,
+`qa-test-planning`, `qa-positive-paths`, `qa-negative-paths`,
+`qa-boundary-edge-cases` and `qa-regression-selection` for the
+existing loopback recovery fixture. Drive two original signed UDP
+replies, then allow the third, UDP-only peer's actual request to
+become unanswered. Both public follow-up calls must refuse even
+though the second, responding peer has a TCP route. Observe the
+two original signed frames, no connection on the advertised listener,
+and the silent binding's original retry floor through a fresh
+attempt refused before transmission. Keep the healthy advertised
+peer controls. The source change is limited to test and roster
+bindings. No native or mutation execution is in this slice.
+
+The configured GNU coverage lane passed all 40 unit and 68 integration
+cases on product input digest `4f67e3984cd4ec56d1da032c7f92882c42850d65b72844c10d21ade034cb1901`.
+Independent readback found two entries at the missing-route refusal in
+`recovery.rs:568:77`, compared with zero in the prior report. Recovery
+covered 374/387 executable lines, and all twelve registered owners passed
+the 90% gate. The 19 focused Python controls and workspace strict check
+also passed. The retained files under
+`roughtime-udp-only-route-20261211.JgO5WXGH/silence/` are
+`verification.json` (`0edd9c6def4ad02889e26f99859c3693b47c8fd1d212938198ce063b353d9473`)
+and `readback.json` (`6c2803894ea91a987a404d6e451d3312da68a44a800ad40532ba3f303bc721e2`).
+
+The first run stopped at a redundant import qualification. The second
+reached the new silent-peer case and stopped at the expected terminal-state
+assertion during repeated polling. The passing fixture waits the configured
+UDP interval after the peer sees the request, then polls once for the
+terminal result. The previous 761-descriptor listing retains its original
+candidate. Rebind and refresh it before relying on an inventory for this
+candidate. The late-publication coverage gap, native evidence and 95%
+per-file mutation qualification remain open.

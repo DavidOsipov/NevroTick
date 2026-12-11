@@ -23,7 +23,7 @@
     "crates/nevrotick-engine/src/roughtime/round/recovery/proof.rs",
     "crates/nevrotick-engine/src/roughtime/interval.rs"
   ],
-  "candidate_sha256": "0a6c44f722324513499b38b1bdead0843409ce8e59f500403e902bca48cec068",
+  "candidate_sha256": "4f67e3984cd4ec56d1da032c7f92882c42850d65b72844c10d21ade034cb1901",
   "test_inventory": {
     "src/lib.rs": [
       "roughtime::exchange::retry::tests::floor_refuses_early_active_and_reversed_observations",
@@ -114,6 +114,7 @@
       "ordered_round::scheduled_fallback_stop_retires_pending_wait",
       "ordered_round::scheduled_fallback_waits_for_original_retry_floor",
       "ordered_round::third_traversal_can_refuse_a_previously_compatible_group",
+      "ordered_round::unanswered_udp_only_peer_cannot_use_another_peers_tcp_route",
       "ordered_round::unanswered_udp_restarts_complete_chain_over_advertised_tcp",
       "ordered_round::withdrawal_blocks_a_successor_after_the_first_receipt",
       "root_key_rejects_noncanonical_encoding_of_usable_point",

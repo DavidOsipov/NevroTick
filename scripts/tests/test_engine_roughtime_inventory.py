@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -231,6 +232,61 @@ class RoughtimeInventoryTests(unittest.TestCase):
             "mutation_enumerated_total": 12,
             "mutation_campaign_budget_exceeded": False,
         })
+        reservations: dict[str, dict[str, object]] = ENGINE_ANALYSIS.roughtime_inventory_reservations(
+            result.inventories, 512)
+        self.assertEqual(reservations, {
+            name: {
+                "owners": [owner for owner, _ in files],
+                "descriptor_count": 6,
+                "full_inventory_sha256": hashlib.sha256(json.dumps(
+                    {owner: {descriptors[owner]["name"]: descriptors[owner]} for owner, _ in files},
+                    sort_keys=True, separators=(",", ":"),
+                ).encode()).hexdigest(),
+                "within_campaign_cap": True,
+            }
+            for name, files in (("acquisition", FILES[:6]), ("assessment", FILES[6:]))
+        })
+
+    def test_reservation_cap_is_inclusive_without_authorizing_a_campaign(self) -> None:
+        inventories: dict[str, dict] = {
+            subject: COMMON.mutation_inventory(SCOPE, [descriptor(filename)], 512, filename)
+            for subject, filename in FILES
+        }
+        owner, filename = FILES[0]
+        amount: int
+        for amount in (507, 508):
+            with self.subTest(amount=amount):
+                template: dict[str, object] = descriptor(filename)
+                items: list[dict[str, object]] = [
+                    {**template, "name": f"{filename}:4:3: fixture descriptor {index}"}
+                    for index in range(amount)
+                ]
+                inventories[owner] = COMMON.mutation_inventory(SCOPE, items, 512, filename)
+                reservations: dict[str, dict[str, object]] = ENGINE_ANALYSIS.roughtime_inventory_reservations(
+                    inventories, 512)
+                self.assertEqual(reservations["acquisition"]["descriptor_count"], amount + 5)
+                self.assertIs(reservations["acquisition"]["within_campaign_cap"], amount == 507)
+                self.assertIs(reservations["assessment"]["within_campaign_cap"], True)
+        self.assertIs(self.policy["campaign_admission"], False)
+
+    def test_reservation_refuses_missing_foreign_and_repeated_owners(self) -> None:
+        inventories: dict[str, dict] = {
+            subject: COMMON.mutation_inventory(SCOPE, [descriptor(filename)], 512, filename)
+            for subject, filename in FILES
+        }
+        lost: dict[str, dict] = {name: items for name, items in inventories.items() if name != "recovery"}
+        changed: dict[str, dict]
+        for changed in (lost, {**lost, "foreign": inventories["recovery"]}):
+            with self.subTest(owners=list(changed)), self.assertRaisesRegex(
+                    COMMON.Incomplete, "registered inventory exactly once"):
+                ENGINE_ANALYSIS.roughtime_inventory_reservations(changed, 512)
+        repeated: dict[str, tuple[str, ...]] = {
+            "acquisition": tuple(owner for owner, _ in FILES[:6]),
+            "assessment": ("verifier", *(owner for owner, _ in FILES[6:])),
+        }
+        with (patch.object(ENGINE_ANALYSIS, "ROUGHTIME_RESERVATION_OWNERS", repeated),
+              self.assertRaisesRegex(COMMON.Incomplete, "registered inventory exactly once")):
+            ENGINE_ANALYSIS.roughtime_inventory_reservations(inventories, 512)
 
     def test_rejects_foreign_and_duplicate_descriptors_through_listing(self) -> None:
         subject, filename = FILES[0]

@@ -488,6 +488,19 @@ class CombinedPackageTests(unittest.TestCase):
         self.assert_refusal(self.run_reader(guarded=guarded[:-2]),
                             b"the original UI map and the UI source digest")
 
+        map_only: dict[str, object] = deepcopy(ui_report)
+        map_versioninfo: object = map_only["ui_versioninfo"]
+        if type(map_versioninfo) is not dict:
+            self.fail("guarded UI fixture is missing its version information")
+        map_versioninfo["static_imports"] = {"direct": [], "delay": []}
+        current_map_claim: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(map_only),
+        )
+        self.assertEqual(current_map_claim.returncode, 0, current_map_claim.stderr)
+        map_versioninfo["static_imports"] = {"direct": ["kernel32.dll"], "delay": []}
+        self.assert_refusal(self.run_reader(guarded=write_receipt(map_only)),
+                            b"guarded UI static imports differ from the archived PE")
+
         downgraded: bytearray = gui.copy()
         # Keep CET compatibility and clear only the strict marker in the debug payload.
         struct.pack_into("<I", downgraded, 0x340, 1)
@@ -656,6 +669,7 @@ class CombinedPackageTests(unittest.TestCase):
         asserted["ui_versioninfo"]["pe_declarations"] = PE.pe_image_declarations(
             image, Path(UI), subsystem="gui", imports=True,
         )
+        asserted["ui_versioninfo"]["static_imports"] = {"direct": ["kernel32.dll"], "delay": []}
         asserted["ui_preentry"] = {
             **PE.ui_linked_entry_declarations(image, map_text, entry_object=object_bytes),
             "image_sha256": image_pin, "object_sha256": sha256(object_bytes).hexdigest(),
@@ -674,6 +688,30 @@ class CombinedPackageTests(unittest.TestCase):
             observed: dict[str, object] = json.loads(healthy.stdout)
             self.assertTrue(observed["startup_inventory"]["ui_entry_object_verified"])
             self.assertNotIn(object_leaf, observed["members"])
+
+            false_imports: dict[str, list[str]] | None
+            for false_imports in (
+                {"direct": ["user32.dll"], "delay": []},
+                {"direct": ["kernel32.dll"], "delay": ["user32.dll"]},
+                None,
+            ):
+                with self.subTest(static_imports=false_imports):
+                    mismatched: dict[str, object] = deepcopy(asserted)
+                    versioninfo: object = mismatched["ui_versioninfo"]
+                    if type(versioninfo) is not dict:
+                        self.fail("guarded UI fixture is missing its version information")
+                    if false_imports is None:
+                        del versioninfo["static_imports"]
+                    else:
+                        versioninfo["static_imports"] = false_imports
+                    self.assert_refusal(
+                        self.run_reader(guarded=write_receipt(mismatched)),
+                        b"guarded UI static imports differ from the archived PE",
+                    )
+            guarded = write_receipt(asserted)
+            restored_imports: subprocess.CompletedProcess[bytes] = self.run_reader(guarded=guarded)
+            self.assertEqual(restored_imports.returncode, 0, restored_imports.stderr)
+            self.assertEqual(restored_imports.stdout, healthy.stdout)
 
             crossed_map: bytes = map_text.replace(
                 "msvcrt:gs_support.obj", "foreign:gs_support.obj").encode("utf-8")

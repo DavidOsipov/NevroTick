@@ -10420,11 +10420,11 @@ ROUGHTIME_LINE_FACTS: dict[str, object] = {
 ROUGHTIME_RESULT_FILES: dict[str, tuple[str, int, int]] = {
     # Stem, selected cases and unselected cases in the fixed GNU feature build.
     "unittests src/lib.rs": ("nevrotick_engine", 40, 311),
-    "tests/roughtime_verification.rs": ("roughtime_verification", 67, 0),
+    "tests/roughtime_verification.rs": ("roughtime_verification", 68, 0),
 }
 # This binds the planned exact identities, not an assertion that discovery or
 # coverage has executed. The live result reader must still observe every case.
-ROUGHTIME_TEST_INVENTORY_SHA256: str = "fb14be47a5708e6faeed7b3182f6aa069ab32978a54e7ab505fb37ad9c9ce83e"
+ROUGHTIME_TEST_INVENTORY_SHA256: str = "ccd02fa2353502082879afeb1653110233c6909ba7cb07b98fea0551ccc95fee"
 
 
 def read_roughtime_line_policy(root: Path) -> tuple[dict[str, object], dict[str, list[str]]]:
@@ -10584,6 +10584,37 @@ def read_roughtime_inventory_policy(root: Path) -> dict[str, object]:
     return policy
 
 
+ROUGHTIME_RESERVATION_OWNERS: dict[str, tuple[str, ...]] = {
+    "acquisition": ("verifier", "exchange", "request", "tcp", "retry", "round"),
+    "assessment": ("selection", "recovery", "clock_observation", "disclosure", "proof", "interval"),
+}
+
+
+def roughtime_inventory_reservations(
+    inventories: dict[str, dict], maximum: object,
+) -> dict[str, dict[str, object]]:
+    """Summarize whole inventories already validated by the listing receiver."""
+    owners: list[str] = [owner for group in ROUGHTIME_RESERVATION_OWNERS.values() for owner in group]
+    if (len(owners) != len(set(owners))
+            or set(owners) != ROUGHTIME_INVENTORY_SCOPE.select("all").keys()
+            or inventories.keys() != set(owners)):
+        raise Incomplete("Engine Roughtime reservations require each registered inventory exactly once.")
+    if type(maximum) is not int or not 0 < maximum <= 512:
+        raise Incomplete("Engine Roughtime reservations require the finite campaign cap.")
+    reservations: dict[str, dict[str, object]] = {}
+    name: str
+    group: tuple[str, ...]
+    for name, group in ROUGHTIME_RESERVATION_OWNERS.items():
+        selected: dict[str, dict] = {owner: inventories[owner] for owner in group}
+        total: int = sum(map(len, selected.values()))
+        reservations[name] = {
+            "owners": list(group), "descriptor_count": total,
+            "full_inventory_sha256": COMMON.canonical_sha256(selected),
+            "within_campaign_cap": total <= maximum,
+        }
+    return reservations
+
+
 def execute_roughtime_inventory_profile(args: argparse.Namespace, report: dict[str, object]) -> None:
     """Generate the registered GNU source inventories without compiling or testing mutants."""
     deadline: float = time.monotonic() + 120
@@ -10609,6 +10640,8 @@ def execute_roughtime_inventory_profile(args: argparse.Namespace, report: dict[s
             deadline=deadline, maximum_per_file=512, maximum_total=2048)
         report.update(listed_inventories=enumeration.inventories,
                       listed_inventory_bindings=listed_summary(enumeration.inventories))
+        report["inventory_reservations"] = roughtime_inventory_reservations(
+            enumeration.inventories, policy["maximum_mutants"])
     finally:
         session.finish()
         report["vendor_sha256"] = COMMON.canonical_sha256(session.vendor_identity)
