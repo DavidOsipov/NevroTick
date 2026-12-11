@@ -1,4 +1,5 @@
 """Challenge metadata acquisition custody without network, Cargo or executable fixtures."""
+from collections.abc import Callable
 import contextlib
 import fcntl
 import hashlib
@@ -11,12 +12,16 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("refresh_product", ROOT / "scripts/refresh-product-advisories.py")
 REFRESH = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(REFRESH)
+PEER_INDEX_RECORD = {
+    "name": "peer-control", "vers": "1.0.0", "cksum": "2" * 64, "yanked": False,
+}
+PEER_INDEX_PATH = "registry/index/fixture/.cache/pe/er/peer-control"
 
 
 class MetadataAcquisitionControls(unittest.TestCase):
@@ -54,17 +59,29 @@ class MetadataAcquisitionControls(unittest.TestCase):
         transient = Path(kwargs["environment"]["CARGO_HOME"])
         self.assertTrue(transient.is_relative_to(self.quota))
         self.assertFalse(self.home.exists(), "No final export before acquisition terminates")
-        self.assertEqual(set(kwargs["environment"]), {"PATH", "CARGO_HOME", "RUSTC", "LANG", "TMPDIR"})
+        names: set[str] = {"PATH", "CARGO_HOME", "RUSTC", "LANG", "TMPDIR"}
+        if "--nts-ke-peer" in self.arguments:
+            names |= {"HOME", "XDG_CONFIG_HOME"}
+            for name in ("HOME", "XDG_CONFIG_HOME"):
+                directory: Path = Path(kwargs["environment"][name])
+                self.assertTrue(directory.is_relative_to(self.quota))
+                self.assertEqual(list(directory.iterdir()), [])
+        self.assertEqual(set(kwargs["environment"]), names)
         self.assertTrue(Path(kwargs["environment"]["TMPDIR"]).is_relative_to(self.quota))
         if command == [str(self.toolchain / "bin/cargo"), "update", "--workspace", "--locked"]:
-            name, output = "registry/index/cache", "synthetic index observation"
+            name = PEER_INDEX_PATH if "--nts-ke-peer" in self.arguments else "registry/index/cache"
+            output = "synthetic index observation"
         else:
             self.assertEqual(command, [str(self.deny), "--locked", "fetch", "db"])
-            self.assertTrue((transient / "registry/index/cache").is_file())
+            expected_index: str = PEER_INDEX_PATH if "--nts-ke-peer" in self.arguments else "registry/index/cache"
+            self.assertTrue((transient / expected_index).is_file())
             name, output = "advisory-dbs/reviewed-db/advisory.toml", "synthetic database observation"
         path = transient / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("controlled public metadata")
+        if name == PEER_INDEX_PATH:
+            path.write_bytes(b"\x03\0etag:test\01.0.0\0" + json.dumps(PEER_INDEX_RECORD).encode() + b"\0")
+        else:
+            path.write_text("controlled public metadata")
         return {"command": command, "exit_code": 0, "failure": None, "output": output}
 
     def invoke(self, effect=None, quota_error=None):
@@ -76,6 +93,206 @@ class MetadataAcquisitionControls(unittest.TestCase):
             status = REFRESH.main()
         return status, run, output.getvalue()
 
+    def prepare_peer(self) -> Path:
+        peer: Path = self.root / "tools/crypto-cng-lifecycle"
+        peer.mkdir(parents=True)
+        (peer / "Cargo.toml").write_text(
+            '[package]\nname = "nevrotick-crypto-cng-lifecycle"\nversion = "0.0.0"\n[workspace]\n')
+        (peer / "deny.toml").write_text(
+            '[advisories]\ndb-urls = ["https://github.com/RustSec/advisory-db"]\n')
+        lock: bytes = (
+            b'version = 4\n\n[[package]]\nname = "peer-control"\nversion = "1.0.0"\n'
+            b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+            b'checksum = "' + b'2' * 64 + b'"\n'
+        )
+        (peer / "Cargo.lock").write_bytes(lock)
+        self.arguments.append("--nts-ke-peer")
+        pins: dict[str, str] = {name: hashlib.sha256((peer / name).read_bytes()).hexdigest()
+                                for name in ("Cargo.lock", "Cargo.toml", "deny.toml")}
+        self.enterContext(patch.object(REFRESH, "NTS_KE_PEER_INPUTS", pins))
+        self.enterContext(patch.object(REFRESH.shutil, "disk_usage",
+                                      return_value=SimpleNamespace(free=5 * 1024**3)))
+        return peer
+
+    def test_peer_scope_acquires_metadata_in_nested_workspace_and_binds_receipt(self) -> None:
+        peer: Path = self.prepare_peer()
+        observed: tuple[int, MagicMock, str] = self.invoke()
+        status, run, output = observed
+        self.assertEqual(status, 0, output)
+        expected_commands: list[list[str]] = [
+            [str(self.toolchain / "bin/cargo"), "update", "--workspace", "--locked"],
+            [str(self.deny), "--locked", "fetch", "db"],
+        ]
+        self.assertEqual([(call.args[0], call.kwargs["cwd"]) for call in run.call_args_list],
+                         [(command, peer) for command in expected_commands])
+        record: dict[str, object] = json.loads(self.receipt.read_text())
+        self.assertEqual(record["cargo_configuration"], {
+            "cwd": str(peer.resolve()),
+            "config_sha256": hashlib.sha256((self.root / ".cargo/config.toml").read_bytes()).hexdigest(),
+        })
+        expected_inputs: dict[str, str] = {name: hashlib.sha256((peer / name).read_bytes()).hexdigest()
+                           for name in ("Cargo.lock", "Cargo.toml", "deny.toml")}
+        self.assertEqual(record["lockfile_sha256"], expected_inputs["Cargo.lock"])
+        self.assertEqual(record["standalone_inputs"], expected_inputs)
+        self.assertEqual([item["command"] for item in record["commands"]], expected_commands)
+        self.assertEqual(set(record["files"]), {
+            PEER_INDEX_PATH, "advisory-dbs/reviewed-db/advisory.toml",
+        })
+        row_digest: str = hashlib.sha256(
+            json.dumps(PEER_INDEX_RECORD, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        self.assertEqual(record["standalone_registry_index"], {"peer-control@1.0.0": row_digest})
+
+    def test_peer_scope_refuses_nested_cargo_configuration_before_fetch(self) -> None:
+        peer: Path = self.prepare_peer()
+        config: bytes = (self.root / ".cargo/config.toml").read_bytes()
+        for directory, name in ((peer, "config.toml"), (peer.parent, "config")):
+            cargo_config: Path = directory / ".cargo" / name
+            with self.subTest(path=cargo_config.relative_to(self.root)):
+                cargo_config.parent.mkdir()
+                try:
+                    cargo_config.write_bytes(config)
+                    observed: tuple[int, MagicMock, str] = self.invoke()
+                    status, run, output = observed
+                finally:
+                    cargo_config.unlink(missing_ok=True)
+                    cargo_config.parent.rmdir()
+                self.assertEqual(status, 1, output)
+                self.assertIn("Nested Cargo configuration", output)
+                run.assert_not_called()
+                self.assertFalse(self.home.exists())
+                self.assertFalse(self.receipt.exists())
+
+    def test_peer_scope_refuses_linked_cargo_directory_before_fetch(self) -> None:
+        peer: Path = self.prepare_peer()
+        (peer / ".cargo").symlink_to(self.root / ".cargo", target_is_directory=True)
+        observed: tuple[int, MagicMock, str] = self.invoke()
+        status, run, output = observed
+        self.assertEqual(status, 1, output)
+        self.assertIn("Nested Cargo configuration", output)
+        run.assert_not_called()
+        self.assertFalse(self.home.exists())
+        self.assertFalse(self.receipt.exists())
+
+    def test_peer_scope_refuses_unadmitted_lock_before_fetch(self) -> None:
+        peer: Path = self.prepare_peer()
+        lock: Path = peer / "Cargo.lock"
+        lock.write_bytes(lock.read_bytes() + b"\n# different lock identity\n")
+        observed: tuple[int, MagicMock, str] = self.invoke()
+        status, run, output = observed
+        self.assertEqual(status, 1, output)
+        self.assertIn("admitted bytes: Cargo.lock", output)
+        run.assert_not_called()
+        self.assertFalse(self.home.exists())
+        self.assertFalse(self.receipt.exists())
+
+    def test_peer_scope_refuses_foreign_advisory_policy_with_original_lock(self) -> None:
+        peer: Path = self.prepare_peer()
+        (peer / "deny.toml").write_text('[advisories]\ndb-urls = ["https://foreign.invalid/db"]\n')
+        observed: tuple[int, MagicMock, str] = self.invoke()
+        status, run, output = observed
+        self.assertEqual(status, 1, output)
+        self.assertIn("admitted bytes: deny.toml", output)
+        run.assert_not_called()
+        self.assertFalse(self.home.exists())
+        self.assertFalse(self.receipt.exists())
+
+    def test_peer_scope_refuses_wrong_checksum_in_index_before_publication(self) -> None:
+        self.prepare_peer()
+
+        def acquire_wrong_record(command: list[str], **kwargs) -> dict:
+            result: dict = self.acquisition(command, **kwargs)
+            if command[0] == str(self.deny):
+                home: Path = Path(kwargs["environment"]["CARGO_HOME"])
+                path: Path = home / PEER_INDEX_PATH
+                path.write_bytes(path.read_bytes().replace(b"2" * 64, b"3" * 64))
+            return result
+
+        observed: tuple[int, MagicMock, str] = self.invoke(acquire_wrong_record)
+        status, run, output = observed
+        self.assertEqual(status, 1, output)
+        self.assertIn("metadata differs from the selected checksum/version", output)
+        self.assertEqual(run.call_count, 2)
+        self.assertFalse(self.home.exists())
+        self.assertFalse(self.receipt.exists())
+
+    def test_peer_scope_refuses_input_drift_after_index_before_database(self) -> None:
+        peer: Path = self.prepare_peer()
+        inventory: Callable[[Path], dict[str, str]] = REFRESH.inventory
+        for name in ("Cargo.lock", "Cargo.toml", "deny.toml"):
+            with self.subTest(input=name):
+                path: Path = peer / name
+                original: bytes = path.read_bytes()
+
+                def change_after_index(directory: Path) -> dict[str, str]:
+                    files: dict[str, str] = inventory(directory)
+                    path.write_bytes(original + b"\n# changed between stage checks\n")
+                    return files
+
+                try:
+                    with patch.object(REFRESH, "inventory", side_effect=change_after_index):
+                        observed: tuple[int, MagicMock, str] = self.invoke()
+                        status, run, output = observed
+                finally:
+                    path.write_bytes(original)
+                self.assertEqual(status, 1, output)
+                self.assertIn("admitted bytes: " + name, output)
+                run.assert_called_once()
+                self.assertEqual(run.call_args.args[0],
+                                 [str(self.toolchain / "bin/cargo"), "update", "--workspace", "--locked"])
+                self.assertFalse(self.home.exists())
+                self.assertFalse(self.receipt.exists())
+                self.assertEqual(list(self.quota.iterdir()), [])
+
+    def test_peer_scope_reserves_durable_space_for_both_outputs_before_fetch(self) -> None:
+        self.prepare_peer()
+        receipt_parent: Path = self.base / "receipt-store"
+        receipt_parent.mkdir()
+        self.receipt = receipt_parent / "new" / "peer.json"
+        self.arguments[self.arguments.index("--receipt") + 1] = str(self.receipt)
+        for low_parent in (self.home.parent, receipt_parent):
+            with self.subTest(parent=low_parent.name):
+                def disk_usage(path: Path) -> SimpleNamespace:
+                    free: int = 5 * 1024**3 - int(Path(path) == low_parent)
+                    return SimpleNamespace(free=free)
+
+                with patch.object(REFRESH.shutil, "disk_usage", side_effect=disk_usage) as space:
+                    observed: tuple[int, MagicMock, str] = self.invoke()
+                    status, run, output = observed
+                self.assertEqual(status, 1, output)
+                self.assertIn("below its durable reserve", output)
+                self.assertIn(low_parent, [Path(call.args[0]) for call in space.call_args_list])
+                run.assert_not_called()
+                self.assertFalse(self.home.exists())
+                self.assertFalse(self.receipt.parent.exists())
+                self.assertFalse(self.receipt.exists())
+                self.assertEqual(list(self.quota.iterdir()), [])
+
+    def test_peer_scope_stops_before_database_if_durable_space_falls_below_live_floor(self) -> None:
+        self.prepare_peer()
+        index_finished: bool = False
+
+        def index_then_low_space(command: list[str], **kwargs) -> dict:
+            nonlocal index_finished
+            result: dict = self.acquisition(command, **kwargs)
+            index_finished = True
+            return result
+
+        def disk_usage(_path: Path) -> SimpleNamespace:
+            available: int = 4 * 1024**3 - 1 if index_finished else 5 * 1024**3
+            return SimpleNamespace(free=available)
+
+        with patch.object(REFRESH.shutil, "disk_usage", side_effect=disk_usage):
+            observed: tuple[int, MagicMock, str] = self.invoke(index_then_low_space)
+        status, run, output = observed
+        self.assertEqual(status, 1, output)
+        self.assertIn("below its durable reserve", output)
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0],
+                         [str(self.toolchain / "bin/cargo"), "update", "--workspace", "--locked"])
+        self.assertFalse(self.home.exists())
+        self.assertFalse(self.receipt.exists())
+        self.assertEqual(list(self.quota.iterdir()), [])
+
     def test_complete_acquisition_records_lock_tools_files_and_freshness(self):
         status, run, _ = self.invoke()
         self.assertEqual(status, 0)
@@ -86,6 +303,7 @@ class MetadataAcquisitionControls(unittest.TestCase):
             "config_sha256": hashlib.sha256((self.root / ".cargo/config.toml").read_bytes()).hexdigest(),
         })
         self.assertEqual(record["lockfile_sha256"], hashlib.sha256((self.root / "Cargo.lock").read_bytes()).hexdigest())
+        self.assertNotIn("standalone_inputs", record)
         self.assertEqual(record["tool_sha256"], hashlib.sha256(self.deny.read_bytes()).hexdigest())
         self.assertEqual(record["files"], REFRESH.inventory(self.home))
         self.assertGreater(record["acquired_unix"], 0)
@@ -118,6 +336,18 @@ class MetadataAcquisitionControls(unittest.TestCase):
         self.assertEqual(status, 1)
         run.assert_not_called()
 
+    def test_root_canonical_context_drift_prevents_database_dispatch(self) -> None:
+        context: dict[str, str] = REFRESH.ENV.require_cargo_context(self.root)
+        relocated: dict[str, str] = {**context, "cwd": str(self.base / "foreign")}
+        with patch.object(REFRESH.ENV, "require_cargo_context", side_effect=[context, context, relocated]):
+            observed: tuple[int, MagicMock, str] = self.invoke()
+        status, run, output = observed
+        self.assertEqual(status, 1, output)
+        self.assertIn("Cargo configuration changed during metadata acquisition", output)
+        run.assert_called_once()
+        self.assertFalse(self.home.exists())
+        self.assertFalse(self.receipt.exists())
+
     def test_config_drift_during_metadata_acquisition_prevents_export(self):
         def changed(command, **kwargs):
             result = self.acquisition(command, **kwargs)
@@ -131,8 +361,12 @@ class MetadataAcquisitionControls(unittest.TestCase):
         self.assertFalse(self.receipt.exists())
 
     def test_separate_metadata_commands_refresh_index_without_fetching_sources(self):
-        status, run, _ = self.invoke()
-        self.assertEqual(status, 0)
+        with patch.object(REFRESH.shutil, "disk_usage", return_value=SimpleNamespace(free=0)) as space:
+            observed: tuple[int, MagicMock, str] = self.invoke()
+        status, run, output = observed
+        self.assertEqual(status, 0, output)
+        space.assert_not_called()
+        self.assertEqual([call.kwargs["cwd"] for call in run.call_args_list], [self.root, self.root])
         self.assertEqual([call.args[0] for call in run.call_args_list], [
             [str(self.toolchain / "bin/cargo"), "update", "--workspace", "--locked"],
             [str(self.deny), "--locked", "fetch", "db"],

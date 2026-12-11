@@ -11,8 +11,9 @@ use windows_platform::clock_journal::{
     AuthorityUnavailable, ClockOperation, Correction100ns, CurrentAuthority, CurrentGuard,
     EffectAttempt, EffectResult, Execution, FenceReason, InstallationId, JournalHeader,
     JournalLimits, JournalOwner, JournalRecord, JournalStatus, JournalStorage, KnownOutcome,
-    MAX_OPERATIONS, NoEffectReason, OperationError, OperationId, ReadFailure, RecoveryError,
-    ValidationError, WriteFailure,
+    MAX_OPERATIONS, NoEffectReason, OperationError, OperationId, OutcomeReadbackStorage,
+    ReadFailure, RecoveryError, ReservationReadbackStorage, UnattemptedReservation,
+    UnconfirmedOutcome, ValidationError, WriteFailure,
 };
 
 /// Independent observed boundary sequence, including explicit durability barriers.
@@ -24,12 +25,16 @@ enum Event {
     ReservationAttempt,
     /// Reservation reached this fixture's declared durability barrier.
     ReservationDurable,
+    /// The live owner requested a fresh barrier for its exact unattempted reservation.
+    ReservationReadback,
     /// Backend consumed an effect attempt.
     EffectAttempt,
     /// Storage received a terminal outcome append.
     OutcomeAttempt,
     /// Outcome reached this fixture's declared durability barrier.
     OutcomeDurable,
+    /// The live owner requested confirmation of its original known outcome.
+    OutcomeReadback,
 }
 
 /// A declared write-boundary failure, without an effect-oracle dependency.
@@ -101,6 +106,10 @@ struct Stored {
     read_failure: Option<(u32, ReadFailure)>,
     /// Actual index requests, proving the owner bounds recovery work.
     reads: Vec<u32>,
+    /// Unwind in reservation readback after checking the original trailing record.
+    reservation_readback_unwind: bool,
+    /// Deliberately unwind after observing the owner's outcome readback request.
+    outcome_readback_unwind: bool,
 }
 
 /// Actual backend state and independent effect truth, never read by storage.
@@ -194,6 +203,53 @@ impl JournalStorage for MemoryStorage {
     }
 }
 
+impl ReservationReadbackStorage for MemoryStorage {
+    /// Observe the original request and require that this RAM model retained the pending record.
+    ///
+    /// # Errors
+    /// A different or absent trailing reservation cannot pass modeled readback.
+    /// # Panics
+    /// Injects the selected unwind after matching the original record.
+    fn confirm_uncertain_reservation(
+        &mut self,
+        reservation: &UnattemptedReservation,
+    ) -> Result<(), ReadFailure> {
+        self.trace.borrow_mut().push(Event::ReservationReadback);
+        let stored: std::cell::Ref<'_, Stored> = self.state.borrow();
+        if stored.records.last() != Some(&JournalRecord::Reserved(reservation.operation())) {
+            return Err(ReadFailure::Corrupt);
+        }
+        if stored.reservation_readback_unwind {
+            inject_unwind();
+        }
+        Ok(())
+    }
+}
+
+impl OutcomeReadbackStorage for MemoryStorage {
+    /// Observe the request and compare the retained terminal record in this model.
+    ///
+    /// # Errors
+    /// Refuses an absent or different trailing record.
+    ///
+    /// # Panics
+    /// Injects the fixture unwind only when explicitly selected.
+    fn confirm_uncertain_outcome(
+        &mut self,
+        expected: &UnconfirmedOutcome,
+    ) -> Result<(), ReadFailure> {
+        self.trace.borrow_mut().push(Event::OutcomeReadback);
+        let stored: std::cell::Ref<'_, Stored> = self.state.borrow();
+        if stored.outcome_readback_unwind {
+            inject_unwind();
+        }
+        if stored.records.last() != Some(&expected.record()) {
+            return Err(ReadFailure::Corrupt);
+        }
+        Ok(())
+    }
+}
+
 /// Sole backend handle; test oracle state is never passed to the recovery reader.
 struct Backend {
     /// Current context and independent actual effect observations.
@@ -272,6 +328,8 @@ impl Lab {
                 writes: VecDeque::new(),
                 read_failure: None,
                 reads: Vec::new(),
+                reservation_readback_unwind: false,
+                outcome_readback_unwind: false,
             })),
             simulated: Rc::new(RefCell::new(Simulated {
                 current: Ok(current),
@@ -368,6 +426,14 @@ fn callback_unwinds_latch_before_entry_and_recover_only_persisted_records()
             owner.retry_known_outcome(),
             Err(OperationError::SettlementUnavailable)
         );
+        assert_eq!(
+            owner.reconcile_unattempted_reservation(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert_eq!(
+            owner.reconcile_uncertain_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
         assert_eq!(owner.execute(pending), Err(OperationError::UnknownOutcome));
         assert_eq!(owner.execute(fresh), Err(OperationError::Fenced(fence)));
         assert_eq!(
@@ -409,6 +475,286 @@ fn callback_unwinds_latch_before_entry_and_recover_only_persisted_records()
         drop(owner);
         assert_unwind_recovery(&lab, point, old, pending, fresh)?;
     }
+    Ok(())
+}
+
+/// Only exact, confirmed pre-effect knowledge may enter settlement or its no-write retry.
+///
+/// # Errors
+/// Propagates setup and recovery failures.
+/// # Panics
+/// Panics on an effect attempt, repeated readback, extra charge or premature replay.
+#[test]
+fn unattempted_reservation_readback_reuses_only_the_reserved_outcome_slot()
+-> Result<(), Box<dyn Error>> {
+    let lab: Lab = Lab::new(JournalLimits::new(20, 50, 1)?)?;
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    let operation: ClockOperation = request(1, 10, expected)?;
+    let outcome: KnownOutcome = KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged);
+    lab.stored.borrow_mut().writes =
+        VecDeque::from([WriteMode::UncertainPresent, WriteMode::NoWrite]);
+    let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+    assert_eq!(
+        owner.execute(operation),
+        Err(OperationError::ReservationUncertain)
+    );
+    lab.simulated.borrow_mut().current = Err(AuthorityUnavailable);
+    assert_eq!(
+        owner.reconcile_unattempted_reservation(),
+        Err(OperationError::OutcomeNotWritten)
+    );
+    assert_eq!(owner.status().record_count(), 1);
+    assert_eq!(owner.status().fence(), Some(FenceReason::OutcomeUncertain));
+    assert_eq!(
+        owner.execute(operation),
+        Err(OperationError::UnknownOutcome)
+    );
+    assert_eq!(
+        owner.reconcile_unattempted_reservation(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        owner.retry_known_outcome(),
+        Ok(Execution::Committed(outcome))
+    );
+    assert_eq!(owner.execute(operation), Ok(Execution::Replayed(outcome)));
+    assert_eq!(owner.status().gross_charge_100ns(), 10);
+    assert_eq!(owner.status().operation_count(), 1);
+    assert_eq!(owner.status().record_count(), 2);
+    assert_eq!(owner.status().fence(), None);
+    assert_eq!(
+        *lab.trace.borrow(),
+        [
+            Event::Guard,
+            Event::ReservationAttempt,
+            Event::ReservationReadback,
+            Event::OutcomeAttempt,
+            Event::OutcomeAttempt,
+            Event::OutcomeDurable
+        ],
+    );
+    assert_eq!(
+        lab.stored.borrow().records,
+        [
+            JournalRecord::Reserved(operation),
+            JournalRecord::Outcome { operation, outcome }
+        ],
+    );
+    Ok(())
+}
+
+/// An unwinding reservation readback consumes the original pre-effect proof.
+/// # Errors
+/// Propagates unexpected setup and recovery failures.
+/// # Panics
+/// Panics on a wrong unwind, refunded charge, repeated callback or new effect.
+#[test]
+fn reservation_readback_unwind_consumes_live_proof() -> Result<(), Box<dyn Error>> {
+    let lab: Lab = Lab::new(JournalLimits::new(20, 50, 2)?)?;
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    let operation: ClockOperation = request(1, 10, expected)?;
+    let fresh: ClockOperation = request(2, 1, expected)?;
+    lab.stored.borrow_mut().writes = VecDeque::from([WriteMode::UncertainPresent]);
+    let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+    assert_eq!(
+        owner.execute(operation),
+        Err(OperationError::ReservationUncertain)
+    );
+    let before: JournalStatus = owner.status();
+    assert_eq!(before.gross_charge_100ns(), 10);
+    assert_eq!(before.operation_count(), 1);
+    assert_eq!(before.record_count(), 1);
+    assert_eq!(before.fence(), Some(FenceReason::ReservationUncertain));
+
+    lab.stored.borrow_mut().reservation_readback_unwind = true;
+    // Assert unwind safety only for the borrowed model owner. Its RefCell guard
+    // leaves scope as the callback unwinds, and no native effect can occur.
+    let mut unwind_owner: std::panic::AssertUnwindSafe<&mut JournalOwner<MemoryStorage, Backend>> =
+        std::panic::AssertUnwindSafe(&mut owner);
+    let caught: std::thread::Result<Result<Execution, OperationError>> =
+        std::panic::catch_unwind(move || unwind_owner.reconcile_unattempted_reservation());
+    let marker: Option<&&str> = match &caught {
+        Err(payload) => payload.downcast_ref::<&str>(),
+        Ok(_) => None,
+    };
+    assert_eq!(marker, Some(&"CLOCK_JOURNAL_UNWIND_CONTROL"));
+    assert_eq!(owner.status(), before);
+
+    // Clear the injected fault so a mistaken second callback would reach settlement.
+    lab.stored.borrow_mut().reservation_readback_unwind = false;
+    assert_eq!(
+        owner.reconcile_unattempted_reservation(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        owner.retry_known_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        owner.reconcile_uncertain_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        owner.execute(operation),
+        Err(OperationError::UnknownOutcome)
+    );
+    assert_eq!(
+        owner.execute(fresh),
+        Err(OperationError::Fenced(FenceReason::ReservationUncertain))
+    );
+    assert_eq!(owner.status(), before);
+    assert_eq!(
+        *lab.trace.borrow(),
+        [
+            Event::Guard,
+            Event::ReservationAttempt,
+            Event::ReservationReadback
+        ]
+    );
+    assert_eq!(
+        lab.stored.borrow().records,
+        [JournalRecord::Reserved(operation)]
+    );
+    let simulated: std::cell::Ref<'_, Simulated> = lab.simulated.borrow();
+    assert_eq!(simulated.guard_reads, 1);
+    assert_eq!(simulated.attempts, Vec::<ClockOperation>::new());
+    assert_eq!(simulated.applied, 0);
+    assert_eq!(simulated.clock_100ns, 0);
+    Ok(())
+}
+
+/// Confirm the existing terminal slot after retry returns an uncertain write.
+///
+/// # Errors
+/// Propagates unexpected setup and recovery failures.
+///
+/// # Panics
+/// Panics if readback repeats a write, consults the guard, or repeats the effect.
+#[test]
+fn confirmed_outcome_readback_uses_existing_slot_after_uncertain_retry()
+-> Result<(), Box<dyn Error>> {
+    let lab: Lab = Lab::new(JournalLimits::new(20, 50, 1)?)?;
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    let operation: ClockOperation = request(1, 10, expected)?;
+    lab.stored.borrow_mut().writes = VecDeque::from([
+        WriteMode::Durable,
+        WriteMode::NoWrite,
+        WriteMode::UncertainPresent,
+    ]);
+    let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+    assert_eq!(
+        owner.execute(operation),
+        Err(OperationError::OutcomeUncertain)
+    );
+    assert_eq!(
+        owner.reconcile_uncertain_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    lab.simulated.borrow_mut().current = Err(AuthorityUnavailable);
+    assert_eq!(
+        owner.retry_known_outcome(),
+        Err(OperationError::OutcomeUncertain)
+    );
+    assert_eq!(
+        owner.execute(operation),
+        Err(OperationError::UnknownOutcome)
+    );
+    assert_eq!(
+        owner.retry_known_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        owner.reconcile_uncertain_outcome(),
+        Ok(Execution::Replayed(KnownOutcome::Applied))
+    );
+    assert_eq!(
+        owner.reconcile_uncertain_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        owner.execute(operation),
+        Ok(Execution::Replayed(KnownOutcome::Applied))
+    );
+    assert_eq!(owner.status().gross_charge_100ns(), 10);
+    assert_eq!(owner.status().operation_count(), 1);
+    assert_eq!(owner.status().record_count(), 2);
+    assert_eq!(owner.status().fence(), None);
+    assert_eq!(lab.simulated.borrow().attempts, [operation]);
+    assert_eq!(lab.simulated.borrow().clock_100ns, 10);
+    assert_eq!(
+        *lab.trace.borrow(),
+        [
+            Event::Guard,
+            Event::ReservationAttempt,
+            Event::ReservationDurable,
+            Event::Guard,
+            Event::EffectAttempt,
+            Event::OutcomeAttempt,
+            Event::OutcomeAttempt,
+            Event::OutcomeReadback,
+        ]
+    );
+    assert_eq!(
+        lab.stored.borrow().records,
+        [
+            JournalRecord::Reserved(operation),
+            JournalRecord::Outcome {
+                operation,
+                outcome: KnownOutcome::Applied,
+            },
+        ]
+    );
+    Ok(())
+}
+
+/// An unwinding confirmation loses the live witness and leaves the owner fenced.
+///
+/// # Errors
+/// Propagates unexpected setup and recovery failures.
+///
+/// # Panics
+/// Panics if the injected unwind fails to consume the witness or exposes known success.
+#[test]
+fn outcome_readback_unwind_consumes_live_expectation() -> Result<(), Box<dyn Error>> {
+    let lab: Lab = Lab::new(JournalLimits::new(20, 50, 2)?)?;
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    let operation: ClockOperation = request(1, 10, expected)?;
+    let fresh: ClockOperation = request(2, 1, expected)?;
+    lab.stored.borrow_mut().writes =
+        VecDeque::from([WriteMode::Durable, WriteMode::UncertainPresent]);
+    let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+    assert_eq!(
+        owner.execute(operation),
+        Err(OperationError::OutcomeUncertain)
+    );
+    lab.stored.borrow_mut().outcome_readback_unwind = true;
+    lab.trace.borrow_mut().clear();
+    // The model has no native action and unwinds its temporary RefCell borrows.
+    let mut unwind_owner: std::panic::AssertUnwindSafe<&mut JournalOwner<MemoryStorage, Backend>> =
+        std::panic::AssertUnwindSafe(&mut owner);
+    let caught: std::thread::Result<Result<Execution, OperationError>> =
+        std::panic::catch_unwind(move || unwind_owner.reconcile_uncertain_outcome());
+    let marker: Option<&&str> = match &caught {
+        Err(payload) => payload.downcast_ref::<&str>(),
+        Ok(_) => None,
+    };
+    assert_eq!(marker, Some(&"CLOCK_JOURNAL_UNWIND_CONTROL"));
+    assert_eq!(
+        owner.reconcile_uncertain_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        owner.execute(operation),
+        Err(OperationError::UnknownOutcome)
+    );
+    assert_eq!(
+        owner.execute(fresh),
+        Err(OperationError::Fenced(FenceReason::OutcomeUncertain))
+    );
+    assert_eq!(*lab.trace.borrow(), [Event::OutcomeReadback]);
+    assert_eq!(owner.status().gross_charge_100ns(), 10);
+    assert_eq!(owner.status().record_count(), 2);
+    assert_eq!(lab.simulated.borrow().attempts, [operation]);
     Ok(())
 }
 
@@ -652,7 +998,7 @@ fn public_error_displays_match_independent_literal_diagnostics() {
         ]
     );
 
-    let operation_errors: [OperationError; 19] = [
+    let operation_errors: [OperationError; 21] = [
         OperationError::IdentityConflict,
         OperationError::UnknownOutcome,
         OperationError::Fenced(FenceReason::UnresolvedReservation),
@@ -668,12 +1014,14 @@ fn public_error_displays_match_independent_literal_diagnostics() {
         OperationError::RecordLimit,
         OperationError::ReservationNotWritten,
         OperationError::ReservationUncertain,
+        OperationError::ReservationReadback(ReadFailure::Unavailable),
         OperationError::EffectUncertain,
         OperationError::OutcomeUncertain,
+        OperationError::OutcomeReadback(ReadFailure::Unavailable),
         OperationError::SettlementUnavailable,
         OperationError::OutcomeNotWritten,
     ];
-    let operation_messages: [String; 19] =
+    let operation_messages: [String; 21] =
         operation_errors.map(|error: OperationError| error.to_string());
     assert_eq!(
         operation_messages,
@@ -693,8 +1041,10 @@ fn public_error_displays_match_independent_literal_diagnostics() {
             "clock journal operation refused: RecordLimit",
             "clock journal operation refused: ReservationNotWritten",
             "clock journal operation refused: ReservationUncertain",
+            "clock journal operation refused: ReservationReadback(Unavailable)",
             "clock journal operation refused: EffectUncertain",
             "clock journal operation refused: OutcomeUncertain",
+            "clock journal operation refused: OutcomeReadback(Unavailable)",
             "clock journal operation refused: SettlementUnavailable",
             "clock journal operation refused: OutcomeNotWritten",
         ]
@@ -1718,6 +2068,9 @@ fn known_outcome_retry_lab(
                 .borrow_mut()
                 .effects
                 .push_back(EffectMode::NoEffect);
+        }
+        KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged) => {
+            return Err(ValidationError);
         }
     }
     Ok(lab)

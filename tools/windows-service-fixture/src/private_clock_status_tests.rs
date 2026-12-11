@@ -24,7 +24,8 @@ use super::{
 use crate::{
     BrokerClockRead, NativeOperation,
     broker_clock_change::{
-        BrokerClockChanges, ControlDisposition, NativeBrokerReader, deliver, report_status,
+        BrokerClockChanges, ClockRevision, ControlDisposition, NativeBrokerReader, deliver,
+        report_status,
     },
     host::{
         HostReceipt, InvocationPoll, StatusFactory, start_broker_worker,
@@ -37,7 +38,6 @@ use crate::{
 
 #[cfg(windows)]
 use crate::{
-    broker_clock_change::ClockRevision,
     native_broker_wait::{BrokerControlWake, BrokerWait, WakeSource},
     native_pipe_identity::{
         PipeIdentity, PipeIdentityError, ensure_unimpersonated, own_process_identity,
@@ -59,7 +59,7 @@ use crate::{
 };
 
 /// Stable slots include the native pipe histories and the split power-cycle case.
-const BROKER_CASES: usize = 61;
+const BROKER_CASES: usize = 63;
 /// Each scenario owns one fresh registered mailbox and one independent counter.
 static MAILBOXES: [BrokerClockChanges; BROKER_CASES] =
     [const { BrokerClockChanges::new() }; BROKER_CASES];
@@ -471,6 +471,126 @@ fn reply_write_retains_offset_and_original_cutoff() -> Result<(), Box<dyn Error>
     Ok(())
 }
 
+/// Observations from one connection across the original and successor revisions.
+struct ReplyConsumption {
+    original: BrokerAvailability,
+    retired: Result<bool, SessionFault>,
+    before_resample: BrokerAvailability,
+    successor: BrokerAvailability,
+    change_observed: bool,
+    cutoff_retained: bool,
+    remaining: u8,
+}
+
+/// A fully written positive reply can retire on the final consuming observation.
+/// # Errors
+/// Propagate fixture admission, dispatch, framing, and cleanup failures.
+/// # Panics
+/// Fails if the old decision survives its withdrawal or a fresh request cannot see
+/// the independently sampled successor under the original connection cutoff.
+#[test]
+#[cfg_attr(
+    windows,
+    ignore = "requires an explicitly admitted read-only Windows clock fixture"
+)]
+fn private_status_refuses_withdrawal_at_reply_consumption() -> Result<(), Box<dyn Error>> {
+    let (observation, receipt): (Result<ReplyConsumption, SessionFault>, HostReceipt) =
+        run_broker_case::<61, 2, _, InertWorker>(InertWorker::new(), |owner, clock, stop| {
+            let (mut session, mut client): (
+                BrokerStatusSession<'_, Reporter, ScriptClock<'_>>,
+                EngineStatusClient,
+            ) = BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
+            let cutoff: Instant = session.cutoff;
+            let original: BrokerAvailability = client.read_availability(&mut session)?;
+            let pending: PendingStatus<'_> = client.request()?;
+            let reply: Reply = session.receive(pending.delivery())?;
+            let limit: NonZeroUsize =
+                NonZeroUsize::new(MAX_FRAME_LEN).ok_or(SessionFault::WriteProgress)?;
+            let mut transfer: OutboundStatus<'_, '_, Reporter, ScriptClock<'_>> =
+                session.begin_reply(reply)?;
+            let bytes: &[u8] = transfer.next_write(limit)?;
+            let count: usize = bytes.len();
+            let AssemblyProgress::Complete(received) = FrameAssembly::reply()
+                .push(bytes)
+                .map_err(SessionFault::Frame)?
+            else {
+                return Err(SessionFault::WriteProgress);
+            };
+            if !transfer.complete_write(count)? {
+                return Err(SessionFault::WriteProgress);
+            }
+            transfer.receiver.clock.final_action = Some((1, DecisionAction::Deliver(0x10)));
+            let retired: Result<bool, SessionFault> = transfer.resolve_received(pending, &received);
+            let change_observed: bool = session.clock.reached;
+            let before_resample: BrokerAvailability = client.read_availability(&mut session)?;
+            let _poll: InvocationPoll = session.owner.poll(session.clock, stop);
+            let successor: BrokerAvailability = client.read_availability(&mut session)?;
+            Ok(ReplyConsumption {
+                original,
+                retired,
+                before_resample,
+                successor,
+                change_observed,
+                cutoff_retained: session.cutoff == cutoff,
+                remaining: session.remaining,
+            })
+        })?;
+    let actual: ReplyConsumption =
+        observation.map_err(|fault: SessionFault| format!("status exercise refused: {fault:?}"))?;
+    assert!(actual.change_observed);
+    assert!(actual.cutoff_retained);
+    assert_eq!(actual.original, BrokerAvailability::Available);
+    assert_eq!(actual.before_resample, BrokerAvailability::Unavailable);
+    assert_eq!(actual.successor, BrokerAvailability::Available);
+    assert_eq!(actual.remaining, 0);
+    assert_eq!(GETTERS[61].load(SeqCst), 2);
+    assert!(matches!(
+        receipt.broker_clock_read(),
+        Some(BrokerClockRead::Completed { revision, result: Ok(_), .. }) if revision.get() == 2
+    ));
+    assert_eq!(actual.retired, Err(SessionFault::ClockRevisionWithdrawn));
+    assert_inline_status_withdrawal()
+}
+
+/// Check the synchronous convenience consumer at its own final owner observation.
+/// # Errors
+/// Propagate fixture admission or cleanup failures.
+/// # Panics
+/// Fails if the old status is returned, the connection is closed, or the request
+/// is left unaccounted after withdrawal.
+fn assert_inline_status_withdrawal() -> Result<(), Box<dyn Error>> {
+    let observed: Result<_, SessionFault> = with_broker::<62, _>(|owner, clock, stop| {
+        let (mut session, mut client): (
+            BrokerStatusSession<'_, Reporter, ScriptClock<'_>>,
+            EngineStatusClient,
+        ) = BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
+        // Admission, receipt and dispatch see revision 1. Consumption withdraws it.
+        session.clock.final_action = Some((3, DecisionAction::Deliver(0x10)));
+        let response: Result<BrokerAvailability, SessionFault> =
+            client.read_availability(&mut session);
+        Ok((
+            response,
+            session.clock.reached,
+            session.connection.get(),
+            session.last,
+            client.next,
+            session.remaining,
+        ))
+    })?;
+    assert_eq!(
+        observed,
+        Ok((
+            Err(SessionFault::ClockRevisionWithdrawn),
+            true,
+            true,
+            super::RequestId::new(1).ok(),
+            Some(2),
+            super::FRAME_BUDGET - 1,
+        ))
+    );
+    Ok(())
+}
+
 /// Keep one initial cutoff and the original Stop source as fragments arrive.
 /// # Errors
 /// Returns unexpected fixture startup, cleanup or prefix refusal.
@@ -482,21 +602,26 @@ fn reply_write_retains_offset_and_original_cutoff() -> Result<(), Box<dyn Error>
     ignore = "requires an explicitly admitted read-only Windows clock fixture"
 )]
 fn split_request_respects_cutoff_and_stop() -> Result<(), Box<dyn Error>> {
-    let cutoff: Result<_, SessionFault> = with_broker::<8, _>(|owner, clock, stop| {
-        let (mut session, mut client) =
-            BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
-        let pending = client.request()?;
-        let delivery: Delivery<'_> = pending.delivery();
-        let (header, body): (&[u8], &[u8]) = delivery.bytes.split_at(16);
-        let mut request = session.begin_receive(delivery.connection)?;
-        assert!(request.complete_fragment(header)?.is_none());
-        request.receiver.clock.now = request.receiver.cutoff;
-        // One further byte would still leave an incomplete frame. The
-        // receiving guard must refuse it without relying on final dispatch.
-        let (next_byte, _tail): (&[u8], &[u8]) = body.split_at(1);
-        Ok(request.complete_fragment(next_byte).err())
-    })?;
-    assert_eq!(cutoff, Ok(Some(SessionFault::Expired)));
+    let cutoff: Result<(Option<SessionFault>, [bool; 2]), SessionFault> =
+        with_broker::<8, _>(|owner, clock, stop| {
+            let original: Option<ClockRevision<'static>> = MAILBOXES[8].revision();
+            let current_before: bool = original.as_ref().is_some_and(ClockRevision::admits);
+            let (mut session, mut client) =
+                BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
+            let pending = client.request()?;
+            let delivery: Delivery<'_> = pending.delivery();
+            let (header, body): (&[u8], &[u8]) = delivery.bytes.split_at(16);
+            let mut request = session.begin_receive(delivery.connection)?;
+            assert!(request.complete_fragment(header)?.is_none());
+            request.receiver.clock.now = request.receiver.cutoff;
+            // One further byte would still leave an incomplete frame. The
+            // receiving guard must refuse it without relying on final dispatch.
+            let (next_byte, _tail): (&[u8], &[u8]) = body.split_at(1);
+            let expired: Option<SessionFault> = request.complete_fragment(next_byte).err();
+            let current_after: bool = original.as_ref().is_some_and(ClockRevision::admits);
+            Ok((expired, [current_before, current_after]))
+        })?;
+    assert_eq!(cutoff, Ok((Some(SessionFault::Expired), [true, true])));
 
     let stopped: Result<_, SessionFault> = with_broker::<9, _>(|owner, clock, stop| {
         let (mut session, mut client) =
@@ -1078,7 +1203,7 @@ fn transfer_native_reply(
                 let available: bool =
                     native_fixture_result(transfer.decode_received(pending, &frame))?;
                 transfer.receiver.owner.worker.check_reply_reader(reader)?;
-                native_fixture_result(transfer.receiver.check_receive_edge())?;
+                native_fixture_result(transfer.check_consumption_edge())?;
                 return Ok(available);
             }
         }

@@ -344,6 +344,29 @@ class ArtworkPayloadTests(ArtworkPayloadInputs):
                 self.assert_refused("PRI or detailed dump differs from the pinned readback")
                 path.write_bytes(original)
 
+    def test_rejects_wrong_pri_header_under_matching_receipt_and_leaf_pins(self) -> None:
+        pri: Path = self.pri_dir / "complete.pri"
+        candidate: bytes = self.pri.replace(b"mrm_pri2", b"not_pri2", 1)
+        pri.write_bytes(candidate)
+        self.pri_report["pri_sha256"] = sha256(candidate).hexdigest()
+        self.pri_pin = self.write_pri_receipt()
+
+        status: int
+        stdout: str
+        stderr: str
+        status, stdout, stderr = self.invoke()
+        self.assertEqual(status, 1, stderr)
+        self.assertEqual(stdout, "")
+        self.assertEqual(stderr, "ArtworkLab staging refused: ArtworkLab PRI signature differs.\n")
+        self.assertEqual(set(self.root.iterdir()), {self.handoff, self.pri_dir, self.inert})
+
+        pri.write_bytes(self.pri)
+        self.pri_report["pri_sha256"] = sha256(self.pri).hexdigest()
+        self.pri_pin = self.write_pri_receipt()
+        status, stdout, stderr = self.invoke()
+        self.assertEqual((status, stderr), (0, ""))
+        self.assertEqual((self.output / "resources.pri").read_bytes(), self.pri)
+
     def assert_refuses_pri_dump_byte_change(self, original: bytes, replacement: bytes, diagnostic: str) -> None:
         path: Path = self.pri_dir / "complete.xml"
         dump: bytes = path.read_bytes()
@@ -595,7 +618,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             link_map: bytes = map_text.encode("ascii")
             map_path: Path = export / "nevrotick-ui-entry.map"
             entry_fields = {
-                "entry_rva": 0x11B0, "crt_startup_rva": 0x11A0, "direct_import_modules": ["kernel32.dll"],
+                "entry_rva": 0x11B0, "crt_startup_rva": 0x1188, "direct_import_modules": ["kernel32.dll"],
                 "map_artifact": "nevrotick-ui-entry.map", "object_artifact": "nevrotick-ui-entry.obj",
             }
         else:
@@ -681,6 +704,75 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         self.assertEqual(set(report["payload"]), {
             *self.artwork, *role_images, self.ui_path.name, "AppxManifest.xml", "resources.pri",
         })
+
+    def test_guarded_ui_requires_its_own_successful_calendar_source_check(self) -> None:
+        fixture: tuple[tuple[str, ...], bytes] = self.guarded_fixture()
+        options: tuple[str, ...] = fixture[0]
+        guarded_path: Path = Path(options[1]) / "verification.json"
+        ordinary_path: Path = self.handoff / "verification.json"
+        ordinary: dict = json.loads(ordinary_path.read_bytes())
+        guarded: dict = json.loads(guarded_path.read_bytes())
+        calendar_pins: dict[str, str] = {
+            name: sha256((producer.stage.ROOT / name).read_bytes()).hexdigest()
+            for name in (*producer.verify.MSIX_CALENDAR_INPUTS, producer.verify.MSIX_CALENDAR_RUST)
+        }
+        calendar: dict[str, object] = producer.verify.read_msix_calendar_source(producer.stage.ROOT, calendar_pins)
+        lane: dict[str, object] = {
+            "lane": producer.verify.MSIX_CALENDAR_LANE, "command": list(producer.verify.MSIX_CALENDAR_COMMAND),
+            "exit_code": 0, "failure": None,
+        }
+        ordinary["source_sha256"].update(calendar_pins)
+        ordinary["msix_assembly_inputs"] = {"calendar_source": calendar}
+        ordinary["lanes"] = [lane]
+        self.handoff_report["calendar_source"] = calendar
+        ordinary_raw: bytes = json.dumps(ordinary).encode("utf-8")
+        ordinary_path.write_bytes(ordinary_raw)
+        self.handoff_pin = sha256(ordinary_raw).hexdigest()
+        guarded["source_sha256"].update(calendar_pins)
+        assembly: dict = guarded["msix_assembly_inputs"]
+        role_images: dict[str, bytes] = {
+            "nevrotick-lab-s02-engine.exe": b"engine", "nevrotick-lab-s02-broker.exe": b"broker",
+        }
+
+        def selected_options() -> tuple[str, ...]:
+            raw: bytes = json.dumps(guarded).encode("utf-8")
+            guarded_path.write_bytes(raw)
+            return (*options[:3], sha256(raw).hexdigest(), *options[4:])
+
+        refusals: tuple[tuple[object, list[dict[str, object]], str], ...] = (
+            (None, [lane], "differs from the checked generation"),
+            ({**calendar, "data_revision": True}, [lane], "differs from the checked generation"),
+            (calendar, [], "requires one executed calendar source check"),
+            (calendar, [lane, lane], "requires one executed calendar source check"),
+            (calendar, [{**lane, "exit_code": 1}], "did not pass as configured"),
+            (calendar, [{**lane, "command": ["python3"]}], "did not pass as configured"),
+        )
+        claimed: object
+        lanes: list[dict[str, object]]
+        diagnostic: str
+        for index, (claimed, lanes, diagnostic) in enumerate(refusals):
+            self.output = self.root / f"refusal-{index}"
+            with (self.subTest(diagnostic=diagnostic),
+                  patch.object(producer.stage, "role_images", return_value=role_images) as roles):
+                if claimed is None:
+                    assembly.pop("calendar_source", None)
+                else:
+                    assembly["calendar_source"] = claimed
+                guarded["lanes"] = lanes
+                result: tuple[int, str, str] = self.invoke(self.role_args + selected_options())
+                self.assertEqual(result[:2], (1, ""))
+                self.assertIn(diagnostic, result[2])
+                roles.assert_not_called()
+                self.assertFalse(self.output.exists())
+
+        assembly["calendar_source"] = calendar
+        guarded["lanes"] = [lane]
+        self.output = self.root / "restored"
+        with patch.object(producer.stage, "role_images", return_value=role_images) as roles:
+            accepted: tuple[int, str, str] = self.invoke(self.role_args + selected_options())
+            roles.assert_called_once()
+        self.assertEqual((accepted[0], accepted[2]), (0, ""))
+        self.assertEqual((self.output / self.ui_path.name).read_bytes(), fixture[1])
 
     def test_guarded_ui_requires_the_original_object_and_keeps_it_outside_payload(self) -> None:
         options, guarded = self.guarded_fixture(with_entry_object=True)

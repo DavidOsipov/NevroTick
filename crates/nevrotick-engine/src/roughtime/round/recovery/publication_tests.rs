@@ -11,13 +11,17 @@ use crate::roughtime::{
         ExchangeError, ExchangeTransport,
         retry::{RetryBinding, RetryState},
     },
-    interval::IntervalPolicy,
+    interval::{
+        ControlledEnclosedDate, ControlledEnclosure, ControlledFaultBudget, IntervalError,
+        IntervalPolicy,
+    },
     round::{
-        RetryRoundPeer,
+        EXCHANGES, RetryRoundPeer,
         date_tests::{BUDGET, Operator, SignedFrames, TestResult, checked, select_peers},
     },
 };
 use std::{
+    cell::{Cell, RefCell},
     io::{self, ErrorKind},
     net::SocketAddr,
     num::NonZeroU32,
@@ -342,4 +346,310 @@ fn recovery_withdrawal_between_read_and_publication() -> TestResult<()> {
         check_retry(&mut bindings[1], &peers[1], &second, withdrawn)?;
     }
     Ok(())
+}
+
+/// Read one nonzero-width local window through the real signed recovery receiver.
+/// # Errors
+/// Returns socket, signed-transcript or controlled enclosure setup failure.
+/// # Panics
+/// Panics on narrowed support, wrong capture custody or successful refused publication.
+#[test]
+fn local_observation_encloses_the_whole_original_capture() -> TestResult<()> {
+    let calendar: LeapKnowledge<'static> = bundled_leap_knowledge()?;
+    let peers: [Operator; PEERS] = fixture_peers()?;
+    let mut bindings: [RetryBinding<'_>; PEERS] = [
+        peers[0].binding()?,
+        peers[1].binding()?,
+        peers[2].binding()?,
+    ];
+    let selected: [RetryRoundPeer<'_>; PEERS] = select_peers(&mut bindings, &peers)?;
+    let invocation: RecoveryControl = RecoveryControl::new();
+    let original: RoundControl = RoundControl::new();
+    let policy: RecoveryDatePolicy<'_> =
+        date_policy(&calendar)?.with_fault_budget(ControlledFaultBudget::OneFault);
+    let mut recovery: ControlledRecovery<'_> = checked(ControlledRecovery::new_with_retry(
+        &invocation,
+        BUDGET,
+        policy,
+        selected,
+    ))?;
+    let mut round: RecoveryRound<'_> = checked(recovery.begin_bound(&original, BUDGET, BUDGET))?;
+    assert_eq!(
+        refused_clock_without_read(&round),
+        Some(IntervalError::NotComplete)
+    );
+    for (position, peer) in peers.iter().cycle().take(EXCHANGES).enumerate() {
+        let probe: ObservedProbe = observe_probe(peer, round.start_next(), || round.poll())?;
+        check_receipt(&round.round, position, &probe.frames)?;
+    }
+    assert_eq!(round.status(), RoundStatus::Complete);
+
+    let opening: Instant = Instant::now();
+    let span: Duration = Duration::from_millis(5);
+    let closing: Instant = opening + span;
+    let (point, (), [(), ()]): (ControlledEnclosedDate<'_>, (), [(); 2]) =
+        checked(round.observe_local_clock_with_state(
+            || opening,
+            || (),
+            || Ok::<(), IntervalError>(()),
+            || Some(opening),
+        ))?;
+    let bracket: ControlledEnclosedDate<'_> = check_state_capture(&round, opening, closing)?;
+    let point_bounds: (u128, u128) = point.enclosure().bounds_unix_ns();
+    let expected_upper: u128 = point_bounds
+        .1
+        .checked_add(span.as_nanos())
+        .ok_or("fixture upper endpoint exceeded representation")?;
+    let enclosure: &ControlledEnclosure<'_> = bracket.enclosure();
+    assert_eq!(enclosure.evaluation_window(), [opening, closing]);
+    assert_eq!(enclosure.bounds_unix_ns(), (point_bounds.0, expected_upper));
+    for position in 0..EXCHANGES {
+        let exposed: &Receipt = enclosure
+            .receipt(position)
+            .ok_or("missing enclosure receipt")?;
+        let original: &Receipt = round
+            .round
+            .receipt(position)
+            .ok_or("missing original receipt")?;
+        assert!(std::ptr::eq(exposed, original));
+    }
+
+    check_state_capture_refusals(&round, opening);
+    check_capture_closing_refusals(&round, opening, closing);
+    check_capture_withdrawal(&round, &invocation, opening, closing)?;
+    assert_eq!(
+        refused_clock_without_read(&round),
+        Some(IntervalError::Withdrawn(Withdrawal::ClockFrame))
+    );
+    assert_eq!(round.status(), RoundStatus::Complete);
+    let held: &Receipt = enclosure
+        .receipt(EXCHANGES - 1)
+        .ok_or("missing retained enclosure receipt")?;
+    let original: &Receipt = round
+        .round
+        .receipt(EXCHANGES - 1)
+        .ok_or("missing original receipt after withdrawal")?;
+    assert!(std::ptr::eq(held, original));
+    Ok(())
+}
+
+/// Deliver a clock-frame withdrawal during the original coordinate read.
+/// # Errors
+/// Returns a refusal to record withdrawal on the original invocation.
+/// # Panics
+/// Panics if the receiver proceeds to the closing publication check.
+fn check_capture_withdrawal(
+    round: &RecoveryRound<'_>,
+    invocation: &RecoveryControl,
+    opening: Instant,
+    closing: Instant,
+) -> TestResult<()> {
+    let read_time: Cell<Instant> = Cell::new(opening);
+    let returned: Cell<bool> = Cell::new(false);
+    let withdrawal: Cell<Option<Result<(), RoundError>>> = Cell::new(None);
+    let observed: Result<(ControlledEnclosedDate<'_>, (), [(); 2]), IntervalError> = round
+        .observe_local_clock_with_state(
+            || read_time.replace(closing),
+            || (),
+            || {
+                withdrawal.set(Some(invocation.withdraw(Withdrawal::ClockFrame)));
+                Ok(())
+            },
+            || {
+                returned.set(true);
+                Some(closing)
+            },
+        );
+    assert_eq!(
+        observed.err(),
+        Some(IntervalError::Withdrawn(Withdrawal::ClockFrame))
+    );
+    assert!(!returned.get());
+    checked(
+        withdrawal
+            .into_inner()
+            .ok_or("coordinate read did not run")?,
+    )?;
+    Ok(())
+}
+
+/// Record each invocation of the scripted local read dependencies.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum LocalRead {
+    /// Read a boundary of the full local observation window.
+    CaptureTime,
+    /// Return one observation of presentation and adjustment.
+    State,
+    /// Attempt the primary local coordinate read.
+    Coordinates,
+    /// Recheck the time before returning the signed enclosure.
+    ReturnTime,
+}
+
+/// Script independent presentation and adjustment evidence or original errors.
+type LocalState = (Result<u8, u32>, Result<u64, u32>);
+
+/// Check that each state observation survives on its own side of the coordinate read.
+/// # Errors
+/// Returns the original guarded enclosure error.
+/// # Panics
+/// Panics if a read is skipped, reordered or repeated, or if state is substituted.
+fn check_state_capture<'a>(
+    round: &'a RecoveryRound<'_>,
+    opening: Instant,
+    closing: Instant,
+) -> TestResult<ControlledEnclosedDate<'a>> {
+    let calls: RefCell<Vec<LocalRead>> = RefCell::new(Vec::new());
+    let capture_time: Cell<Instant> = Cell::new(opening);
+    let states: [LocalState; 2] = [(Err(23), Ok(127)), (Ok(2), Err(9))];
+    let state: Cell<LocalState> = Cell::new(states[0]);
+    let coordinates: u64 = 941;
+    let (date, retained, observed): (ControlledEnclosedDate<'_>, u64, [LocalState; 2]) =
+        checked(round.observe_local_clock_with_state(
+            || {
+                calls.borrow_mut().push(LocalRead::CaptureTime);
+                capture_time.replace(closing)
+            },
+            || {
+                calls.borrow_mut().push(LocalRead::State);
+                state.replace(states[1])
+            },
+            || {
+                calls.borrow_mut().push(LocalRead::Coordinates);
+                Ok::<u64, IntervalError>(coordinates)
+            },
+            || {
+                calls.borrow_mut().push(LocalRead::ReturnTime);
+                Some(closing)
+            },
+        ))?;
+    assert_eq!(
+        calls.into_inner(),
+        [
+            LocalRead::CaptureTime,
+            LocalRead::State,
+            LocalRead::Coordinates,
+            LocalRead::State,
+            LocalRead::CaptureTime,
+            LocalRead::ReturnTime,
+        ]
+    );
+    assert_eq!(retained, coordinates);
+    assert_eq!(observed, states);
+    Ok(date)
+}
+
+/// Keep an independent coordinate refusal distinct from signed-evidence failures.
+#[derive(Debug, Eq, PartialEq)]
+enum LocalReadRefusal {
+    /// Scripted primary coordinate failure.
+    Coordinate,
+    /// Original guard or enclosure refusal.
+    Evidence(IntervalError),
+}
+
+impl From<IntervalError> for LocalReadRefusal {
+    fn from(error: IntervalError) -> Self {
+        Self::Evidence(error)
+    }
+}
+
+/// Prevent later reads after the primary failure or a reached opening cutoff.
+/// # Panics
+/// Panics if the refusal changes or invokes another observation.
+fn check_state_capture_refusals(round: &RecoveryRound<'_>, opening: Instant) {
+    for (start, expected, sequence) in [
+        (
+            opening,
+            LocalReadRefusal::Coordinate,
+            &[
+                LocalRead::CaptureTime,
+                LocalRead::State,
+                LocalRead::Coordinates,
+            ][..],
+        ),
+        (
+            round.round.cutoff,
+            LocalReadRefusal::Evidence(IntervalError::Expired),
+            &[LocalRead::CaptureTime][..],
+        ),
+    ] {
+        let calls: RefCell<Vec<LocalRead>> = RefCell::new(Vec::new());
+        let refused: Result<(ControlledEnclosedDate<'_>, (), [(); 2]), LocalReadRefusal> = round
+            .observe_local_clock_with_state(
+                || {
+                    calls.borrow_mut().push(LocalRead::CaptureTime);
+                    start
+                },
+                || calls.borrow_mut().push(LocalRead::State),
+                || {
+                    calls.borrow_mut().push(LocalRead::Coordinates);
+                    Err(LocalReadRefusal::Coordinate)
+                },
+                || {
+                    calls.borrow_mut().push(LocalRead::ReturnTime);
+                    Some(start)
+                },
+            );
+        assert_eq!(refused.err(), Some(expected));
+        assert_eq!(calls.into_inner().as_slice(), sequence);
+    }
+}
+
+/// Assert that an unavailable round never reaches the original clock reader.
+/// # Panics
+/// Panics if any supplied observation is attempted.
+fn refused_clock_without_read(round: &RecoveryRound<'_>) -> Option<IntervalError> {
+    let calls: RefCell<Vec<LocalRead>> = RefCell::new(Vec::new());
+    let refused: Result<(ControlledEnclosedDate<'_>, (), [(); 2]), IntervalError> = round
+        .observe_local_clock_with_state(
+            || {
+                calls.borrow_mut().push(LocalRead::CaptureTime);
+                Instant::now()
+            },
+            || calls.borrow_mut().push(LocalRead::State),
+            || {
+                calls.borrow_mut().push(LocalRead::Coordinates);
+                Err(IntervalError::ClockUnavailable)
+            },
+            || {
+                calls.borrow_mut().push(LocalRead::ReturnTime);
+                None
+            },
+        );
+    let no_calls: [LocalRead; 0] = [];
+    assert_eq!(calls.into_inner(), no_calls);
+    refused.err()
+}
+
+/// Check the closing sample against the actual capture and the original cutoff.
+/// # Panics
+/// Panics if opening a narrowed or late bracket produces an observation.
+fn check_capture_closing_refusals(round: &RecoveryRound<'_>, opening: Instant, closing: Instant) {
+    let cutoff: Instant = round.round.cutoff;
+    for ([start, end], returned_at, expected) in [
+        (
+            [opening, closing],
+            Some(opening),
+            IntervalError::CaptureOrder,
+        ),
+        ([opening, closing], Some(cutoff), IntervalError::Expired),
+        ([opening, closing], None, IntervalError::ClockUnavailable),
+        ([opening, cutoff], Some(cutoff), IntervalError::Expired),
+        (
+            [closing, opening],
+            Some(closing),
+            IntervalError::CaptureOrder,
+        ),
+    ] {
+        let read_time: Cell<Instant> = Cell::new(start);
+        let observation: Result<(ControlledEnclosedDate<'_>, (), [(); 2]), IntervalError> = round
+            .observe_local_clock_with_state(
+                || read_time.replace(end),
+                || (),
+                || Ok(()),
+                || returned_at,
+            );
+        assert_eq!(observation.err(), Some(expected));
+    }
 }

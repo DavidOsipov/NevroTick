@@ -2476,6 +2476,81 @@ class DependencyPolicyTests(unittest.TestCase):
                 VERIFY.product_deny(base, self.policy, "x86_64-unknown-linux-gnu")
 
 
+class MsixCalendarSourceControls(unittest.TestCase):
+    def setUp(self) -> None:
+        scratch: str = self.enterContext(tempfile.TemporaryDirectory())
+        self.source: Path = Path(scratch)
+        self.pins: dict[str, str] = {}
+        selected: set[str] = {*VERIFY.MSIX_CALENDAR_INPUTS, VERIFY.MSIX_CALENDAR_RUST}
+        for name in (*VERIFY.WINDOWS_UI_INPUT_FILES, VERIFY.MSIX_CALENDAR_RUST):
+            path: Path = self.source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            raw: bytes = (ROOT / name).read_bytes()
+            path.write_bytes(raw)
+            if name in selected:
+                self.pins[name] = digest(raw)
+
+    def generate(self, label: str, command: list[str], *, extra: tuple[str, ...]) -> None:
+        """Run the exact generator invocation without entering a cross-build."""
+        self.assertEqual(label, "windows-msix-calendar-source")
+        self.assertEqual(command, ["python3", "-I", "-B", "tools/leap-data/generate.py", "--check",
+                                   "--output", "crates/time-domain/src/leap/generated.rs"])
+        self.assertEqual(extra, ("--remount-ro", "/work"))
+        result: subprocess.CompletedProcess[str] = subprocess.run(
+            [sys.executable, *command[1:]], cwd=self.source, capture_output=True, text=True, timeout=10)
+        if result.returncode != 0:
+            raise VERIFY.ENV.Incomplete(result.stderr)
+
+    def test_regeneration_checks_the_compiled_module_even_with_a_healthy_tool_copy(self) -> None:
+        generated: Path = self.source / "crates/time-domain/src/leap/generated.rs"
+        original: bytes = generated.read_bytes()
+        tool_copy: Path = self.source / "tools/leap-data/generated-data.rs"
+        tool_copy.write_bytes(original)
+        expected: dict[str, object] = {"data_revision": 1, "source_sha256": self.pins.copy()}
+        self.assertEqual(VERIFY.check_msix_calendar_generation(self.source, self.pins, self.generate), expected)
+
+        changed: bytes = original.replace(b"DATA_REVISION: u64 = 1;", b"DATA_REVISION: u64 = 2;")
+        self.assertNotEqual(changed, original)
+        generated.write_bytes(changed)
+        self.pins[VERIFY.MSIX_CALENDAR_RUST] = digest(changed)
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "generated output differs"):
+            VERIFY.check_msix_calendar_generation(self.source, self.pins, self.generate)
+        self.assertEqual(tool_copy.read_bytes(), original)
+
+        generated.write_bytes(original)
+        self.pins[VERIFY.MSIX_CALENDAR_RUST] = digest(original)
+        self.assertEqual(VERIFY.check_msix_calendar_generation(self.source, self.pins, self.generate), expected)
+
+    def test_provenance_must_name_the_same_frozen_members(self) -> None:
+        path: Path = self.source / "tools/leap-data/provenance.json"
+        manifest: dict = json.loads(path.read_bytes())
+        manifest["licence"]["path"] = manifest["raw_input"]["path"]
+        manifest["licence"]["sha256"] = manifest["raw_input"]["sha256"]
+        raw: bytes = json.dumps(manifest).encode("utf-8")
+        path.write_bytes(raw)
+        self.pins[VERIFY.MSIX_CALENDAR_PROVENANCE] = digest(raw)
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "calendar provenance differs"):
+            VERIFY.read_msix_calendar_source(self.source, self.pins)
+
+    def test_windows_input_capture_refuses_aliased_and_oversized_calendar_source(self) -> None:
+        original: dict[str, str] = VERIFY.windows_ui_source_identity(self.source)
+        calendar: Path = self.source / "tools/leap-data/inputs/iana-2026f-leap-seconds.list"
+        raw: bytes = calendar.read_bytes()
+        calendar.write_bytes(b"x" * (64 * 1024 + 1))
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "calendar input is not a bounded regular source"):
+            VERIFY.windows_ui_source_identity(self.source)
+        calendar.write_bytes(raw)
+
+        relocated: Path = self.source / "relocated"
+        calendar.parent.rename(relocated)
+        calendar.parent.symlink_to(relocated, target_is_directory=True)
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "calendar input is not a bounded regular source"):
+            VERIFY.windows_ui_source_identity(self.source)
+        calendar.parent.unlink()
+        relocated.rename(calendar.parent)
+        self.assertEqual(VERIFY.windows_ui_source_identity(self.source), original)
+
+
 class DirectMsixSourceInspectionTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="direct-msix-inspection-control-")
@@ -3662,6 +3737,9 @@ class ExecutionAccountingTests(unittest.TestCase):
         from test_windows_pe import linked_ui_entry_fixture
 
         image: Path = release / "nevrotick-ui.exe"
+        linked: bytearray
+        original_object: bytes
+        link_map: str
         linked, original_object, link_map = linked_ui_entry_fixture(bytearray(image.read_bytes()))
         image.write_bytes(linked)
         map_path: Path = self.work / Path(VERIFY.UI_ENTRY_MAP).relative_to("/work")
@@ -3671,7 +3749,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         entry_path.write_bytes(original_object)
         return image, entry_path
 
-    def complete_msix_handoff_fixture(self, *, guarded: bool = False) -> Path:
+    def complete_msix_handoff_fixture(self, *, guarded: bool = False, calendar: bool = False) -> Path:
         """Publish the maintained export with checked metadata and controlled PE and PNG bytes."""
         from test_windows_versioninfo import _MANIFEST, record, version_resource
 
@@ -3741,6 +3819,16 @@ class ExecutionAccountingTests(unittest.TestCase):
             records["ui_preentry"] = VERIFY.read_ui_entry(
                 self.work, ROOT, digest(entry_path.read_bytes()), records["ui_versioninfo"]["image_sha256"],
                 entry_object=entry_path)
+        if calendar:
+            pins: dict[str, str] = {name: digest((ROOT / name).read_bytes())
+                                    for name in (*VERIFY.MSIX_CALENDAR_INPUTS, VERIFY.MSIX_CALENDAR_RUST)}
+            inspection["calendar_source"] = {"data_revision": 1, "source_sha256": pins.copy()}
+            records["source_sha256"] = pins
+            records["lanes"] = [{
+                "lane": "windows-msix-calendar-source", "exit_code": 0, "failure": None,
+                "command": ["python3", "-I", "-B", "tools/leap-data/generate.py", "--check",
+                            "--output", "crates/time-domain/src/leap/generated.rs"],
+            }]
         VERIFY.export_windows_build(
             self.work, output, source=ROOT,
             report={"msix_assembly_inputs": inspection, "native_windows_execution": "not performed", **records},
@@ -3764,6 +3852,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         observed = json.loads(stdout)
         self.assertEqual(observed["status"], "handoff-verified")
         self.assertFalse(observed["assembly_ready"])
+        self.assertIsNone(observed["calendar_source"])
         self.assertIsNone(observed["package_identity"])
         self.assertIsNone(observed["ui_application_id"])
         self.assertEqual(observed["product_dependency_and_resource_closure"], "not-admitted")
@@ -3784,6 +3873,49 @@ class ExecutionAccountingTests(unittest.TestCase):
         for name, row in observed["files"].items():
             content = (output / name).read_bytes()
             self.assertEqual((row["bytes"], row["sha256"]), (len(content), digest(content)))
+
+    def test_msix_handoff_rechecks_calendar_source_against_the_local_files(self) -> None:
+        output: Path = self.complete_msix_handoff_fixture(calendar=True)
+        receipt: Path = output / "verification.json"
+        original: bytes = receipt.read_bytes()
+        healthy: dict = json.loads(original)
+        report: dict = VERIFY.inspect_msix_handoff(ROOT, output, digest(original))
+        self.assertEqual(report["calendar_source"], healthy["msix_assembly_inputs"]["calendar_source"])
+        self.assertFalse(report["assembly_ready"])
+        self.assertFalse(any(name.endswith((".rs", ".py", ".list")) for name in report["files"]))
+
+        for fault in ("revision", "missing claim", "missing input", "coherent false pin",
+                      "missing generation check", "wrong generation target", "failed check", "stripped claim and pins"):
+            with self.subTest(fault=fault):
+                changed: dict = json.loads(original)
+                assembly: dict = changed["msix_assembly_inputs"]
+                calendar: dict = assembly["calendar_source"]
+                if fault == "revision":
+                    calendar["data_revision"] = True
+                elif fault == "missing claim":
+                    del assembly["calendar_source"]
+                elif fault == "missing input":
+                    del changed["source_sha256"][VERIFY.MSIX_CALENDAR_GENERATOR]
+                elif fault == "coherent false pin":
+                    for source_map in (changed["source_sha256"], calendar["source_sha256"]):
+                        source_map[VERIFY.MSIX_CALENDAR_RUST] = "0" * 64
+                elif fault == "missing generation check":
+                    changed["lanes"].clear()
+                elif fault == "wrong generation target":
+                    changed["lanes"][0]["command"][-1] = "tools/leap-data/generated-data.rs"
+                elif fault == "failed check":
+                    changed["lanes"][0]["exit_code"] = 1
+                else:
+                    del assembly["calendar_source"]
+                    del changed["source_sha256"]
+                raw: bytes = json.dumps(changed).encode("utf-8")
+                receipt.write_bytes(raw)
+                result, stdout, stderr = self.run_msix_handoff(output, digest(raw))
+                self.assertEqual((result, stdout), (1, ""))
+                self.assertIn("calendar source", stderr)
+
+        receipt.write_bytes(original)
+        self.assertEqual(VERIFY.inspect_msix_handoff(ROOT, output, digest(original)), report)
 
     def test_windows_ui_build_readback_checks_the_original_object_and_linked_instructions(self) -> None:
         release, _, _ = self.windows_release_fixture()
@@ -3843,8 +3975,8 @@ class ExecutionAccountingTests(unittest.TestCase):
         result, stdout, stderr = self.run_msix_handoff(output, pin)
         self.assertEqual((result, stdout), (1, ""))
         self.assertIn("Windows UI baseline link evidence differs", stderr)
-        crossed: bytes = map_bytes.replace(b"000001a0 mainCRTStartup 00000001400011a0",
-                                           b"00000190 mainCRTStartup 0000000140001190")
+        crossed: bytes = map_bytes.replace(b"00000188 mainCRTStartup 0000000140001188",
+                                           b"0000019c mainCRTStartup 000000014000119c")
         self.assertNotEqual(crossed, map_bytes)
         sidecar.write_bytes(crossed)
         report: dict[str, Any] = json.loads(original)
@@ -3910,24 +4042,28 @@ class ExecutionAccountingTests(unittest.TestCase):
         original_receipt: bytes = receipt.read_bytes()
         image: Path = output / "nevrotick-ui.exe"
         original_image: bytes = image.read_bytes()
-        changed: bytearray = bytearray(original_image)
-        # The inert fixture's non-relocated ExitProcess status immediate is 50.
-        self.assertEqual(changed[0x3BE], 50)
-        changed[0x3BE] = 51
-        image.write_bytes(changed)
-        changed_pin: str = digest(changed)
-        report: dict[str, Any] = json.loads(original_receipt)
-        report["artifact"]["sha256"] = changed_pin
-        report["ui_versioninfo"]["image_sha256"] = changed_pin
-        report["ui_versioninfo"]["pe_declarations"]["image_sha256"] = changed_pin
-        report["ui_preentry"]["image_sha256"] = changed_pin
-        receipt.write_text(json.dumps(report), encoding="utf-8")
         result: int
         stdout: str
         stderr: str
-        result, stdout, stderr = self.run_msix_handoff(output, digest(receipt.read_bytes()))
-        self.assertEqual((result, stdout), (1, ""))
-        self.assertIn("Linked UI entry instructions differ from the COFF object", stderr)
+        for position, initial, replacement, reason in (
+            (0x3BE, 50, 51, "Linked UI entry instructions differ from the COFF object"),
+            (0x38B, 0x28, 0x20, "UI CRT startup instructions differ"),
+        ):
+            with self.subTest(position=position):
+                changed: bytearray = bytearray(original_image)
+                self.assertEqual(changed[position], initial)
+                changed[position] = replacement
+                image.write_bytes(changed)
+                changed_pin: str = digest(changed)
+                report: dict[str, Any] = json.loads(original_receipt)
+                report["artifact"]["sha256"] = changed_pin
+                report["ui_versioninfo"]["image_sha256"] = changed_pin
+                report["ui_versioninfo"]["pe_declarations"]["image_sha256"] = changed_pin
+                report["ui_preentry"]["image_sha256"] = changed_pin
+                receipt.write_text(json.dumps(report), encoding="utf-8")
+                result, stdout, stderr = self.run_msix_handoff(output, digest(receipt.read_bytes()))
+                self.assertEqual((result, stdout), (1, ""))
+                self.assertIn(reason, stderr)
 
         image.write_bytes(original_image)
         receipt.write_bytes(original_receipt)

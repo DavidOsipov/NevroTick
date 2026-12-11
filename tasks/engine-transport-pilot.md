@@ -41082,7 +41082,8 @@ completed all nine configured GNU KE commands, including 745 ordinary
 tests and 102 doctests. Five named controls matched discovery and fresh
 JUnit. The independent source review confirmed the binding and layout.
 The exact pre-preparation origin relies on source order and the Control
-guard. A dedicated abnormal-second case remains open.
+guard. The [later abnormal-second control](#retain-the-first-join-across-abnormal-second-retirement--11-december-2026)
+covers portable retirement and history. Native execution remains open.
 
 The formatted snapshot was tree `23a5723e4352cc042cba068807463f73dda33f1b`.
 The GNU checks bind 858 product inputs with canonical SHA-256
@@ -41103,3 +41104,561 @@ retain their existing admission and limits.
 | `gnu-ke-r2/verification.json` | `32a8971313c3d3b201dd716e507ff4f703f661a6ffbd00d09b117b835e125074` |
 | `windows-facade/verification.json` | `4f61ae992432a47d61b0165b0fb491e40c405f79c9421a1062bfcc4fd9be5a7a` |
 | `windows-readback-and-retirement.json` | `edc99e62327a91754f41ae0d05a31794564f29eaa05b754a8a0448030f84a6dd` |
+
+### Guard native capture ordering across the protected pair — 11 December 2026
+
+S2.1/W11-W01 and CHECK-7/11/25/27. The controlled two-job facade checked
+raw QPC order and the shared nominal chart. A backward wall reading at
+the boundary between jobs could pass those checks. The receiver now
+carries the checked original outer endpoints of each job through
+joined retirement. The first and successor captures pass their
+existing within-job check before they furnish an outer extent. The
+[pair check](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs)
+compares the first job's final receive with the second job's original
+pre-send, preserving a member refusal or unavailable span. The facade
+requires this result and both jobs' original power, presentation and
+adjustment observations before successful output. It also checks
+original identities, the commit-to-pre-send order, nominal coordinates,
+spent work, deadlines and observer retirement. The diagnostic checks
+recorded endpoints and supplies no mapping, authority or sample.
+
+The portable control joined two actual authenticated UDP loopback jobs
+per case, using modeled capture values bound to the genuine allocations.
+It checked four observations with ordered QPC: a touching wall boundary,
+one-tick inter-job reversal with both member checks passing, a second-job
+refusal, and unavailable guarded input. The cases rechecked all four
+original histories and the charged work. The GNU control assembles the
+pair after the two real joins. Native Windows pair construction and
+output suppression retain their own evidence.
+
+The first GNU lane stopped in warnings-denied Clippy on the length of
+the receiving test helper. Moving its existing pre-submission evidence
+configuration into the fixture owner let the bounded retry pass all
+nine commands, 746 ordinary cases and 102 doctests. All three named
+controls matched discovery and JUnit. Independent review traced the
+guarded endpoints and the actual facade. The corrected formatted
+snapshot is `6d5481113ef665068720b53b45c5f28b7fbee28a`, with canonical
+858-input SHA-256
+`97c35e7a757705e0d6555f0138327394baee7f16080fbd099ec57b78f89f2788`.
+The original 190-second GNU allowance includes both runs. The configured
+MSVC facade build passed all twenty stages, including Clippy, x86-64-v3
+linking and PE/PDB admission. It matched all 858 GNU product inputs and
+17 current helper inputs. The readback matched the exported bytes and
+retired the isolated source and build scratch. Affected metrics, native
+observations and production Core admission remain open.
+
+| Receipt under `p2-joined-native-order-20261211.qggyma6x/` | SHA-256 |
+| --- | --- |
+| `gnu-ke-r1/verification.json` (Clippy refusal) | `8c0722c010a41b7016e65697c5eb23f2e6007f05edc7acb1e87ebd2c2d095383` |
+| `gnu-ke-r2/verification.json` | `aa9fa17a856d2fc682d6a78385d048ac8db1218b403a933670f46d2e26823c70` |
+| `windows-facade/verification.json` | `b155ee16e92089124860472fb35fe5251595fa683797fcf9db64bfcf57102d90` |
+| `windows-readback-and-retirement.json` | `0b4dd7a8c353ca25de39f1231cf757c65f51fa9a67bf9916e86138dc8a59b845` |
+
+### Carry full checked native captures to the timing export — 11 December 2026
+
+S2.1/W11-W01, TQ-09 and CHECK-7/11/25. The Windows joined receiver
+retains all three original points for each guarded receipt. The existing
+pair comparison checks their outer endpoints. After that comparison
+succeeds, the timing exporter borrows both full checked spans from the
+report, including each send-return point. The original power, presentation,
+adjustment, identity, endpoint and work checks still govern output.
+Historical raw reads and typed receiving outcomes remain available.
+The checked projection adds no allocation and keeps the existing terminal
+layout bound. It retains the current `MappingUnavailable` disposition.
+
+The Windows loopback control compares the complete spans with the original
+immutable packet history and checks placement against the independently
+timed peer. Modeled success, refused receiving and incomplete history
+cannot furnish Windows spans. The controlled loopback does not supply the
+real facade power observer or qualify its timing output. Source review
+traced those paths and the writer's refusal before projection or sink
+opening.
+
+The frozen source tree `a8a700e43d1253fd45860879b140be9625550860`
+passed all nine configured GNU stages, including 749 tests and 102
+doctests. All five MSVC-target stages passed, including all-target
+compiler and Clippy checks. The configured x64-v3 facade build and
+PE/PDB checks passed all twenty stages. Readback reconciled 859 product
+inputs, 17 facade inputs, all 20 raw build logs and the four exported
+image and PDB pairs. The first MSVC attempt stopped before compilation
+because the local scope record lacked the pinned vendor path. The
+corrected scope reused the same frozen source and GNU receipt under
+the original allowance.
+
+| Receipt under `w11-checked-capture-custody-20261211.aXOhxTWv/` | SHA-256 |
+| --- | --- |
+| `gnu-r1/verification.json` | `667614a4236ab75a1c3662e40b23295af5fb71439f6b40a1547ad55bb21c67db` |
+| `msvc-r1/verification.json` (incomplete setup) | `4865c9280d9b46501d9ae5a715ed692a664b0d16a7c4ab7e00fc46565f388e1e` |
+| `msvc-r1-resume/verification.json` | `0193bb6e3f0cbda7cf96ed48010c8fbbc24dfecf3452b534fc52146dd600ca69` |
+| `facade/verification.json` | `7c081a26f2db5ec9e18c3ba8ae6d336915f2da43e4e8254df453e33dc8d30a19` |
+| `evidence-readback.json` | `46d43d1100f501fe34a67e6e36e7586f93d703b65117158fb433e739b7d421c1` |
+
+Native execution of the candidate and its new assertions, physical
+pairing and calibrated validity, current trust, affected metric
+qualification and positive Core history admission remain open.
+
+#### Guest and peer readiness readback
+
+The current facade receipt and exported image were independently matched.
+Sandbox MCP reported no running guest. The host preflight observed 4,717 MB
+available. The older peer image had no matching build receipt for this
+facade. The root vendor initially lacked six of the 114 standalone
+registry packages.
+
+The bounded HTTPS downloader acquired the six missing archives from
+crates.io. Each archive matched both the current lock and the accepted
+predecessor. All 114 registry package records agree across those locks.
+The other 108 package trees matched the current root policy's file-map pins.
+Standalone vendor readback verified 5,823 files under one exact directory.
+The six archives are retained outside the checkout for reconstruction.
+Frozen Cargo 1.100.0 metadata passed for GNU and MSVC in the configured
+read-only network-isolated sandbox. The package identities match the
+retained rosters of 47 and 83 packages respectively. The reader observed
+the direct native adapter edge only on MSVC and the explicit KE feature
+on both targets. The first launch used the wrong sandbox mount name and
+stopped before Cargo. Using the configured mount constant corrected it.
+This checkpoint establishes metadata and input custody. Both dependency
+policy checks and compilation are still pending.
+
+| Record under `s21-peer-archive-20261211.Qzm0ZfaR/` | SHA-256 |
+| --- | --- |
+| `acquisition.jsonl` | `20656aa9c1d22d914bb10233332dd00121fb9dc92ef6a0b6bcbdd85bea7912e9` |
+| `vendor-receipt.json` | `783c9434e3da6ee76bbd3e0f0337d2a2fbeda1940afbbb0a27d81cba9a6fb809` |
+| `graph-preflight.json` | `b9f33a10bafa2ea35795eb0a1fa27eaf94cc8c5540c04833fb9c0c571a6224e4` |
+
+#### Restore standalone advisory acquisition and reproduce the policy stop
+
+The checked-in metadata producer now selects the fixed peer workspace and
+records its original lock, manifest and advisory policy. It rejects nested
+Cargo configuration, verifies every locked sparse record, and keeps the
+root refresh's canonical checkout comparison. The peer commands use a
+private home in the acquisition quota. The producer checks the durable
+reserve at entry and around the fetch and export steps.
+
+The first physical preflight refused the low-space destination before
+fetch. Retiring the completed B1 timing and Q attempt-window Cargo
+`target/debug` caches recovered 2,929,963,008 bytes and raised free WSL
+space to 5.43 GiB. Their source, logs and receipts remain in place. The
+first namespace mapping could not mount the source. Mapping UID zero only
+inside the private namespace admitted the read-only source and tools and
+the empty 512 MiB, 16,384-inode filesystem.
+
+The actual pinned Cargo and cargo-deny commands retained 1,803 metadata
+files and verified all 114 locked registry records. Both frozen policy
+checks reached cargo-deny and refused the yanked `pin-project-lite 0.2.17`.
+Bans, licences and sources passed in both rows. The only unyanked release
+satisfying the existing requirement is `0.2.19`. Its ordinary cooldown
+ends on 16 December at 20:29:14 Tbilisi time. Existing exceptions apply to
+the [root product](../docs/nevrotick-owner-decisions.md#pin-project-lite-dependency-cooldown-exception--2-december-2026)
+and [separate service fixture](../docs/nevrotick-owner-decisions.md#standalone-fixture-ppl-cooldown-exception--2-december-2026).
+The private proposal changes the standalone package record alone and awaits
+guarded resolution under its own admission. The checked-in lock remains
+unchanged. [Upstream fix](https://github.com/taiki-e/pin-project-lite/releases/tag/v0.2.19)
+
+| Record under `s21-peer-advisory-scope-20261211.Xx8JW9NL/` | SHA-256 |
+| --- | --- |
+| `durable-cleanup-r2.json` | `76151efb3ba1ed3382bab5e4e880f5a6bbd0b741f8b42658b3d511801f481800` |
+| `advisory-receipt.json` | `89ca30e06fd91a439e3a0b2f2c5a88fa135d6d3268adb92dfc2f88103f764760` |
+| `dependency-policy-receipt.json` | `616b126456fbaff1f803ebe6dbcd6f4cddf8773ec6968fecd79ce75401a281c3` |
+| `pin-project-lite-proposal.json` | `a8bd4c67b5533df660fb088685f8e6b4498ef0dd2308a06e6ea062c8606cf9d2` |
+
+The 47 passing controls cover the root and peer dispatches, selected-source
+and sparse-index drift, private child home and both durable floors. The
+real loopback Cargo control observed the locked metadata request without
+an archive download. The public acquisition and frozen refusals bind
+source tree `15b5a87f2b8845d698801269a75c3bffc6abdaa3`.
+
+Re-enter with an admitted successor lock, fresh metadata and both frozen
+policy rows. A matching peer link is required before binding the loader
+and held-file parser to one offline guest lifetime. The authenticated
+replay separately requires an in-window fixture and temporary trust
+admission. No guest was started.
+
+### Retain the first join across abnormal second retirement — 11 December 2026
+
+AUD10-T4, S2.1/S2.2 and CHECK-11/25/27. Two authenticated UDP loopback peers
+complete both exchanges. An existing worker hook unwinds the second worker
+after it records the operation. The normal first join retains its receipts
+and work. The second result reports the original panic and retains its
+original first receipt as `NotEvaluated`, with no complete pair projection.
+The control binds that receipt to the independently observed endpoints,
+receive-to-commit order, the shared chart and the same exchange allocation
+on repeated readback. It checks the original worker take and the provider's
+retirement before the one observer close attempt. The original close
+failure stays separate.
+
+The initial GNU control passed. Independent source review led to stronger
+receipt and closing-read assertions. The final GNU explicit KE row passed
+all nine commands, 747 ordinary cases and 102 doctests. Discovery and JUnit
+both contained the abnormal-second, healthy and suspend-between-jobs cases.
+The matching MSVC-target boundary, metadata, dependency tree, compiler
+and warnings-denied Clippy stages passed. The Windows branch checks that
+the first report retains its own opening and closing reads and that the
+second job receives only its opening read. That branch remains unexecuted.
+
+The final snapshot was `adf6608f1451efda794e447ce2f046afa5bbe834`. Both
+final lanes bind the same 858 product inputs with canonical SHA-256
+`02e3dc54350979576d9f51f3bf59efcabb284598e5f8d37eda8152b173854782`.
+The two GNU runs spent 73.846 and 64.132 seconds. The MSVC-target run
+spent 38.444 seconds. The first GNU receipt retains its own source scope.
+
+| Receipt under `p2-abnormal-second-20261211.OYFY7mFR/` | SHA-256 |
+| --- | --- |
+| `gnu-ke-r1/verification.json` | `f38197584112da2a62c291cf5be4aa04b639c8a167142c724573fd53c4e0c536` |
+| `gnu-ke-r2/verification.json` | `be3664a199ed075dcea89e65d97db7607f544437a5b8571cbe2e6d765d34fccd` |
+| `windows-static/verification.json` | `d1f0b50a39522c47cbf8d7c8121b127ab1e091b156574dea5ed8e58c879b350b` |
+| `final-source-readback-and-retirement.json` | `a457713b61a1a6ccbfb22b5ad8eb10fdad204d62a243b1b4a11c72eb68529ed7` |
+
+The earlier signed `af6a55a937f4e85de89af2b69556194adc8a3f45` push completed
+[Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/48655113766)
+and [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/48655113986)
+successfully. Both explicit KE steps passed. The PR41-only fixture job and
+the four deferred CodeQL jobs were skipped. These hosted results apply to
+that published SHA.
+
+The broker-owned local-clock revision and withdrawal path remains the
+next supplier dependency. The
+[fixture now withdraws its revision on terminal invocation failure](windows11-integration.md#withdraw-the-broker-revision-at-terminal-invocation-failure--11-december-2026).
+Cross-process delivery and calibrated validity remain open. The shared
+chart and retained receipts provide historical evidence. Production mapping,
+trust, Core history and affected metrics retain their distinct requirements.
+
+### Recheck source revision before the second protected job — 11 December 2026
+
+S2.1/S2.2 and CHECK-7/11/25/27. After the first protected worker joins,
+the control uses the actual policy owner to reissue the same logical source
+with equal scale, endpoints and key-exchange settings. The first report retains
+its original source revision, both authenticated receipts, deadline and work
+counts. Presenting the withdrawn snapshot for the second job returns
+`ConfigurationChanged` before preparation or submission. The independent
+second peer receives no datagram and no four-reference result appears.
+Presenting the current snapshot completes the second job with both genuine
+receipts and all four references. Both cases observe one close attempt after
+the provider retires, preserving the original close error.
+
+Independent review traced the actual joined take and source-configuration
+issuer on the frozen candidate. The explicit KE GNU row ran all nine
+configured commands, including 749 ordinary cases and 102 doctests. Discovery
+and JUnit contained the replacement, healthy pair and abnormal second-worker
+controls. The matching five-command MSVC static row passed compiler and Clippy.
+Both rows bind 859 product inputs with canonical SHA-256
+`b0981c0cca9e640ad9b74051bd73f78d846ac79a74e7a9bbe5618d7114256cb1`.
+The Engine verification tree is `f34ee9882852abc48ded266c0b411070abda00bc`.
+GNU took 64.310 seconds and MSVC static took 39.447 seconds.
+
+| Receipt under `p6-archive-calendar-20261211.5M30Esy4/` | SHA-256 |
+| --- | --- |
+| `gnu-ke-r1/verification.json` | `5c0d7fbf594a78843852ce849cf39cdeca5b9cdf767c61f69c9828d100c7e216` |
+| `windows-static-r1/verification.json` | `973a16eebb5963e7545711e70bdc9a794e58618aa296fc4c6100f6ff0006f52b` |
+
+The test observes worker submission and transport effects. An independent
+policy-debit oracle and native execution remain outside this result.
+Calibrated mapping, its withdrawing supplier and production Core admission
+remain open.
+
+### Check the original clock readings between the protected jobs — 11 December 2026
+
+S2.1/W11-W01, TQ-07/09 and CHECK-7/11/25. A stable opening and closing
+setting in each job can conceal an observed change between the two jobs.
+The paired timing facade now also checks the first job's original closing
+read and the second job's original opening read. It uses the existing
+presentation and raw adjustment comparison. A changed adjustment word,
+increment or mode refuses the timing summary through the existing pair
+order result. Both joined histories, original receipts and charged work
+remain available. The guard takes no additional reads.
+
+The joined-worker control gives both jobs the same stable setting, then
+changes each field separately within the first job and across the job
+boundary. Each comparison must accept the unchanged case and refuse the
+change at the actual observed edge. The normal-join capture control keeps
+the raw native order result when the clock reads are absent. The terminal
+denial and suspended-before-second controls require no between-job result.
+The first GNU check stopped at the line limit for an expanded test. After
+extracting the result assertions, GNU passed and MSVC Clippy refused the
+scripted settings tuple's type complexity. The final candidate records the
+three expected results in observation order and retains the same controls.
+
+The 858-input product candidate
+`96fcf2520282b6cb36a4c8a4fce5452480a95377861ad38e5e85c0dd72055184`
+passed all nine configured GNU explicit KE lanes, including 748 ordinary
+tests and 102 doctests. The five Windows-target lanes passed, including
+the new scripted controls through all-target compiler and Clippy checks.
+The x64-v3 facade cross-build passed all 20 lanes. It matched all 858 GNU
+inputs and 17 additional build inputs and retained four PE/PDB pairs.
+Independent readback matched all pairs after selecting the facade's 8 KiB
+PDB page layout. The final execution used 199 seconds in addition to the
+126 seconds already charged to the original 430-second allowance.
+Windows execution of the scripted boundary cases remains open.
+
+| Record under `~/.local/share/nevrotick/engine-pair-clock-20261211.KyHNr3WO/` | SHA-256 |
+| --- | --- |
+| `gnu-ke/verification.json` (first Clippy refusal) | `8fbc8204dfc5760a1f99378bb3cf684be4e1c477ccfd74f1408f240d2b193b79` |
+| `final/windows-static/verification.json` (second Clippy refusal) | `fb8a96a08805a2543281f8a1c02028e58446acee492048908cfe321570cbf733` |
+| `current/gnu-ke/verification.json` | `f336ec2e4154bda8030484c730b800d3d4ecea9a360c96ffe3776fedcd1033cd` |
+| `current/windows-static/verification.json` | `81fcb84a392c1f81cbde4412d61622f5851a4abbe5cc193b95ab98f74f86e34d` |
+| `current/windows-facade/verification.json` | `fa3e9e95f9564b559af3ac9726d7b8909d399ee431cd5c1440d67c6f22ae1efc` |
+| `current/facade-readback.json` | `ccb16649cf49f520e491100cf553b28601df3e0ff1d4c4426b8ab39937dd4e39` |
+
+The native capture order and each job's own timing check remain separate.
+Agreement at the two recorded boundaries supplies endpoint evidence.
+Continuous validity, independent calibrated mapping and Core eligibility
+retain their existing requirements.
+
+### Retired response correlation and public timing readback — 11 December 2026
+
+AUD10-T1/T3 exercise the existing public reporting contracts. The ordinary
+and Series controls each select a real UDP reply with an altered origin
+before delivering Stop. Each retired handler charges one receive and one
+rejection, preserves its original Stop outcome and exposes no correlated
+response timing. Matching-origin controls retain their earlier capture.
+The ordinary two-slot control also checks the independently committed
+neighbor and its prior rejection history.
+
+An external test reads `AddressAttemptWindow`, `ConfirmedSendTiming` and
+`CorrelatedResponseTiming` from one actual public address round. It
+compares the original cutoff and capture brackets with public transport
+facts and the independently observed loopback endpoints and chronology.
+The three compile-fail construction examples remain in their API docs.
+The two Engine annotation changes make the existing types visible.
+
+The first explicit KE compiler run refused the external test's final
+`io::Result` expression where its harness required a boxed error. The
+corrected frozen tree `1464a0a90d720f540bfc06a1d28e78b961c87039` passed
+the default GNU row with 347 ordinary tests and 101 doctests and the
+explicit KE GNU row with 748 ordinary tests and 102 doctests. Both rows
+matched the selected discovery and JUnit cases. The scoped MSVC-target
+dependency, compiler and Clippy stages passed. All three passing lanes
+bind the same 858 product inputs with canonical SHA-256
+`e73f689fcab42e633ce0cbb08bf155fa6574b191e8ef97d3dd4f388576a1e391`.
+
+| Receipt under `aud10-engine-20261211.sSxdwtNl/` | SHA-256 |
+| --- | --- |
+| `gnu-ke-r1/verification.json` (compiler refusal) | `b7ab97b8e5df4ccb33d26feb8bf982ddfb1df8f11b22becf59418c6952d5ed05` |
+| `gnu-ke-r2/verification.json` | `63d99a50f08c0c858efc62e275cdd0a40d9582c6c7fce0c11351a706ff743463` |
+| `gnu-default/verification.json` | `85647131acb5efe8ba24b9de502f6dff5b5ad4fca7180921bae77603ad59ca34` |
+| `windows-static/verification.json` | `39eda40dcbc4a998fd705ce5205a5f0f7c533357dd4f1df8a447c4ab0abd6fcf` |
+
+Actual Windows capture and export, the broker's qualified mapping and
+withdrawal, current trust and the first positive Core admission remain
+separate work. These tests establish no physical timing or clock authority.
+
+### Require original Windows job QPC containment — 11 December 2026
+
+S2.1/W11-W01, TQ-07/09 and CHECK-11/25/27. The real managed Windows
+owner takes one additional checked clock bracket at each boundary. The
+opening bracket follows the presentation and adjustment queries and
+precedes submission. The closing bracket follows the original normal
+join and precedes the closing settings queries. An abnormal join keeps
+its original result and still skips the closing reads.
+
+Receiving retains the current power, Stop, original source, identity and
+deadline gates. It then checks the original settings and reads, the
+packet's own brackets and wall ordering, and containment within the
+job. All reported QPC frequencies must agree. The packet span starts
+at or after the opening bracket's end and ends at or before the closing
+bracket's start. Equality is valid at both edges. The check uses the
+original signed ticks with no conversion or elapsed-time inference.
+
+The typed failure records the original clock-read cause or the distinct
+frequency, opening or closing contradiction. The joined report keeps
+original receipt history and work charges and withholds the checked
+span. The timing writer and pair readback already require those spans.
+A healthy check retains the existing unresolved mapping decision for
+an otherwise compatible source.
+
+The GNU controlled loopback fixes both touching endpoints independently.
+Each one-tick outsider refuses with the healthy neighbor preserved.
+A frequency mismatch refuses both. The histories, charges and pair
+availability match the original joined work in each case. Two focused
+comparisons also check the inner edges and refusal order. The
+Windows-target tests compile the original opening and closing error
+propagation and the existing submitted/joined call-order control.
+A one-test control widened only the opening comparison by one tick. It
+built successfully and failed at the joined assertion. The invalid first
+receipt returned `MappingUnavailable` instead of `BeforeOpening`. The
+unchanged neighboring receipt kept its original result.
+
+The verified source tree `21d5a02845696632ccce366626f4bc5bb2b8bcc3` binds 859 product inputs at
+`66a6eadef1f0c93518c750b5f5b99bd483e536c02fd76e8492ccaf6a34d33dde`. The selected GNU KE lane passed 752 ordinary cases and
+103 doctests, with exact discovery and JUnit reconciliation. All
+five selected MSVC-target KE stages passed, including compiler and
+Clippy. A separate source reviewer traced both Windows entry points
+and the timing facade. Its comment correction was re-admitted with
+an exact one-comment source delta after these runs.
+
+| Record under `p2-original-job-qpc-20261211.aiUcKq4U/` | SHA-256 |
+| --- | --- |
+| `gnu-ke/verification.json` | `7a8a45f2b6d919021b249b97ab8bcdd3f81642c26c26df19605af9db8fd472bd` |
+| `windows-static/verification.json` | `b3ff482d275a3ff6006b03f506b85aaea23cc65e0af4af8a2434a05f194e7490` |
+| `sensitivity/verification.json` | `a547a6ee04ece221f0ce22262f5197b2f58ddf0be8cd5b1f9273be7fd419e583` |
+| `documentation-rebind.json` | `bed7ab14a3d7fda512b09a06213242f8738ae391a1738859d669bfff40ad3344` |
+
+This checkpoint supplies controlled receipt evidence and Windows-target
+static checks. Native write-free refusal through the joined timing
+facade, qualified continuity and physical mapping, current trust and
+positive Core admission retain their own gates. No coverage or mutation
+campaign was dispatched.
+
+### Check original job FILETIME containment at joined receiving — 11 December 2026
+
+S2.1/W11-W01, TQ-07/09 and CHECK-11/25/27. The opening and closing
+Windows job observations now keep the original raw `FILETIME` alongside
+the two QPC ticks and shared frequency. They come from the existing
+reads before submission and after the normal join. The receiving owner
+checks the original frequency, both QPC edges and each receipt's
+unchanged internal capture order. It then compares the packet's first
+and last raw wall readings with the corresponding job readings.
+Equality is valid. A lower first reading, or a higher last reading,
+returns its own typed job-capture refusal before publication of a
+checked span.
+
+The actual receiving path carries the refusal alongside the original
+authenticated receipt. The neighbor, terminal report and send charges
+remain available. A refused receipt supplies no checked pair, so the
+timing writer's existing both-span precondition still applies. These
+comparisons observe order at discrete reads. Windows QPC supplies
+elapsed-time coordinates and the wall API supplies the separate
+time-of-day value. Calibrated continuity and positive Core mapping need
+their existing independent evidence. [Microsoft timing API guidance](https://learn.microsoft.com/windows/win32/sysinfo/acquiring-high-resolution-time-stamps).
+
+The joined loopback control keeps QPC at the allowed boundaries. A
+single raw tick before the opening wall reading or after the closing
+wall reading refuses only the affected receipt. The healthy touching
+case still returns the checked pair with `MappingUnavailable` on both
+receipts. The same control verifies exact original receipt identity and
+bytes, spend counts, and historical outcomes. The focused helper also
+covers the unsigned extremes, both simultaneous wall contradictions and
+precedence of the job QPC checks. Fresh source review traced the actual
+Windows getters and both facade paths. The injected coordinates
+exercise portable joined receiving. Native refusal and output behavior
+retain separate qualification.
+
+The configured GNU explicit KE row passed 753 ordinary cases and
+103 doctests with exact discovery and JUnit reconciliation. The
+five configured Windows-target stages passed, including the Engine
+compiler and Clippy. The separate causal probe widened the closing
+wall edge by one tick on the private test source. The exact joined
+case compiled and failed because the changed receiver returned
+`MappingUnavailable` for the successor instead of
+`FiletimeAfterClosing`. The first receipt retained its expected result.
+
+The execution receipts bind tree
+`47654220c5d527d79fe04a5d31d8aa482724eec9` and
+859 product inputs at `94d7d6940533349e8d365c47e38ea6ea1dc7ec27d9d77f02a545dc99378ec7f4`.
+The final source was re-admitted after documentation-comment
+corrections in three Engine files. The exact comment delta and format
+check bind the current product inputs at
+`e273369e67ddf8c5ba2e8e2bddc2c502767008a5c65f7dfd7fbe4d42c91f838f`.
+The earlier execution receipts retain their original byte identity.
+
+| Record under `p2-job-filetime-20261211.mdkb380r/` | SHA-256 |
+| --- | --- |
+| `gnu-ke/verification.json` | `16ab4efb3d8d64e44956ac208bb9ba10e1ad90ac2281968c1e1c12a39d4117da` |
+| `windows-static/verification.json` | `1c78b703722b8c86295a3feabe3dcce0a973241d73394c2f6caa30fdfadfbaf6` |
+| `sensitivity/verification.json` | `9393776794c4cf5ecce04d4b158c6c83075a663ee8902c9b666d204b9a38208b` |
+| `comment-rebind.json` | `5ba3a8f634252e4bfe98b9cb426f06b1c50ee2d85bae21aa25ead1942a0ee242` |
+
+Native timing qualification, production trust and mapping, positive Core
+insertion and current metric gates remain open.
+
+### Preserve typed FILETIME refusals through the timing facade — 11 December 2026
+
+S2.1/W11-W01, TQ-09 and CHECK-7/11/25 continue the native export obligation
+tracked under AUD9-L02. The original joined receiver already distinguished
+FILETIME reversal within a receipt, reversal between two checked receipts,
+and disagreement with the original job's opening or closing wall reading.
+The facade had reduced all four to a generic timing failure.
+
+The export gate now carries the applicable original decision through setup
+failure. It emits one fixed stderr line after the existing failure-stage
+line and retains exit 124. A missing pair can identify a diagnosed first or
+successor receipt. If both have named causes, the first in exchange order is
+reported. The typed pair reversal has its own label. Other timing failures
+retain the generic diagnostic. The joined history/work summary and all six
+successful timing rows retain their existing grammar. Refusal occurs before
+projection or opening the timing sink.
+
+The three portable writer controls execute the actual formatter and writer
+with modeled joined decisions. They require the exact cause and position,
+exit 124, and zero projection calls, sink opens and timing output on
+refusal. The successful control compares each of the six rows exactly,
+using scale-unknown receipt admissions with an accepted native pair.
+A deliberate between-to-within relabel compiled and failed the selected
+cause assertion. The first Windows-target link passed. Independent review
+identified two missing imports confined to the test module. The final
+portable run included both imports. Neither source change introduced a
+timestamp read, a new admission route or a new production authority.
+
+The final frozen source tree `625d6fb995b9549a24cf9ea37932975c548e5756` passed all
+20 configured x64-v3 MSVC-target facade build and inspection commands,
+including Clippy, guarded link, and PE/PDB readback. The final raw receipt
+and independent readback cover 859 product inputs and 17 facade inputs.
+The product-input map `e273369e67ddf8c5ba2e8e2bddc2c502767008a5c65f7dfd7fbe4d42c91f838f`
+matches the joined Engine checkpoint above. The import correction changes
+only the facade input in that build scope. Independent source review
+checked the report, classification and both output channels against the
+actual launcher and strict timing reader. The writer success control
+checks row bytes with modeled legs; native strict-reader composition
+still needs an actual distinct-port stream.
+
+| Receipt under `w11-timing-refusal-20261211.msQeRfWM/` | SHA-256 |
+| --- | --- |
+| `writer.log` | `7c591d93d0ea22fe876f05efa16baca21a4229c7e941b30cbad80ef16fb9a6b4` |
+| `writer-cause-erasure.log` | `2afaee523ed22b3ed03d437a508ad7e84e5a8c96a569e6e4ff2f8893e5f62351` |
+| `build-r1/verification.json` | `b5b0c4f465b862d3b7e5a74b917628e187d9dba2b00e07252e0d497948792328` |
+| `build-r2/verification.json` | `3341d7182fc6b788b1eb48b589e0f63744a5039f4a34493ffbf9363e7f82471f` |
+| `readback.json` | `f75d6fbe568b75961d38ffec10e09e861e3ebbfd08286898842854e8cf6a7105` |
+
+The Windows guest was not dispatched. Next native acceptance must
+reach the original within-exchange, between-exchange and job-bracket
+refusals with preserved history and work, zero timing rows, and the
+healthy accepted stream. Calibrated mapping, current trust, positive Core
+admission and metric qualification remain with their existing owners.
+
+### Refuse unspecified peer timestamps at the managed join — 11 December 2026
+
+S2.1/S1.4, LP-C04/06/09 and CHECK-7/9/25. The original authenticated
+NTS receipt keeps the wire header and cookie history. A zero peer receive
+or transmit timestamp supplies no time, including at an NTP era rollover.
+The managed receiver now returns `PeerTimestampUnavailable` after the
+original ownership, deadline and source-scale checks when a required
+stamp is all zero. Independent native clock refusal retains precedence.
+Valid original capture spans and paired timing and work observations
+remain readable. The ordinary NTP handler and numerical guard reuse
+the same timestamp predicate. The missing-model numerical disposition
+remains `Unavailable`.
+
+The controlled lease also refuses the absent stamp before unfolding UTC
+or interpreting a leap claim. The first focused run reached Clippy and
+refused an unnecessarily move-only test selector. With its intended Copy
+semantics made explicit, the predecessor ran the selected managed
+loopback case and classified the authenticated zero timestamp as
+`FixtureLeapCompatible(Silent, NoEvents)`. The fixed control supplies an
+independent window containing the exact rollover and observes the
+typed refusal while retaining the original reply. Separate actual joined
+cases exercise zero receive, zero transmit and both zero, with an
+authenticated nonzero adjacent-fraction successor, complete raw timing
+comparison and exact charged work.
+
+The public fixture derivation reproduced the existing packet envelope
+and retained the original cookie and correlation fields. Only the two
+peer stamps and the resulting authentication field changed. The test
+uses its independent fixed calendar and original captured identities.
+
+Configured verification on frozen tree `17c21842140eb0b8b61037cc96b0704612ae78b0`
+passed the GNU default profile with 347 ordinary tests and 102 doctests.
+The explicit KE row passed 755 ordinary tests and 103 doctests, including
+both new controls. The Windows-target default and KE profiles passed all
+ten static checks. The rows agree on 859 product inputs at
+`ba9d2a541ea57345f3bd92afa14db90750b5ec46bbd7fd2328361448869ab8c1`. Native execution, calibrated
+mapping, current trust, Core insertion and current metric qualification
+retain their respective requirements.
+
+| Record under `p2-peer-wire-zero-20261211.5F8baHFK/` | SHA-256 |
+| --- | --- |
+| `red.log` | `cb29df6a49aa233be9dd1a8a162d60eee8ad17e2e41fe903a7e8b47d181c1540` |
+| `red-r2/verification.json` | `3ae96aca6343d46fab9ea5fd973c97e677d9bbc0f9d5701c12c61c25db30e994` |
+| `gnu-ke/verification.json` | `ea5d8cfd87e26feb93579cc2858cc357800a2b27545140a7b8cdabf87a8eff82` |
+| `gnu-default/verification.json` | `cb4406e625028e285fdab277736c9618c197fe42d75024930c83f1034e353a61` |
+| `windows-static/verification.json` | `b7db8b426f95b4435d58d5ec391bdab1acd87c6d9b1bf6fe16dae8cce32d0e53` |
+| `vectors.log` | `9d5a6fe62b56bce847544f07c239fb641d007bc3ec8356cd46da0a621fc7ea0a` |

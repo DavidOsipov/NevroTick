@@ -1386,6 +1386,123 @@ Evidence remains in the same `guard-correction/` packet. Final candidate securit
 signing and publication remain separately recorded; these tests close neither
 native TLS/history nor full-product qualification.
 
+#### Same-owner unattempted reservation readback — 11 December 2026
+
+S3.3 / ER-W02, CHECK-10/12/15. The portable journal retains live evidence only
+when a reservation append explicitly returns `Uncertain`, before any effect
+entry. The opted-in storage adapter checks the exact original locked extent,
+including the acknowledged prefix, one expected reservation and the absent
+tail. A fresh barrier admits the original reserved outcome slot. The no-effect
+settlement retains all charge. A subsequent operation still needs current
+authority. A missing, unreadable or mismatched reservation leaves the owner
+fenced, as do restart and unknown effect. A returned outcome `NoWrite` passes
+only the now-confirmed original result to the existing known-outcome retry.
+
+The portable storage capability has a private proof constructor. The file
+fixture uses one new schema 2 outcome record, with all schema 1 encodings and
+the file extent preserved. The new reader accepts the prior format. The prior
+reader refuses the new record without initializing or truncating the journal.
+See the [recovery contract](../docs/clock-journal-recovery.md#same-owner-reconciliation-of-an-unattempted-reservation).
+The independent design review checked the callback cutpoints, original custody,
+single-use proof, and the compatibility boundary before implementation.
+
+The first configured graph passed. The first checkpoint stopped at fixture
+Clippy because three empty-trace assertions omitted the observed value on
+failure. They now compare the full trace to an explicit empty vector. The
+corrected candidate `2a47623ca0fa9be1a48c1cedadf4bd0c94d16bac33fbda658494dcd3ab33beff`
+passed all six graph and twelve service checkpoint commands. Each GNU profile
+passed 102 platform and 233 fixture tests, including the named readback and
+version controls. The one ignored fixture worker and its separately asserted
+child observations add no ordinary passes. All 38 platform doctests passed.
+The fixture doctest roster was empty. Windows-target Clippy passed. Both
+attempts took 352 seconds of the 360-second execution allowance.
+
+| Receipt under `er-w02-uncertain-reservation-20261211.8M6hmzIj/` | SHA-256 |
+| --- | --- |
+| `er-w02-reserve-check-r1.json` (fixture Clippy refusal) | `e7477b09a46e3ccd1149a3c644599bc9258bfc43418928c60745ff3b42ce56af` |
+| `er-w02-reserve-graph-r2.json` | `ade07666d1cf713f291f8cd89c0f689939bc9be5946a5312f62692a0de2e2761` |
+| `er-w02-reserve-check-r2.json` | `3bcd7da9ba32c9244bdbfd5a4f90bc6e0c289fdce30f8ef8c6bccea3ab72a6e6` |
+
+The changed source needs its own compiler and critical-file metric bindings.
+The new compile-fail doctest challenges proof construction. A dedicated
+readback-callback unwind case, a valid but wrong pending slot, and explicit
+Clone/Copy compiler refusals remain eligible focused controls. Keep the prior
+compiler and metric receipts tied to their original identities.
+The qualified WSL file model cannot establish native Windows persistence,
+production ownership, physical durability or lawful retirement.
+
+#### Reservation readback refusal controls — 11 December 2026
+
+S3.3 / ER-W02, CHECK-10/12/15. The public owner reaches the exact
+reservation readback callback, which unwinds after checking the retained
+record. The control clears the fault and verifies that retry cannot call
+storage again. The original charge, fence and slot survive, with one
+reservation append and zero clock effects. A separate private control
+substitutes a checked foreign operation after a genuine uncertain append.
+The live owner spends that proof and refuses before readback, preserving the
+charged reservation. The matching-operation and healthy file-model cases
+remain covered. Independent source review confirmed the actual consumer and
+both refusal paths. The wrong-operation case varies the identity and
+correction together.
+
+The WSL candidate `6f20ea5dda215360343f181a46db7a5d32cb6afe` passed
+all six graph and twelve checkpoint commands with 1,008 bound inputs.
+Each GNU profile passed 106 platform and 235
+fixture tests. Both new cases ran exactly once per profile. The one ignored
+fixture subprocess entry in each profile is exercised separately by its
+parent controls. All 39 platform doctests and the MSVC-target
+Clippy check passed.
+
+| Receipt under `clock-reservation-readback-20261211.kh5gVjfE/` | SHA-256 |
+| --- | --- |
+| `graph.json` | `1316a6903409314d2898de1095de5c64cf2c2cbdc4d95657d74cd0e7eb821495` |
+| `checkpoint.json` | `6319345b7f014920723e83934cb0570cfe7bed5ceb006adb5e1bbe2ca73792f5` |
+
+Explicit Clone/Copy refusals, updated compiler and per-file metric bindings,
+native persistence, production ownership and physical durability remain open.
+
+#### Same-owner uncertain outcome confirmation — 11 December 2026
+
+S3.3 / ER-W02, CHECK-10/12/15. An outcome append that explicitly returns
+`Uncertain` after a conclusive result leaves a single-use expectation with the
+original live owner. The owner spends it before asking the original storage
+adapter to check its held handle, byte-exact header and prior records, exact
+terminal record, and empty remainder. A fresh synchronization barrier permits
+historical replay. Charge and logical slot accounting survive, with no append
+or effect on the confirmation path. Confirmed no-write still permits the
+existing append retry. Readback failure, callback unwind, unknown effects and
+restart cannot reconstruct the expectation. The [recovery contract](../docs/clock-journal-recovery.md#same-owner-confirmation-of-an-uncertain-outcome-append)
+separates these cutpoints. Both historical record formats are unchanged.
+
+The portable trace checks one reserved slot and the original effect after an
+uncertain retry, with current readiness withdrawn. Other controls cover unwind,
+restart, unknown effects and fabrication of the opaque expectation. The file
+fixture checks the healthy continuation, original lock and byte identity, plus
+absent, partial, valid-but-different and unsynchronized terminal records. The
+shared rescan also retains the changed-prefix refusal from reservation readback.
+
+Independent review checked the exact file and the owner's single-use transition.
+It caught three mismatched test expectations before execution. The corrected
+candidate `da5e44cc6d44115777f60ac0f8f3420e567c4924bafbecc14bfbf94d28954b7f`
+passed six graph commands and twelve service checkpoint commands in 267 seconds.
+Both GNU profiles passed 104 platform tests and 235 fixture tests, plus 39
+platform doctests in the doc lane. The fixture has no doctests. The separate
+ignored worker and its nested observations receive no ordinary-test credit.
+Windows-target Clippy passed. The cross-link receiver matched all six current
+execution rosters to their exact expectations. All 44 cross-link Python
+controls passed.
+
+| Receipt under `er-w02-outcome-readback-20261211.IGqbRRK7/` | SHA-256 |
+| --- | --- |
+| `er-w02-outcome-graph-r1.json` | `f99ab5de98d4dd3692a5407c8f83dcd7d0bd953210f2423cc94b7c6db6c9b8db` |
+| `er-w02-outcome-check-r1.json` | `a38342eee75effc12e1e3a2ba0f11923555adbc99aba2500c7a3807b2d590f80` |
+| `receipt-readback-r1.json` | `4d8d9f8007decc1b1e0eb57ce05de4ea69c8f8544bddf89ed38cc6a2cb1b0d80` |
+
+The same-owner file fixture covers modeled durability in its configured
+environment. Closed compiler and critical-file metric policies require current
+admission. Production storage, native Windows completion and crash durability,
+irreconcilable effect uncertainty and lawful retirement remain open.
+
 #### Journal retry independent audit and history control — 4 December 2026
 
 The completed audit freezes `cf6f3ac..d62bc0d`: all sixteen changed files,

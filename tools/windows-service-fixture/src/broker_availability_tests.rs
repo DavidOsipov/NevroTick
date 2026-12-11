@@ -22,6 +22,7 @@ use super::{
 };
 use crate::{
     FixtureError, NativeError, NativeOperation,
+    broker_clock_change::ClockRevision,
     host::{
         BrokerAvailability, Clock, InertWorker, InvocationPoll, ServiceInvocation,
         start_broker_invocation,
@@ -173,6 +174,8 @@ struct Subsequent {
     calls: [u32; 2],
     /// The registered handler acknowledged the two scripted power events.
     power_wakes: [bool; 2],
+    /// Revision currency before and at expiry, then whether any remained.
+    deadline_revisions: Option<[bool; 3]>,
 }
 
 /// Send the selected lifecycle events before taking any terminal receipt.
@@ -189,6 +192,7 @@ fn subsequent(
     let mut calls: [u32; 2] = [0; 2];
     let mut renewal: [BrokerAvailability; 5] = [Unavailable; 5];
     let mut power_wakes: [bool; 2] = [false; 2];
+    let mut deadline_revisions: Option<[bool; 3]> = None;
     match scenario {
         Scenario::RunningRefused => (),
         Scenario::TimeChangeAtDecision | Scenario::StopAtDecision => {
@@ -202,8 +206,15 @@ fn subsequent(
         Scenario::Deadline => {
             clock.time = start + Duration::from_nanos(59_999_999_999);
             renewal[0] = owner.broker_availability(clock, stop);
+            let original: Option<ClockRevision<'static>> = clock.mailbox.revision();
+            let current_before: bool = original.as_ref().is_some_and(ClockRevision::admits);
             clock.time = start + Duration::from_secs(60);
             crossed = owner.broker_availability(clock, stop);
+            deadline_revisions = Some([
+                current_before,
+                original.as_ref().is_some_and(ClockRevision::admits),
+                clock.mailbox.revision().is_some(),
+            ]);
         }
         #[cfg(windows)]
         Scenario::PresentationGap => {
@@ -235,6 +246,7 @@ fn subsequent(
         renewal,
         calls,
         power_wakes,
+        deadline_revisions,
     }
 }
 
@@ -320,12 +332,7 @@ fn check_scenario(
     let preparing: BrokerAvailability = owner.broker_availability(&mut clock, &stop);
     let first_poll: InvocationPoll = owner.poll(&mut clock, &stop);
     let initial: BrokerAvailability = owner.broker_availability(&mut clock, &stop);
-    let Subsequent {
-        crossed,
-        renewal,
-        calls,
-        power_wakes,
-    } = subsequent(scenario, start, &mut owner, &mut clock, &stop);
+    let observed: Subsequent = subsequent(scenario, start, &mut owner, &mut clock, &stop);
     // Take observations before Stop/cleanup can hide a wrong live decision.
     let decision_getters: u32 = GETTERS.load(SeqCst);
     let _close: super::ControlDisposition = deliver(Some(mailbox), &stop, 1, 0);
@@ -354,23 +361,23 @@ fn check_scenario(
         Scenario::Renewal => {
             assert_eq!(initial, Available);
             assert_eq!(
-                renewal,
+                observed.renewal,
                 [Unavailable, Available, Unavailable, Unavailable, Available]
             );
-            assert_eq!(power_wakes, [true; 2]);
-            assert_eq!(calls, [3; 2]);
+            assert_eq!(observed.power_wakes, [true; 2]);
+            assert_eq!(observed.calls, [3; 2]);
             assert_eq!(decision_getters, 4);
             assert_eq!(receipt.result(), &Ok(()));
         }
         Scenario::TimeChangeAtDecision | Scenario::StopAtDecision | Scenario::Deadline => {
             assert_eq!(initial, Available);
-            assert_eq!(crossed, Unavailable);
+            assert_eq!(observed.crossed, Unavailable);
             assert_eq!(decision_getters, 1);
-            check_terminal_receipt(scenario, &receipt, renewal[0], clock.delivered_wake);
+            check_terminal_receipt(scenario, &receipt, &observed, clock.delivered_wake);
         }
         #[cfg(windows)]
         Scenario::PresentationGap => {
-            check_presentation_gap(initial, crossed, decision_getters, &receipt);
+            check_presentation_gap(initial, observed.crossed, decision_getters, &receipt);
         }
     }
     Ok(())
@@ -405,7 +412,7 @@ fn check_presentation_gap(
 fn check_terminal_receipt(
     scenario: Scenario,
     receipt: &HostReceipt,
-    before_cutoff: BrokerAvailability,
+    observed: &Subsequent,
     delivered_wake: bool,
 ) {
     let read: Option<crate::NativeBrokerClockRead> = receipt.broker_clock_read();
@@ -413,8 +420,13 @@ fn check_terminal_receipt(
             revision, result: Ok(_), ..
         }) if revision.get() == 1));
     if scenario == Scenario::Deadline {
-        assert_eq!(before_cutoff, BrokerAvailability::Available);
+        assert_eq!(observed.renewal[0], BrokerAvailability::Available);
         assert_eq!(receipt.result(), &Err(FixtureError::RunLimitElapsed));
+        assert_eq!(
+            observed.deadline_revisions,
+            Some([true, false, false]),
+            "the Running deadline must revoke the original revision before cleanup"
+        );
     } else {
         assert!(delivered_wake);
         assert_eq!(receipt.result(), &Ok(()));

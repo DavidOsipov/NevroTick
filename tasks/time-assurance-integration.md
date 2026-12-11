@@ -5749,6 +5749,109 @@ scale and continuity evidence, together with the existing bounds and
 broker effect owner. The first production Core insertion retains its
 qualified mapping, current trust and checked history prerequisites.
 
+#### Join the complete signed recovery enclosure to the current Engine — 11 December 2026
+
+TA-W04, C-CB-001 and CHECK-6/7/9/14/25. Integrate the isolated eight-file
+Roughtime change with the current Engine. The earlier signed-publication
+guard and all-three one-use retry decision remain part of the same receiver.
+The date report carries the original closing sample only after successful
+retry reset. Read-only evaluation carries no such admission sample.
+
+The fixed three-group enclosure projects all nine signed receipts across the
+original observation window. With one declared fault it encloses every
+positive-width pairwise intersection, including separated supported ranges.
+The invocation interprets the entire outward interval against its bound
+calendar. Conditional reference error uses the farther endpoint from the
+predeclared Q32 coordinate, with an inclusive limit. Both readbacks retain
+the original source and time bounds. A Windows readback can now attach one
+raw local bracket under the original guards and closing age check. The
+conditional reference and raw local coordinate supply different evidence.
+
+An independent review matched all eight files and the ten earlier raw logs to
+the isolated receipt. Only those Roughtime files were selected from the old
+checkout. The new local-clock source is now in the critical-file manifest.
+The existing historical metrics keep their original scope. Combined native
+capture and refusal, independent clock scale and continuity, production trust,
+Broker effect authority and positive Core insertion remain open.
+
+The combined tree `e8a874666ee50d100c849d7b169f103483d2d224` passed all ten
+configured stages on Rust 1.100.0, including GNU and MSVC-target dependency
+and all-target Clippy checks. GNU passed 350 Engine unit tests, 66 signed
+Roughtime integration tests, and 112 doctests. The run took 96.3 seconds.
+Independent readback reconciled all 859 product inputs and the ten raw logs.
+The `verify/verification.json` receipt under
+`roughtime-enclosure-join-20261211.3QbHVpKb/` hashes to
+`f39d89818410a57f7c7949d1ffb8192c6014ca4cdd1921ec28e3d76771bffed0`.
+
+#### Retain Windows clock state around the Roughtime sample — 11 December 2026
+
+TA-W04, C-CB-001 and CHECK-6/7/9/14/25. The actual Windows recovery
+observation brackets one QPC/FILETIME/QPC coordinate capture with two
+leap-presentation and adjustment reads in opening-to-closing order.
+The bracket falls within the original process-monotonic capture window
+and its outward enclosure from all nine signed receipts. The readback
+preserves each query's value or original error independently. A
+coordinate failure skips the trailing state read and refuses the capture.
+The original recovery guard, deadline and oldest-send age check continue
+to govern publication. Equal readings describe observations at the
+two ends; continuity and clock scale still require independent evidence.
+
+The signed-loopback control observes the complete read order, a mixed
+pair of query results, all nine original receipt identities, and the
+enclosure. It exercises refusal before any read, at the opening cutoff
+and during the coordinate capture. The existing closing refusals remain.
+Independent review traced the Windows entry point, the guarded sampling
+order, and refusal before publication. The control supplies scripted
+local reads. Actual Windows query behavior, calibrated mapping and
+cross-process withdrawal, current trust, Core admission, and metric
+qualification retain their current gates.
+
+The frozen source tree 3844722f1b3efecc7c65ae301dc484b22409bd22 passed
+all ten configured stages in 93.0 seconds on Rust 1.100.0. GNU ran 350
+Engine unit tests, 66 signed Roughtime integration tests and 112
+doctests. GNU and MSVC-target dependency and all-target Clippy checks
+passed. The first two attempts stopped on generic error inference and
+then on a Clippy assertion rule. Both failures are retained. All three
+attempts ran under the same 240-second allowance.
+
+| Receipt under roughtime-clock-state-20261211.ZwSgwKQK/ | SHA-256 |
+| --- | --- |
+| verify/verification.json (compiler refusal) | 9dd1de92b2942b8c550bae6ace0024b07ef333551ca74d08594337915c3e0ae1 |
+| verify-r2/verification.json (Clippy refusal) | f2b122f02db776592225a3b044fb7bd3e7019099a01db4fcab80d9e79ee90307 |
+| verify-r3/verification.json | 5e89687601f3f533097a8d502cb64d7db2c69ae0395fd4dafb86ec8bf2d58487 |
+
+#### Refuse a clock readback withdrawn during sampling — 11 December 2026
+
+TA-W04, C-CB-001 and CHECK-6/7/9/14/25. The original recovery and round
+guards admit the read-only clock sampling, then release while it runs so
+either owner can acknowledge withdrawal. The receiver reacquires both
+guards before projection, calendar interpretation and the closing cutoff
+and age checks. A completed sample with acknowledged withdrawal is refused
+before readback. A coordinate read failure keeps its original cause and
+skips the trailing state read.
+
+After nine real signed loopback replies, the focused control delivers
+`ClockFrame` through the original invocation during the coordinate read.
+The test-only revision returned a readback and failed the intended
+assertion. The repaired receiver acknowledges the withdrawal, returns the
+typed refusal without reaching the closing publication check, and retains
+the original signed history. The neighboring capture with no withdrawal
+still returns the full enclosure.
+
+On source tree `a98067b98d7fa0078b56f240475873ca4ef6e4fa`, all ten
+configured Roughtime stages passed on Rust 1.100.0 in 93.6 seconds. GNU
+passed 350 unit tests, 66 integration tests and 112 doctests. GNU and
+MSVC-target dependency and all-target Clippy checks passed. Independent
+review traced the original authorities and checked the focused refusal.
+The tests supply scripted local clock readings. Native capture,
+cross-process withdrawal delivery, calibrated mapping, production Core
+admission and per-file qualification remain with their existing owners.
+
+| Receipt under roughtime-clock-withdrawal-20261211.Q7Xg2wH9/ | SHA-256 |
+| --- | --- |
+| red/verification.json (one intended refusal test failed) | 115bc9287e486c502782658acbb91c192a15006288fd8e66d2fdf7f36ead41e8 |
+| verify/verification.json | 5494a3b7e6130399affda3cef550c19f5d83b672bdacea201f9cde1a2a93e215 |
+
 ### Q-S09 confirmed local send timing — 10 December 2026
 
 Q-S02/Q-S09 and CHECK-7/9/19/25. The original request owner now moves its
@@ -5930,3 +6033,51 @@ decision. The Q producer and interval owner still need a qualified clock
 frame, a persisted attempt-start meaning and stable round and attempt
 identities before durable submission. Current clock permission remains with
 the effect owner.
+
+### Q-S09 original cadence clock frame in detached receipts — 11 December 2026
+
+Q-S09 and CHECK-7/11/25/27. The original due coordinate, guarded claim
+reading and cutoff now retain the cadence clock frame through the same
+receipt conversion. The receiving owner can compare the receipt with an
+independently retained frame identity. Each frame issues one private inert
+allocation. Multiple claims can share it, while matching the expected
+claim remains a separate check. The detached identity is transferable.
+The clock, active control and settlement guards stay with their existing
+owners.
+
+The real loopback test compares receipts from two issuers on one frame
+with a third from a separate frame using the same label, revision and
+coordinates. A separate receiving thread checks A's displaced receipt
+against the original token, and B's current receipt still matches that
+same token across activation. The withdrawal case tests tokens obtained
+before and after withdrawal. Rustdoc checks thread transfer, external
+matching and private construction.
+
+The causal probe replaced the original receipt identity with a fresh
+allocation and ran only the shared-frame case. It built successfully
+and failed at the frame match. Earlier Clippy exits identified a duplicate
+must-use attribute and two overlong test functions. The corrections preserve
+the original private type and all causal assertions.
+
+The configured source tree `60cbc76c18d75d116e0c730bb18125e7e8490306` binds
+859 product inputs at `f60e6fbac968799d4475d682247c4150c4a3b7963f1c1cc8cc16a666a4192dca`.
+The GNU default profile passed 347 ordinary tests and
+102 doctests. Explicit KE passed 749 ordinary tests
+and 103 doctests. Both ran the three selected cases and matched
+their complete discovery and JUnit inventories. Both Windows-target
+profiles passed all ten static commands, including compiler and Clippy checks.
+
+| Receipt under `q-cadence-frame-20261211.ExlT9nH3/` | SHA-256 |
+| --- | --- |
+| `sensitivity/verification.json` (first Clippy refusal) | `524cc74b014d310865cbe73e2c4af5b4f124be946ecc02d7620b7f6492ecc6de` |
+| `sensitivity-r2/verification.json` (one-case behavioral refusal) | `19b684e49b993fb15f80b90761b629153fdb1b7f44be1818a3313c6e67624f81` |
+| `gnu-default/verification.json` (activation test Clippy refusal) | `51f692c53d78d925718c1843b0d9f71fa81bf6dcee9bce75e129abf85e3b114c` |
+| `gnu-default-r2/verification.json` | `35852f14484331e72af1196b21d3a6306eec60102694c9a7829273e81b4cdb12` |
+| `gnu-ke-r2/verification.json` | `d7949e378df4ebd649c04df36b0aeae34df6abf455394fbfa889608249ae2b6b` |
+| `windows-static-r2/verification.json` | `30e4caa41499376eb38c73b70a74ed6102e73dac339c4e50d194f1e142aa5606` |
+
+The frame identity is local to the process and has no serialized value.
+Durable Q submission still needs the scheduler's persisted producer, round
+and attempt identities, qualified time semantics, and the bounded writer
+handoff. Positive Engine-to-Core admission and native Windows and metric
+qualification retain their existing requirements.

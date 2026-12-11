@@ -1,14 +1,85 @@
 //! Exact arithmetic and boundary controls with synthetic monotonic captures.
 
-use super::{ExactInterval, IntervalError, IntervalPolicy, project};
+use super::{
+    ControlledFaultBudget, ExactInterval, IntervalError, IntervalPolicy, check_reference_error,
+    enclose, project,
+};
 use std::{
-    num::NonZeroU32,
+    num::{NonZeroU32, NonZeroU128},
     time::{Duration, Instant},
 };
-use time_domain::EraWindow;
+use time_domain::{EraWindow, UtcCoordinateQ32};
 
 /// Keep fixture setup failures distinct from expected projection refusals.
 type TestResult = Result<(), &'static str>;
+
+/// Charge the exact farthest endpoint for off-center and off-hull references.
+/// # Errors
+/// Returns unexpected coordinate, interval or limit setup refusal.
+/// # Panics
+/// Panics if the inclusive bound is rounded, clipped or replaced with half width.
+#[test]
+fn reference_error_checks_the_far_endpoint_at_the_exact_limit() -> TestResult {
+    let dates: EraWindow = EraWindow::new(-10, 10).map_err(|_| "unexpected window refusal")?;
+    for (ticks, expected) in [(-8_i128, 18_u128), (8, 18), (11, 21)] {
+        let reference: UtcCoordinateQ32 =
+            UtcCoordinateQ32::new(ticks).map_err(|_| "unexpected reference refusal")?;
+        let exact: NonZeroU128 = NonZeroU128::new(expected).ok_or("zero exact limit")?;
+        let below: NonZeroU128 = NonZeroU128::new(expected - 1).ok_or("zero lower limit")?;
+        assert_eq!(check_reference_error(dates, reference, exact), Ok(expected));
+        assert_eq!(
+            check_reference_error(dates, reference, below),
+            Err(IntervalError::ReferenceErrorLimitExceeded)
+        );
+    }
+    let minimum: i128 = -(1_i128 << 95);
+    let maximum: i128 = (1_i128 << 95) - 1;
+    let dates: EraWindow =
+        EraWindow::new(minimum, maximum).map_err(|_| "unexpected extreme window")?;
+    let reference: UtcCoordinateQ32 =
+        UtcCoordinateQ32::new(minimum).map_err(|_| "unexpected extreme reference")?;
+    let distance: u128 = (1_u128 << 96) - 1;
+    let exact: NonZeroU128 = NonZeroU128::new(distance).ok_or("zero extreme limit")?;
+    assert_eq!(check_reference_error(dates, reference, exact), Ok(distance));
+    Ok(())
+}
+
+/// Keep both feasible components and exclude unsupported outer tails.
+/// # Errors
+/// Returns an unexpected refusal of the disjoint-support fixture.
+/// # Panics
+/// Panics if source order changes the hull or empty support is accepted.
+#[test]
+fn one_fault_hull_covers_all_components_in_exact_units() -> TestResult {
+    let left: ExactInterval = ExactInterval { lower: 2, upper: 4 };
+    let broad: ExactInterval = ExactInterval {
+        lower: 0,
+        upper: 12,
+    };
+    let right: ExactInterval = ExactInterval {
+        lower: 8,
+        upper: 10,
+    };
+    for intervals in [
+        [left, broad, right],
+        [right, left, broad],
+        [broad, right, left],
+    ] {
+        assert!(matches!(
+            enclose(intervals, ControlledFaultBudget::NoFaults),
+            Err(IntervalError::Disagreement)
+        ));
+        let hull: ExactInterval = enclose(intervals, ControlledFaultBudget::OneFault)
+            .map_err(|_| "unexpected one-fault split-support refusal")?;
+        assert_eq!((hull.lower, hull.upper), (2, 10));
+    }
+    let contact: ExactInterval = ExactInterval { lower: 4, upper: 8 };
+    assert!(matches!(
+        enclose([left, contact, right], ControlledFaultBudget::OneFault),
+        Err(IntervalError::Disagreement)
+    ));
+    Ok(())
+}
 
 /// Configure both exact rate factors with zero capture margin.
 ///
@@ -72,13 +143,13 @@ fn projects_the_entire_processing_bracket_at_exact_rate() -> TestResult {
     let origin: Instant = Instant::now();
     let send: Instant = at(origin, Duration::from_secs(10))?;
     let receive: Instant = at(origin, Duration::from_secs(14))?;
-    let evaluated_at: Instant = at(origin, Duration::from_secs(16))?;
+    let evaluation: [Instant; 2] = [at(origin, Duration::from_secs(16))?; 2];
     let limits: IntervalPolicy = policy(
         [1_000_000_000; 2],
         Duration::from_secs(7),
         Duration::from_secs(9),
     )?;
-    let projected: ExactInterval = project((998, 1_002), send, receive, evaluated_at, &limits)
+    let projected: ExactInterval = project((998, 1_002), send, receive, evaluation, &limits)
         .map_err(|_| "unexpected exact-rate projection refusal")?;
 
     assert_eq!(projected.lower, 1_000_000_000_000_000_000_000);
@@ -94,9 +165,51 @@ fn projects_the_entire_processing_bracket_at_exact_rate() -> TestResult {
         Duration::from_secs(9),
     )
     .map_err(|_| "unexpected padded fixture policy refusal")?;
-    let extended: ExactInterval = project((998, 1_002), send, receive, evaluated_at, &padding)
+    let extended: ExactInterval = project((998, 1_002), send, receive, evaluation, &padding)
         .map_err(|_| "unexpected padded projection refusal")?;
     assert_eq!(extended.outward_ns(), (999_750_000_000, 1_008_250_000_000));
+    Ok(())
+}
+
+/// Project the lower and upper bounds to different ends of the capture window.
+///
+/// # Errors
+/// Returns unexpected fixture setup or projection failures.
+///
+/// # Panics
+/// Panics if projection uses one evaluation instant or admits invalid age, width or order.
+#[test]
+fn projects_the_full_evaluation_window_and_checks_its_limits() -> TestResult {
+    let origin: Instant = Instant::now();
+    let send: Instant = at(origin, Duration::from_secs(10))?;
+    let receive: Instant = at(origin, Duration::from_secs(12))?;
+    let open: Instant = at(origin, Duration::from_secs(13))?;
+    let close: Instant = at(origin, Duration::from_secs(15))?;
+    let limits: IntervalPolicy = policy(
+        [500_000_000, 1_500_000_000],
+        Duration::from_secs(6),
+        Duration::from_secs(9),
+    )?;
+    let projected: ExactInterval = project((100, 102), send, receive, [open, close], &limits)
+        .map_err(|_| "unexpected window projection refusal")?;
+    // The lower advances 0.5 s over 1 s, and the upper advances 7.5 s over 5 s.
+    assert_eq!(projected.outward_ns(), (100_500_000_000, 109_500_000_000));
+
+    let just_wider: Instant = at(close, Duration::from_nanos(1))?;
+    let expires: Instant = at(send, Duration::from_secs(6))?;
+    let after_open: Instant = at(open, Duration::from_nanos(1))?;
+    assert!(matches!(
+        project((100, 102), send, receive, [open, just_wider], &limits),
+        Err(IntervalError::TooWide)
+    ));
+    assert!(matches!(
+        project((100, 102), send, receive, [open, expires], &limits),
+        Err(IntervalError::Stale)
+    ));
+    assert!(matches!(
+        project((100, 102), send, after_open, [open, close], &limits),
+        Err(IntervalError::CaptureOrder)
+    ));
     Ok(())
 }
 
@@ -111,13 +224,13 @@ fn projects_the_entire_processing_bracket_at_exact_rate() -> TestResult {
 fn projects_fractional_rate_and_rounds_both_endpoints_outward() -> TestResult {
     let origin: Instant = Instant::now();
     let receive: Instant = at(origin, Duration::from_nanos(1))?;
-    let evaluated_at: Instant = at(origin, Duration::from_nanos(2))?;
+    let evaluation: [Instant; 2] = [at(origin, Duration::from_nanos(2))?; 2];
     let limits: IntervalPolicy = policy(
         [999_999_999, 1_000_000_001],
         Duration::from_secs(1),
         Duration::from_secs(3),
     )?;
-    let projected: ExactInterval = project((100, 102), origin, receive, evaluated_at, &limits)
+    let projected: ExactInterval = project((100, 102), origin, receive, evaluation, &limits)
         .map_err(|_| "unexpected fractional-rate projection refusal")?;
 
     // The possible advances are 0.999999999 ns through 2.000000002 ns.
@@ -185,22 +298,22 @@ fn checks_capture_order_and_exclusive_age_from_send() -> TestResult {
         Duration::from_secs(5),
     )?;
 
-    assert!(project((100, 102), origin, receive, healthy, &limits).is_ok());
-    assert!(project((100, 102), origin, receive, receive, &limits).is_ok());
+    assert!(project((100, 102), origin, receive, [healthy; 2], &limits).is_ok());
+    assert!(project((100, 102), origin, receive, [receive; 2], &limits).is_ok());
     assert!(matches!(
-        project((100, 102), origin, one_tick_future, healthy, &limits),
+        project((100, 102), origin, one_tick_future, [healthy; 2], &limits),
         Err(IntervalError::CaptureOrder)
     ));
     assert!(matches!(
-        project((100, 102), receive, origin, healthy, &limits),
+        project((100, 102), receive, origin, [healthy; 2], &limits),
         Err(IntervalError::CaptureOrder)
     ));
     assert!(matches!(
-        project((100, 102), origin, expired, healthy, &limits),
+        project((100, 102), origin, expired, [healthy; 2], &limits),
         Err(IntervalError::CaptureOrder)
     ));
     assert!(matches!(
-        project((100, 102), origin, receive, expired, &limits),
+        project((100, 102), origin, receive, [expired; 2], &limits),
         Err(IntervalError::Stale)
     ));
     Ok(())
@@ -217,7 +330,7 @@ fn checks_capture_order_and_exclusive_age_from_send() -> TestResult {
 fn checks_width_after_transport_from_the_original_bracket() -> TestResult {
     let origin: Instant = Instant::now();
     let receive: Instant = at(origin, Duration::from_secs(2))?;
-    let evaluated_at: Instant = at(origin, Duration::from_secs(3))?;
+    let evaluation: [Instant; 2] = [at(origin, Duration::from_secs(3))?; 2];
     let limits: IntervalPolicy = policy(
         [1_000_000_000; 2],
         Duration::from_secs(4),
@@ -225,9 +338,9 @@ fn checks_width_after_transport_from_the_original_bracket() -> TestResult {
     )?;
 
     // Both signed spans fit alone. Transport adds two seconds of uncertainty.
-    assert!(project((100, 102), origin, receive, evaluated_at, &limits).is_ok());
+    assert!(project((100, 102), origin, receive, evaluation, &limits).is_ok());
     assert!(matches!(
-        project((99, 102), origin, receive, evaluated_at, &limits),
+        project((99, 102), origin, receive, evaluation, &limits),
         Err(IntervalError::TooWide)
     ));
     Ok(())
@@ -251,14 +364,15 @@ fn refuses_unix_overflow_caused_only_by_outward_rounding() -> TestResult {
         Duration::from_secs(3),
     )?;
     let signed: (u64, u64) = (u64::MAX - 2, u64::MAX);
-    let projected: ExactInterval = project(signed, origin, origin, last_representable, &limits)
-        .map_err(|_| "lost the last representable outward bound")?;
+    let projected: ExactInterval =
+        project(signed, origin, origin, [last_representable; 2], &limits)
+            .map_err(|_| "lost the last representable outward bound")?;
     assert_eq!(
         projected.outward_ns().1,
         18_446_744_073_709_551_615_999_999_999
     );
     assert!(matches!(
-        project(signed, origin, origin, outside_after_rounding, &limits),
+        project(signed, origin, origin, [outside_after_rounding; 2], &limits),
         Err(IntervalError::Arithmetic)
     ));
     Ok(())

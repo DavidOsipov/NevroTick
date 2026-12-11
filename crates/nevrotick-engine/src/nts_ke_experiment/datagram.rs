@@ -897,9 +897,9 @@ mod reached {
         /// Raw clock reads around this original submission and joined take.
         #[cfg(windows)]
         clock_reads: Option<[super::super::ManagedClockRead; 2]>,
-        /// Historical relation of the two checked capture spans, when both reached that gate.
+        /// Original outer capture extent, or the refusal of its guarded join.
         #[cfg(any(windows, all(test, target_os = "linux")))]
-        native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>>,
+        native_capture_span: Option<Result<NativeCaptureExtent, ProtectedNativePairRefusal>>,
     }
 
     impl ReceivedManagedSuccessor {
@@ -934,18 +934,19 @@ mod reached {
                     }
                 });
             #[cfg(any(windows, all(test, target_os = "linux")))]
-            let native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>> =
-                match (&first, &result) {
-                    (Some(first), Ok(ManagedSuccessorEffect::Ordinary(successor))) => {
-                        first.native_capture().zip(successor.native_capture()).map(
-                            |(first, successor): (NativeCaptureExtent, NativeCaptureExtent)| {
-                                first.check_successor(successor)
-                            },
-                        )
-                    }
-                    (None, Ok(ManagedSuccessorEffect::Ordinary(_)))
-                    | (_, Ok(ManagedSuccessorEffect::Restriction(_)) | Err(_)) => None,
-                };
+            let native_capture_span: Option<
+                Result<NativeCaptureExtent, ProtectedNativePairRefusal>,
+            > = match (&first, &result) {
+                (Some(first), Ok(ManagedSuccessorEffect::Ordinary(successor))) => {
+                    first.native_capture().zip(successor.native_capture()).map(
+                        |(first, successor): (NativeCaptureExtent, NativeCaptureExtent)| {
+                            first.join(successor)
+                        },
+                    )
+                }
+                (None, Ok(ManagedSuccessorEffect::Ordinary(_)))
+                | (_, Ok(ManagedSuccessorEffect::Restriction(_)) | Err(_)) => None,
+            };
             Self {
                 first,
                 terminal: ManagedSuccessorTerminal {
@@ -958,16 +959,16 @@ mod reached {
                 #[cfg(windows)]
                 clock_reads,
                 #[cfg(any(windows, all(test, target_os = "linux")))]
-                native_capture_pair,
+                native_capture_span,
             }
         }
 
-        /// Return the historical relation computed during this job's joined take.
+        /// Retain the exact checked outer endpoints or their original refusal.
         #[cfg(any(windows, all(test, target_os = "linux")))]
-        pub(in super::super) const fn native_capture_pair(
+        pub(in super::super) const fn native_capture_span(
             &self,
-        ) -> Option<Result<(), ProtectedNativePairRefusal>> {
-            self.native_capture_pair
+        ) -> Option<Result<NativeCaptureExtent, ProtectedNativePairRefusal>> {
+            self.native_capture_span
         }
 
         /// Return the exact optional pair without querying the process again.

@@ -946,9 +946,19 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         }
     }
 
+    /// Close worker admission and revoke the installed broker's current clock revision.
+    /// A reader temporarily owned by a sampling call closes on terminal retirement.
+    fn fence_admission(&mut self) {
+        self.admission_closed = true;
+        #[cfg(any(windows, test))]
+        if let Some(reader) = &self.broker_clock_reader {
+            reader.close();
+        }
+    }
+
     /// Retain kind/code once, preserving primary and each fixed secondary slot.
     fn worker_failed(&mut self, failure: WorkerFailure) {
-        self.admission_closed = true;
+        self.fence_admission();
         if self.primary_worker_failure == Some(failure) {
             return;
         }
@@ -970,9 +980,9 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         self.publish_failures();
     }
 
-    /// Retain the earliest cause and permanently close every worker admission path.
+    /// Fence admission first and retain the earliest cause.
     fn fail(&mut self, error: FixtureError) {
-        self.admission_closed = true;
+        self.fence_admission();
         if self.failure.is_none() {
             self.failure = Some(error);
         }
@@ -1304,11 +1314,7 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
 
     /// Fence first, attempt `StopPending` once, then request bounded cancellation.
     fn begin_stop(&mut self, clock: &mut impl Clock) {
-        self.admission_closed = true;
-        #[cfg(any(windows, test))]
-        if let Some(reader) = &self.broker_clock_reader {
-            reader.close();
-        }
+        self.fence_admission();
         if let Some(writer) = &mut self.writer {
             writer.fence();
         }

@@ -50,9 +50,8 @@ BASELINE_CLANG_INPUTS = {
         "5c3a63957e28c15cdf1503892074f032d29b72e36a9824a77dfa87e48a0dafb0",
 }
 SERVICE_ENTRY_SOURCE = Q.TOOL + "/msix/service_entry.c"
-# Both original fixed-role images use this direct import inventory. The
-# actual loader resolution and initialization are separate native obligations.
-SERVICE_PREENTRY_IMPORTS = (
+# Direct imports shared by the two observed CRT profiles of the guarded roles.
+_COMMON_SERVICE_PREENTRY_IMPORTS = (
     "advapi32.dll", "api-ms-win-core-console-l1-1-0.dll",
     "api-ms-win-core-errorhandling-l1-1-0.dll", "api-ms-win-core-errorhandling-l1-1-1.dll",
     "api-ms-win-core-heap-l1-1-0.dll", "api-ms-win-core-interlocked-l1-1-0.dll",
@@ -62,11 +61,18 @@ SERVICE_PREENTRY_IMPORTS = (
     "api-ms-win-core-rtlsupport-l1-1-0.dll", "api-ms-win-core-string-l1-1-0.dll",
     "api-ms-win-core-synch-l1-2-0.dll", "api-ms-win-core-sysinfo-l1-1-0.dll",
     "api-ms-win-core-sysinfo-l1-2-0.dll", "api-ms-win-core-sysinfo-l1-2-4.dll",
+    "kernel32.dll", "ntdll.dll",
+)
+SERVICE_PREENTRY_IMPORTS: tuple[str, ...] = tuple(sorted((*_COMMON_SERVICE_PREENTRY_IMPORTS,
     "api-ms-win-crt-heap-l1-1-0.dll", "api-ms-win-crt-locale-l1-1-0.dll",
     "api-ms-win-crt-math-l1-1-0.dll", "api-ms-win-crt-runtime-l1-1-0.dll",
     "api-ms-win-crt-stdio-l1-1-0.dll", "api-ms-win-crt-string-l1-1-0.dll",
-    "kernel32.dll", "ntdll.dll", "vcruntime140.dll",
-)
+    "vcruntime140.dll",
+)))
+STATIC_SERVICE_COMPARISON_IMPORTS: tuple[str, ...] = tuple(sorted((*_COMMON_SERVICE_PREENTRY_IMPORTS,
+    "api-ms-win-core-debug-l1-1-0.dll", "api-ms-win-core-memory-l1-1-0.dll",
+    "api-ms-win-core-synch-l1-1-0.dll", "api-ms-win-core-util-l1-1-0.dll",
+)))
 PE_READER = "scripts/windows_pe.py"
 PE_SPEC = importlib.util.spec_from_file_location("windows_pe", ROOT / PE_READER)
 PE = importlib.util.module_from_spec(PE_SPEC)
@@ -81,13 +87,13 @@ SOURCE_CONFIG_SHA256 = hashlib.sha256(
 ).hexdigest()
 METRICS_READER = Q.TOOL + "/metrics.py"
 METRICS_EXPORT_HELPER = "scripts/run-service-analysis.py"
-# The fixture roster includes the portable original-read reply-binding control.
-# The platform roster includes the nested clock-journal Garde control.
-# Both doctest scopes retain their independently reviewed rosters.
+# The reviewed rosters retain the original reply binding and journal Garde controls,
+# and include the compiler settlement cutoff control, live reservation, known-outcome
+# readback, and clock revision controls.
 SOURCE_TEST_ROSTERS = {
-    "fixture-test": "28a5c2cb266009c57b249d3b0f4e46d6adb47484a1f23f49f0f8c37c3606a7ab",
-    "platform-test": "9a83a8bc1b7b6634d8c6b80f2a4b2eb457cd0ab4cf7589ddfc50820672d8cbdc",
-    "platform-doc": "fad585ce77b37b838ced8afb09c3611580fd4325ae5c5e77276a04d4f49330d9",
+    "fixture-test": "2833a7f707c1a2f32fb7a05313e639320501682adcac021ddfccff4eda3f90ed",
+    "platform-test": "2851c9cb6d14e700d3d8e19308a5da98fe93b092c56125d82a9317e2e324b6bb",
+    "platform-doc": "bdfc7a1395a1518479d5c02ecd61e096b3d4c4673edc94f9b2a7088c3fac4678",
     "fixture-doc": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
 }
 
@@ -244,13 +250,17 @@ def prestart_compiler_binding(source: Path) -> C.PRODUCT.STRICT.WindowsReleaseRo
     return binding
 
 
-def read_guarded_service_entry(data: bytes, map_text: str) -> dict[str, object]:
-    """Bind the raw entry, zero pre-entry callbacks and existing CRT symbol."""
+def read_guarded_service_entry(data: bytes, map_text: str, *,
+                               crt_profile: PE.ServiceCrtProfile = "dynamic") -> dict[str, object]:
+    """Read the guarded entry and exact imports for the selected comparison profile."""
     try:
-        observed: dict[str, object] = PE.service_link_preentry_declarations(data, map_text)
+        observed: dict[str, object] = PE.service_link_preentry_declarations(data, map_text, crt_profile=crt_profile)
     except ValueError as error:
         raise Incomplete(str(error)) from error
-    Q.require(observed["direct_import_modules"] == list(SERVICE_PREENTRY_IMPORTS),
+    expected: tuple[str, ...] = (
+        STATIC_SERVICE_COMPARISON_IMPORTS if crt_profile == "static-comparison" else SERVICE_PREENTRY_IMPORTS
+    )
+    Q.require(observed["direct_import_modules"] == list(expected),
               "Fixed service loader import inventory changed.")
     return observed
 

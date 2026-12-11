@@ -14,6 +14,7 @@ use super::{
     pair_loopback_config, pair_loopback_peer, pair_loopback_peers, poison_joined_receiving_stop,
     spawn_pair_loopback_peer_with_nak, submit_pair_loopback,
 };
+use crate::clock_capture::JobClockBracket;
 use crate::nts_ke_experiment::datagram::{
     ManagedProtectedHistory, ProtectedHistory, ReceivedInvocation, receive_joined,
     tests::{LoopbackPeerLeg, serve_managed_loopback_with_replies},
@@ -29,11 +30,12 @@ use crate::nts_ke_experiment::receiving::{
 };
 use crate::nts_ke_experiment::{
     Config, InvocationCompletion, ManagedObservedJob, ManagedSuccessorEffect,
-    ManagedSuccessorTerminal, RunFailed, StopHandle, finish_observing, prepare_managed_observed,
+    ManagedSuccessorTerminal, ProtectedPairChart, RunFailed, StopHandle, finish_observing,
+    prepare_managed_observed,
 };
 use crate::{
-    ManagedProtectedReceipt, ManagedProtectedReport, ManagedProtectedTerminal,
-    ProtectedNativePairRefusal, ProtectedReceiptAdmission, SoftwareClock,
+    ManagedProtectedPairReport, ManagedProtectedReceipt, ManagedProtectedReport,
+    ManagedProtectedTerminal, ProtectedNativePairRefusal, ProtectedReceiptAdmission, SoftwareClock,
     SourceConfigurationSnapshot, SourcePolicyAuthority, SourceScale,
 };
 
@@ -68,7 +70,39 @@ enum ReceivingEvidence<'a> {
     /// An actual fixture lease, bound before submission.
     Mapping(&'a Arc<FixtureMappingOwner>),
     /// Numerical clock readings bound to the original allocations after join.
-    NativeOrder([FixtureNativeCapture; 2]),
+    NativeOrder {
+        /// Raw wall and QPC fixtures for the two exact joined histories.
+        captures: [FixtureNativeCapture; 2],
+        /// Opening and closing clock observations for this original job, when supplied.
+        job_brackets: Option<[JobClockBracket; 2]>,
+        /// Original chart to bind before this managed job starts, when supplied.
+        chart: Option<&'a Arc<ProtectedPairChart>>,
+    },
+}
+
+impl ReceivingEvidence<'_> {
+    /// Borrow the controlled pair chart selected before this job's preparation.
+    fn pair_chart(&self) -> Option<&Arc<ProtectedPairChart>> {
+        match self {
+            Self::Mapping(_) => None,
+            Self::NativeOrder { chart, .. } => *chart,
+        }
+    }
+
+    /// Bind the selected fixture lease and closing observation before the worker runs.
+    fn prepare_context(
+        &self,
+        mut receiving: ManagedReceivingContext,
+        receiving_at: Option<Instant>,
+    ) -> ManagedReceivingContext {
+        if let Self::Mapping(mapping) = self {
+            receiving = receiving.with_fixture_mapping(mapping);
+        }
+        match receiving_at {
+            Some(now) => receiving.with_observed_at(now),
+            None => receiving,
+        }
+    }
 }
 
 /// Inputs borrowed or owned by one actual worker dispatch and joined take.
@@ -301,18 +335,12 @@ fn receive_originals_with_replies(
         active,
         stop,
         receiving,
-    }: ManagedObservedJob<'_> = prepare_managed_observed(config, Some(cutoff), worker, power, None)
-        .map_err(|_| Failure::Control)?;
+    }: ManagedObservedJob<'_> =
+        prepare_managed_observed(config, Some(cutoff), worker, power, evidence.pair_chart())
+            .map_err(|_| Failure::Control)?;
     let observed: bool = foreign_context.is_none();
-    let receiving: ManagedReceivingContext = foreign_context.unwrap_or(receiving);
-    let receiving: ManagedReceivingContext = match evidence {
-        ReceivingEvidence::Mapping(mapping) => receiving.with_fixture_mapping(mapping),
-        ReceivingEvidence::NativeOrder(_) => receiving,
-    };
-    let receiving: ManagedReceivingContext = match receiving_at {
-        Some(now) => receiving.with_observed_at(now),
-        None => receiving,
-    };
+    let receiving: ManagedReceivingContext =
+        evidence.prepare_context(foreign_context.unwrap_or(receiving), receiving_at);
     std::thread::scope(|scope| {
         let peer_job: PairPeerJoin<'_> =
             spawn_receiving_peer(scope, &peer.socket, replies, sends_nak)?;
@@ -336,8 +364,12 @@ fn receive_originals_with_replies(
                 .map_err(|failure: Failure| RunFailed::Operation(failure.into()))?;
             let receiving: ManagedReceivingContext = match evidence {
                 ReceivingEvidence::Mapping(_) => receiving,
-                ReceivingEvidence::NativeOrder(captures) => {
-                    receiving.with_fixture_native_captures(&facts.histories, captures)
+                ReceivingEvidence::NativeOrder {
+                    captures,
+                    job_brackets,
+                    ..
+                } => {
+                    receiving.with_fixture_native_captures(&facts.histories, captures, job_brackets)
                 }
             };
             let receiving: ManagedReceiving<'_> = if observed {
@@ -687,44 +719,68 @@ fn managed_joined_receiving_preserves_nak_and_ordinary_originals() -> Result<(),
 /// Preserve fixture refusals, missing histories or failed retirement.
 /// # Panics
 /// Fail if a leg reversal becomes a joined pair, a between-leg one-tick reversal
-/// is accepted, an ordered touching neighbor refuses, or history or charge changes.
+/// is accepted, an ordered touching neighbor refuses, modeled extents supply native
+/// captures, or history or charge changes.
 #[test]
 fn managed_joined_receiving_distinguishes_native_wall_order() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
-    static ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
-    use ProtectedReceiptAdmission::{MappingUnavailable, NativeFiletimeReversed};
+    static SLOTS: [WorkerSlot; 5] = [const { WorkerSlot::new() }; 5];
+    static ADMISSIONS: [ProcessAdmission; 5] = [const { ProcessAdmission::new() }; 5];
+    use ProtectedReceiptAdmission::{
+        MappingUnavailable, NativeFiletimeReversed, SourceScaleSmeared, SourceScaleUnknown,
+    };
 
     const BASE: u64 = 134_413_641_600_000_000;
+    const TOUCHING: [[u64; 3]; 2] = [[0, 1, 2], [2, 3, 4]];
     struct Scenario {
         /// Wall ticks relative to the same literal origin, in receipt order.
         wall: [[u64; 3]; 2],
+        /// Original declaration independently issued before acquisition.
+        scale: SourceScale,
         /// Expected receiving result for each original receipt.
         admissions: [ProtectedReceiptAdmission; 2],
         /// Expected comparison when both receipts reach the pair gate.
         pair: Option<Result<(), ProtectedNativePairRefusal>>,
     }
-    let cases: [Scenario; 3] = [
+    let cases: [Scenario; 5] = [
+        Scenario {
+            wall: TOUCHING,
+            scale: SourceScale::UnsmearedUtc,
+            admissions: [MappingUnavailable; 2],
+            pair: Some(Ok(())),
+        },
+        Scenario {
+            wall: TOUCHING,
+            scale: SourceScale::Unknown,
+            admissions: [SourceScaleUnknown; 2],
+            pair: Some(Ok(())),
+        },
+        Scenario {
+            wall: TOUCHING,
+            scale: SourceScale::Smeared,
+            admissions: [SourceScaleSmeared; 2],
+            pair: Some(Ok(())),
+        },
         Scenario {
             wall: [[0, 2, 1], [2, 3, 4]],
-            admissions: [NativeFiletimeReversed, MappingUnavailable],
+            scale: SourceScale::Smeared,
+            admissions: [NativeFiletimeReversed, SourceScaleSmeared],
             pair: None,
         },
         Scenario {
             wall: [[0, 1, 2], [1, 2, 3]],
-            admissions: [MappingUnavailable; 2],
+            scale: SourceScale::Unknown,
+            admissions: [SourceScaleUnknown; 2],
             pair: Some(Err(ProtectedNativePairRefusal::FiletimeReversed)),
-        },
-        Scenario {
-            wall: [[0, 1, 2], [2, 3, 4]],
-            admissions: [MappingUnavailable; 2],
-            pair: Some(Ok(())),
         },
     ];
     for ((scenario, slot), admission) in cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS) {
         let worker: ManagedWorker = ManagedWorker::new(slot);
         let power: PowerTarget = PowerTarget::new();
         let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
-        let peer: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
+        let mut peer: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
+        peer.expected = authority
+            .replace_source_scale(&peer.expected, scenario.scale)
+            .map_err(Failure::SourcePolicy)?;
         let cutoff: Instant = Instant::now()
             .checked_add(WINDOW)
             .ok_or(Failure::Deadline)?;
@@ -737,16 +793,20 @@ fn managed_joined_receiving_distinguishes_native_wall_order() -> Result<(), Fail
                 power: &power,
                 peer: &peer,
                 sends_nak: false,
-                evidence: ReceivingEvidence::NativeOrder([
-                    FixtureNativeCapture {
-                        qpc: 10,
-                        filetime: first_wall.map(|delta: u64| BASE + delta),
-                    },
-                    FixtureNativeCapture {
-                        qpc: 11,
-                        filetime: successor_wall.map(|delta: u64| BASE + delta),
-                    },
-                ]),
+                evidence: ReceivingEvidence::NativeOrder {
+                    captures: [
+                        FixtureNativeCapture {
+                            qpc: 10,
+                            filetime: first_wall.map(|delta: u64| BASE + delta),
+                        },
+                        FixtureNativeCapture {
+                            qpc: 11,
+                            filetime: successor_wall.map(|delta: u64| BASE + delta),
+                        },
+                    ],
+                    job_brackets: None,
+                    chart: None,
+                },
                 cutoff,
                 receiving_at: None,
                 foreign_context: None,
@@ -754,15 +814,10 @@ fn managed_joined_receiving_distinguishes_native_wall_order() -> Result<(), Fail
                 gate_control: None,
             },
         )?;
-        let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
-        let ManagedProtectedTerminal::Ordinary(successor) = report.terminal() else {
-            return Err(Failure::Control);
-        };
-        assert_eq!(
-            [first.admission(), successor.admission()],
-            scenario.admissions
-        );
+        assert_original_scale(&report, scenario.scale, scenario.admissions)?;
         assert_eq!(report.native_capture_pair(), scenario.pair);
+        #[cfg(windows)]
+        assert!(report.joined_native_capture_spans().is_none());
         assert_eq!(
             (report.attempted_sends(), report.fully_submitted_sends()),
             (2, 2)
@@ -770,6 +825,270 @@ fn managed_joined_receiving_distinguishes_native_wall_order() -> Result<(), Fail
         originals.assert_report(&report)?;
     }
     Ok(())
+}
+
+/// Compare the independent scale declaration and the original silent replies.
+/// # Errors
+/// Refuses a missing original receipt or a nonordinary terminal reply.
+/// # Panics
+/// Panics if the report changes the declaration, wire LI or receiving decision.
+fn assert_original_scale(
+    report: &ManagedProtectedReport,
+    scale: SourceScale,
+    admissions: [ProtectedReceiptAdmission; 2],
+) -> Result<(), Failure> {
+    let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+    let ManagedProtectedTerminal::Ordinary(successor) = report.terminal() else {
+        return Err(Failure::Control);
+    };
+    assert_eq!([first.admission(), successor.admission()], admissions);
+    assert_eq!([first.leap_indicator(), successor.leap_indicator()], [0; 2]);
+    assert_eq!(
+        [first, successor]
+            .map(|receipt: &ManagedProtectedReceipt| { receipt.configuration().declared_scale() }),
+        [scale; 2]
+    );
+    Ok(())
+}
+
+/// Check the original job bounds at joined receiving with both authenticated receipts.
+/// # Errors
+/// Preserve actual source, worker, peer and receiving fixture failures.
+/// # Panics
+/// Fail if a touching clock edge refuses, an outside receipt completes the pair,
+/// a frequency mismatch passes, or original facts or spent work change.
+#[test]
+fn managed_joined_receiving_requires_original_job_clock_bounds() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 6] = [const { WorkerSlot::new() }; 6];
+    static ADMISSIONS: [ProcessAdmission; 6] = [const { ProcessAdmission::new() }; 6];
+    const WALL: u64 = 134_413_641_600_000_000;
+    use crate::ProtectedNativeJobCaptureRefusal::{
+        AfterClosing, BeforeOpening, FiletimeAfterClosing, FiletimeBeforeOpening, FrequencyChanged,
+    };
+    use ProtectedReceiptAdmission::{MappingUnavailable, NativeJobCaptures};
+
+    struct Scenario {
+        /// The job frequency, compared with the modeled packet frequency of one.
+        frequency: NonZeroU64,
+        /// QPC tick and ordered FILETIME triplet for each original receipt.
+        receipt_captures: [(i64, [u64; 3]); 2],
+        /// Each original receipt's expected outcome.
+        admissions: [ProtectedReceiptAdmission; 2],
+        /// The pair can finish only when both original receipts clear the job guard.
+        pair: Option<Result<(), ProtectedNativePairRefusal>>,
+    }
+
+    let cases: [Scenario; 6] = [
+        Scenario {
+            frequency: NonZeroU64::MIN,
+            receipt_captures: [(10, [WALL; 3]), (11, [WALL; 3])],
+            admissions: [MappingUnavailable; 2],
+            pair: Some(Ok(())),
+        },
+        Scenario {
+            frequency: NonZeroU64::MIN,
+            receipt_captures: [(9, [WALL; 3]), (11, [WALL; 3])],
+            admissions: [NativeJobCaptures(BeforeOpening), MappingUnavailable],
+            pair: None,
+        },
+        Scenario {
+            frequency: NonZeroU64::MIN,
+            receipt_captures: [(10, [WALL; 3]), (12, [WALL; 3])],
+            admissions: [MappingUnavailable, NativeJobCaptures(AfterClosing)],
+            pair: None,
+        },
+        Scenario {
+            frequency: NonZeroU64::MIN,
+            receipt_captures: [(10, [WALL - 1, WALL, WALL]), (11, [WALL; 3])],
+            admissions: [NativeJobCaptures(FiletimeBeforeOpening), MappingUnavailable],
+            pair: None,
+        },
+        Scenario {
+            frequency: NonZeroU64::MIN,
+            receipt_captures: [(10, [WALL; 3]), (11, [WALL, WALL, WALL + 1])],
+            admissions: [MappingUnavailable, NativeJobCaptures(FiletimeAfterClosing)],
+            pair: None,
+        },
+        Scenario {
+            frequency: NonZeroU64::new(2).ok_or(Failure::Control)?,
+            receipt_captures: [(10, [WALL; 3]), (11, [WALL; 3])],
+            admissions: [NativeJobCaptures(FrequencyChanged); 2],
+            pair: None,
+        },
+    ];
+    for ((scenario, slot), admission) in cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS) {
+        let worker: ManagedWorker = ManagedWorker::new(slot);
+        let power: PowerTarget = PowerTarget::new();
+        let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
+        let mut peer: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
+        let scale: SourceScale = SourceScale::UnsmearedUtc;
+        peer.expected = authority
+            .replace_source_scale(&peer.expected, scale)
+            .map_err(Failure::SourcePolicy)?;
+        let cutoff: Instant = Instant::now()
+            .checked_add(WINDOW)
+            .ok_or(Failure::Deadline)?;
+        let captures: [FixtureNativeCapture; 2] = scenario
+            .receipt_captures
+            .map(|(qpc, filetime): (i64, [u64; 3])| FixtureNativeCapture { qpc, filetime });
+        let (report, originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
+            &authority,
+            admission,
+            ReceivingCase {
+                worker: &worker,
+                power: &power,
+                peer: &peer,
+                sends_nak: false,
+                evidence: ReceivingEvidence::NativeOrder {
+                    captures,
+                    job_brackets: Some([
+                        JobClockBracket::fixture(scenario.frequency, [10, 10], WALL),
+                        JobClockBracket::fixture(scenario.frequency, [11, 11], WALL),
+                    ]),
+                    chart: None,
+                },
+                cutoff,
+                receiving_at: None,
+                foreign_context: None,
+                hooks: Hooks::none(),
+                gate_control: None,
+            },
+        )?;
+        assert_original_scale(&report, scale, scenario.admissions)?;
+        assert_eq!(report.native_capture_pair(), scenario.pair);
+        assert_eq!(
+            (report.attempted_sends(), report.fully_submitted_sends()),
+            (2, 2),
+        );
+        originals.assert_report(&report)?;
+    }
+    Ok(())
+}
+
+/// Compare original checked spans from two independently joined jobs.
+/// # Errors
+/// Preserve any actual fixture acquisition or managed receiving refusal.
+/// # Panics
+/// Fail if an original within-job or between-job refusal becomes valid order,
+/// a touching boundary refuses, or any historical receipt or charge changes.
+#[test]
+fn managed_joined_native_captures_gate_order_across_two_jobs() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 4] = [const { WorkerSlot::new() }; 4];
+    static ADMISSIONS: [ProcessAdmission; 4] = [const { ProcessAdmission::new() }; 4];
+
+    const BASE: u64 = 134_413_641_600_000_000;
+    type Order = Option<Result<(), ProtectedNativePairRefusal>>;
+    type Wall = [[u64; 3]; 2];
+    type Scenario = ([Wall; 2], [Order; 2], Order);
+    let pass: Order = Some(Ok(()));
+    let reverse: Order = Some(Err(ProtectedNativePairRefusal::FiletimeReversed));
+    let cases: [Scenario; 4] = [
+        (
+            [[[0, 1, 2], [2, 3, 4]], [[4, 5, 6], [6, 7, 8]]],
+            [pass, pass],
+            pass,
+        ),
+        (
+            [[[0, 1, 2], [2, 3, 4]], [[3, 4, 5], [5, 6, 7]]],
+            [pass, pass],
+            reverse,
+        ),
+        (
+            [[[0, 1, 2], [2, 3, 4]], [[4, 5, 6], [5, 7, 8]]],
+            [pass, reverse],
+            reverse,
+        ),
+        (
+            [[[0, 1, 2], [2, 3, 4]], [[4, 6, 5], [6, 7, 8]]],
+            [pass, None],
+            None,
+        ),
+    ];
+    for ((([first_wall, second_wall], expected_jobs, expected), slot), admission) in
+        cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS)
+    {
+        let worker: ManagedWorker = ManagedWorker::new(slot);
+        let power: PowerTarget = PowerTarget::new();
+        let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
+        let [first_peer, second_peer]: [PairLoopbackPeer; 2] =
+            pair_loopback_peers(&mut authority, PairConfigurations::Distinct)?;
+        let origin: Instant = Instant::now();
+        let cutoff: Instant = origin.checked_add(WINDOW).ok_or(Failure::Deadline)?;
+        let chart: Arc<ProtectedPairChart> = Arc::new(ProtectedPairChart { origin });
+        let run = |peer: &PairLoopbackPeer, wall: Wall, ticks: [i64; 2]| {
+            let [first, successor]: Wall = wall;
+            let [first_tick, successor_tick]: [i64; 2] = ticks;
+            let captures: [FixtureNativeCapture; 2] =
+                [(first, first_tick), (successor, successor_tick)].map(
+                    |(points, qpc): ([u64; 3], i64)| FixtureNativeCapture {
+                        qpc,
+                        filetime: points.map(|delta: u64| BASE + delta),
+                    },
+                );
+            receive_originals(
+                &authority,
+                admission,
+                ReceivingCase {
+                    worker: &worker,
+                    power: &power,
+                    peer,
+                    sends_nak: false,
+                    evidence: ReceivingEvidence::NativeOrder {
+                        captures,
+                        job_brackets: None,
+                        chart: Some(&chart),
+                    },
+                    cutoff,
+                    receiving_at: None,
+                    foreign_context: None,
+                    hooks: Hooks::none(),
+                    gate_control: None,
+                },
+            )
+        };
+        let (first, first_originals): (ManagedProtectedReport, OriginalJoinedFacts) =
+            run(&first_peer, first_wall, [10, 11])?;
+        let (second, second_originals): (ManagedProtectedReport, OriginalJoinedFacts) =
+            run(&second_peer, second_wall, [12, 13])?;
+        let pair: ManagedProtectedPairReport =
+            ManagedProtectedPairReport::from_fixture_jobs(first, second, chart);
+        let second: &ManagedProtectedReport = pair
+            .second()
+            .ok_or(Failure::Control)?
+            .map_err(|_| Failure::Control)?;
+        assert_capture_pair_results(&pair, second, expected_jobs, expected);
+        first_originals.assert_report(pair.first())?;
+        second_originals.assert_report(second)?;
+    }
+    Ok(())
+}
+
+/// Confirm separate native capture order and clock-observation decisions.
+/// # Panics
+/// Fails if missing clock reads alter the nominal references or capture results,
+/// or if the pair accepts the absent clock observations.
+fn assert_capture_pair_results(
+    pair: &ManagedProtectedPairReport,
+    second: &ManagedProtectedReport,
+    expected_jobs: [Option<Result<(), ProtectedNativePairRefusal>>; 2],
+    expected: Option<Result<(), ProtectedNativePairRefusal>>,
+) {
+    assert!(matches!(pair.nominal_references(), Ok(Some(_))));
+    assert_eq!(
+        [
+            pair.first().native_capture_pair(),
+            second.native_capture_pair()
+        ],
+        expected_jobs
+    );
+    assert_eq!(pair.native_capture_order(), expected);
+    #[cfg(windows)]
+    assert_eq!(
+        pair.clock_observations_between_jobs(),
+        Some(Err(
+            crate::ProtectedTimingObservationRefusal::PresentationUnavailable
+        ))
+    );
 }
 
 /// A poisoned original Stop wins when the actual policy cell is also contended.
@@ -1200,6 +1519,168 @@ fn managed_joined_receiving_requires_current_mapping_before_job_cutoff() -> Resu
     Ok(())
 }
 
+/// Controlled timing input used beside the original authenticated rollover replies.
+#[derive(Clone, Copy)]
+enum RolloverAdmission {
+    /// Checked modeled native spans with no mapping.
+    WithoutMapping,
+    /// A controlled leap lease whose independent window admits the era boundary.
+    LeapLease,
+}
+
+/// Drive a real joined pair and verify the refusal beside an original nonzero neighbor.
+/// # Errors
+/// Preserve fixture setup, exchange or join failures.
+/// # Panics
+/// Fail on changed authenticated facts, work, or admission of a missing peer timestamp.
+fn check_joined_rollover_receipts(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    input: RolloverAdmission,
+    first_reply: &'static [u8],
+    first_times: [u64; 2],
+) -> Result<(), Failure> {
+    let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
+    let mut peer: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
+    peer.expected = authority
+        .replace_source_scale(&peer.expected, SourceScale::UnsmearedUtc)
+        .map_err(Failure::SourcePolicy)?;
+    let worker: ManagedWorker = ManagedWorker::new(slot);
+    let power: PowerTarget = PowerTarget::new();
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start.checked_add(WINDOW).ok_or(Failure::Deadline)?;
+    let owner: Arc<FixtureMappingOwner>;
+    let (evidence, expected): (ReceivingEvidence<'_>, ProtectedReceiptAdmission) = match input {
+        RolloverAdmission::WithoutMapping => (
+            ReceivingEvidence::NativeOrder {
+                captures: [
+                    FixtureNativeCapture {
+                        qpc: 1,
+                        filetime: [1, 2, 3],
+                    },
+                    FixtureNativeCapture {
+                        qpc: 2,
+                        filetime: [4, 5, 6],
+                    },
+                ],
+                job_brackets: None,
+                chart: None,
+            },
+            ProtectedReceiptAdmission::MappingUnavailable,
+        ),
+        RolloverAdmission::LeapLease => {
+            let mapping: FixtureMapping = FixtureMapping::new(
+                peer.expected.clone(),
+                start..cutoff,
+                UNCERTAINTY_LIMIT,
+                UNCERTAINTY_LIMIT,
+                WINDOW,
+            )
+            .with_leap(rollover_leap_evidence()?);
+            owner = Arc::new(FixtureMappingOwner::new(NonZeroU64::MIN, mapping));
+            (
+                ReceivingEvidence::Mapping(&owner),
+                ProtectedReceiptAdmission::FixtureLeapCompatible(
+                    crate::nts_ke_experiment::receiving::FixtureLeapWarning::Silent,
+                    time_domain::LeapEventKnowledge::NoEvents,
+                ),
+            )
+        }
+    };
+    let (report, _): (ManagedProtectedReport, OriginalJoinedFacts) =
+        receive_originals_with_replies(
+            &authority,
+            admission,
+            ReceivingCase {
+                worker: &worker,
+                power: &power,
+                peer: &peer,
+                sends_nak: false,
+                evidence,
+                cutoff,
+                receiving_at: None,
+                foreign_context: None,
+                hooks: Hooks::none(),
+                gate_control: None,
+            },
+            Some([first_reply, ROLLOVER_TERMINAL]),
+        )?;
+    let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+    let ManagedProtectedTerminal::Ordinary(successor) = report.terminal() else {
+        return Err(Failure::Control);
+    };
+    super::assert_peer_timestamps(first, first_times);
+    super::assert_peer_timestamps(successor, [3, 4]);
+    assert_eq!(
+        first.admission(),
+        ProtectedReceiptAdmission::PeerTimestampUnavailable
+    );
+    assert_eq!(successor.admission(), expected);
+    if matches!(input, RolloverAdmission::WithoutMapping) {
+        assert_eq!(report.native_capture_pair(), Some(Ok(())));
+    }
+    Ok(())
+}
+
+/// Cover the exact era rollover and the adjacent peer fractions in a no-event calendar.
+/// # Errors
+/// Preserve unsupported controlled calendar and window inputs.
+fn rollover_leap_evidence() -> Result<FixtureLeap, Failure> {
+    const ROLLOVER: u64 = 1_u64 << 32;
+    let first: i128 = i128::from(ROLLOVER) << 32;
+    let window: EraWindow = EraWindow::new(first, first + 4).map_err(|_| Failure::Control)?;
+    let scope: LeapDateScope = LeapDateScope::new(window).map_err(|_| Failure::Control)?;
+    let knowledge: LeapKnowledge<'_> = LeapKnowledge::new(
+        &[(2_272_060_800, 10)],
+        LeapHistoryBefore::new(ROLLOVER + 86_400).map_err(|_| Failure::Control)?,
+        None,
+        None,
+        LeapDataIdentity::new(1, [1; 32], [2; 32]).map_err(|_| Failure::Control)?,
+    )
+    .map_err(|_| Failure::Control)?;
+    FixtureLeap::new(&knowledge, scope, window, window, None).map_err(|_| Failure::Control)
+}
+
+/// Both required peer stamps must be present even when no measurement is available.
+/// # Errors
+/// Preserve the first genuine setup, acquisition, or receiving fixture failure.
+#[test]
+fn managed_joined_receiving_refuses_unspecified_peer_timestamps() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    let cases: [(&[u8], [u64; 2]); 3] = [
+        (ROLLOVER_T2_ZERO, [0, 2]),
+        (ROLLOVER_T3_ZERO, [1, 0]),
+        (ROLLOVER_BOTH_ZERO, [0, 0]),
+    ];
+    for ((slot, admission), (reply, times)) in SLOTS.iter().zip(&ADMISSIONS).zip(cases) {
+        check_joined_rollover_receipts(
+            slot,
+            admission,
+            RolloverAdmission::WithoutMapping,
+            reply,
+            times,
+        )?;
+    }
+    Ok(())
+}
+
+/// A controlled leap window containing the rollover cannot supply a missing wire timestamp.
+/// # Errors
+/// Preserve original setup, acquisition or receiving fixture failure.
+#[test]
+fn managed_joined_leap_lease_does_not_admit_the_wire_zero_sentinel() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    check_joined_rollover_receipts(
+        &SLOT,
+        &ADMISSION,
+        RolloverAdmission::LeapLease,
+        ROLLOVER_T2_ZERO,
+        [0, 2],
+    )
+}
+
 /// Independently selected event coverage for December 31, 2016.
 #[derive(Clone, Copy)]
 enum ClaimCalendar {
@@ -1411,8 +1892,8 @@ fn managed_joined_receiving_checks_leap_claims_and_full_exchange() -> Result<(),
     use ClaimExtent::{AmbiguousDay, AtCutoff, Crossing, GuardTouch, Noon, PeerMismatch};
     use ProtectedReceiptAdmission::{
         Deadline, FixtureLeapAmbiguousDay, FixtureLeapClaimRefused, FixtureLeapCompatible,
-        FixtureLeapCrossing, FixtureLeapGuard, FixtureLeapPeerTime, FixtureLeapSmeared,
-        FixtureLeapUnknownScale,
+        FixtureLeapCrossing, FixtureLeapGuard, FixtureLeapPeerTime, SourceScaleSmeared,
+        SourceScaleUnknown,
     };
     use SourceScale::{Smeared, Unknown, UnsmearedUtc};
     use time_domain::LeapEventKnowledge;
@@ -1462,8 +1943,8 @@ fn managed_joined_receiving_checks_leap_claims_and_full_exchange() -> Result<(),
             [silent, FixtureLeapClaimRefused],
         ),
         (Uncovered, Noon, UnsmearedUtc, 1, [uncertain; 2]),
-        (Positive, Noon, Unknown, 1, [FixtureLeapUnknownScale; 2]),
-        (Positive, Noon, Smeared, 1, [FixtureLeapSmeared; 2]),
+        (Positive, Noon, Unknown, 1, [SourceScaleUnknown; 2]),
+        (Positive, Noon, Smeared, 1, [SourceScaleSmeared; 2]),
         (
             Positive,
             Crossing,
@@ -1599,4 +2080,59 @@ const LOOPBACK_SUCCESSOR_QUALITY_REPLY_CLAIM_LI2: &[u8] = &[
     0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 0xd3, 0xc8, 0xbc, 0xd7,
     0xa0, 0x6d, 0xa2, 0x20, 0x80, 0x76, 0x88, 0xce, 0x2d, 0x12, 0x91, 0x3b, 0x78, 0x59, 0xdd, 0x69,
     0x9e, 0xc3, 0xce, 0x34, 0xcd, 0x18, 0xc7, 0x57, 0x2e, 0x79, 0x6c, 0x0a,
+];
+
+/// Authenticated public fixture at the NTP era rollover.
+const ROLLOVER_T2_ZERO: &[u8] = &[
+    0x24, 0x05, 0x00, 0xe9, 0x81, 0x23, 0x45, 0x67, 0xf1, 0x02, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02,
+    0x01, 0x04, 0x00, 0x24, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
+    0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b,
+    0x1c, 0x1d, 0x1e, 0x1f, 0x04, 0x04, 0x00, 0x48, 0x00, 0x10, 0x00, 0x30, 0x10, 0x11, 0x12, 0x13,
+    0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x0f, 0xa1, 0x27, 0x85,
+    0x1c, 0x27, 0x78, 0x6f, 0x52, 0x52, 0x66, 0xa7, 0x0f, 0x7f, 0xd8, 0x5b, 0xde, 0xa2, 0x13, 0x13,
+    0xac, 0x7b, 0x3f, 0xeb, 0x4a, 0xe5, 0xce, 0x2d, 0x20, 0x75, 0x21, 0xb1, 0x23, 0x5e, 0xf9, 0x4a,
+    0x0e, 0xfa, 0xbc, 0xe8, 0x19, 0xb0, 0xec, 0x66, 0xa9, 0xfd, 0x81, 0x54,
+];
+
+/// Authenticated public fixture at the NTP era rollover.
+const ROLLOVER_T3_ZERO: &[u8] = &[
+    0x24, 0x05, 0x00, 0xe9, 0x81, 0x23, 0x45, 0x67, 0xf1, 0x02, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x01, 0x04, 0x00, 0x24, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
+    0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b,
+    0x1c, 0x1d, 0x1e, 0x1f, 0x04, 0x04, 0x00, 0x48, 0x00, 0x10, 0x00, 0x30, 0x10, 0x11, 0x12, 0x13,
+    0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0xe4, 0x54, 0x37, 0x50,
+    0xbb, 0x8b, 0xd3, 0xb5, 0xab, 0x5e, 0x46, 0x0a, 0xa2, 0x0f, 0xb7, 0x96, 0x38, 0x5d, 0x15, 0x1d,
+    0xf3, 0xce, 0xd1, 0x12, 0xdc, 0x68, 0x53, 0xcc, 0xd0, 0xa1, 0x17, 0xd0, 0xdd, 0x16, 0xeb, 0xc3,
+    0x8b, 0x31, 0xec, 0x72, 0xed, 0x28, 0xab, 0x33, 0xfc, 0xa5, 0x1c, 0x24,
+];
+
+/// Authenticated public fixture at the NTP era rollover.
+const ROLLOVER_BOTH_ZERO: &[u8] = &[
+    0x24, 0x05, 0x00, 0xe9, 0x81, 0x23, 0x45, 0x67, 0xf1, 0x02, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x01, 0x04, 0x00, 0x24, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
+    0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b,
+    0x1c, 0x1d, 0x1e, 0x1f, 0x04, 0x04, 0x00, 0x48, 0x00, 0x10, 0x00, 0x30, 0x10, 0x11, 0x12, 0x13,
+    0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x25, 0x89, 0xce, 0xd9,
+    0xa8, 0x1a, 0xf4, 0xea, 0x2b, 0x3f, 0x87, 0xbb, 0xb4, 0x71, 0x3e, 0xf9, 0x7a, 0xfa, 0x98, 0x01,
+    0x94, 0x7e, 0x9a, 0xa5, 0x0c, 0xac, 0x8b, 0x96, 0xb4, 0x8b, 0x40, 0x71, 0x1e, 0xfb, 0xd0, 0xe0,
+    0xf0, 0xca, 0xd1, 0xac, 0xbe, 0xd7, 0x91, 0xe0, 0xca, 0x58, 0x0d, 0x0b,
+];
+
+/// Authenticated public fixture at the NTP era rollover.
+const ROLLOVER_TERMINAL: &[u8] = &[
+    0x24, 0x07, 0x00, 0xed, 0xca, 0xfe, 0x43, 0x21, 0xa0, 0xb0, 0x90, 0x80, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04,
+    0x01, 0x04, 0x00, 0x24, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b,
+    0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b,
+    0x3c, 0x3d, 0x3e, 0x3f, 0x04, 0x04, 0x00, 0x38, 0x00, 0x10, 0x00, 0x20, 0x70, 0x71, 0x72, 0x73,
+    0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 0x54, 0x8e, 0x5c, 0x20,
+    0x82, 0xf2, 0x67, 0xad, 0xf2, 0x8a, 0x40, 0x0a, 0x16, 0x06, 0xcd, 0x89, 0x5d, 0x60, 0xd6, 0x94,
+    0x13, 0x59, 0x8a, 0x9e, 0x67, 0xee, 0xb2, 0xbd, 0x5e, 0x5f, 0xa2, 0x64,
 ];

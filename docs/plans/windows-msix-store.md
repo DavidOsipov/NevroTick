@@ -227,6 +227,14 @@ runtime DLLs; inspect the emitted and actually loaded images.
 The [guarded UI staging check](../../tasks/windows11-integration.md#bind-the-guarded-ui-to-the-selected-build-inputs--26-november-2026)
 also binds the selected UI build receipts to the same dependency profile and
 source before assembling the laboratory payload.
+The [guarded archive readback](../../tasks/windows11-integration.md#verify-the-guarded-calendar-at-archive-readback--11-december-2026)
+verifies the archived UI against its own recorded offline calendar generation
+and the matching frozen inputs.
+The [PRI archive check](../../tasks/windows11-integration.md#bind-the-complete-pri-readback-to-the-artworklab-archive--11-december-2026)
+also joins the current ArtworkLab archive to its independently pinned
+complete PRI readback. It uses the 51 archived artwork bytes and checks the
+original Detailed XML and PRI. Native packing and installed resource
+resolution remain separate observations.
 
 **Resource-only event DLL:** this existing optional artifact is built outside
 Cargo by [the metadata resource builder](../../metadata/build_event_resource.py)
@@ -872,7 +880,7 @@ publisher identity or parallel MSI deliverable.
 | `Dependencies/TargetDeviceFamily` | Candidate `Name="Windows.Desktop"`; resolve the supported family/schema for both intended OS rows and freeze actual `MinVersion` and `MaxVersionTested` | Client 26300 and Server 26100 cannot be selected exclusively by one numeric minimum; `MaxVersionTested` is not an upper support fence. Reconcile required features/Trusted Launch, product-family admission and safe CPU preflight through the [platform card](../../tasks/windows11-integration.md#432-two-family-windows-qualification-matrix--5-november-2026); exact activation remains unresolved. [S51] |
 | Ordinary UI `Application` | Explicit actual `Executable`, stable unique `Id`, `uap10:RuntimeBehavior="packagedClassicApp"`, `uap10:TrustLevel="mediumIL"` | This expresses the selected ordinary full-trust Windows desktop UI, with Slint as its default toolkit; it supplies no AppContainer or administrative authority. Avoid contradictory legacy `EntryPoint` attributes. [S51, S52] |
 | Package `Properties` | Explicit content integrity; Trusted Launch for the admitted supported profile; real display/asset metadata | Resolve namespaces and SDK schema, then inspect the emitted and directly delivered manifest. Protect all executable content as in section 3.1. |
-| Compiled calendar/policy provenance | Same authenticated complete release and supported coverage as [NV-LP-001](leap-second-policy.md#3-knowledge-and-distribution-contract) | Reproduce reviewed pinned-input generation and bind the exact normalized revision/digest and generator to the actual payload. No new manifest capability, runtime download or separate updater is required. |
+| Compiled calendar/policy provenance | Same authenticated complete release and supported coverage as [NV-LP-001](leap-second-policy.md#3-knowledge-and-distribution-contract) | The [private Windows handoff](../../tasks/windows11-integration.md#bind-offline-calendar-generation-to-the-msix-handoff--11-december-2026) records offline regeneration and the exact Rust source and its inputs. Bind the revision, digests and generator to the actual production payload at assembly. No new manifest capability, runtime download or separate updater is required. |
 | `runFullTrust` | Required for the intended medium-IL desktop application | Declare the restricted capability and verify the actual activation graph. It is not elevation. [S14, S51] |
 | `packagedServices` | Required for declared `windows.service` extensions | Disclose the real engine and broker; record their own-process SCM service entries, executable paths, accounts and startup configuration. Account/provisioning mapping remains unresolved under section 4. [S14–S17] |
 | `allowElevation` | Justified only for the intended bounded elevated lifecycle operations | Exact helper activation and any applicable direct-route capability entitlement remain unresolved; normal UI use stays unelevated. [S14] |

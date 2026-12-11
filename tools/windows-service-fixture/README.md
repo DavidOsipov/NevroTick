@@ -213,7 +213,10 @@ authoring can supply both UI selections using the same receipt digest.
 When that receipt declares `object_artifact`, retain the original
 `nevrotick-ui-entry.obj` beside `verification.json`. The stager checks its
 pinned bytes and the executable entry against the selected linker map.
-The object remains a private build input outside `payload/`.
+The object-backed check also verifies the CRT's original call to the
+security-cookie initializer and its jump to the local CRT continuation.
+Loader relocation writes must be disjoint from the two checked startup
+bodies. The object remains a private build input outside `payload/`.
 
 For the guarded MakeAppx handoff, add `--sdk-source "$makeappx_inputs"`
 to stage `payload/`, `sdk/` and `input-set.json` together. Use the
@@ -226,6 +229,16 @@ checking the archive. It also matches the SDK digest map to the admitted
 MakeAppx build. A successful receipt includes `input_set_sha256` for this
 selection. Verify the actual SDK files and MakeAppx invocation separately.
 
+For current PRI provenance, also pass
+`--pri-readback "$pri_readback_dir" --pri-receipt-sha256 "$pri_receipt_sha256"`.
+Use the complete run's directory with its original `readback.json`,
+`complete.pri` and Detailed `complete.xml`. Retain the receipt digest
+independently of the archive and its member pins. The reader checks the
+51 archived images against the receipt, revalidates the Detailed XML
+and compares the original PRI byte for byte with the archived member.
+Successful readback records `pri_readback_sha256`. Historical archive
+checks may omit the pair and report only their structural and byte checks.
+
 Run the [combined reader](msix/check_artwork_package.py) with the complete
 authored directory, the original unsigned MakeAppx archive, the independent
 55-member digest map and the independently pinned authored manifest.
@@ -235,7 +248,8 @@ python3 -I -B tools/windows-service-fixture/msix/check_artwork_package.py \
   --payload "$combined_payload" --package "$unsigned_artwork_package" \
   --package-sha256 "$unsigned_artwork_sha256" \
   --pins "$combined_member_pins" --pins-sha256 "$combined_member_pins_sha256" \
-  --manifest-sha256 "$combined_manifest_sha256"
+  --manifest-sha256 "$combined_manifest_sha256" \
+  --pri-readback "$pri_readback_dir" --pri-receipt-sha256 "$pri_receipt_sha256"
 ```
 
 The reader checks the fixed ArtworkLab 1.0.1.0 profile, including the

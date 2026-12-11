@@ -6,6 +6,8 @@
 //! run records `OutputObservedOnly`; source-to-DLL admission additionally needs
 //! an independently selected output pin and a held guest-to-WSL transfer.
 
+#[cfg(any(windows, test))]
+use std::time::{Duration, Instant};
 use std::{env, process::ExitCode};
 
 /// Canonical lowercase UUID text used only to select one private guest run root.
@@ -67,10 +69,34 @@ fn main() -> ExitCode {
     }
 }
 
+/// Decide whether an original process/job/pipe observation can settle this attempt.
+#[cfg(any(windows, test))]
+#[derive(Debug, Eq, PartialEq)]
+enum Settlement<T> {
+    /// The complete terminal observation was available within the original budget.
+    Complete(T),
+    /// The original absolute deadline still allows another observation.
+    Pending(Duration),
+    /// The deadline was reached before a complete observation could be accepted.
+    Expired,
+}
+
+/// Apply the exclusive cutoff after collecting every original terminal observation.
+#[cfg(any(windows, test))]
+fn settle_before<T>(terminal: Option<T>, observed_at: Instant, deadline: Instant) -> Settlement<T> {
+    if observed_at >= deadline {
+        return Settlement::Expired;
+    }
+    match terminal {
+        Some(terminal) => Settlement::Complete(terminal),
+        None => Settlement::Pending(deadline.duration_since(observed_at)),
+    }
+}
+
 /// Native actor, input, compiler-job, transfer and receipt custody for one run.
 #[cfg(windows)]
 mod native {
-    use super::RunId;
+    use super::{RunId, Settlement, settle_before};
     use std::{
         ffi::c_void,
         fs::{self, File, OpenOptions},
@@ -1641,6 +1667,9 @@ mod native {
             recovering: bool,
         ) -> Result<(u32, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION), Fault> {
             loop {
+                if Instant::now() >= deadline {
+                    return Err(Fault::at("work-timeout"));
+                }
                 self.pump(recovering)?;
                 let mut accounting = JOBOBJECT_BASIC_ACCOUNTING_INFORMATION::default();
                 #[expect(unsafe_code, reason = "query actual job process-tree accounting")]
@@ -1670,7 +1699,8 @@ mod native {
                 if waited != WAIT_TIMEOUT && waited != WAIT_OBJECT_0 {
                     return Err(Fault::at("wait-original-result"));
                 }
-                if waited == WAIT_OBJECT_0
+                let terminal: Option<(u32, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION)> = if waited
+                    == WAIT_OBJECT_0
                     && accounting.ActiveProcesses == 0
                     && self.out_eof
                     && self.err_eof
@@ -1685,12 +1715,17 @@ mod native {
                     if read == 0 {
                         return Err(Fault::native("compiler-exit"));
                     }
-                    return Ok((exit, accounting));
+                    Some((exit, accounting))
+                } else {
+                    None
+                };
+                match settle_before(terminal, Instant::now(), deadline) {
+                    Settlement::Complete(terminal) => return Ok(terminal),
+                    Settlement::Expired => return Err(Fault::at("work-timeout")),
+                    Settlement::Pending(remaining) => {
+                        thread::sleep(remaining.min(Duration::from_millis(10)));
+                    }
                 }
-                if Instant::now() >= deadline {
-                    return Err(Fault::at("work-timeout"));
-                }
-                thread::sleep(Duration::from_millis(10));
             }
         }
 
@@ -2231,9 +2266,41 @@ mod native {
 }
 
 #[cfg(test)]
-/// Portable command-line admission controls for the fixed run identifier.
+/// Portable controls for command-line admission and the work observation cutoff.
 mod tests {
-    use super::RunId;
+    use super::{Duration, Instant, RunId, Settlement, settle_before};
+
+    /// Successful terminal observations must close strictly within the work budget.
+    ///
+    /// # Panics
+    ///
+    /// Panics on acceptance at or past the cutoff, or on loss of a valid report.
+    #[test]
+    fn original_cutoff_precedes_completed_compiler_observation() {
+        let before: Instant = Instant::now();
+        let tick: Duration = Duration::from_nanos(1);
+        let deadline: Instant = before + tick;
+        let after: Instant = deadline + tick;
+        let terminal: (u32, u32) = (0, 2);
+        assert_eq!(
+            settle_before(Some(terminal), before, deadline),
+            Settlement::Complete(terminal)
+        );
+        assert_eq!(
+            settle_before(None::<(u32, u32)>, before, deadline),
+            Settlement::Pending(tick)
+        );
+        for observed_at in [deadline, after] {
+            assert_eq!(
+                settle_before(Some(terminal), observed_at, deadline),
+                Settlement::Expired
+            );
+            assert_eq!(
+                settle_before(None::<(u32, u32)>, observed_at, deadline),
+                Settlement::Expired
+            );
+        }
+    }
 
     /// One canonical run is accepted; paths, nil, case and extra syntax fail.
     #[test]

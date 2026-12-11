@@ -261,6 +261,18 @@ guard-specific correction. It repeats no effect, refunds no charge and recreates
 no knowledge after restart. General unknown-effect reconciliation, retirement,
 production authority/storage and native acceptance remain open.
 
+The [unattempted reservation child](../../tasks/development-backlog.md#same-owner-unattempted-reservation-readback--11-december-2026)
+covers an earlier cutpoint. A live owner can settle a proven unattempted operation
+after fresh readback and synchronization of the exact reservation on its original
+locked storage. The charge survives and later work still needs current authority.
+An unresolved reservation found at restart grants no comparable proof.
+
+The [known outcome confirmation](../../tasks/development-backlog.md#same-owner-uncertain-outcome-confirmation--11-december-2026)
+covers a returned uncertain outcome append after a known result. Readback of the
+exact existing record and a fresh barrier on the held file can confirm
+historical settlement. The owner uses the original charge and slot, with no
+additional append or actuator call. Unknown effects remain fenced.
+
 **Exit:** recoverable storage/authority restoration permits useful reconciliation
 and a subsequent allowed operation; exact replay never repeats a relative effect.
 Repeated interruption, saturation and old identities preserve obligations.

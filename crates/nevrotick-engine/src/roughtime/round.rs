@@ -16,7 +16,10 @@ use super::{
             connect_native,
         },
     },
-    interval::{self, ControlledAgreement, ControlledDate, IntervalError, IntervalPolicy},
+    interval::{
+        self, ControlledAgreement, ControlledDate, ControlledEnclosedDate, ControlledEnclosure,
+        ControlledFaultBudget, IntervalError, IntervalPolicy,
+    },
 };
 use crate::{MAX_TIMEOUT, native_network_job::JoinWitness};
 use recovery::{RecoveryControl, RecoveryPhase};
@@ -37,6 +40,16 @@ mod selection;
 mod date_tests;
 #[cfg(test)]
 mod worker_tests;
+
+/// Closing sample from the original guarded transition that reset retry debt.
+pub(super) struct DateAdmission(Instant);
+
+impl DateAdmission {
+    /// Return the exact closing sample without resampling time.
+    pub(super) const fn checked_at(self) -> Instant {
+        self.0
+    }
+}
 
 /// The minimum number of selected peer identities in the controlled round.
 pub(super) const PEERS: usize = 3;
@@ -714,6 +727,89 @@ impl<'a> OrderedRound<'a> {
         self.evaluate_with(policy, Ok)
     }
 
+    /// Enclose the time supported under an explicit controlled three-group fault budget.
+    ///
+    /// Keeps the original receipt population and its declared sources. The result
+    /// does not participate in date admission, retry reset or any clock effect.
+    ///
+    /// # Errors
+    /// Refuses incomplete, conflicted, withdrawn, expired, stale or unsupported evidence.
+    pub fn evaluate_enclosure(
+        &self,
+        policy: &IntervalPolicy,
+        budget: ControlledFaultBudget,
+    ) -> Result<ControlledEnclosure<'_>, IntervalError> {
+        self.evaluate_enclosure_with(
+            policy,
+            budget,
+            || Ok(([Instant::now(); 2], ())),
+            || Some(Instant::now()),
+            |enclosure: ControlledEnclosure<'_>, (): ()| Ok(enclosure),
+        )
+    }
+
+    /// Read the full enclosure under the controlled recovery invocation's bound calendar.
+    /// # Errors
+    /// Refuses enclosure, date-scope, consumer, cutoff or original evidence-age failure.
+    fn evaluate_enclosed_date_with<'round, T>(
+        &'round self,
+        policy: &IntervalPolicy,
+        budget: ControlledFaultBudget,
+        scope: LeapDateScope,
+        calendar: &LeapKnowledge<'_>,
+        consume: impl FnOnce(ControlledEnclosedDate<'round>) -> Result<T, IntervalError>,
+    ) -> Result<T, IntervalError> {
+        self.evaluate_enclosure_with(
+            policy,
+            budget,
+            || Ok(([Instant::now(); 2], ())),
+            || Some(Instant::now()),
+            |enclosure: ControlledEnclosure<'round>, (): ()| {
+                consume(ControlledEnclosedDate::interpret(
+                    enclosure, scope, calendar,
+                )?)
+            },
+        )
+    }
+
+    /// Capture and consume the full enclosure under the original current guards.
+    /// # Errors
+    /// Preserves the first capture or receiving refusal. Refuses an unavailable,
+    /// reversed or late closing sample and stale original evidence.
+    fn evaluate_enclosure_with<'round, C, T, E: From<IntervalError>>(
+        &'round self,
+        policy: &IntervalPolicy,
+        budget: ControlledFaultBudget,
+        capture: impl FnOnce() -> Result<([Instant; 2], C), E>,
+        close: impl FnOnce() -> Option<Instant>,
+        consume: impl FnOnce(ControlledEnclosure<'round>, C) -> Result<T, E>,
+    ) -> Result<T, E> {
+        let _current: EffectGuards<'a> = self.evaluation_guard()?;
+        let (window, local): ([Instant; 2], C) = capture()?;
+        let enclosure: ControlledEnclosure<'round> = interval::evaluate_enclosure(
+            &self.receipts,
+            self.peers
+                .map(|peer: RoundPeer<'_>| (peer.operator, peer.clock)),
+            window,
+            self.cutoff,
+            policy,
+            budget,
+        )?;
+        let result: T = consume(enclosure, local)?;
+        let returned_at: Instant = close().ok_or(IntervalError::ClockUnavailable)?;
+        if returned_at < window[1] {
+            return Err(IntervalError::CaptureOrder.into());
+        }
+        if returned_at >= self.cutoff {
+            return Err(IntervalError::Expired.into());
+        }
+        // The complete checked sequence starts with the oldest original send.
+        let oldest: &Receipt = self.receipts.first().ok_or(IntervalError::NotComplete)?;
+        let ((sent_before, _), _): ((Instant, Instant), (Instant, Instant)) = oldest.captures();
+        policy.fresh_age(sent_before, returned_at)?;
+        Ok(result)
+    }
+
     /// Evaluate and interpret the complete interval in the supplied date scope.
     ///
     /// The original round guard covers the evaluation and interpretation. The
@@ -729,7 +825,7 @@ impl<'a> OrderedRound<'a> {
         calendar: &LeapKnowledge<'_>,
     ) -> Result<ControlledDate<'_>, IntervalError> {
         self.evaluate_with(policy, |agreement: ControlledAgreement<'_>| {
-            ControlledDate::admit(agreement, scope, calendar)
+            ControlledDate::interpret(agreement, scope, calendar)
         })
     }
 
@@ -770,7 +866,9 @@ impl<'a> OrderedRound<'a> {
             self.peers.map(|peer| (peer.operator, peer.clock)),
             self.cutoff,
             policy,
-            |agreement: ControlledAgreement<'_>| ControlledDate::admit(agreement, scope, calendar),
+            |agreement: ControlledAgreement<'_>| {
+                ControlledDate::interpret(agreement, scope, calendar)
+            },
             observe,
         )?;
         // The checked capture order makes the first send the earliest possible evidence time.
@@ -783,7 +881,7 @@ impl<'a> OrderedRound<'a> {
         for retry in [first, second, third] {
             retry.reset();
         }
-        Ok(date)
+        Ok(date.with_admission(DateAdmission(returned_at)))
     }
 
     /// Complete one pure evaluation and optional transformation under the guard.
@@ -835,12 +933,25 @@ impl<'a> OrderedRound<'a> {
         cutoff: Instant,
         policy: &IntervalPolicy,
         consume: impl FnOnce(ControlledAgreement<'round>) -> Result<T, IntervalError>,
+        observe: impl FnMut() -> Option<Instant>,
+    ) -> Result<(T, Instant), IntervalError> {
+        Self::observe_evaluation(cutoff, observe, |evaluated_at: Instant| {
+            let agreement: ControlledAgreement<'round> =
+                interval::evaluate(receipts, groups, evaluated_at, cutoff, policy)?;
+            consume(agreement)
+        })
+    }
+
+    /// Sample around the complete evaluation using the original exclusive cutoff.
+    /// # Errors
+    /// Refuses unavailable observations, reversed time, the cutoff or an evaluation error.
+    fn observe_evaluation<T>(
+        cutoff: Instant,
         mut observe: impl FnMut() -> Option<Instant>,
+        evaluate: impl FnOnce(Instant) -> Result<T, IntervalError>,
     ) -> Result<(T, Instant), IntervalError> {
         let evaluated_at: Instant = observe().ok_or(IntervalError::ClockUnavailable)?;
-        let agreement: ControlledAgreement<'round> =
-            interval::evaluate(receipts, groups, evaluated_at, cutoff, policy)?;
-        let result: T = consume(agreement)?;
+        let result: T = evaluate(evaluated_at)?;
         let returned_at: Instant = observe().ok_or(IntervalError::ClockUnavailable)?;
         if returned_at < evaluated_at {
             return Err(IntervalError::CaptureOrder);

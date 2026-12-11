@@ -13,7 +13,9 @@ use std::{
 };
 
 use windows_platform::clock_journal::{
-    JournalHeader, JournalRecord, JournalStorage, ReadFailure, WriteFailure,
+    JournalHeader, JournalRecord, JournalStorage, KnownOutcome, OutcomeReadbackStorage,
+    ReadFailure, ReservationReadbackStorage, UnattemptedReservation, UnconfirmedOutcome,
+    WriteFailure,
 };
 
 use super::codec::{self, SLOT_BYTES, Slot};
@@ -51,8 +53,20 @@ pub(super) enum WriteFault {
     PartialOutcome,
     /// Persist the reservation but withhold successful durability observation.
     UncertainReservation,
+    /// Report uncertainty with an entirely unwritten reservation slot.
+    AbsentReservation,
+    /// Change the first committed record while making the next reservation uncertain.
+    UncertainReservationWithChangedPrefix(JournalRecord),
+    /// Persist the reservation but refuse the later readback sync.
+    UncertainReservationReadbackSyncRefused,
     /// Persist the outcome but withhold successful durability observation.
     UncertainOutcome,
+    /// Report uncertainty with an entirely unwritten outcome slot.
+    AbsentOutcome,
+    /// Persist a different, well-formed result for the same operation.
+    UncertainOutcomeWithReplacement(KnownOutcome),
+    /// Persist the outcome but refuse the later readback sync.
+    UncertainOutcomeReadbackSyncRefused,
 }
 
 /// Test selection for the mandatory post-validation recovery durability barrier.
@@ -64,21 +78,27 @@ pub(super) enum RecoverySync {
     Refuse,
 }
 
+/// Complete checked file image and the exact occupied prefix.
+struct Snapshot {
+    /// Physical bytes establishing the checked header, records and zero tail.
+    bytes: [u8; FILE_BYTES],
+    /// Checked immutable schema-one header from the first physical slot.
+    header: JournalHeader,
+    /// Complete bounded decoded records validated under the same lock.
+    records: [Option<JournalRecord>; MAX_RECORDS],
+    /// Contiguous occupied record count, excluding the header.
+    next: usize,
+}
+
 /// The canonical physical handle, bounded decoded records and append frontier.
-///
-/// No `Clone`, `File::try_clone`, unlocked constructor or mutable file escape is
-/// provided. The lock is retained by the actual file until this owner is dropped.
+/// The lock is retained by the sole writable handle until this owner is dropped.
 #[must_use]
 pub(super) struct LabFile {
     /// Sole open writable handle retaining the exclusive operating-system lock.
     file: File,
-    /// Checked immutable schema-one header read or created in this file.
-    header: JournalHeader,
-    /// Complete bounded snapshot validated under the same lock.
-    records: [Option<JournalRecord>; MAX_RECORDS],
-    /// Contiguous occupied prefix; a new append must use exactly this slot.
-    next: usize,
-    /// Any physical ambiguity prevents another append on this open instance.
+    /// Last confirmed file image. Physical uncertainty never modifies it.
+    snapshot: Snapshot,
+    /// Physical ambiguity fences appends pending exact confirmation of the record.
     fenced: bool,
     /// Test-selected single failure in the canonical physical write path.
     fault: WriteFault,
@@ -99,7 +119,7 @@ impl LabFile {
     /// carries `Unsupported` for excess record capacity, `Corrupt` for header
     /// encoding failure, or `Unavailable` for other open/lock/write/sync failures.
     pub(super) fn create_new(path: &Path, header: JournalHeader) -> Result<Self, StoreError> {
-        validate_profile(header)?;
+        validate_profile(header).map_err(StoreError::Read)?;
         let header_slot: Slot = codec::encode_header(header).map_err(StoreError::Read)?;
         let mut file: File = OpenOptions::new()
             .read(true)
@@ -122,9 +142,12 @@ impl LabFile {
             .map_err(|_| StoreError::Read(ReadFailure::Unavailable))?;
         Ok(Self {
             file,
-            header,
-            records: [None; MAX_RECORDS],
-            next: 0,
+            snapshot: Snapshot {
+                bytes,
+                header,
+                records: [None; MAX_RECORDS],
+                next: 0,
+            },
             fenced: false,
             fault: WriteFault::None,
             after_sync: None,
@@ -169,59 +192,11 @@ impl LabFile {
                 StoreError::Read(failure)
             })?;
         lock(&file)?;
-        let metadata: std::fs::Metadata = file
-            .metadata()
-            .map_err(|_| StoreError::Read(ReadFailure::Unavailable))?;
-        let expected_length: u64 =
-            u64::try_from(FILE_BYTES).map_err(|_| StoreError::Read(ReadFailure::Corrupt))?;
-        if !metadata.is_file() || metadata.len() != expected_length {
-            return Err(StoreError::Read(ReadFailure::Corrupt));
-        }
-        let mut bytes: [u8; FILE_BYTES] = [0; FILE_BYTES];
-        file.read_exact(&mut bytes)
-            .map_err(|_| StoreError::Read(ReadFailure::Corrupt))?;
-        let (slots, remainder): (&[[u8; SLOT_BYTES]], &[u8]) = bytes.as_chunks::<SLOT_BYTES>();
-        if !remainder.is_empty() {
-            return Err(StoreError::Read(ReadFailure::Corrupt));
-        }
-        let (header_slot, record_slots): (&[u8; SLOT_BYTES], &[[u8; SLOT_BYTES]]) = slots
-            .split_first()
-            .ok_or(StoreError::Read(ReadFailure::Corrupt))?;
-        let header: JournalHeader = codec::decode_header(header_slot).map_err(StoreError::Read)?;
-        validate_profile(header)?;
-        let ceiling: usize = usize::try_from(header.limits().max_records())
-            .map_err(|_| StoreError::Read(ReadFailure::Corrupt))?;
-        let mut records: [Option<JournalRecord>; MAX_RECORDS] = [None; MAX_RECORDS];
-        let mut next: usize = 0;
-        let mut saw_empty: bool = false;
-        for (index, slot) in record_slots.iter().enumerate() {
-            if codec::body(slot).map_err(StoreError::Read)?.is_none() {
-                saw_empty = true;
-                continue;
-            }
-            if saw_empty || index >= ceiling {
-                return Err(StoreError::Read(ReadFailure::Corrupt));
-            }
-            let record: JournalRecord = codec::decode_record(slot).map_err(StoreError::Read)?;
-            let destination: &mut Option<JournalRecord> = records
-                .get_mut(index)
-                .ok_or(StoreError::Read(ReadFailure::Corrupt))?;
-            *destination = Some(record);
-            next = index
-                .checked_add(1)
-                .ok_or(StoreError::Read(ReadFailure::Corrupt))?;
-        }
-        // Readable bytes following a failed earlier flush do not prove durability.
-        if sync == RecoverySync::Refuse {
-            return Err(StoreError::Read(ReadFailure::Unavailable));
-        }
-        file.sync_all()
-            .map_err(|_| StoreError::Read(ReadFailure::Unavailable))?;
+        let snapshot: Snapshot = read_snapshot(&mut file).map_err(StoreError::Read)?;
+        sync_validated(&file, sync).map_err(StoreError::Read)?;
         Ok(Self {
             file,
-            header,
-            records,
-            next,
+            snapshot,
             fenced: false,
             fault: WriteFault::None,
             after_sync: None,
@@ -252,9 +227,9 @@ impl LabFile {
     /// refusal, or failure to commit the in-memory frontier return `Uncertain`
     /// and leave further appends fenced.
     fn append(&mut self, record: JournalRecord) -> Result<(), WriteFailure> {
-        let ceiling: usize = usize::try_from(self.header.limits().max_records())
+        let ceiling: usize = usize::try_from(self.snapshot.header.limits().max_records())
             .map_err(|_| WriteFailure::NoWrite)?;
-        if self.fenced || self.next >= ceiling || self.next >= MAX_RECORDS {
+        if self.fenced || self.snapshot.next >= ceiling || self.snapshot.next >= MAX_RECORDS {
             return Err(WriteFailure::NoWrite);
         }
         let reservation: bool = matches!(record, JournalRecord::Reserved(_));
@@ -268,17 +243,34 @@ impl LabFile {
         ) {
             return Err(WriteFailure::NoWrite);
         }
-        let slot: Slot = codec::encode_record(record).map_err(|_| WriteFailure::NoWrite)?;
+        let written_record: JournalRecord = match (self.fault, record) {
+            (
+                WriteFault::UncertainOutcomeWithReplacement(outcome),
+                JournalRecord::Outcome { operation, .. },
+            ) => JournalRecord::Outcome { operation, outcome },
+            _ => record,
+        };
+        let slot: Slot = codec::encode_record(written_record).map_err(|_| WriteFailure::NoWrite)?;
         let offset: usize = self
+            .snapshot
             .next
             .checked_add(1)
             .and_then(|index: usize| index.checked_mul(SLOT_BYTES))
+            .ok_or(WriteFailure::NoWrite)?;
+        let end: usize = offset
+            .checked_add(SLOT_BYTES)
             .ok_or(WriteFailure::NoWrite)?;
         let file_offset: u64 = u64::try_from(offset).map_err(|_| WriteFailure::NoWrite)?;
         self.file
             .seek(SeekFrom::Start(file_offset))
             .map_err(|_| WriteFailure::NoWrite)?;
         self.fenced = true;
+        if matches!(
+            (self.fault, reservation),
+            (WriteFault::AbsentReservation, true) | (WriteFault::AbsentOutcome, false)
+        ) {
+            return Err(WriteFailure::Uncertain);
+        }
         if matches!(
             (self.fault, reservation),
             (WriteFault::PartialReservation, true) | (WriteFault::PartialOutcome, false)
@@ -293,10 +285,25 @@ impl LabFile {
         self.file
             .write_all(slot.bytes())
             .map_err(|_| WriteFailure::Uncertain)?;
+        if let (WriteFault::UncertainReservationWithChangedPrefix(replacement), true) =
+            (self.fault, reservation)
+        {
+            self.replace_first_record(replacement)?;
+        }
         self.file.sync_all().map_err(|_| WriteFailure::Uncertain)?;
         if matches!(
             (self.fault, reservation),
-            (WriteFault::UncertainReservation, true) | (WriteFault::UncertainOutcome, false)
+            (
+                WriteFault::UncertainReservation
+                    | WriteFault::UncertainReservationWithChangedPrefix(_)
+                    | WriteFault::UncertainReservationReadbackSyncRefused,
+                true
+            ) | (
+                WriteFault::UncertainOutcome
+                    | WriteFault::UncertainOutcomeWithReplacement(_)
+                    | WriteFault::UncertainOutcomeReadbackSyncRefused,
+                false
+            )
         ) {
             return Err(WriteFailure::Uncertain);
         }
@@ -304,11 +311,82 @@ impl LabFile {
             observer(record).map_err(|_| WriteFailure::Uncertain)?;
         }
         let destination: &mut Option<JournalRecord> = self
+            .snapshot
             .records
-            .get_mut(self.next)
+            .get_mut(self.snapshot.next)
             .ok_or(WriteFailure::Uncertain)?;
         *destination = Some(record);
-        self.next = self.next.checked_add(1).ok_or(WriteFailure::Uncertain)?;
+        self.snapshot
+            .bytes
+            .get_mut(offset..end)
+            .ok_or(WriteFailure::Uncertain)?
+            .copy_from_slice(slot.bytes());
+        self.snapshot.next = self
+            .snapshot
+            .next
+            .checked_add(1)
+            .ok_or(WriteFailure::Uncertain)?;
+        self.fenced = false;
+        Ok(())
+    }
+
+    /// Inject a changed committed prefix through the same locked handle.
+    /// The cached prefix remains the original admitted bytes.
+    ///
+    /// # Errors
+    /// Returns `Uncertain` without another write if no prior record exists or
+    /// encoding or seeking fails, or after a failed write.
+    fn replace_first_record(&mut self, record: JournalRecord) -> Result<(), WriteFailure> {
+        if self.snapshot.next == 0 {
+            return Err(WriteFailure::Uncertain);
+        }
+        let slot: Slot = codec::encode_record(record).map_err(|_| WriteFailure::Uncertain)?;
+        let offset: u64 = u64::try_from(SLOT_BYTES).map_err(|_| WriteFailure::Uncertain)?;
+        self.file
+            .seek(SeekFrom::Start(offset))
+            .map_err(|_| WriteFailure::Uncertain)?;
+        self.file
+            .write_all(slot.bytes())
+            .map_err(|_| WriteFailure::Uncertain)
+    }
+
+    /// Admit the exact next record and empty tail on the same locked handle,
+    /// then complete a fresh barrier before advancing the cached frontier.
+    ///
+    /// # Errors
+    /// Returns `Unavailable` if no append is fenced or the read/barrier fails,
+    /// `Corrupt` for changed bytes or malformed storage, or `Unsupported` for
+    /// an unsupported profile. Failure preserves the cached image and fence.
+    fn confirm_record(
+        &mut self,
+        record: JournalRecord,
+        sync: RecoverySync,
+    ) -> Result<(), ReadFailure> {
+        if !self.fenced {
+            return Err(ReadFailure::Unavailable);
+        }
+        let frontier: usize = self
+            .snapshot
+            .next
+            .checked_add(1)
+            .ok_or(ReadFailure::Corrupt)?;
+        let prefix_end: usize = frontier
+            .checked_mul(SLOT_BYTES)
+            .ok_or(ReadFailure::Corrupt)?;
+        let record_end: usize = prefix_end
+            .checked_add(SLOT_BYTES)
+            .ok_or(ReadFailure::Corrupt)?;
+        let expected: Slot = codec::encode_record(record)?;
+        let candidate: Snapshot = read_snapshot(&mut self.file)?;
+        if candidate.header != self.snapshot.header
+            || candidate.next != frontier
+            || candidate.bytes.get(..prefix_end) != self.snapshot.bytes.get(..prefix_end)
+            || candidate.bytes.get(prefix_end..record_end) != Some(expected.bytes().as_slice())
+        {
+            return Err(ReadFailure::Corrupt);
+        }
+        sync_validated(&self.file, sync)?;
+        self.snapshot = candidate;
         self.fenced = false;
         Ok(())
     }
@@ -319,7 +397,7 @@ impl JournalStorage for LabFile {
         if self.fenced {
             return Err(ReadFailure::Unavailable);
         }
-        Ok(self.header)
+        Ok(self.snapshot.header)
     }
 
     fn read_record(&mut self, index: u32) -> Result<Option<JournalRecord>, ReadFailure> {
@@ -327,11 +405,15 @@ impl JournalStorage for LabFile {
             return Err(ReadFailure::Unavailable);
         }
         let index: usize = usize::try_from(index).map_err(|_| ReadFailure::Corrupt)?;
-        if index >= self.next {
+        if index >= self.snapshot.next {
             // Creation or complete recovery already proved every remaining slot zero.
             return Ok(None);
         }
-        self.records.get(index).copied().ok_or(ReadFailure::Corrupt)
+        self.snapshot
+            .records
+            .get(index)
+            .copied()
+            .ok_or(ReadFailure::Corrupt)
     }
 
     fn append_and_sync(&mut self, record: JournalRecord) -> Result<(), WriteFailure> {
@@ -339,16 +421,117 @@ impl JournalStorage for LabFile {
     }
 }
 
+impl ReservationReadbackStorage for LabFile {
+    fn confirm_uncertain_reservation(
+        &mut self,
+        reservation: &UnattemptedReservation,
+    ) -> Result<(), ReadFailure> {
+        let sync: RecoverySync =
+            if self.fault == WriteFault::UncertainReservationReadbackSyncRefused {
+                RecoverySync::Refuse
+            } else {
+                RecoverySync::Perform
+            };
+        self.confirm_record(JournalRecord::Reserved(reservation.operation()), sync)?;
+        if self.fault == WriteFault::UncertainReservation {
+            self.fault = WriteFault::None;
+        }
+        Ok(())
+    }
+}
+
+impl OutcomeReadbackStorage for LabFile {
+    fn confirm_uncertain_outcome(
+        &mut self,
+        outcome: &UnconfirmedOutcome,
+    ) -> Result<(), ReadFailure> {
+        let sync: RecoverySync = if self.fault == WriteFault::UncertainOutcomeReadbackSyncRefused {
+            RecoverySync::Refuse
+        } else {
+            RecoverySync::Perform
+        };
+        self.confirm_record(outcome.record(), sync)?;
+        if self.fault == WriteFault::UncertainOutcome {
+            self.fault = WriteFault::None;
+        }
+        Ok(())
+    }
+}
+
+/// Read and parse the complete fixed extent from the start of the locked handle.
+/// The returned image still needs a new durability barrier before publication.
+///
+/// # Errors
+/// Returns `Unsupported` for schema/profile refusal, `Corrupt` for extent,
+/// framing, ordering or exact-read failure, or `Unavailable` for metadata or
+/// seek failure.
+fn read_snapshot(file: &mut File) -> Result<Snapshot, ReadFailure> {
+    let metadata: std::fs::Metadata = file.metadata().map_err(|_| ReadFailure::Unavailable)?;
+    let expected_length: u64 = u64::try_from(FILE_BYTES).map_err(|_| ReadFailure::Corrupt)?;
+    if !metadata.is_file() || metadata.len() != expected_length {
+        return Err(ReadFailure::Corrupt);
+    }
+    file.seek(SeekFrom::Start(0))
+        .map_err(|_| ReadFailure::Unavailable)?;
+    let mut bytes: [u8; FILE_BYTES] = [0; FILE_BYTES];
+    file.read_exact(&mut bytes)
+        .map_err(|_| ReadFailure::Corrupt)?;
+    let (slots, remainder): (&[[u8; SLOT_BYTES]], &[u8]) = bytes.as_chunks::<SLOT_BYTES>();
+    if !remainder.is_empty() {
+        return Err(ReadFailure::Corrupt);
+    }
+    let (header_slot, record_slots): (&[u8; SLOT_BYTES], &[[u8; SLOT_BYTES]]) =
+        slots.split_first().ok_or(ReadFailure::Corrupt)?;
+    let header: JournalHeader = codec::decode_header(header_slot)?;
+    validate_profile(header)?;
+    let ceiling: usize =
+        usize::try_from(header.limits().max_records()).map_err(|_| ReadFailure::Corrupt)?;
+    let mut records: [Option<JournalRecord>; MAX_RECORDS] = [None; MAX_RECORDS];
+    let mut next: usize = 0;
+    let mut saw_empty: bool = false;
+    for (index, slot) in record_slots.iter().enumerate() {
+        if codec::body(slot)?.is_none() {
+            saw_empty = true;
+            continue;
+        }
+        if saw_empty || index >= ceiling {
+            return Err(ReadFailure::Corrupt);
+        }
+        let record: JournalRecord = codec::decode_record(slot)?;
+        let destination: &mut Option<JournalRecord> =
+            records.get_mut(index).ok_or(ReadFailure::Corrupt)?;
+        *destination = Some(record);
+        next = index.checked_add(1).ok_or(ReadFailure::Corrupt)?;
+    }
+    Ok(Snapshot {
+        bytes,
+        header,
+        records,
+        next,
+    })
+}
+
+/// Establish durability on the same owned handle after bytes have been checked.
+///
+/// # Errors
+/// Returns `Unavailable` if the barrier is injected or synchronization fails.
+fn sync_validated(file: &File, sync: RecoverySync) -> Result<(), ReadFailure> {
+    if sync == RecoverySync::Refuse {
+        return Err(ReadFailure::Unavailable);
+    }
+    file.sync_all().map_err(|_| ReadFailure::Unavailable)
+}
+
 /// Enforce a laboratory file ceiling independently of the portable policy cap.
 ///
 /// # Errors
-/// Returns `StoreError::Read(ReadFailure::Unsupported)` if the header's record
-/// capacity cannot be represented locally or exceeds `MAX_RECORDS`.
-fn validate_profile(header: JournalHeader) -> Result<(), StoreError> {
-    let records: usize = usize::try_from(header.limits().max_records())
-        .map_err(|_| StoreError::Read(ReadFailure::Unsupported))?;
+/// Returns `Unsupported` if the header's record capacity cannot be represented
+/// locally or exceeds `MAX_RECORDS`.
+fn validate_profile(header: JournalHeader) -> Result<(), ReadFailure> {
+    let records: usize =
+        usize::try_from(header.limits().max_records()).map_err(|_| ReadFailure::Unsupported)?;
     if records > MAX_RECORDS {
-        return Err(StoreError::Read(ReadFailure::Unsupported));
+        return Err(ReadFailure::Unsupported);
     }
     Ok(())
 }

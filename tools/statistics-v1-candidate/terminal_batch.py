@@ -738,20 +738,25 @@ class TerminalBatchFixture:
         )
 
     def _state(self, expected: _CommitFrontier) -> _State:
-        """Admit the owner's frontier only when no unissued loss row exists."""
-        row = self._db.execute(
+        """Admit the owner's frontier, sole window, and absence of unissued loss."""
+        rows: list[tuple[object, ...]] = self._db.execute(
             """SELECT m.schema_major, m.schema_minor, m.last_commit_seq, m.retained_from_commit,
                       m.coverage_state, f.producer_id, f.state, f.committed_through_seq,
                       f.last_batch_id, f.last_batch_digest, f.last_commit_seq,
-                      w.state, w.cutoff_input_seq, w.sealed_commit_seq
+                      w.state, w.cutoff_input_seq, w.sealed_commit_seq,
+                      w.window_epoch_id, w.window_index, w.metric_id, w.metric_context_id
                FROM q_meta m JOIN producer_frontier f ON f.history_id = m.history_id
-               JOIN aggregation_window w ON w.history_id = m.history_id AND w.window_epoch_id = ?
-                    AND w.window_index = 0 AND w.metric_id = 1 AND w.metric_context_id = 2
-               WHERE m.singleton = 1 AND f.singleton = 1 AND m.history_id = ?""",
-            (_WINDOW, self._history),
-        ).fetchone()
-        if row is None or row[:2] != SCHEMA_MARKER or row[5:7] != (self._producer, 1):
+               JOIN aggregation_window w ON w.history_id = m.history_id
+               WHERE m.singleton = 1 AND f.singleton = 1 AND m.history_id = ? LIMIT 2""",
+            (self._history,),
+        ).fetchall()
+        if not rows:
             raise ValueError("terminal-current-producer")
+        row: tuple[object, ...] = rows[0]
+        if row[:2] != SCHEMA_MARKER or row[5:7] != (self._producer, 1):
+            raise ValueError("terminal-current-producer")
+        if len(rows) != 1 or row[14:] != (_WINDOW, 0, int(Metric.RTT_NS), 2):
+            raise ValueError("terminal-window-roster")
         commit: int = _integer(row[2], 0, _MAX_INPUTS + 1)
         retained_from, coverage = row[3:5]
         through: int = _integer(row[7], 0, _MAX_INPUTS)
@@ -780,7 +785,7 @@ class TerminalBatchFixture:
                 raise ValueError("terminal-receipt-original")
         self._check_assessments(input_commit)
         self._check_receipt_window(input_commit)
-        window = row[11:]
+        window: tuple[object, ...] = row[11:14]
         if window == (int(WindowState.OPEN), None, None) and commit == input_commit:
             return _State(commit, tip, False)
         if (tip is not None and commit == input_commit + 1
@@ -1404,27 +1409,27 @@ class TerminalBatchFixture:
             raise ValueError("terminal-window-readback")
 
     def _check_context(self) -> None:
-        """Verify the named fixture source and both contexts in this transaction."""
-        source = self._db.execute(
-            """SELECT definition_namespace, logical_source, endpoint_id, definition_digest,
+        """Admit the sole issued fixture source and both issued contexts."""
+        sources: list[tuple[object, ...]] = self._db.execute(
+            """SELECT source_id, definition_namespace, logical_source, endpoint_id, definition_digest,
                       catalogue_digest, protocol, service_host, service_port, label, operator_id,
                       dependence_id, region, profile_digest, provenance_kind
-               FROM source_snapshot WHERE history_id = ? AND source_id = 1""",
+               FROM source_snapshot WHERE history_id = ? ORDER BY source_id LIMIT 2""",
             (self._history,),
-        ).fetchone()
-        if source != ("fixture", "fixture", "fixture", bytes(32), None, 1, "fixture.invalid",
-                      123, "Fixture", None, None, None, bytes(32), 2):
+        ).fetchall()
+        if sources != [(1, "fixture", "fixture", "fixture", bytes(32), None, 1, "fixture.invalid",
+                        123, "Fixture", None, None, None, bytes(32), 2)]:
             raise ValueError("terminal-source-meaning")
-        contexts = self._db.execute(
+        contexts: list[tuple[object, ...]] = self._db.execute(
             """SELECT context_id, scope, source_id, compatibility_revision, evaluator_revision,
                       network_id, path_kind, address_family, remote_address, remote_port,
                       peer_presence, policy_digest, protocol_profile_digest, clock_segment_id,
                       clock_kind, scale_id, leap_dataset_digest, leap_rule_revision,
                       reference_profile_digest, reference_population_digest, source_in_reference,
                       applied_effect_generation FROM aggregate_context WHERE history_id = ?
-                      AND context_id IN (1, 2) ORDER BY context_id""", (self._history,),
+                      ORDER BY context_id LIMIT 3""", (self._history,),
         ).fetchall()
-        expected = [
+        expected: list[tuple[object, ...]] = [
             (scope, scope, 1, _COMPATIBILITY_REVISION, _EVALUATOR_REVISION,
              bytes(16), 1, 0, None, None, 0, bytes(32), bytes(32),
              _SEGMENT, int(ClockKind.MONOTONIC), None, None, None, None, None, None, None)

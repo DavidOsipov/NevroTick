@@ -13,10 +13,12 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
 use nevrotick_engine::{
-    ControlHandle, ControlSchedule, ExperimentalProfile, MeasurementRefusal, Rejection,
+    AddressAttempt, AddressAttemptWindow, AddressRoundConfig, AddressRoundEnd, AddressRoundReport,
+    ConfirmedSendTiming, ControlHandle, ControlSchedule, CorrelatedResponseTiming,
+    ExperimentalProfile, MeasurementRefusal, PilotError, PreparedAddressRound, Rejection,
     RelativeMeasurementRefusal, SendDisposition, SeriesAttemptTiming, SeriesConfig, SeriesEnd,
     SeriesNotStartedCause, SeriesReport, SlotReport, SoftwareClock, Status, StoppedSendPosition,
-    TransportFacts, execute_series, prepare_series,
+    TransportFacts, execute_address_round, execute_series, prepare_address_round, prepare_series,
 };
 use time_domain::{RationalSign, RoundedRationalSeconds};
 
@@ -743,6 +745,111 @@ fn healthy_report_checks(report: &SeriesReport, observed: &PeerObservations) -> 
             )?;
         }
     }
+    Ok(())
+}
+
+/// Answer one actual query and retain the peer's request and response boundaries.
+/// # Errors
+/// Preserve I/O, packet-shape or fixture send failures.
+fn serve_address_timing_peer(peer: &UdpSocket) -> Check<(SocketAddr, Instant, Instant)> {
+    let mut packet: [u8; 49] = [0; 49];
+    let (length, client): (usize, SocketAddr) = peer.recv_from(&mut packet)?;
+    let request_received: Instant = Instant::now();
+    check(
+        length == 48 && packet[0] == 0x23,
+        "timing peer did not receive one complete NTPv4 query",
+    )?;
+    let query: &[u8; 48] = packet
+        .first_chunk()
+        .ok_or_else(|| io::Error::other("timing peer query buffer lost its full header"))?;
+    let response: [u8; 48] = reply(query, 0);
+    let response_sending: Instant = Instant::now();
+    send(peer, &response, client)?;
+    Ok((client, request_received, response_sending))
+}
+
+/// Read all three timing values through the public report for one real address round.
+/// # Errors
+/// Preserve fixture, acquisition and public readback failures.
+#[test]
+fn address_round_exports_original_attempt_timings() -> Check<()> {
+    let peer: UdpSocket = UdpSocket::bind("127.0.0.1:0")?;
+    peer.set_read_timeout(Some(PEER_WAIT))?;
+    peer.set_write_timeout(Some(PEER_WAIT))?;
+    let endpoint: SocketAddr = peer.local_addr()?;
+    let request_timeout: Duration = Duration::from_secs(2);
+    let config: AddressRoundConfig =
+        AddressRoundConfig::new(&[endpoint], request_timeout, Duration::from_secs(5))?;
+    let (prepared, _control): (PreparedAddressRound, ControlHandle) =
+        prepare_address_round(config)?;
+    let schedule: ControlSchedule = ControlSchedule::new(None, None)?;
+    let (report, (client, peer_received, peer_sending)): (
+        AddressRoundReport,
+        (SocketAddr, Instant, Instant),
+    ) = thread::scope(|scope: &thread::Scope<'_, '_>| {
+        let worker: thread::ScopedJoinHandle<'_, Check<(SocketAddr, Instant, Instant)>> =
+            scope.spawn(|| serve_address_timing_peer(&peer));
+        let report: Result<AddressRoundReport, PilotError> =
+            execute_address_round(prepared, &schedule);
+        let observed: Check<(SocketAddr, Instant, Instant)> = worker
+            .join()
+            .map_err(|_| io::Error::other("owned address timing peer panicked"))?;
+        Ok::<_, Box<dyn Error + Send + Sync>>((report?, observed?))
+    })?;
+    let [attempt]: &[AddressAttempt] = report.attempts() else {
+        return Err(io::Error::other("expected exactly one terminal address attempt").into());
+    };
+    let slot: &SlotReport = attempt.report();
+    check(
+        report.driver_entered()
+            && report.end() == AddressRoundEnd::Reply
+            && attempt.peer() == endpoint
+            && slot.local_endpoint() == client
+            && slot.status() == Status::Header,
+        "public address report did not retain the completed loopback exchange",
+    )?;
+
+    let window: AddressAttemptWindow = attempt.window();
+    let send: ConfirmedSendTiming = slot
+        .confirmed_send_timing()
+        .ok_or_else(|| io::Error::other("completed local send had no timing"))?;
+    let response: CorrelatedResponseTiming = slot
+        .first_correlated_response_timing()
+        .ok_or_else(|| io::Error::other("correlated response had no timing"))?;
+    let facts: &TransportFacts = slot
+        .facts()
+        .ok_or_else(|| io::Error::other("completed header had no transport facts"))?;
+    let before: SoftwareClock = facts.send_before();
+    let after: SoftwareClock = facts.send_after();
+    let read: SoftwareClock = facts.read_return();
+    let [before_open, before_close]: [Instant; 2] = send.before_call();
+    let [after_open, after_close]: [Instant; 2] = send.after_call();
+    let [read_open, read_close]: [Instant; 2] = response.capture();
+    check(
+        !window.shortened_by_round()
+            && window.cutoff().checked_duration_since(window.claimed_at()) == Some(request_timeout)
+            && window.claimed_at() <= attempt.registered_at()
+            && response.cutoff() == window.cutoff()
+            && attempt.confirmed_send_before_cutoff() == Some(send)
+            && read_close < window.cutoff()
+            && read_close <= attempt.terminal_at(),
+        "the public timing values changed the original attempt window",
+    )?;
+    check(
+        [before_open, before_close] == [before.monotonic(), before.monotonic_after()]
+            && [after_open, after_close] == [after.monotonic(), after.monotonic_after()]
+            && [read_open, read_close] == [read.monotonic(), read.monotonic_after()]
+            && attempt.registered_at() <= before_open
+            && before_open <= before_close
+            && before_close <= after_open
+            && after_open <= after_close
+            && after_close <= read_open
+            && read_open <= read_close
+            && before_close <= peer_received
+            && peer_received <= peer_sending
+            && peer_sending <= read_open,
+        "the public timing values changed the original ordered loopback captures",
+    )?;
     Ok(())
 }
 

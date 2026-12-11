@@ -44,7 +44,7 @@ SOURCE_PINS: dict[str, str] = {
     "baseline_native_cpuid.h": "a0109bb1a3a3a64e150b41bd88cd4eb19135eb9eb0e8dd323a7afe43acb77384",
 }
 PE_READER = ROOT / "scripts/windows_pe.py"
-PE_READER_PIN = "329c62c21c2163f22cb29cf7af57069608fb82e61fc5f96050ba3b3598c67e4f"
+PE_READER_PIN = "f037e0dfb1634c5560ee5a40272674be6fc85db35322c5eef7f21b76e2e76582"
 
 CLANG = Path("/usr/lib/llvm-18/bin/clang")
 LLVM_ROOT = Path("/usr/lib/llvm-18/lib")

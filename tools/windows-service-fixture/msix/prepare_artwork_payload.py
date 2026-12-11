@@ -11,7 +11,8 @@ from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prepare_payload as stage
-from check_package import parse_xml
+from check_artwork_package import PRI_SIGNATURE
+from check_package import is_sha256, parse_xml
 import verify
 from windows_pe import MAX_PE_BYTES, read_export_pair, ui_resource_payloads
 
@@ -163,6 +164,7 @@ def guarded_ui_snapshot(
                     for name, digest in matching_build.source_sha256.items()),
             "Guarded UI build inputs differ from the selected handoff.",
         )
+        verify.read_msix_calendar_receipt(stage.ROOT, report, inspection)
         artifact: dict[str, Any] = report["artifact"]
         image: str
         symbols: str
@@ -271,7 +273,7 @@ def _inspect_pri_dump(dump: bytes, artwork: dict[str, bytes],
 
 
 def read_pri_pair(anchor: Path, descriptor: int, *, pri_pin: str, dump_pin: str) -> tuple[bytes, bytes]:
-    """Read bounded PRI and Detailed dump leaves against their independent pins within a held directory."""
+    """Read the pinned PRI and Detailed dump from the held directory and check the PRI format marker."""
     try:
         pri: bytes = verify.read_bound_msix_leaf(
             anchor / "complete.pri", pri_pin, staging_descriptor=descriptor, maximum=64 * 1024,
@@ -281,6 +283,7 @@ def read_pri_pair(anchor: Path, descriptor: int, *, pri_pin: str, dump_pin: str)
         )
     except verify.ENV.Incomplete as error:
         raise ValueError("ArtworkLab PRI or detailed dump differs from the pinned readback.") from error
+    stage.require(pri.startswith(PRI_SIGNATURE), "ArtworkLab PRI signature differs.")
     return pri, dump
 
 
@@ -294,6 +297,8 @@ def pri_snapshot(path: Path, pin: str, artwork: dict[str, bytes]) -> bytes:
         )
         report: dict[str, Any] = verify.decode_msix_authoring(raw)
         rows: object = report.get("rows")
+        pri_pin: object = report.get("pri_sha256")
+        dump_pin: object = report.get("dump_sha256")
         stage.require(
             report.get("status") == "passed" and report.get("map") == IDENTITY
             and report.get("candidate_count") == len(artwork) == sum(GROUPS.values())
@@ -302,9 +307,12 @@ def pri_snapshot(path: Path, pin: str, artwork: dict[str, bytes]) -> bytes:
                     and rows[name].get("sha256") == stage.digest(data) for name, data in artwork.items()),
             "Native PRI readback differs from the exact ArtworkLab cohort.",
         )
+        if (not isinstance(pri_pin, str) or not is_sha256(pri_pin)
+                or not isinstance(dump_pin, str) or not is_sha256(dump_pin)):
+            raise ValueError("ArtworkLab PRI readback leaf digests differ.")
         pri: bytes
         dump: bytes
-        pri, dump = read_pri_pair(anchor, descriptor, pri_pin=report["pri_sha256"], dump_pin=report["dump_sha256"])
+        pri, dump = read_pri_pair(anchor, descriptor, pri_pin=pri_pin, dump_pin=dump_pin)
         observed: dict[str, dict[str, str]] = inspect_pri_dump(dump, artwork)
         receipt_rows: dict[str, dict[str, object]] = cast(dict[str, dict[str, object]], rows)
         stage.require(all(receipt_rows[path].get("qualifiers") == qualifiers

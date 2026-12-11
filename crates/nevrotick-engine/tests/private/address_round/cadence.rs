@@ -12,10 +12,10 @@ use crate::{
     SourcePolicyAuthority, SourcePolicyError, SourcePolicyLimits, Status,
     cadence::{
         CadenceActivation, CadenceActivity, CadenceClaimIdentity, CadenceEvidence,
-        CadenceObservation, CadencePolicyIssuer, CadenceRefusal, CadenceRoundCompletion,
-        CadenceRoundOutcome, CadenceRoundReceipt, CadenceRoundStart, CadenceRoundWork,
-        CadenceStatus, CadenceTiming, CadenceTrigger, CadenceUpdate, ControlledCadence,
-        ControlledCadenceClock,
+        CadenceFrameIdentity, CadenceObservation, CadencePolicyIssuer, CadenceRefusal,
+        CadenceRoundCompletion, CadenceRoundOutcome, CadenceRoundReceipt, CadenceRoundStart,
+        CadenceRoundWork, CadenceStatus, CadenceTiming, CadenceTrigger, CadenceUpdate,
+        ControlledCadence, ControlledCadenceClock,
     },
     series::TestFinalGuardEvent,
 };
@@ -1213,6 +1213,7 @@ fn activation_transfers_unread_reply_and_current_receipt_is_taken_once() -> Chec
     let [first_socket, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
     let (early, a_due, a_cutoff): (Instant, Instant, Instant) = window()?;
     let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);
+    let a_frame: CadenceFrameIdentity = clock.frame_identity();
     let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
     let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
     let a_claim_reading: Instant = tick_after(a_due)?;
@@ -1234,12 +1235,7 @@ fn activation_transfers_unread_reply_and_current_receipt_is_taken_once() -> Chec
         ConfirmedSendTiming,
         CorrelatedResponseTiming,
     ) = completed_attempt_history(driver.round_outcome())?;
-    let request_cutoff: Instant = original_window
-        .claimed_at()
-        .checked_add(Duration::from_millis(200))
-        .ok_or(PilotError::DeadlineOverflow)?;
-    assert!(request_cutoff < a_cutoff);
-    assert_eq!(original_response.cutoff(), request_cutoff);
+    check_original_response_cutoff(original_window, original_response, a_cutoff)?;
 
     let b_revision: NonZeroU64 = NonZeroU64::new(2).ok_or(PilotError::InternalState)?;
     let before_b_due: Instant = tick_after(a_claim_reading)?;
@@ -1287,6 +1283,7 @@ fn activation_transfers_unread_reply_and_current_receipt_is_taken_once() -> Chec
     check_detached_receipt(
         previous,
         a_claim,
+        a_frame.clone(),
         b.claim_identity(),
         a_due,
         a_claim_reading,
@@ -1300,8 +1297,35 @@ fn activation_transfers_unread_reply_and_current_receipt_is_taken_once() -> Chec
     );
     fixture.assert_untouched(next, next_socket)?;
 
-    check_current_receipt(&mut driver, &mut clock, &b, b_unspent, next, next_socket)?;
+    check_current_receipt(
+        &mut driver,
+        &mut clock,
+        &b,
+        b_unspent,
+        next,
+        next_socket,
+        &a_frame,
+    )?;
     assert_eq!(observe_queries(first_socket)?.0, 0);
+    Ok(())
+}
+
+/// Compare the response with the fixture's independently configured request allowance.
+/// # Errors
+/// Propagate an unrepresentable expected cutoff.
+/// # Panics
+/// Reject a response assigned the round cutoff or any other request cutoff.
+fn check_original_response_cutoff(
+    original_window: AddressAttemptWindow,
+    original_response: CorrelatedResponseTiming,
+    round_cutoff: Instant,
+) -> Check<()> {
+    let request_cutoff: Instant = original_window
+        .claimed_at()
+        .checked_add(Duration::from_millis(200))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    assert!(request_cutoff < round_cutoff);
+    assert_eq!(original_response.cutoff(), request_cutoff);
     Ok(())
 }
 
@@ -1313,6 +1337,7 @@ fn activation_transfers_unread_reply_and_current_receipt_is_taken_once() -> Chec
 fn check_detached_receipt(
     previous: CadenceRoundReceipt,
     a_claim: CadenceClaimIdentity,
+    a_frame: CadenceFrameIdentity,
     b_claim: &CadenceClaimIdentity,
     a_due: Instant,
     a_claim_reading: Instant,
@@ -1321,6 +1346,7 @@ fn check_detached_receipt(
         let worker: thread::ScopedJoinHandle<'_, ()> =
             thread::Builder::new().spawn_scoped(scope, move || {
                 assert!(previous.matches_claim(&a_claim));
+                assert!(previous.matches_frame(&a_frame));
                 assert!(!previous.matches_claim(b_claim));
                 assert_eq!(previous.due(), a_due);
                 assert_eq!(previous.claim_reading(), a_claim_reading);
@@ -1344,6 +1370,7 @@ fn check_current_receipt(
     unspent: CadenceStatus,
     peer: SocketAddr,
     socket: &UdpSocket,
+    expected_frame: &CadenceFrameIdentity,
 ) -> Check<()> {
     let due: Instant = unspent.due.ok_or(PilotError::InternalState)?;
     let claim_reading: Instant = tick_after(due)?;
@@ -1367,6 +1394,7 @@ fn check_current_receipt(
     assert_eq!(current.claim_reading(), claim_reading);
     assert_eq!(Some(current.cutoff()), unspent.cutoff);
     assert!(current.matches_claim(update.claim_identity()));
+    assert!(current.matches_frame(expected_frame));
     check_completed_attempt(
         current.outcome(),
         peer,
@@ -1518,6 +1546,7 @@ fn held_a_frame_or_no_commit(withdraw: bool) -> Check<()> {
     let [first_socket, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
     let (early, due, cutoff): (Instant, Instant, Instant) = window()?;
     let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);
+    let original_frame: CadenceFrameIdentity = clock.frame_identity();
     let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
     let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
     let a: CadenceUpdate = install_a(
@@ -1567,6 +1596,8 @@ fn held_a_frame_or_no_commit(withdraw: bool) -> Check<()> {
             Status::Stopped,
         )?;
         assert!(history.matches_claim(a.claim_identity()));
+        assert!(history.matches_frame(&original_frame));
+        assert!(history.matches_frame(&clock.frame_identity()));
         assert_eq!(history.due(), due);
         assert_eq!(history.claim_reading(), a_claim_reading);
         assert_eq!(driver.readback(&a, &clock), Err(CadenceRefusal::ClockFrame));
@@ -1807,8 +1838,6 @@ fn in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim() 
         .ok_or(PilotError::InternalState)?;
     assert!(a_receipt.matches_claim(a.claim_identity()));
     assert!(!a_receipt.matches_claim(other.claim_identity()));
-    assert_eq!(a_receipt.revision(), foreign_receipt.revision());
-    assert_eq!(a_receipt.cutoff(), foreign_receipt.cutoff());
     let other_work: CadenceRoundWork<'_> = start_work(&mut other_driver, &clock, first)?;
     let other_return: CadenceRoundCompletion = complete_with_reply(other_work, first_socket)?;
     settle_current(&mut other_driver, other_return);
@@ -1818,8 +1847,11 @@ fn in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim() 
         .ok_or(PilotError::InternalState)?;
     assert!(other_receipt.matches_claim(other.claim_identity()));
     assert!(!other_receipt.matches_claim(a.claim_identity()));
-    assert_eq!(a_receipt.revision(), other_receipt.revision());
-    assert_eq!(a_receipt.cutoff(), other_receipt.cutoff());
+    assert_receipt_frames(
+        &clock,
+        &foreign_clock,
+        [&a_receipt, &other_receipt, &foreign_receipt],
+    );
     check_completed_attempt(
         other_receipt.outcome(),
         first,
@@ -1828,6 +1860,30 @@ fn in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim() 
         Status::Header,
     )?;
     fixture.assert_untouched(next, next_socket)
+}
+
+/// Compare actual receipts with their independently issued original clock identities.
+/// # Panics
+/// Reject replacement of the shared frame or conflation with an equal-looking foreign frame.
+fn assert_receipt_frames(
+    original: &ControlledCadenceClock,
+    foreign: &ControlledCadenceClock,
+    [first, same_frame, foreign_receipt]: [&CadenceRoundReceipt; 3],
+) {
+    for receipt in [same_frame, foreign_receipt] {
+        assert_eq!(first.revision(), receipt.revision());
+        assert_eq!(first.due(), receipt.due());
+        assert_eq!(first.claim_reading(), receipt.claim_reading());
+        assert_eq!(first.cutoff(), receipt.cutoff());
+    }
+    let expected: CadenceFrameIdentity = original.frame_identity();
+    let other: CadenceFrameIdentity = foreign.frame_identity();
+    for receipt in [first, same_frame] {
+        assert!(receipt.matches_frame(&expected));
+        assert!(!receipt.matches_frame(&other));
+    }
+    assert!(foreign_receipt.matches_frame(&other));
+    assert!(!foreign_receipt.matches_frame(&expected));
 }
 
 /// An unstarted dropped ticket and an executed but untransferred return both retain the slot.

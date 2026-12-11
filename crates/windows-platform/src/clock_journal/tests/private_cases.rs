@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! Private settlement controls with checked values and normally reserved entries.
 //!
-//! Fixed two-record storage models durability and one proven no-write refusal.
+//! Fixed two-record storage models durability, uncertain reservation acknowledgement,
+//! and one proven no-write refusal.
 //! The backend refuses authority and effects; neither settlement nor recovery
 //! may consult it. Tests inspect private entries but never construct or mutate them.
 //! Deliberate private bookkeeping faults exercise defensive guards; they do not
@@ -12,8 +13,9 @@ use std::error::Error;
 use super::{
     AuthorityUnavailable, ClockOperation, Correction100ns, CurrentAuthority, CurrentGuard,
     EffectAttempt, EffectResult, Execution, FenceReason, InstallationId, JournalEntry,
-    JournalHeader, JournalLimits, JournalOwner, JournalRecord, JournalStorage, KnownOutcome,
-    NoEffectReason, OperationError, OperationId, ReadFailure, ValidationError, WriteFailure,
+    JournalHeader, JournalLimits, JournalOwner, JournalRecord, JournalStatus, JournalStorage,
+    KnownOutcome, NoEffectReason, OperationError, OperationId, ReadFailure,
+    ReservationReadbackStorage, UnattemptedReservation, ValidationError, WriteFailure,
 };
 
 /// Challenge every nested Garde edge through its real outer constructor.
@@ -89,6 +91,10 @@ struct TwoRecordStorage {
     records: [Option<JournalRecord>; 2],
     /// Saturating count includes refused appends, independently of retained bytes.
     append_attempts: u32,
+    /// Report an uncertain acknowledgement after retaining the next reservation.
+    uncertain_next_reservation: bool,
+    /// Count actual entries into the reservation readback callback.
+    reservation_readbacks: u32,
     /// Refuse exactly the next outcome append without retaining any record.
     refuse_next_outcome: bool,
 }
@@ -112,6 +118,7 @@ impl JournalStorage for TwoRecordStorage {
     ///
     /// # Errors
     /// A selected outcome or full journal returns `NoWrite` without changing slots.
+    /// A selected reservation is retained before returning `Uncertain`.
     fn append_and_sync(&mut self, record: JournalRecord) -> Result<(), WriteFailure> {
         self.append_attempts = self.append_attempts.saturating_add(1);
         if matches!(record, JournalRecord::Outcome { .. }) && self.refuse_next_outcome {
@@ -124,6 +131,27 @@ impl JournalStorage for TwoRecordStorage {
             .find(|slot: &&mut Option<JournalRecord>| slot.is_none())
             .ok_or(WriteFailure::NoWrite)?;
         *slot = Some(record);
+        if matches!(record, JournalRecord::Reserved(_)) && self.uncertain_next_reservation {
+            self.uncertain_next_reservation = false;
+            return Err(WriteFailure::Uncertain);
+        }
+        Ok(())
+    }
+}
+
+impl ReservationReadbackStorage for TwoRecordStorage {
+    /// Observe the readback call and check the exact modeled durable two-slot prefix.
+    ///
+    /// # Errors
+    /// Refuses a foreign reservation or any occupied outcome slot.
+    fn confirm_uncertain_reservation(
+        &mut self,
+        reservation: &UnattemptedReservation,
+    ) -> Result<(), ReadFailure> {
+        self.reservation_readbacks = self.reservation_readbacks.saturating_add(1);
+        if self.records != [Some(JournalRecord::Reserved(reservation.operation())), None] {
+            return Err(ReadFailure::Corrupt);
+        }
         Ok(())
     }
 }
@@ -167,11 +195,24 @@ fn pending_owner(
     header: JournalHeader,
     operation: ClockOperation,
 ) -> Result<Owner, Box<dyn Error>> {
-    let mut owner: Owner = JournalOwner::recover(
+    let mut owner: Owner = empty_owner(header)?;
+    let charge: u64 = owner.check_capacity(operation)?;
+    owner.reserve(operation, charge)?;
+    Ok(owner)
+}
+
+/// Recover the original empty two-slot journal without querying the backend.
+///
+/// # Errors
+/// Propagates a refusal by the actual recovery owner.
+fn empty_owner(header: JournalHeader) -> Result<Owner, super::RecoveryError> {
+    JournalOwner::recover(
         TwoRecordStorage {
             header,
             records: [None; 2],
             append_attempts: 0,
+            uncertain_next_reservation: false,
+            reservation_readbacks: 0,
             refuse_next_outcome: false,
         },
         RefusingBackend {
@@ -179,13 +220,10 @@ fn pending_owner(
             effect_attempts: 0,
         },
         header.installation(),
-    )?;
-    let charge: u64 = owner.check_capacity(operation)?;
-    owner.reserve(operation, charge)?;
-    Ok(owner)
+    )
 }
 
-/// Construct the checked header and distinct operations used by both controls.
+/// Construct the checked header and distinct operations used by the settlement controls.
 ///
 /// # Errors
 /// Propagates any refusal of these valid fixture values by their real constructors.
@@ -199,6 +237,65 @@ fn settlement_inputs() -> Result<(JournalHeader, ClockOperation, ClockOperation)
     let other: ClockOperation =
         ClockOperation::new(OperationId::new(2)?, guard, Correction100ns::new(-7)?)?;
     Ok((header, reserved, other))
+}
+
+/// A valid foreign operation cannot authorize reservation readback for the pending slot.
+///
+/// # Errors
+/// Propagates unexpected checked construction, recovery, or capacity refusal.
+/// # Panics
+/// Fails for storage entry, spent proof reuse, loss of the reserved record, or an effect.
+#[test]
+fn unattempted_reservation_rejects_the_wrong_pending_slot_before_readback()
+-> Result<(), Box<dyn Error>> {
+    let (header, reserved, other): (JournalHeader, ClockOperation, ClockOperation) =
+        settlement_inputs()?;
+    let mut owner: Owner = empty_owner(header)?;
+    let charge: u64 = owner.check_capacity(reserved)?;
+    owner.storage.uncertain_next_reservation = true;
+    assert_eq!(
+        owner.reserve(reserved, charge),
+        Err(OperationError::ReservationUncertain)
+    );
+    let before: JournalStatus = owner.status();
+    assert_eq!(before.gross_charge_100ns(), 15);
+    assert_eq!(before.operation_count(), 1);
+    assert_eq!(before.record_count(), 1);
+    assert_eq!(before.fence(), Some(FenceReason::ReservationUncertain));
+    let original: Option<ClockOperation> = owner
+        .unattempted_reservation
+        .as_ref()
+        .map(UnattemptedReservation::operation);
+    assert_eq!(original, Some(reserved));
+
+    // Substitute only the proof's checked operation. The original charged entry
+    // and retained record still belong to the real reservation.
+    owner.unattempted_reservation = Some(UnattemptedReservation { operation: other });
+    assert_eq!(
+        owner.reconcile_unattempted_reservation(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert!(owner.unattempted_reservation.is_none());
+    assert_eq!(
+        owner.reconcile_unattempted_reservation(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(
+        owner.retry_known_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(owner.replay(reserved), Err(OperationError::UnknownOutcome));
+    assert_eq!(owner.replay(other), Ok(None));
+    assert_eq!(owner.status(), before);
+    assert_eq!(
+        owner.storage.records,
+        [Some(JournalRecord::Reserved(reserved)), None]
+    );
+    assert_eq!(owner.storage.append_attempts, 1);
+    assert_eq!(owner.storage.reservation_readbacks, 0);
+    assert_eq!(owner.backend.guard_reads, 0);
+    assert_eq!(owner.backend.effect_attempts, 0);
+    Ok(())
 }
 
 /// Mismatched settlement stays charged and unknown; matching settlement remains useful.

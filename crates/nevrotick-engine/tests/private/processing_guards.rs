@@ -2506,6 +2506,7 @@ async fn two_origin_rejections(
 async fn check_retired_selected_read(
     prepared: [PreparedSlot; 2],
     peers: [StdSocket; 2],
+    wrong_origin: bool,
 ) -> Result<(), Box<dyn Error>> {
     let [a, b] = prepared;
     let mut slots = live_pair([a, b])?;
@@ -2535,7 +2536,7 @@ async fn check_retired_selected_read(
     }
     let saved_neighbor = commit_neighbor(&mut slots, &peers[1], &mut receiver, deadline).await?;
     let query = two_origin_rejections(&mut slots, &peers[0], &mut receiver, deadline).await?;
-    let selected = response(&slots[0], &peers[0], &query, 15, false).await?;
+    let selected: Received = response(&slots[0], &peers[0], &query, 15, wrong_origin).await?;
     assert!(slots[0].can_receive());
     control.stop();
     refresh_owner(&mut slots, &mut receiver, deadline);
@@ -2586,15 +2587,14 @@ async fn check_retired_selected_read(
     check_fact_getters(&snapshot_facts(&slots[1])?, &saved_neighbor);
     assert_eq!((slots[1].received, slots[1].rejected), (1, 0));
     let [retired, _neighbor]: [LiveSlot; 2] = slots;
-    let timing: CorrelatedResponseTiming = retired
-        .into_report(0)?
-        .first_correlated_response_timing()
-        .ok_or("post-selection Stop lost the earlier response capture")?;
+    let timing: Option<CorrelatedResponseTiming> =
+        retired.into_report(0)?.first_correlated_response_timing();
+    let expected: Option<([Instant; 2], Instant)> =
+        (!wrong_origin).then_some(([selected.read.mono, selected.read.mono_after], deadline));
     assert_eq!(
-        timing.capture(),
-        [selected.read.mono, selected.read.mono_after]
+        timing.map(|value: CorrelatedResponseTiming| (value.capture(), value.cutoff())),
+        expected
     );
-    assert_eq!(timing.cutoff(), deadline);
     Ok(())
 }
 
@@ -2706,8 +2706,10 @@ fn selected_read_accounting_survives_retirement_and_typed_oversize() -> Result<(
         .enable_time()
         .max_blocking_threads(2)
         .build()?;
-    let Fixture { prepared, peers } = fixture()?;
-    runtime.block_on(check_retired_selected_read(prepared, peers))?;
+    for wrong_origin in [false, true] {
+        let Fixture { prepared, peers }: Fixture = fixture()?;
+        runtime.block_on(check_retired_selected_read(prepared, peers, wrong_origin))?;
+    }
     let Fixture { prepared, peers } = fixture()?;
     runtime.block_on(check_typed_oversize_accounting(prepared, peers))?;
     Ok(())

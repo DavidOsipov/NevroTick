@@ -249,7 +249,7 @@ def guarded_startup_inventory(
     import prepare_payload as stage
     from metadata.pipeline.delivery import _equal
     from prepare_artwork_payload import UiBuildInputs, ui_build_inputs, verify
-    from windows_pe import service_preentry_declarations, ui_resource_payloads
+    from windows_pe import pe_image_declarations, service_preentry_declarations, ui_resource_payloads
     from windows_versioninfo import UiExecutionManifest, VersionInfo, decode_ui_resource_payloads
 
     raw: bytes = reader.read_regular(ui_receipt, 8 * 1024**2, "guarded UI link receipt")
@@ -293,6 +293,10 @@ def guarded_startup_inventory(
             )
     except (OSError, ValueError, verify.ENV.Incomplete) as error:
         raise reader.Refused(f"archived UI failed guarded {checked_inputs} readback") from error
+    try:
+        declarations: dict[str, str | int] = pe_image_declarations(image, Path(UI), subsystem="gui", imports=True)
+    except ValueError as error:
+        raise reader.Refused(f"archived UI failed static PE hardening readback: {error}") from error
     reader.require(all(type(entry.get(key)) is type(value) and entry[key] == value
                        for key, value in observed_ui.items()),
                    f"guarded UI startup facts differ from the archived {checked_inputs}")
@@ -308,10 +312,12 @@ def guarded_startup_inventory(
         "strings": version["strings"], "translation": list(version["translation"]),
         "execution_manifest": manifest,
     }
-    reader.require(type(claimed_resources) is dict
-                   and all(_equal(claimed_resources.get(key), value)
-                           for key, value in observed_resources.items()),
-                   "guarded UI resource facts differ from the archived PE")
+    if type(claimed_resources) is not dict or not all(
+        _equal(claimed_resources.get(key), value) for key, value in observed_resources.items()
+    ):
+        raise reader.Refused("guarded UI resource facts differ from the archived PE")
+    reader.require(_equal(claimed_resources.get("pe_declarations"), declarations),
+                   "guarded UI PE declarations differ from the archived PE")
     observed: dict[str, dict[str, object]] = {
         UI: {"sha256": image_pin, "map_sha256": entry["map_sha256"], **observed_ui},
     }
@@ -325,6 +331,13 @@ def guarded_startup_inventory(
     ).encode("ascii")
     reader.require(sha256(source_map).hexdigest() == ui_source_pin,
                    "guarded UI source map SHA-256 differs")
+    inspection: object = report.get("msix_assembly_inputs", {})
+    if type(inspection) is not dict:
+        raise reader.Refused("guarded UI assembly inputs must be an object")
+    try:
+        calendar: dict[str, object] | None = verify.read_msix_calendar_receipt(stage.ROOT, report, inspection)
+    except verify.ENV.Incomplete as error:
+        raise reader.Refused(f"guarded UI calendar evidence refused: {error}") from error
     try:
         roles: dict[str, bytes] = stage.role_images(
             role_receipt.absolute(), role_receipt_pin, require_baseline_entry=True,
@@ -347,7 +360,28 @@ def guarded_startup_inventory(
     }
     if has_object:
         inventory["ui_entry_object_verified"] = True
+    if calendar is not None:
+        inventory["calendar_source"] = calendar
     return inventory
+
+
+def check_pri_readback(
+    members: dict[str, reader.PackageMember], directory: Path, receipt_pin: str,
+) -> None:
+    """Compare actual archived artwork and PRI with the complete pinned readback.
+
+    Refuse missing, changed or mismatched evidence before reporting a result.
+    """
+    from prepare_artwork_payload import pri_snapshot, verify
+
+    artwork: dict[str, bytes] = {name: members[name].data for name in ART}
+    try:
+        pri: bytes = pri_snapshot(directory, receipt_pin, artwork)
+    except verify.ENV.Incomplete as error:
+        raise reader.Refused("complete PRI readback receipt differs or is invalid") from error
+    except ValueError as error:
+        raise reader.Refused(str(error)) from error
+    reader.require(pri == members[PRI].data, "archived PRI differs from the complete PRI readback")
 
 
 def main() -> int:
@@ -360,6 +394,8 @@ def main() -> int:
     cli.add_argument("--manifest-sha256", required=True, help="digest from the independently held authored manifest")
     cli.add_argument("--input-set", type=Path, help="original frozen pack-input inventory")
     cli.add_argument("--input-set-sha256", help="independently retained digest of the pack-input inventory")
+    cli.add_argument("--pri-readback", type=Path, help="original complete PRI readback directory")
+    cli.add_argument("--pri-receipt-sha256", help="independently retained digest of the complete PRI readback")
     cli.add_argument("--guarded-ui-receipt", type=Path)
     cli.add_argument("--guarded-ui-sha256")
     cli.add_argument("--guarded-ui-source-sha256",
@@ -373,9 +409,15 @@ def main() -> int:
     recovery_dependency_target: bool = args.recovery_dependency_target
     input_set: Path | None = args.input_set
     input_set_sha256: str | None = args.input_set_sha256
+    pri_directory: Path | None = args.pri_readback
+    pri_receipt_pin: str | None = args.pri_receipt_sha256
     try:
         reader.require((input_set is None) == (input_set_sha256 is None),
                        "frozen pack inputs require a path and digest")
+        reader.require((pri_directory is None) == (pri_receipt_pin is None),
+                       "complete PRI readback requires a directory and digest")
+        if pri_receipt_pin is not None:
+            reader.require(reader.is_sha256(pri_receipt_pin), "complete PRI readback SHA-256 must be lowercase")
         reader.require(all(reader.is_sha256(value) for value in
                            (args.package_sha256, args.pins_sha256, args.manifest_sha256)),
                        "external SHA-256 digests must be lowercase")
@@ -415,6 +457,8 @@ def main() -> int:
         signing: dict[str, dict[str, str]] = payload_signing_inventory(members)
         reader.check_block_map(members, PAYLOAD_NAMES)
         check_content_types(members[reader.CONTENT_TYPES_FILE].data)
+        if pri_directory is not None and pri_receipt_pin is not None:
+            check_pri_readback(members, pri_directory, pri_receipt_pin)
         startup: dict[str, object] | None = guarded_startup_inventory(
             members, args.guarded_ui_receipt, args.guarded_ui_sha256, args.guarded_ui_source_sha256,
             args.guarded_ui_link_map,
@@ -445,6 +489,8 @@ def main() -> int:
     }
     if input_set_sha256 is not None:
         report["input_set_sha256"] = input_set_sha256
+    if pri_receipt_pin is not None:
+        report["pri_readback_sha256"] = pri_receipt_pin
     if startup is not None:
         report["startup_inventory"] = startup
     if recovery_dependency_target:

@@ -1373,6 +1373,20 @@ impl ManagedAdjustmentRead {
     }
 }
 
+/// The original owner's clock-reading edge around one managed job.
+#[cfg(windows)]
+#[derive(Clone, Copy)]
+enum ManagedClockEdge {
+    /// Finish the clock bracket after settings and before submission.
+    Opening,
+    /// Begin the clock bracket after join and before settings.
+    Closing,
+}
+
+/// Same owner-thread clock reader at both original job boundaries.
+#[cfg(windows)]
+type ManagedClockReader<'a> = dyn FnMut(ManagedClockEdge) -> ManagedClockRead + 'a;
+
 /// The independent raw read results at one boundary of the original managed job.
 #[cfg(windows)]
 #[derive(Clone, Copy)]
@@ -1381,6 +1395,9 @@ struct ManagedClockRead {
     presentation: ProcessLeapPresentationRead,
     /// Original setting or refusal from the system clock adjustment getter.
     adjustment: ManagedAdjustmentRead,
+    /// Original QPC bracket and raw FILETIME or the precise native read failure.
+    job_clock:
+        Result<crate::clock_capture::JobClockBracket, windows_platform_native::ClockReadError>,
 }
 
 /// Compare the original submission and join observations for timing use.
@@ -1413,12 +1430,64 @@ fn check_managed_clock_reads(
     }
 }
 
-/// Take both read-only observations, retaining either refusal independently.
+/// Check the original job observations before comparing either packet span.
+///
+/// # Errors
+/// Preserve the settings refusal or the original native clock read failure.
 #[cfg(windows)]
-fn read_managed_clock() -> ManagedClockRead {
+fn check_managed_job_clock_reads(
+    reads: Option<[ManagedClockRead; 2]>,
+) -> Result<[crate::clock_capture::JobClockBracket; 2], ProtectedTimingObservationRefusal> {
+    let [opening, closing]: [ManagedClockRead; 2] =
+        reads.ok_or(ProtectedTimingObservationRefusal::PresentationUnavailable)?;
+    check_managed_clock_reads(reads)?;
+    Ok([
+        opening
+            .job_clock
+            .map_err(ProtectedTimingObservationRefusal::OpeningClockRead)?,
+        closing
+            .job_clock
+            .map_err(ProtectedTimingObservationRefusal::ClosingClockRead)?,
+    ])
+}
+
+/// Read the QPC bracket and FILETIME on the job-facing side of the settings queries.
+/// Each result remains independent. No time mapping is calculated here.
+#[cfg(windows)]
+fn read_managed_clock(edge: ManagedClockEdge) -> ManagedClockRead {
+    use crate::clock_capture::JobClockBracket;
+    use windows_platform_native::{
+        ClockReadError, read_clock_adjustment, read_clock_coordinates, read_leap_presentation,
+    };
+
+    let settings = || -> (ProcessLeapPresentationRead, ManagedAdjustmentRead) {
+        (
+            read_leap_presentation(),
+            ManagedAdjustmentRead::Native(read_clock_adjustment()),
+        )
+    };
+    let bracket = || read_clock_coordinates().map(JobClockBracket::from_windows);
+    let (presentation, adjustment, job_clock): (
+        ProcessLeapPresentationRead,
+        ManagedAdjustmentRead,
+        Result<JobClockBracket, ClockReadError>,
+    ) = match edge {
+        ManagedClockEdge::Opening => {
+            let (presentation, adjustment): (ProcessLeapPresentationRead, ManagedAdjustmentRead) =
+                settings();
+            (presentation, adjustment, bracket())
+        }
+        ManagedClockEdge::Closing => {
+            let job_clock: Result<JobClockBracket, ClockReadError> = bracket();
+            let (presentation, adjustment): (ProcessLeapPresentationRead, ManagedAdjustmentRead) =
+                settings();
+            (presentation, adjustment, job_clock)
+        }
+    };
     ManagedClockRead {
-        presentation: windows_platform_native::read_leap_presentation(),
-        adjustment: ManagedAdjustmentRead::Native(windows_platform_native::read_clock_adjustment()),
+        presentation,
+        adjustment,
+        job_clock,
     }
 }
 
@@ -1433,12 +1502,12 @@ fn receive_managed_submission(
     submit: impl FnOnce() -> Result<job::SubmittedJob, job::SubmitError>,
     receiving: &receiving::ManagedReceivingContext,
     power: &power_target::ActivePower<'_>,
-    #[cfg(windows)] read_clock: &mut Option<&mut dyn FnMut() -> ManagedClockRead>,
+    #[cfg(windows)] read_clock: &mut Option<&mut ManagedClockReader<'_>>,
 ) -> Result<datagram::ReceivedInvocation, RunFailed> {
     #[cfg(windows)]
     let finish_clock_read = read_clock.as_mut().map(|read| {
-        let before: ManagedClockRead = read();
-        move || [before, read()]
+        let before: ManagedClockRead = read(ManagedClockEdge::Opening);
+        move || [before, read(ManagedClockEdge::Closing)]
     });
     let joined: job::ReceivingOutcome = submit()
         .map_err(RunFailed::Submission)?

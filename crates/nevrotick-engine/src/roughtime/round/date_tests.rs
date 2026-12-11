@@ -2,27 +2,31 @@
 //! Same-transition clock observations through bound date admission.
 
 use super::{
-    ControlledDate, ExchangeError, ExchangeTransport, IntervalError, IntervalPolicy, OrderedRound,
-    PEERS, ProbeProgress, RetryBinding, RetryRoundPeer, RetryState, RootKey, RoundControl,
-    RoundStatus,
+    ControlledDate, ControlledEnclosedDate, ControlledEnclosure, ControlledFaultBudget,
+    ExchangeError, ExchangeTransport, IntervalError, IntervalPolicy, OrderedRound, PEERS,
+    ProbeProgress, RetryBinding, RetryRoundPeer, RetryState, RootKey, RoundControl, RoundStatus,
 };
 use crate::roughtime::{
     exchange::{PendingExchange, RoundAuthority, retry::RetryRoute},
+    interval::ControlledReferenceError,
     signed_reply,
 };
 use ed25519_dalek::SigningKey;
 use ntp_wire::roughtime::{Request, decode_request};
 use std::{
+    cell::Cell,
     error::Error,
     fmt::Debug,
     iter::Copied,
     net::{Ipv4Addr, SocketAddr, UdpSocket},
-    num::{NonZeroU32, NonZeroU64},
+    num::{NonZeroU32, NonZeroU64, NonZeroU128},
     slice::Iter,
     thread,
     time::{Duration, Instant},
 };
-use time_domain::{EraWindow, LeapDateScope, LeapKnowledge, bundled_leap_knowledge};
+use time_domain::{
+    EraWindow, LeapDateScope, LeapKnowledge, UtcCoordinateQ32, bundled_leap_knowledge,
+};
 
 /// Literal fixture date in Unix seconds, safely inside the bundled calendar.
 const MIDPOINT: u64 = 1_483_228_900;
@@ -289,6 +293,49 @@ fn complete_fixture_round<'a>(
     Ok(round)
 }
 
+/// Check reference error and its original guarded closing observations.
+/// # Panics
+/// Panics if readback revises the scope or opening sample, or misses expiry.
+fn check_enclosed_reference(
+    round: &OrderedRound<'_>,
+    policy: &IntervalPolicy,
+    scope: LeapDateScope,
+    calendar: &LeapKnowledge<'_>,
+    pair: [Instant; 2],
+    expected: Option<IntervalError>,
+) {
+    let opened: Cell<bool> = Cell::new(false);
+    let closed: Cell<bool> = Cell::new(false);
+    let reference: UtcCoordinateQ32 = scope.dates().earliest();
+    let bound: Result<ControlledReferenceError<'_>, IntervalError> = round.evaluate_enclosure_with(
+        policy,
+        ControlledFaultBudget::OneFault,
+        || {
+            assert!(!opened.replace(true));
+            Ok(([pair[0]; 2], ()))
+        },
+        || {
+            assert!(opened.get());
+            assert!(!closed.replace(true));
+            Some(pair[1])
+        },
+        |enclosure: ControlledEnclosure<'_>, (): ()| {
+            let date: ControlledEnclosedDate<'_> =
+                ControlledEnclosedDate::interpret(enclosure, scope, calendar)?;
+            ControlledReferenceError::check(date, reference, NonZeroU128::MAX)
+        },
+    );
+    assert_eq!(bound.as_ref().err().copied(), expected);
+    assert!(opened.get() && closed.get());
+    if let Ok(bound) = bound {
+        let enclosure: &ControlledEnclosure<'_> = bound.enclosed_date().enclosure();
+        assert_eq!(enclosure.evaluated_at(), pair[0]);
+        assert_eq!(enclosure.original_cutoff(), round.cutoff);
+        assert_eq!(bound.enclosed_date().scope(), scope);
+        assert_eq!(bound.reference(), reference);
+    }
+}
+
 /// Drive one private bounded observation sequence through live date admission.
 ///
 /// # Errors
@@ -349,7 +396,12 @@ fn check_date(
         | ClosingObservation::AtAgeLimit
         | ClosingObservation::Exhausted => limit,
     };
+    let readback: ControlledDate<'_> = checked(round.evaluate_date(&policy, scope, &calendar))?;
+    assert_eq!(readback.admitted_at(), None);
     let pair: [Instant; 2] = [before, second];
+    if age_boundary {
+        check_enclosed_reference(round, &policy, scope, &calendar, pair, expected);
+    }
     let history: &[Instant] = if matches!(closing, ClosingObservation::Exhausted) {
         &pair[..1]
     } else {
@@ -374,6 +426,7 @@ fn check_date(
     );
     if let Ok(date) = admitted {
         assert_eq!(date.agreement().evaluated_at(), before);
+        assert_eq!(date.admitted_at(), Some(second));
         assert_eq!(date.agreement().original_cutoff(), cutoff);
         assert_eq!(date.scope(), scope);
         assert!(date.agreement().receipt(super::EXCHANGES - 1).is_some());

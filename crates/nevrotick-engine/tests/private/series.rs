@@ -206,10 +206,8 @@ async fn queued_native_reply_configuring(
     profile: Option<ExperimentalProfile>,
     install: impl FnOnce(SocketAddr) -> Result<(), Box<dyn Error>>,
 ) -> Result<(LiveSlot, Instant), Box<dyn Error>> {
-    let pending = pending_native_reply(source, profile, install).await?;
-    if pending.peer.send_to(&pending.reply, pending.slot.local)? != PACKET_BYTES {
-        return Err(PilotError::InternalState.into());
-    }
+    let pending: PendingNativeReply = pending_native_reply(source, profile, install).await?;
+    pending.queue()?;
     Ok((pending.slot, pending.deadline))
 }
 
@@ -227,6 +225,18 @@ struct PendingNativeReply {
     peer: crate::StdSocket,
     /// Literal header carrying the exact original echoed wire token.
     reply: [u8; PACKET_BYTES],
+}
+
+impl PendingNativeReply {
+    /// Send the exact prepared bytes from the original fixture peer.
+    /// # Errors
+    /// Preserve the send failure or an unexpected partial datagram.
+    fn queue(&self) -> Result<(), Box<dyn Error>> {
+        if self.peer.send_to(&self.reply, self.slot.local)? != PACKET_BYTES {
+            return Err(PilotError::InternalState.into());
+        }
+        Ok(())
+    }
 }
 
 /// Send one genuine query and retain its peer before it replies.
@@ -573,8 +583,22 @@ async fn selected_native_reply() -> Result<SelectedReply, Box<dyn Error>> {
 async fn selected_native_reply_with_profile(
     profile: Option<ExperimentalProfile>,
 ) -> Result<SelectedReply, Box<dyn Error>> {
-    let (slot, deadline): (LiveSlot, Instant) =
-        queued_native_reply_configuring(None, profile, |_| Ok(())).await?;
+    select_native_reply(profile, false).await
+}
+
+/// Select an actual peer response with the requested origin match.
+/// # Errors
+/// Preserve the real peer send and selected receive failures.
+async fn select_native_reply(
+    profile: Option<ExperimentalProfile>,
+    wrong_origin: bool,
+) -> Result<SelectedReply, Box<dyn Error>> {
+    let mut pending: PendingNativeReply = pending_native_reply(None, profile, |_| Ok(())).await?;
+    if wrong_origin {
+        pending.reply[24] ^= 1;
+    }
+    pending.queue()?;
+    let PendingNativeReply { slot, deadline, .. }: PendingNativeReply = pending;
     let mut received = [0; RECEIVE_BYTES];
     let lifetime = Duration::from_secs(2);
     let result = tokio::time::timeout(lifetime, slot.socket.recv_from(&mut received)).await?;
@@ -2339,21 +2363,29 @@ fn single_slot_driver_enforces_send_cap_with_valid_boundary_neighbor() -> Result
 fn selected_native_datagram_after_retirement_is_charged_without_publication()
 -> Result<(), Box<dyn Error>> {
     let runtime = runtime()?;
-    for (retired, capture_after_terminal) in [(false, false), (true, false), (true, true)] {
+    for (retired, capture_after_terminal, wrong_origin) in [
+        (false, false, false),
+        (true, false, false),
+        (true, true, false),
+        (true, false, true),
+    ] {
         let SelectedReply {
             mut slot,
             mut selected,
             buffer,
             deadline,
-        } = runtime.block_on(selected_native_reply())?;
-        let state = Control {
-            stop: retired,
-            epoch: 0,
-        };
+        }: SelectedReply = runtime.block_on(select_native_reply(None, wrong_origin))?;
+        let (sender, mut control): (watch::Sender<Control>, watch::Receiver<Control>) =
+            watch::channel(Control {
+                stop: false,
+                epoch: 0,
+            });
+        let handle: ControlHandle = ControlHandle { sender };
         if retired {
-            // Establish the handler's retired-entry precondition, not its publication guard.
-            slot.finish(TerminalOutcome::Stopped);
+            handle.stop();
         }
+        let state: Control = *control.borrow_and_update();
+        refresh_slot(&mut slot, state, Instant::now(), deadline);
         if capture_after_terminal {
             let post_terminal: Instant = slot
                 .terminal_at
@@ -2367,7 +2399,6 @@ fn selected_native_datagram_after_retirement_is_charged_without_publication()
             });
         }
         let raw_read: SoftwareClock = selected.read.software();
-        let (sender, mut control) = watch::channel(state);
         let limits = FrameLimits::new(PACKET_BYTES, 0).map_err(|_| PilotError::WireSetup)?;
         let observed = handle_series_read(
             &mut slot,
@@ -2398,13 +2429,13 @@ fn selected_native_datagram_after_retirement_is_charged_without_publication()
         let report: SlotReport = slot.into_report(0)?;
         let response: Option<crate::CorrelatedResponseTiming> =
             report.first_correlated_response_timing();
-        let expected_response: Option<([Instant; 2], Instant)> =
-            (!capture_after_terminal).then_some(([raw_read.mono, raw_read.mono_after], deadline));
+        let expected_response: Option<([Instant; 2], Instant)> = (!capture_after_terminal
+            && !wrong_origin)
+            .then_some(([raw_read.mono, raw_read.mono_after], deadline));
         assert_eq!(
             response.map(|timing| (timing.capture(), timing.cutoff())),
             expected_response
         );
-        drop(sender);
     }
     runtime.block_on(modeled_read_boundary_neighbors())?;
     Ok(())

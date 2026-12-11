@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Independent endpoint and bounded exhaustive controls for the W11-W01 trial."""
 
+from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from hashlib import sha256
 import importlib.util
 from itertools import combinations_with_replacement, product
@@ -452,6 +454,52 @@ class PinnedReferenceExchangeTests(unittest.TestCase):
             self.compare(pairing, receive=replace(self.receive, leg_budget_ns=47))
         with self.assertRaisesRegex(TRIAL.TrialRefused, "stream differs from receipt"):
             self.compare(pairing, stream=self.app.stream.replace(b"qpc_before=100", b"qpc_before=99", 1))
+
+    def consumers(self, stream: bytes) -> tuple[Callable[[], tuple[int, int]], ...]:
+        """Bind both comparison entry points to one independently pinned stream."""
+        receipt: bytes = self.app.fixture.receipt(stream)
+        pin: str = sha256(receipt).hexdigest()
+        exchange: str = sha256(f"{pin}:first".encode("ascii")).hexdigest()
+        window: TRIAL.QpcValidityWindow = replace(self.app.window, receipt_sha256=pin)
+        span: TRIAL.PairedExchangeSpan = replace(self.app.span, receipt_sha256=pin, exchange_sha256=exchange)
+        pre: TRIAL.HeldOutComparison = replace(self.app.pre, reference=replace(
+            self.app.pre.reference, event=TRIAL.TrialEvent(exchange, TRIAL.ApplicationEvent.PRE_SEND),
+        ))
+        receive: TRIAL.HeldOutComparison = replace(self.app.receive, reference=replace(
+            self.app.receive.reference, event=TRIAL.TrialEvent(exchange, TRIAL.ApplicationEvent.RECEIVE_RETURN),
+        ))
+        pairing: bytes = self.encoded(receipt_sha256=pin, exchange_sha256=exchange)
+        return (
+            partial(TRIAL.compare_held_out_exchange, receipt, pin, stream, window, span,
+                    pre_send=pre, receive_return=receive),
+            partial(TRIAL.compare_pinned_reference_exchange, receipt, pin, stream, window,
+                    exchange_sha256=exchange, pairing=pairing, pairing_sha256=sha256(pairing).hexdigest(),
+                    wire_record=self.wire, residual_record=self.residual, pre_send=self.pre,
+                    receive_return=self.receive),
+        )
+
+    def test_original_filetime_order_is_required_by_both_consumers(self) -> None:
+        original_rows: list[bytes] = self.app.stream.splitlines(keepends=True)
+        # The fixture starts at FILETIME 116444736000000010 and increments by one
+        # tick per row. Change only the later wall reading at each adjacent edge.
+        index: int
+        delta: int
+        for index, delta in product(range(1, 6), (-1, 0, 1)):
+            rows: list[bytes] = original_rows.copy()
+            fields: list[bytes] = rows[index].split(b" ")
+            earlier: int = 116_444_736_000_000_009 + index
+            fields[6] = f"filetime_100ns={earlier + delta}".encode("ascii")
+            rows[index] = b" ".join(fields)
+            stream: bytes = b"".join(rows)
+            entry: str
+            compare: Callable[[], tuple[int, int]]
+            for entry, compare in zip(("direct", "pinned"), self.consumers(stream), strict=True):
+                with self.subTest(entry=entry, edge=index, delta=delta):
+                    if delta < 0:
+                        with self.assertRaisesRegex(TRIAL.TrialRefused, "^application FILETIME moves backwards$"):
+                            compare()
+                    else:
+                        self.assertEqual(compare(), (230, 48))
 
     def test_wire_order_must_be_possible_even_when_both_local_wall_intervals_agree(self) -> None:
         offset: int

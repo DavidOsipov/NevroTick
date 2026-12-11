@@ -22,8 +22,8 @@ use windows_platform::{
 use windows_sys::Win32::{
     Foundation::{ERROR_ALREADY_EXISTS, GetLastError},
     System::Services::{
-        LPHANDLER_FUNCTION_EX, RegisterServiceCtrlHandlerExW, SERVICE_STATUS, SERVICE_TABLE_ENTRYW,
-        SetServiceStatus, StartServiceCtrlDispatcherW,
+        LPHANDLER_FUNCTION_EX, LPSERVICE_MAIN_FUNCTIONW, RegisterServiceCtrlHandlerExW,
+        SERVICE_STATUS, SERVICE_TABLE_ENTRYW, SetServiceStatus, StartServiceCtrlDispatcherW,
     },
 };
 
@@ -33,6 +33,7 @@ use crate::{
     broker_clock_change::{self, BrokerClockChanges, ControlDisposition, sampled_native_reader},
     host::{self, Clock, DispatchFailure, Dispatcher, HostReceipt, StatusFactory, Wait},
     native_broker_wait::{BrokerControlWake, BrokerWait, PendingCompletionWake, WakeSource},
+    startup::{StartupStep, dispatch_after_startup},
 };
 
 /// Fixed self-token capture, isolated from the SCM callback surface.
@@ -83,50 +84,68 @@ impl Dispatcher for NativeDispatcher {
     /// before SCM.
     /// Preserve an admission or dispatcher failure without a console-mode retry.
     fn dispatch(&mut self, role: LabRole) -> Result<(), FixtureError> {
-        windows_platform_native::enforce_current_image_load_policy()
-            .map_err(FixtureError::ImageLoadPolicy)?;
-        windows_platform_native::enforce_service_critical_error_mode()
-            .map_err(FixtureError::ServiceErrorMode)?;
-        windows_platform_native::enforce_current_dynamic_code_policy()
-            .map_err(FixtureError::DynamicCodePolicy)?;
-        windows_platform_native::enforce_current_extension_point_policy()
-            .map_err(FixtureError::ExtensionPointPolicy)?;
-        windows_platform_native::enforce_current_strict_handle_policy()
-            .map_err(FixtureError::StrictHandlePolicy)?;
-        let service_main = match role {
-            LabRole::Engine => engine_service_main,
-            LabRole::ClockBroker => broker_service_main,
-        };
-        let table = [
-            SERVICE_TABLE_ENTRYW {
-                lpServiceName: role.wide_name().as_ptr().cast_mut(),
-                lpServiceProc: Some(service_main),
-            },
-            SERVICE_TABLE_ENTRYW {
-                lpServiceName: ptr::null_mut(),
-                lpServiceProc: None,
-            },
-        ];
-        #[expect(
-            unsafe_code,
-            reason = "one reviewed SCM dispatcher call with a fixed table"
-        )]
-        // SAFETY: The two initialized entries and static UTF-16 name outlive this
-        // blocking call. The final entry is null; its callback matches the ABI.
-        // The process-wide dispatch_once guard prevents a second invocation.
-        let connected = unsafe { StartServiceCtrlDispatcherW(table.as_ptr()) };
-        if connected == 0 {
-            #[expect(unsafe_code, reason = "capture the failing dispatcher's thread error")]
-            // SAFETY: GetLastError has no pointer preconditions and is read on the
-            // failing thread immediately before any cleanup or other native call.
-            let code = unsafe { GetLastError() };
-            return Err(FixtureError::Native(NativeError::new(
-                NativeOperation::Dispatch,
-                code,
-            )));
-        }
-        Ok(())
+        dispatch_after_startup(role, |step: StartupStep| match step {
+            StartupStep::ImageLoad => windows_platform_native::enforce_current_image_load_policy()
+                .map_err(FixtureError::ImageLoadPolicy),
+            StartupStep::CriticalErrorMode => {
+                windows_platform_native::enforce_service_critical_error_mode()
+                    .map_err(FixtureError::ServiceErrorMode)
+            }
+            StartupStep::DynamicCode => {
+                windows_platform_native::enforce_current_dynamic_code_policy()
+                    .map_err(FixtureError::DynamicCodePolicy)
+            }
+            StartupStep::ExtensionPoints => {
+                windows_platform_native::enforce_current_extension_point_policy()
+                    .map_err(FixtureError::ExtensionPointPolicy)
+            }
+            StartupStep::StrictHandles => {
+                windows_platform_native::enforce_current_strict_handle_policy()
+                    .map_err(FixtureError::StrictHandlePolicy)
+            }
+            StartupStep::Dispatch(role) => connect_to_scm(role),
+        })
     }
+}
+
+/// Connect the fixed role after the startup requirements have passed.
+///
+/// # Errors
+/// Preserve the exact native dispatcher error from the one attempted call.
+fn connect_to_scm(role: LabRole) -> Result<(), FixtureError> {
+    let service_main: LPSERVICE_MAIN_FUNCTIONW = match role {
+        LabRole::Engine => Some(engine_service_main),
+        LabRole::ClockBroker => Some(broker_service_main),
+    };
+    let table: [SERVICE_TABLE_ENTRYW; 2] = [
+        SERVICE_TABLE_ENTRYW {
+            lpServiceName: role.wide_name().as_ptr().cast_mut(),
+            lpServiceProc: service_main,
+        },
+        SERVICE_TABLE_ENTRYW {
+            lpServiceName: ptr::null_mut(),
+            lpServiceProc: None,
+        },
+    ];
+    #[expect(
+        unsafe_code,
+        reason = "one reviewed SCM dispatcher call with a fixed table"
+    )]
+    // SAFETY: The two initialized entries and static UTF-16 name outlive this
+    // blocking call. The final entry is null; its callback matches the ABI.
+    // The process-wide dispatch_once guard prevents a second invocation.
+    let connected: windows_sys::core::BOOL = unsafe { StartServiceCtrlDispatcherW(table.as_ptr()) };
+    if connected == 0 {
+        #[expect(unsafe_code, reason = "capture the failing dispatcher's thread error")]
+        // SAFETY: GetLastError has no pointer preconditions and is read on the
+        // failing thread immediately before any cleanup or other native call.
+        let code: u32 = unsafe { GetLastError() };
+        return Err(FixtureError::Native(NativeError::new(
+            NativeOperation::Dispatch,
+            code,
+        )));
+    }
+    Ok(())
 }
 
 /// Per-`ServiceMain` registration facade; raw tokens never escape this module.

@@ -61,6 +61,26 @@ pub enum ProtectedNativePairRefusal {
     FiletimeReversed,
 }
 
+/// Why the original packet span does not fit the job's clock brackets.
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ProtectedNativeJobCaptureRefusal {
+    /// The two job brackets and the packet span do not share one QPC frequency.
+    FrequencyChanged,
+    /// The first packet bracket begins before the opening job bracket ends.
+    BeforeOpening,
+    /// The last packet bracket ends after the closing job bracket begins.
+    AfterClosing,
+    /// The packet's first raw `FILETIME` is lower than the opening job reading.
+    FiletimeBeforeOpening,
+    /// The packet's last raw `FILETIME` is higher than the closing job reading.
+    FiletimeAfterClosing,
+}
+
 /// The original three application brackets from a protected receipt.
 ///
 /// Each bracket is ordered and the three share one reported QPC frequency.
@@ -126,7 +146,52 @@ impl ProtectedNativeCaptureSpan {
     }
 }
 
-/// Endpoints of a previously checked capture span for same-job ordering.
+/// One original job clock observation with its QPC bracket and raw `FILETIME`.
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+#[derive(Clone, Copy)]
+pub(crate) struct JobClockBracket {
+    /// Original QPC frequency in ticks per second.
+    frequency: NonZeroU64,
+    /// Original beginning and end of the bracket, in signed QPC ticks.
+    qpc: [i64; 2],
+    /// Original raw wall reading, in 100 ns FILETIME units.
+    filetime: u64,
+}
+
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+impl JobClockBracket {
+    /// Keep the QPC frequency, both ticks and raw wall reading from one checked Windows read.
+    #[cfg(windows)]
+    pub(crate) const fn from_windows(coordinates: ClockCoordinates) -> Self {
+        Self {
+            frequency: coordinates.frequency_hz(),
+            qpc: [coordinates.qpc_before(), coordinates.qpc_after()],
+            filetime: coordinates.filetime_100ns(),
+        }
+    }
+
+    /// Create one ordered job bracket for controlled receiving checks.
+    /// # Panics
+    /// Panics if the fixture endpoints are reversed.
+    #[cfg(test)]
+    pub(crate) const fn fixture(frequency: NonZeroU64, qpc: [i64; 2], filetime: u64) -> Self {
+        let [before, after]: [i64; 2] = qpc;
+        assert!(before <= after);
+        Self {
+            frequency,
+            qpc,
+            filetime,
+        }
+    }
+}
+
+/// Endpoints of previously checked native captures for historical ordering.
 #[cfg(all(
     feature = "ke-association-prototype",
     any(windows, all(test, target_os = "linux"))
@@ -146,7 +211,39 @@ pub(crate) struct NativeCaptureExtent {
     any(windows, all(test, target_os = "linux"))
 ))]
 impl NativeCaptureExtent {
-    /// Compare the same job's checked spans without arithmetic or new clock reads.
+    /// Check the original packet span against the interior of the original job brackets.
+    /// Equal endpoints are valid. Success records order of the observed coordinates.
+    /// # Errors
+    /// Refuse differing frequencies, then QPC crossings, then raw wall contradictions.
+    /// Within each coordinate, check the opening edge before the closing edge.
+    pub(crate) fn check_job_brackets(
+        self,
+        opening: JobClockBracket,
+        closing: JobClockBracket,
+    ) -> Result<(), ProtectedNativeJobCaptureRefusal> {
+        if self.frequency != opening.frequency || self.frequency != closing.frequency {
+            return Err(ProtectedNativeJobCaptureRefusal::FrequencyChanged);
+        }
+        let [begin, end]: [i64; 2] = self.qpc;
+        let [_, opening_end]: [i64; 2] = opening.qpc;
+        let [closing_begin, _]: [i64; 2] = closing.qpc;
+        if begin < opening_end {
+            return Err(ProtectedNativeJobCaptureRefusal::BeforeOpening);
+        }
+        if end > closing_begin {
+            return Err(ProtectedNativeJobCaptureRefusal::AfterClosing);
+        }
+        let [first_wall, last_wall]: [u64; 2] = self.filetime;
+        if first_wall < opening.filetime {
+            return Err(ProtectedNativeJobCaptureRefusal::FiletimeBeforeOpening);
+        }
+        if last_wall > closing.filetime {
+            return Err(ProtectedNativeJobCaptureRefusal::FiletimeAfterClosing);
+        }
+        Ok(())
+    }
+
+    /// Compare original checked spans without arithmetic or new clock reads.
     /// # Errors
     /// Refuse a changed frequency, reversed QPC boundaries, or decreasing `FILETIME`.
     pub(crate) fn check_successor(self, successor: Self) -> Result<(), ProtectedNativePairRefusal> {
@@ -159,6 +256,23 @@ impl NativeCaptureExtent {
             [first_end, next_begin],
             [first_wall, next_wall],
         )
+    }
+
+    /// Retain the outer endpoints after both original spans pass the ordering check.
+    /// Their extent records an observation envelope without establishing continuity.
+    /// # Errors
+    /// Preserve the original boundary refusal.
+    pub(crate) fn join(self, successor: Self) -> Result<Self, ProtectedNativePairRefusal> {
+        self.check_successor(successor)?;
+        let [begin, _]: [i64; 2] = self.qpc;
+        let [_, end]: [i64; 2] = successor.qpc;
+        let [begin_wall, _]: [u64; 2] = self.filetime;
+        let [_, end_wall]: [u64; 2] = successor.filetime;
+        Ok(Self {
+            frequency: self.frequency,
+            qpc: [begin, end],
+            filetime: [begin_wall, end_wall],
+        })
     }
 
     /// Supply one deliberate zero-width QPC span to controlled receiving tests.
@@ -362,11 +476,114 @@ fn wall_from_filetime(filetime: u64) -> Option<SystemTime> {
 #[cfg(test)]
 mod tests {
     use super::{Duration, UNIX_EPOCH, wall_from_filetime};
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, target_os = "linux")
+    ))]
+    use super::{JobClockBracket, NativeCaptureExtent, ProtectedNativeJobCaptureRefusal};
     #[cfg(feature = "ke-association-prototype")]
     use super::{
         NonZeroU64, ProtectedNativeCaptureRefusal, ProtectedNativePairRefusal, check_capture_pair,
         check_qpc_triplet,
     };
+
+    /// Challenge both interior job edges with touching and one-tick-overlapping spans.
+    /// # Panics
+    /// Panics if a packet can overlap a job bracket or if a contained span refuses.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, target_os = "linux")
+    ))]
+    #[test]
+    fn packet_qpc_span_must_fit_between_the_inner_job_edges() {
+        use ProtectedNativeJobCaptureRefusal::{AfterClosing, BeforeOpening};
+
+        type Case = ([i64; 2], Result<(), ProtectedNativeJobCaptureRefusal>);
+        let common: NonZeroU64 = NonZeroU64::MAX;
+        let opening: JobClockBracket = JobClockBracket::fixture(common, [i64::MIN, -7], 0);
+        let closing: JobClockBracket = JobClockBracket::fixture(common, [13, i64::MAX], 0);
+        let cases: [Case; 5] = [
+            ([-6, 12], Ok(())),
+            ([-7, 13], Ok(())),
+            ([-8, 13], Err(BeforeOpening)),
+            ([-7, 14], Err(AfterClosing)),
+            ([-8, 14], Err(BeforeOpening)),
+        ];
+        for (qpc, expected) in cases {
+            let span: NativeCaptureExtent = NativeCaptureExtent {
+                frequency: common,
+                qpc,
+                filetime: [0; 2],
+            };
+            assert_eq!(span.check_job_brackets(opening, closing), expected);
+        }
+    }
+
+    /// Exercise raw wall containment and its ordering after QPC containment.
+    /// # Panics
+    /// Panics if an equal reading refuses, a reversal passes, or the original refusal changes.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, target_os = "linux")
+    ))]
+    #[test]
+    fn packet_filetime_must_fit_the_original_job_wall_readings() {
+        use ProtectedNativeJobCaptureRefusal::{
+            BeforeOpening, FiletimeAfterClosing, FiletimeBeforeOpening,
+        };
+
+        type Case = (
+            [i64; 2],
+            [u64; 2],
+            Result<(), ProtectedNativeJobCaptureRefusal>,
+        );
+        let frequency: NonZeroU64 = NonZeroU64::MIN;
+        let opening: JobClockBracket = JobClockBracket::fixture(frequency, [-8, -5], 1);
+        let closing: JobClockBracket = JobClockBracket::fixture(frequency, [5, 8], u64::MAX - 1);
+        let cases: [Case; 6] = [
+            ([-5, 5], [1, u64::MAX - 1], Ok(())),
+            ([-4, 4], [2, u64::MAX - 2], Ok(())),
+            ([-5, 5], [0, u64::MAX - 1], Err(FiletimeBeforeOpening)),
+            ([-5, 5], [1, u64::MAX], Err(FiletimeAfterClosing)),
+            ([-5, 5], [0, u64::MAX], Err(FiletimeBeforeOpening)),
+            ([-6, 5], [0, u64::MAX], Err(BeforeOpening)),
+        ];
+        for (qpc, filetime, expected) in cases {
+            let span: NativeCaptureExtent = NativeCaptureExtent {
+                frequency,
+                qpc,
+                filetime,
+            };
+            assert_eq!(span.check_job_brackets(opening, closing), expected);
+        }
+    }
+
+    /// Challenge each bracket's frequency and the precedence over both order refusals.
+    /// # Panics
+    /// Panics if either unequal frequency is ignored or if order is decided first.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, target_os = "linux")
+    ))]
+    #[test]
+    fn packet_qpc_span_checks_both_job_frequencies_before_order() {
+        let common: NonZeroU64 = NonZeroU64::MAX;
+        let other: NonZeroU64 = NonZeroU64::MIN;
+        let span: NativeCaptureExtent = NativeCaptureExtent {
+            frequency: common,
+            qpc: [-8, 14],
+            filetime: [0; 2],
+        };
+        for [opening, closing] in [[common, other], [other, common], [other; 2]] {
+            assert_eq!(
+                span.check_job_brackets(
+                    JobClockBracket::fixture(opening, [-9, -7], 1),
+                    JobClockBracket::fixture(closing, [13, 15], 0),
+                ),
+                Err(ProtectedNativeJobCaptureRefusal::FrequencyChanged),
+            );
+        }
+    }
 
     /// Challenge the original seam, including different time coordinates.
     /// # Panics

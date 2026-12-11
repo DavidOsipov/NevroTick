@@ -8699,7 +8699,13 @@ are under `resume-pr47-20261210.xUHU9wtG/aud9-final-check-20261210.gnfULmBu/`.
 | `dependency-graph-current-r3.log` | `6ee89acfd65a2f960ee082e635b11dc022adbac227878042151661a5653c1256` |
 
 The [hosted failure](https://github.com/DavidOsipov/NevroTick/actions/runs/48520043895/job/149060108326)
-remains attached to `e7cfab1`. The repaired checkout has no hosted result.
+remains attached to `e7cfab1`. The corrected signed `af6a55a` candidate
+passed [Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/48655113766),
+including the default and explicit KE graph and execution stages. The job log
+binds the full candidate SHA and records both successful portable stages.
+The PR41-only standalone fixture job was skipped. The separate
+[Repository security run](https://github.com/DavidOsipov/NevroTick/actions/runs/48655113986)
+passed. These results have the published candidate's source identity.
 
 ### W11 dynamic-code prohibition in the guarded service pack inputs — 10 December 2026
 
@@ -8891,3 +8897,447 @@ before using the static route as a delivery candidate.
 | `probe-execution-r2.json` (aggregate timeout) | `514d3d718716307a98b79739b1f9c523ecadf60512c05f77987cc3a9f0e11d36` |
 | `dynamic-partial-readback.json` | `97adf182911f57fbf7f00f6eae575270ba175e5c3bb83a58d327ce83afb76f0c` |
 | `comparison-retirement.json` | `87ec8564797fe5c7b1fef5cadcdfaf9201ba765cd63877da847dddb121838eb3` |
+
+#### First static-only guarded service link — 11 December 2026
+
+W11-W10/P6 and CHECK-16/18/20/23/26. The earlier 570-second comparison
+remains incomplete. This first static-only dispatch used a separate
+480-second allowance and took 318.473 seconds. Preflight found that the
+private symbol-copy loop assigned a PDB path to the final receipt variable.
+The new private snapshot uses a distinct copy path. The changed producer
+received fresh graph and privilege checks before either static link. The
+graph passed all six commands and the checkpoint passed all twelve. The
+snapshot was `20ec3944c72c9c8f8b4a403887eba3d11d8c92cd` with 1,006 bound
+inputs. The original CRT archives, type-server PDBs, reviewed vendor
+files, SDK and tools matched their pins. The first dynamic arm
+remains the previously retained partial readback.
+
+The original C entry compiled and both selected service EXEs linked.
+The actual commands retain `/WX`, the guarded entry, separate linker maps
+and the full x86-64-v3 hardening vector. The static arm appends only the
+selected CRT flag and uses the sealed companion archives. Both images
+refused the existing dynamic-CRT TLS-index provenance rule. The private
+recipe records the specific refusal and leaves the stage incomplete.
+
+Independent readback matched both fresh PE/PDB pairs and their maps. It
+verified the entry, hardening and empty pre-entry callback lists. The
+original TLS index location agreed between PE, LLVM and the map. Each
+`mainCRTStartup` resolves to `libcmt:exe_main.obj`, and each `_tls_index`
+resolves to `libcmt:tlssup.obj`. Both objects are uniquely present in the
+pinned archive. Each image has 23 direct imports and zero delay imports.
+Relative to the earlier dynamic readback, each removes `vcruntime140.dll`
+and six UCRT API sets and adds four Windows Core API sets. The loader's
+actual resolution and initialization still require native evidence.
+
+The next static candidate needs an explicit CRT startup profile that binds
+the original executable and TLS index to their exact static archive
+members and preserves other pre-entry checks. The matching runtime
+distribution and servicing terms, the other Windows roles, exact native
+behavior and signed MSIX qualification retain their existing owners.
+
+| Receipt under `p6-static-first-arm-20261211.k03mdt5u/` | SHA-256 |
+| --- | --- |
+| `p6-static-source-graph.json` | `d23945759c24b5b463fe86bc85b28afe7a6c00c82eca3544927c74ca591445a4` |
+| `p6-static-source-checkpoint.json` | `837b04bfbc3af9c4e1cbeae5632be6593b5e33af90aa40cd6d2da558aa3de0e8` |
+| `cross-p6-static.json` (incomplete) | `a655bbc9351d4f797a23688abd11172792d61625cb7feb20dd914875f5cebdbe` |
+| `static-observed-readback.json` | `3863b1629bef84e80ed06f2b24b9bbc59cca85e413fe40a94e1a8b9faead2a72` |
+| `execution.json` | `2a1904103e23bc8e13ab533f99a8045428532572dc2b84628e47fd7935a848d1` |
+| `retirement.json` | `c1435184e3ee5794f8e2ea6fec73adc495b1d6343f32e3ed56c2558fd19dcfc4` |
+
+#### Guarded-service CRT comparison readback — 11 December 2026
+
+W11-W10/P6 and CHECK-16/18/20/23/26. The shared reader now accepts an
+explicit `static-comparison` profile for the two guarded service fixtures.
+It requires the PE's mapped TLS index, binds `mainCRTStartup` to
+`libcmt:exe_main.obj` and `_tls_index` to `libcmt:tlssup.obj`, and checks
+the exact 23 direct imports with zero delay imports. The configured
+cross-link and package-staging routes still select the dynamic reader.
+The Inert builder and manifest pins were refreshed for the shared reader.
+Existing build receipts retain their original source and reader digests.
+
+Under isolated Python 3.12.3, readback accepted all four retained Engine
+and Broker PE/PDB/map sets with the intended profiles and refused all four
+crossed selections at the CRT-origin checks. Each input was matched to its
+original receipt, including map role and digest, PE/PDB identity, empty
+pre-entry TLS callbacks, exact imports and the `0xA00` hardening declaration.
+The readback program and `readback.json` are in
+`p6-crt-profile-readback-20261211.1kTIDGWv/`. The result SHA-256 is
+`a1803a5d9c5305cece978778db576de17fcbd7a909c813fe45086976ec6152aa`.
+
+The PE, cross-link, Inert builder, release-role, service payload and artwork
+payload suites passed 35, 44, 11, 89, 28 and 39 tests respectively. The new
+controls exercise mixed CRT origins, missing TLS, and added, removed,
+duplicate and delayed imports. The initial portable runner's small file
+limit stopped two sparse PE controls, and its temporary filesystem fell
+below the Inert builder's setup floor. A bounded isolated rerun allowed the
+existing sparse fixtures and used private scratch with adequate headroom.
+The first retained-artifact run stopped at an invalid read-only bind target
+before Python ran. The successful run used separate read-only receipt binds.
+
+The earlier configured comparison remains incomplete. This checkpoint
+establishes readback of the retained pairs. Re-entry for the configured
+comparison requires current source-bound graph and privilege receipts,
+the selected CRT route and a finite comparison budget. Native loading and
+servicing, redistribution, signing and installed MSIX qualification remain
+with their existing owners.
+
+#### Configured guarded-service CRT comparison — 11 December 2026
+
+W11-W10/P6 and CHECK-16/18/20/23/26. Both guarded service roles completed
+the dynamic and static comparison links on private tree
+`fb1b25d36195348b735f143a603115df1afc2ed9`. The graph, privilege and
+cross-link receivers bound the same 1,006 inputs with canonical SHA-256
+`0473e791d5b82bb9c0325058e81545e9e42192063b812a7226fd992c2b62aa3f`.
+Six graph commands, twelve privilege commands and four commands per link
+arm passed with input bookends. The private static arm appended
+`+crt-static` to the admitted target flags and bound the original CRT
+libraries and type-server PDBs to their sealed copies. The usual fixture
+build and package stager still select the dynamic profile.
+
+The first graph passed its six commands and input bookends. The outer
+supervisor stopped on an adopted child entry before the privilege stage.
+It spent 31.806 seconds and retired its owned processes. The child's
+historical state is unknown. The corrected supervisor uses nonblocking
+reaping to distinguish terminal children from remaining live work. Local
+controls covered no child, an exited child and a live child. The rerun
+recorded 26 adopted children exiting zero and no remaining live child at
+a stage boundary. It spent 389.943 seconds under the remaining
+448-second allowance. Both attempts totaled 421.749 seconds under the
+original 480-second limit. The passing attempt retired its scratch.
+
+Independent readback matched the linker ledgers, original role maps,
+entry objects, exact PE/PDB pairs and LLVM output. It verified the
+x86-64-v3 target and the full linker flag vector, including strict CET
+compatibility and `0xA00` dependent load flags. Each static image used the expected
+`libcmt` startup and TLS-index members. The dynamic images used the
+corresponding `msvcrt` members. All four crossed profile selections refused.
+Both static images had 23 direct modules and zero delay imports. Both
+dynamic images had 26 direct modules and zero delay imports. Each static
+image was 105,984 bytes larger. The separately compiled entry objects
+differed only in the COFF timestamp field. The first readback treated the
+object hashes as equal. The corrected readback verified both original
+hashes and compared bytes outside that field without relinking.
+
+| Record under `p6-configured-crt-20261211.qg_sxonh/` | SHA-256 |
+| --- | --- |
+| `dispatch/execution.json` (incomplete outer stop) | `1cdc069a2024dfa5cc2c06ce8715a888c1e4aa87f80445fe1edad9e7620ba70f` |
+| `dispatch-r2/execution.json` | `0c7dc524448182799ac1c1a99ddca02d4f116c66f2633c2c8c58db457aeb3c56` |
+| `dispatch-r2/p6-current-crt-r2-graph.json` | `fe5f6372e98fea2ea414e6db0084f3c73ccb429b9b7589c403d89a2dcbeaf7c1` |
+| `dispatch-r2/p6-current-crt-r2-privilege.json` | `ce3d091b2f2d39b9485437f59e98754aee4208a6825cd840c86bf30f51a38a05` |
+| `dispatch-r2/cross-p6-current-crt-r2-dynamic.json` | `bd6ded655c19aae11578ff0fbfc1ffb9dade79e09c9410062a50e5ac2df16662` |
+| `dispatch-r2/cross-p6-current-crt-r2-static-comparison.json` | `f05d4a0e56bb8655f2835b9ce33900361effd290941ef80a8edc6ccba7467082` |
+| `readback-final.json` | `0686f149496c0600a0658156552641205d3fc51ca235bb9a98894034009d3a2a` |
+| `final-source-readback-and-retirement.json` | `477789b088b94e998cc23f6295b201bae748d20da6bc23653e81b8035ff66b13` |
+
+This closes the guarded-service static comparison. The delivery owner
+still needs a supported CRT and servicing choice for all shipped roles,
+native loading evidence, and the complete signed MSIX lifecycle.
+
+#### Historical fixture dependency producer controls — 11 December 2026
+
+AUD9-E3 exercises the real resolver producer with the exact retained
+standalone `serde_json` 1.0.154 and 1.0.157 lock and manifest history.
+The registry acquisition child is modeled. The producer publishes the
+exact approved lock and retained decision on success. The controls
+challenge a changed proposal or accepted manifest before acquisition,
+and copied or accepted manifest drift during acquisition. Each refusal
+checks whether the child was reached and requires no published result.
+Two independent guard-omission controls failed as intended. The prior
+guarded replay remains the actual resolver evidence.
+
+All 54 dependency and 44 cross-link Python controls passed. The verifier
+suite passed 239 of 240 cases on its first run. The harness's CPU ceiling
+prevented the remaining kernel control from applying its own configured
+limit. A focused run under a sufficient outer ceiling passed the same
+control. The verifier selection also covers AUD9-QA1's typed linked-entry
+fixture bindings.
+
+| Log under `aud10-engine-20261211.sSxdwtNl/` | SHA-256 |
+| --- | --- |
+| `python-dependency.log` | `f88f64c10ee7714ddc057acebbd832f2b2005c5a205d4d041cf9295163783b4c` |
+| `python-cross.log` | `2f9f8a99d946d6ed43a6542651d5d26127a2e2d111b1f7538397a26d27268230` |
+| `python-verify.log` (outer CPU-limit error) | `f1521d525120ebdaf54c3b19b15b8711b4e0dcd1c11cbb4b7c9d2b1b82b8872c` |
+| `python-verify-kernel-r2.log` | `3c82ec63671c5f6b54f346f0b66bbe1e76fc7d22c9f23adf08490b056f826269` |
+
+#### Guarded service startup sequencing control — 11 December 2026
+
+AUD10-T2 exercises the fixed Engine and Broker startup sequence used
+before the SCM connection. The sequence returns the original policy
+failure immediately. The portable refusal test observes the dynamic-code
+failure and the absence of later policy calls or SCM dispatch for both
+roles. Healthy controls reach the corresponding dispatcher exactly
+once. The native adapter keeps the existing individual API calls and
+error conversions. The Windows-target refusal control uses the exact
+dynamic-code error variant. Native policy and SCM execution remain open.
+
+The frozen tree `1464a0a90d720f540bfc06a1d28e78b961c87039` passed six
+graph and twelve privilege commands. Both ordinary and optimized
+fixture selections passed all 229 recorded tests, including the two
+startup controls. The Windows-target compiler and Clippy scope passed.
+Two guard changes in private scratch demonstrated failure when the
+startup owner discarded the typed refusal or requested dispatch anyway.
+The stock guarded link then admitted the exact revised roster and
+completed all four commands, with both Engine and Broker PE/PDB pairs.
+Independent readback matched the receipts, linker ledger and role maps.
+Both images retain `0xA00` and the stock 26-module direct import roster
+with zero delay imports. This is build evidence for the two inert roles.
+
+| Record under `aud10-engine-20261211.sSxdwtNl/service/` | SHA-256 |
+| --- | --- |
+| `dispatch/aud10-startup-graph.json` | `4bf883a057baee2b04543f00b8319ed6249454c0a444e3e93c35bbe0372ca828` |
+| `dispatch/aud10-startup-privilege.json` | `61e48e925efe20762abe8eda5e8ed4f56fcdbcd1e8eeee3fb162cba7c657eeb9` |
+| `dispatch/execution.json` | `6ef50e4a2f07c29e19ab0ea34254a88c97ad646e26d03c2bed9d0811e3b24b30` |
+| `dispatch-link/cross-aud10-startup-stock.json` | `7452d8549c625654423fdda59a65b4d9dcd88268e8ed92bc46c4530b62de182e` |
+| `dispatch-link/execution.json` | `cc35521a91d967ef700e120c376d705623458fb9722835d702bc153e4e13bca5` |
+| `link-readback.json` | `53d0a99e3ec393a078da06c33c687cabf8cb935263ceeef252661b5378e4b461` |
+
+#### Configured guarded UI CRT comparison — 11 December 2026
+
+W11-W10/P6 and CHECK-16/18/20/23/26. The explicit guarded UI PE
+reader binds the static startup to `libcmt:exe_main.obj` and the
+linked TLS index to `libcmt:tlssup.obj`. It also checks the original
+COFF gate, transfer instructions and targets, and the mapped image's
+hardening and relocation rules. Configured build and package consumers
+use the dynamic profile. Portable verification passed 36 PE controls,
+seven service entry controls, four Windows source-role controls and two
+Inert builder pin and custody controls. A separate source review traced
+both profiles and the derivative pins.
+
+The private static build used the configured Windows link row with
+x86-64-v3, CFG, strict CET, ASLR, NX, `0xA00` and `/WX`. It appended
+only `+crt-static` to the target flags and supplied the two original
+type-server companions beside their respective CRT libraries. The first
+two links reached LLD and exited 101. The first identified seven SDK
+names with different filename case. Supplying those aliases
+revealed one more name. The final dispatch used the complete lowercase
+projection of the admitted SDK library set. It verified every original,
+checked for case collisions and added 179 aliases for byte-identical files.
+The retries reused the owned build directory. The three dispatches spent
+544.050 seconds under the original 680-second allowance.
+
+The static image linked and passed all 22 selected commands on private
+tree `2eda51e428f3f7adfc1bdf715b9d019bdfd003d6`. Its 877 source inputs hash to
+`25c0e0abb50f6e2db513b03eac2c1cc0e95f0671a702b7da00fea833ba73efce`. Independent readback matched
+the exact PE/PDB pair, resources, imports, map and original COFF object to
+the link receipts. The retained dynamic control comes from the
+[guarded component checkpoint](windows11-integration.md#build-the-matching-guarded-artworklab-inputs--11-december-2026).
+The selected Windows graph, original SDK and compiler inputs, and
+compiled UI resource match. The intervening changes affect Engine, platform and
+verification sources outside the UI link inputs. The two original entry
+objects differ only in the COFF timestamp. The current reader accepted each
+image under its own profile and rejected both crossed choices at the
+CRT member check.
+
+The static image declares 20 direct imports and the retained dynamic
+image declares 27. Both have zero delay imports. Static linkage removes
+the direct `vcruntime140.dll` import and six direct UCRT API-set imports.
+No other direct import changed. This is a statement about the linked
+PE, with native loader and servicing behavior still open.
+
+| Receipt under `p6-guarded-ui-crt-20261211.LBsOyL5Y/` | SHA-256 |
+| --- | --- |
+| `qualification-r1.json` | `a05a226cca4c23b146c8983b9579d02e05db6b0e9545cb22eb152387b57a3f24` |
+| `qualification-r2.json` | `996d241f3117a7b45186e5e269aed88ca60c24f62943a1f59f1632a941c09fe6` |
+| `qualification.json` | `d8e6461811161225c1640ee470c7b19ec22c44b1cad2f13ac842318c77c0cc7f` |
+| `static-comparison/readback.json` | `c8b9707104056d06ce5bc6e98a628d0522aabaaf559f14d8525fd8b8cdaef1f8` |
+| `retained-readback-r3.json` | `eb71ef2e55db08ef018f2be4eefdd233c733152ed0645215050cdb501f165390` |
+
+This is cross-build evidence for the guarded UI. The package still needs
+one supported runtime and servicing choice, admitted loaded-module and
+startup observations, PRI and archive readback, and the complete signed
+MSIX lifecycle.
+
+#### Bind the guarded UI CRT startup members and compare package roles — 11 December 2026
+
+B1/B3, W11-W10/P6 and CHECK-16/18/20/23/26. Read the guarded
+Slint UI from the retained [matched ArtworkLab handoff](windows11-integration.md#build-the-matching-guarded-artworklab-inputs--11-december-2026).
+The original receipt binds the PE, linker map and Microsoft library
+inventory. Its exact 8,228,734-byte `msvcrt.lib` was available.
+In isolated WSL, LLVM listed one member each for `exe_main.obj`,
+`gs_support.obj` and `tlssup.obj`. Their AMD64 COFF definitions and
+original paths match the map rows for `mainCRTStartup`,
+`__security_init_cookie` and `_tls_index`.
+
+The linked PE matches all 18 startup bytes and 191 cookie routine bytes
+after resolving the original two and eight relative relocations.
+The startup call reaches the checked cookie routine. The tail jump uses
+the map's local CRT continuation. The COFF `_tls_index` is four bytes of
+uninitialized writable storage. Its mapped symbol is the PE TLS
+directory's index destination. Four controls refuse a crossed library
+origin, changed linked instruction bytes, a consistently shifted cookie
+map target and a consistently shifted TLS map symbol. The first shell
+attempts stopped on isolated command lookup and archive-name matching.
+The first decoded attempt found the CRT continuation in LLD's static
+symbol table. The corrected reader selects that exact static row
+separately from the public table. Independent source and receipt review
+confirmed the final controls and scoped attribution. No Windows image ran.
+
+A separate isolated readback decoded eight exact PEs from the matched
+three-role handoff and the historical CRT comparisons. The dynamic
+service artifacts at both checkpoints have identical module sets.
+The static alternatives retain their original receipts and source cohorts.
+Each readback checked unique descriptors, zero delay imports and the
+`0xA00` dependent-load declaration.
+
+| Guarded role | Direct modules, matched dynamic | Direct modules, static comparison | Static linked size delta |
+| --- | ---: | ---: | ---: |
+| Slint UI | 27 | 20 | +174,592 bytes |
+| Laboratory Engine | 26 | 23 | +105,984 bytes |
+| Laboratory Broker | 26 | 23 | +105,984 bytes |
+
+All three static comparison images remove the direct `vcruntime140.dll`
+import and six UCRT API-set imports. Each static service adds four
+Windows API-set imports. Actual early, transitive and lazy loads,
+installed service activation, the production maintenance helper and
+the exact production CRT and SBOM inventory remain open. The current
+configured link, payload and archive checks keep the dynamic baseline.
+
+| Record under `v1-integration-20261211.2aYk0oer/` | SHA-256 |
+| --- | --- |
+| `startup-attribution.json` | `4da7af8a5f58f5beee2bdfab962696c62f2a6dcd3dbac01bfb494f84ea6b540a` |
+| `role-readback.json` | `ca7e24764a3dc6fb922a1e740c92161b89578b47f7e4fc2e7d6b2a989ca25365` |
+| `check_ui_crt_members.py` | `06f879891794bf40559d9bb3571cf853dd5626713bd02125f3b26e05878e62ea` |
+| `compare_crt_roles.py` | `afdb1be09b5527806841dbff4c8e2a7a3194ac496c5c317ce7aeaf9f4c41c9a7` |
+
+**W11-W10 runtime delivery decision preparation.** The single-package
+contract includes all required runtime payloads and excludes a separate
+runtime prerequisite. Central redistribution gives independent Microsoft
+servicing and requires separate runtime installation. Microsoft's Desktop
+Bridge guidance uses the associated runtime framework for dynamically
+dependent packaged applications. A framework route needs evidence of
+supported delivery within the current contract, including clean loading
+and no-login service behavior. An app-local copy still needs support and
+distribution clearance for this route. The provisioned Sandbox supplies
+laboratory runtime evidence. [Packaging limits](../docs/windows-time-architecture.md#1810-packaging-tools-and-dependency-limits) ·
+[Single-product contract](../docs/windows-time-architecture.md#191-mandatory-single-product-contract) ·
+[Microsoft CRT deployment](https://learn.microsoft.com/cpp/windows/deployment-in-visual-cpp?view=msvc-180) ·
+[Desktop Bridge CRT guidance](https://learn.microsoft.com/en-us/troubleshoot/developer/visualstudio/cpp/libraries/c-runtime-packages-desktop-bridge).
+
+Static linkage is the closest current comparison to the single-package
+requirement. Microsoft recommends centrally serviced DLLs where delivery
+permits them. Static linkage requires a new NevroTick build and release
+for a CRT fix. Before route selection, W11-W10 must join the per-role
+runtime and rights inventory with build and release owners. Establish
+applicable distribution terms for the exact toolset and assign CRT
+advisory intake, pinned rebuild, signing and complete TUF update.
+W11-W05/W11-W10 own the admitted client and server observations.
+Verify clean install, cold and lazy module closure, effective
+mitigations, maintenance and recovery. Assess the System32-only flag
+against each final role's admitted module closure. Production linkage,
+distribution clearance and release approval remain open.
+[Microsoft deployment methods](https://learn.microsoft.com/cpp/windows/choosing-a-deployment-method?view=msvc-180) ·
+[Microsoft dependent-load flags](https://learn.microsoft.com/en-us/cpp/build/reference/dependentloadflag).
+
+#### Check the guarded UI's linked CRT transition at artifact admission — 11 December 2026
+
+B1/B3, W11-W10/P6 and CHECK-16/18/20/23/26. The current object-backed UI
+reader checks the bounded executable 18-byte `mainCRTStartup` sequence
+after the existing gate-to-CRT comparison. It decodes the relative call
+to `__security_init_cookie` and the tail jump to the local CRT
+continuation. The call uses the selected profile's unique executable
+`gs_support.obj` public. The tail jump uses the selected `exe_main.obj`
+static symbol. Both addresses must agree with the map and PE, be distinct
+and lie outside the compared startup bodies. An eight-byte loader
+relocation write must be disjoint from the 18-byte CRT body as well as
+the existing guarded entry. The two target bodies require separate
+evidence. The original Microsoft member attribution remains separately
+bound to its exact artifacts.
+
+Fresh Windows build readback, relocated handoff inspection, ArtworkLab
+payload staging and archive inspection all reach the object-backed
+reader. Historical map-only receipts continue through map-based
+admission. The shared-reader pin in the Inert builder and the
+builder pin in the source policy were refreshed. The dynamic product
+profile and private static comparison keep their original selection.
+
+The unchanged predecessor accepted all 15 malformed PE or map controls.
+It also accepted the copy of the handoff with a changed CRT instruction
+under repinned inputs and the archive control with a crossed cookie
+map origin under a new receipt pin. The corrected readers refused each
+case and accepted the original inputs. Synthetic controls exercise both
+relative targets, instruction shape, the original member and static
+table, and raw DIR64 writes that touch or cross the CRT interval.
+
+In separate network-isolated WSL execution, both exact December 11
+UI PE/map/object triples passed the current reader. The earlier
+December 10 object-backed triple also passed a fresh readback at its
+original identities. The configured MSIX inspection reconciled all 63 held files in the retained
+matched handoff, with `assembly_ready=false`.
+
+The final targeted checks passed 40 PE tests, 89 role-source controls,
+18 verifier MSIX tests, and 141 Inert, service and ArtworkLab
+staging and archive controls. The broader verifier run reached the
+new handoff case successfully and stopped before its full summary at
+its 95-second ceiling. The configured MSIX selection was then
+executed in full. One first service archive run lacked the required
+isolated Python flag. One Inert control stopped on its normal 4 GiB
+storage preflight. Both setup errors were retained and the same
+controls passed with isolated Python and adequate private scratch.
+Native Windows execution, release CRT selection and complete signed
+and installed MSIX qualification remain open.
+
+The updated reader and policy pass the strict fixture check. The
+product admission captures 859 inputs at
+`9ae2a5c3dbfc0814ba9e659b8f62f0516e140f1f3653f9921eecbdccbac91401`. The
+raw checks, predecessors and retained-input readback are recorded in
+`b3-ui-crt-transition-20261211.ibvgPYWS/evidence.sha256`, SHA-256
+`d102765ffa4c22ed326519e9ebded64082e63b3264bc926b586c4ac7c719a9c0`.
+
+#### Refuse late terminal observations in the guarded compiler owner — 11 December 2026
+
+B1, W11-W05/W11-W10 and CHECK-20/25/26/27. The fixed compiler
+owner previously returned a completed process/job/pipe observation
+before testing its 120-second post-launch work cutoff. If the final
+observation completed at or after the cutoff, the caller could
+continue to validate and transfer the DLL as an observation.
+
+Each observation cycle now checks the original cutoff before polling.
+After the original process signal, empty job, both diagnostic pipe
+EOFs and exit status, acceptance requires a new clock reading strictly
+before that same cutoff. Pending work waits for at most the remaining
+time, capped by the existing ten-millisecond polling interval. A
+timeout goes through the existing forced retirement and handle-close
+path with the original typed refusal. The separate 30-second
+retirement budget continues to govern settlement during cleanup.
+These checks bound acceptance around the existing native observations.
+Actual behavior of those calls and guest cleanup still need native
+evidence.
+
+The portable boundary test preserved the earlier success-first
+ordering as its failing control. An otherwise complete observation at
+equality returned a completed report and failed the exact assertion.
+The repaired decision accepts completed and pending cases one
+nanosecond before the cutoff and refuses both at equality and after
+it. This test exercises the same acceptance decision as the Windows
+loop. It uses model observations and executes no Win32 calls. The
+cross-link roster is rebound to the independently admitted 237 test
+names plus the single new boundary case. The platform and doctest
+rosters remain as previously bound. The 11 fixed compiler-plan
+controls and all 44 cross-link Python controls passed.
+
+The first graph setup stopped because the isolated checkout lacked its
+ignored receipt directory. Creating that directory allowed the configured
+graph to run without changing source or admission. On frozen tree
+`320b743bca11eb0a1836a60c3a1f140d46e9ff86`, all six graph and twelve
+source commands passed, with 238 fixture tests in each of the ordinary
+and optimized GNU rows. The new boundary test ran in both profiles.
+Windows-target Clippy and the two configured diagnostic cross-link
+commands passed. Independent readback verified the exact roster delta,
+the 1,008 inputs at `ce618ba25bf5e67214c343664afa6fd7bb42a6a5e031f62dd7e917413ec6ac57`, and
+the emitted PE/PDB pair.
+
+| Record under `b1-compiler-completion-cutoff-20261211.PPRtZ6xJ/` | SHA-256 |
+| --- | --- |
+| `graph-setup.log` | `67dcaabad8c07e9ba21b952109f0681543f4a75768cba706c8bd2d5977d110b0` |
+| `red.log` | `822d3c55fb4a417564e8b24369220fb14b99a64229e350ba85041268c902770e` |
+| `green.log` | `72af7b60b666b6e4bb7b2c53a5d1818aca16b5bd645a6027d1a66dac6cf1515f` |
+| `qualified/b1-compiler-completion-cutoff-20261211-graph.json` | `b8e60bcc5d54734a05d1e1ead8e4d7545dda85e3211dcc1e5a5b0763d4b772a8` |
+| `qualified/b1-compiler-completion-cutoff-20261211-source.json` | `2eee670ab85aae126fe527c7eb4ee89bf6bf4bf16023165780fb3287caddbb3b` |
+| `qualified/cross-b1-compiler-completion-cutoff-20261211-link.json` | `707d7932a16e670b1b5263bf4fad24b7d57eda2dd99be348fa750cd809f3264e` |
+| `readback.json` | `e462a6f14b1312018708558319f94691e11155c77b365b179aa1e1302b523118` |
+
+The native timeout-to-retirement control still needs the admitted
+ordinary actor, protected paths, bounded writes, exact compiler and
+references, and confirmed process/job/stream observations. The Windows
+compiler was not dispatched. DLL pinning, package and release gates
+keep their existing scope.

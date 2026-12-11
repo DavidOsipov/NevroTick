@@ -21,6 +21,7 @@ MAX_PDB_BYTES = 256 * 1024 * 1024
 MAX_UI_ENTRY_OBJECT_BYTES = 64 * 1024
 MAX_UI_ENTRY_MAP_BYTES = 32 * 1024**2
 _MAX_UI_ENTRY_IMPORT_SLOTS = 4096
+_UI_CRT_STARTUP_BYTES = 18
 SERVICE_ENTRY_NAME = "nevrotick_service_entry"
 SERVICE_ENTRY_OBJECT = "service-entry.obj"
 _MSF_MAGIC = b"Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0"
@@ -48,6 +49,8 @@ class _TlsIndexLocation(NamedTuple):
 
 
 DependentLoadProfile = Literal["app-and-system32", "system32-only"]
+ServiceCrtProfile = Literal["dynamic", "static-comparison"]
+UiCrtProfile = Literal["dynamic", "static-comparison"]
 _DEPENDENT_LOAD_FLAGS: dict[DependentLoadProfile, int] = {
     "app-and-system32": 0xA00,
     "system32-only": 0x800,
@@ -400,16 +403,20 @@ def _linked_public(public_rows: str, name: str, role: str) -> tuple[int, int, in
     return int(segment, 16), int(offset, 16), int(address, 16), origin.strip()
 
 
+_LLD_PUBLIC_HEADER = re.compile(r"(?m)^[ \t]+Address[ \t]+Publics by Value[ \t]+Rva\+Base[ \t]+Lib:Object[ \t]*\r?$")
+_LLD_ENTRY = re.compile(r"(?m)^[ \t]+entry point at[ \t]+([0-9A-Fa-f]{4}):([0-9A-Fa-f]{8})[ \t]*\r?$")
+
+
 def _linked_preentry_declarations(
     data: bytes, map_text: str, *, subsystem: str, role: str, gate_name: str,
     gate_origins: tuple[str, str], map_limit: int, crt_member: tuple[str, str] | None = None,
+    tls_library: str = "msvcrt", require_tls: bool = False,
 ) -> dict[str, object]:
     """Reconcile the LLD startup and TLS publics with the selected PE bytes."""
     observed, tls_index = _preentry_declarations(data, subsystem=subsystem, role=role)
     _require(type(map_text) is str and 0 < len(map_text) <= map_limit,
              f"{role} startup readback requires a bounded LLD map.")
-    public_headers: list[re.Match[str]] = list(re.finditer(
-        r"(?m)^[ \t]+Address[ \t]+Publics by Value[ \t]+Rva\+Base[ \t]+Lib:Object[ \t]*\r?$", map_text))
+    public_headers: list[re.Match[str]] = list(_LLD_PUBLIC_HEADER.finditer(map_text))
     _require(len(public_headers) == 1, f"{role} LLD map has no unique public symbol table.")
     public_header: re.Match[str] = public_headers[0]
     preferred: list[str] = re.findall(
@@ -421,9 +428,7 @@ def _linked_preentry_declarations(
     _require(len(preferred) == 1 and int(preferred[0], 16) == base,
              f"{role} LLD map preferred address differs from the PE image base.")
     image_size: int = struct.unpack_from("<I", data, optional + 56)[0]
-    map_entry: re.Match[str] | None = re.compile(
-        r"(?m)^[ \t]+entry point at[ \t]+([0-9A-Fa-f]{4}):([0-9A-Fa-f]{8})[ \t]*\r?$"
-    ).search(map_text, public_header.end())
+    map_entry: re.Match[str] | None = _LLD_ENTRY.search(map_text, public_header.end())
     if map_entry is None:
         raise ValueError(f"{role} LLD map has no public symbol table terminator and entry point.")
     public_rows: str = map_text[public_header.end():map_entry.start()]
@@ -450,38 +455,51 @@ def _linked_preentry_declarations(
     crt: int = rvas["mainCRTStartup"]
     _require(gate == observed["entry_rva"] and crt != gate,
              f"PE entry is not the distinct {role} baseline gate with the original CRT symbol.")
+    _require(not require_tls or tls_index is not None, f"{role} startup requires the mapped CRT TLS index.")
     if tls_index is not None:
         segment, offset, address, origin = _linked_public(public_rows, "_tls_index", role)
         _require(_TlsIndexLocation(segment, offset, address) == tls_index,
                  f"{role} TLS index differs from the linked CRT symbol.")
         library, _, member = origin.partition(":")
-        _require(library == "msvcrt" and PureWindowsPath(member).name == "tlssup.obj",
+        _require(library == tls_library and PureWindowsPath(member).name == "tlssup.obj",
                  f"{role} TLS index CRT origin differs.")
     return {**observed, "crt_startup_rva": crt}
 
 
-def service_link_preentry_declarations(data: bytes, map_text: str) -> dict[str, object]:
-    """Bind the fixed console gate and distinct CRT public to executable image bytes."""
+def service_link_preentry_declarations(data: bytes, map_text: str, *,
+                                       crt_profile: ServiceCrtProfile = "dynamic") -> dict[str, object]:
+    """Bind the fixed console gate and the selected CRT publics to the image."""
+    _require(type(crt_profile) is str and crt_profile in ("dynamic", "static-comparison"),
+             "Unknown selected service CRT profile.")
+    static_comparison: bool = crt_profile == "static-comparison"
     return _linked_preentry_declarations(
         data, map_text, subsystem="console", role="Service", gate_name=SERVICE_ENTRY_NAME,
         gate_origins=(SERVICE_ENTRY_OBJECT, "/work/" + SERVICE_ENTRY_OBJECT), map_limit=2 * 1024**2,
+        crt_member=("libcmt", "exe_main.obj") if static_comparison else None,
+        tls_library="libcmt" if static_comparison else "msvcrt", require_tls=static_comparison,
     )
 
 
 def ui_preentry_declarations(data: bytes, map_text: str, *, object_sha256: str,
-                             require_crt_member: bool = False) -> dict[str, object]:
+                             require_crt_member: bool = False,
+                             crt_profile: UiCrtProfile = "dynamic") -> dict[str, object]:
     """Bind the guarded GUI entry and distinct CRT public to executable image bytes.
 
-    Fresh-build readback also requires the selected CRT map member. The
-    caller checks call instructions and runtime dependencies separately.
+    Fresh-build readback checks the CRT startup map member. Static comparison
+    always binds that member and the mapped TLS index to the static CRT.
     """
+    _require(type(crt_profile) is str and crt_profile in ("dynamic", "static-comparison"),
+             "Unknown selected UI CRT profile.")
     _require(type(object_sha256) is str and re.fullmatch(r"[0-9a-f]{64}", object_sha256) is not None,
              "UI startup readback requires the exact gate object digest.")
+    static_comparison: bool = crt_profile == "static-comparison"
+    crt_library: str = "libcmt" if static_comparison else "msvcrt"
     leaf: str = f"nevrotick-ui-entry-{object_sha256}.obj"
     return _linked_preentry_declarations(
         data, map_text, subsystem="gui", role="UI", gate_name="nevrotick_ui_entry",
         gate_origins=(leaf, "/work/metadata/" + leaf), map_limit=64 * 1024**2,
-        crt_member=("msvcrt", "exe_main.obj") if require_crt_member else None,
+        crt_member=(crt_library, "exe_main.obj") if require_crt_member or static_comparison else None,
+        tls_library=crt_library, require_tls=static_comparison,
     )
 
 
@@ -663,10 +681,64 @@ def _ui_exit_process_slot(data: bytes, optional: int, sections: list[_Section], 
     return exit_slots[0]
 
 
-def _check_ui_entry_relocations(
-    data: bytes, optional: int, sections: list[_Section], image_size: int, entry: int, end: int,
+def _check_ui_crt_startup(
+    data: bytes, map_text: str, optional: int, sections: list[_Section], image_size: int,
+    entry: int, entry_end: int, crt: int, crt_profile: UiCrtProfile,
 ) -> None:
-    """Keep the compared entry bytes and the relocation table stable under rebasing."""
+    """Check the selected CRT's actual cookie call and tail transfer."""
+    crt_end: int = crt + _UI_CRT_STARTUP_BYTES
+    _require(crt_end <= entry or entry_end <= crt, "UI linked entry and CRT startup extents overlap.")
+    _check_executable_rva(data, optional, sections, image_size, crt_end - 1, "UI CRT startup end")
+    offset: int = _file_offset(sections, crt, _UI_CRT_STARTUP_BYTES, "UI CRT startup")
+    startup: bytes = data[offset:offset + _UI_CRT_STARTUP_BYTES]
+    # The pinned CRT reserves shadow space, calls the cookie initializer,
+    # restores the stack and jumps to the local continuation.
+    _require(startup[:5] == b"\x48\x83\xec\x28\xe8"
+             and startup[9:14] == b"\x48\x83\xc4\x28\xe9",
+             "UI CRT startup instructions differ.")
+
+    public: re.Match[str] | None = _LLD_PUBLIC_HEADER.search(map_text)
+    if public is None:
+        raise ValueError("UI CRT startup requires the linked public symbol table.")
+    public_end: re.Match[str] | None = _LLD_ENTRY.search(map_text, public.end())
+    static_headers: Iterator[re.Match[str]] = re.finditer(r"(?m)^[ \t]+Static symbols[ \t]*\r?$", map_text)
+    static: re.Match[str] | None = next(static_headers, None)
+    if public_end is None or static is None or public_end.end() >= static.start() or next(static_headers, None):
+        raise ValueError("UI CRT startup requires one linked static symbol table after the entry.")
+    base: int = struct.unpack_from("<Q", data, optional + 24)[0]
+    library: str = "libcmt" if crt_profile == "static-comparison" else "msvcrt"
+    transfers: tuple[tuple[str, str, str, str, int], ...] = (
+        ("security cookie", "__security_init_cookie", map_text[public.end():public_end.start()], "gs_support.obj", 5),
+        ("continuation", "?__scrt_common_main_seh@@YAHXZ", map_text[static.end():], "exe_main.obj", 14),
+    )
+    previous: int | None = None
+    for label, name, rows, member, operand in transfers:
+        segment: int
+        within: int
+        address: int
+        origin: str
+        segment, within, address, origin = _linked_public(rows, name, "UI CRT")
+        archive: str
+        object_path: str
+        archive, _, object_path = origin.partition(":")
+        _require((archive, PureWindowsPath(object_path).name) == (library, member),
+                 f"UI CRT {label} origin differs.")
+        destination: int = address - base
+        mapped: tuple[int, int] = _check_executable_rva(
+            data, optional, sections, image_size, destination, f"UI CRT {label}")
+        _require((segment, within) == mapped, f"UI CRT {label} map coordinate differs.")
+        _require(destination != previous and not (entry <= destination < entry_end or crt <= destination < crt_end),
+                 f"UI CRT {label} aliases checked startup code or its other target.")
+        displacement: int = struct.unpack_from("<i", startup, operand)[0]
+        _require(crt + operand + 4 + displacement == destination,
+                 f"UI CRT {label} transfer target differs.")
+        previous = destination
+
+
+def _check_ui_entry_relocations(
+    data: bytes, optional: int, sections: list[_Section], image_size: int, entry: int, end: int, crt: int,
+) -> None:
+    """Keep the verified startup code and relocation table stable under rebasing."""
     relocation: tuple[int, int] = _directory(data, optional, 5)
     if relocation == (0, 0):
         return
@@ -676,17 +748,22 @@ def _check_ui_entry_relocations(
     for target in _dir64_relocation_targets(data, sections, image_size, relocation, "UI"):
         _require(target + 8 <= entry or end <= target,
                  "UI linked entry is covered by a base relocation.")
+        _require(target + 8 <= crt or crt + _UI_CRT_STARTUP_BYTES <= target,
+                 "UI CRT startup is covered by a base relocation.")
         _require(target + 8 <= rva or rva + size <= target,
                  "UI base relocation overlaps its relocation directory.")
 
 
-def ui_linked_entry_declarations(data: bytes, map_text: str, *, entry_object: bytes) -> dict[str, object]:
-    """Bind the emitted entry bytes and their three linked call targets to the selected object."""
+def ui_linked_entry_declarations(
+    data: bytes, map_text: str, *, entry_object: bytes, crt_profile: UiCrtProfile = "dynamic",
+) -> dict[str, object]:
+    """Bind the object-backed gate and its linked CRT transition to the emitted image."""
     code: bytes
     sites: list[_UiEntryRelocation]
     code, sites = _ui_coff_entry(entry_object)
     observed: dict[str, object] = ui_preentry_declarations(
-        data, map_text, object_sha256=hashlib.sha256(entry_object).hexdigest(), require_crt_member=True)
+        data, map_text, object_sha256=hashlib.sha256(entry_object).hexdigest(), require_crt_member=True,
+        crt_profile=crt_profile)
     entry: object = observed["entry_rva"]
     crt: object = observed["crt_startup_rva"]
     if type(entry) is not int or type(crt) is not int:
@@ -701,7 +778,7 @@ def ui_linked_entry_declarations(data: bytes, map_text: str, *, entry_object: by
     _, virtual_size, _, raw_size = sections[number - 1]
     _require(within + len(code) <= min(virtual_size, raw_size) and entry + len(code) <= image_size
              and not entry <= crt < entry + len(code), "UI linked entry code or CRT extent is invalid.")
-    _check_ui_entry_relocations(data, optional, sections, image_size, entry, entry + len(code))
+    _check_ui_entry_relocations(data, optional, sections, image_size, entry, entry + len(code), crt)
     linked: int = _file_offset(sections, entry, len(code), "UI linked entry code")
     exit_slot: int = _ui_exit_process_slot(data, optional, sections, image_size)
     expected: bytearray = bytearray(code)
@@ -712,11 +789,13 @@ def ui_linked_entry_declarations(data: bytes, map_text: str, *, entry_object: by
         _require(entry + offset + 4 + displacement == destination, f"Linked UI {label} transfer target differs.")
         struct.pack_into("<i", expected, offset, displacement)
     _require(data[linked:linked + len(code)] == expected, "Linked UI entry instructions differ from the COFF object.")
+    _check_ui_crt_startup(data, map_text, optional, sections, image_size, entry, entry + len(code), crt, crt_profile)
     return observed
 
 
 def ui_linked_entry_readback(
     image: Path, link_map: Path, entry_object: Path, *, object_sha256: str, image_sha256: str,
+    crt_profile: UiCrtProfile = "dynamic",
 ) -> dict[str, object]:
     """Capture the exact bounded build outputs and check the compiler-to-image transfer."""
     object_bytes: bytes = _read_artifact(entry_object, maximum=MAX_UI_ENTRY_OBJECT_BYTES, kind="UI baseline object")
@@ -727,7 +806,7 @@ def ui_linked_entry_readback(
              "Windows UI bytes changed after version resource inspection.")
     map_bytes: bytes = _read_artifact(link_map, maximum=MAX_UI_ENTRY_MAP_BYTES, kind="UI baseline link map")
     observed: dict[str, object] = ui_linked_entry_declarations(
-        image_bytes, map_bytes.decode("utf-8"), entry_object=object_bytes)
+        image_bytes, map_bytes.decode("utf-8"), entry_object=object_bytes, crt_profile=crt_profile)
     return {**observed, "object_sha256": object_sha256, "image_sha256": image_sha256,
             "map_sha256": hashlib.sha256(map_bytes).hexdigest()}
 

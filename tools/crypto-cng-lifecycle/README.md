@@ -98,6 +98,23 @@ This workspace has its own committed `Cargo.lock`. Its Engine dependency include
 the local `windows-platform-native` package on Windows. The registry cohort is
 unchanged by that local dependency. Use the committed lock for frozen checks.
 
+Acquire fresh RustSec and registry metadata from an admitted read-only checkout
+using the fixed peer selector. Supply a private empty acquisition filesystem
+with at most 512 MiB and 16,384 inodes, and two new destinations on admitted
+storage. The durable destinations require 5 GiB available before acquisition.
+
+```sh
+python3 -B scripts/refresh-product-advisories.py --nts-ke-peer \
+  --acquisition-root /path/to/private-quota \
+  --cargo-home /path/to/new-peer-metadata --receipt /path/to/new-peer-receipt.json
+```
+
+Run this command from the repository root. The producer runs both pinned
+metadata commands in the nested workspace and binds the peer lock, manifest,
+advisory policy and all locked registry records. It uses the root Cargo
+configuration and refuses nested overrides. Supply the resulting peer receipt
+to the frozen checks within its original 24-hour freshness window.
+
 `deny.toml` selects the reviewed Windows dependency policy. `deny-gnu.toml`
 selects the portable policy, including its different build owners and licences.
 Inside the admitted offline environment with matching vendor and current

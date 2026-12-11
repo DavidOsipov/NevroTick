@@ -16,7 +16,9 @@ import unittest
 from unittest.mock import MagicMock, patch
 from uuid import UUID
 
-from test_windows_pe import _image, _LOAD, _OBSERVE_GUID, _OPTIONAL, _pdb, _UI_GUID, _ui_resource_image, with_import_modules
+from test_windows_pe import (
+    _image, _LOAD, _OBSERVE_GUID, _OPTIONAL, _pdb, _UI_GUID, _ui_resource_image, _with_tls, with_import_modules,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
@@ -130,6 +132,56 @@ class BaselineServiceEntryReadback(unittest.TestCase):
     def test_refuses_a_new_preentry_import(self) -> None:
         with self.assertRaisesRegex(CROSS.Incomplete, "loader import inventory changed"):
             self.check(self.MAP, (*self.MODULES, "additional.dll"))
+
+    def test_static_comparison_binds_both_crt_members_and_requires_the_tls_directory(self) -> None:
+        image: bytearray = _with_tls(_image(3))
+        map_text: str = self.MAP.replace("msvcrt:exe_main.obj", "libcmt:exe_main.obj").replace(
+            "\n entry point", " 0002:00000000 _tls_index 0000000140002000 libcmt:tlssup.obj\n\n entry point",
+        )
+        with patch.object(CROSS, "STATIC_SERVICE_COMPARISON_IMPORTS", ()):
+            baseline: dict[str, object] = CROSS.read_guarded_service_entry(
+                bytes(image), map_text, crt_profile="static-comparison",
+            )
+            self.assertEqual(baseline["crt_startup_rva"], 0x1030)
+            for original, replacement, reason in (
+                ("libcmt:exe_main.obj", "msvcrt:exe_main.obj", "CRT public has a different library member"),
+                ("libcmt:exe_main.obj", "libcmt:other.obj", "CRT public has a different library member"),
+                ("libcmt:tlssup.obj", "msvcrt:tlssup.obj", "TLS index CRT origin differs"),
+                ("libcmt:tlssup.obj", "libcmt:other.obj", "TLS index CRT origin differs"),
+            ):
+                with self.subTest(replacement=replacement), self.assertRaisesRegex(CROSS.Incomplete, reason):
+                    CROSS.read_guarded_service_entry(
+                        bytes(image), map_text.replace(original, replacement), crt_profile="static-comparison",
+                    )
+            no_tls: bytearray = bytearray(image)
+            struct.pack_into("<II", no_tls, _OPTIONAL + 112 + 9 * 8, 0, 0)
+            with self.assertRaisesRegex(CROSS.Incomplete, "requires the mapped CRT TLS index"):
+                CROSS.read_guarded_service_entry(bytes(no_tls), map_text, crt_profile="static-comparison")
+        with self.assertRaisesRegex(CROSS.Incomplete, "TLS index CRT origin differs"):
+            CROSS.read_guarded_service_entry(bytes(image), map_text)
+
+    def test_static_comparison_requires_exact_direct_imports_and_refuses_delay_imports(self) -> None:
+        modules: tuple[str, ...] = ("kernel32.dll", "ntdll.dll")
+        map_text: str = self.MAP.replace("msvcrt:exe_main.obj", "libcmt:exe_main.obj").replace(
+            "\n entry point", " 0002:00000000 _tls_index 0000000140002000 libcmt:tlssup.obj\n\n entry point",
+        )
+        # Keep the imports in a separate file-backed region from the TLS directory.
+        image: bytearray = _with_tls(_image(3), callback_rva=0)
+        with patch.object(CROSS, "STATIC_SERVICE_COMPARISON_IMPORTS", modules):
+            direct: bytearray = with_import_modules(image, direct=modules)
+            self.assertEqual(CROSS.read_guarded_service_entry(
+                bytes(direct), map_text, crt_profile="static-comparison",
+            )["direct_import_modules"], list(modules))
+            for changed in (("kernel32.dll",), (*modules, "ntdll.dll"), (*modules, "vcruntime140.dll")):
+                with self.subTest(imports=changed), self.assertRaisesRegex(CROSS.Incomplete, "import inventory changed"):
+                    CROSS.read_guarded_service_entry(
+                        bytes(with_import_modules(image, direct=changed)), map_text, crt_profile="static-comparison",
+                    )
+            with self.assertRaisesRegex(CROSS.Incomplete, "refuses delay imports"):
+                CROSS.read_guarded_service_entry(
+                    bytes(with_import_modules(direct, delay=("kernel32.dll",))), map_text,
+                    crt_profile="static-comparison",
+                )
 
 
 class ServiceArtifactExport(unittest.TestCase):

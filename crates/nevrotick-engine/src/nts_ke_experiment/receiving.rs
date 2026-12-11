@@ -4,6 +4,8 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use ntp_wire::RawHeader;
+
 #[cfg(windows)]
 use windows_platform_native::ClockCoordinates;
 
@@ -11,15 +13,17 @@ use super::datagram::{ManagedProtectedHistory, PendingJoinedOrdinary};
 use super::power_target::{ActivePower, ManagedPowerObservation};
 use super::{Control, ScopeGuard, StopScope};
 #[cfg(windows)]
-use super::{ManagedClockRead, ProtectedTimingObservationRefusal, check_managed_clock_reads};
-use crate::SourcePolicyError;
+use super::{ManagedClockRead, ProtectedTimingObservationRefusal, check_managed_job_clock_reads};
 #[cfg(any(windows, all(test, target_os = "linux")))]
-use crate::clock_capture::NativeCaptureExtent;
+use crate::clock_capture::{
+    JobClockBracket, NativeCaptureExtent, ProtectedNativeJobCaptureRefusal,
+};
 use crate::source_policy::{ConfiguredKePreview, KePreviewPolicyGuard, ProtectedReceiptPolicy};
 #[cfg(windows)]
 use crate::{
     ProtectedNativeCaptureRefusal, ProtectedNativeCaptureSpan, ProtectedNativeClockObservation,
 };
+use crate::{SourcePolicyError, SourceScale};
 
 #[cfg(test)]
 mod fixture;
@@ -59,15 +63,24 @@ pub enum ProtectedReceiptAdmission {
     Deadline,
     /// The live source or endpoint policy refused receiving.
     SourcePolicy(SourcePolicyError),
-    /// The original Windows presentation or adjustment observations refused timing use.
+    /// An original Windows settings query or job clock read refused timing use.
     #[cfg(windows)]
     ClockObservations(ProtectedTimingObservationRefusal),
     /// This receipt lacks a usable span of original Windows packet captures.
     #[cfg(windows)]
     NativeCaptures(ProtectedNativeCaptureRefusal),
+    /// The packet span contradicted the original job's QPC or raw wall readings.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    NativeJobCaptures(ProtectedNativeJobCaptureRefusal),
     /// A later original capture in this receipt has a lower Windows `FILETIME`.
     #[cfg(any(windows, test))]
     NativeFiletimeReversed,
+    /// The original source definition established no time scale.
+    SourceScaleUnknown,
+    /// The original source declared a smeared scale, incompatible with ordinary UTC.
+    SourceScaleSmeared,
+    /// The authenticated ordinary reply has an all-zero peer receive or transmit timestamp.
+    PeerTimestampUnavailable,
     /// No qualified read-side mapping was available.
     MappingUnavailable,
     /// The controlled supplier withdrew the original revision before receipt transfer.
@@ -91,12 +104,6 @@ pub enum ProtectedReceiptAdmission {
     /// The controlled exchange retained a compatible claim and separate span knowledge.
     #[cfg(test)]
     FixtureLeapCompatible(FixtureLeapWarning, time_domain::LeapEventKnowledge),
-    /// This fixture requires an explicit unsmeared declaration.
-    #[cfg(test)]
-    FixtureLeapUnknownScale,
-    /// The original source declared a smeared scale.
-    #[cfg(test)]
-    FixtureLeapSmeared,
     /// Original peer timestamps cannot be reconciled with the declared fixture windows.
     #[cfg(test)]
     FixtureLeapPeerTime,
@@ -118,9 +125,22 @@ pub enum ProtectedReceiptAdmission {
 enum ReceivingDecision {
     /// Only this disposition is available for the original receipt.
     Complete(ProtectedReceiptAdmission),
-    /// Current guards accepted this receipt's native captures for comparison.
-    #[cfg(any(windows, all(test, target_os = "linux")))]
-    CheckedSpan(NativeCaptureExtent),
+    /// Current guards accepted the native captures for independent comparison.
+    #[cfg(windows)]
+    CheckedSpan {
+        /// Original checked captures for paired comparison.
+        span: ProtectedNativeCaptureSpan,
+        /// Ordinary UTC admission while qualified mapping is unavailable.
+        admission: ProtectedReceiptAdmission,
+    },
+    /// Checked endpoints from the portable timing model.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    FixtureSpan {
+        /// Checked modeled endpoints from the original timing comparison.
+        span: NativeCaptureExtent,
+        /// Ordinary UTC admission determined from the original joined source.
+        admission: ProtectedReceiptAdmission,
+    },
 }
 
 /// One original ordinary history moved through the joined receiving decision.
@@ -130,6 +150,17 @@ pub(super) struct ReceivedOrdinaryReceipt {
     history: Arc<ManagedProtectedHistory>,
     /// Decision evaluated exactly once during transfer at joined take.
     decision: ReceivingDecision,
+}
+
+/// The original receipt and its detached receiving facts for historical projection.
+pub(super) struct OrdinaryReportFacts {
+    /// Original immutable exchange facts.
+    pub(super) history: Arc<ManagedProtectedHistory>,
+    /// Historical disposition of this exact transfer.
+    pub(super) admission: ProtectedReceiptAdmission,
+    /// The original guarded Windows span when the joined receiver checked it.
+    #[cfg(windows)]
+    pub(super) checked_span: Option<ProtectedNativeCaptureSpan>,
 }
 
 impl ReceivedOrdinaryReceipt {
@@ -148,21 +179,34 @@ impl ReceivedOrdinaryReceipt {
     #[cfg(any(windows, all(test, target_os = "linux")))]
     pub(super) fn native_capture(&self) -> Option<NativeCaptureExtent> {
         match &self.decision {
-            ReceivingDecision::CheckedSpan(span) => Some(*span),
+            #[cfg(windows)]
+            ReceivingDecision::CheckedSpan { span, .. } => Some(span.ordered_extent()),
+            #[cfg(all(test, any(windows, target_os = "linux")))]
+            ReceivingDecision::FixtureSpan { span, .. } => Some(*span),
             ReceivingDecision::Complete(_) => None,
         }
     }
 
     /// Consume the completed receiving decision for historical report projection.
-    pub(super) fn into_parts(self) -> (Arc<ManagedProtectedHistory>, ProtectedReceiptAdmission) {
-        #[cfg(any(windows, all(test, target_os = "linux")))]
-        let admission: ProtectedReceiptAdmission = match self.decision {
-            ReceivingDecision::Complete(admission) => admission,
-            ReceivingDecision::CheckedSpan(_) => ProtectedReceiptAdmission::MappingUnavailable,
+    pub(super) fn into_report_facts(self) -> OrdinaryReportFacts {
+        let admission: ProtectedReceiptAdmission = match &self.decision {
+            ReceivingDecision::Complete(admission) => *admission,
+            #[cfg(windows)]
+            ReceivingDecision::CheckedSpan { admission, .. } => *admission,
+            #[cfg(all(test, any(windows, target_os = "linux")))]
+            ReceivingDecision::FixtureSpan { admission, .. } => *admission,
         };
-        #[cfg(not(any(windows, all(test, target_os = "linux"))))]
-        let ReceivingDecision::Complete(admission): ReceivingDecision = self.decision;
-        (self.history, admission)
+        OrdinaryReportFacts {
+            history: self.history,
+            admission,
+            #[cfg(windows)]
+            checked_span: match self.decision {
+                ReceivingDecision::CheckedSpan { span, .. } => Some(span),
+                ReceivingDecision::Complete(_) => None,
+                #[cfg(test)]
+                ReceivingDecision::FixtureSpan { .. } => None,
+            },
+        }
     }
 
     /// Inspect original facts in the joined component assertions.
@@ -190,6 +234,15 @@ pub(super) struct FixtureNativeCapture {
     pub(super) filetime: [u64; 3],
 }
 
+/// Modeled inputs are usable only with the exact histories captured by the joined test.
+#[cfg(all(test, any(windows, target_os = "linux")))]
+struct FixtureNativeInputs {
+    /// One capture input for each original receipt allocation.
+    captures: [(Arc<ManagedProtectedHistory>, FixtureNativeCapture); 2],
+    /// Independent boundaries from the test's original modeled job.
+    job_brackets: Option<[JobClockBracket; 2]>,
+}
+
 /// Live guard context retained only by the collector of the original prepared job.
 pub(super) struct ManagedReceivingContext {
     /// Exact definition as issued before the job entered the worker.
@@ -208,7 +261,7 @@ pub(super) struct ManagedReceivingContext {
     observed_at: Option<Instant>,
     /// Separate modeled clock input bound to the exact two joined histories.
     #[cfg(all(test, any(windows, target_os = "linux")))]
-    native_fixture: Option<[(Arc<ManagedProtectedHistory>, FixtureNativeCapture); 2]>,
+    native_fixture: Option<FixtureNativeInputs>,
 }
 
 /// Original receiving context paired with its live power binding.
@@ -236,8 +289,8 @@ impl ManagedReceiving<'_> {
         match self {
             Self::Observed { context, power } => {
                 #[cfg(windows)]
-                let clock_check: Result<(), ProtectedTimingObservationRefusal> =
-                    check_managed_clock_reads(clock_reads);
+                let clock_check: JobClockCheck =
+                    JobClockCheck::Observed(check_managed_job_clock_reads(clock_reads));
                 power.while_observed(
                     &context.scope,
                     |observation: Option<ManagedPowerObservation>| {
@@ -265,10 +318,21 @@ impl ManagedReceiving<'_> {
                 context,
                 refusal: None,
                 #[cfg(windows)]
-                clock_check: Ok(()),
+                clock_check: JobClockCheck::Controlled,
             }),
         }
     }
+}
+
+/// Exact job input retained beside the existing current observation transaction.
+#[cfg(windows)]
+#[derive(Clone, Copy)]
+enum JobClockCheck {
+    /// Original settings and clock reads from the production-shaped Windows adapter.
+    Observed(Result<[JobClockBracket; 2], ProtectedTimingObservationRefusal>),
+    /// Test-only routing without the managed clock owner.
+    #[cfg(test)]
+    Controlled,
 }
 
 /// Receipt decision reachable only inside the original observation transaction.
@@ -279,7 +343,7 @@ pub(super) struct GuardedReceiving<'a> {
     refusal: Option<ProtectedReceiptAdmission>,
     /// Checked result from the exact opening and closing Windows observations.
     #[cfg(windows)]
-    clock_check: Result<(), ProtectedTimingObservationRefusal>,
+    clock_check: JobClockCheck,
 }
 
 impl GuardedReceiving<'_> {
@@ -328,7 +392,7 @@ impl ManagedReceivingContext {
     fn receive(
         &self,
         receipt: PendingJoinedOrdinary,
-        #[cfg(windows)] clock_check: Result<(), ProtectedTimingObservationRefusal>,
+        #[cfg(windows)] clock_check: JobClockCheck,
     ) -> ReceivedOrdinaryReceipt {
         let guards: ReceivingGuards<'_> = match self.lock() {
             Ok(guards) => guards,
@@ -347,20 +411,24 @@ impl ManagedReceivingContext {
         if let Err(refusal) = self.receiving_time(&history) {
             return ReceivedOrdinaryReceipt::with_admission(history, refusal);
         }
+        let admission: ProtectedReceiptAdmission =
+            source_scale_refusal(history.configuration().declared_scale())
+                .or_else(|| peer_timestamp_refusal(history.history().receipt().fields().header()))
+                .unwrap_or(ProtectedReceiptAdmission::MappingUnavailable);
         #[cfg(all(test, any(windows, target_os = "linux")))]
         if let Some(captures) = &self.native_fixture {
-            let decision: ReceivingDecision = check_fixture_native_inputs(captures, &history);
+            let decision: ReceivingDecision =
+                check_fixture_native_inputs(captures, &history, admission);
             return ReceivedOrdinaryReceipt { history, decision };
         }
         #[cfg(windows)]
         let decision: ReceivingDecision =
             match check_windows_mapping_inputs(clock_check, history.history().native_captures()) {
-                Ok(span) => ReceivingDecision::CheckedSpan(span.ordered_extent()),
+                Ok(span) => ReceivingDecision::CheckedSpan { span, admission },
                 Err(refusal) => ReceivingDecision::Complete(refusal),
             };
         #[cfg(not(windows))]
-        let decision: ReceivingDecision =
-            ReceivingDecision::Complete(ProtectedReceiptAdmission::MappingUnavailable);
+        let decision: ReceivingDecision = ReceivingDecision::Complete(admission);
         ReceivedOrdinaryReceipt { history, decision }
     }
 
@@ -370,12 +438,16 @@ impl ManagedReceivingContext {
         mut self,
         histories: &[Arc<ManagedProtectedHistory>; 2],
         [first, successor]: [FixtureNativeCapture; 2],
+        job_brackets: Option<[JobClockBracket; 2]>,
     ) -> Self {
         let [first_history, successor_history]: &[Arc<ManagedProtectedHistory>; 2] = histories;
-        self.native_fixture = Some([
-            (Arc::clone(first_history), first),
-            (Arc::clone(successor_history), successor),
-        ]);
+        self.native_fixture = Some(FixtureNativeInputs {
+            captures: [
+                (Arc::clone(first_history), first),
+                (Arc::clone(successor_history), successor),
+            ],
+            job_brackets,
+        });
         self
     }
 
@@ -456,13 +528,30 @@ impl ManagedReceivingContext {
     }
 }
 
+/// Refuse ordinary time use when the authenticated header has an unspecified peer stamp.
+fn peer_timestamp_refusal(header: RawHeader) -> Option<ProtectedReceiptAdmission> {
+    (!crate::ordinary_peer_timestamps_present(header))
+        .then_some(ProtectedReceiptAdmission::PeerTimestampUnavailable)
+}
+
+/// Classify the original declaration's compatibility with ordinary UTC admission.
+fn source_scale_refusal(scale: SourceScale) -> Option<ProtectedReceiptAdmission> {
+    match scale {
+        SourceScale::UnsmearedUtc => None,
+        SourceScale::Unknown => Some(ProtectedReceiptAdmission::SourceScaleUnknown),
+        SourceScale::Smeared => Some(ProtectedReceiptAdmission::SourceScaleSmeared),
+    }
+}
+
 /// Compare modeled `FILETIME` values only for their bound original history.
 #[cfg(all(test, any(windows, target_os = "linux")))]
 fn check_fixture_native_inputs(
-    captures: &[(Arc<ManagedProtectedHistory>, FixtureNativeCapture); 2],
+    fixture: &FixtureNativeInputs,
     history: &Arc<ManagedProtectedHistory>,
+    admission: ProtectedReceiptAdmission,
 ) -> ReceivingDecision {
-    let Some((_, capture)) = captures
+    let Some((_, capture)) = fixture
+        .captures
         .iter()
         .find(|(original, _)| Arc::ptr_eq(original, history))
     else {
@@ -472,20 +561,32 @@ fn check_fixture_native_inputs(
         return ReceivingDecision::Complete(refusal);
     }
     let [first, _, last]: [u64; 3] = capture.filetime;
-    ReceivingDecision::CheckedSpan(NativeCaptureExtent::fixture(capture.qpc, [first, last]))
+    let span: NativeCaptureExtent = NativeCaptureExtent::fixture(capture.qpc, [first, last]);
+    if let Some([opening, closing]) = fixture.job_brackets
+        && let Err(refusal) = span.check_job_brackets(opening, closing)
+    {
+        return ReceivingDecision::Complete(ProtectedReceiptAdmission::NativeJobCaptures(refusal));
+    }
+    ReceivingDecision::FixtureSpan { span, admission }
 }
 
 /// Check the original job-wide Windows reads and each receipt's own capture span.
 /// A checked span is necessary for a mapping lease. No clock is read here.
 /// # Errors
 /// Preserve the earlier job-wide refusal, then the original QPC-span refusal.
-/// Refuse a decrease in the raw `FILETIME` between consecutive captures.
+/// Refuse a decrease in the raw `FILETIME` or a span outside its original job.
 #[cfg(windows)]
 fn check_windows_mapping_inputs(
-    clock_check: Result<(), ProtectedTimingObservationRefusal>,
+    clock_check: JobClockCheck,
     captures: [Option<ProtectedNativeClockObservation>; 3],
 ) -> Result<ProtectedNativeCaptureSpan, ProtectedReceiptAdmission> {
-    clock_check.map_err(ProtectedReceiptAdmission::ClockObservations)?;
+    let job_brackets: Option<[JobClockBracket; 2]> = match clock_check {
+        JobClockCheck::Observed(result) => {
+            Some(result.map_err(ProtectedReceiptAdmission::ClockObservations)?)
+        }
+        #[cfg(test)]
+        JobClockCheck::Controlled => None,
+    };
     let span: ProtectedNativeCaptureSpan = ProtectedNativeCaptureSpan::from_observations(captures)
         .map_err(ProtectedReceiptAdmission::NativeCaptures)?;
     check_native_filetime_order(
@@ -493,6 +594,11 @@ fn check_windows_mapping_inputs(
             .each_ref()
             .map(ClockCoordinates::filetime_100ns),
     )?;
+    if let Some([opening, closing]) = job_brackets {
+        span.ordered_extent()
+            .check_job_brackets(opening, closing)
+            .map_err(ProtectedReceiptAdmission::NativeJobCaptures)?;
+    }
     Ok(span)
 }
 
@@ -540,10 +646,16 @@ mod filetime_tests {
 #[cfg(all(test, windows))]
 mod tests {
     use super::{
-        ProtectedNativeCaptureRefusal, ProtectedNativeClockObservation, ProtectedReceiptAdmission,
-        ProtectedTimingObservationRefusal, check_windows_mapping_inputs,
+        JobClockCheck, ProtectedNativeCaptureRefusal, ProtectedNativeClockObservation,
+        ProtectedReceiptAdmission, ProtectedTimingObservationRefusal, check_windows_mapping_inputs,
     };
-    use windows_platform_native::ClockReadError;
+    use std::num::NonZeroU64;
+    use windows_platform_native::{ClockReadError, LeapPresentation};
+
+    use crate::clock_capture::JobClockBracket;
+    use crate::nts_ke_experiment::{
+        ManagedAdjustmentRead, ManagedClockRead, RawClockAdjustment, check_managed_job_clock_reads,
+    };
 
     /// Retain the original job-wide refusal, then the first unusable packet capture.
     /// # Panics
@@ -561,20 +673,80 @@ mod tests {
         let unavailable: ProtectedTimingObservationRefusal =
             ProtectedTimingObservationRefusal::PresentationUnavailable;
         assert_eq!(
-            check_windows_mapping_inputs(Err(unavailable), failed_reads).err(),
+            check_windows_mapping_inputs(JobClockCheck::Observed(Err(unavailable)), failed_reads)
+                .err(),
             Some(ProtectedReceiptAdmission::ClockObservations(unavailable)),
         );
         assert_eq!(
-            check_windows_mapping_inputs(Ok(()), failed_reads).err(),
+            check_windows_mapping_inputs(JobClockCheck::Controlled, failed_reads).err(),
             Some(ProtectedReceiptAdmission::NativeCaptures(
                 ProtectedNativeCaptureRefusal::ReadRefused(before,)
             )),
         );
         assert_eq!(
-            check_windows_mapping_inputs(Ok(()), [None, failed_reads[0], failed_reads[1]]).err(),
+            check_windows_mapping_inputs(
+                JobClockCheck::Controlled,
+                [None, failed_reads[0], failed_reads[1]]
+            )
+            .err(),
             Some(ProtectedReceiptAdmission::NativeCaptures(
                 ProtectedNativeCaptureRefusal::Absent
             )),
         );
+    }
+    /// Preserve exact earlier clock and native refusal precedence before reading a packet span.
+    ///
+    /// # Panics
+    /// Fails if the exact opening or closing cause is lost or a healthy bracket refuses.
+    #[test]
+    fn windows_mapping_preserves_the_first_original_job_clock_failure() {
+        use ProtectedTimingObservationRefusal::{
+            AdjustmentReadFailed, ClosingClockRead, OpeningClockRead,
+        };
+
+        let valid: ManagedClockRead = ManagedClockRead {
+            presentation: Ok(LeapPresentation::Compatibility),
+            adjustment: ManagedAdjustmentRead::Scripted(RawClockAdjustment {
+                adjustment: 5,
+                increment: 7,
+                periodic_adjustment_disabled: true,
+            }),
+            job_clock: Ok(JobClockBracket::fixture(NonZeroU64::MIN, [11, 12], 0)),
+        };
+        let opening: ManagedClockRead = ManagedClockRead {
+            job_clock: Err(ClockReadError::After(7)),
+            ..valid
+        };
+        let closing: ManagedClockRead = ManagedClockRead {
+            job_clock: Err(ClockReadError::Before(11)),
+            ..valid
+        };
+        let cases: [([ManagedClockRead; 2], ProtectedTimingObservationRefusal); 3] = [
+            (
+                [opening, closing],
+                OpeningClockRead(ClockReadError::After(7)),
+            ),
+            (
+                [valid, closing],
+                ClosingClockRead(ClockReadError::Before(11)),
+            ),
+            (
+                [
+                    ManagedClockRead {
+                        adjustment: ManagedAdjustmentRead::Native(Err(0)),
+                        ..opening
+                    },
+                    closing,
+                ],
+                AdjustmentReadFailed,
+            ),
+        ];
+        for (reads, expected) in cases {
+            assert_eq!(
+                check_managed_job_clock_reads(Some(reads)).err(),
+                Some(expected)
+            );
+        }
+        assert!(check_managed_job_clock_reads(Some([valid; 2])).is_ok());
     }
 }

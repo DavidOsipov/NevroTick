@@ -52,6 +52,8 @@ pub(super) enum SessionFault {
     IdExhausted,
     /// Bounded wire admission or reply correlation refused.
     Frame(FrameError),
+    /// The exact revision behind a positive reply retired before consumption.
+    ClockRevisionWithdrawn,
     /// A reply write was issued twice or completed with an invalid count.
     WriteProgress,
 }
@@ -74,9 +76,18 @@ struct Reply {
     connection: Connection,
     /// The immutable bounded response.
     frame: Frame,
-    /// Original awake revision behind a positive native reply.
-    #[cfg(windows)]
+    /// Original awake revision behind a positive reply.
     positive_revision: Option<ClockRevision<'static>>,
+}
+
+/// Check only the original positive decision with the mailbox that issued it.
+/// # Errors
+/// Refuses a withdrawn revision without acquiring or substituting its successor.
+fn require_current_positive(revision: Option<&ClockRevision<'static>>) -> Result<(), SessionFault> {
+    if revision.is_some_and(|original: &ClockRevision<'static>| !original.admits()) {
+        return Err(SessionFault::ClockRevisionWithdrawn);
+    }
+    Ok(())
 }
 
 /// Fixed Engine sender for one in-memory private connection.
@@ -92,7 +103,7 @@ impl EngineStatusClient {
     /// The result describes the broker's decision and carries no freshness lease.
     /// # Errors
     /// Refuses foreign or expired custody before delivery and rechecks the
-    /// original owner after reply correlation, before making the result visible.
+    /// original owner and positive revision before making the result visible.
     fn read_availability<
         R: StatusReporter<Error = NativeError>,
         C: Clock,
@@ -105,8 +116,8 @@ impl EngineStatusClient {
         receiver.check_client_edge(&self.connection)?;
         let pending: PendingStatus<'_> = self.request()?;
         let reply: Reply = receiver.receive(pending.delivery())?;
-        let available: bool = pending.resolve(reply)?;
         receiver.check_receive_edge()?;
+        let available: bool = pending.resolve(reply)?;
         Ok(if available {
             BrokerAvailability::Available
         } else {
@@ -153,15 +164,19 @@ impl PendingStatus<'_> {
 
     /// Consume the result once and check actual transport identity and the enclosed ID.
     /// # Errors
-    /// Refuses foreign, closed, malformed or miscorrelated replies.
+    /// Refuses foreign, closed, malformed, miscorrelated or withdrawn replies.
     fn resolve(self, reply: Reply) -> Result<bool, SessionFault> {
         let Reply {
-            connection, frame, ..
+            connection,
+            frame,
+            positive_revision,
         } = reply;
-        self.resolve_delivery(Delivery {
+        let available: bool = self.resolve_delivery(Delivery {
             connection: &connection,
             bytes: frame.as_bytes(),
-        })
+        })?;
+        require_current_positive(positive_revision.as_ref())?;
+        Ok(available)
     }
 
     /// Consume exactly one actual reply delivery on the pending request's connection.
@@ -330,12 +345,15 @@ impl<'a, R: StatusReporter<Error = NativeError>, C: Clock, P: Worker, W: EventWr
         }
         self.check_receive_edge()?;
         let Reply {
-            connection, frame, ..
+            connection,
+            frame,
+            positive_revision,
         } = reply;
         Ok(OutboundStatus {
             receiver: self,
             connection,
             write: ReplyWrite::new(frame),
+            positive_revision,
         })
     }
 
@@ -361,7 +379,6 @@ impl<'a, R: StatusReporter<Error = NativeError>, C: Clock, P: Worker, W: EventWr
         Ok(Reply {
             connection: Rc::clone(&self.connection),
             frame: encode_reply(id, positive_revision.is_some()),
-            #[cfg(windows)]
             positive_revision,
         })
     }
@@ -396,6 +413,8 @@ struct OutboundStatus<
     connection: Connection,
     /// Exact reply and the one active fragment's progress.
     write: ReplyWrite,
+    /// Original positive revision held through the last consumer observation.
+    positive_revision: Option<ClockRevision<'static>>,
 }
 
 impl<R: StatusReporter<Error = NativeError>, C: Clock, P: Worker, W: EventWriter>
@@ -452,8 +471,17 @@ impl<R: StatusReporter<Error = NativeError>, C: Clock, P: Worker, W: EventWriter
         received: &Frame,
     ) -> Result<bool, SessionFault> {
         let available: bool = self.decode_received(pending, received)?;
-        self.receiver.check_receive_edge()?;
+        self.check_consumption_edge()?;
         Ok(available)
+    }
+
+    /// Check the original positive revision after the final service observation.
+    /// # Errors
+    /// Refuses current service, cutoff or revision loss. A fully accounted reply
+    /// leaves the original connection available for a genuinely new request.
+    fn check_consumption_edge(&mut self) -> Result<(), SessionFault> {
+        self.receiver.check_receive_edge()?;
+        require_current_positive(self.positive_revision.as_ref())
     }
 
     /// Decode within current logical custody while retaining the final publication guard.

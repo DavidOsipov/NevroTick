@@ -36,6 +36,9 @@ const AUTHORITY_UNAVAILABLE: &[u8] = b"{\"schema_version\":1,\"kind\":2,\"operat
 /// Independent schema-one backend refusal; tag 4 is a wire contract.
 const BACKEND_REJECTED: &[u8] = b"{\"schema_version\":1,\"kind\":2,\"operation_id\":81,\"installation_id\":41,\"ownership_epoch\":7,\"policy_epoch\":11,\"clock_epoch\":13,\"correction_100ns\":25,\"outcome\":4}";
 
+/// Independent schema-two settlement for a reservation without an acknowledgement.
+const RESERVATION_NOT_ACKNOWLEDGED: &[u8] = b"{\"schema_version\":2,\"kind\":2,\"operation_id\":81,\"installation_id\":41,\"ownership_epoch\":7,\"policy_epoch\":11,\"clock_epoch\":13,\"correction_100ns\":25,\"outcome\":5}";
+
 /// Wrap an independent raw document without calling the production encoder.
 /// # Errors
 /// Return Construction if the document length, framed extent or slot capacity cannot be
@@ -204,6 +207,55 @@ fn schema_rejects_lossy_and_ambiguous_raw_representations() -> Result<(), TestEr
         assert_eq!(
             codec::decode_record(&raw_slot(case.as_bytes())?),
             Err(ReadFailure::Corrupt)
+        );
+    }
+    Ok(())
+}
+
+/// Version two admits only the new terminal record, with unchanged strict JSON checks.
+///
+/// # Errors
+/// Propagates checked operation construction, encoding, UTF-8 or raw framing failure.
+/// # Panics
+/// Fails if the new record changes bytes, version one admits code 5, version two
+/// admits older meanings, or an unrecognized version is accepted.
+#[test]
+fn schema_two_is_reserved_for_unacknowledged_reservation_settlement() -> Result<(), TestError> {
+    let record: JournalRecord = JournalRecord::Outcome {
+        operation: operation(81, 25)?,
+        outcome: KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged),
+    };
+    let expected: [u8; SLOT_BYTES] = raw_slot(RESERVATION_NOT_ACKNOWLEDGED)?;
+    let encoded: Slot = codec::encode_record(record).map_err(|_| TestError::Construction)?;
+    assert_eq!(encoded.bytes(), &expected);
+    assert_eq!(codec::decode_record(&expected), Ok(record));
+
+    let text: &str =
+        std::str::from_utf8(RESERVATION_NOT_ACKNOWLEDGED).map_err(|_| TestError::Construction)?;
+    for (old, replacement, expected) in [
+        (
+            "\"schema_version\":2",
+            "\"schema_version\":1",
+            ReadFailure::Corrupt,
+        ),
+        (
+            "\"schema_version\":2",
+            "\"schema_version\":3",
+            ReadFailure::Unsupported,
+        ),
+        ("\"kind\":2", "\"kind\":1", ReadFailure::Corrupt),
+        ("\"outcome\":5", "\"outcome\":1", ReadFailure::Corrupt),
+        (
+            "\"outcome\":5",
+            "\"outcome\":5,\"outcome\":5",
+            ReadFailure::Corrupt,
+        ),
+        ("\"outcome\":5", "\"outcome\":5.0", ReadFailure::Corrupt),
+    ] {
+        let malformed: String = text.replace(old, replacement);
+        assert_eq!(
+            codec::decode_record(&raw_slot(malformed.as_bytes())?),
+            Err(expected)
         );
     }
     Ok(())
@@ -406,6 +458,207 @@ fn same_owner_known_outcome_retry_persists_original_file_record() -> Result<(), 
     lab.finish()
 }
 
+/// Confirm a readable reservation using the same locked file and append a no-effect outcome.
+///
+/// # Errors
+/// Propagates checked construction, owned file/emitted-byte reads, recovery and effect tracing.
+/// # Panics
+/// Fails for a lost charge, duplicated effect, regressed lock, wrong physical outcome or replay.
+#[test]
+fn same_owner_confirms_uncertain_reservation_and_persists_no_effect() -> Result<(), TestError> {
+    let lab: Lab = Lab::new()?;
+    let request: ClockOperation = operation(81, 25)?;
+    let future: ClockOperation = operation(82, -15)?;
+    let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?
+        .with_fault(WriteFault::UncertainReservation);
+    let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+        owner(storage, &lab.trace(), BackendPlan::Stable)?;
+    let no_effect: KnownOutcome =
+        KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged);
+    assert_eq!(
+        journal.execute(request),
+        Err(OperationError::ReservationUncertain)
+    );
+    assert_status(journal.status(), 25, 1, 1);
+    assert_eq!(
+        journal.status().fence(),
+        Some(FenceReason::ReservationUncertain)
+    );
+    assert_eq!(
+        journal.execute(request),
+        Err(OperationError::UnknownOutcome)
+    );
+    assert_eq!(
+        journal.execute(future),
+        Err(OperationError::Fenced(FenceReason::ReservationUncertain))
+    );
+    assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
+    assert!(matches!(
+        LabFile::recover(&lab.journal()),
+        Err(StoreError::Locked)
+    ));
+    assert_eq!(
+        journal.reconcile_unattempted_reservation(),
+        Ok(Execution::Committed(no_effect))
+    );
+    assert_status(journal.status(), 25, 1, 2);
+    assert_eq!(journal.status().fence(), None);
+    assert!(matches!(
+        LabFile::recover(&lab.journal()),
+        Err(StoreError::Locked)
+    ));
+    assert_eq!(
+        journal.reconcile_unattempted_reservation(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(journal.execute(request), Ok(Execution::Replayed(no_effect)));
+    assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
+
+    assert_eq!(
+        journal.execute(future),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    assert_status(journal.status(), 40, 2, 4);
+    assert_eq!(observed_effects(&lab.trace())?, vec![(82, -15)]);
+    drop(journal);
+
+    let bytes: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
+    assert_eq!(bytes.len(), FILE_BYTES);
+    assert_eq!(&bytes[..SLOT_BYTES], &raw_slot(HEADER)?);
+    assert_eq!(&bytes[SLOT_BYTES..2 * SLOT_BYTES], &raw_slot(RESERVED)?);
+    assert_eq!(
+        &bytes[2 * SLOT_BYTES..3 * SLOT_BYTES],
+        &raw_slot(RESERVATION_NOT_ACKNOWLEDGED)?
+    );
+    assert!(bytes[5 * SLOT_BYTES..].iter().all(|byte: &u8| *byte == 0));
+    let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
+    )?;
+    assert_status(reopened.status(), 40, 2, 4);
+    assert_eq!(
+        reopened.execute(request),
+        Ok(Execution::Replayed(no_effect))
+    );
+    assert_eq!(
+        reopened.execute(future),
+        Ok(Execution::Replayed(KnownOutcome::Applied))
+    );
+    assert_eq!(observed_effects(&lab.trace())?, vec![(82, -15)]);
+    drop(reopened);
+    lab.finish()
+}
+
+/// Missing, partial or freshly unsynchronized reservations cannot be settled.
+///
+/// # Errors
+/// Propagates checked construction, owned file and trace failures.
+/// # Panics
+/// Fails if readback retries, loses the fence/reservation charge or admits any effect.
+#[test]
+fn same_file_reservation_readback_refuses_absent_partial_and_failed_sync() -> Result<(), TestError>
+{
+    for (fault, failure) in [
+        (WriteFault::AbsentReservation, ReadFailure::Corrupt),
+        (WriteFault::PartialReservation, ReadFailure::Corrupt),
+        (
+            WriteFault::UncertainReservationReadbackSyncRefused,
+            ReadFailure::Unavailable,
+        ),
+    ] {
+        let lab: Lab = Lab::new()?;
+        let request: ClockOperation = operation(81, 25)?;
+        let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?.with_fault(fault);
+        let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+            owner(storage, &lab.trace(), BackendPlan::Stable)?;
+        assert_eq!(
+            journal.execute(request),
+            Err(OperationError::ReservationUncertain)
+        );
+        assert_eq!(
+            journal.reconcile_unattempted_reservation(),
+            Err(OperationError::ReservationReadback(failure))
+        );
+        assert_eq!(
+            journal.reconcile_unattempted_reservation(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert_status(journal.status(), 25, 1, 1);
+        assert_eq!(
+            journal.status().fence(),
+            Some(FenceReason::ReservationUncertain)
+        );
+        assert_eq!(
+            journal.execute(request),
+            Err(OperationError::UnknownOutcome)
+        );
+        assert_eq!(
+            journal.execute(operation(82, -15)?),
+            Err(OperationError::Fenced(FenceReason::ReservationUncertain))
+        );
+        assert_eq!(observed_effects(&lab.trace())?, Vec::<(u64, i64)>::new());
+        drop(journal);
+        let bytes: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
+        assert!(bytes[2 * SLOT_BYTES..].iter().all(|byte: &u8| *byte == 0));
+        lab.finish()?;
+    }
+    Ok(())
+}
+
+/// A well-framed new reservation cannot hide a physically changed prefix.
+///
+/// # Errors
+/// Propagates checked construction, owned file I/O, recovery and trace reads.
+/// # Panics
+/// Fails if changed bytes are accepted or cached historical replay loses its meaning.
+#[test]
+fn same_file_reservation_readback_refuses_changed_committed_prefix() -> Result<(), TestError> {
+    let lab: Lab = Lab::new()?;
+    let prior: ClockOperation = operation(80, 20)?;
+    let request: ClockOperation = operation(81, 25)?;
+    let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?;
+    let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+        owner(storage, &lab.trace(), BackendPlan::Stable)?;
+    assert_eq!(
+        journal.execute(prior),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    drop(journal);
+
+    let storage: LabFile = LabFile::recover(&lab.journal())?.with_fault(
+        WriteFault::UncertainReservationWithChangedPrefix(JournalRecord::Reserved(operation(
+            80, 21,
+        )?)),
+    );
+    let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+        owner(storage, &lab.trace(), BackendPlan::Stable)?;
+    assert_eq!(
+        journal.execute(request),
+        Err(OperationError::ReservationUncertain)
+    );
+    assert_eq!(
+        journal.reconcile_unattempted_reservation(),
+        Err(OperationError::ReservationReadback(ReadFailure::Corrupt))
+    );
+    assert_status(journal.status(), 45, 2, 3);
+    assert_eq!(
+        journal.status().fence(),
+        Some(FenceReason::ReservationUncertain)
+    );
+    assert_eq!(
+        journal.execute(prior),
+        Ok(Execution::Replayed(KnownOutcome::Applied))
+    );
+    assert_eq!(observed_effects(&lab.trace())?, vec![(80, 20)]);
+    drop(journal);
+
+    let bytes: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
+    assert_eq!(&bytes[3 * SLOT_BYTES..4 * SLOT_BYTES], &raw_slot(RESERVED)?);
+    assert!(bytes[4 * SLOT_BYTES..].iter().all(|byte: &u8| *byte == 0));
+    lab.finish()
+}
+
 /// Stale authority after reservation persists no-effect without refunding charge.
 /// # Errors
 /// Propagate lab creation/cleanup, checked operation/header construction, file
@@ -532,6 +785,10 @@ fn uncertain_effect_never_uses_the_trace_to_settle_or_repeat() -> Result<(), Tes
     assert!(journal.execute(operation(81, 25)?).is_err());
     assert_status(journal.status(), 25, 1, 1);
     assert_eq!(journal.status().fence(), Some(FenceReason::EffectUncertain));
+    assert_eq!(
+        journal.reconcile_uncertain_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
     assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
     drop(journal);
     let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
@@ -611,6 +868,14 @@ fn failed_outcome_and_uncertain_durability_never_create_false_ack() -> Result<()
             BackendPlan::Stable,
         )?;
         assert_eq!(reopened.status().gross_charge_100ns(), 25);
+        assert_eq!(
+            reopened.reconcile_unattempted_reservation(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert_eq!(
+            reopened.reconcile_uncertain_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
         if fault == WriteFault::UncertainOutcome {
             assert_eq!(
                 reopened.execute(operation(81, 25)?),
@@ -636,6 +901,178 @@ fn failed_outcome_and_uncertain_durability_never_create_false_ack() -> Result<()
             assert_eq!(observed_effects(&lab.trace())?, expected);
         }
         drop(reopened);
+        lab.finish()?;
+    }
+    Ok(())
+}
+
+/// The original file owner can confirm exact applied bytes after an uncertain append.
+///
+/// # Errors
+/// Propagates checked construction, owned file I/O, recovery and trace reads.
+/// # Panics
+/// Fails if reconciliation releases custody, changes the records or charge,
+/// repeats the effect, retains the witness, or blocks one otherwise eligible effect.
+#[test]
+fn same_owner_confirms_uncertain_outcome_without_repeating_effect() -> Result<(), TestError> {
+    let lab: Lab = Lab::new()?;
+    let request: ClockOperation = operation(81, 25)?;
+    let future: ClockOperation = operation(82, -15)?;
+    let storage: LabFile =
+        LabFile::create_new(&lab.journal(), header(4)?)?.with_fault(WriteFault::UncertainOutcome);
+    let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+        owner(storage, &lab.trace(), BackendPlan::Stable)?;
+    let replay: Result<Execution, OperationError> = Ok(Execution::Replayed(KnownOutcome::Applied));
+    assert_eq!(
+        journal.execute(request),
+        Err(OperationError::OutcomeUncertain)
+    );
+    assert_status(journal.status(), 25, 1, 2);
+    assert_eq!(
+        journal.status().fence(),
+        Some(FenceReason::OutcomeUncertain)
+    );
+    assert_eq!(
+        journal.execute(request),
+        Err(OperationError::UnknownOutcome)
+    );
+    assert_eq!(
+        journal.execute(future),
+        Err(OperationError::Fenced(FenceReason::OutcomeUncertain))
+    );
+    assert!(matches!(
+        LabFile::recover(&lab.journal()),
+        Err(StoreError::Locked)
+    ));
+    assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
+
+    assert_eq!(journal.reconcile_uncertain_outcome(), replay);
+    assert_status(journal.status(), 25, 1, 2);
+    assert_eq!(journal.status().fence(), None);
+    assert!(matches!(
+        LabFile::recover(&lab.journal()),
+        Err(StoreError::Locked)
+    ));
+    assert_eq!(
+        journal.reconcile_uncertain_outcome(),
+        Err(OperationError::SettlementUnavailable)
+    );
+    assert_eq!(journal.execute(request), replay);
+    assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
+
+    assert_eq!(
+        journal.execute(future),
+        Ok(Execution::Committed(KnownOutcome::Applied))
+    );
+    assert_status(journal.status(), 40, 2, 4);
+    assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25), (82, -15)]);
+    drop(journal);
+
+    let bytes: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
+    assert_eq!(bytes.len(), FILE_BYTES);
+    assert_eq!(&bytes[..SLOT_BYTES], &raw_slot(HEADER)?);
+    assert_eq!(&bytes[SLOT_BYTES..2 * SLOT_BYTES], &raw_slot(RESERVED)?);
+    assert_eq!(&bytes[2 * SLOT_BYTES..3 * SLOT_BYTES], &raw_slot(APPLIED)?);
+    assert!(bytes[5 * SLOT_BYTES..].iter().all(|byte: &u8| *byte == 0));
+    let mut reopened: JournalOwner<LabFile, SimulatedBackend> = owner(
+        LabFile::recover(&lab.journal())?,
+        &lab.trace(),
+        BackendPlan::Stable,
+    )?;
+    assert_status(reopened.status(), 40, 2, 4);
+    assert_eq!(reopened.execute(request), replay);
+    assert_eq!(reopened.execute(future), replay);
+    assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25), (82, -15)]);
+    drop(reopened);
+    lab.finish()
+}
+
+/// An absent, partial, different, or freshly unsynchronized outcome remains fenced.
+///
+/// # Errors
+/// Propagates checked construction, owned file I/O, recovery and trace reads.
+/// # Panics
+/// Fails if refusal changes bytes, repeats the effect, loses the charged fence,
+/// or allows retry or a reopened owner to use the original witness.
+#[test]
+fn same_file_outcome_readback_refuses_absent_partial_wrong_and_failed_sync() -> Result<(), TestError>
+{
+    let applied: [u8; SLOT_BYTES] = raw_slot(APPLIED)?;
+    let mut partial: [u8; SLOT_BYTES] = [0; SLOT_BYTES];
+    partial[..3].copy_from_slice(&applied[..3]);
+    for (fault, failure, outcome_slot) in [
+        (
+            WriteFault::AbsentOutcome,
+            ReadFailure::Corrupt,
+            [0; SLOT_BYTES],
+        ),
+        (WriteFault::PartialOutcome, ReadFailure::Corrupt, partial),
+        (
+            WriteFault::UncertainOutcomeWithReplacement(KnownOutcome::NoEffect(
+                NoEffectReason::BackendRejected,
+            )),
+            ReadFailure::Corrupt,
+            raw_slot(BACKEND_REJECTED)?,
+        ),
+        (
+            WriteFault::UncertainOutcomeReadbackSyncRefused,
+            ReadFailure::Unavailable,
+            applied,
+        ),
+    ] {
+        let lab: Lab = Lab::new()?;
+        let request: ClockOperation = operation(81, 25)?;
+        let storage: LabFile = LabFile::create_new(&lab.journal(), header(4)?)?.with_fault(fault);
+        let mut journal: JournalOwner<LabFile, SimulatedBackend> =
+            owner(storage, &lab.trace(), BackendPlan::Stable)?;
+        assert_eq!(
+            journal.execute(request),
+            Err(OperationError::OutcomeUncertain)
+        );
+        assert_eq!(
+            journal.reconcile_uncertain_outcome(),
+            Err(OperationError::OutcomeReadback(failure))
+        );
+        assert_eq!(
+            journal.reconcile_uncertain_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert_status(journal.status(), 25, 1, 2);
+        assert_eq!(
+            journal.status().fence(),
+            Some(FenceReason::OutcomeUncertain)
+        );
+        assert_eq!(
+            journal.execute(request),
+            Err(OperationError::UnknownOutcome)
+        );
+        assert_eq!(
+            journal.execute(operation(82, -15)?),
+            Err(OperationError::Fenced(FenceReason::OutcomeUncertain))
+        );
+        drop(journal);
+
+        let bytes: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
+        assert_eq!(bytes.len(), FILE_BYTES);
+        assert_eq!(&bytes[..SLOT_BYTES], &raw_slot(HEADER)?);
+        assert_eq!(&bytes[SLOT_BYTES..2 * SLOT_BYTES], &raw_slot(RESERVED)?);
+        assert_eq!(&bytes[2 * SLOT_BYTES..3 * SLOT_BYTES], &outcome_slot);
+        assert!(bytes[3 * SLOT_BYTES..].iter().all(|byte: &u8| *byte == 0));
+        let recovery: Result<LabFile, StoreError> = LabFile::recover(&lab.journal());
+        if fault == WriteFault::PartialOutcome {
+            assert!(matches!(
+                recovery,
+                Err(StoreError::Read(ReadFailure::Corrupt))
+            ));
+        } else {
+            let mut reopened: JournalOwner<LabFile, SimulatedBackend> =
+                owner(recovery?, &lab.trace(), BackendPlan::Stable)?;
+            assert_eq!(
+                reopened.reconcile_uncertain_outcome(),
+                Err(OperationError::SettlementUnavailable)
+            );
+        }
+        assert_eq!(observed_effects(&lab.trace())?, vec![(81, 25)]);
         lab.finish()?;
     }
     Ok(())

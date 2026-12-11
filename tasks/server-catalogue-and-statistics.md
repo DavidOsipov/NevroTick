@@ -5331,3 +5331,53 @@ The result is limited to retained detail in one comparison domain. Product
 Engine/scheduler ingestion, qualified age and cross-segment comparisons,
 detail-retirement behavior, protected durable storage and release acceptance
 remain open.
+
+### Q-S04/Q-S05/Q-S09 reject an unissued window in the owned history — 11 December 2026
+
+The shared fixture state gate now checks the complete aggregation-window
+identity roster for its history. The controlled owner admits exactly one
+window with its original epoch, index, metric and context. The query reads
+at most two rows and uses the existing `window_closure` history prefix.
+This check runs before replay, commit, readback and sealing. The indexed
+recent-observation check remains local to the admitted window. Every valid
+recent observation refers to a complete window key under the admitted
+connection's foreign-key checks.
+
+The predecessor accepted a second window before first commit and a second
+window with an otherwise valid linked observation after commit. Nine
+subcases reached their intended APIs without refusal. The repaired controls
+verify that these states refuse without changing stored rows or commit state. They
+also challenge each coordinate of a sole substituted window key and retain
+healthy round, read and seal outcomes in independent fixture databases. The fixture
+still exercises one in-memory history and grants no production ingestion,
+durability or retention authority.
+
+All four focused controls and all 91 fixture tests passed with Python 3.12.3
+and SQLite 3.45.1. The full fixture also passed with warnings treated as errors.
+The predecessor and strict-profile logs under
+`roughtime-enclosure-join-20261211.3QbHVpKb/` hash respectively to
+`a0918543538c9f73d979781f18387924b10703ad7b69013fe4f27aa1fda961ea`
+and `0c17cfa914b4d0f924d443b193896c6a8e39a510044649b605e9fb97bfb36f81`.
+
+### Q-S04/Q-S05/Q-S09 admit the complete source and context roster — 11 December 2026
+
+The terminal fixture now checks the complete source and context rosters
+for its own history. The source query reads at most two rows and the
+context query reads at most three. Both use the history-prefixed key
+order. Admission checks the original source number and definition and
+both context numbers and their checked fields. This gate runs in the
+existing transactions before writes, replay, readback and sealing.
+
+The predecessor accepted a valid-shaped extra source or context beside
+all original rows at each of three entry points. The repaired control
+requires the matching refusal for an RTT-window read, append, and seal.
+It compares the database before and after refusal and removes only the
+injected row to recover the same readback and the next legitimate effect.
+
+All 92 statistics fixture tests passed at tree `d0b0702b78ed49460fceb777107258a3f845fa50` in read-only,
+network-isolated WSL with Python 3.12.3 and SQLite 3.45.1. The
+predecessor log under `engine-next-source-20261211.VD2Jiq5i/` hashes to `382f55fb5fbee3f1771d34de4f3c0ed840b263152aef6e4f1acf387c99850806`.
+The final run log hashes to `92d18bd9af061dfdbc68105637803c80f799d2b79cecf588c04a4602ef7f6e16`.
+The scope remains the fixed in-memory history. Stable native producer
+identities, serialized production handoff and durable Q storage retain
+their existing requirements.

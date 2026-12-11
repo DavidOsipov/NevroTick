@@ -53,7 +53,8 @@ use crate::nts_ke_experiment::profile::CertificateTimeProvenance;
 use crate::nts_ke_experiment::receiving::ManagedReceivingContext;
 #[cfg(windows)]
 use crate::nts_ke_experiment::{
-    ClockAdjustmentRead, ManagedAdjustmentRead, ManagedClockRead, RawClockAdjustment,
+    ClockAdjustmentRead, ManagedAdjustmentRead, ManagedClockEdge, ManagedClockRead,
+    RawClockAdjustment,
 };
 use crate::nts_ke_experiment::{
     InvocationCompletion, ObservedInvocation, ObserverStartError, ProtectedControlKind, RunFailed,
@@ -73,7 +74,9 @@ use crate::{
     SourceProtectedProbeReport,
 };
 #[cfg(windows)]
-use crate::{ProtectedNativeClockObservation, ProtectedTimingObservationRefusal};
+use crate::{
+    ProtectedNativeCaptureSpan, ProtectedNativeClockObservation, ProtectedTimingObservationRefusal,
+};
 
 /// Finite component-handshake allowance, not a product/native-operation deadline.
 const WAIT: Duration = Duration::from_secs(2);
@@ -3275,7 +3278,16 @@ fn pair_clock_read(
             "the first closing read must deliver to the original target"
         );
     }
-    script.reads[index]
+    let ScriptedClockSettings {
+        presentation,
+        adjustment,
+    }: ScriptedClockSettings = script.reads[index];
+    ManagedClockRead {
+        presentation,
+        adjustment,
+        job_clock: read_clock_coordinates()
+            .map(crate::clock_capture::JobClockBracket::from_windows),
+    }
 }
 
 /// Choose original native observations or four literal successful test observations.
@@ -3290,16 +3302,28 @@ enum PairAdjustmentCase {
         settings: [RawClockAdjustment; 4],
         /// The exact expected outcome of the first job's timing guard.
         first_timing: Result<(), ProtectedTimingObservationRefusal>,
+        /// The exact expected result for the first close and second open.
+        between_timing: Result<(), ProtectedTimingObservationRefusal>,
     },
+}
+
+/// Scripted settings supplied separately from the job's real QPC reads.
+#[cfg(windows)]
+#[derive(Clone, Copy)]
+struct ScriptedClockSettings {
+    /// Original expected presentation read at this callback.
+    presentation: crate::nts_ke_experiment::ProcessLeapPresentationRead,
+    /// Independently selected settings or native refusal.
+    adjustment: ManagedAdjustmentRead,
 }
 
 /// All private clock observations and the expected no-event decisions for two jobs.
 #[cfg(windows)]
 struct PairClockScript {
     /// The four original read values, in expected callback order.
-    reads: [ManagedClockRead; 4],
-    /// Each job's expected timing decision in the absence of power invalidation.
-    timing: [Result<(), ProtectedTimingObservationRefusal>; 2],
+    reads: [ScriptedClockSettings; 4],
+    /// Expected timing for the first job, the boundary, and the second job.
+    timing: [Result<(), ProtectedTimingObservationRefusal>; 3],
 }
 
 /// Build the fixture independently of the managed report's observation projections.
@@ -3311,7 +3335,7 @@ fn pair_clock_script(case: PairAdjustmentCase) -> Result<PairClockScript, Failur
 
     let (adjustments, timing, second_close): (
         [ManagedAdjustmentRead; 4],
-        [Result<(), ProtectedTimingObservationRefusal>; 2],
+        [Result<(), ProtectedTimingObservationRefusal>; 3],
         LeapPresentation,
     ) = match case {
         PairAdjustmentCase::Native(failed_read) => {
@@ -3326,23 +3350,30 @@ fn pair_clock_script(case: PairAdjustmentCase) -> Result<PairClockScript, Failur
                 }
                 None => Ok(()),
             };
+            let between_timing: Result<(), ProtectedTimingObservationRefusal> =
+                if failed_read == Some(1) {
+                    Err(AdjustmentReadFailed)
+                } else {
+                    Ok(())
+                };
             (
                 adjustments,
-                [first_timing, Err(UnsupportedPresentation)],
+                [first_timing, between_timing, Err(UnsupportedPresentation)],
                 LeapPresentation::SixtySecond,
             )
         }
         PairAdjustmentCase::Scripted {
             settings,
             first_timing,
+            between_timing,
         } => (
             settings.map(ManagedAdjustmentRead::Scripted),
-            [first_timing, Ok(())],
+            [first_timing, between_timing, Ok(())],
             LeapPresentation::Compatibility,
         ),
     };
-    let mut reads: [ManagedClockRead; 4] =
-        adjustments.map(|adjustment: ManagedAdjustmentRead| ManagedClockRead {
+    let mut reads: [ScriptedClockSettings; 4] =
+        adjustments.map(|adjustment: ManagedAdjustmentRead| ScriptedClockSettings {
             presentation: Ok(LeapPresentation::Compatibility),
             adjustment,
         });
@@ -3354,9 +3385,9 @@ fn pair_clock_script(case: PairAdjustmentCase) -> Result<PairClockScript, Failur
 /// # Panics
 /// Fail if the report mixes boundaries or jobs, loses fields or treats scripted values as native.
 #[cfg(windows)]
-fn assert_joined_clock_reads(report: &ManagedProtectedReport, reads: [ManagedClockRead; 2]) {
+fn assert_joined_clock_reads(report: &ManagedProtectedReport, reads: [ScriptedClockSettings; 2]) {
     let settings: [Result<RawClockAdjustment, u32>; 2] =
-        reads.map(|read: ManagedClockRead| match read.adjustment {
+        reads.map(|read: ScriptedClockSettings| match read.adjustment {
             ManagedAdjustmentRead::Native(Ok(native)) => Ok(RawClockAdjustment {
                 adjustment: native.adjustment(),
                 increment: native.increment(),
@@ -3365,7 +3396,7 @@ fn assert_joined_clock_reads(report: &ManagedProtectedReport, reads: [ManagedClo
             ManagedAdjustmentRead::Native(Err(code)) => Err(code),
             ManagedAdjustmentRead::Scripted(raw) => Ok(raw),
         });
-    let [opening, closing]: [ManagedClockRead; 2] = reads;
+    let [opening, closing]: [ScriptedClockSettings; 2] = reads;
     let native: Option<[ClockAdjustmentRead; 2]> = match (opening.adjustment, closing.adjustment) {
         (ManagedAdjustmentRead::Native(before), ManagedAdjustmentRead::Native(after)) => {
             Some([before, after])
@@ -3385,23 +3416,29 @@ fn assert_joined_clock_reads(report: &ManagedProtectedReport, reads: [ManagedClo
 /// Fail if the jobs share readings, lose an observed mode change, or admit invalidated timing.
 #[cfg(windows)]
 fn assert_pair_timing_observations(
-    first: &ManagedProtectedReport,
+    pair: &ManagedProtectedPairReport,
     second: &ManagedProtectedReport,
     reads: usize,
     resume_delivery: PairResumeDelivery,
     script: &PairClockScript,
 ) {
-    let [first_open, first_close, second_open, second_close]: [ManagedClockRead; 4] = script.reads;
+    let [first_open, first_close, second_open, second_close]: [ScriptedClockSettings; 4] =
+        script.reads;
+    let [first_timing, between_timing, second_timing]: [Result<
+        (),
+        ProtectedTimingObservationRefusal,
+    >; 3] = script.timing;
     let expected: Result<(), ProtectedTimingObservationRefusal> = match resume_delivery {
-        PairResumeDelivery::None => script.timing[0],
+        PairResumeDelivery::None => first_timing,
         PairResumeDelivery::BeforeWorkerRetirement | PairResumeDelivery::DuringClosingRead => {
             Err(ProtectedTimingObservationRefusal::PowerInvalidated)
         }
     };
-    assert_eq!(first.check_timing_observations(), expected);
-    assert_eq!(second.check_timing_observations(), script.timing[1]);
+    assert_eq!(pair.first().check_timing_observations(), expected);
+    assert_eq!(second.check_timing_observations(), second_timing);
+    assert_eq!(pair.clock_observations_between_jobs(), Some(between_timing));
     assert_eq!(reads, 4);
-    assert_joined_clock_reads(first, [first_open, first_close]);
+    assert_joined_clock_reads(pair.first(), [first_open, first_close]);
     assert_joined_clock_reads(second, [second_open, second_close]);
 }
 
@@ -3511,16 +3548,19 @@ fn assert_pair_loopback_reports(
             ManagedPowerObservation::Invalidated
         };
     #[cfg(windows)]
-    let [first_admission, second_admission]: [ProtectedReceiptAdmission; 2] =
-        clock_script.timing.map(
+    let [first_admission, second_admission]: [ProtectedReceiptAdmission; 2] = {
+        let [first, _, second]: [Result<(), ProtectedTimingObservationRefusal>; 3] =
+            clock_script.timing;
+        [first, second].map(
             |timing: Result<(), ProtectedTimingObservationRefusal>| match timing {
-                Ok(()) => ProtectedReceiptAdmission::MappingUnavailable,
+                Ok(()) => ProtectedReceiptAdmission::SourceScaleUnknown,
                 Err(refusal) => ProtectedReceiptAdmission::ClockObservations(refusal),
             },
-        );
+        )
+    };
     #[cfg(not(windows))]
     let [first_admission, second_admission]: [ProtectedReceiptAdmission; 2] =
-        [ProtectedReceiptAdmission::MappingUnavailable; 2];
+        [ProtectedReceiptAdmission::SourceScaleUnknown; 2];
     for (report, peer, expected, power, admission) in [
         (
             first,
@@ -3558,12 +3598,12 @@ fn assert_pair_loopback_reports(
         #[cfg(windows)]
         assert_eq!(
             report.native_capture_pair(),
-            (receiving == ProtectedReceiptAdmission::MappingUnavailable).then_some(Ok(())),
+            (receiving == ProtectedReceiptAdmission::SourceScaleUnknown).then_some(Ok(())),
         );
     }
     #[cfg(windows)]
     assert_pair_timing_observations(
-        first,
+        pair,
         second,
         presentation_reads,
         resume_delivery,
@@ -3666,63 +3706,63 @@ fn managed_pair_refuses_a_failed_opening_or_closing_adjustment_read() -> Result<
 /// # Errors
 /// Preserve original worker admission, collection or peer failure.
 /// # Panics
-/// Fail if the first report loses a field or accepts a change, or if a healthy
-/// invocation loses original receipt custody, timing guard acceptance or work accounting.
+/// Fail if timing loses an observed adjustment change or the joined reports lose
+/// original receipt custody or charged work.
 #[cfg(windows)]
 #[test]
 fn managed_pair_retains_unequal_successful_adjustment_reads() -> Result<(), Failure> {
     use ProtectedTimingObservationRefusal::AdjustmentChanged;
 
-    static SLOTS: [WorkerSlot; 4] = [const { WorkerSlot::new() }; 4];
-    static ADMISSIONS: [ProcessAdmission; 4] = [const { ProcessAdmission::new() }; 4];
+    static SLOTS: [WorkerSlot; 7] = [const { WorkerSlot::new() }; 7];
+    static ADMISSIONS: [ProcessAdmission; 7] = [const { ProcessAdmission::new() }; 7];
     let opening: RawClockAdjustment = RawClockAdjustment {
         adjustment: 0x1_0000_0011,
         increment: 0x2_0000_0023,
         periodic_adjustment_disabled: false,
     };
-    let second: RawClockAdjustment = RawClockAdjustment {
-        adjustment: 0x5_0000_0041,
-        increment: 0x6_0000_0047,
-        periodic_adjustment_disabled: true,
+    let changed_word: RawClockAdjustment = RawClockAdjustment {
+        adjustment: 0x3_0000_0011,
+        ..opening
     };
-    let cases: [(
-        RawClockAdjustment,
-        Result<(), ProtectedTimingObservationRefusal>,
-    ); 4] = [
-        (opening, Ok(())),
-        (
-            RawClockAdjustment {
-                adjustment: 0x3_0000_0011,
-                ..opening
-            },
-            Err(AdjustmentChanged),
-        ),
-        (
-            RawClockAdjustment {
-                increment: 0x4_0000_0023,
-                ..opening
-            },
-            Err(AdjustmentChanged),
-        ),
-        (
-            RawClockAdjustment {
-                periodic_adjustment_disabled: true,
-                ..opening
-            },
-            Err(AdjustmentChanged),
-        ),
-    ];
-    for (index, (closing, first_timing)) in cases.into_iter().enumerate() {
+    let changed_increment: RawClockAdjustment = RawClockAdjustment {
+        increment: 0x4_0000_0023,
+        ..opening
+    };
+    let changed_mode: RawClockAdjustment = RawClockAdjustment {
+        periodic_adjustment_disabled: true,
+        ..opening
+    };
+    let unchanged: PairAdjustmentCase = PairAdjustmentCase::Scripted {
+        settings: [opening; 4],
+        first_timing: Ok(()),
+        between_timing: Ok(()),
+    };
+    let changed: [[PairAdjustmentCase; 2]; 3] = [changed_word, changed_increment, changed_mode]
+        .map(|second: RawClockAdjustment| {
+            [
+                PairAdjustmentCase::Scripted {
+                    settings: [opening, second, second, second],
+                    first_timing: Err(AdjustmentChanged),
+                    between_timing: Ok(()),
+                },
+                PairAdjustmentCase::Scripted {
+                    settings: [opening, opening, second, second],
+                    first_timing: Ok(()),
+                    between_timing: Err(AdjustmentChanged),
+                },
+            ]
+        });
+    for (index, case) in std::iter::once(unchanged)
+        .chain(changed.into_iter().flatten())
+        .enumerate()
+    {
         assert_managed_pair_reissue(
             &SLOTS[index],
             &ADMISSIONS[index],
             PairConfigurations::Shared,
             PairResumeDelivery::None,
             |_| Ok(()),
-            PairAdjustmentCase::Scripted {
-                settings: [opening, closing, second, second],
-                first_timing,
-            },
+            case,
         )?;
     }
     Ok(())
@@ -3880,7 +3920,11 @@ fn assert_managed_pair_reissue(
                     )
                 },
                 #[cfg(windows)]
-                Some(&mut || {
+                Some(&mut |edge: ManagedClockEdge| {
+                    assert_eq!(
+                        matches!(edge, ManagedClockEdge::Opening),
+                        presentation_reads.get().is_multiple_of(2)
+                    );
                     pair_clock_read(
                         &presentation_reads,
                         &submissions,
@@ -4020,10 +4064,178 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
         .ok_or(Failure::Control)?;
     assert_eq!(refused.labels(), ("currentness", "control"));
     assert!(matches!(report.nominal_references(), Ok(None)));
+    #[cfg(windows)]
+    assert_eq!(report.clock_observations_between_jobs(), None);
     assert_eq!(submissions.get(), 1);
     assert_eq!(provider.get().map(Weak::strong_count), Some(0));
     assert_eq!(report.power_unregistration_error(), None);
     assert!(matches!(ADMISSION.claim(), Err(Failure::ProcessUsed)));
+    Ok(())
+}
+
+/// Select which snapshot the second job presents after an equal-valued replacement.
+#[cfg(any(windows, target_os = "linux"))]
+#[derive(Clone, Copy)]
+enum PairReplacementRevision {
+    /// Present the original, now withdrawn revision.
+    Original,
+    /// Present the newly issued revision of the same source.
+    Current,
+}
+
+/// Revalidate the second source revision after the first job's actual joined take.
+/// # Errors
+/// Preserve the worker, peer, or source fixture refusal.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn managed_pair_rechecks_equal_definition_replacement_before_second_submission()
+-> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    for ((slot, admission), revision) in SLOTS.iter().zip(&ADMISSIONS).zip([
+        PairReplacementRevision::Original,
+        PairReplacementRevision::Current,
+    ]) {
+        assert_pair_replacement_revision(slot, admission, revision)?;
+    }
+    Ok(())
+}
+
+/// Replace the source after both first-job receipts have joined, then offer the
+/// selected revision to the real protected-configuration issuer.
+/// # Errors
+/// Preserve setup, original peer, or worker refusal.
+/// # Panics
+/// Fail if replacement changes logical source, permits a stale second submission,
+/// drops the first history or closes the observer more than once.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_pair_replacement_revision(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    revision: PairReplacementRevision,
+) -> Result<(), Failure> {
+    use std::cell::OnceCell;
+
+    use crate::SourceConfigurationSnapshot;
+    use crate::nts_ke_experiment::managed_preview::run_managed_pair_with;
+
+    let mut authority: crate::SourcePolicyAuthority = pair_loopback_authority()?;
+    let [first, second]: [PairLoopbackPeer; 2] =
+        pair_loopback_peers(&mut authority, PairConfigurations::Shared)?;
+    let config: Config = pair_loopback_config(&authority, &first.expected)?;
+    let first_lifetime: Weak<()> = Arc::downgrade(&config.lifetime);
+    let observer: OnceCell<Weak<PowerTarget>> = OnceCell::new();
+    let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+    let submissions: Cell<usize> = Cell::new(0);
+    let closes: Cell<usize> = Cell::new(0);
+    let cutoff: Instant = Instant::now()
+        .checked_add(WAIT.checked_mul(2).ok_or(Failure::Deadline)?)
+        .ok_or(Failure::Deadline)?;
+    std::thread::scope(|scope: &std::thread::Scope<'_, '_>| {
+        let first_peer: PairPeerJoin<'_> =
+            spawn_pair_loopback_peer(scope, &first.socket, LoopbackSuccessor::ApplyOrdinary)?;
+        let current: bool = matches!(revision, PairReplacementRevision::Current);
+        let second_peer: Option<PairPeerJoin<'_>> = current
+            .then(|| {
+                spawn_pair_loopback_peer(scope, &second.socket, LoopbackSuccessor::ApplyOrdinary)
+            })
+            .transpose()?;
+        let mut replacement: Option<SourceConfigurationSnapshot> = None;
+        let pair: ManagedProtectedPairReport = run_managed_pair_with(
+            config,
+            || {
+                pair_first_taken(slot, cutoff, submissions.get(), &first_lifetime, &provider);
+                // Reissue the same scale. The policy owner preserves both the
+                // numeric endpoints and the original KE target on this path.
+                let issued: SourceConfigurationSnapshot = authority
+                    .replace_source_scale(&second.expected, second.expected.declared_scale())
+                    .map_err(Failure::SourcePolicy)
+                    .map_err(pair_preparation_refusal)?;
+                let expected: &SourceConfigurationSnapshot =
+                    if current { &issued } else { &second.expected };
+                let config: Result<Config, SourceProtectedProbeFailure> =
+                    pair_loopback_config(&authority, expected).map_err(pair_preparation_refusal);
+                replacement = Some(issued);
+                config
+            },
+            cutoff,
+            slot,
+            |target: Arc<PowerTarget>| {
+                pair_subscription(target, &observer, &provider, &closes, slot, cutoff)
+            },
+            |reservation: SubmissionReservation| {
+                let index: usize = submissions.replace(submissions.get() + 1);
+                let remote: std::net::SocketAddr = [first.remote, second.remote]
+                    .get(index)
+                    .copied()
+                    .ok_or(SubmitError::Control)?;
+                submit_pair_loopback(
+                    reservation,
+                    admission,
+                    Arc::clone(&provider),
+                    cutoff,
+                    remote,
+                    Hooks::none(),
+                )
+            },
+            #[cfg(windows)]
+            None,
+        )
+        .map_err(|_| Failure::Control)?;
+        let replacement: SourceConfigurationSnapshot = replacement.ok_or(Failure::Control)?;
+        assert!(
+            replacement
+                .source_identity()
+                .same_source(second.expected.source_identity())
+        );
+        assert!(!replacement.same_configuration(&second.expected));
+        let first_observations: [LoopbackPeerLeg<Instant>; 2] =
+            first_peer.join().map_err(|_| Failure::Control)??;
+        assert_pair_loopback_report(pair.first(), &first.expected, cutoff, first_observations)?;
+        assert_pair_replacement_outcome(&pair, &replacement, cutoff, second_peer)?;
+        assert_eq!(
+            (submissions.get(), closes.get()),
+            (1 + usize::from(current), 1)
+        );
+        assert_eq!(observer.get().map(Weak::strong_count), Some(0));
+        assert_eq!(pair.power_unregistration_error(), Some(NonZeroU32::MIN));
+        assert_loopback_custody(
+            slot,
+            &second.socket,
+            &first_lifetime,
+            LoopbackSuccessor::ApplyOrdinary,
+        )
+    })
+}
+
+/// Confirm the exact stale refusal or the second peer's two genuine receipts.
+/// # Errors
+/// Preserve incomplete peer or report custody as a fixture refusal.
+/// # Panics
+/// Fail if the second outcome drifts from the selected policy revision.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_pair_replacement_outcome(
+    pair: &ManagedProtectedPairReport,
+    replacement: &crate::SourceConfigurationSnapshot,
+    cutoff: Instant,
+    peer: Option<PairPeerJoin<'_>>,
+) -> Result<(), Failure> {
+    let outcome: Result<&ManagedProtectedReport, &SourceProtectedProbeFailure> =
+        pair.second().ok_or(Failure::Control)?;
+    if let Some(peer) = peer {
+        let observations: [LoopbackPeerLeg<Instant>; 2] =
+            peer.join().map_err(|_| Failure::Control)??;
+        let report: &ManagedProtectedReport = outcome.map_err(|_| Failure::Control)?;
+        assert_pair_loopback_report(report, replacement, cutoff, observations)?;
+        assert_pair_nominal_references(pair, report)?;
+    } else {
+        let refused: &SourceProtectedProbeFailure = outcome.err().ok_or(Failure::Control)?;
+        assert_eq!(
+            refused.source_policy_error(),
+            Some(crate::SourcePolicyError::ConfigurationChanged)
+        );
+        assert!(matches!(pair.nominal_references(), Ok(None)));
+    }
     Ok(())
 }
 
@@ -4080,7 +4292,7 @@ fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Fa
                 )
             },
             #[cfg(windows)]
-            Some(&mut || {
+            Some(&mut |_edge: ManagedClockEdge| {
                 let presentation: crate::nts_ke_experiment::ProcessLeapPresentationRead =
                     if submissions.get() == 0 {
                         Err(LeapPresentationError::QueryFailed(5))
@@ -4093,6 +4305,7 @@ fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Fa
                 ManagedClockRead {
                     presentation,
                     adjustment: ManagedAdjustmentRead::Native(Err(5)),
+                    job_clock: Err(ClockReadError::Before(0)),
                 }
             }),
         )
@@ -4131,6 +4344,8 @@ fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Fa
     );
     assert!(report.second().is_none());
     assert!(matches!(report.nominal_references(), Ok(None)));
+    #[cfg(windows)]
+    assert_eq!(report.clock_observations_between_jobs(), None);
     assert_eq!(report.power_unregistration_error(), None);
     assert_eq!(provider.get().map(Weak::strong_count), Some(0));
     Ok(())
@@ -4307,11 +4522,12 @@ fn managed_pair_abnormal_join_omits_closing_process_observation() -> Result<(), 
                     hooks,
                 )
             },
-            Some(&mut || {
+            Some(&mut |_edge: ManagedClockEdge| {
                 reads.set(reads.get() + 1);
                 ManagedClockRead {
                     presentation: Ok(LeapPresentation::Compatibility),
                     adjustment: ManagedAdjustmentRead::Native(Err(0)),
+                    job_clock: Err(ClockReadError::Before(0)),
                 }
             }),
         );
@@ -4321,6 +4537,152 @@ fn managed_pair_abnormal_join_omits_closing_process_observation() -> Result<(), 
     assert_eq!(failure.labels(), ("worker-termination", "panicked"));
     assert_eq!(reads.get(), 1);
     assert_eq!(second_preparations.get(), 0);
+    Ok(())
+}
+
+/// Retain the first join and the second job's original history after unwind.
+/// # Errors
+/// Preserve setup, loopback and worker disposition failures.
+/// # Panics
+/// Fail on overlapping ownership, changed history, or closing reads after unwind.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn managed_pair_keeps_first_join_when_second_retirement_panics() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    let mut authority: crate::SourcePolicyAuthority = pair_loopback_authority()?;
+    let first: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
+    let second: PairLoopbackPeer = pair_loopback_peer(&mut authority, 1)?;
+    let config: Config = pair_loopback_config(&authority, &first.expected)?;
+    let first_lifetime: Weak<()> = Arc::downgrade(&config.lifetime);
+    let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+    let observer: std::cell::OnceCell<Weak<PowerTarget>> = std::cell::OnceCell::new();
+    let submissions: Cell<usize> = Cell::new(0);
+    let closes: Cell<usize> = Cell::new(0);
+    #[cfg(windows)]
+    let read_at_submissions: RefCell<Vec<usize>> = RefCell::new(Vec::new());
+    let cutoff: Instant = Instant::now()
+        .checked_add(WAIT.checked_mul(2).ok_or(Failure::Deadline)?)
+        .ok_or(Failure::Deadline)?;
+
+    std::thread::scope(|scope: &std::thread::Scope<'_, '_>| {
+        let first_peer: PairPeerJoin<'_> =
+            spawn_pair_loopback_peer(scope, &first.socket, LoopbackSuccessor::ApplyOrdinary)?;
+        let second_peer: PairPeerJoin<'_> =
+            spawn_pair_loopback_peer(scope, &second.socket, LoopbackSuccessor::ApplyOrdinary)?;
+        let pair: ManagedProtectedPairReport =
+            crate::nts_ke_experiment::managed_preview::run_managed_pair_with(
+                config,
+                || {
+                    pair_first_taken(&SLOT, cutoff, submissions.get(), &first_lifetime, &provider);
+                    pair_loopback_config(&authority, &second.expected)
+                        .map_err(pair_preparation_refusal)
+                },
+                cutoff,
+                &SLOT,
+                |target: Arc<PowerTarget>| {
+                    pair_subscription(target, &observer, &provider, &closes, &SLOT, cutoff)
+                },
+                |reservation: SubmissionReservation| {
+                    let index: usize = submissions.replace(submissions.get() + 1);
+                    let remote: std::net::SocketAddr = [first.remote, second.remote]
+                        .get(index)
+                        .copied()
+                        .ok_or(SubmitError::Control)?;
+                    let mut hooks: Hooks = Hooks::none();
+                    if index == 1 {
+                        hooks.before_retire =
+                            Some(Box::new(|| std::panic::resume_unwind(Box::new(()))));
+                    }
+                    submit_pair_loopback(
+                        reservation,
+                        &ADMISSION,
+                        Arc::clone(&provider),
+                        cutoff,
+                        remote,
+                        hooks,
+                    )
+                },
+                #[cfg(windows)]
+                Some(&mut |_edge: ManagedClockEdge| {
+                    let adjustment: Result<windows_platform_native::ClockAdjustment, u32> =
+                        [Err(5), Err(6), Err(7)]
+                            .get(read_at_submissions.borrow().len())
+                            .copied()
+                            .unwrap_or(Err(8));
+                    read_at_submissions.borrow_mut().push(submissions.get());
+                    ManagedClockRead {
+                        presentation: Ok(LeapPresentation::Compatibility),
+                        adjustment: ManagedAdjustmentRead::Native(adjustment),
+                        job_clock: Err(ClockReadError::Before(0)),
+                    }
+                }),
+            )
+            .map_err(|_| Failure::Control)?;
+        let first_legs: [LoopbackPeerLeg<Instant>; 2] =
+            first_peer.join().map_err(|_| Failure::Control)??;
+        let second_legs: [LoopbackPeerLeg<Instant>; 2] =
+            second_peer.join().map_err(|_| Failure::Control)??;
+        assert_pair_loopback_report(pair.first(), &first.expected, cutoff, first_legs)?;
+        assert_abnormal_second_history(&pair, &second.expected, second_legs)?;
+        #[cfg(windows)]
+        {
+            assert_eq!(*read_at_submissions.borrow(), [0, 1, 1]);
+            assert_eq!(
+                pair.first().clock_adjustment_reads(),
+                Some([Err(5), Err(6)])
+            );
+        }
+        assert_eq!((submissions.get(), closes.get()), (2, 1));
+        assert_eq!(observer.get().map(Weak::strong_count), Some(0));
+        assert_eq!(pair.power_unregistration_error(), Some(NonZeroU32::MIN));
+        assert!(matches!(ADMISSION.claim(), Err(Failure::ProcessUsed)));
+        Ok(())
+    })
+}
+
+/// Compare the abnormal receipt with independent peer and invocation observations.
+/// # Errors
+/// Refuse a missing abnormal result or missing genuine first receipt in either job.
+/// # Panics
+/// Fail if the stored receipt changed or was admitted by normal receiving.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_abnormal_second_history(
+    pair: &ManagedProtectedPairReport,
+    expected: &crate::SourceConfigurationSnapshot,
+    [first, successor]: [LoopbackPeerLeg<Instant>; 2],
+) -> Result<(), Failure> {
+    let refusal: &SourceProtectedProbeFailure = pair
+        .second()
+        .ok_or(Failure::Control)?
+        .err()
+        .ok_or(Failure::Control)?;
+    assert_eq!(refusal.labels(), ("worker-termination", "panicked"));
+    let retained: crate::ManagedProtectedReceipt =
+        refusal.retained_first().ok_or(Failure::Control)?;
+    let original: &crate::ManagedProtectedReceipt = pair.first().first().ok_or(Failure::Control)?;
+    assert!(retained.configuration().same_configuration(expected));
+    assert!(!retained.same_invocation(original));
+    assert_eq!(retained.local_endpoint(), first.client_endpoint);
+    assert_eq!(retained.peer_endpoint(), first.peer_endpoint);
+    assert_eq!(
+        retained.admission(),
+        ProtectedReceiptAdmission::NotEvaluated
+    );
+    assert!(first.received <= first.sending && first.sending <= retained.received_at());
+    assert!(
+        retained.received_at() <= retained.committed_at()
+            && retained.committed_at() <= successor.received
+    );
+    let repeated: crate::ManagedProtectedReceipt =
+        refusal.retained_first().ok_or(Failure::Control)?;
+    assert!(retained.same_exchange(&repeated));
+    assert!(
+        retained
+            .nominal_reference_on_pair(pair.original_pair_chart())
+            .is_ok()
+    );
+    assert!(matches!(pair.nominal_references(), Ok(None)));
     Ok(())
 }
 
@@ -4526,6 +4888,8 @@ fn assert_joined_loopback_successor(
             assert_eq!(report.power_unregistration_error(), None);
             if !ordinary {
                 assert_eq!(report.terminal_measurement(), None);
+                #[cfg(windows)]
+                assert!(report.joined_native_capture_spans().is_none());
             }
             match (successor, report.terminal()) {
                 (LoopbackSuccessor::ApplyOrdinary, ManagedProtectedTerminal::Ordinary(receipt)) => {
@@ -5691,8 +6055,15 @@ fn assert_joined_receiving_event(
     };
     let measurement: LoopbackMeasurement = LoopbackMeasurement {
         profile: valid_loopback_measurement_profile()?,
-        // The same-value replacement carries the initial default declaration.
-        scale: SourceScale::Unknown,
+        scale: if matches!(
+            receiving_event,
+            LoopbackReceivingEvent::ReplaceConfiguration
+        ) {
+            // Replacing the endpoint configuration initializes its scale to unknown.
+            SourceScale::Unknown
+        } else {
+            SourceScale::UnsmearedUtc
+        },
     };
     run_managed_loopback_observing(
         slot,
@@ -5719,11 +6090,12 @@ fn assert_joined_receiving_event(
             let dispositions: [ProtectedReceiptAdmission; 2] = [expected, terminal_expected];
             assert_eq!([first.admission(), terminal.admission()], dispositions);
             #[cfg(windows)]
-            assert_eq!(
-                report.native_capture_pair(),
-                (dispositions == [ProtectedReceiptAdmission::MappingUnavailable; 2])
-                    .then_some(Ok(())),
-            );
+            {
+                let checked: bool =
+                    dispositions == [ProtectedReceiptAdmission::MappingUnavailable; 2];
+                assert_eq!(report.native_capture_pair(), checked.then_some(Ok(())));
+                assert_eq!(report.joined_native_capture_spans().is_some(), checked);
+            }
             assert_ordinary_joined_measurements(report, None)?;
             assert_eq!([first.admission(), terminal.admission()], dispositions);
             Ok(())
@@ -6017,7 +6389,7 @@ fn managed_loopback_ordinary_legs_preserve_native_capture_placement() -> Result<
 
 /// Require both ordinary receipts from the actual join and pair each with its peer leg.
 /// # Errors
-/// Refuse absent first/ordinary terminal history or a missing native observation.
+/// Refuse absent first/ordinary terminal history or missing joined native spans.
 /// # Panics
 /// Fail if either leg lacks independent placement evidence, repeats the first
 /// exchange, or overlaps the other leg.
@@ -6036,20 +6408,21 @@ fn verify_native_loopback_timing(
     let admissions: [ProtectedReceiptAdmission; 2] = [first.admission(), second.admission()];
     assert_eq!(
         admissions,
-        [ProtectedReceiptAdmission::MappingUnavailable; 2]
+        [ProtectedReceiptAdmission::SourceScaleUnknown; 2]
     );
-    let first_points: [ClockCoordinates; 3] =
-        verify_native_loopback_leg("first", first, peer_first)?;
-    let second_points: [ClockCoordinates; 3] =
-        verify_native_loopback_leg("successor", second, peer_second)?;
-    assert_eq!(
-        first_points[2].frequency_hz(),
-        second_points[0].frequency_hz()
-    );
+    let [first_span, second_span]: [&ProtectedNativeCaptureSpan; 2] = report
+        .joined_native_capture_spans()
+        .ok_or(Failure::Control)?;
+    verify_native_loopback_leg("first", first_span, first, peer_first)?;
+    verify_native_loopback_leg("successor", second_span, second, peer_second)?;
+    let [_, _, first_receive]: [ClockCoordinates; 3] = first_span.captures();
+    let [second_pre_send, _, _]: [ClockCoordinates; 3] = second_span.captures();
+    assert_eq!(first_receive.frequency_hz(), second_pre_send.frequency_hz());
     assert!(
-        first_points[2].qpc_after() <= second_points[0].qpc_before(),
+        first_receive.qpc_after() <= second_pre_send.qpc_before(),
         "first receive-return must complete before the worker's successor pre-send"
     );
+    assert!(first_receive.filetime_100ns() <= second_pre_send.filetime_100ns());
     assert_eq!(report.native_capture_pair(), Some(Ok(())));
     assert_eq!(report.power_observation(), None);
     assert_eq!(
@@ -6059,41 +6432,67 @@ fn verify_native_loopback_timing(
     Ok(())
 }
 
-/// Compare one leg's original Engine readings with observations on the actual peer.
+/// Compare every joined point with the original native history.
 /// # Errors
 /// Refuse absent, refused or unrepresentable native history at any Engine point.
 /// # Panics
-/// Fail on different socket endpoints or frequencies, reversed same-thread
-/// intervals, or an ambiguous or reversed comparison between the two threads.
+/// Fail if either the joined span or historical accessors change any original point.
 #[cfg(windows)]
-fn verify_native_loopback_leg(
+fn verify_joined_capture_history(
     leg: &str,
+    span: &ProtectedNativeCaptureSpan,
     receipt: &crate::ManagedProtectedReceipt,
-    peer: LoopbackPeerLeg<ClockCoordinates>,
 ) -> Result<[ClockCoordinates; 3], Failure> {
     use crate::ProtectedNativeClockObservation::Recorded;
 
+    let original: [Option<ProtectedNativeClockObservation>; 3] =
+        receipt.original_native_clock_captures();
+    assert!(
+        receipt.application_native_clock_captures() == original,
+        "{leg} historical capture readback"
+    );
     let [
-        Some(Recorded(pre_send)),
-        Some(Recorded(send_return)),
-        Some(Recorded(receive_return)),
-    ] = receipt.application_native_clock_captures()
+        Some(Recorded(raw_pre_send)),
+        Some(Recorded(raw_send_return)),
+        Some(Recorded(raw_receive_return)),
+    ] = original
     else {
         return Err(Failure::Control);
     };
-    let span: crate::ProtectedNativeCaptureSpan = receipt
-        .native_capture_span()
-        .map_err(|_| Failure::Control)?;
-    assert!(
-        span.captures() == [pre_send, send_return, receive_return],
-        "{leg}"
+    let captures: [ClockCoordinates; 3] = span.captures();
+    let raw_captures: [ClockCoordinates; 3] = [raw_pre_send, raw_send_return, raw_receive_return];
+    assert_eq!(captures, raw_captures, "{leg}");
+    assert_eq!(
+        receipt
+            .native_capture_span()
+            .map(|history: ProtectedNativeCaptureSpan| history.captures()),
+        Ok(raw_captures),
+        "{leg} historical span"
     );
-    assert_eq!(span.frequency_hz(), pre_send.frequency_hz(), "{leg}");
+    assert_eq!(span.frequency_hz(), raw_pre_send.frequency_hz(), "{leg}");
     assert_eq!(
         span.qpc_bounds(),
-        [pre_send.qpc_before(), receive_return.qpc_after()],
+        [raw_pre_send.qpc_before(), raw_receive_return.qpc_after()],
         "{leg}",
     );
+    Ok(captures)
+}
+
+/// Check the joined leg against the original receipt and the actual peer.
+/// # Errors
+/// Preserve an absent, refused or unrepresentable original native capture.
+/// # Panics
+/// Fail on changed capture coordinates, different socket endpoints or frequencies,
+/// reversed same-thread intervals, or ambiguous or reversed cross-thread order.
+#[cfg(windows)]
+fn verify_native_loopback_leg(
+    leg: &str,
+    span: &ProtectedNativeCaptureSpan,
+    receipt: &crate::ManagedProtectedReceipt,
+    peer: LoopbackPeerLeg<ClockCoordinates>,
+) -> Result<(), Failure> {
+    let [pre_send, send_return, receive_return]: [ClockCoordinates; 3] =
+        verify_joined_capture_history(leg, span, receipt)?;
     assert_eq!(receipt.local_endpoint(), peer.client_endpoint, "{leg}");
     assert_eq!(receipt.peer_endpoint(), peer.peer_endpoint, "{leg}");
     let points: [(&str, ClockCoordinates); 5] = [
@@ -6118,6 +6517,14 @@ fn verify_native_loopback_leg(
     assert!(pre_send.qpc_after() <= send_return.qpc_before(), "{leg}");
     assert!(
         send_return.qpc_after() <= receive_return.qpc_before(),
+        "{leg}"
+    );
+    assert!(
+        pre_send.filetime_100ns() <= send_return.filetime_100ns(),
+        "{leg}"
+    );
+    assert!(
+        send_return.filetime_100ns() <= receive_return.filetime_100ns(),
         "{leg}"
     );
     assert!(
@@ -6146,7 +6553,7 @@ fn verify_native_loopback_leg(
             coordinates.filetime_100ns()
         );
     }
-    Ok([pre_send, send_return, receive_return])
+    Ok(())
 }
 
 /// Require an observed cross-thread QPC separation larger than one tick.

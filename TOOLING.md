@@ -2987,6 +2987,12 @@ Properties fragments when moving them into this current profile. Keep this priva
 assembly input directory outside the package
 payload and use the other required assembly and role inputs before packing.
 
+Before building the Windows row, the verifier runs the reviewed offline leap
+generator against `crates/time-domain/src/leap/generated.rs` in its read-only
+source snapshot. The private `msix_assembly_inputs.calendar_source` record
+retains the generated format revision and the hashes of that Rust file, the
+generator, provenance, raw list and licence. These are build-source facts.
+
 To read back a completed handoff, pass the owner-private export directory
 and a receipt digest obtained independently from the original Windows build:
 
@@ -3000,6 +3006,10 @@ Use a build that selected both `--export-msix-authoring` and
 report binds both PE/PDB pairs, checked authoring and artwork to the receipt
 and classifies the output without publishing a payload. Keep
 `assembly_ready=false` and the role dispositions in downstream decisions.
+For a current calendar record, inspect against the matching source checkout.
+Readback checks the recorded generator command and result, source hashes and
+format revision. A historical handoff without this evidence returns
+`calendar_source: null`.
 
 The Windows lane publishes a fresh `--output-dir` as one directory with both
 PE/PDB pairs, selected MSIX inputs and `verification.json`. Use a local Linux

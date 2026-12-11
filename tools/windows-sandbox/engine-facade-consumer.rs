@@ -75,10 +75,10 @@ use nevrotick_engine::{
     CertificateTimeProvenance, ExperimentalReferenceNs, KePreviewTarget,
     ManagedProtectedPairReport, ManagedProtectedPlan, ManagedProtectedReceipt,
     ManagedProtectedReport, ManagedProtectedRestriction, ManagedProtectedTerminal,
-    ProtectedNativeCaptureSpan, ProtectedNativeClockObservation, ProtectedNativePairRefusal,
-    SoftwareClock, SourceAddressSet, SourceConfigurationSnapshot, SourceHandle,
-    SourcePolicyAuthority, SourcePolicyError, SourcePolicyLimits, SourcePolicySnapshot,
-    SourceProtectedProbeFailure,
+    ProtectedNativeCaptureSpan, ProtectedNativeClockObservation, ProtectedNativeJobCaptureRefusal,
+    ProtectedNativePairRefusal, ProtectedReceiptAdmission, SoftwareClock, SourceAddressSet,
+    SourceConfigurationSnapshot, SourceHandle, SourcePolicyAuthority, SourcePolicyError,
+    SourcePolicyLimits, SourcePolicySnapshot, SourceProtectedProbeFailure,
 };
 
 /// Fixed program atom consumed by the Engine's actual CLI entrypoint.
@@ -138,6 +138,8 @@ enum SetupFailure {
     ManagedSuccessorHistory,
     /// The timing witness did not receive an intact ordinary two-leg exchange.
     ManagedSuccessorTiming,
+    /// The joined receiver reported an original FILETIME contradiction.
+    ManagedSuccessorFiletime(timing_rows::FiletimeRefusal),
     /// The pair did not return two joined ordinary outcomes with original work.
     ManagedPairOutcome,
     /// The receipts or their adjacent application captures are inconsistent.
@@ -162,7 +164,12 @@ impl SetupFailure {
     /// Attempt one bounded fixed diagnostic and preserve its distinct setup exit.
     /// Diagnostic failure never replaces the original setup classification.
     fn report(self) -> ExitCode {
-        let (stage, code) = match self {
+        self.report_to(&mut io::stderr().lock())
+    }
+
+    /// Write only fixed diagnostics and preserve the original exit if writing fails.
+    fn report_to(self, sink: &mut impl Write) -> ExitCode {
+        let (stage, code): (&str, u8) = match self {
             Self::Arguments => ("arguments", 126),
             Self::Runtime => ("runtime", 125),
             Self::PeerStart => ("peer-start", 124),
@@ -179,12 +186,23 @@ impl SetupFailure {
             Self::ManagedDatagram => ("managed-datagram", 124),
             Self::ManagedSuccessorPeers => ("managed-successor-peers", 124),
             Self::ManagedSuccessorHistory => ("managed-successor-history", 124),
-            Self::ManagedSuccessorTiming => ("managed-successor-timing", 124),
+            Self::ManagedSuccessorTiming | Self::ManagedSuccessorFiletime(_) => {
+                ("managed-successor-timing", 124)
+            }
             Self::ManagedPairOutcome => ("managed-pair-outcome", 124),
             Self::ManagedPairOrder => ("managed-pair-order", 124),
             Self::ManagedPairClose => ("managed-pair-close", 124),
         };
-        let _diagnostic_result = writeln!(io::stderr().lock(), "facade-consumer-stage={stage}");
+        let stage_result: io::Result<()> = writeln!(sink, "facade-consumer-stage={stage}");
+        if stage_result.is_ok()
+            && let Self::ManagedSuccessorFiletime(refusal) = self
+        {
+            let (position, cause): (&str, &str) = refusal.labels();
+            let _cause_result: io::Result<()> = writeln!(
+                sink,
+                "facade-consumer-timing-refusal position={position} cause={cause}"
+            );
+        }
         ExitCode::from(code)
     }
 }
@@ -931,8 +949,7 @@ fn successor_timing_ports(
 ///
 /// # Errors
 /// Refuse incomplete or mismatched history, a missing or refused joined comparison,
-/// missing or incompatible timing observations, invalid native capture spans,
-/// mismatched frequencies, overlapping or reversed legs, a wrong endpoint, or a failed write.
+/// missing or incompatible timing observations, a wrong endpoint, or a failed write.
 fn write_successor_timing(
     report: &ManagedProtectedReport,
     expected_peer: SocketAddr,
@@ -959,6 +976,7 @@ fn write_successor_timing(
     }
     timing_rows::write(
         report.native_capture_pair(),
+        [first.admission(), successor.admission()],
         || successor_timing_legs(report, expected_peer, [first, successor]),
         || io::stdout().lock(),
     )
@@ -966,7 +984,7 @@ fn write_successor_timing(
 
 /// Project only the two original receipt spans of the already matched job.
 /// # Errors
-/// Refuse invalid power, clock, endpoint, capture or QPC observations.
+/// Refuse invalid power, clock or endpoint observations, or absent checked spans.
 fn successor_timing_legs(
     report: &ManagedProtectedReport,
     expected_peer: SocketAddr,
@@ -977,20 +995,12 @@ fn successor_timing_legs(
         .map_err(|_| SetupFailure::ManagedSuccessorTiming)?;
     let first_ports: (NonZeroU16, NonZeroU16) = successor_timing_ports(first, expected_peer)?;
     let next_ports: (NonZeroU16, NonZeroU16) = successor_timing_ports(successor, expected_peer)?;
-    let first_span: ProtectedNativeCaptureSpan = first
-        .native_capture_span()
-        .map_err(|_| SetupFailure::ManagedSuccessorTiming)?;
-    let next_span: ProtectedNativeCaptureSpan = successor
-        .native_capture_span()
-        .map_err(|_| SetupFailure::ManagedSuccessorTiming)?;
-    let [_, first_end]: [i64; 2] = first_span.qpc_bounds();
-    let [next_start, _]: [i64; 2] = next_span.qpc_bounds();
-    if first_end > next_start || first_span.frequency_hz() != next_span.frequency_hz() {
-        return Err(SetupFailure::ManagedSuccessorTiming);
-    }
+    let [first_span, next_span]: [&ProtectedNativeCaptureSpan; 2] = report
+        .joined_native_capture_spans()
+        .ok_or(SetupFailure::ManagedSuccessorTiming)?;
     Ok([
-        timing_rows::Leg::from_span(first_ports, &first_span),
-        timing_rows::Leg::from_span(next_ports, &next_span),
+        timing_rows::Leg::from_span(first_ports, first_span),
+        timing_rows::Leg::from_span(next_ports, next_span),
     ])
 }
 
@@ -999,7 +1009,76 @@ mod timing_rows {
     use std::io::Write;
     use std::num::{NonZeroU16, NonZeroU64};
 
-    use super::{ProtectedNativePairRefusal, SetupFailure};
+    use super::{
+        ProtectedNativeJobCaptureRefusal, ProtectedNativePairRefusal, ProtectedReceiptAdmission,
+        SetupFailure,
+    };
+
+    /// An original receipt's position in this pair.
+    #[derive(Clone, Copy)]
+    pub(super) enum Position {
+        /// First ordinary exchange.
+        First,
+        /// Ordinary successor exchange.
+        Successor,
+    }
+
+    impl Position {
+        /// The fixed witness atom for this receipt position.
+        const fn label(self) -> &'static str {
+            match self {
+                Self::First => "first",
+                Self::Successor => "successor",
+            }
+        }
+    }
+
+    /// Specific FILETIME refusals retained at the original joined receiver.
+    pub(super) enum FiletimeRefusal {
+        /// The packet span begins before the opening job reading.
+        BeforeJobOpening(Position),
+        /// The packet span ends after the closing job reading.
+        AfterJobClosing(Position),
+        /// The original receipt's wall readings reverse within the exchange.
+        WithinExchange(Position),
+        /// The individually checked spans reverse between the exchanges.
+        BetweenExchanges,
+    }
+
+    impl FiletimeRefusal {
+        /// Recognize only an original per-receipt FILETIME decision.
+        const fn from_admission(
+            admission: ProtectedReceiptAdmission,
+            position: Position,
+        ) -> Option<Self> {
+            match admission {
+                ProtectedReceiptAdmission::NativeJobCaptures(
+                    ProtectedNativeJobCaptureRefusal::FiletimeBeforeOpening,
+                ) => Some(Self::BeforeJobOpening(position)),
+                ProtectedReceiptAdmission::NativeJobCaptures(
+                    ProtectedNativeJobCaptureRefusal::FiletimeAfterClosing,
+                ) => Some(Self::AfterJobClosing(position)),
+                ProtectedReceiptAdmission::NativeFiletimeReversed => {
+                    Some(Self::WithinExchange(position))
+                }
+                _ => None,
+            }
+        }
+
+        /// Expose only fixed position and cause atoms for the failure channel.
+        pub(super) const fn labels(self) -> (&'static str, &'static str) {
+            match self {
+                Self::BeforeJobOpening(position) => {
+                    (position.label(), "filetime-before-job-opening")
+                }
+                Self::AfterJobClosing(position) => (position.label(), "filetime-after-job-closing"),
+                Self::WithinExchange(position) => {
+                    (position.label(), "filetime-reversed-within-exchange")
+                }
+                Self::BetweenExchanges => ("pair", "filetime-reversed-between-exchanges"),
+            }
+        }
+    }
 
     /// The retained application coordinates at one original capture point.
     struct Point {
@@ -1045,11 +1124,29 @@ mod timing_rows {
     /// Preserve a timing refusal or the original sink failure classification.
     pub(super) fn write<W: Write>(
         pair: Option<Result<(), ProtectedNativePairRefusal>>,
+        [first, successor]: [ProtectedReceiptAdmission; 2],
         prepare_legs: impl FnOnce() -> Result<[Leg; 2], SetupFailure>,
         open_sink: impl FnOnce() -> W,
     ) -> Result<(), SetupFailure> {
-        if !matches!(pair, Some(Ok(()))) {
-            return Err(SetupFailure::ManagedSuccessorTiming);
+        match pair {
+            Some(Ok(())) => {}
+            Some(Err(ProtectedNativePairRefusal::FiletimeReversed)) => {
+                return Err(SetupFailure::ManagedSuccessorFiletime(
+                    FiletimeRefusal::BetweenExchanges,
+                ));
+            }
+            Some(Err(_)) => return Err(SetupFailure::ManagedSuccessorTiming),
+            None => {
+                // Report the first diagnosed receipt in original exchange order.
+                let refusal: Option<FiletimeRefusal> =
+                    FiletimeRefusal::from_admission(first, Position::First).or_else(|| {
+                        FiletimeRefusal::from_admission(successor, Position::Successor)
+                    });
+                return Err(refusal.map_or(
+                    SetupFailure::ManagedSuccessorTiming,
+                    SetupFailure::ManagedSuccessorFiletime,
+                ));
+            }
         }
         let legs: [Leg; 2] = prepare_legs()?;
         let mut sink: W = open_sink();
@@ -1085,8 +1182,12 @@ mod timing_rows {
     mod tests {
         use std::cell::Cell;
         use std::num::{NonZeroU16, NonZeroU64};
+        use std::process::ExitCode;
 
-        use super::{Leg, Point, ProtectedNativePairRefusal, SetupFailure, write};
+        use super::{
+            Leg, Point, ProtectedNativeJobCaptureRefusal, ProtectedNativePairRefusal,
+            ProtectedReceiptAdmission, SetupFailure, write,
+        };
 
         /// Independently supplied coordinates for two ordinary fixture exchanges.
         fn fixture_legs() -> [Leg; 2] {
@@ -1104,35 +1205,105 @@ mod timing_rows {
             })
         }
 
-        /// A missing or reversed joined pair cannot open the sink or produce a row.
+        /// Compare the real refusal diagnostic and prove the timing sink stays unused.
+        /// # Errors
+        /// Report an accepted pair where a refusal was expected.
         /// # Panics
-        /// Fail if either refusal reaches projection, sink acquisition or row output.
+        /// Reject a changed exit, diagnostic, or any attempted timing output.
+        fn assert_refused_pair(
+            pair: Option<Result<(), ProtectedNativePairRefusal>>,
+            admissions: [ProtectedReceiptAdmission; 2],
+            diagnostic_suffix: &str,
+        ) -> Result<(), std::io::Error> {
+            let prepared: Cell<bool> = Cell::new(false);
+            let opened: Cell<bool> = Cell::new(false);
+            let mut sink: Vec<u8> = Vec::new();
+            let result: Result<(), SetupFailure> = write(
+                pair,
+                admissions,
+                || {
+                    prepared.set(true);
+                    Ok(fixture_legs())
+                },
+                || {
+                    opened.set(true);
+                    &mut sink
+                },
+            );
+            let Err(failure): Result<(), SetupFailure> = result else {
+                return Err(std::io::Error::other("unexpected timing admission"));
+            };
+            let mut diagnostic: Vec<u8> = Vec::new();
+            assert_eq!(failure.report_to(&mut diagnostic), ExitCode::from(124));
+            let expected: String =
+                format!("facade-consumer-stage=managed-successor-timing\n{diagnostic_suffix}");
+            assert_eq!(diagnostic, expected.as_bytes());
+            assert!(!prepared.get());
+            assert!(!opened.get());
+            assert!(sink.is_empty());
+            Ok(())
+        }
+
+        /// A missing pair and an unrelated pair refusal keep the existing generic diagnostic.
+        /// # Errors
+        /// Report any unexpectedly accepted pair.
         #[test]
-        fn refused_joined_pairs_write_no_timing_rows() {
-            for pair in [
-                None,
-                Some(Err(ProtectedNativePairRefusal::FiletimeReversed)),
-            ] {
-                let prepared: Cell<bool> = Cell::new(false);
-                let opened: Cell<bool> = Cell::new(false);
-                let mut sink: Vec<u8> = Vec::new();
-                let result: Result<(), SetupFailure> = write(
+        fn unclassified_pairs_write_no_timing_rows() -> Result<(), std::io::Error> {
+            let pairs: [Option<Result<(), ProtectedNativePairRefusal>>; 2] =
+                [None, Some(Err(ProtectedNativePairRefusal::CaptureOrder))];
+            for pair in pairs {
+                assert_refused_pair(
                     pair,
-                    || {
-                        prepared.set(true);
-                        Ok(fixture_legs())
-                    },
-                    || {
-                        opened.set(true);
-                        &mut sink
-                    },
-                );
-                assert!(matches!(result, Err(SetupFailure::ManagedSuccessorTiming)));
-                assert!(!prepared.get());
-                assert!(!opened.get());
-                let expected: [u8; 0] = [];
-                assert_eq!(sink, expected);
+                    [
+                        ProtectedReceiptAdmission::SourceScaleUnknown,
+                        ProtectedReceiptAdmission::MappingUnavailable,
+                    ],
+                    "",
+                )?;
             }
+            Ok(())
+        }
+
+        /// Distinguish the original receipt, its job edges and the checked pair.
+        /// # Errors
+        /// Report any unexpectedly accepted pair.
+        #[test]
+        fn filetime_refusals_report_the_original_cause_without_timing_rows()
+        -> Result<(), std::io::Error> {
+            use ProtectedReceiptAdmission::{
+                MappingUnavailable, NativeFiletimeReversed, NativeJobCaptures,
+            };
+
+            let before: ProtectedReceiptAdmission =
+                NativeJobCaptures(ProtectedNativeJobCaptureRefusal::FiletimeBeforeOpening);
+            let after: ProtectedReceiptAdmission =
+                NativeJobCaptures(ProtectedNativeJobCaptureRefusal::FiletimeAfterClosing);
+            let cases: [([ProtectedReceiptAdmission; 2], &str); 4] = [
+                (
+                    [before, MappingUnavailable],
+                    "facade-consumer-timing-refusal position=first cause=filetime-before-job-opening\n",
+                ),
+                (
+                    [MappingUnavailable, after],
+                    "facade-consumer-timing-refusal position=successor cause=filetime-after-job-closing\n",
+                ),
+                (
+                    [NativeFiletimeReversed, after],
+                    "facade-consumer-timing-refusal position=first cause=filetime-reversed-within-exchange\n",
+                ),
+                (
+                    [MappingUnavailable, NativeFiletimeReversed],
+                    "facade-consumer-timing-refusal position=successor cause=filetime-reversed-within-exchange\n",
+                ),
+            ];
+            for (admissions, diagnostic_suffix) in cases {
+                assert_refused_pair(None, admissions, diagnostic_suffix)?;
+            }
+            assert_refused_pair(
+                Some(Err(ProtectedNativePairRefusal::FiletimeReversed)),
+                [MappingUnavailable; 2],
+                "facade-consumer-timing-refusal position=pair cause=filetime-reversed-between-exchanges\n",
+            )
         }
 
         /// An accepted joined pair writes all original rows in fixed leg and point order.
@@ -1141,8 +1312,12 @@ mod timing_rows {
         #[test]
         fn accepted_joined_pair_writes_all_six_timing_rows() {
             let mut sink: Vec<u8> = Vec::new();
-            let result: Result<(), SetupFailure> =
-                write(Some(Ok(())), || Ok(fixture_legs()), || &mut sink);
+            let result: Result<(), SetupFailure> = write(
+                Some(Ok(())),
+                [ProtectedReceiptAdmission::SourceScaleUnknown; 2],
+                || Ok(fixture_legs()),
+                || &mut sink,
+            );
             assert!(result.is_ok());
             let expected: &str = concat!(
                 "scope=managed-protected-successor-timing leg=first point=pre-send ",
@@ -1225,6 +1400,9 @@ fn checked_pair_receipts<'a>(
     expected: &SourceConfigurationSnapshot,
     expected_peer: SocketAddr,
 ) -> Result<[&'a ManagedProtectedReceipt; 2], SetupFailure> {
+    report
+        .check_timing_observations()
+        .map_err(|_| SetupFailure::ManagedPairOrder)?;
     let (Some(first), ManagedProtectedTerminal::Ordinary(successor)): (
         Option<&ManagedProtectedReceipt>,
         &ManagedProtectedTerminal,
@@ -1257,28 +1435,10 @@ fn checked_pair_receipts<'a>(
     Ok([first, successor])
 }
 
-/// Compare adjacent original captures without creating a clock mapping.
+/// Require the original commit before the following pre-send observation.
 fn pair_receipt_precedes(prior: &ManagedProtectedReceipt, next: &ManagedProtectedReceipt) -> bool {
-    use ProtectedNativeClockObservation::Recorded;
-
-    let prior_native: [Option<ProtectedNativeClockObservation>; 3] =
-        prior.application_native_clock_captures();
-    let next_native: [Option<ProtectedNativeClockObservation>; 3] =
-        next.application_native_clock_captures();
-    let [_, _, Some(Recorded(receive))]: [Option<ProtectedNativeClockObservation>; 3] =
-        prior_native
-    else {
-        return false;
-    };
-    let [Some(Recorded(before_send)), ..]: [Option<ProtectedNativeClockObservation>; 3] =
-        next_native
-    else {
-        return false;
-    };
     let [next_start, ..]: [SoftwareClock; 3] = next.application_clock_captures();
     prior.committed_at() <= next_start.monotonic()
-        && receive.frequency_hz() == before_send.frequency_hz()
-        && receive.qpc_after() <= before_send.qpc_before()
 }
 
 /// Run the two separately installed sources through one managed pair and cutoff.
@@ -1333,7 +1493,9 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
         .nominal_references()
         .map_err(|_| SetupFailure::ManagedPairOrder)?
         .ok_or(SetupFailure::ManagedPairOrder)?;
-    if first_initial.same_invocation(second_initial)
+    if pair.native_capture_order() != Some(Ok(()))
+        || pair.clock_observations_between_jobs() != Some(Ok(()))
+        || first_initial.same_invocation(second_initial)
         || first_initial.same_ke_association(second_initial)
         || first_terminal.committed_at() >= cutoff
         || second_terminal.committed_at() >= cutoff

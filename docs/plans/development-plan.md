@@ -1072,6 +1072,13 @@ state and coherent S3.4 status. Start proposal integration with a simulated
 clock backend. The [accepted first S3.3 proof](../../tasks/development-backlog.md#s33-broker-ledger-proof--29-november-2026)
 qualifies one durable broker reservation/outcome lifecycle before extending its
 state-family coverage; the simulated effect does not qualify native clock writes.
+The [same-owner reservation readback](../../tasks/development-backlog.md#same-owner-unattempted-reservation-readback--11-december-2026)
+adds recovery for a proven unattempted operation under its original file lock.
+The [same-owner outcome readback](../../tasks/development-backlog.md#same-owner-uncertain-outcome-confirmation--11-december-2026)
+can confirm the exact known result of an uncertain append with a fresh barrier
+on the original held file.
+The production storage, current authority, unknown-effect reconciliation and
+retirement gates still apply at the Broker.
 
 The [8 November source handoff](../../tasks/windows11-integration.md#4358-service-source-handoff-and-integration-prerequisites--8-november-2026)
 provides portable lifecycle/SCM/privilege code and two inert laboratory hosts for
@@ -1699,6 +1706,11 @@ records a passing WSL cross-link and independent PE/PDB readback for its exact
 earlier staged tree. This roadmap update changes the index epoch; re-admit
 before dependent image use. Native actor, mapping, compiler, DLL and complete
 package gates remain open.
+The [compiler completion cutoff repair](../../tasks/build-optimization.md#refuse-late-terminal-observations-in-the-guarded-compiler-owner--11-december-2026)
+refuses a late process, job and pipe settlement before DLL transfer. The
+portable cutoff control, configured source checkpoint and refreshed static
+PE/PDB build passed. Native timeout and retirement observation remains
+under the same actor, mapping and custody prerequisites.
 The [diagnostic image handoff source checkpoint](../../tasks/build-optimization.md#b1-diagnostic-image-handoff-source-checkpoint--6-december-2026)
 now prepares an exact third read-only image share and fixed guest command without
 dispatch. It requires a fresh current-index image receipt before use; the prior
@@ -2362,11 +2374,22 @@ receipt transfer. Both GNU profiles and Windows-target static checks passed.
 The Windows-only fault controls await native execution. Healthy observations
 still require qualified mapping, date and scale, and current trust for the
 first Core sample.
+The [held-out comparison](../../tasks/windows11-integration.md#refuse-backwards-filetime-before-comparing-a-retained-timing-pair--11-december-2026)
+now refuses a backward FILETIME edge anywhere in the six original
+application rows. Both comparison paths passed the portable controls.
+The independent reference and calibrated validity prerequisites remain open.
+The [checked-span handoff](../../tasks/engine-transport-pilot.md#carry-full-checked-native-captures-to-the-timing-export--11-december-2026)
+now carries the original full triplets from the joined receiver to the
+facade timing exporter. GNU, MSVC-target and facade cross-build checks
+passed. Actual Windows timing export remains open.
 
 **Q-S09 cadence reporting — 10 December:** the
 [driver-entry checkpoint](../../tasks/time-assurance-integration.md#q-s09-address-round-driver-entry--10-december-2026)
 records whether acquisition entered the driver, including when the driver
 returns with zero attempts. This advances the Engine history needed by Q.
+The [Q fixture readback](../../tasks/server-catalogue-and-statistics.md#q-s04q-s05q-s09-admit-the-complete-source-and-context-roster--11-december-2026)
+also refuses unissued source or context rows in its current history before
+reading, appending or sealing. Production handoff remains open.
 The first production Engine-to-Core sample remains the P2 integration exit.
 Continue the OPEN-8/R-05 current-status method and qualified mapping,
 date/scale and quality inputs through their existing owners.
@@ -2389,6 +2412,11 @@ carries the original due coordinate and guarded claim reading through those
 same transfers. Native response-window coverage, the qualified clock frame,
 stable serialized identity and production writer remain open.
 
+The [original cadence clock frame](../../tasks/time-assurance-integration.md#q-s09-original-cadence-clock-frame-in-detached-receipts--11-december-2026)
+now travels with the detached receipt. The consumer can match original
+provenance across activation and withdrawal. Qualified clock semantics and
+stable persisted identities remain required for the production writer.
+
 The [TA-W04 post-verification withdrawal controls](../../tasks/time-assurance-integration.md#ta-w04-signed-receipt-publication-after-withdrawal--10-december-2026)
 exercise both the round and recovery guards at signed reply publication.
 GNU loopback observed the retained original receipt, refused successor
@@ -2400,6 +2428,9 @@ binds a read-only Windows capture to the complete signed enclosure in the
 isolated candidate. Signed loopback and exact arithmetic checks cover
 both ends of the original capture window. Windows-target static verification
 passed. The native observation and qualified scale and continuity remain open.
+The [clock-frame withdrawal control](../../tasks/time-assurance-integration.md#refuse-a-clock-readback-withdrawn-during-sampling--11-december-2026)
+shows that a change acknowledged during read-only sampling refuses publication
+under the original guards. Production withdrawal delivery remains open.
 
 The [OPEN-8 singleton readback](../../tasks/s0.1-crypto-feasibility.md#singleton-collector-offline-readback--10-december-2026)
 checks all three expected expired-leaf diagnostic arms. The
@@ -2423,6 +2454,25 @@ The [Sandbox MCP status-route readback](../../tasks/s0.1-crypto-feasibility.md#o
 verified the offline frame checks. Stock command collection still lacks
 the setup actor's exclusive status custody and bounded actual retirement
 required for OPEN-8.
+The [exact output handoff](../../tasks/s0.1-crypto-feasibility.md#bind-both-open-8-files-to-the-publisher-return--11-december-2026)
+binds the returned status to the exact two file buffers. The
+[setup settlement fixture](../../tasks/s0.1-crypto-feasibility.md#hold-the-open-8-return-through-original-setup-settlement--11-december-2026)
+passed the managed publisher's actual status through a Linux process and
+pipe to the held reader. The
+[fixed setup entry](../../tasks/s0.1-crypto-feasibility.md#link-the-fixed-open-8-setup-entry--11-december-2026)
+now links that publisher and bridge into one x64 executable. WSL readback
+confirmed its selected managed entry and closed native guard. The
+[fixed supervisor candidate](../../tasks/s0.1-crypto-feasibility.md#retain-the-original-open-8-setup-through-observer-timeout--11-december-2026)
+now binds the suspended setup, dedicated writer and original job in
+source. Its WSL checks exercised status refusal on timeout and gated
+retirement. The [ExistingLogin return candidate](../../tasks/s0.1-crypto-feasibility.md#bind-the-existinglogin-exit-to-the-protected-open-8-return--11-december-2026)
+adds the bounded final status file to the fixed mapped output and admits
+it through the held-directory reader only after an independently
+authenticated zero guest exit. Isolated WSL exercised the producer and
+reader with a modeled CLI reply. Continue at the original direct
+dispatch owner's timeout retention and separate pre-resume witness.
+Loaded-image and mapping admission, bounded native I/O, writer and job
+retirement, and renewed signed inputs remain open.
 The independent [standalone service checkpoint](../../tasks/build-optimization.md#joined-standalone-service-cross-link-checkpoint--10-december-2026)
 passed the current graph, source checks and fixed-role static cross-link.
 The [W11 dynamic-code follow-up](../../tasks/build-optimization.md#w11-dynamic-code-prohibition-in-the-guarded-service-pack-inputs--10-december-2026)
@@ -2433,6 +2483,11 @@ The [MakeAppx inventory check](../../tasks/build-optimization.md#verify-the-admi
 now binds both fixture readers to the admitted SDK digests. The targeted
 controls and retained ScmFixture input readback passed. The native pack
 and installed release gates remain open.
+The [ArtworkLab PRI archive check](../../tasks/windows11-integration.md#bind-the-complete-pri-readback-to-the-artworklab-archive--11-december-2026)
+checks the archived PRI and 51 images against the original complete
+readback when selected. Portable controls passed. The current native
+cohort still needs its original Detailed XML and independently pinned
+receipt, or a fresh admitted offline PRI run.
 The [current VC runtime readback](../../tasks/build-optimization.md#current-guarded-fixture-vc-runtime-readback--11-december-2026)
 confirms the dynamic import in the current guarded UI and both disabled
 service images. A supported delivery and servicing route still needs
@@ -2443,6 +2498,28 @@ bounded worker result layout. Its GNU and MSVC source checks passed.
 The dynamic outputs passed independent static readback. The aggregate
 deadline stopped final custody readback and the static arm. Runtime route
 selection, native loading and servicing remain open.
+The [first static-only link](../../tasks/build-optimization.md#first-static-only-guarded-service-link--11-december-2026)
+then produced both guarded service images with no dynamic CRT imports.
+Their original TLS indexes came from the static archive. The existing
+dynamic provenance gate refused them. The [CRT comparison readback](../../tasks/build-optimization.md#guarded-service-crt-comparison-readback--11-december-2026)
+now checks the static comparison profile against both retained service
+roles. The [configured comparison](../../tasks/build-optimization.md#configured-guarded-service-crt-comparison--11-december-2026)
+then passed both links under matching source and tool custody. The supported
+distribution and servicing choice for all shipped roles and native loading
+evidence remain open.
+The [guarded UI CRT comparison](../../tasks/build-optimization.md#configured-guarded-ui-crt-comparison--11-december-2026)
+extends warning-fatal cross-link and PE evidence to the current guarded
+Slint UI. It keeps the configured baseline gate, x86-64-v3, CET, CFG and
+`0xA00` policy. The [CRT startup and three-role readback](../../tasks/build-optimization.md#bind-the-guarded-ui-crt-startup-members-and-compare-package-roles--11-december-2026)
+binds the selected UI startup and cookie code to its original CRT archive.
+The [object-backed artifact reader](../../tasks/build-optimization.md#check-the-guarded-uis-linked-crt-transition-at-artifact-admission--11-december-2026)
+now verifies both initial CRT transfers on the actual UI bytes and keeps
+base relocations outside the checked startup. Both retained link profiles
+and the 63-file handoff passed readback. All three matched dynamic roles
+import the VC runtime. The retained static
+comparisons remove that direct import. W11-W10 owns the complete runtime
+inventory, distribution and servicing choice, and final installed evidence.
+
 The [event-resource signing-output comparison](../../tasks/windows11-integration.md#event-resource-signing-output-layout-check--11-december-2026)
 now checks a returned resource DLL against its exact original build without
 loading either file. The portable layout controls passed. Signature
@@ -2485,6 +2562,31 @@ jobs. The GNU controls checked all four original midpoints and refused a
 foreign chart with the same numeric origin. The controlled chart supports
 historical comparison. The first production sample still requires the
 qualified same-source history transaction and current supplier evidence.
+The [guarded native ordering follow-up](../../tasks/engine-transport-pilot.md#guard-native-capture-ordering-across-the-protected-pair--11-december-2026)
+carries the original checked capture extents through each job's join and
+refuses a backward wall reading across the job boundary. The GNU controls
+exercise typed refusals and retained work. The MSVC facade build passed.
+Native output and qualification retain their own evidence.
+The [abnormal second retirement control](../../tasks/engine-transport-pilot.md#retain-the-first-join-across-abnormal-second-retirement--11-december-2026)
+keeps the first completed join and refuses a complete pair projection
+after the second worker unwinds. The GNU and Windows-target static
+checks passed. The local-clock revision and withdrawal supplier
+remains the next production admission dependency.
+The [private status consumption control](../../tasks/windows11-integration.md#refuse-withdrawal-at-private-clock-reply-consumption--11-december-2026)
+now checks the original Broker revision after correlated delivery and the
+final service observation. Its controlled paths refuse withdrawal while
+preserving request accounting. Actual cross-process withdrawal and
+calibrated full-span validity remain requirements for the first admitted
+Core sample.
+
+The [source revision cutover control](../../tasks/engine-transport-pilot.md#recheck-source-revision-before-the-second-protected-job--11-december-2026)
+checks that equal settings do not revive a withdrawn source revision between
+jobs. The successor revision can complete both jobs while the original first
+history remains available.
+The [retired-response and public timing controls](../../tasks/engine-transport-pilot.md#retired-response-correlation-and-public-timing-readback--11-december-2026)
+verify wrong-origin rejection after Stop and read all three timing types
+through an actual public address-round report. Both GNU profiles and the
+selected MSVC-target static checks passed.
 
 The [S1.4 claim-day lookup](../../tasks/s1.4-leap-policy.md#calendar-knowledge-at-the-end-of-the-claim-day--7-december-2026)
 can now distinguish the signed event at the peer day's ending midnight from
@@ -2499,6 +2601,9 @@ calendar and full-exchange support together under the original fixture
 lease. Both GNU profiles and Windows-target static checks passed.
 Production date, mapping, event-guard and current-trust evidence still
 gates the first Core sample.
+The [LP-C17 source-scale follow-up](../../tasks/s1.4-leap-policy.md#original-source-scale-at-joined-receipt-transfer--11-december-2026)
+classifies the original declaration on the ordinary joined path. Raw
+capture comparison and the W11 exporter keep the original evidence.
 
 **OPEN-8 evidence checkpoint — 7 December:** the
 [current-status task](../../tasks/s0.1-crypto-feasibility.md#open-8-typed-crl-evidence-control--7-december-2026)
@@ -3659,6 +3764,17 @@ matches the current default Windows graph, its two linked fixture images,
 and the checked authoring and artwork. The [artifact resource and declaration readback](../../tasks/windows11-integration.md#reconcile-the-full-ui-version-resource-in-the-msix-handoff--24-november-2026)
 accepts the retained handoff and refuses contradictory UI version records or
 PE declarations for either image.
+The [calendar source record](../../tasks/windows11-integration.md#bind-offline-calendar-generation-to-the-msix-handoff--11-december-2026)
+binds the offline generator and exact `time-domain` input to the private build
+handoff. A [separately selected guarded UI export](../../tasks/windows11-integration.md#require-the-guarded-ui-exports-own-calendar-check)
+must supply its own successful check. W11-W10 still needs the actual production
+payload binding. The [matching ArtworkLab component readback](../../tasks/windows11-integration.md#build-the-matching-guarded-artworklab-inputs--11-december-2026)
+joins the guarded UI and both inert roles on their shared source. Native PRI
+readback still precedes any complete lab payload staging.
+The [guarded archived UI hardening check](../../tasks/windows11-integration.md#recheck-guarded-ui-hardening-in-the-archived-member--11-december-2026)
+now compares static declarations from the actual GUI member with the
+pinned build receipt. The portable archive selection passed. Signature,
+installed mitigation and complete assembly retain their existing gates.
 The [current test-signed ScmFixture](../../tasks/windows11-integration.md#rebind-and-test-sign-the-current-scmfixture-for-the-owned-lab)
 binds the signed archive, its original authored payload and the disposable
 signer DER. The [held signer check](../../tasks/windows11-integration.md#bind-the-windows-verified-signer-to-the-held-msix-footprint)
@@ -5233,6 +5349,27 @@ withdraws the current observation when either raw adjustment word or its
 mode differs across successive captures. The
 [failed-getter guard](../../tasks/windows11-integration.md#withdraw-the-sampled-broker-revision-on-a-failed-getter--23-november-2026)
 withdraws the previously observed raw revision when a required read fails.
+The [broker invocation fence](../../tasks/windows11-integration.md#withdraw-the-broker-revision-at-terminal-invocation-failure--11-december-2026)
+also withdraws the installed revision when the lifecycle owner fails before
+its next sampling poll or Stop. A connection-only cutoff leaves it current.
+The [paired Engine timing guard](../../tasks/engine-transport-pilot.md#check-the-original-clock-readings-between-the-protected-jobs--11-december-2026)
+also refuses observed adjustment changes between two otherwise stable joined
+jobs. The original receipts and spent work remain available.
+The [original job QPC containment](../../tasks/engine-transport-pilot.md#require-original-windows-job-qpc-containment--11-december-2026)
+checks each packet span against its own job's opening and closing Windows
+brackets. The [FILETIME follow-up](../../tasks/engine-transport-pilot.md#check-original-job-filetime-containment-at-joined-receiving--11-december-2026)
+also checks the original wall values at both edges. Typed refusal withholds
+the affected span and retains the original receipt and send history.
+GNU joined and MSVC-target checks passed. The
+[timing facade's FILETIME witness](../../tasks/engine-transport-pilot.md#preserve-typed-filetime-refusals-through-the-timing-facade--11-december-2026)
+now reports the original receipt or pair refusal on stderr before timing
+output. Portable writer and guarded Windows-target build checks passed.
+Native refusal-to-output and qualified full-span mapping remain open.
+The [managed joined peer-timestamp check](../../tasks/engine-transport-pilot.md#refuse-unspecified-peer-timestamps-at-the-managed-join--11-december-2026)
+refuses an unspecified receive or transmit timestamp before ordinary time
+admission. It retains the original authenticated history and checked
+timing observations. Both GNU and Windows-target profiles passed their
+configured development checks.
 The [joined protected receipt](../../tasks/engine-transport-pilot.md#retain-authenticated-peer-quality-claims-on-joined-receipts--23-november-2026)
 retains the original peer quality claims. The [conditional quality calculation](../../tasks/engine-transport-pilot.md#compute-declared-nominal-quality-on-joined-protected-receipts--25-november-2026)
 uses those claims with the same receipt's conditional measurement.
@@ -5844,6 +5981,13 @@ trust, date/scale, mapping and calibrated-quality suppliers. The facade still
 supplies `None`; do not mint a positive supplier from an experimental declaration
 or duplicate existing acquisition sessions. Keep H02 metrics and all unrelated
 native/fuzz/storage/UI holds and the post-V1 formal deferral separate.
+The [joined Roughtime enclosure](../../tasks/time-assurance-integration.md#join-the-complete-signed-recovery-enclosure-to-the-current-engine--11-december-2026)
+binds the existing signed recovery evidence to a read-only local clock
+observation.
+The [Windows recovery bracket](../../tasks/time-assurance-integration.md#retain-windows-clock-state-around-the-roughtime-sample--11-december-2026)
+now retains the opening and closing leap-presentation and adjustment reads
+with their original query outcomes. Actual Windows capture, qualified scale
+and continuity remain prerequisites for a materiality decision.
 
 **Preceding receiver source checkpoint — 13 November 2026:** the implemented
 [conditional numerical receiver's qualification](../../tasks/engine-transport-pilot.md#receiver-qualification-continuation--13-november-2026)

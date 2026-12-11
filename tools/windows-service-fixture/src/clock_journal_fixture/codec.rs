@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Exact, bounded, object-only version-one journal codec.
+//! Exact, bounded, object-only journal codec.
 //!
 //! Raw JSON is inert. Every accepted identity, guard, limit and operation enters
 //! the portable owner's checked construction path. Parser errors and unknown
@@ -99,15 +99,18 @@ pub(super) fn encode_header(header: JournalHeader) -> Result<Slot, ReadFailure> 
 /// Returns `ReadFailure::Corrupt` if the complete operation/outcome JSON exceeds
 /// the fixed slot capacity or its length cannot be encoded in the prefix.
 pub(super) fn encode_record(record: JournalRecord) -> Result<Slot, ReadFailure> {
-    let (kind, operation, outcome): (u32, ClockOperation, u32) = match record {
-        JournalRecord::Reserved(operation) => (1, operation, 0),
-        JournalRecord::Outcome { operation, outcome } => (2, operation, outcome_code(outcome)),
+    let (version, kind, operation, outcome): (u32, u32, ClockOperation, u32) = match record {
+        JournalRecord::Reserved(operation) => (1, 1, operation, 0),
+        JournalRecord::Outcome { operation, outcome } => {
+            let (version, code): (u32, u32) = outcome_schema(outcome);
+            (version, 2, operation, code)
+        }
     };
     let guard: CurrentGuard = operation.expected_guard();
     let mut slot: Slot = Slot::empty();
     write!(
         slot,
-        "{{\"schema_version\":1,\"kind\":{kind},\"operation_id\":{},\"installation_id\":{},\"ownership_epoch\":{},\"policy_epoch\":{},\"clock_epoch\":{},\"correction_100ns\":{},\"outcome\":{outcome}}}",
+        "{{\"schema_version\":{version},\"kind\":{kind},\"operation_id\":{},\"installation_id\":{},\"ownership_epoch\":{},\"policy_epoch\":{},\"clock_epoch\":{},\"correction_100ns\":{},\"outcome\":{outcome}}}",
         operation.id().value(),
         guard.installation().value(),
         guard.ownership_epoch(),
@@ -119,13 +122,15 @@ pub(super) fn encode_record(record: JournalRecord) -> Result<Slot, ReadFailure> 
     slot.finish()
 }
 
-/// Select the closed schema-one terminal outcome code.
-const fn outcome_code(outcome: KnownOutcome) -> u32 {
+/// Preserve version one for old outcomes. Version two identifies only the
+/// no-effect outcome whose durable reservation acknowledgement was withheld.
+const fn outcome_schema(outcome: KnownOutcome) -> (u32, u32) {
     match outcome {
-        KnownOutcome::Applied => 1,
-        KnownOutcome::NoEffect(NoEffectReason::GuardChanged) => 2,
-        KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable) => 3,
-        KnownOutcome::NoEffect(NoEffectReason::BackendRejected) => 4,
+        KnownOutcome::Applied => (1, 1),
+        KnownOutcome::NoEffect(NoEffectReason::GuardChanged) => (1, 2),
+        KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable) => (1, 3),
+        KnownOutcome::NoEffect(NoEffectReason::BackendRejected) => (1, 4),
+        KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged) => (2, 5),
     }
 }
 
@@ -161,7 +166,9 @@ pub(super) fn decode_header(slot: &[u8; SLOT_BYTES]) -> Result<JournalHeader, Re
     let document: &[u8] = body(slot)?.ok_or(ReadFailure::Corrupt)?;
     let raw: RawObject = decode(document)?;
     raw.require_fields(&[0, 1, 2, 3, 4, 5])?;
-    raw.require_version()?;
+    if raw.unsigned(0)? != 1 {
+        return Err(ReadFailure::Unsupported);
+    }
     let installation: InstallationId =
         InstallationId::new(raw.unsigned(1)?).map_err(|_| ReadFailure::Corrupt)?;
     let operations: u32 = u32::try_from(raw.unsigned(4)?).map_err(|_| ReadFailure::Corrupt)?;
@@ -184,7 +191,10 @@ pub(super) fn decode_record(slot: &[u8; SLOT_BYTES]) -> Result<JournalRecord, Re
     let document: &[u8] = body(slot)?.ok_or(ReadFailure::Corrupt)?;
     let raw: RawObject = decode(document)?;
     raw.require_fields(&[0, 1, 6, 7, 8, 9, 10, 11, 12])?;
-    raw.require_version()?;
+    let version: u64 = raw.unsigned(0)?;
+    if !matches!(version, 1 | 2) {
+        return Err(ReadFailure::Unsupported);
+    }
     let installation: InstallationId =
         InstallationId::new(raw.unsigned(1)?).map_err(|_| ReadFailure::Corrupt)?;
     let id: OperationId = OperationId::new(raw.unsigned(7)?).map_err(|_| ReadFailure::Corrupt)?;
@@ -199,20 +209,16 @@ pub(super) fn decode_record(slot: &[u8; SLOT_BYTES]) -> Result<JournalRecord, Re
         Correction100ns::new(raw.signed(11)?).map_err(|_| ReadFailure::Corrupt)?;
     let operation: ClockOperation =
         ClockOperation::new(id, guard, correction).map_err(|_| ReadFailure::Corrupt)?;
-    match (raw.unsigned(6)?, raw.unsigned(12)?) {
-        (1, 0) => Ok(JournalRecord::Reserved(operation)),
-        (2, code) => {
-            let outcome: KnownOutcome = match code {
-                1 => KnownOutcome::Applied,
-                2 => KnownOutcome::NoEffect(NoEffectReason::GuardChanged),
-                3 => KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable),
-                4 => KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
-                _ => return Err(ReadFailure::Corrupt),
-            };
-            Ok(JournalRecord::Outcome { operation, outcome })
-        }
-        _ => Err(ReadFailure::Corrupt),
-    }
+    let outcome: KnownOutcome = match (version, raw.unsigned(6)?, raw.unsigned(12)?) {
+        (1, 1, 0) => return Ok(JournalRecord::Reserved(operation)),
+        (1, 2, 1) => KnownOutcome::Applied,
+        (1, 2, 2) => KnownOutcome::NoEffect(NoEffectReason::GuardChanged),
+        (1, 2, 3) => KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable),
+        (1, 2, 4) => KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
+        (2, 2, 5) => KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged),
+        _ => return Err(ReadFailure::Corrupt),
+    };
+    Ok(JournalRecord::Outcome { operation, outcome })
 }
 
 /// Exact JSON integer token, retaining sign without floating conversion.
@@ -271,18 +277,6 @@ impl RawObject {
             })
         {
             return Err(ReadFailure::Corrupt);
-        }
-        Ok(())
-    }
-
-    /// Enforce the single explicitly supported schema revision.
-    ///
-    /// # Errors
-    /// Returns `ReadFailure::Corrupt` for an absent or negative version field,
-    /// and `ReadFailure::Unsupported` for an unsigned version other than one.
-    fn require_version(&self) -> Result<(), ReadFailure> {
-        if self.unsigned(0)? != 1 {
-            return Err(ReadFailure::Unsupported);
         }
         Ok(())
     }

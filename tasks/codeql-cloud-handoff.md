@@ -994,3 +994,21 @@ arm of `handle_wake` in both branch orders. Check `Wake::Deadline` as a
 distinct neighboring outcome. Record the source locations that support each
 observed step and the first missing step in any incomplete path.
 [Candidate selector](https://github.com/DavidOsipov/NevroTick/blob/e7cfab1c416436fc24f0c4e85abcaf6a2b6b2425/crates/nevrotick-engine/src/lib.rs#L1693-L1735)
+
+## Hosted extraction follow-up at af6a55a — 11 December 2026
+
+The [separate hosted Rust job](https://github.com/DavidOsipov/NevroTick/actions/runs/48655108433/job/149540657746)
+completed successfully. Its log identifies
+`af6a55a937f4e85de89af2b69556194adc8a3f45` and reports 696 Rust files
+scanned, 633 extracted without errors and 63 with errors. Independent
+readback compared repository-relative paths and diagnostic messages with
+the `e7cfab1` log, omitting positions and preserving repeated messages.
+All 332 diagnostic records across 63 paths match. Complete extraction and
+the existing selector-flow evidence remain open.
+
+The hosted extractor log identifies a failed expansion of Tokio's `select!`
+at `crates/nevrotick-engine/src/lib.rs:1953` on that commit. It also reports
+files outside its loaded manifest and syntax diagnostics in formal sources.
+The job summary does not map all 63 files to those diagnostic classes. The
+selector-flow follow-up must verify the selected branches and edges in the
+extracted database before relying on its results for that Engine path.

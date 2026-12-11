@@ -34,6 +34,11 @@ pub use clock_capture::NativeClockObservation as ProtectedNativeClockObservation
 pub use clock_capture::NativeClockObservation;
 #[cfg(all(feature = "ke-association-prototype", windows))]
 pub use clock_capture::ProtectedNativeCaptureSpan;
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+pub use clock_capture::ProtectedNativeJobCaptureRefusal;
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 pub use clock_capture::{ProtectedNativeCaptureRefusal, ProtectedNativePairRefusal};
 #[cfg(feature = "ke-association-prototype")]
@@ -1733,7 +1738,8 @@ fn correlate_reply(
     if datagram.source != slot.peer {
         return Err(Rejection::Source);
     }
-    let frame = frame_no_legacy_mac_datagram(datagram.bytes, limits).map_err(Rejection::Frame)?;
+    let frame: ntp_wire::RawDatagram<'_> =
+        frame_no_legacy_mac_datagram(datagram.bytes, limits).map_err(Rejection::Frame)?;
     let header: RawHeader = *frame.header();
     if header.version() != 4 || header.mode() != 4 {
         return Err(Rejection::VersionOrMode);
@@ -1824,6 +1830,12 @@ fn stage_observed_reply(
     stage_correlated_reply(slot, datagram, sent, header)
 }
 
+/// Check presence of both peer stamps before ordinary time use.
+/// The wire's all-zero sentinel conveys no time, even at an era rollover.
+const fn ordinary_peer_timestamps_present(header: RawHeader) -> bool {
+    header.receive_timestamp().bits() != 0 && header.transmit_timestamp().bits() != 0
+}
+
 /// Stage a correlated reply without mutating its owner or publishing effects.
 ///
 /// # Errors
@@ -1840,7 +1852,7 @@ fn stage_correlated_reply(
         if header.leap_indicator() == 3 || stratum > 15 {
             return Err(Rejection::Quality);
         }
-        if header.receive_timestamp().bits() == 0 || header.transmit_timestamp().bits() == 0 {
+        if !ordinary_peer_timestamps_present(header) {
             return Err(Rejection::Timestamp);
         }
     }

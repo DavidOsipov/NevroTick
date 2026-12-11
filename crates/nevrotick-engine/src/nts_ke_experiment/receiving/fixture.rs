@@ -13,9 +13,12 @@ use time_domain::{
 };
 
 use super::super::datagram::ProtectedHistory;
-use super::{FixtureLeapWarning, ReceivedOrdinaryReceipt};
-use super::{ManagedProtectedHistory, ManagedReceivingContext, ProtectedReceiptAdmission};
-use crate::{SoftwareClock, SourceConfigurationSnapshot, SourceScale};
+use super::{
+    FixtureLeapWarning, ManagedProtectedHistory, ManagedReceivingContext,
+    ProtectedReceiptAdmission, ReceivedOrdinaryReceipt, peer_timestamp_refusal,
+    source_scale_refusal,
+};
+use crate::{SoftwareClock, SourceConfigurationSnapshot};
 
 /// Independent calendar and span facts for this controlled mapping revision.
 pub(in super::super) struct FixtureLeap {
@@ -68,21 +71,14 @@ impl FixtureLeap {
         })
     }
 
-    /// Decide the fixture outcome from the original scale and authenticated LI.
+    /// Decide the fixture outcome from the already admitted peer stamps and authenticated LI.
     /// A compatible result remains a controlled receiving observation.
-    fn evaluate(&self, original: &ManagedProtectedHistory) -> ProtectedReceiptAdmission {
+    fn evaluate(&self, header: RawHeader) -> ProtectedReceiptAdmission {
         use ProtectedReceiptAdmission::{
             FixtureLeapAmbiguousDay, FixtureLeapClaimRefused, FixtureLeapCompatible,
-            FixtureLeapCrossing, FixtureLeapGuard, FixtureLeapPeerTime, FixtureLeapSmeared,
-            FixtureLeapUnknownScale,
+            FixtureLeapCrossing, FixtureLeapGuard, FixtureLeapPeerTime,
         };
 
-        match original.configuration().declared_scale() {
-            SourceScale::UnsmearedUtc => (),
-            SourceScale::Unknown => return FixtureLeapUnknownScale,
-            SourceScale::Smeared => return FixtureLeapSmeared,
-        }
-        let header: RawHeader = original.history().receipt().fields().header();
         if !self.covers_peer(header) {
             return FixtureLeapPeerTime;
         }
@@ -194,8 +190,17 @@ impl FixtureMapping {
         {
             return ProtectedReceiptAdmission::ReceiptAge;
         }
+        if self.leap.is_some()
+            && let Some(refusal) = source_scale_refusal(original.configuration().declared_scale())
+        {
+            return refusal;
+        }
+        let header: RawHeader = history.receipt().fields().header();
+        if let Some(refusal) = peer_timestamp_refusal(header) {
+            return refusal;
+        }
         match &self.leap {
-            Some(leap) => leap.evaluate(original),
+            Some(leap) => leap.evaluate(header),
             None => ProtectedReceiptAdmission::FixtureHandoff,
         }
     }

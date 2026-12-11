@@ -104,10 +104,45 @@ again nor refunds consumption. Success reports the original historical result;
 later fresh work still needs normal current-guard admission.
 
 Eligibility is consumed before storage. Proven `NoWrite` restores it and returns
-`OutcomeNotWritten`; uncertainty or unwind does not. Absent knowledge or invalid
-bookkeeping returns `SettlementUnavailable` without storage/backend calls.
-Restart recreates no volatile witness. Unknown effects and possibly durable
-writes remain separately unresolved.
+`OutcomeNotWritten`. Uncertainty or unwind exhausts append eligibility. Absent
+knowledge or invalid bookkeeping returns `SettlementUnavailable` without
+storage/backend calls. Restart recreates no volatile witness.
+
+### Same-owner confirmation of an uncertain outcome append
+
+When an outcome append explicitly returns `Uncertain` after a conclusive
+result, the live owner retains the exact expected terminal record.
+`reconcile_uncertain_outcome()` consumes that expectation before entering storage.
+The adapter uses the original locked handle to check the unchanged header and
+full acknowledged prefix, the exact canonically encoded outcome in the original
+slot, and the empty remainder. Only a fresh synchronization barrier allows
+historical replay. The charge, operation count and consumed slot stay accounted
+for. Confirmation calls no append, current-guard check or backend effect.
+
+Absent, partial or different records and failed synchronization leave the
+owner fenced. A readback failure or unwind spends the expectation. A proven
+`NoWrite` allows only the append path above. An unknown effect, append unwind
+or restart supplies no live expectation. A restarted owner can still recover a
+complete terminal record through ordinary validated recovery.
+
+### Same-owner reconciliation of an unattempted reservation
+
+An explicit uncertain reservation return ends `execute` before the second
+guard read and before the effect backend. The live owner retains single-use
+proof of that fact. `reconcile_unattempted_reservation()` consumes the proof
+before asking the original storage adapter to rescan. The adapter holds the
+same file lock while it checks the unchanged header, prior record bytes,
+exact trailing reservation and empty remainder. It must complete a fresh
+synchronization barrier before allowing the reserved outcome append.
+
+Successful settlement records `ReservationNotAcknowledged`. The acknowledgement
+describes durable historical no effect. No current guard is queried, no effect
+is attempted and the original charge remains consumed. Fresh work goes through
+ordinary current admission. Failed readback or unwind consumes the live proof
+and keeps the fence. After successful reservation readback, proven outcome
+`NoWrite` permits the existing known-outcome retry. An explicitly uncertain
+outcome append permits only the confirmation above. Restart never reconstructs
+the live proof, including when it finds an intact reservation with no outcome.
 
 ## Identity, authority and retained allowances
 
@@ -139,7 +174,7 @@ the laboratory adapter and is not a selected production file profile.
 | Record meaning | One reservation followed by its matching known outcome. Both carry the full operation content. Only one operation may remain pending. |
 | Laboratory journal | Exactly 8,704 logical bytes: one 512-byte header slot and sixteen 512-byte record slots; at most eight operations. |
 | Slot framing | Two-byte big-endian JSON length, at most 510 JSON bytes, then zero padding. Unused slots are entirely zero. |
-| Compatibility | Schema v1 writer and v1 reader only. Unsupported versions/profiles are refused; no migration or old-product compatibility is claimed. |
+| Compatibility | The header and existing record forms keep schema 1 and their original bytes. The new no-effect outcome uses a schema 2 record in the same fixed extent. The current reader accepts both exact forms. The former reader refuses an extent containing a schema 2 record. It cannot reset or truncate that extent. No mixed-version production rollover or migration is selected. |
 | Logical case family | Journal, effect trace, marker and reply are bounded to 8,843 bytes per admitted case. Filesystem allocation/metadata and runner outputs are outside this logical bound. |
 
 The [codec](../tools/windows-service-fixture/src/clock_journal_fixture/codec.rs)
@@ -155,6 +190,8 @@ rejects gaps and malformed unused tails, then completes a fresh `sync_all`
 before exposing recovered records. The portable owner separately checks
 installation, record ordering, duplicates, complete outcome matches and original
 allowances. Recovery never asks the simulated effect observer what actually ran.
+The live readback keeps one bounded file snapshot and reads one bounded
+candidate snapshot. Each holds the physical image and its decoded record roster.
 
 Pre-sizing the file reserves logical space; it does not guarantee physical disk
 allocation or protection from external disk exhaustion. A cooperating-writer lock

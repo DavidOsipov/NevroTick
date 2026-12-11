@@ -1101,6 +1101,138 @@ fn broker_worker_fences_running_accept_refusal_and_unexpected_completion() {
     }
 }
 
+/// A failed accept observation withdraws the sampled revision before shutdown.
+///
+/// # Errors
+/// Returns a startup refusal or a missing terminal receipt.
+///
+/// # Panics
+/// Panics if the original revision, native operation custody or receipt disagrees.
+#[test]
+#[cfg(not(windows))]
+fn broker_accept_failure_withdraws_clock_before_draining() -> Result<(), FixtureError> {
+    static CHANGES: [BrokerClockChanges; 2] = [const { BrokerClockChanges::new() }; 2];
+    let refused: NativeError = NativeError::new(NativeOperation::BrokerEndpointAcceptCompletion, 6);
+    for (first, changes) in [Ok(Poll::Pending), Err(refused)].into_iter().zip(&CHANGES) {
+        let observations: Rc<RefCell<Observations>> = Rc::default();
+        let trace: RefCell<EndpointTrace> = RefCell::default();
+        let stop: StopNotification = StopNotification::new();
+        let mut clock: TestClock = fixed_accept_clock();
+        let mut factory: Factory = Factory {
+            observations: Rc::clone(&observations),
+            failure: None,
+        };
+        let polls: [Result<Poll<AcceptCompletion>, NativeError>; 3] = [
+            first,
+            Ok(Poll::Pending),
+            Ok(Poll::Ready(AcceptCompletion::Cancelled)),
+        ];
+        let acquire = || -> Result<TestEndpoint<'_>, NativeError> {
+            Ok(TestEndpoint {
+                observations: &observations,
+                endpoints: &trace,
+                failure: None,
+                accept: AcceptScript {
+                    polls: &polls,
+                    ..CANCELLABLE_ACCEPT
+                },
+                polls: 0,
+            })
+        };
+        assert!(changes.arm());
+        let reader: NativeBrokerReader = NativeBrokerReader::new(changes, || Ok(47));
+        let mut invocation: ServiceInvocation<Reporter, BrokerEndpointWorker<_, TestEndpoint<'_>>> =
+            start_broker_worker(
+                0,
+                &mut factory,
+                &mut HealthyTokenObserver(LabRole::ClockBroker),
+                &mut clock,
+                &stop,
+                reader,
+                BrokerEndpointWorker::new(acquire),
+            )
+            .map_err(startup_error)?;
+        let expected: Option<FixtureError> = first
+            .err()
+            .map(|cause: NativeError| FixtureError::Worker(WorkerError::EndpointAccept(cause)));
+        check_accept_clock_fence(&mut invocation, &mut clock, &stop, changes, expected)?;
+        assert_eq!(
+            trace.borrow().calls,
+            [
+                EndpointCall::Begin(Some(4)),
+                EndpointCall::Poll(Some(4)),
+                EndpointCall::Cancel(Some(3)),
+                EndpointCall::Poll(Some(3)),
+                EndpointCall::Poll(Some(3)),
+                EndpointCall::Close(Some(3)),
+            ]
+        );
+    }
+    Ok(())
+}
+
+/// Observe the worker failure before the enclosing invocation can begin Stop.
+///
+/// # Errors
+/// Returns a missing terminal receipt after the original accept drains.
+///
+/// # Panics
+/// Panics if a refusal leaves the clock live or if drain loses the original result.
+#[cfg(not(windows))]
+fn check_accept_clock_fence(
+    invocation: &mut ServiceInvocation<Reporter, impl Worker>,
+    clock: &mut TestClock,
+    stop: &StopNotification,
+    changes: &BrokerClockChanges,
+    expected: Option<FixtureError>,
+) -> Result<(), FixtureError> {
+    let initial: InvocationPoll = invocation.poll(clock, stop);
+    let revision: Option<ClockRevision<'_>> = changes.revision();
+    let admitted_before: bool = revision.as_ref().is_some_and(ClockRevision::admits);
+    let _wait: ConnectionWait = invocation.run(clock, stop);
+    let admitted_after: bool = revision.as_ref().is_some_and(ClockRevision::admits);
+    let fenced: bool = invocation.admission_closed();
+    let original_failure: bool = invocation.failure() == expected.as_ref();
+    let before_stop: bool =
+        invocation.state() == Some(ServiceState::Running) && !stop.stop_requested();
+    let first_charge: u32 = invocation.outstanding_work();
+    if !fenced {
+        let _stop: ScmControl = stop.handle_control(1);
+    }
+    let pending: InvocationPoll = invocation.poll(clock, stop);
+    let draining: bool = invocation.state() == Some(ServiceState::StopPending)
+        && invocation.outstanding_work() == 1
+        && invocation.take_receipt().is_none();
+    let finished: InvocationPoll = invocation.poll(clock, stop);
+    let receipt: HostReceipt = invocation
+        .take_receipt()
+        .ok_or(FixtureError::OutcomeUnavailable)?;
+
+    assert!(matches!(initial, InvocationPoll::Pending(_)));
+    assert!(
+        admitted_before,
+        "original revision must admit before the selected observation"
+    );
+    assert_eq!(
+        admitted_after,
+        expected.is_none(),
+        "withdraw the original revision before Stop"
+    );
+    assert_eq!(fenced, expected.is_some());
+    assert!(original_failure && before_stop);
+    assert_eq!(first_charge, 1);
+    assert!(matches!(pending, InvocationPoll::NativeDrain(_)) && draining);
+    assert_eq!(finished, InvocationPoll::Finished);
+    assert_eq!(invocation.outstanding_work(), 0);
+    assert_eq!(receipt.result(), &expected.map_or(Ok(()), Err));
+    assert!(
+        matches!(receipt.broker_clock_read(), Some(crate::BrokerClockRead::Completed {
+        revision: observed, result: Ok(47), ..
+    }) if Some(observed) == revision.as_ref().map(ClockRevision::number))
+    );
+    Ok(())
+}
+
 /// An indeterminate finish and a cancel refusal preserve the original slot.
 ///
 /// # Panics

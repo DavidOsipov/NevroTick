@@ -140,7 +140,13 @@ def with_import_modules(image: bytearray, *, direct: tuple[str, ...] = (),
 
 _UI_LINK_GATE_RVA = 0x11B0
 _UI_LINK_GATE_RAW = 0x3B0
-_UI_LINK_CRT_RVA = 0x11A0
+_UI_LINK_CRT_RVA: int = 0x1188
+_UI_LINK_CRT_RAW: int = 0x388
+_UI_LINK_COOKIE_RVA: int = 0x11A4
+_UI_LINK_CONTINUATION_RVA: int = 0x11A6
+_UI_LINK_CRT_TEXT: bytes = bytes.fromhex(
+    "48 83 ec 28 e8 13000000 48 83 c4 28 e9 0c000000"
+)
 _UI_LINK_TEXT = bytes.fromhex(
     "e8 00000000 89c1 ff15 00000000 b9 32000000 ff15 00000000"
 )
@@ -234,7 +240,9 @@ def linked_ui_entry_fixture(image: bytearray) -> tuple[bytearray, bytes, str]:
     exit_slot: int = _linked_ui_imports(linked)
     linked[_SECTION:_SECTION + 8] = b".text\0\0\0"
     struct.pack_into("<I", linked, _OPTIONAL + 16, _UI_LINK_GATE_RVA)
-    linked[_UI_LINK_GATE_RAW - 0x10] = 0xC3
+    linked[_UI_LINK_CRT_RAW:_UI_LINK_CRT_RAW + len(_UI_LINK_CRT_TEXT)] = _UI_LINK_CRT_TEXT
+    linked[0x3A4] = 0xC3
+    linked[0x3A6] = 0xC3
     linked[_UI_LINK_GATE_RAW:_UI_LINK_GATE_RAW + len(_UI_LINK_TEXT)] = _UI_LINK_TEXT
     for offset, target in zip(_UI_LINK_FIXUPS, (_UI_LINK_CRT_RVA, exit_slot, exit_slot)):
         struct.pack_into("<i", linked, _UI_LINK_GATE_RAW + offset,
@@ -245,8 +253,11 @@ def linked_ui_entry_fixture(image: bytearray) -> tuple[bytearray, bytes, str]:
         " Preferred load address is 0000000140000000\n"
         "  Address   Publics by Value   Rva+Base   Lib:Object\n"
         f" 0001:000001b0 nevrotick_ui_entry 00000001400011b0 nevrotick-ui-entry-{pin}.obj\n"
-        " 0001:000001a0 mainCRTStartup 00000001400011a0 msvcrt:exe_main.obj\n"
+        " 0001:00000188 mainCRTStartup 0000000140001188 msvcrt:exe_main.obj\n"
+        " 0001:000001a4 __security_init_cookie 00000001400011a4 msvcrt:gs_support.obj\n"
         " entry point at 0001:000001b0\n"
+        " Static symbols\n"
+        " 0001:000001a6 ?__scrt_common_main_seh@@YAHXZ 00000001400011a6 msvcrt:exe_main.obj\n"
     )
     return linked, entry_object, map_text
 
@@ -608,7 +619,7 @@ class WindowsPeTests(unittest.TestCase):
         self.assertEqual(
             PE.ui_linked_entry_declarations(bytes(image), map_text, entry_object=entry_object),
             {
-                "entry_rva": 0x11B0, "image_base": 0x140000000, "crt_startup_rva": 0x11A0,
+                "entry_rva": 0x11B0, "image_base": 0x140000000, "crt_startup_rva": 0x1188,
                 "tls_callback_table_rva": 0, "direct_import_modules": ["kernel32.dll", "user32.dll"],
             },
         )
@@ -633,6 +644,86 @@ class WindowsPeTests(unittest.TestCase):
                     struct.pack_into("<i", changed_target, position, displacement + delta)
                 with self.assertRaisesRegex(ValueError, reason):
                     PE.ui_linked_entry_declarations(bytes(changed_target), map_text, entry_object=entry_object)
+
+    def test_ui_linked_crt_startup_checks_the_instruction_shape_and_transfers(self) -> None:
+        image: bytearray
+        entry_object: bytes
+        map_text: str
+        image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
+        original: bytes = bytes(image)
+        declared: dict[str, object] = PE.ui_linked_entry_declarations(original, map_text, entry_object=entry_object)
+        pin: str = hashlib.sha256(entry_object).hexdigest()
+        for offset, replacement in ((3, 0x20), (4, 0xE9), (12, 0x20), (13, 0xE8)):
+            with self.subTest(offset=offset):
+                changed: bytearray = image.copy()
+                changed[_UI_LINK_CRT_RAW + offset] = replacement
+                self.assertEqual(PE.ui_preentry_declarations(bytes(changed), map_text, object_sha256=pin), declared)
+                with self.assertRaisesRegex(ValueError, "UI CRT startup instructions differ"):
+                    PE.ui_linked_entry_declarations(bytes(changed), map_text, entry_object=entry_object)
+        for operand, alternate, reason in (
+            (5, _UI_LINK_CONTINUATION_RVA, "UI CRT security cookie transfer target differs"),
+            (14, _UI_LINK_COOKIE_RVA, "UI CRT continuation transfer target differs"),
+        ):
+            with self.subTest(operand=operand):
+                changed = image.copy()
+                displacement: int = alternate - (_UI_LINK_CRT_RVA + operand + 4)
+                struct.pack_into("<i", changed, _UI_LINK_CRT_RAW + operand, displacement)
+                with self.assertRaisesRegex(ValueError, reason):
+                    PE.ui_linked_entry_declarations(bytes(changed), map_text, entry_object=entry_object)
+
+    def test_ui_linked_crt_startup_requires_the_selected_cookie_origin(self) -> None:
+        image: bytearray
+        entry_object: bytes
+        map_text: str
+        image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
+        original: bytes = bytes(image)
+        self.assertEqual(PE.ui_linked_entry_declarations(original, map_text, entry_object=entry_object)[
+            "crt_startup_rva"], _UI_LINK_CRT_RVA)
+        for origin in ("libcmt:gs_support.obj", "msvcrt:foreign.obj"):
+            with self.subTest(origin=origin), self.assertRaisesRegex(
+                    ValueError, "UI CRT security cookie origin differs"):
+                PE.ui_linked_entry_declarations(original, map_text.replace("msvcrt:gs_support.obj", origin),
+                                                entry_object=entry_object)
+
+    def test_ui_linked_crt_startup_requires_its_own_static_continuation(self) -> None:
+        image: bytearray
+        entry_object: bytes
+        map_text: str
+        image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
+        original: bytes = bytes(image)
+        public_side, static_side = map_text.split(" Static symbols\n")
+        for changed, reason in (
+            (map_text.replace(" Static symbols\n", ""), "requires one linked static symbol table"),
+            (map_text.replace(" Static symbols\n", " Static symbols\n Static symbols\n"),
+             "requires one linked static symbol table"),
+            (static_side + public_side + " Static symbols\n",
+             "common_main_seh.*symbol is absent"),
+            (public_side + " Static symbols\n" + static_side.replace("msvcrt:", "libcmt:"),
+             "UI CRT continuation origin differs"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                PE.ui_linked_entry_declarations(original, changed, entry_object=entry_object)
+        self.assertEqual(PE.ui_linked_entry_declarations(original, map_text, entry_object=entry_object)[
+            "crt_startup_rva"], _UI_LINK_CRT_RVA)
+
+    def test_ui_linked_crt_startup_refuses_overlapping_packed_relocations(self) -> None:
+        image: bytearray
+        entry_object: bytes
+        map_text: str
+        image, entry_object, map_text = linked_ui_entry_fixture(_image(2))
+        original: dict[str, object] = PE.ui_linked_entry_declarations(bytes(image), map_text, entry_object=entry_object)
+        block: int = 0x220
+        page_rva: int = 0x1000
+        dir64: int = 10 << 12
+        start: int = _UI_LINK_CRT_RVA - page_rva
+        end: int = start + len(_UI_LINK_CRT_TEXT)
+        struct.pack_into("<IIHH", image, block, page_rva, 12, dir64 | (start - 8), dir64 | end)
+        self.assertEqual(PE.ui_linked_entry_declarations(bytes(image), map_text, entry_object=entry_object), original)
+        for first, second in ((start - 7, end), (start, end), (start - 8, end - 1)):
+            with self.subTest(first=first, second=second):
+                struct.pack_into("<HH", image, block + 8, dir64 | first, dir64 | second)
+                with self.assertRaisesRegex(ValueError, "UI CRT startup is covered by a base relocation"):
+                    PE.ui_linked_entry_declarations(bytes(image), map_text, entry_object=entry_object)
 
     def test_ui_entry_requires_base_relocation_write_intervals_to_be_disjoint(self) -> None:
         """Keep the loader writes separate from the compared body and its relocation table."""
@@ -728,6 +819,62 @@ class WindowsPeTests(unittest.TestCase):
                     struct.pack_into("<Q", changed_import, 0x780, value)
                 with self.assertRaisesRegex(ValueError, r"(?i)import|iat|exitprocess"):
                     PE.ui_linked_entry_declarations(bytes(changed_import), map_text, entry_object=entry_object)
+
+    def test_ui_linked_entry_readback_requires_the_selected_crt_members_and_mapped_tls(self) -> None:
+        image, entry_object, map_text = linked_ui_entry_fixture(_with_tls(_image(2)))
+        original: bytes = bytes(image)
+        object_digest: str = hashlib.sha256(entry_object).hexdigest()
+        image_digest: str = hashlib.sha256(original).hexdigest()
+        object_path: Path = self.path.with_suffix(".obj")
+        map_path: Path = self.path.with_suffix(".map")
+        object_path.write_bytes(entry_object)
+        self.path.write_bytes(original)
+        tls_row: str = " 0002:00000000 _tls_index 0000000140002000 libcmt:tlssup.obj\n"
+        static_map: str = map_text.replace("msvcrt:", "libcmt:").replace(
+            " entry point", tls_row + " entry point")
+        map_path.write_text(static_map.replace("libcmt:", "msvcrt:"), encoding="utf-8")
+        dynamic: dict[str, object] = PE.ui_linked_entry_readback(
+            self.path, map_path, object_path, object_sha256=object_digest, image_sha256=image_digest)
+        self.assertEqual(dynamic["tls_callback_table_rva"], 0x12C8)
+
+        map_path.write_text(static_map, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "CRT public has a different library member"):
+            PE.ui_linked_entry_readback(
+                self.path, map_path, object_path, object_sha256=object_digest, image_sha256=image_digest)
+        static: dict[str, object] = PE.ui_linked_entry_readback(
+            self.path, map_path, object_path, object_sha256=object_digest, image_sha256=image_digest,
+            crt_profile="static-comparison")
+        self.assertEqual(static, {**dynamic, "map_sha256": hashlib.sha256(static_map.encode("utf-8")).hexdigest()})
+
+        with self.assertRaisesRegex(ValueError, "TLS index CRT origin differs"):
+            PE.ui_preentry_declarations(original, static_map, object_sha256=object_digest)
+        for wrong_startup in ("msvcrt:exe_main.obj", "libcmt:other.obj"):
+            with self.subTest(startup=wrong_startup), self.assertRaisesRegex(
+                    ValueError, "CRT public has a different library member"):
+                PE.ui_preentry_declarations(
+                    original, static_map.replace("libcmt:exe_main.obj", wrong_startup),
+                    object_sha256=object_digest, crt_profile="static-comparison")
+        for changed_map, reason in (
+            (static_map.replace("libcmt:tlssup.obj", "msvcrt:tlssup.obj"), "TLS index CRT origin differs"),
+            (static_map.replace("libcmt:tlssup.obj", "libcmt:other.obj"), "TLS index CRT origin differs"),
+            (static_map.replace(tls_row, ""), "_tls_index public symbol is absent"),
+            (static_map.replace("0000000140002000", "0000000140002004"),
+             "TLS index differs from the linked CRT symbol"),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                PE.ui_linked_entry_declarations(
+                    original, changed_map, entry_object=entry_object, crt_profile="static-comparison")
+
+        no_tls: bytearray = image.copy()
+        struct.pack_into("<II", no_tls, _OPTIONAL + 112 + 9 * 8, 0, 0)
+        with self.assertRaisesRegex(ValueError, "startup requires the mapped CRT TLS index"):
+            PE.ui_linked_entry_declarations(
+                bytes(no_tls), static_map, entry_object=entry_object, crt_profile="static-comparison")
+        changed_instruction: bytearray = image.copy()
+        changed_instruction[0x3BE] = 51
+        with self.assertRaisesRegex(ValueError, "entry instructions differ"):
+            PE.ui_linked_entry_declarations(
+                bytes(changed_instruction), static_map, entry_object=entry_object, crt_profile="static-comparison")
 
     def test_ui_linked_entry_requires_the_entire_body_inside_executable_image_bytes(self) -> None:
         image, entry_object, map_text = linked_ui_entry_fixture(_image(2))

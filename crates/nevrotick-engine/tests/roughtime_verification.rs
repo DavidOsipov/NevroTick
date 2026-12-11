@@ -1877,7 +1877,7 @@ mod ordered_round {
     use std::future::{Future, ready};
     use std::io::{ErrorKind, Write};
     use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
-    use std::num::{NonZeroU32, NonZeroU64};
+    use std::num::{NonZeroU32, NonZeroU64, NonZeroU128};
     use std::pin::Pin;
     use std::thread;
     use std::time::{Duration, Instant};
@@ -1888,7 +1888,8 @@ mod ordered_round {
         retry::{RetryBinding, RetryRoute},
     };
     use nevrotick_engine::roughtime::interval::{
-        ControlledAgreement, ControlledDate, IntervalError, IntervalPolicy,
+        ControlledAgreement, ControlledDate, ControlledEnclosedDate, ControlledEnclosure,
+        ControlledFaultBudget, ControlledReferenceError, IntervalError, IntervalPolicy,
     };
     use nevrotick_engine::roughtime::round::recovery::{
         ConflictEvidence, ConflictProof, ControlledRecovery, DisclosureAction, DisclosureError,
@@ -1900,7 +1901,8 @@ mod ordered_round {
     };
     use time_domain::{
         EraWindow, LeapDataIdentity, LeapDateScope, LeapEventKnowledge, LeapHistoryBefore,
-        LeapInterpretation, LeapKnowledge, LeapOffsetKnowledge, bundled_leap_knowledge,
+        LeapInterpretation, LeapKnowledge, LeapOffsetKnowledge, UtcCoordinateQ32,
+        bundled_leap_knowledge,
     };
 
     use tokio::runtime::{Builder, Runtime};
@@ -1927,6 +1929,10 @@ mod ordered_round {
     const DATE_UNIX_SECONDS: u64 = 1_483_228_900;
     /// Literal NTP epoch coordinate for the same known date.
     const DATE_NTP_SECONDS: i128 = 3_692_217_700;
+    /// Unix epoch coordinate of the 2017-01-01 leap boundary.
+    const LEAP_UNIX_SECONDS: u64 = 1_483_228_800;
+    /// NTP epoch coordinate of the same known boundary.
+    const LEAP_NTP_SECONDS: i128 = 3_692_217_600;
     /// Fractional ticks in one NTP second.
     const Q32_SECOND: i128 = 1_i128 << 32;
     /// Nanoseconds in one second, for the independent rational comparison.
@@ -2521,6 +2527,27 @@ mod ordered_round {
                 1_005_000_000_000 + since_last_send.as_nanos(),
             )
         );
+        for budget in [
+            ControlledFaultBudget::NoFaults,
+            ControlledFaultBudget::OneFault,
+        ] {
+            let enclosure: ControlledEnclosure<'_> = round
+                .evaluate_enclosure(&policy, budget)
+                .map_err(|error| format!("unexpected healthy enclosure refusal: {error:?}"))?;
+            let delta: u128 = enclosure
+                .evaluated_at()
+                .checked_duration_since(evaluated_at)
+                .ok_or("enclosure evaluation precedes agreement")?
+                .as_nanos();
+            let (agree_lower, agree_upper): (u128, u128) = agreement.bounds_unix_ns();
+            let (lower, upper): (u128, u128) = enclosure.bounds_unix_ns();
+            assert_eq!(enclosure.fault_budget(), budget);
+            if budget == ControlledFaultBudget::NoFaults {
+                assert_eq!((lower, upper), (agree_lower + delta, agree_upper + delta));
+            } else {
+                assert!(lower <= agree_lower + delta && upper >= agree_upper + delta);
+            }
+        }
         Ok(())
     }
 
@@ -2607,6 +2634,80 @@ mod ordered_round {
             across.evaluate(&policy),
             Err(IntervalError::Disagreement)
         ));
+        Ok(())
+    }
+
+    /// Retain both separated two-group components from a completed signed round.
+    ///
+    /// # Errors
+    /// Returns the first fixture or unexpected enclosure failure.
+    ///
+    /// # Panics
+    /// Panics if the hull loses support or receipt identity, or a refused round evaluates.
+    #[test]
+    fn encloses_split_support_from_nine_original_receipts() -> TestResult<()> {
+        let servers: [Server; 3] = operators()?;
+        let control: RoundControl = RoundControl::new();
+        let policy: IntervalPolicy = agreement_policy(ROUND_BUDGET, Duration::from_secs(90))?;
+        let round: OrderedRound<'_> = completed_round(
+            &control,
+            &servers,
+            [
+                (1_000, 40),
+                (1_000, 40),
+                (1_000, 40),
+                (980, 5),
+                (1_000, 40),
+                (1_020, 5),
+                (1_000, 40),
+                (1_000, 40),
+                (1_000, 40),
+            ],
+        )?;
+        assert!(matches!(
+            round.evaluate_enclosure(&policy, ControlledFaultBudget::NoFaults),
+            Err(IntervalError::Disagreement)
+        ));
+        let enclosure: ControlledEnclosure<'_> = round
+            .evaluate_enclosure(&policy, ControlledFaultBudget::OneFault)
+            .map_err(|error| format!("unexpected split support refusal: {error:?}"))?;
+        assert_eq!(enclosure.fault_budget(), ControlledFaultBudget::OneFault);
+        for index in 0..9 {
+            let original: &Receipt = round.receipt(index).ok_or("missing original receipt")?;
+            let retained: &Receipt = enclosure
+                .receipt(index)
+                .ok_or("missing enclosure receipt")?;
+            assert!(std::ptr::eq(retained, original));
+        }
+        assert!(enclosure.receipt(9).is_none());
+
+        // Every broad 960..1040 window contains both narrow components even
+        // after at most six seconds of unit-rate advancement. The narrow 975..985
+        // and 1015..1025 windows stay disjoint, with support from the broad middle group.
+        let left: &Receipt = round.receipt(3).ok_or("missing left component receipt")?;
+        let right: &Receipt = round.receipt(5).ok_or("missing right component receipt")?;
+        let (_, (_, left_read)): ((Instant, Instant), (Instant, Instant)) = left.captures();
+        let ((right_send, _), _): ((Instant, Instant), (Instant, Instant)) = right.captures();
+        let evaluated_at: Instant = enclosure.evaluated_at();
+        let left_advance: Duration = evaluated_at
+            .checked_duration_since(left_read)
+            .ok_or("evaluation precedes left receive")?;
+        let right_advance: Duration = evaluated_at
+            .checked_duration_since(right_send)
+            .ok_or("evaluation precedes right send")?;
+        assert_eq!(
+            enclosure.bounds_unix_ns(),
+            (
+                975_000_000_000 + left_advance.as_nanos(),
+                1_025_000_000_000 + right_advance.as_nanos(),
+            )
+        );
+        checked(control.withdraw(Withdrawal::ClockFrame))?;
+        assert!(matches!(
+            round.evaluate_enclosure(&policy, ControlledFaultBudget::OneFault),
+            Err(IntervalError::Withdrawn(Withdrawal::ClockFrame))
+        ));
+        assert_eq!(round.status(), RoundStatus::Complete);
         Ok(())
     }
 
@@ -3332,6 +3433,235 @@ mod ordered_round {
             assert_eq!(checked(progress)?, expected);
         }
         assert_eq!(round.status(), RoundStatus::Complete);
+        Ok(())
+    }
+
+    /// Complete a split-support round and retain the exact frames independently of readback.
+    /// # Errors
+    /// Returns fixture signing, socket, or unexpected round failures.
+    /// # Panics
+    /// Panics if the selected peer or settlement differs from the expected sequence.
+    fn complete_leap_split_recovery_round(
+        round: &mut RecoveryRound<'_>,
+        servers: &[Server; 3],
+    ) -> TestResult<Vec<SignedFrames>> {
+        let broad: (u64, u32) = (LEAP_UNIX_SECONDS, 40);
+        // The broad first and third passes keep the signed chain compatible.
+        // The narrow middle-pass windows share only the broad middle group's support.
+        let claims: [(u64, u32); 9] = [
+            broad,
+            broad,
+            broad,
+            (LEAP_UNIX_SECONDS - 20, 5),
+            broad,
+            (LEAP_UNIX_SECONDS + 20, 5),
+            broad,
+            broad,
+            broad,
+        ];
+        let mut observed: Vec<SignedFrames> = Vec::with_capacity(claims.len());
+        for (position, (midpoint, radius)) in claims.into_iter().enumerate() {
+            let selected: &Server = &servers[position % 3];
+            assert_eq!(checked(round.start_next())?, selected.address);
+            let frames: SignedFrames = selected.respond_with_radius(midpoint, radius)?;
+            observed.push(frames);
+            let expected: ProbeProgress = if position == 8 {
+                ProbeProgress::Complete
+            } else {
+                ProbeProgress::Accepted
+            };
+            assert_eq!(checked(poll_recovery_to_settlement(round)?)?, expected);
+        }
+        Ok(observed)
+    }
+
+    /// Interpret the entire split one-fault recovery hull across the New Year 2017 leap.
+    ///
+    /// # Errors
+    /// Returns fixture or unexpected recovery, calendar, or coordinate-conversion failure.
+    ///
+    /// # Panics
+    /// Panics if either side is lost, rounded inward, or admitted outside the date scope.
+    #[test]
+    fn recovery_enclosed_date_interprets_both_sides_of_known_leap() -> TestResult<()> {
+        let servers: [Server; 3] = operators()?;
+        let calendar: LeapKnowledge<'static> = bundled_leap_knowledge()?;
+        let interval: IntervalPolicy = agreement_policy(ROUND_BUDGET, Duration::from_secs(90))?;
+        let whole_scope: LeapDateScope = date_scope(-140, -60)?;
+        let partial_scope: LeapDateScope = date_scope(-140, -90)?;
+        let leap_ticks: i128 = LEAP_NTP_SECONDS * Q32_SECOND;
+        for scope in [whole_scope, partial_scope] {
+            let recovery_control: RecoveryControl = RecoveryControl::new();
+            let policy: RecoveryDatePolicy<'_> =
+                RecoveryDatePolicy::new(interval, scope, &calendar)
+                    .with_fault_budget(ControlledFaultBudget::OneFault);
+            let mut recovery: ControlledRecovery<'_> = checked(ControlledRecovery::new(
+                &recovery_control,
+                ROUND_BUDGET + ROUND_BUDGET,
+                policy,
+            ))?;
+            let control: RoundControl = RoundControl::new();
+            let mut round: RecoveryRound<'_> =
+                checked(recovery.begin(&control, roster(&servers)?, ROUND_BUDGET, PROBE_BUDGET))?;
+            let _frames: Vec<SignedFrames> =
+                complete_leap_split_recovery_round(&mut round, &servers)?;
+            assert!(matches!(
+                round.evaluate_date(),
+                Err(IntervalError::Disagreement)
+            ));
+            let result: Result<ControlledEnclosedDate<'_>, IntervalError> =
+                round.evaluate_enclosed_date();
+            if scope == partial_scope {
+                assert!(matches!(result, Err(IntervalError::DateScope)));
+                continue;
+            }
+            let date: ControlledEnclosedDate<'_> =
+                result.map_err(|error| format!("split recovery date refused: {error:?}"))?;
+            assert!(matches!(
+                round.evaluate_reference_error(),
+                Err(IntervalError::ReferenceErrorLimitUnavailable)
+            ));
+            assert_eq!(date.scope(), whole_scope);
+            let enclosure: &ControlledEnclosure<'_> = date.enclosure();
+            assert_eq!(enclosure.fault_budget(), ControlledFaultBudget::OneFault);
+            let interpretation: LeapInterpretation = date.interpretation();
+            assert_eq!(interpretation.identity(), calendar.identity());
+            assert_eq!(interpretation.offset(), LeapOffsetKnowledge::Varying);
+            assert_eq!(interpretation.events(), LeapEventKnowledge::KnownEvents);
+            assert_eq!(interpretation.known_transition_count(), 1);
+
+            let dates: EraWindow = interpretation.dates();
+            let lower: i128 = dates.earliest().ticks();
+            let upper: i128 = dates.latest().ticks();
+            assert!(lower < leap_ticks - 15 * Q32_SECOND);
+            assert!(upper > leap_ticks + 15 * Q32_SECOND);
+            let partial: EraWindow = partial_scope.dates();
+            assert!(partial.earliest().ticks() <= lower);
+            assert!(lower.midpoint(upper) <= partial.latest().ticks());
+            assert!(partial.latest().ticks() < upper);
+
+            // Compare exact rational coordinates at unit rate to check outward rounding.
+            let (unix_lower, unix_upper): (u128, u128) = enclosure.bounds_unix_ns();
+            let unix_anchor: i128 = i128::from(LEAP_UNIX_SECONDS) * NANOSECOND_DIVISOR;
+            let lower_residual: i128 = (i128::try_from(unix_lower)? - unix_anchor) * Q32_SECOND
+                - (lower - leap_ticks) * NANOSECOND_DIVISOR;
+            let upper_residual: i128 = (upper - leap_ticks) * NANOSECOND_DIVISOR
+                - (i128::try_from(unix_upper)? - unix_anchor) * Q32_SECOND;
+            assert!((0..NANOSECOND_DIVISOR).contains(&lower_residual));
+            assert!((0..NANOSECOND_DIVISOR).contains(&upper_residual));
+        }
+        Ok(())
+    }
+
+    /// Check the exact Q32 bounds against the signed narrow claims and original captures.
+    /// # Errors
+    /// Returns missing, inconsistent, or out-of-range original capture data.
+    /// # Panics
+    /// Panics if either endpoint is moved or rounded in the wrong direction.
+    fn leap_split_q32_bounds(date: &ControlledEnclosedDate<'_>) -> TestResult<(i128, i128)> {
+        let enclosure: &ControlledEnclosure<'_> = date.enclosure();
+        let left: &Receipt = enclosure.receipt(3).ok_or("missing left support receipt")?;
+        let right: &Receipt = enclosure
+            .receipt(5)
+            .ok_or("missing right support receipt")?;
+        let (_, (_, left_read)): ((Instant, Instant), (Instant, Instant)) = left.captures();
+        let ((right_send, _), _): ((Instant, Instant), (Instant, Instant)) = right.captures();
+        let at: Instant = enclosure.evaluated_at();
+        let left_elapsed: Duration = at
+            .checked_duration_since(left_read)
+            .ok_or("evaluation precedes left receive")?;
+        let right_elapsed: Duration = at
+            .checked_duration_since(right_send)
+            .ok_or("evaluation precedes right send")?;
+        let lower: i128 = (LEAP_NTP_SECONDS - 25) * Q32_SECOND
+            + i128::try_from(left_elapsed.as_nanos())? * Q32_SECOND / NANOSECOND_DIVISOR;
+        let upper: i128 = (LEAP_NTP_SECONDS + 25) * Q32_SECOND
+            + (i128::try_from(right_elapsed.as_nanos())? * Q32_SECOND + NANOSECOND_DIVISOR - 1)
+                / NANOSECOND_DIVISOR;
+        let dates: EraWindow = date.interpretation().dates();
+        assert_eq!(dates.earliest().ticks(), lower);
+        assert_eq!(dates.latest().ticks(), upper);
+        Ok((lower, upper))
+    }
+
+    /// Bound the caller's candidate against both sides of a signed split enclosure.
+    /// # Errors
+    /// Returns fixture, calendar, or unexpected reference evaluation failures.
+    /// # Panics
+    /// Panics if half-width substitutes for reference error or evidence is lost.
+    #[test]
+    fn recovery_reference_error_uses_the_far_side_of_signed_split_support() -> TestResult<()> {
+        let servers: [Server; 3] = operators()?;
+        let calendar: LeapKnowledge<'static> = bundled_leap_knowledge()?;
+        let interval: IntervalPolicy = agreement_policy(ROUND_BUDGET, Duration::from_secs(90))?;
+        let scope: LeapDateScope = date_scope(-140, -60)?;
+        let reference: UtcCoordinateQ32 =
+            UtcCoordinateQ32::new((LEAP_NTP_SECONDS - 16) * Q32_SECOND)?;
+        let ticks_per_second: u128 = u128::try_from(Q32_SECOND)?;
+        for (seconds, admits) in [(30_u128, false), (60, true)] {
+            let limit: NonZeroU128 =
+                NonZeroU128::new(seconds * ticks_per_second).ok_or("zero fixture error limit")?;
+            let policy: RecoveryDatePolicy<'_> =
+                RecoveryDatePolicy::new(interval, scope, &calendar)
+                    .with_fault_budget(ControlledFaultBudget::OneFault)
+                    .with_reference_error_limit(reference, limit);
+            let invocation: RecoveryControl = RecoveryControl::new();
+            let mut recovery: ControlledRecovery<'_> = checked(ControlledRecovery::new(
+                &invocation,
+                ROUND_BUDGET + ROUND_BUDGET,
+                policy,
+            ))?;
+            let control: RoundControl = RoundControl::new();
+            let mut round: RecoveryRound<'_> =
+                checked(recovery.begin(&control, roster(&servers)?, ROUND_BUDGET, PROBE_BUDGET))?;
+            let frames: Vec<SignedFrames> =
+                complete_leap_split_recovery_round(&mut round, &servers)?;
+            let result: Result<ControlledReferenceError<'_>, IntervalError> =
+                round.evaluate_reference_error();
+            if !admits {
+                assert!(matches!(
+                    result,
+                    Err(IntervalError::ReferenceErrorLimitExceeded)
+                ));
+                let date: ControlledEnclosedDate<'_> = round
+                    .evaluate_enclosed_date()
+                    .map_err(|error| format!("reference refusal lost the enclosure: {error:?}"))?;
+                let (lower, upper): (i128, i128) = leap_split_q32_bounds(&date)?;
+                assert!(upper.abs_diff(lower) <= 2 * limit.get());
+                assert!(upper.abs_diff(reference.ticks()) > limit.get());
+                continue;
+            }
+            let measured: ControlledReferenceError<'_> =
+                result.map_err(|error| format!("reference evaluation refused: {error:?}"))?;
+            let date: &ControlledEnclosedDate<'_> = measured.enclosed_date();
+            let (lower, upper): (i128, i128) = leap_split_q32_bounds(date)?;
+            let expected: u128 = reference
+                .ticks()
+                .abs_diff(lower)
+                .max(reference.ticks().abs_diff(upper));
+            assert_eq!(measured.reference(), reference);
+            assert_eq!(measured.limit_q32(), limit);
+            assert_eq!(measured.required_error_q32(), expected);
+            assert_eq!(date.scope(), scope);
+            let interpretation: LeapInterpretation = date.interpretation();
+            assert_eq!(interpretation.identity(), calendar.identity());
+            assert_eq!(interpretation.offset(), LeapOffsetKnowledge::Varying);
+            assert_eq!(interpretation.known_transition_count(), 1);
+            let enclosure: &ControlledEnclosure<'_> = date.enclosure();
+            assert_eq!(enclosure.fault_budget(), ControlledFaultBudget::OneFault);
+            for (position, (request, response)) in frames.iter().enumerate() {
+                let receipt: &Receipt = enclosure
+                    .receipt(position)
+                    .ok_or("missing original receipt")?;
+                assert_eq!(receipt.request_frame(), request);
+                assert_eq!(receipt.response_frame(), response);
+            }
+            assert!(enclosure.receipt(frames.len()).is_none());
+            assert!(matches!(
+                round.evaluate_date(),
+                Err(IntervalError::Disagreement)
+            ));
+        }
         Ok(())
     }
 
@@ -4891,7 +5221,14 @@ mod ordered_round {
                     assert!(
                         matches!(result, Err(IntervalError::Conflict(conflict)) if conflict.positions() == (0, 2))
                     );
+                    assert!(
+                        matches!(round.evaluate_enclosed_date(), Err(IntervalError::Conflict(conflict)) if conflict.positions() == (0, 2))
+                    );
                 } else {
+                    assert!(matches!(
+                        round.evaluate_enclosed_date(),
+                        Err(IntervalError::FaultBudgetUnavailable)
+                    ));
                     let date: ControlledDate<'_> = result
                         .map_err(|error| format!("healthy recovery date refused: {error:?}"))?;
                     let dates: EraWindow = date.interpretation().dates();

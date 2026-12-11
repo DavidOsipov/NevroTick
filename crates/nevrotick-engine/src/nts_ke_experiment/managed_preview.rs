@@ -8,12 +8,12 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-#[cfg(any(windows, all(test, target_os = "linux")))]
-use crate::ProtectedNativePairRefusal;
 #[cfg(windows)]
 use crate::{
     ProtectedNativeCaptureRefusal, ProtectedNativeCaptureSpan, ProtectedNativeClockObservation,
 };
+#[cfg(any(windows, all(test, target_os = "linux")))]
+use crate::{ProtectedNativePairRefusal, clock_capture::NativeCaptureExtent};
 use ntp_wire::{NtpTimestamp, RawHeader};
 
 use super::{
@@ -24,7 +24,7 @@ use super::{
     failure_labels, handoff, io_label, job,
     profile::FullAuthenticationBracket,
     receive_probe,
-    receiving::ReceivedOrdinaryReceipt,
+    receiving::{OrdinaryReportFacts, ReceivedOrdinaryReceipt},
     response::{ControlProtection, ProtectedControlKind},
 };
 pub use super::{
@@ -449,6 +449,15 @@ pub enum ManagedProtectedPlan {
     OneAuthenticatedSuccessor,
 }
 
+/// Retain original native history or the checked form moved from the joined receiver.
+#[cfg(windows)]
+enum ReceiptNativeCaptures {
+    /// Original read disposition when the receiver furnished no checked span.
+    Historical([Option<ProtectedNativeClockObservation>; 3]),
+    /// All three original points checked together at joined receipt transfer.
+    Joined(ProtectedNativeCaptureSpan),
+}
+
 /// A historical ordinary authenticated reply committed under the original source.
 ///
 /// The receipt records the original packet operation, authenticated peer claims
@@ -488,7 +497,7 @@ pub struct ManagedProtectedReceipt {
     run_context: Arc<RunClockContext>,
     /// Original native disposition for each corresponding software observation.
     #[cfg(windows)]
-    application_native_clock_captures: [Option<ProtectedNativeClockObservation>; 3],
+    native_captures: ReceiptNativeCaptures,
     /// Inclusive elapsed bounds from the original pre-send and receive-return reads.
     application_wall_elapsed_bounds: Option<[Duration; 2]>,
 }
@@ -496,20 +505,35 @@ pub struct ManagedProtectedReceipt {
 impl ManagedProtectedReceipt {
     /// Retain historical facts from a path that did not enter managed receiving.
     fn from_history(managed: &Arc<ManagedProtectedHistory>) -> Self {
-        Self::project(Arc::clone(managed), ProtectedReceiptAdmission::NotEvaluated)
+        Self::project(
+            Arc::clone(managed),
+            ProtectedReceiptAdmission::NotEvaluated,
+            #[cfg(windows)]
+            None,
+        )
     }
 
     /// Copy only the bounded public facts from genuine joined history.
     fn from_joined(original: ReceivedOrdinaryReceipt) -> Self {
-        let (managed, admission): (Arc<ManagedProtectedHistory>, ProtectedReceiptAdmission) =
-            original.into_parts();
-        Self::project(managed, admission)
+        let OrdinaryReportFacts {
+            history,
+            admission,
+            #[cfg(windows)]
+            checked_span,
+        }: OrdinaryReportFacts = original.into_report_facts();
+        Self::project(
+            history,
+            admission,
+            #[cfg(windows)]
+            checked_span,
+        )
     }
 
     /// Project original packet facts without reevaluating the receiving decision.
     fn project(
         managed: Arc<ManagedProtectedHistory>,
         admission: ProtectedReceiptAdmission,
+        #[cfg(windows)] checked_span: Option<ProtectedNativeCaptureSpan>,
     ) -> Self {
         let history: &super::datagram::ProtectedHistory = managed.history();
         let receipt: Receipt = history.receipt();
@@ -531,7 +555,10 @@ impl ManagedProtectedReceipt {
             application_clock_captures: history.captures(),
             run_context: Arc::clone(history.run_context()),
             #[cfg(windows)]
-            application_native_clock_captures: history.native_captures(),
+            native_captures: match checked_span {
+                Some(span) => ReceiptNativeCaptures::Joined(span),
+                None => ReceiptNativeCaptures::Historical(history.native_captures()),
+            },
             application_wall_elapsed_bounds: history.application_wall_elapsed_bounds(),
             history: managed,
         }
@@ -767,7 +794,30 @@ impl ManagedProtectedReceipt {
     pub const fn application_native_clock_captures(
         &self,
     ) -> [Option<ProtectedNativeClockObservation>; 3] {
-        self.application_native_clock_captures
+        use ProtectedNativeClockObservation::Recorded;
+
+        match &self.native_captures {
+            ReceiptNativeCaptures::Historical(captures) => *captures,
+            ReceiptNativeCaptures::Joined(span) => {
+                let [pre_send, send_return, receive_return]: [
+                    windows_platform_native::ClockCoordinates;
+                    3
+                ] = span.captures();
+                [
+                    Some(Recorded(pre_send)),
+                    Some(Recorded(send_return)),
+                    Some(Recorded(receive_return)),
+                ]
+            }
+        }
+    }
+
+    /// Observe the original history independently of the joined span projection.
+    #[cfg(all(windows, test))]
+    pub(super) fn original_native_clock_captures(
+        &self,
+    ) -> [Option<ProtectedNativeClockObservation>; 3] {
+        self.history.history().native_captures()
     }
 
     /// Admit the original application brackets for a QPC span comparison.
@@ -780,7 +830,7 @@ impl ManagedProtectedReceipt {
     pub fn native_capture_span(
         &self,
     ) -> Result<ProtectedNativeCaptureSpan, ProtectedNativeCaptureRefusal> {
-        ProtectedNativeCaptureSpan::from_observations(self.application_native_clock_captures)
+        ProtectedNativeCaptureSpan::from_observations(self.application_native_clock_captures())
     }
 
     /// Return the inclusive minimum and maximum monotonic intervals between
@@ -909,6 +959,10 @@ pub enum ProtectedTimingObservationRefusal {
     AdjustmentReadFailed,
     /// The two successful adjustment observations differ.
     AdjustmentChanged,
+    /// The job-facing opening clock bracket could not be read.
+    OpeningClockRead(windows_platform_native::ClockReadError),
+    /// The job-facing closing clock bracket could not be read.
+    ClosingClockRead(windows_platform_native::ClockReadError),
 }
 
 /// Joined historical results for the explicit managed protected invocation.
@@ -943,9 +997,9 @@ pub struct ManagedProtectedReport {
     /// Raw clock observations enclosing the original job, if read.
     #[cfg(windows)]
     clock_reads: Option<[super::ManagedClockRead; 2]>,
-    /// The relation of the two checked original spans at joined receiving.
+    /// Original checked outer capture extent or its receiving refusal.
     #[cfg(any(windows, all(test, target_os = "linux")))]
-    native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>>,
+    native_capture_span: Option<Result<NativeCaptureExtent, ProtectedNativePairRefusal>>,
 }
 
 impl ManagedProtectedReport {
@@ -970,8 +1024,9 @@ impl ManagedProtectedReport {
         #[cfg(windows)]
         let clock_reads: Option<[super::ManagedClockRead; 2]> = received.clock_reads();
         #[cfg(any(windows, all(test, target_os = "linux")))]
-        let native_capture_pair: Option<Result<(), ProtectedNativePairRefusal>> =
-            received.native_capture_pair();
+        let native_capture_span: Option<
+            Result<NativeCaptureExtent, ProtectedNativePairRefusal>,
+        > = received.native_capture_span();
         let profile: Option<ExperimentalProfile> = received.profile();
         let (first, terminal, work): (
             Option<ReceivedOrdinaryReceipt>,
@@ -1013,7 +1068,7 @@ impl ManagedProtectedReport {
             #[cfg(windows)]
             clock_reads,
             #[cfg(any(windows, all(test, target_os = "linux")))]
-            native_capture_pair,
+            native_capture_span,
         })
     }
 
@@ -1033,7 +1088,35 @@ impl ManagedProtectedReport {
     #[cfg(any(windows, all(test, target_os = "linux")))]
     #[must_use]
     pub const fn native_capture_pair(&self) -> Option<Result<(), ProtectedNativePairRefusal>> {
-        self.native_capture_pair
+        match self.native_capture_span {
+            Some(Ok(_)) => Some(Ok(())),
+            Some(Err(refusal)) => Some(Err(refusal)),
+            None => None,
+        }
+    }
+
+    /// Borrow the two full Windows spans checked by the original joined receiver.
+    ///
+    /// Returns the first exchange and its successor only after both original
+    /// spans passed the joined comparison. This is historical capture evidence.
+    /// Calibration, power retirement and current clock authority have separate checks.
+    #[cfg(windows)]
+    #[must_use]
+    pub fn joined_native_capture_spans(&self) -> Option<[&ProtectedNativeCaptureSpan; 2]> {
+        if !matches!(self.native_capture_pair(), Some(Ok(()))) {
+            return None;
+        }
+        let (Some(first), ManagedProtectedTerminal::Ordinary(successor)) =
+            (&self.first, &self.terminal)
+        else {
+            return None;
+        };
+        match (&first.native_captures, &successor.native_captures) {
+            (ReceiptNativeCaptures::Joined(first), ReceiptNativeCaptures::Joined(successor)) => {
+                Some([first, successor])
+            }
+            _ => None,
+        }
     }
 
     /// Return the original Windows process presentation before submission and after joined take.
@@ -1170,17 +1253,20 @@ impl ManagedProtectedReport {
         self.power_observation
     }
 
-    /// Check the original power, presentation and adjustment observations for timing export.
+    /// Check the original power, settings and job clock reads for timing export.
     ///
     /// Success confirms no delivery to the available original binding before
-    /// retirement, two successful Compatibility reads and two equal adjustment reads.
+    /// retirement, successful Compatibility readings, equal adjustment values
+    /// and both original job-facing brackets. The joined packet-span checks
+    /// separately check frequency, QPC containment and raw FILETIME order.
     /// It grants no clock continuity, calibrated mapping or sample authority.
     /// This check reads only this report and preserves all historical outcomes.
     ///
     /// # Errors
     /// Refuse a missing or invalidated power observation before checking the original
     /// presentation reads. Absent, failed and unsupported presentations stay distinct.
-    /// After successful presentation reads, refuse a failed or changed adjustment observation.
+    /// After valid presentation, refuse failed or changed adjustment reads and either failed
+    /// job clock bracket in original order.
     #[cfg(windows)]
     pub fn check_timing_observations(&self) -> Result<(), ProtectedTimingObservationRefusal> {
         match self.power_observation() {
@@ -1193,7 +1279,7 @@ impl ManagedProtectedReport {
             }
         }
 
-        super::check_managed_clock_reads(self.clock_reads)
+        super::check_managed_job_clock_reads(self.clock_reads).map(|_| ())
     }
 
     /// Return the total number of actual local send calls across both operations.
@@ -1249,6 +1335,21 @@ pub struct ManagedProtectedPairReport {
 }
 
 impl ManagedProtectedPairReport {
+    /// Assemble two actually joined jobs for the controlled native-order oracle.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) const fn from_fixture_jobs(
+        first: ManagedProtectedReport,
+        second: ManagedProtectedReport,
+        chart: Arc<ProtectedPairChart>,
+    ) -> Self {
+        Self {
+            first,
+            second: Some(Ok(second)),
+            chart,
+            power_unregistration_error: None,
+        }
+    }
+
     /// Borrow the first normally joined result, including any terminal refusal.
     #[must_use]
     pub const fn first(&self) -> &ManagedProtectedReport {
@@ -1260,6 +1361,51 @@ impl ManagedProtectedPairReport {
     #[must_use]
     pub fn second(&self) -> Option<Result<&ManagedProtectedReport, &SourceProtectedProbeFailure>> {
         self.second.as_ref().map(Result::as_ref)
+    }
+
+    /// Compare the original guarded native captures across the job boundary.
+    ///
+    /// The comparison uses the first job's final original receive and the
+    /// second job's first original send. An unavailable job or capture span
+    /// yields `None`. Earlier within-job refusals take precedence. Success
+    /// describes capture order. The original power, presentation, adjustment
+    /// and mapping checks have their own outcomes.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    #[must_use]
+    pub fn native_capture_order(&self) -> Option<Result<(), ProtectedNativePairRefusal>> {
+        let first: NativeCaptureExtent = match self.first.native_capture_span? {
+            Ok(span) => span,
+            Err(refusal) => return Some(Err(refusal)),
+        };
+        let second: Result<NativeCaptureExtent, ProtectedNativePairRefusal> =
+            self.second.as_ref()?.as_ref().ok()?.native_capture_span?;
+        Some(second.and_then(|span: NativeCaptureExtent| first.check_successor(span)))
+    }
+
+    /// Compare the first job's closing clock reads with the second job's opening reads.
+    ///
+    /// Without a normally joined second job, returns `None`. Otherwise, missing
+    /// or contradictory reads yield the typed timing refusal. This checks
+    /// only the retained boundary observations. Each job's own timing checks and
+    /// qualified continuity and mapping evidence remain separate.
+    ///
+    /// # Errors
+    /// Preserve absent, failed or unsupported presentation, then a failed adjustment
+    /// read or a change in either adjustment word or the mode.
+    #[cfg(windows)]
+    #[must_use]
+    pub fn clock_observations_between_jobs(
+        &self,
+    ) -> Option<Result<(), ProtectedTimingObservationRefusal>> {
+        let second: &ManagedProtectedReport = self.second.as_ref()?.as_ref().ok()?;
+        let edges: Option<[super::ManagedClockRead; 2]> =
+            match (self.first.clock_reads, second.clock_reads) {
+                (Some([_, first_close]), Some([second_open, _])) => {
+                    Some([first_close, second_open])
+                }
+                _ => None,
+            };
+        Some(super::check_managed_clock_reads(edges))
     }
 
     /// Read exact nominal midpoints from the shared pre-acquisition chart.
@@ -1274,11 +1420,16 @@ impl ManagedProtectedPairReport {
     pub fn nominal_references(
         &self,
     ) -> Result<Option<[[ExperimentalReferenceNs; 2]; 2]>, RelativeMeasurementRefusal> {
-        let Some(Ok(second)) = &self.second else {
+        let Some(Ok(second)): &Option<Result<ManagedProtectedReport, SourceProtectedProbeFailure>> =
+            &self.second
+        else {
             return Ok(None);
         };
-        let (Some([first, first_successor]), Some([second, second_successor])) =
-            (self.first.ordinary_receipts(), second.ordinary_receipts())
+        let [
+            Some([first, first_successor]),
+            Some([second, second_successor]),
+        ]: [Option<[&ManagedProtectedReceipt; 2]>; 2] =
+            [self.first.ordinary_receipts(), second.ordinary_receipts()]
         else {
             return Ok(None);
         };
@@ -1327,7 +1478,7 @@ impl fmt::Debug for ManagedProtectedPairReport {
 fn run_pair_member(
     job: super::ManagedObservedJob<'_>,
     submit: &mut impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
-    #[cfg(windows)] read_clock: &mut Option<&mut dyn FnMut() -> super::ManagedClockRead>,
+    #[cfg(windows)] read_clock: &mut Option<&mut super::ManagedClockReader<'_>>,
 ) -> Result<ManagedProtectedReport, SourceProtectedProbeFailure> {
     let super::ManagedObservedJob {
         reservation,
@@ -1366,7 +1517,7 @@ pub(super) fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
     slot: &'static job::WorkerSlot,
     subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
     mut submit: impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
-    #[cfg(windows)] mut read_clock: Option<&mut dyn FnMut() -> super::ManagedClockRead>,
+    #[cfg(windows)] mut read_clock: Option<&mut super::ManagedClockReader<'_>>,
 ) -> Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> {
     let chart: Arc<ProtectedPairChart> = Arc::new(ProtectedPairChart {
         origin: Instant::now(),

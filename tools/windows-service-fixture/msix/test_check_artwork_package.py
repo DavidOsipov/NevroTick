@@ -11,11 +11,12 @@ import struct
 import subprocess
 import sys
 import tempfile
+from typing import Any
 import unittest
 
 from prepare_payload import SDK_SHA256
 from test_check_package import block_map, make_zip, with_zip64_end_records
-from test_prepare_artwork_payload import GUARDED_ROLE_SOURCES
+from test_prepare_artwork_payload import ArtworkPayloadInputs, GUARDED_ROLE_SOURCES
 from test_prepare_payload import write_guarded_role_export
 from test_windows_pe import PE, _ui_resource_image, linked_ui_entry_fixture
 from test_windows_versioninfo import _DESCRIPTION, _FIXED, _MANIFEST, version_resource
@@ -130,6 +131,7 @@ class CombinedPackageTests(unittest.TestCase):
         script: Path = SCRIPT,
         guarded: tuple[str, ...] = (),
         pack_inputs: tuple[str, ...] = (),
+        pri_readback: tuple[str, ...] = (),
     ) -> subprocess.CompletedProcess[bytes]:
         for name, value in self.data.items():
             path: Path = self.payload / name
@@ -152,7 +154,7 @@ class CombinedPackageTests(unittest.TestCase):
             "--package", str(self.package), "--package-sha256", sha256(archive).hexdigest(),
             "--pins", str(self.pins), "--pins-sha256", sha256(raw_pins).hexdigest(),
             "--manifest-sha256", manifest_sha or sha256(pinned[MANIFEST]).hexdigest(),
-            *guarded, *pack_inputs,
+            *guarded, *pack_inputs, *pri_readback,
         ], capture_output=True, timeout=8, check=False)
 
     def assert_refusal(self, outcome: subprocess.CompletedProcess[bytes], cause: bytes) -> None:
@@ -174,6 +176,7 @@ class CombinedPackageTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "unsigned-combined-artworklab-checked")
         self.assertNotIn("startup_inventory", receipt)
         self.assertNotIn("input_set_sha256", receipt)
+        self.assertNotIn("pri_readback_sha256", receipt)
         self.assertNotIn("recovery_dependency_target", receipt)
         self.assertEqual((receipt["payload_count"], receipt["artwork_count"]), (56, 51))
         members: dict[str, dict[str, int | str]] = receipt["members"]
@@ -207,6 +210,119 @@ class CombinedPackageTests(unittest.TestCase):
                 for name, kind in expected_formats.items()
             },
         })
+
+    def complete_pri_args(self) -> tuple[str, ...]:
+        fixture: ArtworkPayloadInputs = ArtworkPayloadInputs()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        self.data[PRI] = fixture.pri
+        name: str
+        row: dict[str, object]
+        for name, row in fixture.pri_report["rows"].items():
+            packaged_art: bytes = self.data[name]
+            row.update(bytes=len(packaged_art), sha256=sha256(packaged_art).hexdigest())
+        return ("--pri-readback", str(fixture.pri_dir), "--pri-receipt-sha256", fixture.write_pri_receipt())
+
+    def current_pack_args(self) -> tuple[str, ...]:
+        return self.frozen_pack_args({name: sha256(data).hexdigest() for name, data in self.data.items()})
+
+    def test_checks_complete_pri_readback_against_archived_members(self) -> None:
+        pri_readback: tuple[str, ...] = self.complete_pri_args()
+        outcome: subprocess.CompletedProcess[bytes] = self.run_reader(
+            pack_inputs=self.current_pack_args(), pri_readback=pri_readback,
+        )
+        self.assertEqual(outcome.returncode, 0, outcome.stderr)
+        self.assertEqual(outcome.stderr, b"")
+        receipt: dict[str, Any] = json.loads(outcome.stdout)
+        self.assertEqual(receipt["pri_readback_sha256"], pri_readback[-1])
+        self.assertEqual(receipt["members"][PRI]["sha256"], sha256(self.data[PRI]).hexdigest())
+
+    def test_historical_readback_accepts_rebuilt_pri_and_artwork_with_current_pack_pins(self) -> None:
+        self.complete_pri_args()
+        original: dict[str, bytes] = self.data.copy()
+        member: str
+        for member in (PRI, "Assets/PackageLogo.png"):
+            with self.subTest(member=member):
+                self.data = {**original, member: original[member] + b"repinned member"}
+                outcome: subprocess.CompletedProcess[bytes] = self.run_reader(pack_inputs=self.current_pack_args())
+                self.assertEqual(outcome.returncode, 0, outcome.stderr)
+                receipt: dict[str, Any] = json.loads(outcome.stdout)
+                self.assertNotIn("pri_readback_sha256", receipt)
+                self.assertEqual(receipt["members"][member]["sha256"], sha256(self.data[member]).hexdigest())
+
+    def test_complete_pri_readback_refuses_rebuilt_pri_and_artwork_with_current_pack_pins(self) -> None:
+        pri_readback: tuple[str, ...] = self.complete_pri_args()
+        original: dict[str, bytes] = self.data.copy()
+        member: str
+        expected: bytes
+        for member, expected in (
+            (PRI, b"archived PRI differs from the complete PRI readback"),
+            ("Assets/PackageLogo.png", b"Native PRI readback differs from the exact ArtworkLab cohort"),
+        ):
+            with self.subTest(member=member):
+                self.data = {**original, member: original[member] + b"repinned member"}
+                self.assert_refusal(
+                    self.run_reader(pack_inputs=self.current_pack_args(), pri_readback=pri_readback), expected,
+                )
+
+    def test_complete_pri_readback_refuses_stale_detailed_dump(self) -> None:
+        pri_readback: tuple[str, ...] = self.complete_pri_args()
+        dump: Path = Path(pri_readback[1]) / "complete.xml"
+        dump.write_bytes(dump.read_bytes() + b"\n")
+        self.assert_refusal(
+            self.run_reader(pack_inputs=self.current_pack_args(), pri_readback=pri_readback),
+            b"ArtworkLab PRI or detailed dump differs from the pinned readback",
+        )
+
+    def test_complete_pri_readback_checks_its_independent_receipt_pin(self) -> None:
+        pri_readback: tuple[str, ...] = self.complete_pri_args()
+        receipt: Path = Path(pri_readback[1]) / "readback.json"
+        receipt.write_bytes(receipt.read_bytes() + b"\n")
+        self.assert_refusal(self.run_reader(pri_readback=pri_readback),
+                            b"complete PRI readback receipt differs or is invalid")
+
+    def test_complete_pri_readback_checks_same_count_qualifiers_after_repinning(self) -> None:
+        pri_readback: tuple[str, ...] = self.complete_pri_args()
+        directory: Path = Path(pri_readback[1])
+        dump: Path = directory / "complete.xml"
+        original: bytes = dump.read_bytes()
+        changed: bytes = original.replace(b'value="LIGHTUNPLATED"', b'value="UNPLATED"', 1)
+        self.assertNotEqual(changed, original)
+        dump.write_bytes(changed)
+        receipt: Path = directory / "readback.json"
+        report: dict[str, object] = json.loads(receipt.read_bytes())
+        report["dump_sha256"] = sha256(changed).hexdigest()
+        raw: bytes = json.dumps(report).encode("utf-8")
+        receipt.write_bytes(raw)
+        self.assert_refusal(
+            self.run_reader(pri_readback=(*pri_readback[:-1], sha256(raw).hexdigest())),
+            b"ArtworkLab PRI candidate qualifiers differ",
+        )
+
+    def test_complete_pri_readback_refuses_invalid_leaf_digest_after_repinning(self) -> None:
+        pri_readback: tuple[str, ...] = self.complete_pri_args()
+        receipt: Path = Path(pri_readback[1]) / "readback.json"
+        original: dict[str, object] = json.loads(receipt.read_bytes())
+        invalid: str
+        for invalid in ("missing", "wrong type"):
+            with self.subTest(invalid=invalid):
+                changed: dict[str, object] = original.copy()
+                if invalid == "missing":
+                    del changed["pri_sha256"]
+                else:
+                    changed["dump_sha256"] = 42
+                raw: bytes = json.dumps(changed).encode("utf-8")
+                receipt.write_bytes(raw)
+                self.assert_refusal(self.run_reader(pri_readback=(*pri_readback[:-1], sha256(raw).hexdigest())),
+                                    b"ArtworkLab PRI readback leaf digests differ")
+
+    def test_partial_complete_pri_selection_refuses(self) -> None:
+        pri_readback: tuple[str, ...] = self.complete_pri_args()
+        args: tuple[str, ...]
+        for args in (pri_readback[:2], pri_readback[2:]):
+            with self.subTest(args=args):
+                self.assert_refusal(self.run_reader(pri_readback=args),
+                                    b"complete PRI readback requires a directory and digest")
 
     def test_partial_guarded_startup_selection_refuses(self) -> None:
         self.assert_refusal(self.run_reader(guarded=("--guarded-ui-sha256", "0" * 64)),
@@ -334,6 +450,7 @@ class CombinedPackageTests(unittest.TestCase):
             },
             "ui_versioninfo": {
                 "image_sha256": image_pin,
+                "pe_declarations": PE.pe_image_declarations(bytes(gui), Path(UI), subsystem="gui", imports=True),
                 "fixed": list(_FIXED), "translation": [1033, 1200],
                 "strings": {"FileDescription": _DESCRIPTION, "OriginalFilename": UI},
                 "execution_manifest": {
@@ -343,14 +460,16 @@ class CombinedPackageTests(unittest.TestCase):
         }
         ui_receipt: Path = self.root / "ui.json"
 
-        def write_receipt(report: dict[str, object], service_pin: str = role_pin) -> tuple[str, ...]:
+        def write_receipt(
+            report: dict[str, object], service_pin: str = role_pin, ui_source_pin: str = source_pin,
+        ) -> tuple[str, ...]:
             body: bytes = json.dumps(report).encode("utf-8")
             ui_receipt.write_bytes(body)
             return (
                 "--guarded-ui-receipt", str(ui_receipt), "--guarded-ui-sha256", sha256(body).hexdigest(),
                 "--guarded-ui-link-map", str(link_map),
                 "--guarded-role-receipt", str(role_receipt), "--guarded-role-sha256", service_pin,
-                "--guarded-ui-source-sha256", source_pin,
+                "--guarded-ui-source-sha256", ui_source_pin,
             )
 
         guarded: tuple[str, ...] = write_receipt(ui_report)
@@ -362,11 +481,30 @@ class CombinedPackageTests(unittest.TestCase):
         default_receipt: dict = json.loads(healthy.stdout)
         self.assertEqual(default_receipt["input_set_sha256"], pack_inputs[-1])
         self.assertNotIn("recovery_dependency_target", default_receipt)
+        self.assertNotIn("calendar_source", default_receipt["startup_inventory"])
         observed: dict[str, dict[str, object]] = default_receipt["startup_inventory"]["members"]
         self.assertEqual(set(observed), {UI, ENGINE, BROKER})
         self.assertEqual(observed[UI]["crt_startup_rva"], 0x1030)
         self.assert_refusal(self.run_reader(guarded=guarded[:-2]),
                             b"the original UI map and the UI source digest")
+
+        downgraded: bytearray = gui.copy()
+        # Keep CET compatibility and clear only the strict marker in the debug payload.
+        struct.pack_into("<I", downgraded, 0x340, 1)
+        mismatched: dict[str, object] = deepcopy(ui_report)
+        changed_image: bytes = bytes(downgraded)
+        changed_pin: str = sha256(changed_image).hexdigest()
+        mismatched["artifact"]["sha256"] = changed_pin
+        mismatched["ui_preentry"]["image_sha256"] = changed_pin
+        mismatched["ui_versioninfo"]["image_sha256"] = changed_pin
+        mismatched["ui_versioninfo"]["pe_declarations"]["image_sha256"] = changed_pin
+        self.data[UI] = changed_image
+        self.assert_refusal(self.run_reader(guarded=write_receipt(mismatched)), b"Strict CET compatibility")
+        self.data[UI] = bytes(gui)
+        mismatched = deepcopy(ui_report)
+        mismatched["ui_versioninfo"]["pe_declarations"]["extended_dll_characteristics"] = 3.0
+        self.assert_refusal(self.run_reader(guarded=write_receipt(mismatched)),
+                            b"guarded UI PE declarations differ from the archived PE")
 
         self.assert_guarded_archive_checks_original_object(ui_report, link_map, write_receipt)
         self.run_reader(guarded=write_receipt(ui_report))
@@ -427,7 +565,73 @@ class CombinedPackageTests(unittest.TestCase):
                                     b"archived service differs from guarded link: " + service.encode("ascii"))
             self.data[service] = original
 
-        self.assert_recovery_dependency_target_profile(guarded, default_receipt)
+        self.assert_guarded_calendar(
+            ui_report, ui_sources, role_report, service_sources, role_receipt, original_archive, write_receipt,
+        )
+        self.assert_recovery_dependency_target_profile(write_receipt(ui_report), default_receipt)
+
+    def assert_guarded_calendar(
+        self,
+        ui_report: dict[str, object],
+        ui_sources: dict[str, str],
+        role_report: dict[str, object],
+        service_sources: dict[str, str],
+        role_receipt: Path,
+        original_archive: bytes,
+        write_receipt: Callable[[dict[str, object], str, str], tuple[str, ...]],
+    ) -> None:
+        """Challenge the exact calendar lane without changing the packaged images."""
+        generated: str = "crates/time-domain/src/leap/generated.rs"
+        generator: str = "tools/leap-data/generate.py"
+        calendar_pins: dict[str, str] = {
+            name: sha256((SCRIPT.parents[3] / name).read_bytes()).hexdigest()
+            for name in (
+                generated, generator, "tools/leap-data/provenance.json",
+                "tools/leap-data/inputs/iana-2026f-leap-seconds.list", "tools/leap-data/LICENSE.iana",
+            )
+        }
+        calendar: dict[str, object] = {"data_revision": 1, "source_sha256": calendar_pins}
+        lane: dict[str, object] = {
+            "lane": "windows-msix-calendar-source", "exit_code": 0, "failure": None,
+            "command": ["python3", "-I", "-B", generator, "--check", "--output", generated],
+        }
+        current_sources: dict[str, str] = {**ui_sources, **calendar_pins}
+        source_pairs: str = ",".join(f'"{name}":"{pin}"' for name, pin in sorted(current_sources.items()))
+        source_pin: str = sha256(("{" + source_pairs + "}").encode("ascii")).hexdigest()
+        old_role_bytes: bytes = role_receipt.read_bytes()
+        role_bytes: bytes = json.dumps({
+            **role_report, "source_sha256": {**service_sources, generated: calendar_pins[generated]},
+        }).encode("utf-8")
+        role_receipt.write_bytes(role_bytes)
+        role_pin: str = sha256(role_bytes).hexdigest()
+        current: dict[str, object] = {
+            **ui_report, "source_sha256": current_sources,
+            "msix_assembly_inputs": {"calendar_source": calendar}, "lanes": [lane],
+        }
+        faults: tuple[tuple[str, dict[str, object], bytes], ...] = (
+            ("missing lane", {"lanes": []}, b"requires one executed calendar source check"),
+            ("wrong command", {"lanes": [{**lane, "command": ["python3"]}]}, b"did not pass as configured"),
+            ("wrong revision", {"msix_assembly_inputs": {"calendar_source": {**calendar, "data_revision": 2}}},
+             b"differs from the checked generation"),
+            ("missing claim", {"msix_assembly_inputs": {}}, b"differs from the checked generation"),
+        )
+        name: str
+        change: dict[str, object]
+        diagnostic: bytes
+        for name, change, diagnostic in faults:
+            with self.subTest(calendar=name):
+                result: subprocess.CompletedProcess[bytes] = self.run_reader(
+                    guarded=write_receipt({**current, **change}, role_pin, source_pin),
+                )
+                self.assertEqual(self.package.read_bytes(), original_archive)
+                self.assert_refusal(result, diagnostic)
+        restored: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(current, role_pin, source_pin),
+        )
+        self.assertEqual(restored.returncode, 0, restored.stderr)
+        self.assertEqual(self.package.read_bytes(), original_archive)
+        self.assertEqual(json.loads(restored.stdout)["startup_inventory"].get("calendar_source"), calendar)
+        role_receipt.write_bytes(old_role_bytes)
 
     def assert_guarded_archive_checks_original_object(
         self,
@@ -449,6 +653,9 @@ class CombinedPackageTests(unittest.TestCase):
         asserted: dict[str, object] = deepcopy(report)
         asserted["artifact"]["sha256"] = image_pin
         asserted["ui_versioninfo"]["image_sha256"] = image_pin
+        asserted["ui_versioninfo"]["pe_declarations"] = PE.pe_image_declarations(
+            image, Path(UI), subsystem="gui", imports=True,
+        )
         asserted["ui_preentry"] = {
             **PE.ui_linked_entry_declarations(image, map_text, entry_object=object_bytes),
             "image_sha256": image_pin, "object_sha256": sha256(object_bytes).hexdigest(),
@@ -467,6 +674,20 @@ class CombinedPackageTests(unittest.TestCase):
             observed: dict[str, object] = json.loads(healthy.stdout)
             self.assertTrue(observed["startup_inventory"]["ui_entry_object_verified"])
             self.assertNotIn(object_leaf, observed["members"])
+
+            crossed_map: bytes = map_text.replace(
+                "msvcrt:gs_support.obj", "foreign:gs_support.obj").encode("utf-8")
+            self.assertNotEqual(crossed_map, map_text.encode("utf-8"))
+            crossed: dict[str, object] = deepcopy(asserted)
+            crossed["ui_preentry"]["map_sha256"] = sha256(crossed_map).hexdigest()
+            link_map.write_bytes(crossed_map)
+            self.assert_refusal(self.run_reader(guarded=write_receipt(crossed)),
+                                b"archived UI failed guarded PE/map/object readback")
+            link_map.write_text(map_text, encoding="utf-8")
+            guarded = write_receipt(asserted)
+            restored: subprocess.CompletedProcess[bytes] = self.run_reader(guarded=guarded)
+            self.assertEqual(restored.returncode, 0, restored.stderr)
+
             object_path.write_bytes(object_bytes + b"tampered")
             self.assert_refusal(self.run_reader(guarded=guarded),
                                 b"archived UI failed guarded PE/map/object readback")

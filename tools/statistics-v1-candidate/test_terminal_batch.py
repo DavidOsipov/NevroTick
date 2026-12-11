@@ -17,13 +17,14 @@ from registry import (  # noqa: E402 - fixed sibling under -I
     Reconstruction, RecordCoverage, ValueState, WindowState,
 )
 from terminal_batch import (  # noqa: E402
-    CommitUncertain, LastKnownUsableRtt, LatestHealth, TerminalAttempt, TerminalBatch,
+    CommitUncertain, LastKnownUsableRtt, LatestHealth, RttWindowView, TerminalAttempt, TerminalBatch,
     TerminalBatchFixture, TerminalProducer, _project,
 )
 
 
 HISTORY = b"h" * 16
 PRODUCER = b"p" * 16
+UNISSUED_WINDOW = b"u" * 16
 FIRST = TerminalAttempt(b"o" * 16, b"a" * 16, 79, 86, Outcome.SUCCESS, 7)
 SECOND = TerminalAttempt(b"t" * 16, b"b" * 16, 95, 108, Outcome.PEER_TIMEOUT, None)
 CLOSE_NS = 172_800_000_000_010
@@ -58,6 +59,16 @@ class TerminalBatchControls(unittest.TestCase):
             """INSERT INTO coverage_gap VALUES (
                  ?, 1, ?, NULL, 1, 1, NULL, NULL, 1, 1, 2, 1, 1, 1)""",
             (HISTORY, PRODUCER),
+        )
+
+    def insert_unissued_window(self, population: int) -> None:
+        self.writer._db.execute(
+            """INSERT INTO aggregation_window (
+                 history_id, window_epoch_id, window_index, metric_id, metric_context_id,
+                 start_ns, end_ns, clock_segment_id, clock_kind, state, coverage_state,
+                 population_count, valid_count
+               ) VALUES (?, ?, 0, 1, 2, 0, ?, ?, 1, 1, 3, ?, ?)""",
+            (HISTORY, UNISSUED_WINDOW, FINAL_WINDOW_NS, b"s" * 16, population, population),
         )
 
     def two_rounds(self) -> tuple[TerminalBatch, TerminalBatch]:
@@ -983,6 +994,60 @@ class TerminalBatchControls(unittest.TestCase):
         self.assertFalse(self.writer._db.in_transaction)
         self.assertEqual(self.effects(), changed)
 
+    def test_unissued_source_or_context_refuses_reads_and_writes(self) -> None:
+        unissued_source: str = """INSERT INTO source_snapshot (
+            history_id, source_id, definition_namespace, logical_source, endpoint_id,
+            definition_digest, protocol, service_host, service_port, label,
+            profile_digest, provenance_kind
+        ) VALUES (?, 2, 'fixture', 'extra', 'extra', zeroblob(32), 1,
+                  'extra.invalid', 123, 'Extra', zeroblob(32), 2)"""
+        unissued_context: str = """INSERT INTO aggregate_context (
+            history_id, context_id, source_id, scope, compatibility_revision,
+            evaluator_revision, network_id, path_kind, address_family, peer_presence,
+            policy_digest, protocol_profile_digest, clock_kind, clock_segment_id
+        ) VALUES (?, 3, 1, 1, 1, 1, zeroblob(16), 1, 0, 0,
+                  zeroblob(32), zeroblob(32), 1, ?)"""
+        command: str
+        bindings: tuple[bytes, ...]
+        delete: str
+        error: str
+        for command, bindings, delete, error in (
+            (unissued_source, (HISTORY,), "DELETE FROM source_snapshot WHERE source_id = 2",
+             "terminal-source-meaning"),
+            (unissued_context, (HISTORY, b"s" * 16),
+             "DELETE FROM aggregate_context WHERE context_id = 3", "terminal-context-meaning"),
+        ):
+            operation: str
+            for operation in ("read", "append", "seal"):
+                with self.subTest(error=error, operation=operation):
+                    producer: TerminalProducer = TerminalProducer(HISTORY, PRODUCER)
+                    writer: TerminalBatchFixture = TerminalBatchFixture(producer)
+                    self.addCleanup(writer.close)
+                    first: TerminalBatch = producer.complete(b"1" * 16, (FIRST,))
+                    self.assertEqual(writer.submit(first).commit_seq, 1)
+                    current: RttWindowView = writer.read_rtt_window()
+                    self.assertEqual(current.population_count, 1)
+                    second: TerminalBatch | None = (
+                        producer.complete(b"2" * 16, (SECOND,)) if operation == "append" else None
+                    )
+                    writer._db.execute(command, bindings)
+                    before: tuple[str, ...] = tuple(writer._db.iterdump())
+                    with self.assertRaisesRegex(ValueError, f"^{error}$"):
+                        if second is not None:
+                            writer.submit(second)
+                        elif operation == "seal":
+                            writer.seal_window(CLOSE_NS)
+                        else:
+                            writer.read_rtt_window()
+                    self.assertFalse(writer._db.in_transaction)
+                    self.assertEqual(tuple(writer._db.iterdump()), before)
+                    writer._db.execute(delete)
+                    self.assertEqual(writer.read_rtt_window(), current)
+                    if second is not None:
+                        self.assertEqual(writer.submit(second).commit_seq, 2)
+                    elif operation == "seal":
+                        self.assertEqual(writer.seal_window(CLOSE_NS).cutoff_input_seq, 1)
+
     def test_empty_assessment_read_rejects_changed_window(self) -> None:
         self.assertEqual(self.writer.read_assessments(), ())
         first = self.producer.complete(b"1" * 16, (FIRST,))
@@ -1055,6 +1120,103 @@ class TerminalBatchControls(unittest.TestCase):
         self.assertEqual(self.writer.read_assessments(), (assessment,))
         self.assertEqual(self.writer.read_rtt_window().population_count, 2)
         self.assertEqual(self.writer.seal_window(CLOSE_NS).cutoff_input_seq, 3)
+
+    def test_unissued_window_refuses_empty_history_before_first_commit(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        query = (HISTORY, PRODUCER, 1, b"s" * 16, 100)
+        self.assertIsNone(self.writer.read_latest_health(*query))
+        self.insert_unissued_window(0)
+        self.assertEqual(self.select("PRAGMA foreign_key_check"), [])
+        changed = self.effects()
+        total_changes = self.writer._db.total_changes
+        for name, action in (
+            ("latest health", lambda: self.writer.read_latest_health(*query)),
+            ("first append", lambda: self.writer.submit(first)),
+        ):
+            with self.subTest(action=name):
+                with self.assertRaisesRegex(ValueError, "^terminal-window-roster$"):
+                    action()
+                self.assertFalse(self.writer._db.in_transaction)
+                self.assertEqual(self.effects(), changed)
+                self.assertEqual(self.writer._db.total_changes, total_changes)
+        self.writer._db.execute("DELETE FROM aggregation_window WHERE window_epoch_id = ?",
+                                (UNISSUED_WINDOW,))
+        self.assertEqual(self.writer.submit(first).commit_seq, 1)
+        self.assertEqual(self.writer.read_recent(FIRST.observation_id).value.value_ns, 7)
+
+    def test_unissued_window_cannot_replace_the_sole_issued_key(self) -> None:
+        query = (HISTORY, PRODUCER, 1, b"s" * 16, 100)
+        for column, original, replacement in (
+            ("window_epoch_id", b"w" * 16, UNISSUED_WINDOW),
+            ("window_index", 0, 1),
+            ("metric_id", 1, 2),
+            ("metric_context_id", 2, 1),
+        ):
+            with self.subTest(column=column):
+                statement = f"UPDATE aggregation_window SET {column} = ?"
+                self.writer._db.execute(statement, (replacement,))
+                self.assertEqual(self.select("PRAGMA foreign_key_check"), [])
+                changed = self.effects()
+                with self.assertRaisesRegex(ValueError, "^terminal-window-roster$"):
+                    self.writer.read_latest_health(*query)
+                self.assertFalse(self.writer._db.in_transaction)
+                self.assertEqual(self.effects(), changed)
+                self.writer._db.execute(statement, (original,))
+                self.assertIsNone(self.writer.read_latest_health(*query))
+
+    def test_unissued_window_with_linked_observation_refuses_read_replay_and_seal(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        receipt = self.writer.submit(first)
+        query = (HISTORY, PRODUCER, 1, b"s" * 16, 100)
+        healthy = self.writer.read_latest_health(*query)
+        self.insert_unissued_window(1)
+        self.writer._db.execute(
+            """INSERT INTO recent_observation VALUES (
+                  ?, ?, ?, ?, 1, ?, 0, 1, 2, 99, ?, 1, 999, NULL, 2, 1)""",
+            (HISTORY, PRODUCER, b"x" * 16, b"y" * 16, UNISSUED_WINDOW, b"s" * 16),
+        )
+        self.assertEqual(self.select("PRAGMA foreign_key_check"), [])
+        changed = self.effects()
+        total_changes = self.writer._db.total_changes
+        for name, action in (
+            ("latest health", lambda: self.writer.read_latest_health(*query)),
+            ("RTT window", self.writer.read_rtt_window),
+            ("observation", lambda: self.writer.read_recent(FIRST.observation_id)),
+            ("assessments", self.writer.read_assessments),
+            ("explanations", lambda: self.writer.read_recent_explanations(
+                HISTORY, 1, b"s" * 16, limit=1)),
+            ("batch replay", lambda: self.writer.submit(first)),
+            ("seal", lambda: self.writer.seal_window(CLOSE_NS)),
+        ):
+            with self.subTest(action=name):
+                with self.assertRaisesRegex(ValueError, "^terminal-window-roster$"):
+                    action()
+                self.assertFalse(self.writer._db.in_transaction)
+                self.assertEqual(self.effects(), changed)
+                self.assertEqual(self.writer._db.total_changes, total_changes)
+        self.writer._db.execute("DELETE FROM recent_observation WHERE window_epoch_id = ?",
+                                (UNISSUED_WINDOW,))
+        self.writer._db.execute("DELETE FROM aggregation_window WHERE window_epoch_id = ?",
+                                (UNISSUED_WINDOW,))
+        self.assertEqual(self.writer.read_latest_health(*query), healthy)
+        self.assertEqual(self.writer.submit(first), receipt)
+        self.assertEqual(self.writer.seal_window(CLOSE_NS).median, MedianPair(7, 7))
+
+    def test_equal_window_keys_in_separate_histories_keep_their_own_inputs(self) -> None:
+        first = self.producer.complete(b"1" * 16, (FIRST,))
+        other_producer = TerminalProducer(b"j" * 16, PRODUCER)
+        other = TerminalBatchFixture(other_producer)
+        self.addCleanup(other.close)
+        other_attempt = replace(FIRST, rtt_ns=3)
+        other_first = other_producer.complete(first.round_id, (other_attempt,))
+        with self.assertRaisesRegex(ValueError, "^terminal-current-producer$"):
+            other.submit(first)
+        self.writer.submit(first)
+        other.submit(other_first)
+        self.assertEqual(self.writer.seal_window(CLOSE_NS).median, MedianPair(7, 7))
+        self.assertEqual(other.seal_window(CLOSE_NS).median, MedianPair(3, 3))
+        self.assertEqual(self.writer.read_rtt_window().window_epoch_id,
+                         other.read_rtt_window().window_epoch_id)
 
     def test_unknown_completion_remains_unadmitted_without_a_time_provenance_contract(self) -> None:
         original = self.effects()

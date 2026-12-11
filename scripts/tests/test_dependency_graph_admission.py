@@ -26,6 +26,36 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def _historical_fixture_serde_json_replay(test: unittest.TestCase) -> tuple[dict[str, Any], bytes, bytes]:
+    """Restore the exact nested predecessor from the pinned historical successor."""
+    fixtures: Path = ROOT / "scripts/tests/fixtures"
+    raw: bytes = (fixtures / "service-fixture-serde-json-replay.json").read_bytes()
+    emitted_lock: bytes = (fixtures / "service-fixture-serde-json-replay.lock").read_bytes()
+    test.assertEqual(sha(raw), "c59a94b2ff062058993577380ae5c72ef9a7e9f2183f27734fe72292456b0c0e")
+    test.assertEqual(sha(emitted_lock), "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181")
+    record: dict[str, Any] = json.loads(raw)
+    test.assertEqual(record["exception"], json.loads(
+        (ROOT / "policy/dependency-age-service-fixture-serde-json-exception.json").read_bytes()))
+    test.assertEqual(record["candidate_lockfile_sha256"], sha(emitted_lock))
+    test.assertEqual(record["candidate_graph_sha256"], AGE.canonical(AGE.lock_document(emitted_lock)))
+
+    # Revert the two approved leaf fields and verify the exact predecessor.
+    selected_leaf: bytes = (
+        b'name = "serde_json"\nversion = "1.0.157"\n'
+        b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+        b'checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"'
+    )
+    predecessor_leaf: bytes = (
+        b'name = "serde_json"\nversion = "1.0.154"\n'
+        b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+        b'checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"'
+    )
+    test.assertEqual(emitted_lock.count(selected_leaf), 1)
+    predecessor: bytes = emitted_lock.replace(selected_leaf, predecessor_leaf, 1)
+    test.assertEqual(sha(predecessor), "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb")
+    return record, emitted_lock, predecessor
+
+
 def policy():
     return json.loads((ROOT / "policy/ui-m0-dependencies.json").read_text())
 
@@ -371,31 +401,10 @@ class GraphAgeControls(unittest.TestCase):
                 AGE.require_serde_json_proposal(*changed, scope="service-fixture")
 
     def test_historical_fixture_serde_json_replay_binds_the_exact_graph(self) -> None:
-        fixtures: Path = ROOT / "scripts/tests/fixtures"
-        raw: bytes = (fixtures / "service-fixture-serde-json-replay.json").read_bytes()
-        emitted_lock: bytes = (fixtures / "service-fixture-serde-json-replay.lock").read_bytes()
-        self.assertEqual(sha(raw), "c59a94b2ff062058993577380ae5c72ef9a7e9f2183f27734fe72292456b0c0e")
-        self.assertEqual(sha(emitted_lock), "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181")
-        record: dict[str, object] = json.loads(raw)
-        self.assertEqual(record["exception"], json.loads(
-            (ROOT / "policy/dependency-age-service-fixture-serde-json-exception.json").read_bytes()))
-        self.assertEqual(record["candidate_lockfile_sha256"], sha(emitted_lock))
-        self.assertEqual(record["candidate_graph_sha256"], AGE.canonical(AGE.lock_document(emitted_lock)))
-
-        # Revert the two approved leaf fields and verify the exact predecessor.
-        selected_leaf: bytes = (
-            b'name = "serde_json"\nversion = "1.0.157"\n'
-            b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
-            b'checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"'
-        )
-        predecessor_leaf: bytes = (
-            b'name = "serde_json"\nversion = "1.0.154"\n'
-            b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
-            b'checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"'
-        )
-        self.assertEqual(emitted_lock.count(selected_leaf), 1)
-        predecessor: bytes = emitted_lock.replace(selected_leaf, predecessor_leaf, 1)
-        self.assertEqual(sha(predecessor), "df0208f2f64fa7c8fb47ed25982fabd144da6a7f08092f75914bdcbf9f323bcb")
+        record: dict[str, Any]
+        emitted_lock: bytes
+        predecessor: bytes
+        record, emitted_lock, predecessor = _historical_fixture_serde_json_replay(self)
         selected: list[dict[str, str]] = AGE.registry_records(emitted_lock)
         predecessor_registry: str = AGE.canonical(AGE.registry_records(predecessor))
         AGE.validate_resolution(record, selected, scope="service-fixture",
@@ -1105,6 +1114,143 @@ class ResolutionProducerControls(unittest.TestCase):
                     self.assertEqual((candidate / "src/lib.rs").read_text(), "pub fn inert() {}\n")
                     self.assertEqual(len(entered), 1)
             self.assertEqual(list(quota.iterdir()), [], "Owned resolution scratch must be removed on every exit")
+
+    def test_historical_fixture_serde_json_producer_admits_only_the_exact_manifest(self) -> None:
+        historical: dict[str, Any]
+        successor: bytes
+        predecessor: bytes
+        historical, successor, predecessor = _historical_fixture_serde_json_replay(self)
+        snapshot: ModuleType = AGE._load("historical_serde_snapshot", ROOT / "scripts/advisory_snapshot.py")
+        environment: ModuleType = AGE._load("historical_serde_environment", ROOT / "scripts/check-environment.py")
+        original_load: Callable[[str, Path], ModuleType] = AGE._load
+        tool: dict[str, Any] = json.loads((ROOT / "policy/tool-manifest.json").read_bytes())["rust"]
+        rustup: Path = Path(os.environ.get("RUSTUP_HOME", str(Path.home() / ".rustup")))
+        toolchain: Path = rustup / "toolchains" / (tool["channel"] + "-" + tool["host"])
+        approved: bytes = (ROOT / AGE.SERVICE_FIXTURE_MANIFEST).read_bytes().replace(
+            b'serde = { version = "=1.0.228"', b'serde = { version = "=1.0.229"', 1,
+        )
+        accepted: bytes = approved.replace(
+            b'serde_json = { version = "=1.0.157"', b'serde_json = { version = "=1.0.154"', 1,
+        )
+        self.assertEqual(sha(approved), historical["manifests_sha256"][AGE.SERVICE_FIXTURE_MANIFEST])
+        self.assertEqual(sha(accepted), "dfefc98e518812300628a660a4ce2428248804460126f979107ba300a04b9873")
+        config: bytes = (ROOT / ".cargo/config.toml").read_bytes()
+        root_lock: bytes = (ROOT / "Cargo.lock").read_bytes()
+        disagreement: bytes = b"\n# Different manifest bytes\n"
+
+        def loader(name: str, path: Path) -> ModuleType:
+            if name == "cooldown_snapshot":
+                return snapshot
+            if name == "cooldown_environment":
+                return environment
+            return original_load(name, path)
+
+        cases: tuple[tuple[str, str | None, int], ...] = (
+            ("approved", None, 1),
+            ("proposal-before", "requires the approved nested baseline, proposed lock and manifest", 0),
+            ("accepted-before", "Service fixture resolution requires its exact accepted baseline manifest", 0),
+            ("child-copy", "Resolution changed inputs outside its owned lockfile", 1),
+            ("accepted-during", "Resolution producer/tool/accepted-policy inputs changed during acquisition", 1),
+        )
+        for case, expected_error, calls in cases:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as temporary:
+                base: Path = Path(temporary)
+                owner: Path = base / "owner"
+                candidate: Path = base / "candidate"
+                quota: Path = base / "quota"
+                output: Path = base / "result"
+                quota.mkdir(mode=0o700)
+                candidate.mkdir(mode=0o700)
+                owner_files: tuple[str, ...] = (
+                    "policy/tool-manifest.json", "scripts/dependency_cooldown.py", "scripts/check-environment.py",
+                    "scripts/advisory_snapshot.py", "tools/crypto-aes-siv-witness/fuzz/input_custody.py",
+                    "policy/dependency-age-service-fixture-serde-json-exception.json",
+                )
+                for name in owner_files:
+                    destination: Path = owner / name
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_bytes((ROOT / name).read_bytes())
+                owner_manifest: Path = owner / AGE.SERVICE_FIXTURE_MANIFEST
+                owner_manifest.parent.mkdir(parents=True)
+                owner_manifest.write_bytes(accepted + disagreement if case == "accepted-before" else accepted)
+                baseline: Path = owner / AGE.SERVICE_FIXTURE_LOCK
+                baseline.write_bytes(predecessor)
+                for name, pin in historical["manifests_sha256"].items():
+                    manifest: bytes = (ROOT / name).read_bytes()
+                    if name == AGE.SERVICE_FIXTURE_MANIFEST:
+                        manifest = approved
+                    elif name == "crates/nevrotick-ui/Cargo.toml":
+                        manifest = manifest.replace(
+                            b'serde = { version = "=1.0.228"', b'serde = { version = "=1.0.229"', 1,
+                        )
+                    self.assertEqual(sha(manifest), pin, name)
+                    destination = candidate / name
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    if name == AGE.SERVICE_FIXTURE_MANIFEST and case == "proposal-before":
+                        manifest += disagreement
+                    destination.write_bytes(manifest)
+                (candidate / ".cargo").mkdir()
+                (candidate / ".cargo/config.toml").write_bytes(config)
+                (candidate / "Cargo.lock").write_bytes(root_lock)
+                (candidate / AGE.SERVICE_FIXTURE_LOCK).write_bytes(predecessor)
+                proposal: Path = base / "proposal.lock"
+                proposal.write_bytes(successor)
+                args = SimpleNamespace(candidate_root=candidate, baseline_lock=baseline, proposed_lock=proposal,
+                    quota_root=quota, output_dir=output, toolchain_dir=toolchain, operation="precise",
+                    scope="service-fixture", package="serde_json@1.0.154", version="1.0.157",
+                    exception=owner / "policy/dependency-age-service-fixture-serde-json-exception.json")
+
+                def acquire(argv: list[str], *, cwd: Path, environment: dict[str, str]) -> dict[str, object]:
+                    self.assertEqual(cwd, owner)
+                    self.assertEqual(environment, {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
+                    self.assertEqual(argv[-len(historical["command"]):], historical["command"])
+                    override: int = argv.index("CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE")
+                    self.assertEqual(argv[override - 1:override + 2],
+                                     ["--setenv", "CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE", "allow"])
+                    work: Path = Path(argv[argv.index("--bind") + 1])
+                    project: Path = work / "project"
+                    selected_manifest: Path = project / AGE.SERVICE_FIXTURE_MANIFEST
+                    self.assertEqual(selected_manifest.read_bytes(), approved)
+                    self.assertEqual((project / AGE.SERVICE_FIXTURE_LOCK).read_bytes(), predecessor)
+                    self.assertEqual((project / "Cargo.lock").read_bytes(), root_lock)
+                    (project / AGE.SERVICE_FIXTURE_LOCK).write_bytes(successor)
+                    index: Path = work / "cargo-home/registry/index/inert/.cache/se/rd/serde_json"
+                    index.parent.mkdir(parents=True)
+                    index_record: dict[str, Any] = historical["publication"][0]["index_record"]
+                    index.write_bytes(b"\x03\x02\0etag:inert\0" + index_record["vers"].encode()
+                                      + b"\0" + json.dumps(index_record).encode() + b"\0")
+                    if case == "child-copy":
+                        selected_manifest.write_bytes(approved + disagreement)
+                    if case == "accepted-during":
+                        owner_manifest.write_bytes(accepted + disagreement)
+                    return {"command": argv, "exit_code": 0, "failure": None, "output": "Controlled historical acquisition"}
+
+                with patch.dict(os.environ, {"HOME": str(base)}, clear=True), \
+                        patch.object(AGE, "ROOT", owner), patch.object(AGE, "_load", side_effect=loader), \
+                        patch.object(snapshot, "quota_root", return_value={"bytes": 536870912, "inodes": 16384,
+                                                                          "device": quota.stat().st_dev}), \
+                        patch.object(snapshot, "run", side_effect=acquire) as run:
+                    if expected_error is not None:
+                        with self.assertRaisesRegex(AGE.Incomplete, expected_error):
+                            AGE.resolve(args)
+                        self.assertFalse(output.exists(), "A manifest disagreement must prevent publication")
+                    else:
+                        result: dict[str, Any] = AGE.resolve(args)
+                        self.assertEqual((output / "Cargo.lock").read_bytes(), successor)
+                        self.assertEqual(json.loads((output / "cooldown-resolution.json").read_bytes()), result)
+                        raw_result: dict[str, Any] = json.loads((output / "resolver-result.json").read_bytes())
+                        self.assertEqual(raw_result["command"], run.call_args.args[0])
+                        self.assertEqual(raw_result["exit_code"], 0)
+                        for field in ("baseline_lockfile_sha256", "baseline_registry_sha256", "baseline_admission_sha256",
+                                      "candidate_lockfile_sha256", "candidate_graph_sha256", "candidate_registry_sha256",
+                                      "generated_lockfile_sha256", "proposed_lockfile_sha256", "manifests_sha256",
+                                      "configuration_sha256", "cargo_sha256", "retained_exception_decisions", "command",
+                                      "added", "removed", "publication", "exception"):
+                            self.assertEqual(result[field], historical[field], field)
+                    self.assertEqual(run.call_count, calls)
+                self.assertEqual((candidate / "Cargo.lock").read_bytes(), root_lock)
+                self.assertEqual((candidate / AGE.SERVICE_FIXTURE_LOCK).read_bytes(), predecessor)
+                self.assertEqual(list(quota.iterdir()), [], "Owned resolution scratch must be removed")
 
     def test_unrelated_setup_oserror_escapes_the_negative_helper(self) -> None:
         with patch.object(AGE, "resolve", side_effect=OSError("controlled resolver setup failure")):

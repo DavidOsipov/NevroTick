@@ -6613,6 +6613,33 @@ remain open.
 | `replay-green.json` | `8ffd062d5afdc7e792a07f4a5fc5b746ff32c3a3d3550d6ab7846c29ef11e048` |
 | `sensitivity.json` | `0b1fbdeb7d30893fe4af4d7a69f73ef96383f46522667c03eb510424389e3f18` |
 
+##### Refuse backwards FILETIME before comparing a retained timing pair — 11 December 2026
+
+S2.1/W11-W01, TQ-09 and CHECK-7/11/25. The shared bench comparison now
+requires nondecreasing raw FILETIME across the original application
+captures in both exchanges. It checks each adjacent edge before
+returning either leg's disagreement. The independently modeled wall
+intervals still govern the comparison. Historical inspection preserves
+all six raw readings and their identities even when comparison refuses.
+
+The predecessor returned both disagreements after a one-tick reversal
+at each of the five edges, through both the direct and pinned comparison
+APIs. The new control repins the same six-row stream and rebinds the
+matching reference identities. Ordered and equal neighbors retain
+230 ns and 48 ns. Every reversal receives the exact refusal. All 34
+timing tests and 92 statistics tests passed in isolated WSL at tree
+`aa1b8f6cc72afee58c69f629d456d637a261870c` with Python 3.12.3
+and warnings treated as errors.
+
+| Log under `engine-next-source-20261211.VD2Jiq5i/` | SHA-256 |
+| --- | --- |
+| `timing-red.log` | `ba68cdecdd79acf662d381e84f903b6e4ebdb71b63288bad87f56ec48c5ec8f5` |
+| `combined.log` | `4e1779cb7fff7f2d68a16d0a22e8683791a5bacb5d611e902fb44b4cc9e27450` |
+
+These controls use modeled reference inputs. Traceable physical pairing,
+full-span calibrated uncertainty, withdrawn-revision delivery, current
+trust and qualified Core history insertion remain open.
+
 ### 4.27 Address-family admission routing — 5 November 2026
 
 **Owner/stage:** engine/protocol with the platform adapter owner, before dependent
@@ -20218,6 +20245,145 @@ Exact-candidate line and mutation qualification, native Windows
 execution, independently calibrated reference evidence and production
 mapping and Core admission remain open.
 
+#### Withdraw the broker revision at terminal invocation failure — 11 December 2026
+
+W11-W01/TQ-07, W11-W02/S0.4 and CHECK-11/25/27. The fixture's
+`ServiceInvocation` closes worker admission and the installed broker's
+original clock revision before publishing an invocation or worker
+failure. Stop uses the same fence. During a sampling call, the reader
+continues to own terminal retirement of its mailbox. Retained sample
+history and the first typed failure still reach the terminal receipt.
+
+The availability control checks the same observed revision one nanosecond
+before and exactly at the original Running deadline, before cleanup or
+an explicit Stop. The independent connection control expires an incomplete
+status frame at its own cutoff and checks that the same broker revision
+remains current. These controls exercise process-local fixture behavior.
+
+The first predecessor run aborted when the new assertion unwound through
+an invocation that still owned work. The corrected control records the
+decision before cleanup and asserts after receipt extraction. On the
+predecessor it found the original revision still current at expiry and
+the connection-only control passed. The first repaired candidate then
+failed Clippy's function-length limit. Moving the assertion into the
+existing receipt checker preserved the same observations.
+
+The 1,007-input fixture candidate
+`8fcba42bef286b4d6420796cc6939a92245e3a6b2a0e5dca629b89aa64279b57`
+passed all six configured graph commands and 12 development commands
+under Rust 1.100.0. Both GNU profiles passed 229 fixture cases and 101
+platform cases each, counting the internal journal child through its
+owning parent. The platform passed 37 doctests. GNU and MSVC Clippy,
+formatting and fixture rustdoc passed. The limits and source bookends
+held and owned scratch retired. Raw receipts are retained under
+`~/.local/share/nevrotick/w11-broker-deadline-20261211.qvfpaXpD/`.
+The same source checkpoint supplied the guarded MSVC/v3 cross-link for
+both fixed service roles. A separate readback verified both PE/PDB pairs,
+link maps, protected entry objects and the required `0xA00` load setting.
+
+| Retained receipt | SHA-256 |
+| --- | --- |
+| First predecessor attempt with fixture abort | `721bc5f1f9190b3b6a6f5cf5af4a9abc68cacc87e04692ec95c31582e1e00427` |
+| Predecessor assertion after cleanup | `fe43031c556dbf2364930404966636db8bc9fe87f44116c27be3be50016ce033` |
+| First repaired candidate with Clippy refusal | `d7d19448c5470576d700415045ab04711823fa9a4cddae4533e4e5202bb4f295` |
+| Final graph | `fd9c36335cb71b4b52b7cff4e6178a4d10d43a5d7a6e45112e5bf5a69e3636cc` |
+| Final development checkpoint | `95e8f05e8eb8a068dd7fbe6f65e5005123c642ed7a6712a38e96b36082b237d3` |
+| Guarded cross-link | `73c4534fac36d98868265ab345cb75e6c37c7836d30e7667acf1c702511bfc92` |
+
+The next supplier step still requires a bounded validity interval from
+an admitted independent reference and verified withdrawal delivery across
+the actual Broker and Engine owners. Production date, scale, trust and
+Core admission remain separate from this raw local clock observation.
+
+##### Observe Broker accept failure before Stop
+
+W11-W01/TQ-07, W11-W02/S0.4 and CHECK-11/25/27. The control drives the
+stock Broker worker and invocation with a scripted accept endpoint. It
+takes a successful original clock sample, then selects either a pending
+observation or the original typed accept-completion refusal. The pending
+case keeps the revision current. The refusal withdraws that same revision
+before Stop and retains the first cause. The accept stays charged through the
+pending completion check after cancellation. Terminal collection releases the
+endpoint and permits the receipt, which retains the original result and
+sample.
+
+The directed control removes only the worker-failure mailbox withdrawal.
+It leaves the logical admission fence and ordinary Stop cleanup intact.
+Both the initial assertion and the refined control failed at the pre-Stop
+revision check. The refined test drives the original Running step and saves
+its observations before settling the service. The healthy history reaches
+its expected cleanup before the fault assertion. The sensitivity and restored candidates
+differ only at the host’s fence call.
+
+The restored source tree `2ccabd7b42d99e9d34ba20b91bef3dc978be501c` binds 1008 inputs at canonical
+SHA-256 `2c69c415f38110c011c62d08e8ee019aac7a3f64654498bee75001be00b7783b`. Six graph and twelve service development
+commands passed in 243.0 seconds on Rust 1.100.0. The
+named control passed in ordinary and optimized GNU tests. GNU and
+MSVC-target Clippy, Rust formatting and rustdoc passed. The raw GNU result
+retains the internally selected journal child under its parent suite.
+
+| Receipt under w11-worker-clock-fence-20261211.10dtwa4W/ | SHA-256 |
+| --- | --- |
+| First directed sensitivity run | `0a02a87c03d54e4f6ba42158b9a94ec08cb2c85ab1661fcdb4fe46805cc66b0d` |
+| Final directed sensitivity run | `af557b3366cdcb2a694578ee7784250009b14b3062f6c118e2eb03d03683417d` |
+| Restored source graph | `03efb3ae0ba3b88e2cd27b792917b13ddf766217db0d009d0d159bdf04317def` |
+| Restored source development checkpoint | `536d7e49a72bf98ba5821be894af21b237734313d662b9450bc06768966211fa` |
+
+This result covers the fixture's process-local ordering and resource custody.
+Actual Windows accept failure, cross-process withdrawal, calibrated clock
+validity and production Core admission retain their existing owners and gates.
+
+#### Refuse withdrawal at private clock reply consumption — 11 December 2026
+
+W11-W02/S0.4, CHECK-11/25/27 and the existing OPEN-4 fixture. The Broker
+keeps its exact awake mailbox revision with a positive private status reply
+through correlated delivery. The consuming side checks it after its final
+service and cutoff observation. It reports `ClockRevisionWithdrawn` when
+that revision has retired. A complete reply spends its original request
+and leaves the controlled connection available for a new request. The
+bounded Boolean wire and producer-side native first-reply contract keep
+their existing scope.
+
+The predecessor observed the clock notice at the final consuming edge of
+an already written reply and returned `Ok(true)`. The corrected test
+requires typed refusal on that edge. It checks an unavailable response
+before resampling and an available response from a new request after
+sampling revision 2, all under the original cutoff and four charged
+requests. The inline control places the same withdrawal at its distinct
+final observation. It checks one charged request and a still-open
+connection. Independent review traced the original mailbox, correlation
+and final observation order in both paths.
+
+The first setup omitted a receipt-runner argument and stopped before
+dispatch. The first corrected-source run was stopped to add the inline
+history identified in review. The original predecessor refusal and both
+attempts remain in the same evidence directory.
+
+The development tree `fa9eb2d3de1316d90745669ebd82d086daea4ba3` binds
+1,008 inputs at
+`d2bc5af231a1951db8b85938cc01d85afbdaacbaa243c600d22e5570d4adea28`.
+All six graph and twelve service source commands passed under Rust 1.100.0.
+Each GNU profile passed 237 fixture tests and 106 platform tests. The
+platform doc lane passed 39 doctests. The checkpoint also passed GNU and
+MSVC-target Clippy, formatting and fixture rustdoc. The cross-link source
+receiver reconciled all six exact rosters, including both executions of
+the new test. All 44 Python cross-link controls passed.
+
+| Record under `w11-consumed-clock-reply-20261211.2PF2awPJ/` | SHA-256 |
+| --- | --- |
+| `red/dispatch/w11-consumed-clock-reply-red-fixture-test.json` | `e67b271511b110b104de8707ad42feb52da149e2bae350fad401e850c384993e` |
+| `green-r2/dispatch/w11-consumed-clock-reply-green-r2-graph.json` | `d89636db1b23f7da72a8e45dcff4846e4047450b972856e4e15c8e719b15d943` |
+| `green-r2/dispatch/w11-consumed-clock-reply-green-r2-privilege.json` | `dc5e3039ec73593d3199cbb3e93dbf3f33add003054ee602475c343da993da95` |
+| `result-readback.json` | `74099b1dcf34c89c60b6564fb567510866f83b92d9c9fd301c9ff5f735bc1605` |
+| `cross-link-python-r2.log` | `ad772836da30f7d5adf1c633a3b7395fc55c3381969f406f2472ef953b2602d5` |
+
+This is controlled fixture execution and Windows-target source evidence.
+Production IPC needs authenticated, bounded cross-process withdrawal
+delivery. The first Core sample still requires an independently qualified
+full-exchange mapping, date and scale, current trust and quality. The
+production clock authority, installed lifecycle and affected metric
+qualification remain open.
+
 #### Measure the terminal reader and bind its mutation assertion
 
 The durable GNU `broker-clock-coverage` run bound the original
@@ -20785,6 +20951,242 @@ The existing installed probe still
 needs a lab signature observation bound to the held archive, independent
 actors and continuous observed quiescence. Final signing, installed
 provisioning and release qualification retain their existing gates.
+
+### Bind offline calendar generation to the MSIX handoff — 11 December 2026
+
+W11-W10/P6, NV-LP-001, and CHECK-18/20/24/26. The configured Windows
+row runs the offline generator's `--check` against the checked-in module
+that `time-domain` compiles. It checks the frozen source before Cargo
+and retains the generated format revision and hashes for the module,
+generator, provenance, raw IANA list and licence in the private handoff.
+The relocated reader requires the matching source bytes, the original
+receipt pin and the successful exact generator command. Older receipts
+without this evidence still read with an absent calendar record.
+
+The focused producer and receiver controls reject stale compiled Rust
+while the tool copy is healthy, aliased or oversized inputs, substituted
+provenance, and repinned claims with missing or wrong generator evidence.
+All 244 verifier tests, 22 leap-generator tests and 39 ArtworkLab stager
+tests passed. The first Windows setup refused the missing `--llvm-rc`
+selection before running any build lane. The second attempt used the
+configured LLVM 22 executable.
+
+On the 876-input candidate
+`524410291a21f805cbce2b441d52cd0e3b8452327f2cb5185eb1aa961e728cfe`,
+all 39 configured lanes passed under Rust 1.100.0, including the guarded
+UI and Observe links and both static image readbacks. The relocated reader
+reconciled all 63 exported files. The actual ArtworkLab handoff reader
+accepted the 51 selected images and Properties, and its source projection
+retained the exact shared `time-domain` module. A separate copy with a
+repinned receipt naming the generator's tool copy was refused by the
+configured handoff reader.
+
+| Retained record under `~/.local/share/nevrotick/p6-msix-calendar-20261211.7ocWDTVh/` | SHA-256 |
+| --- | --- |
+| `setup-01/build.json` | `9093d49dee85e2ac16dea1cff2aa7ab8cb21d75753cb7b0c9a0453a7f87d4952` |
+| `export/verification.json` | `a1afa87202d43722a884eb569bb60a39472233deab47b66dd5bdc59884d2d4dc` |
+| `handoff-readback.json` | `dd9ca17cf2dac2116e0407887c21250aba3c363455646490740bec6eae8dc440` |
+| `artwork-source-readback.json` | `ff50706d925da5781daab1e8c5e6d21862b5528ed8a8e14b74cb0a489360abc1` |
+
+The UI-to-service join still compares the shared compiled Rust input.
+The Windows-only calendar authoring inputs belong to the UI build record.
+This establishes offline source provenance. The production assembly must
+bind the dataset to the actual consuming image and the same complete
+authenticated release. The fixture handoff remains incomplete for assembly.
+
+#### Require the guarded UI export's own calendar check
+
+When ArtworkLab selects a separate guarded UI export, it now applies the same
+calendar receipt reader as the ordinary handoff. The existing build source-map
+comparison still applies. A current guarded receipt must identify the checked
+calendar source bytes and report one successful execution of the exact offline
+generator command. The ordinary export cannot supply that execution record for
+the guarded build. Historical exports without calendar evidence remain readable.
+
+The staging CLI control recomputes the selected receipt pin for each of six
+faults, covering the missing claim, invalid revision type, missing and duplicate
+lane, failed lane, and wrong command. The predecessor admitted all six. The
+corrected reader refuses them before reading the service role images or creating
+output. Restoring the evidence stages the expected fixture bytes. An independent
+review reconciled both shared-reader callers and the historical compatibility
+rule. Local control logs are under `p6-guarded-calendar-20261211.QPCI4cgC/`.
+
+The guarded reader also accepted the retained 63-file export above, including its
+actual UI PE, PDB, linker map, and original entry object. The admitted UI image
+SHA-256 is `56d4d8d47354f390de56c67740a88578787d5a8c23033efffc91f6bd4038a1c6`.
+A changed in-memory calendar revision against those same artifacts was refused.
+The maintained combined reader refuses the retained service receipt because its
+`scripts/verify.py` pin differs. The next combined readback needs both roles and
+the UI from one matching source snapshot. This check establishes offline source
+provenance for the fixture. Native PRI, package packing, signing, and installed
+behavior still require their own receipts.
+
+#### Verify the guarded calendar at archive readback — 11 December 2026
+
+W11-W10/P6 and CHECK-18/20/26. The independent unsigned ArtworkLab archive
+reader now checks the guarded UI build's calendar evidence after matching its
+original image and frozen source map. It uses the same calendar source reader as
+the stager. The guarded receipt must match the generated Rust revision and
+authoring inputs and record one successful execution of the configured generator
+check. The readback reports the verified calendar in the guarded startup
+inventory. A historical receipt with no calendar evidence keeps its earlier
+output shape. The shared compiled module still binds to the same service input.
+
+The CLI predecessor accepted four repinned inputs with the same archive and
+service images, covering a missing lane, wrong command, wrong revision and
+missing claim. It also omitted the legitimate calendar from the healthy
+readback. The corrected CLI refuses all four, emits no receipt on refusal and
+reports the restored calendar. Independent review checked the producer command,
+receiver and historical compatibility. All 93 archive, stager and service
+package controls passed in a read-only and network-isolated Python 3.12.3 run
+on tree `1bfb46473fe942113df41b323d42706f6f6ec9e1`. The first harness setup
+error occurred during test selection and received no execution credit.
+
+| Raw log under `p6-archive-calendar-20261211.5M30Esy4/` | SHA-256 |
+| --- | --- |
+| `red.log` | `b78324de01f004a07c0390ec4b6b3beefcd700ef12f8ec6039724649b610c0de` |
+| `green.log` | `d36b3e21933dec08b0c2298a89f499bdea73532069a197fa8b330f0783274525` |
+
+The retained matched UI and service exports keep their original source
+identities. The previously archived native PRI and all 51 PNGs match that
+cohort. The original Detailed XML and pinned readback are still unavailable.
+The live package needs that recovered three-way binding or a newly admitted
+offline PRI run with observed output and descendant custody. This portable
+archive check supplies no native packing, signing or installed evidence.
+
+#### Bind the complete PRI readback to the ArtworkLab archive — 11 December 2026
+
+W11-W10/P6, MD-P4 and CHECK-18/26. The unsigned ArtworkLab archive reader
+can now join its exact `resources.pri` and 51 artwork members to the
+original complete PRI readback. Select the held directory and separately
+retained readback digest together. The same reader used by the payload
+stager checks the exact receipt and both original leaves, evaluates the
+Detailed XML and reconciles the asset bytes and qualifiers. The archive
+reader then compares the returned PRI bytes with the actual archive
+member before reporting `pri_readback_sha256`. The unselected historical
+profile retains its output and its structural scope.
+
+The predecessor's historical path accepted each replacement when the
+authored files, block map, archive, member pins and pack inventory all
+agreed. Its new selection cases failed because it did not recognize the
+new paired arguments. The corrected CLI accepts the matching cohort.
+It refuses both coherent replacements with the original PRI evidence
+selected, a changed receipt under the original pin, a stale Detailed
+XML, same-count wrong qualifier under renewed pins, malformed leaf
+digests and either incomplete argument pair. Refusals emit no receipt.
+Independent source review traced the held native producer, shared
+stager, archive readback and historical compatibility.
+
+The read-only, network-isolated Python 3.12.3 run passed all 105 tests
+in 18.361 seconds at tree `bdd98848e4368f3fea4e6f7ea00f68ce2a338152`.
+The suite covered both archive readers, ArtworkLab staging and native
+PRI receipt decoding with synthetic inputs.
+
+| Log under `artwork-pri-archive-20261211.E9uefbQA/` | SHA-256 |
+| --- | --- |
+| `red` | `edf181a01d01ac18d28ac826f30539f6eaa1e518beb75b8bd971e4dbce656857` |
+| `green.log` | `36113c5a963afe5e836f638db581c7b1055a709e15d07ca2562df71aa88b6c0a` |
+
+The retained native PRI still lacks its original Detailed XML and
+pinned receipt. A fresh native run requires the existing offline guest,
+mapped-object identity, descendant custody and complete-output bounds.
+Actual MakeAppx execution, signing and installed resource resolution
+remain open.
+
+#### Build the matching guarded ArtworkLab inputs — 11 December 2026
+
+W11-W10/P6 and CHECK-18/20/24/26. Freeze the shared source tree for the guarded
+UI and the two inert service roles. A change to the journal test inventory
+requires rebinding the service cross-link's three exact roster digests. Raw
+successful debug and optimized receipts add four fixture cases and one platform
+case, with no previous ordinary case removed. The platform doctest roster keeps
+its nine earlier journal code blocks and adds a compile-fail case for the
+private reservation proof constructor. Fixture doctests remain empty. Independent
+readback checked the old and new hashes against their graph and command receipts.
+All 44 cross-link Python controls passed.
+
+The first Windows-target cross-build passed the calendar, compiler and Clippy
+stages. It stopped in the UI release link at worker-creation `EAGAIN` and linker
+abort. The retry restricts CPU affinity to six CPUs. Compiler flags, the 8 GiB
+memory and 128-task caps, and the source remain the same. It passed all 39
+configured lanes in 405 seconds, after the 189-second failure. The 876-input
+record binds both PE/PDB pairs, the guarded UI map and entry object, 51 artwork
+files, and private authoring. The work is retained under
+`p6-matching-handoff-20261211.fOAQhOpW/` within the original 1,020-second
+execution allowance. The extra roster re-admission shares the remaining budget.
+
+| Record | SHA-256 |
+| --- | --- |
+| `roster-delta.json` | `e10d107c9b272105c86dd4a84e120e760188b3a9f903488d93644c27c56c2493` |
+| `build.json` (UI link refusal) | `7d1cdc156522654462a51747f5123fc90d7604cccbf00238c11cf569d129ce8d` |
+| `ui-r2/export/verification.json` | `5826f1cc76dd46977ad792443a9c8dd8649c2b44e1c4cfde1955f0c66332ea98` |
+| `service/p6-matching-graph.json` | `418d4a885eee4db00546cee42f082b521933d5b73585f262e3e043aa794228a3` |
+| `service/p6-matching-privilege.json` | `3f2abe95e0e45e61d34e5836d684d521939ddab94d418aaae54fc61b8335a0de` |
+| `service/cross-p6-matching-roles.json` | `91e160ab4e20fd7b836413ecaa8caad0e7ab8e3eb4a66532b0695295fe5fc9e3` |
+| `join-readback.json` | `067aa2e7ede92eb76787ff52c1d95826a65bbae71bcbd81f0a6cec32edbba678` |
+
+The service graph, privilege checkpoint and guarded two-role cross-link passed
+all six, twelve and four commands on the new recipe and its original private
+index. A network-isolated readback verified the actual UI, Engine and Broker
+PE/PDB and entry evidence, 858 shared source pins, and all 51 artwork files.
+Both UI selections used one held guarded export. The reader refused the older
+service export on seven differing source pins. The recovery manifest retained
+the two Disabled LocalService declarations and its expected dependency target.
+The matched component and manifest readback completed at 1,010 seconds.
+`assembly_ready` remains `false`.
+
+The original native PRI binary survives in the independently pinned lab
+archive. The original Detailed XML and readback receipt are absent from the
+recorded custody. The Sandbox connector reported no active guest. Recover the
+original three-way binding or qualify a fresh offline PRI cohort with an admitted
+guest and bounded output and descendants. Static component readback cannot
+admit native PRI, packing, signing or installation.
+
+#### Retain the matched PRI input tree and check the format marker — 11 December 2026
+
+W11-W10/P6, MD-P4 and CHECK-18/26. The held UI export in the matching
+guarded ArtworkLab checkpoint supplied its pinned artwork to the actual
+MakePRI input stager. The recovered folder-index recipe and independently
+pinned SDK image matched. The published input tree contains the 53
+inventory members plus the inventory and guest script. Independent
+readback matched all 55 files, including the 51 PNGs, to the original
+records. The first isolated invocation stopped on the absence of a home
+directory. A private empty home corrected the setup. The SDK executable
+remained an inert input throughout the readback.
+
+The payload stager now checks the expected PRI format marker on the
+bounded held bytes before publishing an output tree. The paired reader
+shares that guard. The lab reader retains its own check on the raw bytes
+it reads directly, and the archive reader independently checks the
+archived member. The marker check establishes only the expected format
+prefix. The receipt, exact asset inventory and Detailed XML checks still
+apply.
+
+The new CLI control retains the original data length, art and dump, then
+supplies bytes with a different marker and matching synthetic digests.
+The predecessor returned success. The repair refuses with the format
+diagnosis and leaves no output, then accepts the restored original
+fixture. All 105 selected ArtworkLab tests passed in 12.300 seconds under
+read-only, network-isolated Python 3.12.3 on tree
+`02fc3d7febf5b4b45cec825777e11e14caae9510`. All six configured service
+graph commands passed after source readmission. The two packaging Python
+files are the only changed inputs in the 1,008-file service inventory.
+Existing compile and link receipts retain their earlier source bindings.
+
+| Record under `p6-held-pri-inputs-20261211.wu2c3DSb/` | SHA-256 |
+| --- | --- |
+| `stage-r2.json` | `f46afe17fd36da2931da914c5fb697913d2ba6dc2fa4d997da9f9e7a7122fbd6` |
+| `staged-input-readback.json` | `df646eab413518bd3597794bc1dd71e61f7dbf5ac3c2ccd6a5ee3205ea577b5d` |
+| `marker-red.log` | `f196a23858d9e9cad84c24d7688437846c91dbf9469d41e9fddea2c059f10168` |
+| `marker-green.log` | `bdf79f17988fa41643f3f2c280908d200c6716340255b1371a302043e76100ca` |
+| `graph.json` | `e5e9105e7a5f61d0d1897205c950f4f72c8f3b915739246d0a9a32640467aaa4` |
+
+Use the retained input tree only with its original matching build
+receipt. The staged candidate needs its own matching binaries. Native
+PRI generation still requires the admitted mapped objects, descendant
+retirement, bounded output and offline guest. The original Detailed XML,
+pinned PRI readback, native packing, signing and installed qualification
+remain open.
 
 ### Reconcile the full UI version resource in the MSIX handoff — 24 November 2026
 
@@ -29914,3 +30316,46 @@ an accurate blocked state with the qualified remedy when indispensable authority
 cannot be reconstructed. Source tests, a process kill, cross-compilation, a toast
 API return or documentation approval cannot stand in for Windows power-loss,
 no-login invocation, installed-component, accessible GUI or final release proof.
+
+#### Recheck guarded UI hardening in the archived member — 11 December 2026
+
+W11-W10, P6 and CHECK-18/26. The guarded ArtworkLab archive reader now
+reads the held GUI PE's static declarations directly, including CFG,
+strict CET, dependent-load flags and import counts. Those declarations
+must exactly match the pinned original guarded build receipt with the
+correct field types. Existing guarded startup, provenance and embedded
+resource checks still apply. The historical plain archive profile keeps
+its existing scope.
+
+The original reader accepted a synthetic archive with strict CET cleared
+and coherent archive and image identities. The new reader reaches the
+static PE gate and refuses that same case. A second control keeps the
+image identical and refuses a type-changed declaration in the separately
+pinned receipt. The 25-case guarded and plain archive CLI selection
+passed on the integrated tree in a read-only, network-isolated Python
+3.12.3 run. An independent inert readback of the retained linked GUI
+matched all 18 declaration fields, including 27 direct imports, zero
+delay imports and the `0xA00` dependent-load setting. Independent review
+also reconciled the older guarded map-only receipts and the current
+object-backed producer. A separately selected guarded export's staged
+PE gates already inspect the image. Its nested declaration claims now
+receive the additional comparison at archive readback.
+
+The initial negative test did not start under its original process cap.
+The corrected cap let the intended fixture reach and distinguish the
+archive reader. The final 25-case run on combined tree
+`17c21842140eb0b8b61037cc96b0704612ae78b0` is in
+`p2-peer-wire-zero-20261211.5F8baHFK/combined-artwork.log`, SHA-256
+`54fa6e411525d7158e3be33542b695b1603254f82223d98e7dc4c284d16b3f30`.
+
+| Record under `p6-artwork-pe-static.TdBaB6Oo/` | SHA-256 |
+| --- | --- |
+| `red.stderr` | `8c53c281b9b1df5337eca960ee4c95a62efc5ef53b306c93d087ef2a4ab2821b` |
+| `red-retry.stderr` | `f8b7b7ad40c0834a2557c9ed8d290c544299486cdaf3a90fb9df651878bc766e` |
+| `green-final.stderr` | `867a958e1d1720c3962939db294374891dd1c75443a5a14f150c99fe8e581bc1` |
+| `actual-linked-pe.stdout` | `a69c17ab07f0b2969e915b9400433e9cf1650448ad8773f45c6c1a026ed91952` |
+| `archive-ui-pe.patch` | `1d8efde6d902dd2724ce4ac71bffbe4ef40e382568535553136b1738de18f7f5` |
+
+This is guarded laboratory archive inspection. Native mitigation,
+signature verification, product role assembly and installed MSIX
+qualification remain open.

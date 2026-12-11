@@ -12,26 +12,33 @@ use super::{
 use crate::native_network_job::JoinWitness;
 use crate::roughtime::{
     exchange::{ExchangeError, Receipt, Withdrawal},
-    interval::{ControlledDate, IntervalError, IntervalPolicy},
+    interval::{
+        ControlledDate, ControlledEnclosedDate, ControlledFaultBudget, ControlledReferenceError,
+        IntervalError, IntervalPolicy,
+    },
 };
 use std::{
     mem,
     net::SocketAddr,
-    num::NonZeroU64,
+    num::{NonZeroU64, NonZeroU128},
     sync::{Mutex, MutexGuard},
     time::{Duration, Instant},
 };
-use time_domain::{LeapDateScope, LeapKnowledge};
+use time_domain::{LeapDateScope, LeapKnowledge, UtcCoordinateQ32};
 use tokio::{
     sync::{Notify, futures::Notified},
     time,
 };
 
+#[cfg(any(windows, test))]
+mod clock_observation;
 mod disclosure;
 mod proof;
 #[cfg(test)]
 mod publication_tests;
 
+#[cfg(windows)]
+pub use clock_observation::{RecoveryClockObservation, RecoveryClockRefusal, RecoveryClockState};
 pub use disclosure::{DisclosureAction, DisclosureError, DisclosureView};
 pub use proof::{ConflictProof, ConflictProofError};
 
@@ -120,6 +127,10 @@ pub struct RecoveryDatePolicy<'a> {
     scope: LeapDateScope,
     /// Exact immutable calendar supplied when the invocation is issued.
     calendar: &'a LeapKnowledge<'a>,
+    /// Declared budget for whole-enclosure readback, when the caller supplies it.
+    fault_budget: Option<ControlledFaultBudget>,
+    /// Original reference and inclusive Q32 error limit for a conditional comparison.
+    reference_error: Option<(UtcCoordinateQ32, NonZeroU128)>,
 }
 
 impl<'a> RecoveryDatePolicy<'a> {
@@ -134,7 +145,27 @@ impl<'a> RecoveryDatePolicy<'a> {
             interval,
             scope,
             calendar,
+            fault_budget: None,
+            reference_error: None,
         }
+    }
+
+    /// Bind an explicit controlled budget before handing this policy to the invocation.
+    #[must_use]
+    pub const fn with_fault_budget(mut self, budget: ControlledFaultBudget) -> Self {
+        self.fault_budget = Some(budget);
+        self
+    }
+
+    /// Bind the reference coordinate and inclusive Q32 error limit before acquisition.
+    #[must_use]
+    pub const fn with_reference_error_limit(
+        mut self,
+        reference: UtcCoordinateQ32,
+        limit_q32: NonZeroU128,
+    ) -> Self {
+        self.reference_error = Some((reference, limit_q32));
+        self
     }
 }
 
@@ -689,6 +720,56 @@ impl RecoveryRound<'_> {
         self.require_no_conflict()?;
         self.round
             .evaluate_date(&self.date.interval, self.date.scope, self.date.calendar)
+    }
+
+    /// Read calendar knowledge across the whole enclosure under the bound policy.
+    ///
+    /// This path preserves the original fault budget and retry debt.
+    ///
+    /// # Errors
+    /// Refuses retained conflict, an undeclared budget or an original round/date refusal.
+    pub fn evaluate_enclosed_date(&self) -> Result<ControlledEnclosedDate<'_>, IntervalError> {
+        let budget: ControlledFaultBudget = self.enclosure_budget()?;
+        self.round.evaluate_enclosed_date_with(
+            &self.date.interval,
+            budget,
+            self.date.scope,
+            self.date.calendar,
+            Ok,
+        )
+    }
+
+    /// Check the error about the original declared reference across the complete enclosure.
+    ///
+    /// This is a conditional geometric check and consumes no retry or effect authority.
+    ///
+    /// # Errors
+    /// Refuses a conflict, an absent or exceeded declared limit, or the original enclosure refusal.
+    pub fn evaluate_reference_error(&self) -> Result<ControlledReferenceError<'_>, IntervalError> {
+        let budget: ControlledFaultBudget = self.enclosure_budget()?;
+        let (reference, limit_q32): (UtcCoordinateQ32, NonZeroU128) = self
+            .date
+            .reference_error
+            .ok_or(IntervalError::ReferenceErrorLimitUnavailable)?;
+        self.round.evaluate_enclosed_date_with(
+            &self.date.interval,
+            budget,
+            self.date.scope,
+            self.date.calendar,
+            |date: ControlledEnclosedDate<'_>| {
+                ControlledReferenceError::check(date, reference, limit_q32)
+            },
+        )
+    }
+
+    /// Require the original conflict-free invocation and its declared enclosure budget.
+    /// # Errors
+    /// Returns the first retained conflict or an undeclared budget.
+    fn enclosure_budget(&self) -> Result<ControlledFaultBudget, IntervalError> {
+        self.require_no_conflict()?;
+        self.date
+            .fault_budget
+            .ok_or(IntervalError::FaultBudgetUnavailable)
     }
 
     /// Admit the complete bound date once while the invocation has no signed conflict.

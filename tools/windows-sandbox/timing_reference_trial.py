@@ -10,6 +10,7 @@ comparison grants no mapping authority.
 from dataclasses import dataclass
 from enum import Enum
 from hashlib import sha256
+from itertools import pairwise
 import json
 import re
 
@@ -360,8 +361,9 @@ def compare_held_out_exchange(
 
     Both results are worst-case disagreements in nanoseconds, in T1/T4 order.
     The original application brackets and external paired span are checked
-    separately. The paired QPC span must overlap the closed interval from the
-    end of the pre-send capture to the start of the receive-return capture.
+    separately. The original FILETIME readings must be nondecreasing across
+    both exchanges. The paired QPC span must overlap the closed interval from
+    the end of the pre-send capture to the start of the receive-return capture.
     The paired wire and placement intervals must permit pre-send, transmission,
     reception and receive-return in that order. Equality is valid. The bench
     owner remains responsible for physical validity.
@@ -405,9 +407,15 @@ def _compare_retained_exchange(
     ):
         raise TrialRefused("paired QPC span is disjoint from original exchange")
 
-    app_only_pins: tuple[str, ...] = (exchange.receipt_sha256, stream_sha256) + tuple(
-        capture.row_sha256 for retained in exchanges
+    original_captures: tuple[ApplicationCapture, ...] = tuple(
+        capture for retained in exchanges
         for capture in (retained.pre_send, retained.send_return, retained.receive_return)
+    )
+    if any(later.filetime_100ns < earlier.filetime_100ns for earlier, later in pairwise(original_captures)):
+        raise TrialRefused("application FILETIME moves backwards")
+
+    app_only_pins: tuple[str, ...] = (exchange.receipt_sha256, stream_sha256) + tuple(
+        capture.row_sha256 for capture in original_captures
     )
     results: list[int] = []
     event: ApplicationEvent
@@ -511,9 +519,10 @@ def compare_pinned_reference_exchange(
     legs each contain the event label and three closed nanosecond intervals.
     Modeled wall, validity and budgets are supplied separately by the caller.
     Both returned disagreements are in nanoseconds, in transmit/receive order.
-    The paired QPC span must overlap the interval from the end of pre-send to
-    the start of receive-return. The wire and placement intervals must permit
-    the application and wire event order on a common UTC coordinate.
+    The original FILETIME readings must be nondecreasing across both exchanges.
+    The paired QPC span must overlap the interval from the end of pre-send to the
+    start of receive-return. The wire and placement intervals must permit the
+    application and wire event order on a common UTC coordinate.
 
     The bench owner supplies the pairing pin and remains responsible for the
     physical acquisition, chart, calibration, evidence independence and complete

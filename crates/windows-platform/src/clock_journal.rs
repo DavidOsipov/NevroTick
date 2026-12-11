@@ -9,8 +9,11 @@
 //! Every admitted operation reserves two logical slots and its full gross absolute
 //! correction. This initial laboratory slice never refunds charge, including for
 //! known no-effect outcomes. There is no reset, retirement, migration or uncertainty
-//! clearing of unknown effects. A live owner may retry only a conclusively known
-//! result whose append was proven unwritten. Unknown state fences fresh effects;
+//! clearing of unknown effects. A live owner may retry a conclusively known
+//! result whose append was proven unwritten. Under original storage custody it
+//! may also settle a confirmed reservation whose uncertain return skipped the
+//! effect. The live owner can confirm a known result after an uncertain outcome
+//! append by verifying its durable record. Unknown state fences fresh effects;
 //! exact terminal replay still works.
 //! Corrections use signed 100 ns units: positive advances the simulated clock.
 //!
@@ -44,6 +47,20 @@
 //! use windows_platform::clock_journal::{ClockOperation, EffectAttempt};
 //! pub fn bypass(operation: ClockOperation) -> EffectAttempt {
 //!     EffectAttempt { operation }
+//! }
+//! ```
+//! Recovery cannot manufacture proof that the live owner withheld an effect:
+//! ```compile_fail,E0451
+//! use windows_platform::clock_journal::{ClockOperation, UnattemptedReservation};
+//! pub fn bypass(operation: ClockOperation) -> UnattemptedReservation {
+//!     UnattemptedReservation { operation }
+//! }
+//! ```
+//! Callers cannot fabricate the original result of a returned uncertain append:
+//! ```compile_fail,E0451
+//! use windows_platform::clock_journal::{ClockOperation, KnownOutcome, UnconfirmedOutcome};
+//! pub fn bypass(operation: ClockOperation, outcome: KnownOutcome) -> UnconfirmedOutcome {
+//!     UnconfirmedOutcome { operation, outcome }
 //! }
 //! ```
 //! Even cloneable dependencies cannot duplicate the owner:
@@ -96,7 +113,7 @@ use garde::Validate;
 /// Supported source-preparation ceiling, not a selected production allowance.
 pub const MAX_OPERATIONS: u32 = 1_024;
 
-/// Sole supported record interpretation; decoders must refuse unknown versions.
+/// Sole supported portable journal header version. Adapters own record encoding.
 pub const SCHEMA_VERSION: u32 = 1;
 
 /// Fixed refusal retaining neither rejected input nor garde reports.
@@ -476,6 +493,8 @@ pub enum NoEffectReason {
     AuthorityUnavailable,
     /// The backend conclusively rejected the effect without applying it.
     BackendRejected,
+    /// Reservation persistence returned uncertainty before the effect was entered.
+    ReservationNotAcknowledged,
 }
 
 /// Durably recorded historical result, never a current synchronization claim.
@@ -554,6 +573,75 @@ pub trait JournalStorage {
     /// `NoWrite` requires proof nothing changed. Partial writes, failed flush or
     /// uncertain completion return `Uncertain`. Only durable commit returns `Ok`.
     fn append_and_sync(&mut self, record: JournalRecord) -> Result<(), WriteFailure>;
+}
+
+/// Volatile proof that the original reservation returned uncertainty before any effect.
+///
+/// Only the live journal owner creates this value. A storage adapter receives a
+/// temporary borrow and cannot construct the proof from recovered bytes.
+pub struct UnattemptedReservation {
+    /// Exact original reservation and its operation identity.
+    operation: ClockOperation,
+}
+
+impl UnattemptedReservation {
+    /// Read the original operation for exact storage comparison.
+    #[must_use]
+    pub const fn operation(&self) -> ClockOperation {
+        self.operation
+    }
+}
+
+/// Optional reconciliation under the original exclusive storage custody.
+pub trait ReservationReadbackStorage: JournalStorage {
+    /// Revalidate the original header and entire acknowledged prefix, followed
+    /// by exactly this reservation and an absent tail. Complete a fresh durability
+    /// barrier on the same held storage before permitting the reserved append.
+    /// This method performs no append, replacement or reopen.
+    ///
+    /// # Errors
+    /// Any failed read, comparison or barrier retains the adapter's fence.
+    fn confirm_uncertain_reservation(
+        &mut self,
+        reservation: &UnattemptedReservation,
+    ) -> Result<(), ReadFailure>;
+}
+
+/// The live owner's exact known result after its outcome append returned uncertainty.
+///
+/// Only the original owner can construct this value. Storage receives a borrowed
+/// expectation to compare against durable bytes.
+pub struct UnconfirmedOutcome {
+    /// Exact charged operation with a possibly persisted outcome slot.
+    operation: ClockOperation,
+    /// The original known result, pending proof of persistence.
+    outcome: KnownOutcome,
+}
+
+impl UnconfirmedOutcome {
+    /// Read the expected terminal record for exact storage comparison.
+    #[must_use]
+    pub const fn record(&self) -> JournalRecord {
+        JournalRecord::Outcome {
+            operation: self.operation,
+            outcome: self.outcome,
+        }
+    }
+}
+
+/// Optional readback of one outcome under the original exclusive storage custody.
+pub trait OutcomeReadbackStorage: JournalStorage {
+    /// Validate the unchanged header and full acknowledged prefix, the exact
+    /// expected terminal record, and the absent remainder. Complete a fresh
+    /// durability barrier under the original lock before returning success.
+    /// This method performs no append, replacement or reopen.
+    ///
+    /// # Errors
+    /// Any failed read, comparison or barrier leaves the adapter fenced.
+    fn confirm_uncertain_outcome(
+        &mut self,
+        outcome: &UnconfirmedOutcome,
+    ) -> Result<(), ReadFailure>;
 }
 
 /// The backend cannot currently establish every required readiness guard.
@@ -695,11 +783,15 @@ pub enum OperationError {
     ReservationNotWritten,
     /// Reservation is uncertain; no effect and no charge refund.
     ReservationUncertain,
+    /// The original reservation could not be confirmed on the same held storage.
+    ReservationReadback(ReadFailure),
     /// Effect may have happened; full charge stays consumed.
     EffectUncertain,
     /// Known result lacks a durable barrier; no success acknowledgement.
     OutcomeUncertain,
-    /// This owner retains no conclusively known, proven-unwritten settlement.
+    /// The original terminal record could not be confirmed on the same held storage.
+    OutcomeReadback(ReadFailure),
+    /// This owner retains no eligible evidence for the requested settlement.
     SettlementUnavailable,
     /// Explicit settlement retry definitely wrote nothing; eligibility remains.
     OutcomeNotWritten,
@@ -762,7 +854,7 @@ struct JournalEntry {
     outcome: Option<KnownOutcome>,
 }
 
-/// Volatile exact knowledge, retained only after a proven no-write outcome refusal.
+/// Volatile exact result for an outcome append or its proven no-write retry.
 ///
 /// Consuming this noncloneable value before storage entry prevents uncertain or
 /// unwinding persistence from leaving another permitted append attempt.
@@ -801,6 +893,10 @@ pub struct JournalOwner<S: JournalStorage, B: CurrentAuthority> {
     status: JournalStatus,
     /// At most one retryable known result, never reconstructed from storage.
     known_settlement: Option<KnownSettlement>,
+    /// A known result awaiting confirmation after an explicitly uncertain append.
+    unconfirmed_outcome: Option<UnconfirmedOutcome>,
+    /// Exact volatile pre-effect fact after one returned uncertain reservation.
+    unattempted_reservation: Option<UnattemptedReservation>,
 }
 
 impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
@@ -835,6 +931,8 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
             header,
             entries,
             known_settlement: None,
+            unconfirmed_outcome: None,
+            unattempted_reservation: None,
             status: JournalStatus {
                 gross_charge_100ns: 0,
                 operation_count: 0,
@@ -951,6 +1049,73 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
             return Err(OperationError::SettlementUnavailable);
         }
         self.persist_known_outcome(settlement)
+    }
+
+    /// Settle an original reservation whose uncertain return skipped the effect.
+    ///
+    /// Consume the live proof before calling storage. A fresh barrier confirming
+    /// the exact reservation permits one no-effect append in its reserved slot.
+    /// This reads no current guard, attempts no effect and keeps all original charge.
+    ///
+    /// # Errors
+    /// `SettlementUnavailable` means no eligible live proof or trailing slot.
+    /// A refused readback consumes eligibility and leaves the reservation fenced.
+    /// An outcome `NoWrite` permits only the existing known-outcome retry.
+    /// A returned uncertain outcome permits only exact readback. An unwinding
+    /// settlement leaves neither retry eligibility nor a terminal acknowledgement.
+    pub fn reconcile_unattempted_reservation(&mut self) -> Result<Execution, OperationError>
+    where
+        S: ReservationReadbackStorage,
+    {
+        let reservation: UnattemptedReservation = self
+            .unattempted_reservation
+            .take()
+            .ok_or(OperationError::SettlementUnavailable)?;
+        let operation: ClockOperation = reservation.operation();
+        if self.status.fence != Some(FenceReason::ReservationUncertain)
+            || self.pending_outcome_record_count(operation).is_none()
+        {
+            return Err(OperationError::SettlementUnavailable);
+        }
+        self.storage
+            .confirm_uncertain_reservation(&reservation)
+            .map_err(OperationError::ReservationReadback)?;
+        self.status.fence = Some(FenceReason::UnresolvedReservation);
+        self.persist_known_outcome(KnownSettlement {
+            operation,
+            outcome: KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged),
+        })
+    }
+
+    /// Confirm the original known result after a returned uncertain outcome append.
+    ///
+    /// Consume the live expectation before storage entry. A fresh readback barrier
+    /// permits historical replay with the original charge and slot count. This
+    /// calls no append, authority reader, or effect backend.
+    ///
+    /// # Errors
+    /// Returns `SettlementUnavailable` if the live expectation or exact pending
+    /// slot is unavailable. A refused or unwinding readback spends the expectation
+    /// and preserves the outcome fence. Restart creates no live expectation.
+    pub fn reconcile_uncertain_outcome(&mut self) -> Result<Execution, OperationError>
+    where
+        S: OutcomeReadbackStorage,
+    {
+        let expected: UnconfirmedOutcome = self
+            .unconfirmed_outcome
+            .take()
+            .ok_or(OperationError::SettlementUnavailable)?;
+        let operation: ClockOperation = expected.operation;
+        if self.status.fence != Some(FenceReason::OutcomeUncertain)
+            || self.reserved_outcome_record_count(operation) != Some(self.status.record_count)
+        {
+            return Err(OperationError::SettlementUnavailable);
+        }
+        self.storage
+            .confirm_uncertain_outcome(&expected)
+            .map_err(OperationError::OutcomeReadback)?;
+        self.acknowledge_outcome(operation, expected.outcome)?;
+        Ok(Execution::Replayed(expected.outcome))
     }
 
     /// Recover one contiguous record without ever querying the backend.
@@ -1095,7 +1260,10 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
                 self.status = before;
                 Err(OperationError::ReservationNotWritten)
             }
-            Err(WriteFailure::Uncertain) => Err(OperationError::ReservationUncertain),
+            Err(WriteFailure::Uncertain) => {
+                self.unattempted_reservation = Some(UnattemptedReservation { operation });
+                Err(OperationError::ReservationUncertain)
+            }
         }
     }
 
@@ -1125,10 +1293,6 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
     /// No new operation or charge is admitted. Absence refuses malformed internal
     /// settlement state before any storage call, including a mismatched identity.
     fn settlement_record_count(&self, operation: ClockOperation) -> Option<u32> {
-        let entry: &JournalEntry = self.entries.last()?;
-        if entry.operation != operation || entry.outcome.is_some() {
-            return None;
-        }
         if !matches!(
             self.status.fence,
             Some(
@@ -1139,12 +1303,23 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         ) {
             return None;
         }
-        let reserved_records: u32 = self.status.operation_count.checked_mul(2)?;
+        self.pending_outcome_record_count(operation)
+    }
+
+    /// Check the charged tail and its reserved slot without establishing durability.
+    fn pending_outcome_record_count(&self, operation: ClockOperation) -> Option<u32> {
         let next_records: u32 = self.status.record_count.checked_add(1)?;
-        if next_records != reserved_records || next_records > self.header.limits.max_records() {
+        (self.reserved_outcome_record_count(operation)? == next_records).then_some(next_records)
+    }
+
+    /// Read the complete logical record count for the exact charged operation.
+    fn reserved_outcome_record_count(&self, operation: ClockOperation) -> Option<u32> {
+        let entry: &JournalEntry = self.entries.last()?;
+        if entry.operation != operation || entry.outcome.is_some() {
             return None;
         }
-        Some(next_records)
+        let reserved_records: u32 = self.status.operation_count.checked_mul(2)?;
+        (reserved_records <= self.header.limits.max_records()).then_some(reserved_records)
     }
 
     /// Consume exact volatile knowledge before entering the single append attempt.
@@ -1152,7 +1327,8 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
     /// # Errors
     /// Only returned proven `NoWrite` restores that knowledge and the unused slot.
     /// Every uncertain or unwinding call retains the charge and possible slot,
-    /// with no retry eligibility or successful acknowledgement.
+    /// with no append retry or successful acknowledgement. An explicit uncertain
+    /// return retains only the exact expectation for readback.
     fn persist_known_outcome(
         &mut self,
         settlement: KnownSettlement,
@@ -1171,8 +1347,24 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
                 self.known_settlement = Some(KnownSettlement { operation, outcome });
                 return Err(OperationError::OutcomeNotWritten);
             }
-            Err(WriteFailure::Uncertain) => return Err(OperationError::OutcomeUncertain),
+            Err(WriteFailure::Uncertain) => {
+                self.unconfirmed_outcome = Some(UnconfirmedOutcome { operation, outcome });
+                return Err(OperationError::OutcomeUncertain);
+            }
         }
+        self.acknowledge_outcome(operation, outcome)?;
+        Ok(Execution::Committed(outcome))
+    }
+
+    /// Publish the durable result without changing accounting or entering storage.
+    ///
+    /// # Errors
+    /// A missing, different, or already resolved tail cannot acknowledge settlement.
+    fn acknowledge_outcome(
+        &mut self,
+        operation: ClockOperation,
+        outcome: KnownOutcome,
+    ) -> Result<(), OperationError> {
         let entry: &mut JournalEntry = self
             .entries
             .last_mut()
@@ -1182,7 +1374,7 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         }
         entry.outcome = Some(outcome);
         self.status.fence = None;
-        Ok(Execution::Committed(outcome))
+        Ok(())
     }
 }
 

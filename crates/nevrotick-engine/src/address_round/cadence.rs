@@ -100,10 +100,29 @@ struct IssuedOperation {
 struct FrameIdentity {
     /// Independent allocations may use identical numeric labels.
     label: NonZeroU64,
+    /// Detached provenance retained by historical receipts.
+    receipt_identity: CadenceFrameIdentity,
     /// Latest admitted time, or unavailable after withdrawal. Only the clock writes it.
     reading: Cell<Option<Instant>>,
     /// Any registered round stays active through exact settlement, even across issuers.
     active: RefCell<Option<ControlHandle>>,
+}
+
+/// Process-local identity of one original fixture clock frame.
+///
+/// It can cross threads with historical receipts and carries no live clock or
+/// control state, qualified mapping, or serialized identity.
+///
+/// ```compile_fail,E0451
+/// use nevrotick_engine::cadence::CadenceFrameIdentity;
+/// use std::sync::Arc;
+/// let _forged: CadenceFrameIdentity = CadenceFrameIdentity { allocation: Arc::new(()) };
+/// ```
+#[derive(Clone)]
+#[must_use = "retain the original frame identity for receipt matching"]
+pub struct CadenceFrameIdentity {
+    /// One inert allocation per original frame.
+    allocation: Arc<()>,
 }
 
 /// Controls readings in one unchanged monotonic fixture frame.
@@ -119,10 +138,18 @@ impl ControlledCadenceClock {
         Self {
             frame: Rc::new(FrameIdentity {
                 label,
+                receipt_identity: CadenceFrameIdentity {
+                    allocation: Arc::new(()),
+                },
                 reading: Cell::new(Some(initial)),
                 active: RefCell::new(None),
             }),
         }
+    }
+
+    /// Detach the original historical identity, including after withdrawal.
+    pub fn frame_identity(&self) -> CadenceFrameIdentity {
+        self.frame.receipt_identity.clone()
     }
 
     /// Advance or repeat one controlled coordinate.
@@ -222,12 +249,17 @@ impl CadenceTiming {
 /// supplies no completed round, current authority or persistent identity.
 ///
 /// ```
-/// use nevrotick_engine::cadence::{CadenceClaimIdentity, CadenceRoundReceipt};
+/// use nevrotick_engine::cadence::{CadenceClaimIdentity, CadenceFrameIdentity, CadenceRoundReceipt};
 /// fn transferable<T: Send + Sync>() {}
 /// transferable::<CadenceClaimIdentity>();
+/// transferable::<CadenceFrameIdentity>();
 /// transferable::<CadenceRoundReceipt>();
-/// fn is_original(claim: &CadenceClaimIdentity, receipt: &CadenceRoundReceipt) -> bool {
-///     receipt.matches_claim(claim)
+/// fn is_original(
+///     claim: &CadenceClaimIdentity,
+///     frame: &CadenceFrameIdentity,
+///     receipt: &CadenceRoundReceipt,
+/// ) -> bool {
+///     receipt.matches_claim(claim) && receipt.matches_frame(frame)
 /// }
 /// ```
 ///
@@ -625,6 +657,7 @@ impl CompletedRound {
         let (_, due, cutoff): (Duration, Instant, Instant) = self.claim.facts.timing.coordinates;
         CadenceRoundReceipt {
             claim_identity: self.claim.facts.claim_identity.clone(),
+            frame_identity: self.claim.facts.timing.frame.receipt_identity.clone(),
             revision: self.claim.facts.candidate,
             due,
             claim_reading: self.claim.reading,
@@ -723,10 +756,16 @@ pub(super) struct CadenceRoundCompletion {
 ///
 /// ```compile_fail,E0451
 /// use std::{num::NonZeroU64, time::Instant};
-/// use nevrotick_engine::cadence::{CadenceClaimIdentity, CadenceRoundOutcome, CadenceRoundReceipt};
-/// fn forge(claim_identity: CadenceClaimIdentity) -> CadenceRoundReceipt {
+/// use nevrotick_engine::cadence::{
+///     CadenceClaimIdentity, CadenceFrameIdentity, CadenceRoundOutcome, CadenceRoundReceipt,
+/// };
+/// fn forge(
+///     claim_identity: CadenceClaimIdentity,
+///     frame_identity: CadenceFrameIdentity,
+/// ) -> CadenceRoundReceipt {
 ///     CadenceRoundReceipt {
 ///         claim_identity,
+///         frame_identity,
 ///         revision: NonZeroU64::MIN,
 ///         due: Instant::now(),
 ///         claim_reading: Instant::now(),
@@ -739,6 +778,8 @@ pub(super) struct CadenceRoundCompletion {
 pub struct CadenceRoundReceipt {
     /// Original allocation used by the receiving owner to match this claim.
     claim_identity: CadenceClaimIdentity,
+    /// Original frame of the retained due, guarded read and cutoff coordinates.
+    frame_identity: CadenceFrameIdentity,
     /// The original policy revision.
     revision: NonZeroU64,
     /// The original checked due coordinate.
@@ -758,6 +799,13 @@ impl CadenceRoundReceipt {
     #[must_use]
     pub fn matches_claim(&self, expected: &CadenceClaimIdentity) -> bool {
         Arc::ptr_eq(&self.claim_identity.allocation, &expected.allocation)
+    }
+
+    /// Compare the original frame with an independently retained expectation.
+    /// This establishes process-local provenance for the scheduling coordinates.
+    #[must_use]
+    pub fn matches_frame(&self, expected: &CadenceFrameIdentity) -> bool {
+        Arc::ptr_eq(&self.frame_identity.allocation, &expected.allocation)
     }
 
     /// Read the original policy revision.
@@ -803,6 +851,7 @@ impl fmt::Debug for CadenceRoundReceipt {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let Self {
             claim_identity: _,
+            frame_identity: _,
             revision,
             due,
             claim_reading,

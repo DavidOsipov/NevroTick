@@ -55,6 +55,9 @@ mod private_clock_wire;
 mod scm_access_probe;
 #[cfg(all(windows, test))]
 mod scm_observation_tests;
+#[cfg(any(windows, test))]
+#[forbid(unsafe_code)]
+mod startup;
 
 pub use error::{
     FixtureError, NativeError, NativeOperation, TokenCleanupOutcome, TokenObservationCause,

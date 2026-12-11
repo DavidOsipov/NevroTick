@@ -186,6 +186,17 @@ UI_ENTRY_TOOL_PINS = {
     UI_ENTRY_CLANG.parent.parent / "lib/libLLVM.so.1":
         "5c3a63957e28c15cdf1503892074f032d29b72e36a9824a77dfa87e48a0dafb0",
 }
+MSIX_CALENDAR_DIRECTORY = "tools/leap-data"
+MSIX_CALENDAR_GENERATOR = f"{MSIX_CALENDAR_DIRECTORY}/generate.py"
+MSIX_CALENDAR_PROVENANCE = f"{MSIX_CALENDAR_DIRECTORY}/provenance.json"
+MSIX_CALENDAR_RUST = "crates/time-domain/src/leap/generated.rs"
+MSIX_CALENDAR_MAX_INPUT_BYTES = 64 * 1024
+MSIX_CALENDAR_LANE = "windows-msix-calendar-source"
+MSIX_CALENDAR_COMMAND = ("python3", "-I", "-B", MSIX_CALENDAR_GENERATOR,
+                         "--check", "--output", MSIX_CALENDAR_RUST)
+MSIX_CALENDAR_MEMBERS = {"raw_input": "inputs/iana-2026f-leap-seconds.list", "licence": "LICENSE.iana"}
+MSIX_CALENDAR_INPUTS = (MSIX_CALENDAR_GENERATOR, MSIX_CALENDAR_PROVENANCE,
+                        *(f"{MSIX_CALENDAR_DIRECTORY}/{name}" for name in MSIX_CALENDAR_MEMBERS.values()))
 WINDOWS_UI_INPUT_FILES = (
     "metadata/product.toml",
     "metadata/__init__.py",
@@ -199,6 +210,7 @@ WINDOWS_UI_INPUT_FILES = (
     "scripts/windows_versioninfo_expectation.py",
     "scripts/windows_versioninfo.py",
     "scripts/tests/test_windows_versioninfo.py",
+    *MSIX_CALENDAR_INPUTS,
 )
 
 MSIX_INSPECTION_LANE = "windows-msix-inspect"
@@ -2701,6 +2713,83 @@ def read_bound_msix_leaf(path: Path, expected_sha256: str, *,
     return raw
 
 
+def read_msix_calendar_source(source: Path, source_sha256: object) -> dict[str, object]:
+    """Bind the generated Rust revision and its exact offline inputs to the source snapshot."""
+    if type(source_sha256) is not dict:
+        raise ENV.Incomplete("Windows MSIX calendar source roster is missing.")
+    selected: dict[str, str] = {}
+    content: dict[str, bytes] = {}
+    for name in (*MSIX_CALENDAR_INPUTS, MSIX_CALENDAR_RUST):
+        pin: object = source_sha256.get(name)
+        if type(pin) is not str or re.fullmatch(r"[a-f0-9]{64}", pin) is None:
+            raise ENV.Incomplete(f"Windows MSIX calendar source pin is invalid: {name}")
+        try:
+            content[name] = read_bound_msix_leaf(source / name, pin, maximum=MSIX_CALENDAR_MAX_INPUT_BYTES)
+        except ENV.Incomplete as error:
+            raise ENV.Incomplete(f"Windows MSIX calendar source bytes differ: {name}") from error
+        selected[name] = pin
+    try:
+        provenance: dict[str, object] = json.loads(content[MSIX_CALENDAR_PROVENANCE].decode("utf-8"),
+                                                   object_pairs_hook=unique_msix_json_fields)
+        for field, name in MSIX_CALENDAR_MEMBERS.items():
+            member: object = provenance[field]
+            if (type(member) is not dict or member.get("path") != name
+                    or member.get("sha256") != selected[f"{MSIX_CALENDAR_DIRECTORY}/{name}"]):
+                raise ValueError("calendar member differs")
+    except (KeyError, TypeError, ValueError, RecursionError) as error:
+        raise ENV.Incomplete("Windows MSIX calendar provenance differs from its selected inputs.") from error
+    revisions: list[bytes] = re.findall(rb"^pub\(super\) const DATA_REVISION: u64 = ([1-9][0-9]{0,19});$",
+                                        content[MSIX_CALENDAR_RUST], re.MULTILINE)
+    if len(revisions) != 1 or int(revisions[0]) >= 2**64:
+        raise ENV.Incomplete("Windows MSIX calendar generated revision is invalid.")
+    return {"data_revision": int(revisions[0]), "source_sha256": selected}
+
+
+def check_msix_calendar_generation(source: Path, source_sha256: dict[str, str], run) -> dict[str, object]:
+    """Require offline regeneration of the actual Rust module before compiling the Windows row."""
+    run(MSIX_CALENDAR_LANE, list(MSIX_CALENDAR_COMMAND), extra=("--remount-ro", "/work"))
+    return read_msix_calendar_source(source, source_sha256)
+
+
+def read_msix_calendar_receipt(
+    source: Path, report: dict[str, object], inspection: dict[str, object],
+) -> dict[str, object] | None:
+    """Read one successful configured calendar lane, when declared by the export."""
+    source_sha256: object = report.get("source_sha256")
+    lanes: object = report.get("lanes", [])
+    calendar_lanes: list[dict[str, object]] = (
+        [row for row in lanes if type(row) is dict and row.get("lane") == MSIX_CALENDAR_LANE]
+        if type(lanes) is list else []
+    )
+    has_source_pins: bool = (
+        type(source_sha256) is dict and not source_sha256.keys().isdisjoint(MSIX_CALENDAR_INPUTS)
+    )
+    if "calendar_source" not in inspection and not calendar_lanes and not has_source_pins:
+        return None
+    claimed: object = inspection.get("calendar_source")
+    calendar: dict[str, object] = read_msix_calendar_source(source, source_sha256)
+    if type(claimed) is not dict or type(claimed.get("data_revision")) is not int or claimed != calendar:
+        raise ENV.Incomplete("Windows MSIX handoff calendar source differs from the checked generation.")
+    if len(calendar_lanes) != 1:
+        raise ENV.Incomplete("Windows MSIX handoff requires one executed calendar source check.")
+    check: dict[str, object] = calendar_lanes[0]
+    if (check.get("command") != list(MSIX_CALENDAR_COMMAND) or type(check.get("exit_code")) is not int
+            or check["exit_code"] != 0 or "failure" not in check or check["failure"] is not None):
+        raise ENV.Incomplete("Windows MSIX handoff calendar source check did not pass as configured.")
+    return calendar
+
+
+def windows_ui_source_identity(root: Path) -> dict[str, str]:
+    """Keep the additional Windows build inputs bounded before snapshotting them."""
+    for name in MSIX_CALENDAR_INPUTS:
+        path: Path = root / name
+        info: os.stat_result = path.lstat()
+        if (path.resolve(strict=True) != path or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or not 0 < info.st_size <= MSIX_CALENDAR_MAX_INPUT_BYTES):
+            raise ENV.Incomplete(f"Windows MSIX calendar input is not a bounded regular source: {name}")
+    return {name: sha256(root / name) for name in WINDOWS_UI_INPUT_FILES}
+
+
 def read_bound_ui_entry_map(path: Path, entry: dict[str, Any], image_pin: str, *,
                             staging_descriptor: int | None = None) -> bytes:
     """Reopen only the recorded map for the exact guarded UI image."""
@@ -3092,7 +3181,9 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
     inspection = report["msix_assembly_inputs"]
     if type(inspection) is not dict:
         raise ENV.Incomplete("Windows MSIX handoff assembly inputs must be an object.")
+    calendar: dict[str, object] | None = read_msix_calendar_receipt(source, report, inspection)
     inspection = inspection.copy()
+    inspection.pop("calendar_source", None)
     claimed_activation = inspection.pop("ui_activation")
     claimed_artwork: object = inspection.pop("base_artwork")
     claimed_authoring: object = inspection.pop("authoring_export")
@@ -3258,6 +3349,7 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
         "roles": inspection["roles"], "pending": inspection["pending"],
         "ui_application_id": activation["application_id"],
         "static_imports": observed_imports,
+        "calendar_source": calendar,
         "product_dependency_and_resource_closure": "not-admitted",
         "product_platform_and_activation_profile": "not-admitted",
         "files": {name: {"disposition": value, "bytes": initial[name][4],
@@ -3441,7 +3533,7 @@ def execute(root: Path, args, report: dict) -> None:
     if args.lane == "windows":
         source_identity.update({name: sha256(root / name) for name in WINDOWS_PE_INPUT_FILES})
     if ui_tools:
-        source_identity.update({name: sha256(root / name) for name in WINDOWS_UI_INPUT_FILES})
+        source_identity.update(windows_ui_source_identity(root))
         for role in ("ui", "observe"):
             report[f"{role}_versioninfo"] = {
                 "source_stage": "source", "tools": {mount: {"path": str(path), "sha256": digest}
@@ -3662,7 +3754,9 @@ def execute(root: Path, args, report: dict) -> None:
             run(label, command)
         for label, command in text_contract_commands(args.lane, schema_version=policy["schema_version"]):
             run(label, command)
+        msix_calendar: dict[str, object] | None = None
         if ui_tools:
+            msix_calendar = check_msix_calendar_generation(source, source_identity, run)
             run("ui-versioninfo-controls", ["python3", "-X", "dev", "-Werror", "-B", "-m", "unittest",
                                             "discover", "-s", "scripts/tests", "-p", "test_windows_versioninfo.py", "-v"])
         if args.lane == "windows":
@@ -3755,7 +3849,7 @@ def execute(root: Path, args, report: dict) -> None:
         if args.lane == "windows":
             final_source.update({name: sha256(root / name) for name in WINDOWS_PE_INPUT_FILES})
         if ui_tools:
-            final_source.update({name: sha256(root / name) for name in WINDOWS_UI_INPUT_FILES})
+            final_source.update(windows_ui_source_identity(root))
         if sdk_inputs:
             final_source[SDK.POLICY] = sha256(root / SDK.POLICY)
             try:
@@ -3787,6 +3881,9 @@ def execute(root: Path, args, report: dict) -> None:
         if base_artwork is not None and msix_inspection is None:
             raise ENV.Incomplete("Windows MSIX base artwork has no checked authoring generation.")
         if msix_inspection is not None:
+            if msix_calendar != read_msix_calendar_source(source, source_identity):
+                raise ENV.Incomplete("Windows MSIX calendar source changed before export.")
+            msix_inspection["calendar_source"] = msix_calendar
             report["msix_assembly_inputs"] = msix_inspection
         if args.output_dir:
             output = (args.output_dir.parent.resolve(strict=True) / args.output_dir.name

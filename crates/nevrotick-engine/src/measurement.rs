@@ -20,7 +20,10 @@ use time_domain::{
     UtcCoordinateQ32, exchange_arithmetic, unfold_ntp,
 };
 
-use super::{SoftwareClock, SourceConfigurationSnapshot, SourceScale, TransportFacts};
+use super::{
+    SoftwareClock, SourceConfigurationSnapshot, SourceScale, TransportFacts,
+    ordinary_peer_timestamps_present,
+};
 
 /// Exact scale of an NTP fractional second.
 const Q32_SCALE: i128 = 1_i128 << 32;
@@ -573,8 +576,7 @@ fn require_time_reply(header: RawHeader) -> Result<(), MeasurementRefusal> {
         || header.mode() != 4
         || !(1..=15).contains(&header.stratum())
         || header.leap_indicator() == 3
-        || header.receive_timestamp().bits() == 0
-        || header.transmit_timestamp().bits() == 0
+        || !ordinary_peer_timestamps_present(header)
     {
         return Err(MeasurementRefusal::Protocol);
     }
