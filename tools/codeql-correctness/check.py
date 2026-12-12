@@ -14,6 +14,8 @@ import tomllib
 from typing import NamedTuple
 from zipfile import ZipFile
 
+# The workflow enters the freshly verified bundle directory before starting Python.
+CODEQL = "./codeql/codeql"
 PACK = Path(__file__).resolve().parent
 ROOT = PACK.parents[1]
 MARKER = re.compile(r"\{\{([^{}\n]+?)=>([^{}\n]+?)\}\}")
@@ -153,7 +155,7 @@ def check_inputs(source: Path, database: Path) -> None:
         print(f"Verified {len(files)} archived source and control files.")
 
 
-def read_rows(codeql: Path, database: Path) -> list[Row]:
+def read_rows(database: Path) -> list[Row]:
     """Verify one complete BQRS table per query before interpreting any rows."""
     outputs = database / "results/nevrotick/rust-correctness/queries"
     expected = {p.stem for p in (PACK / "queries").glob("*.ql")}
@@ -163,7 +165,7 @@ def read_rows(codeql: Path, database: Path) -> list[Row]:
     for name in sorted(expected):
         result = outputs / (name + ".bqrs")
         info = json.loads(subprocess.check_output(
-            [codeql, "bqrs", "info", "--format=json", result], timeout=30))
+            [CODEQL, "bqrs", "info", "--format=json", result], timeout=30))
         table, = info["result-sets"]
         count = table["rows"]
         if table["name"] != "#select" or type(count) is not int or not 0 <= count <= 4096:
@@ -171,7 +173,7 @@ def read_rows(codeql: Path, database: Path) -> list[Row]:
         if result.stat().st_size > 4 * 1024 * 1024:
             raise ValueError(f"Oversized results for {name}")
         data = json.loads(subprocess.check_output(
-            [codeql, "bqrs", "decode", "--format=json", result], timeout=30))
+            [CODEQL, "bqrs", "decode", "--format=json", result], timeout=30))
         values = data["#select"]["tuples"]
         if len(values) != count:
             raise ValueError(f"Incomplete decode for {name}")
@@ -228,14 +230,11 @@ def verify(sites: set[Site], rows: list[Row]) -> None:
     summary = (f"PASS {len(sites)} source sites, {len(sites)} healthy and {len(sites)} faulty controls. "
                "The two general checks found only the three duration and four getter controls.")
     print(summary)
-    if output := os.environ.get("GITHUB_STEP_SUMMARY"):
-        with Path(output).open("a") as stream:
-            print(summary, file=stream)
 
 
-def run(codeql: Path, work: Path) -> None:
+def run(work: Path) -> None:
     """Run a fresh, offline source projection, then evaluate only this pack."""
-    if json.loads(subprocess.check_output([codeql, "version", "--format=json"], timeout=20))["version"] != "2.27.3":
+    if json.loads(subprocess.check_output([CODEQL, "version", "--format=json"], timeout=20))["version"] != "2.27.3":
         raise ValueError("This pack requires the pinned 2.27.3 Rust bundle")
     sysroot = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True, timeout=10).strip())
     if not (sysroot / "lib/rustlib/src/rust/library/core/src/lib.rs").is_file():
@@ -248,14 +247,14 @@ def run(codeql: Path, work: Path) -> None:
     env = {"PATH": f"{sysroot}/bin:/usr/bin:/bin", "HOME": str(work), "LANG": "C.UTF-8",
            "CARGO_NET_OFFLINE": "true", "RAYON_NUM_THREADS": "2"}
     limits = ["--threads=2", "--ram=5000"]
-    subprocess.run([codeql, "database", "create", database, "--language=rust", "--build-mode=none",
-                    f"--source-root={source}", *limits], cwd=work, env=env, timeout=600, check=True)
+    subprocess.run([CODEQL, "database", "create", database, "--language=rust", "--build-mode=none",
+                    f"--source-root={source}", *limits], env=env, timeout=600, check=True)
     check_inputs(source, database)
-    subprocess.run([codeql, "database", "run-queries", *limits, database, PACK / "queries"],
-                   cwd=work, env=env, timeout=900, check=True)
-    verify(sites, read_rows(codeql, database))
+    subprocess.run([CODEQL, "database", "run-queries", *limits, database, PACK / "queries"],
+                   env=env, timeout=900, check=True)
+    verify(sites, read_rows(database))
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="nevrotick-correctness-") as scratch:
-        run(Path(sys.argv[1]).resolve(strict=True), Path(scratch))
+        run(Path(scratch))

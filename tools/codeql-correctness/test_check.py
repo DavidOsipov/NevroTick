@@ -22,7 +22,6 @@ class EvidenceTests(unittest.TestCase):
         self.rows.extend(check.Row("getter-field", path, 1, 2, wanted, got)
                          for path, wanted, got in check.GETTERS)
 
-    @patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""})
     def test_complete(self) -> None:
         with redirect_stdout(io.StringIO()):
             check.verify(self.sites, self.rows)
@@ -79,4 +78,4 @@ class EvidenceTests(unittest.TestCase):
             replies = [b'{"result-sets":[{"name":"#select","rows":1}]}', b'{"#select":{"tuples":[]}}']
             with patch("subprocess.check_output", side_effect=replies), self.assertRaisesRegex(
                     ValueError, "Incomplete decode"):
-                check.read_rows(root / "codeql", root)
+                check.read_rows(root)

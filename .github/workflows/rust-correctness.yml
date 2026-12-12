@@ -56,5 +56,7 @@ jobs:
           done
           tar --zstd -xf correctness/bundle.tar.zst -C correctness
       - name: Run the source checks and their paired controls
+        working-directory: ${{ runner.temp }}/correctness
         run: |
-          python3 -I -B tools/codeql-correctness/check.py "${RUNNER_TEMP}/correctness/codeql/codeql"
+          python3 -I -B -u "${GITHUB_WORKSPACE}/tools/codeql-correctness/check.py" | tee checks.log
+          tail -n 1 checks.log >> "${GITHUB_STEP_SUMMARY}"

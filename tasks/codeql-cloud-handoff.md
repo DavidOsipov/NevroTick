@@ -1065,3 +1065,15 @@ workflows passed the configured offline workflow checks. The bounded archive
 download and digest were exercised. The cloud environment needed a separate
 Rust installation step after the hosted preparation script lost DNS access.
 The GitHub-hosted job remains a separate check on the published candidate.
+
+**Hosted readback and follow-up.** The [initial PR 48 job](https://github.com/DavidOsipov/NevroTick/actions/runs/48942163037/job/150529461168)
+passed on merge candidate `986b640` with Rust 1.100.0, all 284 archived inputs
+and the same 163 rows. A separate cloud check seeded one source change in
+each of eight disposable member copies. The runner rejected exactly nine
+roles, including both slots for a single T2/T3 swap. The PR leaves the product
+files unchanged.
+
+The follow-up makes the verified bundle the job's working directory and
+binds Python to a fixed CLI command. The workflow writes its own summary.
+The first hosted result predates this runner adjustment. Review the new
+candidate's job separately.
