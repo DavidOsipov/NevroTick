@@ -171,6 +171,9 @@ class DescriptorReadControls(PrivateDirectoryControls):
                     mode = 0o644 if case == "wrong-mode" else 0o600
                     descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC, mode)
                     with os.fdopen(descriptor, "wb") as stream:
+                        # A private umask can otherwise turn the wrong-mode fixture into a valid lock.
+                        os.fchmod(stream.fileno(), mode)
+                        self.assertEqual(stat.S_IMODE(os.fstat(stream.fileno()).st_mode), mode)
                         stream.write(b"x" * (4097 if case == "oversized" else 1))
                 try:
                     require_refusal()

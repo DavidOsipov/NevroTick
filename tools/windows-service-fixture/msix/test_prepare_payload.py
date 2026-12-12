@@ -3,6 +3,7 @@
 
 from collections.abc import Callable
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from copy import deepcopy
 import errno
 from hashlib import sha256
 import io
@@ -16,6 +17,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from uuid import UUID
 
 import prepare_payload as producer
 import check_package as package_reader
@@ -328,14 +330,39 @@ def write_guarded_role_export(linked: Path) -> tuple[
         (linked / pdb_name).write_bytes(pdb)
         (linked / (map_stem + ".map")).write_bytes(mapping)
         images[image_name] = image
+        # Literal expectations from the COFF, load-config and CodeView fixture
+        # above. Do not use the reader under test to manufacture a receipt.
+        identity: str = str(UUID(bytes_le=guid))
+        role: str = stem.removeprefix("nevrotick-lab-s02-")
+        owner: str = "scripts/cross-link-service-fixture.py:run"
         rows[stem] = {
             "image": (logical / image_name).as_posix(), "image_sha256": sha256(image).hexdigest(),
             "pdb": (logical / pdb_name).as_posix(), "pdb_sha256": sha256(pdb).hexdigest(),
-            "raw_pe": {"baseline_entry": {
-                "entry_rva": 0x1010, "crt_startup_rva": 0x1030,
-                "image_base": 0x140000000, "tls_callback_table_rva": 0,
-                "direct_import_modules": [], "map_sha256": sha256(mapping).hexdigest(),
-            }},
+            "pdb_identity": {"guid": identity, "age": 1, "sha256": sha256(pdb).hexdigest()},
+            "raw_pe": {
+                "machine": "AMD64", "format": "PE32+", "subsystem": "console",
+                "image_sha256": sha256(image).hexdigest(), "dll_characteristics": 0x4160,
+                "file_characteristics": 0x22, "sections": 1, "relocations_bytes": 12,
+                "dependent_load_flags": 0xA00, "guard_flags": 0x10000500, "guard_function_count": 2,
+                "extended_dll_characteristics": 3, "codeview_path": pdb_name,
+                "codeview_guid": identity, "codeview_age": 1,
+                "limit": "Static image declarations only; no native mitigation or service behavior is qualified.",
+                "baseline_entry": {
+                    "entry_rva": 0x1010, "crt_startup_rva": 0x1030,
+                    "image_base": 0x140000000, "tls_callback_table_rva": 0,
+                    "direct_import_modules": [], "map_sha256": sha256(mapping).hexdigest(),
+                },
+            },
+            "source_role": {
+                "role": "lab-" + role, "artifact": image_name, "package": "nevrotick-windows-service-fixture",
+                "cargo_manifest": "tools/windows-service-fixture/Cargo.toml",
+                "entry_source": f"tools/windows-service-fixture/src/bin/{role}.rs",
+                "cargo_target": "declared-bin", "required_features": [], "subsystem": "console",
+                "source_state": "fixture", "activation_owner": "SCM-laboratory-controller",
+                "entry_scope": "rust-entry-source-only", "preentry_owner": owner,
+                "runtime_policy": "pending-complete-role-qualification",
+            },
+            "selected_preentry_owner": owner,
         }
     entry_object: bytes = b"fixture guard object"
     (linked / "service-entry.obj").write_bytes(entry_object)
@@ -365,6 +392,9 @@ class GuardedRoleTests(unittest.TestCase):
         self.report.pop("baseline_entry")
         for row in self.rows.values():
             row.pop("raw_pe")
+            row.pop("pdb_identity")
+            row.pop("source_role")
+            row.pop("selected_preentry_owner")
         pin: str = self.pin()
         self.assertEqual(producer.role_images(self.receipt, pin), self.images)
         with self.assertRaisesRegex(ValueError, "Expected a guarded two-role link receipt"):
@@ -431,6 +461,53 @@ class GuardedRoleTests(unittest.TestCase):
         guard["entry_rva"] = 0x1010
         guard["crt_startup_rva"] = 0x1030
         self.assertEqual(producer.role_images(self.receipt, self.pin(), require_baseline_entry=True), self.images)
+
+    def test_guarded_roles_require_exact_pe_pdb_and_source_declarations(self) -> None:
+        engine, broker = producer.BINS
+        original = deepcopy(self.rows)
+        for stem, group, field, value in (
+            (engine, "raw_pe", "guard_function_count", 2.0),
+            (broker, "raw_pe", "image_sha256", original[engine]["image_sha256"]),
+            (engine, "raw_pe", "codeview_path", "other.pdb"),
+            (broker, "raw_pe", "dependent_load_flags", 0),
+            (engine, "pdb_identity", "age", True),
+            (broker, "pdb_identity", "sha256", original[engine]["pdb_sha256"]),
+            (broker, "pdb_identity", "guid", original[engine]["pdb_identity"]["guid"]),
+            (engine, "source_role", "runtime_policy", "qualified"),
+            (broker, "source_role", "required_features", ["other"]),
+            (engine, "", "source_role", original[broker]["source_role"]),
+            (broker, "", "selected_preentry_owner", "toolchain"),
+            (engine, "", "unlisted", True),
+        ):
+            with self.subTest(stem=stem, group=group, field=field):
+                row = deepcopy(original[stem])
+                target = row[group] if group else row
+                target[field] = value
+                self.report["artifacts"] = {**original, stem: row}
+                with self.assertRaisesRegex(ValueError, "Guarded link"):
+                    producer.role_images(self.receipt, self.pin(), require_baseline_entry=True)
+
+        for missing in (("pdb_identity",), ("source_role",), ("selected_preentry_owner",),
+                        ("source_role", "selected_preentry_owner")):
+            with self.subTest(missing=missing):
+                self.report["artifacts"] = {
+                    stem: {key: value for key, value in row.items() if key not in missing}
+                    for stem, row in original.items()
+                }
+                with self.assertRaisesRegex(ValueError, "Guarded link"):
+                    producer.role_images(self.receipt, self.pin(), require_baseline_entry=True)
+        self.report["artifacts"] = original
+        self.assertEqual(producer.role_images(self.receipt, self.pin(), require_baseline_entry=True), self.images)
+
+    def test_guarded_roles_refuse_missing_source_policy_before_image_reads(self) -> None:
+        pin: str = self.pin()
+        empty: Path = self.receipt.parent
+        logical: Path = producer.RECEIPTS.relative_to(producer.ROOT)
+        with (patch.object(producer, "ROOT", empty), patch.object(producer, "RECEIPTS", empty / logical),
+              patch.object(producer, "read_export_pair") as read_pair):
+            with self.assertRaisesRegex(ValueError, "Guarded link source role policy unavailable"):
+                producer.role_images(self.receipt, pin, require_baseline_entry=True)
+            read_pair.assert_not_called()
 
     def test_guarded_roles_bind_all_selected_source_pins(self) -> None:
         expected: dict[str, str] = {

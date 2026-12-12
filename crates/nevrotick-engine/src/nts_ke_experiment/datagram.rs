@@ -402,13 +402,18 @@ mod reached {
         /// No arbitrary callback, allocation, formatter, crypto or await runs
         /// under this guard. The closed test branch returns predeclared facts.
         /// # Errors
-        /// Preserve endpoint, repeat, capture and original-deadline refusal
-        /// before the syscall, without reversing the ledger's earlier archive.
+        /// Preserve endpoint, repeat, capture and original-deadline refusal.
+        /// The entire pre-send bracket must fit the original invocation window.
+        /// Managed capture may begin only once the full handshake has completed.
+        /// The trailing observation still governs expiry and both policy floors.
+        /// A successor's entire pre-send bracket must follow the first commit
+        /// before charging either policy floor or sending. Keep the ledger archive.
         pub(in super::super) fn submit(
             self,
             packet: &[u8],
             remote: SocketAddr,
             authentication: Option<FullAuthenticationBracket>,
+            prior_commit: Option<Instant>,
         ) -> Result<(SendOutcome, Option<ProtectedSendStamp>), Failure> {
             let Self { backend, mut guard } = self;
             if remote != backend.remote || backend.send.is_some() {
@@ -432,15 +437,19 @@ mod reached {
             let bracket: SoftwareClock = before.software();
             check_capture_order(bracket.monotonic(), bracket.monotonic_after())?;
             guard.control.published(bracket.monotonic_after())?;
+            check_capture_order(guard.control.control.origin, bracket.monotonic())?;
             if guard.policy.is_some()
                 && !authentication.is_some_and(|authentication: FullAuthenticationBracket| {
                     authentication.fits_window(
                         guard.control.control.origin,
                         guard.control.control.handshake_deadline,
-                    ) && authentication.completed_at(bracket.monotonic_after())
+                    ) && authentication.completed_at(bracket.monotonic())
                 })
             {
                 return Err(Failure::TlsProfile);
+            }
+            if let Some(committed_at) = prior_commit {
+                check_capture_order(committed_at, bracket.monotonic())?;
             }
             let stamp: Option<ProtectedSendStamp> =
                 guard.reserve(remote, &backend.identity, bracket.monotonic_after())?;
@@ -485,7 +494,7 @@ mod reached {
             backend.send = Some((before, after, packet.len()));
             // Preserve completed-send custody before any fixture refusal or Stop.
             #[cfg(test)]
-            match &backend.io {
+            match &mut backend.io {
                 #[cfg(any(windows, all(test, target_os = "linux")))]
                 Io::Native(_) => {}
                 Io::Script(script) => {
@@ -519,7 +528,7 @@ mod reached {
 
     /// Check inclusive ordering of two already captured monotonic coordinates.
     ///
-    /// Callers check the pre-send bracket and the gaps between send and read
+    /// Callers check both send brackets and the gaps between send and read
     /// captures. They separately enforce the original deadline and Control.
     /// # Errors
     /// Refuse reversed observations; equal coordinates remain a valid neighbor.
@@ -2014,6 +2023,7 @@ mod reached {
     /// Send once and run the same concrete readiness/receive future in both modes.
     /// # Errors
     /// Retain original readiness, capture, completion and selected packet refusals.
+    /// A reversed send return preserves submission costs and stops before read readiness.
     async fn drive_prepared<'control>(
         association: &mut AssociationOwner<'_>,
         control: &'control Control,
@@ -2033,6 +2043,10 @@ mod reached {
         check_capture_order(
             send_before.software().monotonic_after(),
             send_after_bracket.monotonic(),
+        )?;
+        check_capture_order(
+            send_after_bracket.monotonic(),
+            send_after_bracket.monotonic_after(),
         )?;
         let mut buffer = Zeroizing::new([0; RECEIVE_BYTES]);
         let mut pending_policy: Option<LivePolicy> =

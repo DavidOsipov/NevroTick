@@ -72,7 +72,7 @@ use std::{
 };
 
 use nevrotick_engine::{
-    CertificateTimeProvenance, ExperimentalReferenceNs, KePreviewTarget,
+    CertificateTimeProvenance, ExperimentalReferenceNs, KePreviewTarget, ManagedPowerObservation,
     ManagedProtectedPairReport, ManagedProtectedPlan, ManagedProtectedReceipt,
     ManagedProtectedReport, ManagedProtectedRestriction, ManagedProtectedTerminal,
     ProtectedNativeCaptureSpan, ProtectedNativeClockObservation, ProtectedNativeJobCaptureRefusal,
@@ -1504,7 +1504,8 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
         .nominal_references()
         .map_err(|_| SetupFailure::ManagedPairOrder)?
         .ok_or(SetupFailure::ManagedPairOrder)?;
-    if pair.native_capture_order() != Some(Ok(()))
+    if pair.power_observation_between_jobs() != Some(ManagedPowerObservation::NoEventObserved)
+        || pair.native_capture_order() != Some(Ok(()))
         || pair.clock_observations_between_jobs() != Some(Ok(()))
         || first_initial.same_invocation(second_initial)
         || first_initial.same_ke_association(second_initial)

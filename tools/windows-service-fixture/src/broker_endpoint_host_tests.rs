@@ -599,12 +599,12 @@ fn fixed_accept_clock() -> TestClock {
 }
 
 /// Give direct worker controls the same checked borrow as the invocation uses.
-fn test_connection<'a>(
+fn test_connection<'a, C: Clock>(
     observed: &'a mut ObservedClock,
-    clock: &'a mut TestClock,
+    clock: &'a mut C,
     notification: &'a StopNotification,
     cutoff: &'a mut Option<Instant>,
-) -> RunningConnection<'a, TestClock> {
+) -> RunningConnection<'a, C> {
     RunningConnection {
         run_deadline: observed.last_trusted + Duration::from_secs(60),
         observed,
@@ -1098,6 +1098,109 @@ fn broker_worker_fences_running_accept_refusal_and_unexpected_completion() {
             &[EndpointCall::Begin(None), EndpointCall::Close(None)]
         };
         assert_eq!(recorded.calls, expected);
+    }
+    #[cfg(not(windows))]
+    check_signal_at_accept();
+}
+
+/// One callback inside the actual connection admission's time observation.
+#[cfg(not(windows))]
+struct ControlOnRead<'a> {
+    /// Fixed time below both cutoffs.
+    now: Instant,
+    /// Deliver exactly once at the first connection edge.
+    pending: Option<&'a dyn Fn()>,
+}
+
+#[cfg(not(windows))]
+impl Clock for ControlOnRead<'_> {
+    /// Keep the same instant across observations, varying only the signal.
+    fn now(&mut self) -> Instant {
+        if let Some(deliver_control) = self.pending.take() {
+            deliver_control();
+        }
+        self.now
+    }
+}
+
+/// A successful notice permits one accept. Its failed neighbor permits none.
+/// # Panics
+/// Fails on changed admission, missing native failure or incorrect cleanup.
+#[cfg(not(windows))]
+fn check_signal_at_accept() {
+    static SOURCES: [BrokerClockChanges; 2] = [const { BrokerClockChanges::new() }; 2];
+    let failed: NativeError = NativeError::new(NativeOperation::BrokerWakeSignal, 5);
+    for (fault, changes) in [None, Some(failed)].into_iter().zip(&SOURCES) {
+        let trace: RefCell<EndpointTrace> = RefCell::default();
+        let observations: Rc<RefCell<Observations>> = Rc::default();
+        let wake: WorkerWake = WorkerWake::current();
+        let mut observed: ObservedClock = ObservedClock::new(&mut fixed_accept_clock());
+        let stop: StopNotification = StopNotification::new();
+        let mut cutoff: Option<Instant> = None;
+        let reader: NativeBrokerReader = NativeBrokerReader::new(changes, || Ok(47));
+        assert!(changes.arm());
+        let callback = || {
+            assert_eq!(
+                crate::broker_clock_change::dispatch(
+                    Some(changes),
+                    &stop,
+                    16,
+                    0,
+                    || Some(fault.map_or(Ok(()), Err)),
+                    || {}
+                ),
+                0
+            );
+        };
+        let mut clock: ControlOnRead<'_> = ControlOnRead {
+            now: observed.last_trusted,
+            pending: Some(&callback),
+        };
+        let mut connection: RunningConnection<'_, ControlOnRead<'_>> =
+            test_connection(&mut observed, &mut clock, &stop, &mut cutoff);
+        connection.status_source = Some(&reader);
+        let acquire = || -> Result<TestEndpoint<'_>, NativeError> {
+            Ok(TestEndpoint {
+                observations: &observations,
+                endpoints: &trace,
+                failure: None,
+                accept: CANCELLABLE_ACCEPT,
+                polls: 0,
+            })
+        };
+        let mut worker: BrokerEndpointWorker<_, TestEndpoint<'_>> =
+            BrokerEndpointWorker::new(acquire);
+        assert_eq!(worker.poll_prepare(&wake), Poll::Ready(Ok(())));
+        assert_eq!(worker.activate(connection.run_deadline), Ok(()));
+        let wait: Result<ConnectionWait, WorkerFailure> =
+            worker.poll_running_with_connection(&wake, &mut connection);
+        assert_eq!(connection.failure, fault.map(FixtureError::Native));
+        assert_eq!(connection.closed, fault.is_some());
+        assert!(clock.pending.is_none() && !stop.stop_requested());
+        assert_eq!(cutoff.is_some(), fault.is_none());
+        worker.request_cancel(&wake);
+        assert_eq!(
+            worker.poll_finished(&wake),
+            WorkerFinish::Finished(WorkerCompletion {
+                operation_failure: None,
+                cleanup_failure: None,
+            })
+        );
+        if fault.is_some() {
+            assert_eq!(wait, Ok(ConnectionWait::Service));
+            assert_eq!(trace.borrow().calls, [EndpointCall::Close(None)]);
+        } else {
+            assert!(matches!(wait, Ok(ConnectionWait::Cutoff(_))));
+            assert_eq!(
+                trace.borrow().calls,
+                [
+                    EndpointCall::Begin(None),
+                    EndpointCall::Cancel(None),
+                    EndpointCall::Poll(None),
+                    EndpointCall::Close(None)
+                ]
+            );
+        }
     }
 }
 

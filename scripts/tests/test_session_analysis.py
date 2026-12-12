@@ -693,9 +693,18 @@ class SessionAnalysisTests(unittest.TestCase):
                         MODULE.session_windows_control(owned, policy, report, MODULE.time.monotonic() + 300)
 
     def test_explicit_dispatch_preserves_other_roles(self):
+        args: SimpleNamespace = SimpleNamespace(profile="session", lane="coverage")
         with patch.object(MODULE, "execute_session_profile") as selected, patch.object(MODULE, "read_policy") as legacy:
-            MODULE.execute(SimpleNamespace(profile="session"), {})
-            selected.assert_called_once(); legacy.assert_not_called()
+            for lane, reason in (
+                ("baseline", "baseline requires --profile ke_association or source_policy$"),
+                ("fixtures", "fixtures requires --profile ke_association$"),
+            ):
+                with self.subTest(lane=lane), self.assertRaisesRegex(MODULE.Incomplete, reason):
+                    MODULE.execute(SimpleNamespace(profile="session", lane=lane), {})
+            selected.assert_not_called()
+            MODULE.execute(args, {})
+            selected.assert_called_once_with(args, {})
+            legacy.assert_not_called()
 
     def test_all_lane_uses_only_session_coverage_and_existing_mutation_custody(self):
         admission, policy = fixture()

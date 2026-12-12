@@ -63,6 +63,8 @@ HISTORICAL_CAUSAL_INPUTS = {
     'adaptive.rs.txt': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
     'adaptive_horizon.rs.txt': '0e11036470d6c08a9e5de7e881829d587130c10109976b8c15678eb329cab81e',
     'adaptive_horizon-expanded.rs.txt': '40a2ef6e91b4fc546877f26d4db29e59d3712ea0689ed521a58671475b5370ab',
+    'phase_plan_lifecycle-cbd92ed6.rs.txt': 'cbd92ed6b3d7cd03dc04689e503916fb6553a5cea0f1ceaa213d14145085c0f5',
+    'automatic_correction-4b974d8e.rs.txt': '4b974d8e7ab18de42bb8041f3ae57e9581384831364feecd8d45b176eec8bcea',
     'tool-manifest.json.txt': '8a156a5573626d7aebb868f257436306c79c2ff64fa3ee3b9357482363ac007d',
 }
 
@@ -965,6 +967,15 @@ def synthetic_policy():
 def reviewed_maps(count=100):
     """Synthetic whole-file descriptors; no real generated variants are claimed."""
     return {owner: {"count": count, "sha256": "b" * 64} for owner in OWNERS}
+
+
+def capture_reviewed_test(root: Path, identity: dict[str, str], source: str, fixture: str) -> None:
+    """Supply a hash-checked historical guard or Result owner only to its decoder."""
+    raw: bytes = historical_causal_bytes(fixture)
+    path: Path = root / source
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(raw)
+    identity[source] = hashlib.sha256(raw).hexdigest()
 
 
 def capture_current_core_source(root: Path) -> dict[str, str]:
@@ -2871,6 +2882,8 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
     def test_actual_nine_parent_imported_guard_rows_keep_their_real_assertion_owner(self):
         with tempfile.TemporaryDirectory() as directory:
             root, identity = self.causal_fixture(directory)
+            capture_reviewed_test(root, identity, "crates/time-core/tests/private/phase_plan_lifecycle.rs",
+                                  "phase_plan_lifecycle-cbd92ed6.rs.txt")
             observed = 0
             for key, case in _PHASE_STEP_PARENT_CAUSAL_SPECIMENS.items():
                 if not case["guard_assertions"]:
@@ -3455,6 +3468,7 @@ def equivalence_source_bytes(name: str) -> bytes:
     """
     retained: dict[str, str] = {
         "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs": "phase_plan-06e86faf.rs.txt",
+        "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs": "automatic-541bab83.rs.txt",
         "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs": "step-48121db9.rs.txt",
     }
     if name in retained:
@@ -3694,7 +3708,7 @@ class AutomaticEquivalenceAdmissionTests(unittest.TestCase):
 
 
 # Fixed bodies transcribed from the seven 9904712 selector raw logs. These are
-# decoder inputs only; current-source copies below do not qualify those old runs.
+# decoder inputs only. The retained test source supplies no campaign credit.
 AUTOMATIC_RECORDED_RESULT_BODIES: dict[str, tuple[str, ...]] = {
     "reference_input::rate_delivery::phase_plan::automatic::comparison_tests::automatic_error_diagnostics_keep_closed_text_and_original_typed_sources":
         ('Error: "configuration retains its original numerical cause"',),
@@ -3727,19 +3741,14 @@ AUTOMATIC_RECORDED_RESULT_BODIES: dict[str, tuple[str, ...]] = {
 
 
 class AutomaticResultRegistryControls(unittest.TestCase):
-    """Current-byte reader controls, without reclassifying any historical campaign."""
+    """Exact reviewed test owners, without reclassifying any historical campaign."""
 
     def fixture(self, directory: str) -> tuple[Path, dict[str, str], dict[str, object], str]:
         root: Path
         identity: dict[str, str]
         root, identity = PhaseStepCampaignReaderControls.private_fixture(self, directory)
-        name: str
-        for name in ("crates/time-core/tests/automatic_correction.rs",):
-            raw: bytes = (ROOT / name).read_bytes()
-            path: Path = root / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(raw)
-            identity[name] = hashlib.sha256(raw).hexdigest()
+        capture_reviewed_test(root, identity, "crates/time-core/tests/automatic_correction.rs",
+                              "automatic_correction-4b974d8e.rs.txt")
         # This is the actual recorded selector 563:9 replacement. Reconstruct
         # only the diff against unmodified current product bytes, never test text.
         owner: str = OWNERS["automatic_selector"]
@@ -3770,6 +3779,24 @@ class AutomaticResultRegistryControls(unittest.TestCase):
         text += "failures:\n" + "".join(f"    {name}\n" for name, _ in rows)
         return (text + f"\ntest result: FAILED. 0 passed; {len(rows)} failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
                 + f"error: test failed, to rerun pass `-p time-core {target}`\n")
+
+    def test_rebinding_current_automatic_test_cannot_admit_a_historical_result(self) -> None:
+        """Require the actual consumer to refuse changed test bytes even after outer rehash."""
+        with tempfile.TemporaryDirectory() as directory:
+            root, identity, mutant, diff = self.fixture(directory)
+            source: str = "crates/time-core/tests/automatic_correction.rs"
+            name: str = "automatic_phase_receipt_stages_one_witness_across_both_clock_pairs"
+            sections = self.sections(name, AUTOMATIC_RECORDED_RESULT_BODIES[name][0])
+            rows = MODULE._baseline_feedback_result_sections(
+                sections, root, identity, mutant, diff, LEGACY_ROLE)
+            self.assertEqual([row["kill_credit"] for row in rows], [0])
+            current: bytes = (ROOT / source).read_bytes()
+            self.assertNotEqual(current, (root / source).read_bytes())
+            (root / source).write_bytes(current)
+            identity[source] = hashlib.sha256(current).hexdigest()
+            with self.assertRaisesRegex(MODULE.Incomplete, "Result test source differs"):
+                MODULE._baseline_feedback_result_sections(
+                    sections, root, identity, mutant, diff, LEGACY_ROLE)
 
     def test_all_21_recorded_automatic_result_pairs_are_exactly_zero_credit(self) -> None:
         directory: str
@@ -4011,6 +4038,8 @@ class GroupedPhaseStepReaderControls(unittest.TestCase):
         root, identity, mutant, diff = AutomaticResultRegistryControls.fixture(self, directory)
         # Literal expected names below are independent of production formatting.
         identity.update(capture_current_core_source(root))
+        capture_reviewed_test(root, identity, "crates/time-core/tests/automatic_correction.rs",
+                              "automatic_correction-4b974d8e.rs.txt")
         self.assertEqual(MODULE._captured_core_test_layout(root, identity), "grouped")
         return root, identity, mutant, diff
 

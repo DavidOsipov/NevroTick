@@ -521,10 +521,13 @@ def _new_staging_directory(parent: int) -> tuple[str, int]:
         try:
             descriptor = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
                                  dir_fd=parent)
-        except BaseException:
+        except BaseException as error:
             # Creation has transferred custody even if acquiring the child FD
             # fails. No caller has received the name yet, so release it here.
-            os.rmdir(name, dir_fd=parent)
+            try:
+                os.rmdir(name, dir_fd=parent)
+            except OSError:
+                error.add_note("Private staging cleanup failed.")
             raise
         return name, descriptor
     raise MetadataError("output-staging-collision-budget")

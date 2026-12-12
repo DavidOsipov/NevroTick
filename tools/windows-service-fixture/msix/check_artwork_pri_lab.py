@@ -2,10 +2,12 @@
 """Check both MakePRI outputs and optionally publish the complete pack inputs."""
 
 import argparse
+from io import TextIOWrapper
 import json
 import os
 from pathlib import Path
 import sys
+from typing import TextIO
 from uuid import UUID
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -180,6 +182,21 @@ def readback(
     return receipt
 
 
+def optional_console_line(stream: TextIO | None, message: str, *notes: str) -> None:
+    """Report status without letting a failed diagnostic alter the publication verdict."""
+    if stream is None:
+        return
+    try:
+        if isinstance(stream, TextIOWrapper) and (stream is sys.__stdout__ or stream is sys.__stderr__):
+            # Avoid a buffered retry at interpreter shutdown on a broken pipe.
+            line: str = "\n".join((message, *notes)) + "\n"
+            os.write(stream.fileno(), line.encode(stream.encoding, stream.errors))
+        else:
+            print(message, *notes, sep="\n", file=stream, flush=True)
+    except (AttributeError, OSError, ValueError):
+        pass
+
+
 def main() -> int:
     """Print the complete payload-staging receipt only after all held checks pass."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
@@ -194,6 +211,11 @@ def main() -> int:
     if not all(is_sha256(pin) for pin in
                (args.handoff_receipt_sha256, args.guest_report_sha256, args.guest_script_sha256)):
         parser.error("independent evidence pins must be lowercase SHA-256 digests")
+    # The caller pins this stream independently of the optional published copy.
+    stream: TextIO | None = getattr(sys, "stdout", None)
+    if stream is None or getattr(stream, "closed", False):
+        optional_console_line(sys.stderr, "ArtworkLab PRI receipt stream unavailable.")
+        return 1
     try:
         receipt: dict[str, object] = readback(
             args.handoff.absolute(), args.handoff_receipt_sha256, args.guest_output.absolute(),
@@ -201,18 +223,18 @@ def main() -> int:
             publish_to=args.output.absolute() if args.output is not None else None,
         )
     except stage.PublicationUncertainError as error:
-        print("ArtworkLab PRI publication unconfirmed after rename.", *getattr(error, "__notes__", ()),
-              sep="\n", file=sys.stderr)
+        optional_console_line(sys.stderr, "ArtworkLab PRI publication unconfirmed after rename.", *getattr(error, "__notes__", ()))
         return 3
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
-        print("ArtworkLab PRI lab readback refused: " + str(error), *getattr(error, "__notes__", ()),
-              sep="\n", file=sys.stderr)
+        optional_console_line(sys.stderr, "ArtworkLab PRI lab readback refused: " + str(error), *getattr(error, "__notes__", ()))
         return 1
     try:
-        sys.stdout.write(receipt_line(receipt))
-        sys.stdout.flush()
-    except OSError:
-        print("ArtworkLab PRI receipt delivery unconfirmed.", file=sys.stderr)
+        line: str = receipt_line(receipt)
+        if sys.stdout is not stream or stream.write(line) != len(line):
+            raise OSError("Incomplete PRI receipt write")
+        stream.flush()
+    except (AttributeError, OSError, ValueError):
+        optional_console_line(sys.stderr, "ArtworkLab PRI receipt delivery unconfirmed.")
         return 3 if args.output is not None else 1
     return 0
 

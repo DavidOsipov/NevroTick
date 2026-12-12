@@ -751,6 +751,13 @@ impl ManagedProtectedReceipt {
         reference_from_instants(self.run_context.origin, send.monotonic(), read.monotonic())
     }
 
+    /// Compare the actual pre-acquisition chart, including allocation identity.
+    fn belongs_to_pair(&self, chart: &Arc<ProtectedPairChart>) -> bool {
+        self.history
+            .pair_chart()
+            .is_some_and(|original: &Arc<ProtectedPairChart>| Arc::ptr_eq(original, chart))
+    }
+
     /// Project the original captures only in their exact pre-acquisition pair chart.
     /// # Errors
     /// Refuse a missing or foreign chart and preserve exact midpoint refusals.
@@ -758,11 +765,7 @@ impl ManagedProtectedReceipt {
         &self,
         chart: &Arc<ProtectedPairChart>,
     ) -> Result<ExperimentalReferenceNs, RelativeMeasurementRefusal> {
-        if !self
-            .history
-            .pair_chart()
-            .is_some_and(|original: &Arc<ProtectedPairChart>| Arc::ptr_eq(original, chart))
-        {
+        if !self.belongs_to_pair(chart) {
             return Err(RelativeMeasurementRefusal::DifferentRun);
         }
         let [send, _, read]: [SoftwareClock; 3] = self.application_clock_captures;
@@ -1337,6 +1340,8 @@ pub struct ManagedProtectedPairReport {
     first: ManagedProtectedReport,
     /// Independent second outcome if the first job earned the second attempt.
     second: Option<Result<ManagedProtectedReport, SourceProtectedProbeFailure>>,
+    /// Sealed by the second activation under the same subscription, retained on join.
+    between_power: Option<ManagedPowerObservation>,
     /// Historical chart originally sent through both independently prepared jobs.
     chart: Arc<ProtectedPairChart>,
     /// Status of the owning observer's single close attempt.
@@ -1354,6 +1359,7 @@ impl ManagedProtectedPairReport {
         Self {
             first,
             second: Some(Ok(second)),
+            between_power: None,
             chart,
             power_unregistration_error: None,
         }
@@ -1370,6 +1376,17 @@ impl ManagedProtectedPairReport {
     #[must_use]
     pub fn second(&self) -> Option<Result<&ManagedProtectedReport, &SourceProtectedProbeFailure>> {
         self.second.as_ref().map(Result::as_ref)
+    }
+
+    /// Read delivery after the first binding retired and before the second activated.
+    ///
+    /// Without two joined jobs under the original subscription, returns `None`.
+    /// An idle event invalidates a combined timing observation even when the
+    /// resumed target legitimately issued a fresh job. Neither job inherits it.
+    /// Absence of observed delivery cannot establish physical clock continuity.
+    #[must_use]
+    pub const fn power_observation_between_jobs(&self) -> Option<ManagedPowerObservation> {
+        self.between_power
     }
 
     /// Compare the original guarded native captures across the job boundary.
@@ -1395,7 +1412,7 @@ impl ManagedProtectedPairReport {
     ///
     /// Success describes compatible settings, ordered QPC brackets with the
     /// same frequency, and nondecreasing raw `FILETIME`. This historical
-    /// diagnostic is separate from each job's checks, packet capture order,
+    /// diagnostic is separate from each job's checks, idle power delivery, packet capture order,
     /// physical clock continuity, calibrated mapping and sample admission.
     /// Without a normally joined second job, returns `None`.
     ///
@@ -1523,6 +1540,41 @@ fn run_pair_member(
     )))
 }
 
+/// Borrow the original chart and, for the second job, the joined terminal receipt.
+/// Only the dormant preparation consumes these bounds. No receipt enters the worker.
+pub(super) struct PairPreparation<'a> {
+    /// The chart observed before either preparation.
+    chart: &'a Arc<ProtectedPairChart>,
+    /// Only the pair owner can supply the preceding ordinary terminal.
+    terminal: Option<&'a ManagedProtectedReceipt>,
+}
+
+impl<'a> PairPreparation<'a> {
+    /// Start a pair with only the original chart bound.
+    pub(super) const fn first(chart: &'a Arc<ProtectedPairChart>) -> Self {
+        Self {
+            chart,
+            terminal: None,
+        }
+    }
+
+    /// Release the original chart for binding before reservation or activation.
+    /// # Errors
+    /// Refuse a foreign terminal or preparation before either required observation.
+    pub(super) fn chart_at(self, origin: Instant) -> Result<&'a Arc<ProtectedPairChart>, Failure> {
+        if origin < self.chart.origin
+            || self
+                .terminal
+                .is_some_and(|prior: &ManagedProtectedReceipt| {
+                    !prior.belongs_to_pair(self.chart) || origin < prior.committed_at()
+                })
+        {
+            return Err(Failure::Control);
+        }
+        Ok(self.chart)
+    }
+}
+
 /// Run two explicit checked jobs within the original cutoff and one owning scope.
 ///
 /// Each job uses its own original reservation and Stop binding. Only two
@@ -1534,7 +1586,7 @@ fn run_pair_member(
 /// Retain terminal operation history and independent observer close status.
 fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
     first: super::Config,
-    second: impl FnOnce() -> Result<super::Config, SourceProtectedProbeFailure>,
+    second: impl FnOnce(&ManagedProtectedReceipt) -> Result<super::Config, SourceProtectedProbeFailure>,
     cutoff: Instant,
     slot: &'static job::WorkerSlot,
     subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
@@ -1547,9 +1599,14 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
     let worker: job::ManagedWorker = job::ManagedWorker::new(slot);
     let target: Arc<super::power_target::PowerTarget> =
         Arc::new(super::power_target::PowerTarget::new());
-    let first_job: super::ManagedObservedJob<'_> =
-        super::prepare_managed_observed(first, Some(cutoff), &worker, &target, Some(&chart))
-            .map_err(SourceProtectedProbeFailure::from_observer_start)?;
+    let first_job: super::ManagedObservedJob<'_> = super::prepare_managed_observed(
+        first,
+        Some(cutoff),
+        &worker,
+        &target,
+        Some(PairPreparation::first(&chart)),
+    )
+    .map_err(SourceProtectedProbeFailure::from_observer_start)?;
     let close: Close = subscribe(Arc::clone(&target)).map_err(|()| {
         SourceProtectedProbeFailure::from_observer_start(ObserverStartError::Registration)
     })?;
@@ -1561,29 +1618,36 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
             &mut read_clock,
         )
         .map(|first: ManagedProtectedReport| {
-            let second: Option<Result<ManagedProtectedReport, SourceProtectedProbeFailure>> =
-                (first.first().is_some()
-                    && matches!(first.terminal(), ManagedProtectedTerminal::Ordinary(_)))
-                .then(|| {
-                    let config: super::Config = second()?;
+            let mut between_power: Option<ManagedPowerObservation> = None;
+            let second: Option<Result<ManagedProtectedReport, SourceProtectedProbeFailure>> = first
+                .ordinary_receipts()
+                .map(|[_, terminal]: [&ManagedProtectedReceipt; 2]| {
+                    let config: super::Config = second(terminal)?;
                     let job: super::ManagedObservedJob<'_> = super::prepare_managed_observed(
                         config,
                         Some(cutoff),
                         &worker,
                         &target,
-                        Some(&chart),
+                        Some(PairPreparation {
+                            chart: &chart,
+                            terminal: Some(terminal),
+                        }),
                     )
                     .map_err(SourceProtectedProbeFailure::from_observer_start)?;
-                    run_pair_member(
+                    let idle: ManagedPowerObservation = job.active.preceding_idle();
+                    let report: ManagedProtectedReport = run_pair_member(
                         job,
                         &mut submit,
                         #[cfg(windows)]
                         &mut read_clock,
-                    )
+                    )?;
+                    between_power = Some(idle);
+                    Ok(report)
                 });
             ManagedProtectedPairReport {
                 first,
                 second,
+                between_power,
                 chart,
                 power_unregistration_error: None,
             }
@@ -1603,7 +1667,7 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
 #[cfg(test)]
 pub(super) fn run_managed_pair_for_test<Close: FnOnce() -> Result<(), NonZeroU32>>(
     first: super::Config,
-    second: impl FnOnce() -> Result<super::Config, SourceProtectedProbeFailure>,
+    second: impl FnOnce(&ManagedProtectedReceipt) -> Result<super::Config, SourceProtectedProbeFailure>,
     cutoff: Instant,
     slot: &'static job::WorkerSlot,
     subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
@@ -1829,7 +1893,7 @@ impl crate::SourcePolicyAuthority {
     ) -> Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> {
         run_managed_pair_with(
             self.protected_config(first)?,
-            || self.protected_config(second),
+            |_| self.protected_config(second),
             cutoff,
             &super::PROCESS_WORKER,
             super::subscribe_managed_power,

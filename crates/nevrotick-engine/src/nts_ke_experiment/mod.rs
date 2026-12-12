@@ -173,6 +173,9 @@ struct Config {
     /// The private constructor creates it; no validation or authority is delegated.
     #[cfg(test)]
     lifetime: Arc<()>,
+    /// Supply one original preparation reading in a controlled worker test.
+    #[cfg(test)]
+    fixture_origin: Option<Instant>,
 }
 
 /// Closed experimental operation selection, never a production acquisition mode.
@@ -279,6 +282,8 @@ impl Config {
             mode: ExchangeMode::Preview,
             #[cfg(test)]
             lifetime: Arc::new(()),
+            #[cfg(test)]
+            fixture_origin: None,
         })
     }
 
@@ -306,6 +311,8 @@ impl Config {
             mode,
             #[cfg(test)]
             lifetime: Arc::new(()),
+            #[cfg(test)]
+            fixture_origin: None,
         }
     }
 }
@@ -1283,7 +1290,7 @@ fn prepare_managed_observed<'target>(
     cutoff: Option<Instant>,
     worker: &job::ManagedWorker,
     target: &'target power_target::PowerTarget,
-    pair_chart: Option<&Arc<ProtectedPairChart>>,
+    pair: Option<managed_preview::PairPreparation<'_>>,
 ) -> Result<ManagedObservedJob<'target>, ObserverStartError> {
     let power_refusal =
         |failure: Failed| ObserverStartError::Preparation(RunFailed::Preparation(failure));
@@ -1293,9 +1300,9 @@ fn prepare_managed_observed<'target>(
         .map_err(power_refusal)?;
     let prepared: job::PreparedInvocation =
         prepare_synchronous(config, cutoff).map_err(ObserverStartError::Preparation)?;
-    let prepared: job::PreparedInvocation = match pair_chart {
-        Some(chart) => prepared
-            .bind_pair_chart(chart)
+    let prepared: job::PreparedInvocation = match pair {
+        Some(member) => prepared
+            .bind_pair_chart(member)
             .map_err(Failed::from)
             .map_err(power_refusal)?,
         None => prepared,

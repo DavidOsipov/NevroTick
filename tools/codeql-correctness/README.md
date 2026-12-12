@@ -30,7 +30,10 @@ calculation. A conditional that substitutes zero for a negative offset fails
 even if the other branch returns the correct value. The check expects a final
 `Ok` and permits explicit early `Err` returns. Other explicit returns require
 review. Arithmetic operands resolve through immutable aliases to their checked
-designated declarations, and raw timestamp roles come from parameter positions.
+designated declarations. [ExchangeArithmetic](queries/ExchangeArithmetic.ql)
+uses parameter positions for the four raw timestamp roles. Each parameter
+and every local copy in the chain must be immutable. A mutable parameter
+requires review even if no reassignment occurs.
 The first simple declaration owns each named role; later shadows must preserve
 that exact initializer through immutable copies. Checked transformations require
 review. Capture
@@ -78,7 +81,9 @@ additional faults and eight unchanged neighboring sites. The runner requires
 distinct diagnostics for the original crossed values and the new conditional
 or mutable cases. Separate control roots challenge final and intermediate
 immutable shadows (including checked transformations), capture alias swapping and
-shadowing, interval tuple swapping and lost UI negation. Every unchanged neighboring site still requires its healthy
+shadowing, interval tuple swapping and lost UI negation. Reassigning T2 from T3
+must flag both `T2 - T1` and `T3 - T2`. Reading an immutable copy of T2 must
+preserve both differences. Every unchanged neighboring site still requires its healthy
 literal. The general checks have their own exact expected findings.
 Setup errors, omitted rows, duplicate matches and extra findings fail the job.
 Raw databases and BQRS files are temporary.

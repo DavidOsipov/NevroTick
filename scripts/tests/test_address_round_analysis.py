@@ -114,6 +114,16 @@ class AddressAnalysisControls(unittest.TestCase):
         with self.assertRaises(MODULE.Incomplete):
             MODULE.validate_address_policy(policy)
 
+    def test_address_round_requires_both_transitive_verifier_inputs(self) -> None:
+        """Missing either loaded helper must prevent admission even with a complete test roster."""
+        for path in ("scripts/core-test-layout.py", "scripts/dependency_cooldown.py"):
+            with self.subTest(path=path):
+                policy: dict = fixture()
+                self.assertEqual(MODULE.validate_address_policy(policy), policy["binding"])
+                del policy["binding"]["inputs_sha256"][path]
+                with self.assertRaisesRegex(MODULE.Incomplete, "protected input closure"):
+                    MODULE.validate_address_policy(policy)
+
     def test_two_owner_shape_has_no_inherited_exclusions(self) -> None:
         policy = fixture()
         self.assertEqual(MODULE.validate_address_policy(policy), policy["binding"])

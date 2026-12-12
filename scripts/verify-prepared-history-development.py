@@ -16,9 +16,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import runpy
 import sys
+import tempfile
 import time
 from types import ModuleType, SimpleNamespace
 
@@ -129,6 +131,35 @@ def _run_controls(verifier: dict, session, settings: dict, report: dict,
     report["completed_controls"] = list(CONTROLS)
 
 
+def _publish_verdict(output: Path, report: dict, started: float, deadline: float) -> None:
+    """Stage privately, publish exclusively, and retire a late verdict before recovery.
+
+    The final link and draft cleanup consume the original budget too. A failed
+    recovery write must never require reopening or overwriting a passing receipt.
+    """
+    destination: Path = output / "development.json"
+    linked: bool = False
+    try:
+        with tempfile.TemporaryDirectory(prefix=".verdict-", dir=output) as temporary:
+            draft: Path = Path(temporary) / destination.name
+            draft.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+            if time.monotonic() <= deadline:
+                os.link(draft, destination, follow_symlinks=False)
+                linked = True
+        published: float = time.monotonic()
+        if linked and published <= deadline:
+            return
+    except BaseException:
+        if linked:
+            destination.unlink()
+        raise
+    report.update(status="incomplete", elapsed_wall_seconds=published - started, deadline_respected=False)
+    if linked:
+        destination.unlink()
+    with destination.open("x", encoding="utf-8") as stream:
+        stream.write(json.dumps(report, sort_keys=True, indent=2) + "\n")
+
+
 def execute(args: argparse.Namespace) -> int:
     """Own one admitted development session; retain failures and final bookends.
 
@@ -165,7 +196,7 @@ def execute(args: argparse.Namespace) -> int:
             output_dir=args.output_dir, vendor_dir=args.vendor_dir)
         session = common.Session(
             ROOT, session_args, report, scope, settings,
-            ("scripts/verify-core-analysis.py", *helper.INPUTS, *INPUTS))
+            ("scripts/verify-core-analysis.py", *helper.INPUTS, *INPUTS), wall_deadline=deadline)
         report["product_sha256"] = common.canonical_sha256(session.product_identity)
         report["product_source_count"] = len(session.product_identity)
         _run_controls(verifier, session, settings, report, deadline)
@@ -187,20 +218,19 @@ def execute(args: argparse.Namespace) -> int:
             report["status"] = "incomplete"
         output: Path | None = _report_output(session, args.output_dir, report)
         if output is not None:
-            (output / "development.json").write_text(
-                json.dumps(report, sort_keys=True, indent=2) + "\n")
-        # Verdict publication consumes the same original budget. A late write
-        # cannot leave a passing retained receipt or successful process result.
-        published: float = time.monotonic()
-        if published > deadline:
-            report["elapsed_wall_seconds"] = published - started
-            report["deadline_respected"] = False
-            report["status"] = "incomplete"
-            if output is not None:
-                (output / "development.json").write_text(
-                    json.dumps(report, sort_keys=True, indent=2) + "\n")
-        print(json.dumps({key: report.get(key) for key in
-                          ("status", "error", "bookend_error", "deadline_respected")}))
+            try:
+                _publish_verdict(output, report, started, deadline)
+            except OSError as error:
+                report["status"] = "incomplete"
+                report["publication_error"] = type(error).__name__
+                finished: float = time.monotonic()
+                report["elapsed_wall_seconds"] = finished - started
+                report["deadline_respected"] = finished <= deadline
+        summary: dict[str, object] = {key: report.get(key) for key in
+                                     ("status", "error", "bookend_error", "deadline_respected")}
+        if "publication_error" in report:
+            summary["publication_error"] = report["publication_error"]
+        print(json.dumps(summary))
     return 0 if report["status"] == "passed" else 1
 
 

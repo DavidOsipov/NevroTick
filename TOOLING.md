@@ -3105,9 +3105,55 @@ portable commands retain 4 GiB. Nextest lists the original extraction and runs
 against its metadata at 90 CPU seconds per command. The build, listing and replay share one
 300-second wall deadline. For selected mandatory cases, the verifier matches
 the binary and case identities from discovery against fresh successful JUnit.
+Both portable Engine KE selections require the protected send and receive
+chronology cases in the unit binary. An equal number of substitutes cannot
+replace a required case. For product tests the pinned Nextest report must
+identify each binary once, match case and suite identities, and declare
+exact test counts and zero errors, failures and skips per suite and overall.
+The passing shape assumes the configured zero retries and no stored success
+output. Recheck the [reader](scripts/verify.py) and its
+[controls](scripts/tests/test_engine_ke_dependency_profile.py) when changing
+the runner or report format.
 Other product commands keep 90 CPU seconds, 4 GiB and 300 seconds. The 128-task
 inner limit, isolation and complete hardening remain in force. Receipts record
 each selected profile and the effective shared wall allocation.
+
+#### Distinguish CI checks from qualification
+
+The Rust workflow opens its portable job with a run and candidate summary.
+A green run covers the jobs and cases that ran. Mutation, line coverage
+and native behavior each require their own evidence on the same inputs.
+A missing summary, skipped job or partial campaign supplies no acceptance.
+Keep the 90% security-primitive executable-line gate and the 95% mutation
+gate per critical source file. Never aggregate away a failing file.
+
+Require a concrete history for changes to correction or receipt state.
+Derive its expected bounds and effects independently of the implementation.
+Include a healthy boundary, a nearby refusal, the state left by that refusal,
+interruption, retry, recovery and the first lawful replacement after expiry.
+Both Core rows require the [overlap and retry history](crates/time-core/tests/automatic_correction.rs)
+in the integration binary. Engine KE requires actual observers of timing,
+generation, socket identity, receiver ownership and suspend state.
+The [site and attribution checks](scripts/tests/test_engine_semantic_controls.py)
+run in portable CI. Run the [isolated substitutions](scripts/verify_engine_semantics.py)
+when changing these sites or observers, using the admitted toolchain,
+Nextest and vendor paths and a fresh absolute output outside the checkout
+on the private Linux filesystem.
+
+```sh
+python3 -X dev -Werror -B scripts/verify_engine_semantics.py \
+    --toolchain-dir "$toolchain" --nextest "$nextest" \
+    --vendor-dir "$vendor" --output-dir "$evidence/semantic"
+```
+
+Keep stdout, exit status and all six XML reports. One unchanged build
+must pass all six selected cases. Each subsequent build changes one site
+in a fresh copy. Its designated assertion must fail at the reviewed Rust
+location with the expected diagnosis and all five neighbors must pass.
+Review moved assertions against the new source before updating pins.
+The runner allows 120 seconds per build and 480 seconds total, with a
+5 GiB free-space floor. These checks do not enter the generated mutation
+denominator. Full campaigns retain their existing admission and review.
 
 Rows run with a read-only source snapshot, cleared environment, isolated network
 and owned output inside bubblewrap. The verifier admits pinned tools and source

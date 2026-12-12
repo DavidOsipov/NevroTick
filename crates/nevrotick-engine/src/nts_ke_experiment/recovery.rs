@@ -888,7 +888,8 @@ impl<'scope> Invocation<'scope> {
         self.global_not_before = self.global_not_before.max(instant);
     }
 
-    /// Commit one no-producer refusal atomically; the last refusal is terminal.
+    /// Charge one early probe under the scope gate. The final refusal takes
+    /// precedence. Otherwise defer only if another complete transaction fits.
     fn refuse(&mut self, not_before: Instant) -> Step {
         let Some(refusals) = self
             .refusals
@@ -911,6 +912,9 @@ impl<'scope> Invocation<'scope> {
         if refusals == self.limits.refusals {
             self.plan = Plan::Closed(End::Refusals);
             Step::Closed(End::Refusals)
+        } else if let Err(end) = self.reservation() {
+            self.plan = Plan::Closed(end);
+            Step::Closed(end)
         } else {
             self.plan = Plan::Deferred(not_before);
             Step::Deferred(not_before)

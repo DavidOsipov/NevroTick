@@ -4427,7 +4427,10 @@ def admission_profile(args, scope, policy):
 class Session:
     """One immutable candidate, admitted graph/tools and private bounded work tree."""
 
-    def __init__(self, root, args, report, scope, policy, extra_inputs, *, listing_deadline: float | None = None):
+    wall_deadline: float | None = None
+
+    def __init__(self, root, args, report, scope, policy, extra_inputs, *,
+                 listing_deadline: float | None = None, wall_deadline: float | None = None):
         self.root, self.report, self.scope, self.policy = Path(root), report, scope, policy
         self.admission_profile = admission_profile(args, scope, policy)
         if is_roughtime_inventory_scope(scope):
@@ -4437,6 +4440,7 @@ class Session:
         elif listing_deadline is not None:
             raise Incomplete("Listing deadline override is exclusive to the Engine Roughtime inventory.")
         self.listing_deadline = listing_deadline
+        self.wall_deadline = wall_deadline
         _require_private_output(self.root, args.output_dir)
         self.dependency_policy, self.product_identity = PRODUCT.admit_product(self.root)
         if scope.policy == ENGINE_ROUGHTIME_LINE_POLICY or is_roughtime_inventory_scope(scope):
@@ -4594,6 +4598,10 @@ class Session:
             # Each copied mutant worker must own its Cargo artifacts.
             profile_options["cargo_target_mode"] = "worker"
             profile_options["process_limit"] = mutation_process_limit(self.policy)
+        if self.wall_deadline is not None:
+            # Full source and tool custody can consume the caller's earlier allowance.
+            timeout = RUNTIME.remaining_timeout(self.wall_deadline, timeout)
+            profile_options["wall_deadline"] = self.wall_deadline
         result = RUNTIME.run(self.root, self.work, command, readonly=readonly,
                              sealed=islands, path_dirs=paths,
                              cwd=cwd or self.source, environment=environment, mode=mode,

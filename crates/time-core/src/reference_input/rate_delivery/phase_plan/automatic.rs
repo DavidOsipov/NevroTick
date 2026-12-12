@@ -1046,14 +1046,11 @@ impl<'chart> FixturePhasePlanOwner<'_, 'chart> {
                 map = map
                     .observe(point)
                     .map_err(|_| FixturePhaseError::AutomaticClockRelation)?;
-                if let Some(previous) = relation {
-                    relation = Some(
-                        previous
-                            .observe(point, map.numbers.ratio(), map.numbers.ratio_error())
-                            .map_err(|_| FixturePhaseError::AutomaticClockRelation)?,
-                    );
-                }
             }
+            // A shorter issuing map limits prediction but cannot erase other
+            // live clock evidence. Stage each covered point in order.
+            relation =
+                super::ControllerClockRelation::stage(relation, point, self.automatic.as_ref())?;
         }
         Ok(relation)
     }

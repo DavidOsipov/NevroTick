@@ -2482,8 +2482,74 @@ fn preexisting_stop_and_invalidation_prevent_every_send() -> Check<()> {
                 AddressRoundEnd::Stopped
             }
         );
+        assert!(!report.driver_entered());
         assert!(report.attempts().is_empty());
         assert!(report.primary_error().is_none());
+        assert_eq!(observe_queries(&socket)?.0, 0);
+    }
+    Ok(())
+}
+
+/// An already retired round needs no resolution slot. A live neighbor still
+/// observes the competing owner's permit and cannot issue a second query.
+/// # Errors
+/// Preserve original fixture, binding, preparation and execution failures.
+/// # Panics
+/// Require the prior control, exact refresh disposition and no driver or send.
+#[test]
+fn retired_round_precedes_resolution_contention() -> Check<()> {
+    use crate::{SourceAddressSet, SourcePolicyLimits};
+
+    let mut authority: crate::SourcePolicyAuthority = crate::source_policy::isolated_authority(
+        SourcePolicyLimits::new(1, 1, Duration::from_millis(1), Duration::from_millis(4))?,
+    )?;
+    let source: crate::SourceHandle = authority.source(0)?;
+    let socket: UdpSocket = bind_peer(IpAddr::V4(Ipv4Addr::LOCALHOST))?;
+    let peers: [SocketAddr; 1] = [socket.local_addr()?];
+    let installed: crate::SourceConfigurationSnapshot =
+        authority.install_source_configuration(&source, SourceAddressSet::new(&peers)?)?;
+    authority.select_initial_round_membership(&installed, SourceAddressSet::new(&peers)?)?;
+    let (other, _): (PreparedAddressRound, ControlHandle) =
+        source.prepare_address_round(checked_config(&peers)?)?;
+    let _permit: tokio::sync::OwnedSemaphorePermit = other
+        .source_policy
+        .as_ref()
+        .ok_or(PilotError::InternalState)?
+        .reserve_resolution_driver()?
+        .ok_or(PilotError::InternalState)?;
+    let schedule: ControlSchedule = ControlSchedule::new(None, None)?;
+    for expected in [
+        None,
+        Some(AddressRoundEnd::Stopped),
+        Some(AddressRoundEnd::Stale),
+    ] {
+        let (prepared, control): (PreparedAddressRound, ControlHandle) =
+            source.prepare_address_round_refresh(checked_config(&peers)?, &peers)?;
+        if expected == Some(AddressRoundEnd::Stopped) {
+            control.stop();
+        } else if expected.is_some() {
+            control.invalidate()?;
+        }
+        let report: AddressRoundReport = execute_address_round(prepared, &schedule)?;
+        assert!(!report.driver_entered());
+        assert!(report.attempts().is_empty());
+        assert!(report.unreported_attempt().is_none());
+        assert!(report.cleanup_errors().iter().all(Option::is_none));
+        assert_round_source(&report, &installed);
+        if let Some(end) = expected {
+            assert_eq!(report.end(), end);
+            assert!(report.primary_error().is_none());
+            assert!(
+                matches!(report.refresh(), Some(AddressRoundRefreshOutcome::Retired(actual)) if *actual == end)
+            );
+        } else {
+            assert_eq!(report.end(), AddressRoundEnd::Failure);
+            assert!(matches!(
+                report.primary_error(),
+                Some(PilotError::ResolutionBusy)
+            ));
+            assert!(report.refresh().is_none());
+        }
         assert_eq!(observe_queries(&socket)?.0, 0);
     }
     Ok(())
@@ -3686,6 +3752,7 @@ fn owned_timer_case(expected: AddressRoundEnd) -> Check<()> {
         "timer sender survived owned completion"
     );
     assert_eq!(report.end(), expected);
+    assert_eq!(report.driver_entered(), expected == AddressRoundEnd::Reply);
     assert!(report.cleanup_errors().iter().all(Option::is_none));
     let final_control = *control.sender.borrow();
     assert_eq!(final_control.stop, expected == AddressRoundEnd::Stopped);
@@ -3905,6 +3972,7 @@ fn setup_handler_control_case(expected: Option<AddressRoundEnd>) -> Check<()> {
     }
     assert_eq!(calls, 1, "the actual setup handler was not reached once");
     assert_eq!(handler_outcome, Some(expected));
+    assert!(report.driver_entered());
     assert_eq!(report.end(), expected.unwrap_or(AddressRoundEnd::Reply));
     assert!(report.primary_error().is_none());
     assert!(report.cleanup_errors().iter().all(Option::is_none));

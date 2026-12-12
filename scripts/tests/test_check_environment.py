@@ -469,6 +469,36 @@ class ProcessTests(unittest.TestCase):
             ENV.require_ok(result)
         self.assertEqual(str(failure.exception), f"Command failed: {sys.executable}: 7\n" + expected)
 
+    def test_shared_deadline_rechecked_before_launch_and_charges_startup(self):
+        """A late launch is refused and setup cannot restart an accepted timeout."""
+        with patch.object(ENV.time, "monotonic", return_value=400.0), \
+                patch.object(ENV.subprocess, "Popen") as launch:
+            for cutoff in (399.5, 400.0, float("inf"), float("nan"), True):
+                with self.subTest(cutoff=cutoff), self.assertRaises(ENV.Incomplete):
+                    ENV.run(["controlled"], cwd=Path.cwd(), timeout=2, wall_deadline=cutoff)
+            launch.assert_not_called()
+
+        for elapsed, remaining in ((0.5, 0.125), (0.625, None)):
+            with self.subTest(elapsed=elapsed), \
+                    patch.object(ENV.time, "monotonic", side_effect=[399.375] + [399.375 + elapsed] * 4), \
+                    patch.object(ENV.subprocess, "Popen") as launch, \
+                    patch.object(ENV.selectors, "DefaultSelector") as selectors, \
+                    patch.object(ENV.os, "killpg", side_effect=ProcessLookupError):
+                selector = selectors.return_value.__enter__.return_value
+                selector.get_map.side_effect = [True, False]
+                selector.select.return_value = []
+                launch.return_value.poll.return_value = 0
+                launch.return_value.returncode = 0
+                result = ENV.run(["controlled"], cwd=Path.cwd(), timeout=2, wall_deadline=400.0)
+                launch.assert_called_once()
+                if remaining is None:
+                    selector.select.assert_not_called()
+                    self.assertIn("wall timeout", result["failure"])
+                else:
+                    selector.select.assert_called_once_with(remaining)
+                    self.assertIsNone(result["failure"])
+                launch.return_value.stdout.close.assert_called_once()
+
     def test_wall_timeout_is_not_success(self):
         result = ENV.run([sys.executable, "-c", "import time; time.sleep(10)"],
                          cwd=Path.cwd(), timeout=0.1)

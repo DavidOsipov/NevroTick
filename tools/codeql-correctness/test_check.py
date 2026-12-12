@@ -64,6 +64,17 @@ class EvidenceTests(unittest.TestCase):
             self.verify(self.sites, rows)
         self.assertIn("::error file=crates/test/src/lib.rs,line=3,col=4::span", output.getvalue())
 
+    @patch.dict("os.environ", {"GITHUB_ACTIONS": "true"})
+    def test_query_column_drift_is_distinct_from_a_wrong_observation(self) -> None:
+        """A faulty declaration cannot describe the expected value in its own annotation."""
+        output: io.StringIO = io.StringIO()
+        rows: list[check.Row] = [self.rows[0]._replace(expected="shift%\n"), *self.rows[1:]]
+        with redirect_stdout(output), redirect_stderr(io.StringIO()), self.assertRaises(ValueError):
+            self.verify(self.sites, rows)
+        self.assertEqual(output.getvalue().splitlines(), [
+            "::error file=crates/test/src/lib.rs,line=3,col=4::span query column expected 'lower', got 'shift%25\\n'"
+        ])
+
     def test_inventory_matches_workspace(self) -> None:
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
             root: Path = Path(folder)
@@ -85,6 +96,16 @@ class EvidenceTests(unittest.TestCase):
             self.assertIn("let offset_numerator = offset_numerator.checked_abs().ok_or(())?;", final_checked)
             intermediate_checked: str = (root / "shadow-intermediate-checked/crates/time-domain/src/exchange.rs").read_text()
             self.assertIn("let receive_delta = receive_delta.checked_abs().ok_or(())?;", intermediate_checked)
+            reassigned: str = (root / "timestamp-reassigned/crates/time-domain/src/exchange.rs").read_text()
+            self.assertIn("real_t1: T, mut peer_t2: T, peer_t3: T, local_t4: T", reassigned)
+            self.assertIn("peer_t2 = peer_t3; let receive_delta = peer_t2.ticks().checked_sub(real_t1.ticks())",
+                          reassigned)
+            self.assertIn("let peer_elapsed = peer_t3.ticks().checked_sub(peer_t2.ticks())", reassigned)
+            copied: str = (root / "timestamp-copy/crates/time-domain/src/exchange.rs").read_text()
+            self.assertIn("real_t1: T, peer_t2: T, peer_t3: T, local_t4: T", copied)
+            self.assertIn("let received: T = peer_t2; let receive_delta = received.ticks().checked_sub(real_t1.ticks())",
+                          copied)
+            self.assertIn("let peer_elapsed = peer_t3.ticks().checked_sub(received.ticks())", copied)
             swapped: str = (root / "capture-swap/crates/nevrotick-engine/src/measurement.rs").read_text()
             self.assertIn("let lower_copy = upper;", swapped)
             self.assertIn("let upper_copy = lower;", swapped)
@@ -130,7 +151,9 @@ class EvidenceTests(unittest.TestCase):
 
     def test_crossed_and_conditional_controls_are_distinct(self) -> None:
         path: str = "crates/time-domain/src/exchange.rs"
-        sites: set[check.Site] = self.sites | {("return-offset", path), ("ntp-peer_elapsed", path)}
+        sites: set[check.Site] = self.sites | {
+            ("return-offset", path), ("ntp-receive_delta", path), ("ntp-peer_elapsed", path),
+        }
         rows: list[check.Row] = list(self.rows)
         prefix: str
         origin: str
@@ -140,11 +163,22 @@ class EvidenceTests(unittest.TestCase):
                                ("shadow-final/", "unverified numerator expression"),
                                ("shadow-intermediate/", "offset_numerator"),
                                ("shadow-final-checked/", "unverified numerator expression"),
-                               ("shadow-intermediate-checked/", "offset_numerator")]:
+                               ("shadow-intermediate-checked/", "offset_numerator"),
+                               ("timestamp-reassigned/", "offset_numerator"),
+                               ("timestamp-copy/", "offset_numerator")]:
             rows.append(check.Row("return-offset", prefix + path, 3, 4, "offset_numerator", origin))
-            value: str = "peer_t3.checked_sub(real_t1)" if prefix == "faulty/" else "peer_t3.checked_sub(peer_t2)"
+            receive: str = "peer_t2.checked_sub(real_t1)"
+            elapsed: str = "peer_t3.checked_sub(peer_t2)"
+            if prefix == "faulty/":
+                receive = "peer_t2.checked_sub(local_t4)"
+                elapsed = "peer_t3.checked_sub(real_t1)"
+            elif prefix == "timestamp-reassigned/":
+                receive = "unverified timestamp.checked_sub(real_t1)"
+                elapsed = "peer_t3.checked_sub(unverified timestamp)"
+            rows.append(check.Row("ntp-receive_delta", prefix + path, 4, 5,
+                                  "peer_t2.checked_sub(real_t1)", receive))
             rows.append(check.Row("ntp-peer_elapsed", prefix + path, 5, 6,
-                                  "peer_t3.checked_sub(peer_t2)", value))
+                                  "peer_t3.checked_sub(peer_t2)", elapsed))
         with redirect_stdout(io.StringIO()):
             self.verify(sites, rows)
         substitutions: list[tuple[str, str, str]] = [
@@ -152,6 +186,10 @@ class EvidenceTests(unittest.TestCase):
             ("regression/", "return-offset", "round_trip_numerator"),
             ("faulty/", "return-offset", "unverified numerator expression"),
             ("regression/", "ntp-peer_elapsed", "peer_t3.checked_sub(real_t1)"),
+            ("timestamp-reassigned/", "ntp-receive_delta", "peer_t2.checked_sub(real_t1)"),
+            ("timestamp-reassigned/", "ntp-peer_elapsed", "peer_t3.checked_sub(peer_t2)"),
+            ("timestamp-copy/", "ntp-receive_delta", "unverified timestamp.checked_sub(real_t1)"),
+            ("timestamp-copy/", "ntp-peer_elapsed", "peer_t3.checked_sub(unverified timestamp)"),
         ]
         bad_rows: list[list[check.Row]] = [rows[:-2], rows + rows[-2:]]
         rule: str
@@ -231,6 +269,19 @@ class SemanticOracleTests(unittest.TestCase):
         self.assertTrue(all(healthy != faulty for healthy, faulty in check.ORACLES.values()))
         with redirect_stdout(io.StringIO()):
             check.verify(self.sites, self.rows)
+
+    def test_missed_t2_reassignment_reports_the_required_variant(self) -> None:
+        """Compare the real collector's diagnostic to the independently specified T2 role."""
+        path: str = "timestamp-reassigned/crates/time-domain/src/exchange.rs"
+        rows: list[check.Row] = [
+            row._replace(actual="peer_t2.checked_sub(real_t1)")
+            if (row.rule, row.path) == ("ntp-receive_delta", path) else row for row in self.rows
+        ]
+        errors: io.StringIO = io.StringIO()
+        with redirect_stderr(errors), self.assertRaisesRegex(ValueError, "^1 mismatches"):
+            check.verify(self.sites, rows)
+        self.assertIn("ntp-receive_delta expected 'unverified timestamp.checked_sub(real_t1)', "
+                      "observed 'peer_t2.checked_sub(real_t1)'", errors.getvalue())
 
     def test_every_fault_requires_its_specific_semantic_literal(self) -> None:
         rule: str

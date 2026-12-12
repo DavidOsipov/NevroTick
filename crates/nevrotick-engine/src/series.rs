@@ -443,8 +443,8 @@ pub enum SeriesEnd {
 enum AttemptState {
     /// No request was registered at this position.
     NotStarted(SeriesNotStartedCause),
-    /// The original request was registered, but its terminal report could not
-    /// be transferred. Its native send and completion positions remain unknown.
+    /// The socket was registered, but chronology or terminal transfer failed.
+    /// This record alone supplies no native send or completion evidence.
     IssuedUnreported {
         /// Original successful Tokio socket registration, on this process clock.
         registered_at: Instant,
@@ -545,9 +545,9 @@ impl SeriesAttempt {
         }
     }
 
-    /// Return the original registration only for an issued request whose
-    /// terminal report was refused. This local monotonic instant is neither a
-    /// persistent Q attempt time nor evidence of a native send or completion.
+    /// Return the original socket registration when chronology or transfer failed.
+    /// The reading can precede the run origin or the previous terminal reading.
+    /// It supplies no persistent Q attempt time, native send or completion evidence.
     #[must_use]
     pub const fn unreported_registration_at(&self) -> Option<Instant> {
         match self.state {
@@ -813,29 +813,33 @@ impl SeriesReceiver {
         }
     }
 
+    /// Check registration identity independently of its clock reading. A match
+    /// permits attribution of setup history only, without issuing a request.
+    fn matches_registration(&self, owner: &RequestOwner) -> bool {
+        usize::from(owner.index) == self.next
+            && self.next < ATTEMPTS
+            && self.issued.is_none()
+            && Arc::ptr_eq(&owner.context, &self.context)
+            && owner.peer == self.peer
+            && owner.profile == self.profile
+            && super::source_policy::SourceContext::same_optional(
+                owner.source_context.as_ref(),
+                self.source_context.as_ref(),
+            )
+            && !self.attempts.iter().any(|attempt: &SeriesAttempt| {
+                attempt
+                    .identity
+                    .as_ref()
+                    .is_some_and(|identity: &Arc<()>| Arc::ptr_eq(identity, &owner.identity))
+            })
+    }
+
     /// Retain only the next actual request in the same immutable series context.
     /// # Errors
     /// Reject duplicate, foreign, out-of-order or overlapping registration
     /// without altering prior state.
     fn issue(&mut self, owner: RequestOwner) -> Result<(), PilotError> {
-        if usize::from(owner.index) != self.next
-            || self.next >= ATTEMPTS
-            || self.issued.is_some()
-            || !Arc::ptr_eq(&owner.context, &self.context)
-            || owner.registered_at < self.context.origin
-            || owner.peer != self.peer
-            || owner.profile != self.profile
-            || !super::source_policy::SourceContext::same_optional(
-                owner.source_context.as_ref(),
-                self.source_context.as_ref(),
-            )
-            || self.attempts.iter().any(|attempt| {
-                attempt
-                    .identity
-                    .as_ref()
-                    .is_some_and(|identity| Arc::ptr_eq(identity, &owner.identity))
-            })
-        {
+        if !self.matches_registration(&owner) || owner.registered_at < self.context.origin {
             return Err(PilotError::InternalState);
         }
         let previous_chronology_invalid: bool = self.next.checked_sub(1).is_some_and(|previous| {
@@ -910,24 +914,45 @@ impl SeriesReceiver {
         Ok(())
     }
 
-    /// Publish all retained positions and explicitly classify every remaining one.
-    /// An issued request without a transferred report remains separate from a
-    /// request that was never registered. Neither state invents terminal facts.
+    /// Record an attributable registration only in its still-empty position.
+    /// This never advances the cursor or creates a pending request or timing pair.
+    fn retain_unreported(&mut self, owner: RequestOwner) {
+        if let Some(position) = self.attempts.get_mut(self.next)
+            && position.index == owner.index
+            && position.identity.is_none()
+            && matches!(position.state, AttemptState::NotStarted(_))
+        {
+            position.identity = Some(owner.identity);
+            position.state = AttemptState::IssuedUnreported {
+                registered_at: owner.registered_at,
+            };
+        }
+    }
+
+    /// Finish immediately after failed issue of the driver's registered socket.
+    /// Preserve matching setup history even when its chronology prevented issue.
+    /// Foreign or duplicate proposals cannot acquire a position on this path.
+    fn finish_refused_registration(
+        mut self,
+        index: u8,
+        slot: &LiveSlot,
+        error: PilotError,
+    ) -> SeriesReport {
+        let owner: RequestOwner = RequestOwner::from_slot(index, slot);
+        if self.matches_registration(&owner) {
+            self.retain_unreported(owner);
+        }
+        self.finish(SeriesEnd::Failure, Some(error))
+    }
+
+    /// Publish retained positions and classify the remainder. A registered
+    /// socket without a terminal report stays separate from an unstarted request.
     fn finish(mut self, mut end: SeriesEnd, mut primary: Option<PilotError>) -> SeriesReport {
         let issued: Option<RequestOwner> = self.issued.take();
         if let Some(owner) = issued {
             end = SeriesEnd::Failure;
             primary = primary.or(Some(PilotError::InternalState));
-            if let Some(position) = self.attempts.get_mut(self.next)
-                && position.index == owner.index
-                && position.identity.is_none()
-                && matches!(position.state, AttemptState::NotStarted(_))
-            {
-                position.identity = Some(owner.identity);
-                position.state = AttemptState::IssuedUnreported {
-                    registered_at: owner.registered_at,
-                };
-            }
+            self.retain_unreported(owner);
         }
         if end == SeriesEnd::Completed && self.next != ATTEMPTS {
             end = SeriesEnd::Failure;
@@ -1573,7 +1598,7 @@ where
             return receiver.finish(SeriesEnd::Failure, Some(PilotError::InternalState));
         };
         if let Err(error) = receiver.issue(RequestOwner::from_slot(position, &slot)) {
-            return receiver.finish(SeriesEnd::Failure, Some(error));
+            return receiver.finish_refused_registration(position, &slot, error);
         }
         let (slot, terminal_control) =
             run_request(slot, &mut prepared.control, request_end, limits).await;

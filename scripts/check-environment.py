@@ -11,6 +11,7 @@ import argparse
 from collections.abc import Callable
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -86,12 +87,19 @@ def overridden_names(environment: dict[str, str]) -> list[str]:
 
 def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None, stdin=None,
         max_output: int = MAX_OUTPUT,
-        resource_guard: Callable[[], str | None] | None = None) -> dict:
+        resource_guard: Callable[[], str | None] | None = None,
+        wall_deadline: float | None = None) -> dict:
     """Bound wall time/output and reject surviving children of the owned group."""
     if type(max_output) is not int or not 0 < max_output <= MAX_REQUESTED_OUTPUT:
         raise Incomplete("Unadmitted command-output budget.")
     if resource_guard is not None and not callable(resource_guard):
         raise Incomplete("Resource guard must be an explicit callable.")
+    if wall_deadline is not None:
+        started: float = time.monotonic()
+        if type(wall_deadline) is not float or not math.isfinite(wall_deadline) or wall_deadline <= started:
+            raise Incomplete("The shared command wall-time budget is invalid or exhausted.")
+        # Charge process launch and selector setup to the original budget.
+        deadline: float = min(wall_deadline, started + timeout)
     process = subprocess.Popen(
         command, cwd=cwd, env=environment, stdin=stdin, stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT, start_new_session=True,
@@ -101,7 +109,8 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
     try:
         with selectors.DefaultSelector() as selector:
             selector.register(process.stdout, selectors.EVENT_READ)
-            deadline = time.monotonic() + timeout
+            if wall_deadline is None:
+                deadline = time.monotonic() + timeout
             while selector.get_map() or process.poll() is None:
                 if resource_guard is not None:
                     reason = resource_guard()

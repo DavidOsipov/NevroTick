@@ -4,7 +4,6 @@
 use std::{
     os::windows::io::{AsRawHandle, BorrowedHandle, FromRawHandle, OwnedHandle},
     ptr,
-    sync::atomic::{AtomicU64, Ordering},
     time::Duration,
 };
 
@@ -16,14 +15,12 @@ use windows_sys::{
     core::BOOL,
 };
 
-use crate::{NativeError, NativeOperation};
+use crate::{NativeError, NativeOperation, broker_clock_change::BrokerClockChanges};
 
 /// Callback-safe process-owned channel carrying no payload or authority.
 pub(super) struct BrokerControlWake {
     /// The unnamed auto-reset event coalesces notifications for one owner.
     event: OwnedHandle,
-    /// Zero means no failure. Other values preserve the first exact code plus one.
-    signal_failure: AtomicU64,
 }
 
 impl BrokerControlWake {
@@ -42,14 +39,14 @@ impl BrokerControlWake {
         #[expect(unsafe_code, reason = "adopt the successful control event handle")]
         // SAFETY: Successful creation returns a unique handle released by CloseHandle.
         let event: OwnedHandle = unsafe { OwnedHandle::from_raw_handle(handle) };
-        Ok(Self {
-            event,
-            signal_failure: AtomicU64::new(0),
-        })
+        Ok(Self { event })
     }
 
     /// Signal after the callback has published the original sticky control.
-    pub(super) fn signal(&self) {
+    ///
+    /// # Errors
+    /// Return the immediate native failure to the original mailbox owner.
+    pub(super) fn signal(&self) -> Result<(), NativeError> {
         #[expect(
             unsafe_code,
             reason = "wake the existing broker owner without blocking"
@@ -58,29 +55,15 @@ impl BrokerControlWake {
         // granted by creation. SetEvent retains no Rust pointer.
         let signaled: BOOL = unsafe { SetEvent(self.event.as_raw_handle()) };
         if signaled == 0 {
-            self.remember_signal_failure(last_error(NativeOperation::BrokerWakeSignal).code());
+            return Err(last_error(NativeOperation::BrokerWakeSignal));
         }
+        Ok(())
     }
 
     /// Supply a live event for a scripted host handoff without executing a wait.
     #[cfg(test)]
     pub(super) fn test_event(&self) -> BorrowedHandle<'_> {
         std::os::windows::io::AsHandle::as_handle(&self.event)
-    }
-
-    /// Retain the first callback-side failure without locking or allocating.
-    fn remember_signal_failure(&self, code: u32) {
-        let encoded: u64 = u64::from(code) + 1;
-        let _earlier_failure: Result<u64, u64> =
-            self.signal_failure
-                .compare_exchange(0, encoded, Ordering::Release, Ordering::Relaxed);
-    }
-
-    /// Recover the exact recorded code, including zero.
-    fn signal_failure(&self) -> Option<NativeError> {
-        let encoded: u64 = self.signal_failure.load(Ordering::Acquire);
-        let code: u32 = u32::try_from(encoded.checked_sub(1)?).ok()?;
-        Some(NativeError::new(NativeOperation::BrokerWakeSignal, code))
     }
 }
 
@@ -137,12 +120,26 @@ impl PendingCompletionWake<'_> {
 pub(super) struct BrokerWait {
     /// A native wake failure is returned once and selects bounded fallback.
     failed: bool,
+    /// Only isolated event tests operate without a registered SCM mailbox.
+    changes: Option<&'static BrokerClockChanges>,
 }
 
 impl BrokerWait {
-    /// Start with the native wait enabled.
+    /// Bind the wait to the same mailbox as the registered broker reader.
+    pub(super) const fn for_broker(changes: &'static BrokerClockChanges) -> Self {
+        Self {
+            failed: false,
+            changes: Some(changes),
+        }
+    }
+
+    /// Exercise an isolated wait without a registered service callback.
+    #[cfg(test)]
     pub(super) const fn new() -> Self {
-        Self { failed: false }
+        Self {
+            failed: false,
+            changes: None,
+        }
     }
 
     /// Wait for control or exact accept scheduling with the current finite budget.
@@ -158,7 +155,7 @@ impl BrokerWait {
         if self.failed {
             return Ok(WakeSource::Fallback);
         }
-        let outcome: Result<WakeSource, NativeError> = Self::wait(control, timeout, completion);
+        let outcome: Result<WakeSource, NativeError> = self.wait(control, timeout, completion);
         if outcome.is_err() {
             self.failed = true;
         }
@@ -170,11 +167,12 @@ impl BrokerWait {
     /// # Errors
     /// Return the immediately available failure from the native wake channel.
     fn wait(
+        &self,
         control: &BrokerControlWake,
         timeout: Duration,
         completion: Option<PendingCompletionWake<'_>>,
     ) -> Result<WakeSource, NativeError> {
-        if let Some(failure) = control.signal_failure() {
+        if let Some(failure) = self.changes.and_then(BrokerClockChanges::signal_failure) {
             return Err(failure);
         }
         let control_handle: HANDLE = control.event.as_raw_handle();
@@ -205,7 +203,7 @@ impl BrokerWait {
         };
         // SetEvent failure cannot wake a pending native wait. Recheck the
         // bounded mailbox immediately after that finite wait returns.
-        if let Some(failure) = control.signal_failure() {
+        if let Some(failure) = self.changes.and_then(BrokerClockChanges::signal_failure) {
             return Err(failure);
         }
         if wake == WakeSource::Completion
@@ -252,7 +250,7 @@ mod tests {
         BrokerControlWake, BrokerWait, CompletionWakeState, WakeSource, finite_wait_millis,
         last_error,
     };
-    use crate::{NativeError, NativeOperation};
+    use crate::{NativeError, NativeOperation, broker_clock_change::BrokerClockChanges};
 
     /// A notification sent ahead of a wait remains observable and coalesces.
     ///
@@ -269,8 +267,8 @@ mod tests {
             wait.observe(&control, Duration::ZERO, None)?,
             WakeSource::Timeout
         );
-        control.signal();
-        control.signal();
+        control.signal()?;
+        control.signal()?;
         assert_eq!(
             wait.observe(&control, Duration::ZERO, None)?,
             WakeSource::Control
@@ -296,7 +294,7 @@ mod tests {
         let mut wait: BrokerWait = BrokerWait::new();
         {
             let mut first: CompletionWakeState = CompletionWakeState::new();
-            control.signal();
+            control.signal()?;
             for expected in [
                 WakeSource::Control,
                 WakeSource::Completion,
@@ -380,10 +378,28 @@ mod tests {
     /// Panics if the first failure is replaced or fallback is lost.
     #[test]
     fn broker_wait_projects_first_signal_failure_once() -> Result<(), NativeError> {
+        static CHANGES: BrokerClockChanges = BrokerClockChanges::new();
         let control: BrokerControlWake = BrokerControlWake::new()?;
-        let mut wait: BrokerWait = BrokerWait::new();
-        control.remember_signal_failure(0);
-        control.remember_signal_failure(u32::MAX);
+        let mut wait: BrokerWait = BrokerWait::for_broker(&CHANGES);
+        let stop: windows_platform::scm::StopNotification =
+            windows_platform::scm::StopNotification::new();
+        assert!(CHANGES.arm());
+        for (raw, code) in [(16, 0), (1, u32::MAX)] {
+            assert_eq!(
+                crate::broker_clock_change::dispatch(
+                    Some(&CHANGES),
+                    &stop,
+                    raw,
+                    0,
+                    || Some(Err(NativeError::new(
+                        NativeOperation::BrokerWakeSignal,
+                        code
+                    ))),
+                    || {},
+                ),
+                0
+            );
+        }
         assert_eq!(
             wait.observe(&control, Duration::ZERO, None),
             Err(NativeError::new(NativeOperation::BrokerWakeSignal, 0))

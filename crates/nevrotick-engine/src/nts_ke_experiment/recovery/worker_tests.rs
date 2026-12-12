@@ -3036,12 +3036,14 @@ enum PairConfigurations {
     Distinct,
 }
 
-/// Select the single active resume delivery for the first joined-pair job.
+/// Locate the scripted resume relative to the original pair's binding lifetimes.
 #[cfg(any(windows, target_os = "linux"))]
 #[derive(Clone, Copy)]
 enum PairResumeDelivery {
-    /// Neither active job receives an event.
+    /// No delivery during either job or the intervening idle interval.
     None,
+    /// The first owner has detached and the second has not activated.
+    BetweenJobs,
     /// Deliver after the worker records the operation, before it retires.
     BeforeWorkerRetirement,
     /// Deliver inside the presentation reader after the joined take.
@@ -3463,7 +3465,7 @@ fn assert_pair_timing_observations(
         ProtectedTimingObservationRefusal,
     >; 3] = script.timing;
     let expected: Result<(), ProtectedTimingObservationRefusal> = match resume_delivery {
-        PairResumeDelivery::None => first_timing,
+        PairResumeDelivery::None | PairResumeDelivery::BetweenJobs => first_timing,
         PairResumeDelivery::BeforeWorkerRetirement | PairResumeDelivery::DuringClosingRead => {
             Err(ProtectedTimingObservationRefusal::PowerInvalidated)
         }
@@ -3482,7 +3484,7 @@ fn assert_pair_timing_observations(
 /// Refuse if either job lost its first ordinary receipt.
 ///
 /// # Panics
-/// Fail if the second job's receive precedes the first commit or the jobs share identity.
+/// Fail if the second send precedes the first terminal commit or the jobs share identity.
 #[cfg(any(windows, target_os = "linux"))]
 fn assert_pair_invocation_order(
     first: &ManagedProtectedReport,
@@ -3491,7 +3493,10 @@ fn assert_pair_invocation_order(
 ) -> Result<(), Failure> {
     let first_receipt: &crate::ManagedProtectedReceipt = first.first().ok_or(Failure::Control)?;
     let second_receipt: &crate::ManagedProtectedReceipt = second.first().ok_or(Failure::Control)?;
-    assert!(first_receipt.committed_at() <= second_receipt.received_at());
+    let crate::ManagedProtectedTerminal::Ordinary(terminal) = first.terminal() else {
+        return Err(Failure::Control);
+    };
+    assert!(terminal.committed_at() <= second_receipt.application_clock_captures()[0].monotonic());
     assert_eq!(
         first_receipt
             .configuration()
@@ -3614,12 +3619,16 @@ fn assert_pair_loopback_reports(
         .second()
         .ok_or(Failure::Control)?
         .map_err(|_| Failure::Control)?;
-    let first_power: ManagedPowerObservation =
-        if matches!(resume_delivery, PairResumeDelivery::None) {
-            ManagedPowerObservation::NoEventObserved
-        } else {
-            ManagedPowerObservation::Invalidated
-        };
+    let clean: ManagedPowerObservation = ManagedPowerObservation::NoEventObserved;
+    let invalid: ManagedPowerObservation = ManagedPowerObservation::Invalidated;
+    let [first_power, idle_power]: [ManagedPowerObservation; 2] = match resume_delivery {
+        PairResumeDelivery::None => [clean, clean],
+        PairResumeDelivery::BetweenJobs => [clean, invalid],
+        PairResumeDelivery::BeforeWorkerRetirement => [invalid, clean],
+        #[cfg(windows)]
+        PairResumeDelivery::DuringClosingRead => [invalid, clean],
+    };
+    assert_eq!(pair.power_observation_between_jobs(), Some(idle_power));
     #[cfg(windows)]
     let [first_admission, second_admission]: [ProtectedReceiptAdmission; 2] = {
         let [first, _, second]: [Result<(), ProtectedTimingObservationRefusal>; 3] =
@@ -3879,6 +3888,27 @@ fn managed_pair_retains_unequal_successful_adjustment_reads() -> Result<(), Fail
     Ok(())
 }
 
+/// Observe an idle resume even without a corresponding delivered suspend.
+/// # Errors
+/// Preserve delivery, admission, worker result and independent peer refusal.
+/// # Panics
+/// Fail on a clean interval, an inherited member event or a changed receipt.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn managed_pair_idle_resume_invalidates_only_the_gap() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    assert_managed_pair_reissue(
+        &SLOT,
+        &ADMISSION,
+        PairConfigurations::Shared,
+        PairResumeDelivery::BetweenJobs,
+        |target: &PowerTarget| target.deliver(PowerEvent::AutomaticResume),
+        #[cfg(windows)]
+        PairClockCase::Native(None),
+    )
+}
+
 /// Reissue the actual joined pair after delivered suspend and automatic resume.
 /// # Errors
 /// Preserve delivery, admission, worker result and independent peer refusal.
@@ -3894,7 +3924,7 @@ fn managed_pair_reissues_after_delivered_suspend_and_automatic_resume() -> Resul
         &SLOT,
         &ADMISSION,
         PairConfigurations::Distinct,
-        PairResumeDelivery::None,
+        PairResumeDelivery::BetweenJobs,
         |target: &PowerTarget| {
             target.deliver(PowerEvent::Suspending)?;
             assert!(matches!(target.prepare(), Err(Failure::Control)));
@@ -3996,7 +4026,7 @@ fn assert_managed_pair_reissue(
                 .ok_or(Failure::Deadline)?;
             let pair: ManagedProtectedPairReport = run_managed_pair_for_test(
                 config,
-                || {
+                |_| {
                     pair_first_taken(slot, cutoff, submissions.get(), &first_lifetime, &provider);
                     let target: Arc<PowerTarget> = observer
                         .get()
@@ -4107,7 +4137,7 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
                 spawn_pair_loopback_peer(scope, &first.socket, LoopbackSuccessor::ApplyOrdinary)?;
             let report: ManagedProtectedPairReport = run_managed_pair_for_test(
                 config,
-                || {
+                |_| {
                     assert_eq!(SLOT.observer().poll_until(cutoff), Observation::Taken);
                     let target: &Arc<PowerTarget> = observer
                         .get()
@@ -4174,14 +4204,23 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
         .err()
         .ok_or(Failure::Control)?;
     assert_eq!(refused.labels(), ("currentness", "control"));
-    assert!(matches!(report.nominal_references(), Ok(None)));
-    #[cfg(windows)]
-    assert_eq!(report.clock_observations_between_jobs(), None);
+    assert_unjoined_pair_observations(&report);
     assert_eq!(submissions.get(), 1);
     assert_eq!(provider.get().map(Weak::strong_count), Some(0));
     assert_eq!(report.power_unregistration_error(), None);
     assert!(matches!(ADMISSION.claim(), Err(Failure::ProcessUsed)));
     Ok(())
+}
+
+/// Require two normal joins before exposing observations across an invocation boundary.
+/// # Panics
+/// Fail if a missing or refused second join supplies timing or idle delivery evidence.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_unjoined_pair_observations(report: &ManagedProtectedPairReport) {
+    assert_eq!(report.power_observation_between_jobs(), None);
+    assert!(matches!(report.nominal_references(), Ok(None)));
+    #[cfg(windows)]
+    assert_eq!(report.clock_observations_between_jobs(), None);
 }
 
 /// Select which snapshot the second job presents after an equal-valued replacement.
@@ -4192,6 +4231,41 @@ enum PairReplacementRevision {
     Original,
     /// Present the newly issued revision of the same source.
     Current,
+    /// Use a fresh revision with an original reading one tick around the terminal commit.
+    AtCommit(std::cmp::Ordering),
+}
+
+#[cfg(any(windows, target_os = "linux"))]
+impl PairReplacementRevision {
+    /// Select the expected peer and submission count independently of the actual readings.
+    const fn admits_second(self) -> bool {
+        use std::cmp::Ordering::{Equal, Greater, Less};
+
+        match self {
+            Self::Original | Self::AtCommit(Less) => false,
+            Self::Current | Self::AtCommit(Equal | Greater) => true,
+        }
+    }
+}
+
+/// Exercise the dormant second job at the original first terminal commit and both neighbors.
+/// # Errors
+/// Preserve the actual preparation, loopback or collection refusal.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn managed_pair_requires_second_origin_at_or_after_terminal_commit() -> Result<(), Failure> {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+
+    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    for ((slot, admission), order) in SLOTS.iter().zip(&ADMISSIONS).zip([Equal, Greater, Less]) {
+        assert_pair_replacement_revision(
+            slot,
+            admission,
+            PairReplacementRevision::AtCommit(order),
+        )?;
+    }
+    Ok(())
 }
 
 /// Revalidate the second source revision after the first job's actual joined take.
@@ -4210,6 +4284,57 @@ fn managed_pair_rechecks_equal_definition_replacement_before_second_submission()
         assert_pair_replacement_revision(slot, admission, revision)?;
     }
     Ok(())
+}
+
+/// Keep the original clock or select the requested neighbor of the joined commit.
+/// # Errors
+/// Preserve a host instant that cannot represent a requested neighbor as a refusal.
+#[cfg(any(windows, target_os = "linux"))]
+fn pair_fixture_origin(
+    revision: PairReplacementRevision,
+    commit: Instant,
+) -> Result<Option<Instant>, Failure> {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+
+    let PairReplacementRevision::AtCommit(order) = revision else {
+        return Ok(None);
+    };
+    match order {
+        Less => commit.checked_sub(Duration::from_nanos(1)),
+        Equal => Some(commit),
+        Greater => commit.checked_add(Duration::from_nanos(1)),
+    }
+    .map(Some)
+    .ok_or(Failure::Control)
+}
+
+/// Issue a new scale revision and retain it even if presenting the old snapshot fails.
+/// # Errors
+/// Propagate the actual policy or protected configuration refusal before preparation.
+/// # Panics
+/// Fail if replacement changes the logical source or reuses the old revision.
+#[cfg(any(windows, target_os = "linux"))]
+fn pair_replacement_config(
+    authority: &mut crate::SourcePolicyAuthority,
+    previous: &crate::SourceConfigurationSnapshot,
+    replacement: &mut Option<crate::SourceConfigurationSnapshot>,
+    revision: PairReplacementRevision,
+) -> Result<Config, Failure> {
+    let issued: crate::SourceConfigurationSnapshot = authority
+        .replace_source_scale(previous, previous.declared_scale())
+        .map_err(Failure::SourcePolicy)?;
+    assert!(
+        issued
+            .source_identity()
+            .same_source(previous.source_identity())
+    );
+    assert!(!issued.same_configuration(previous));
+    let current: &crate::SourceConfigurationSnapshot = replacement.insert(issued);
+    let expected: &crate::SourceConfigurationSnapshot = match revision {
+        PairReplacementRevision::Original => previous,
+        PairReplacementRevision::Current | PairReplacementRevision::AtCommit(_) => current,
+    };
+    pair_loopback_config(authority, expected)
 }
 
 /// Replace the source after both first-job receipts have joined, then offer the
@@ -4245,29 +4370,29 @@ fn assert_pair_replacement_revision(
     std::thread::scope(|scope: &std::thread::Scope<'_, '_>| {
         let first_peer: PairPeerJoin<'_> =
             spawn_pair_loopback_peer(scope, &first.socket, LoopbackSuccessor::ApplyOrdinary)?;
-        let current: bool = matches!(revision, PairReplacementRevision::Current);
-        let second_peer: Option<PairPeerJoin<'_>> = current
+        let admitted: bool = revision.admits_second();
+        let second_peer: Option<PairPeerJoin<'_>> = admitted
             .then(|| {
                 spawn_pair_loopback_peer(scope, &second.socket, LoopbackSuccessor::ApplyOrdinary)
             })
             .transpose()?;
         let mut replacement: Option<SourceConfigurationSnapshot> = None;
+        let mut origin: Option<Instant> = None;
         let pair: ManagedProtectedPairReport = run_managed_pair_for_test(
             config,
-            || {
+            |terminal: &crate::ManagedProtectedReceipt| {
                 pair_first_taken(slot, cutoff, submissions.get(), &first_lifetime, &provider);
-                // Reissue the same scale. The policy owner preserves both the
-                // numeric endpoints and the original KE target on this path.
-                let issued: SourceConfigurationSnapshot = authority
-                    .replace_source_scale(&second.expected, second.expected.declared_scale())
-                    .map_err(Failure::SourcePolicy)
+                let mut config: Config = pair_replacement_config(
+                    &mut authority,
+                    &second.expected,
+                    &mut replacement,
+                    revision,
+                )
+                .map_err(pair_preparation_refusal)?;
+                origin = pair_fixture_origin(revision, terminal.committed_at())
                     .map_err(pair_preparation_refusal)?;
-                let expected: &SourceConfigurationSnapshot =
-                    if current { &issued } else { &second.expected };
-                let config: Result<Config, SourceProtectedProbeFailure> =
-                    pair_loopback_config(&authority, expected).map_err(pair_preparation_refusal);
-                replacement = Some(issued);
-                config
+                config.fixture_origin = origin;
+                Ok(config)
             },
             cutoff,
             slot,
@@ -4276,6 +4401,9 @@ fn assert_pair_replacement_revision(
             },
             |reservation: SubmissionReservation| {
                 let index: usize = submissions.replace(submissions.get() + 1);
+                if index != 0 && !admitted {
+                    return Err(SubmitError::Control);
+                }
                 let remote: std::net::SocketAddr = [first.remote, second.remote]
                     .get(index)
                     .copied()
@@ -4294,20 +4422,21 @@ fn assert_pair_replacement_revision(
         )
         .map_err(|_| Failure::Control)?;
         let replacement: SourceConfigurationSnapshot = replacement.ok_or(Failure::Control)?;
-        assert!(
-            replacement
-                .source_identity()
-                .same_source(second.expected.source_identity())
-        );
-        assert!(!replacement.same_configuration(&second.expected));
         let first_observations: [LoopbackPeerLeg<Instant>; 2] =
             first_peer.join().map_err(|_| Failure::Control)??;
         assert_pair_loopback_report(pair.first(), &first.expected, cutoff, first_observations)?;
-        assert_pair_replacement_outcome(&pair, &replacement, cutoff, second_peer)?;
         assert_eq!(
             (submissions.get(), closes.get()),
-            (1 + usize::from(current), 1)
+            (1 + usize::from(admitted), 1)
         );
+        assert_pair_replacement_outcome(
+            &pair,
+            &replacement,
+            cutoff,
+            second_peer,
+            origin,
+            revision,
+        )?;
         assert_eq!(observer.get().map(Weak::strong_count), Some(0));
         assert_eq!(pair.power_unregistration_error(), Some(NonZeroU32::MIN));
         assert_loopback_custody(
@@ -4330,22 +4459,41 @@ fn assert_pair_replacement_outcome(
     replacement: &crate::SourceConfigurationSnapshot,
     cutoff: Instant,
     peer: Option<PairPeerJoin<'_>>,
+    origin: Option<Instant>,
+    revision: PairReplacementRevision,
 ) -> Result<(), Failure> {
     let outcome: Result<&ManagedProtectedReport, &SourceProtectedProbeFailure> =
         pair.second().ok_or(Failure::Control)?;
+    if let PairReplacementRevision::AtCommit(order) = revision {
+        let crate::ManagedProtectedTerminal::Ordinary(terminal) = pair.first().terminal() else {
+            return Err(Failure::Control);
+        };
+        let start: Instant = origin.ok_or(Failure::Control)?;
+        assert!(start >= pair.original_pair_chart().origin);
+        assert_eq!(start.cmp(&terminal.committed_at()), order);
+    }
     if let Some(peer) = peer {
         let observations: [LoopbackPeerLeg<Instant>; 2] =
             peer.join().map_err(|_| Failure::Control)??;
         let report: &ManagedProtectedReport = outcome.map_err(|_| Failure::Control)?;
         assert_pair_loopback_report(report, replacement, cutoff, observations)?;
         assert_pair_nominal_references(pair, report)?;
+        if let Some(start) = origin {
+            let first: &crate::ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+            assert_eq!(first.component_authentication_bracket(), Some([start; 2]));
+            assert!(start <= first.application_clock_captures()[0].monotonic());
+        }
     } else {
         let refused: &SourceProtectedProbeFailure = outcome.err().ok_or(Failure::Control)?;
-        assert_eq!(
-            refused.source_policy_error(),
-            Some(crate::SourcePolicyError::ConfigurationChanged)
-        );
-        assert!(matches!(pair.nominal_references(), Ok(None)));
+        if origin.is_some() {
+            assert_eq!(refused.labels(), ("currentness", "control"));
+        } else {
+            assert_eq!(
+                refused.source_policy_error(),
+                Some(crate::SourcePolicyError::ConfigurationChanged)
+            );
+        }
+        assert_unjoined_pair_observations(pair);
     }
     Ok(())
 }
@@ -4377,7 +4525,7 @@ fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Fa
             spawn_pair_loopback_peer(scope, &first.socket, LoopbackSuccessor::ApplyDeny)?;
         let report: ManagedProtectedPairReport = run_managed_pair_for_test(
             config,
-            || {
+            |_| {
                 second_preparations.set(second_preparations.get() + 1);
                 Err(SourceProtectedProbeFailure::from_run_failure(
                     RunFailed::Operation(Failed::from(Failure::Control)),
@@ -4454,9 +4602,7 @@ fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Fa
         "an authenticated terminal DENY must veto authorization even with a genuine first receipt"
     );
     assert!(report.second().is_none());
-    assert!(matches!(report.nominal_references(), Ok(None)));
-    #[cfg(windows)]
-    assert_eq!(report.clock_observations_between_jobs(), None);
+    assert_unjoined_pair_observations(&report);
     assert_eq!(report.power_unregistration_error(), None);
     assert_eq!(provider.get().map(Weak::strong_count), Some(0));
     Ok(())
@@ -4518,7 +4664,7 @@ fn managed_pair_joined_stop_refusal_suppresses_second_job() -> Result<(), Failur
     let producer_entries: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let report: ManagedProtectedPairReport = run_managed_pair_for_test(
         config,
-        || {
+        |_| {
             second_preparations.set(second_preparations.get() + 1);
             Err(SourceProtectedProbeFailure::from_run_failure(
                 RunFailed::Operation(Failed::from(Failure::Control)),
@@ -4571,6 +4717,7 @@ fn managed_pair_joined_stop_refusal_suppresses_second_job() -> Result<(), Failur
         (0, 0)
     );
     assert!(report.second().is_none());
+    assert_unjoined_pair_observations(&report);
     assert_eq!(
         (submissions.get(), second_preparations.get(), closes.get()),
         (1, 0, 1)
@@ -4606,7 +4753,7 @@ fn managed_pair_abnormal_join_omits_closing_process_observation() -> Result<(), 
     let result: Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> =
         run_managed_pair_for_test(
             config,
-            || {
+            |_| {
                 second_preparations.set(second_preparations.get() + 1);
                 Err(SourceProtectedProbeFailure::from_run_failure(
                     RunFailed::Operation(Failed::from(Failure::Control)),
@@ -4684,7 +4831,7 @@ fn managed_pair_keeps_first_join_when_second_retirement_panics() -> Result<(), F
         let pair: ManagedProtectedPairReport =
             crate::nts_ke_experiment::managed_preview::run_managed_pair_for_test(
                 config,
-                || {
+                |_| {
                     pair_first_taken(&SLOT, cutoff, submissions.get(), &first_lifetime, &provider);
                     pair_loopback_config(&authority, &second.expected)
                         .map_err(pair_preparation_refusal)
@@ -4793,7 +4940,7 @@ fn assert_abnormal_second_history(
             .nominal_reference_on_pair(pair.original_pair_chart())
             .is_ok()
     );
-    assert!(matches!(pair.nominal_references(), Ok(None)));
+    assert_unjoined_pair_observations(pair);
     Ok(())
 }
 

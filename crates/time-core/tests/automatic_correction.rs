@@ -3197,18 +3197,113 @@ fn automatic_phase_receipt_stages_one_witness_across_both_clock_pairs() -> TestR
     )
 }
 
+/// A shorter issue map must not conceal a contradiction in a longer declaration.
+/// `ProvenNoEffect` reports no delivery endpoint. Its current clock pair remains observable.
+/// # Errors
+/// Preserve actual constructor, reference and first-issue failures.
+/// # Panics
+/// Reject consumed credit on disagreement and a lost healthy terminal.
+#[test]
+fn shorter_issue_map_preserves_the_reference_clock_at_settlement() -> TestResult {
+    for delivered in [true, false] {
+        with_owner(
+            1,
+            0,
+            1.0,
+            FixtureStepUpdateWindow::Disabled,
+            |mut owner, _, source| {
+                let origin: FixturePhaseNow = at(2, 4)?;
+                let original: FixtureControllerClockMap = witnessless_issue_map(owner.chart())?;
+                accepted(
+                    receive(&mut owner, source, 3, origin, &original)?,
+                    1,
+                    FixtureAutomaticSelection::Phase,
+                )?;
+                let short: FixtureControllerClockMap =
+                    declared_issue_map(owner.chart(), origin, 5, 0.5, 0.125)?;
+                let issued: Request = request(&mut owner, &short, origin, false, 3.0 / 8.0)?;
+                if delivered {
+                    let baseline: Option<FixturePhaseBaseline> =
+                        Some(product_ok(FixturePhaseBaseline::new(1.0 / 16.0))?);
+                    let bad: FixtureSettledRateInterval =
+                        interval_until(owner.chart(), issued.ordinal, 1.0 / 16.0, at(4, 6)?)?;
+                    let FixturePhaseSettlement::OuterRejected { owner, error } =
+                        owner.settle(FixtureRateSettlement::Completed(bad), baseline, at(4, 8)?)
+                    else {
+                        return Err(io::Error::other(
+                            "late publication hid a contradictory endpoint",
+                        )
+                        .into());
+                    };
+                    assert!(matches!(error, FixturePhaseError::AutomaticClockRelation));
+                    assert_eq!(owner.cursor().next_ordinal(), Some(label(1)?));
+                    let good: FixtureSettledRateInterval =
+                        interval_until(owner.chart(), issued.ordinal, 1.0 / 16.0, at(3, 6)?)?;
+                    let retired: FixturePhaseRetirement<'_> = known(owner.settle(
+                        FixtureRateSettlement::Completed(good),
+                        baseline,
+                        at(4, 8)?,
+                    ))?;
+                    assert_eq!(
+                        retired
+                            .cursor()
+                            .and_then(FixtureRateSettlementCursor::next_ordinal),
+                        Some(label(2)?)
+                    );
+                    return Ok(());
+                }
+                let event: FixtureRateSettlement = FixtureRateSettlement::ProvenNoEffect {
+                    context: clocks()?,
+                    ordinal: issued.ordinal,
+                };
+                let FixturePhaseSettlement::OuterRejected { owner, error } =
+                    owner.settle(event, None, at(4, 6)?)
+                else {
+                    return Err(
+                        io::Error::other("contradictory current pair spent the cursor").into(),
+                    );
+                };
+                assert!(matches!(error, FixturePhaseError::AutomaticClockRelation));
+                assert_eq!(owner.cursor().next_ordinal(), Some(label(1)?));
+                assert!(matches!(
+                    owner.settle(event, None, at(3, 6)?),
+                    FixturePhaseSettlement::ProvenNoEffect(_)
+                ));
+                Ok(())
+            },
+        )?;
+    }
+    Ok(())
+}
+
 /// Admit an independently declared uncertain map with no nonzero span witness.
 /// # Errors
 /// Preserve actual baseline, map and literal clock construction failures.
 fn witnessless_issue_map(chart: &FixtureAffineChart) -> TestResult<FixtureControllerClockMap> {
+    declared_issue_map(chart, at(2, 4)?, 64, 0.5, 1.0 / 8.0)
+}
+
+/// Keep the baseline and physical coefficients fixed while varying only the clock relation.
+/// # Errors
+/// Preserve the checked chart, clock and ratio refusals for these literal fixture segments.
+fn declared_issue_map(
+    chart: &FixtureAffineChart,
+    reference: FixturePhaseNow,
+    until: u64,
+    ratio: f64,
+    error: f64,
+) -> TestResult<FixtureControllerClockMap> {
+    if until > 64 {
+        return Err(io::Error::other("automatic segment outside fixture table").into());
+    }
     let map: FixtureControllerClockMap = product_ok(FixtureControllerClockMap::new(
         chart,
         product_ok(FixturePhaseBaseline::new(1.0 / 16.0))?,
         FixtureControllerClockMapInput {
-            reference: at(2, 4)?,
-            valid_until: MonotonicNs::new(64 * SECOND),
-            active_ratio: 0.5,
-            active_ratio_error: 1.0 / 8.0,
+            reference,
+            valid_until: MonotonicNs::new(until * SECOND),
+            active_ratio: ratio,
+            active_ratio_error: error,
             actual_phase: 1.0 / 4.0,
             actual_phase_error: 0.0,
             actual_rate: 1.0 / 32.0,
@@ -3216,6 +3311,247 @@ fn witnessless_issue_map(chart: &FixtureAffineChart) -> TestResult<FixtureContro
         },
     ))?;
     Ok(map)
+}
+
+/// The origin alone does not establish a slope. A2/M4 with ratio 3/8..=5/8
+/// allows A2.75..=3.25 at M6, even if another map claims an exact unit slope.
+/// # Errors
+/// Preserve actual source, map, reference and coherent retry failures.
+/// # Panics
+/// Reject a changed reading, consumed ordinal, or lost first operation after refusal.
+#[test]
+fn automatic_issue_cannot_replace_live_bounds_before_the_first_span() -> TestResult {
+    for (active, mono, ratio, error) in [
+        (4, 6, 1.0, 0.0),
+        (2, 4, 1.0, 0.0),
+        (2, 4, 0.75, 0.125_f64.next_down()),
+    ] {
+        with_owner(
+            1,
+            1_i128 << 28,
+            1.0,
+            FixtureStepUpdateWindow::FirstUpdates(label(2)?),
+            |mut owner, _, source| {
+                let map: FixtureControllerClockMap = witnessless_issue_map(owner.chart())?;
+                let origin: FixturePhaseNow = at(2, 4)?;
+                accepted(
+                    receive(&mut owner, source, 3, origin, &map)?,
+                    1,
+                    FixtureAutomaticSelection::Phase,
+                )?;
+                let conflict: FixtureControllerClockMap =
+                    declared_issue_map(owner.chart(), origin, 64, ratio, error)?;
+                let result = owner.issue_automatic(
+                    at(active, mono)?,
+                    &conflict,
+                    FixturePhaseResidualPermission::Allow,
+                );
+                let Err(refusal) = result else {
+                    return Err(io::Error::other(format!(
+                        "issued contradictory A{active}/M{mono}"
+                    ))
+                    .into());
+                };
+                if mono == 4 {
+                    assert!(matches!(
+                        refusal,
+                        FixtureAutomaticError::ClockMap {
+                            source: FixtureBaselineError::Map
+                        }
+                    ));
+                } else {
+                    assert!(matches!(
+                        refusal,
+                        FixtureAutomaticError::ClockMap {
+                            source: FixtureBaselineError::Numeric {
+                                source: FixtureFrequencyNumericError::ActiveRatioMismatch
+                            }
+                        }
+                    ));
+                }
+                assert_eq!(owner.current_time().active(), origin.active());
+                assert_eq!(owner.current_time().monotonic(), origin.monotonic());
+                assert_eq!(owner.cursor().next_ordinal(), Some(label(1)?));
+                assert_eq!(
+                    owner
+                        .automatic_status()
+                        .map(|state| state.remaining_updates()),
+                    Some(Some(1))
+                );
+                let issued: Request = request(&mut owner, &map, at(3, 6)?, false, 3.0 / 8.0)?;
+                assert_eq!((issued.ordinal, issued.round), (label(1)?, label(1)?));
+                Ok(())
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// Two declarations touch at exactly 5/8. Their common slope permits A3.25/M6.
+/// The previous end is inclusive. Beyond it a fresh, later segment still works.
+/// # Errors
+/// Preserve healthy reference and automatic issue admission failures.
+/// # Panics
+/// Reject lost credit, wrong chart readings or an incorrect boundary decision.
+#[test]
+fn automatic_issue_accepts_touching_bounds_and_a_later_supported_segment() -> TestResult {
+    for fresh in [false, true] {
+        with_owner(
+            1,
+            1_i128 << 28,
+            1.0,
+            FixtureStepUpdateWindow::Disabled,
+            |mut owner, _, source| {
+                let origin: FixturePhaseNow = at(2, 4)?;
+                let end: u64 = if fresh { 5 } else { 6 };
+                let original: FixtureControllerClockMap =
+                    declared_issue_map(owner.chart(), origin, end, 0.5, 0.125)?;
+                accepted(
+                    receive(&mut owner, source, 3, origin, &original)?,
+                    1,
+                    FixtureAutomaticSelection::Phase,
+                )?;
+                if fresh {
+                    // An observation after expiry cannot legitimize a declaration
+                    // that rewrites the shared interval from M4 through M5.
+                    let backdated: FixtureControllerClockMap =
+                        declared_issue_map(owner.chart(), origin, 64, 1.0, 0.0)?;
+                    assert!(matches!(
+                        owner.issue_automatic(
+                            at(4, 6)?,
+                            &backdated,
+                            FixturePhaseResidualPermission::Allow,
+                        ),
+                        Err(FixtureAutomaticError::ClockMap {
+                            source: FixtureBaselineError::Numeric {
+                                source: FixtureFrequencyNumericError::ActiveRatioMismatch
+                            }
+                        })
+                    ));
+                    assert_eq!(owner.current_time().monotonic(), origin.monotonic());
+                    assert_eq!(owner.cursor().next_ordinal(), Some(label(1)?));
+                }
+                let (reference, reading, ratio, error) = if fresh {
+                    (at(4, 6)?, at(4, 6)?, 1.0, 0.0)
+                } else {
+                    (
+                        origin,
+                        FixturePhaseNow::new(
+                            clocks()?,
+                            ActiveAwakeNs::new(13 * SECOND / 4),
+                            MonotonicNs::new(6 * SECOND),
+                        ),
+                        0.75,
+                        0.125,
+                    )
+                };
+                let replacement: FixtureControllerClockMap =
+                    declared_issue_map(owner.chart(), reference, 64, ratio, error)?;
+                let issued: Request = request(&mut owner, &replacement, reading, false, 3.0 / 8.0)?;
+                assert_eq!(issued.ordinal, label(1)?);
+                Ok(())
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// At A2/M4 the declarations [3/8, 5/8] and [1/2, 3/4] share [1/2, 5/8].
+/// A retry spanning their overlap must give A4 through A4.5 at M8, even
+/// after both declarations expire. A new segment starting at M8 is separate.
+/// # Errors
+/// Preserve real reference, phase issue, no-effect settlement and retry failures.
+/// # Panics
+/// Reject an overwritten bound, invented delivery, lost credit or renewed deadline.
+#[test]
+fn automatic_retry_preserves_overlapping_bounds_until_expiry_then_accepts_replacement() -> TestResult
+{
+    // Refused and accepted active nanoseconds, fresh origin, prediction and transient.
+    // S(8) = 5/8 + 4/16 = 7/8. The map's phase is 3/8 from M4 or 1/4 from M8.
+    // The original 3/8 intent has 6, 11/2 or 4 active seconds left until A10.
+    let cases: [(u64, u64, bool, f64, f64); 3] = [
+        (4 * SECOND - 1, 4 * SECOND, false, 0.5, 1.0 / 16.0),
+        (4_500_000_001, 4_500_000_000, false, 0.5, 3.0 / 44.0),
+        (6 * SECOND, 6 * SECOND, true, 5.0 / 8.0, 3.0 / 32.0),
+    ];
+    for (bad_ns, good_ns, fresh, prediction, transient) in cases {
+        with_owner(
+            1,
+            1_i128 << 28,
+            1.0,
+            FixtureStepUpdateWindow::FirstUpdates(label(2)?),
+            |mut owner, _, source| {
+                let origin: FixturePhaseNow = at(2, 4)?;
+                let reference: FixtureControllerClockMap =
+                    declared_issue_map(owner.chart(), origin, 5, 0.5, 0.125)?;
+                let issue: FixtureControllerClockMap =
+                    declared_issue_map(owner.chart(), origin, 6, 0.625, 0.125)?;
+                accepted(
+                    receive(&mut owner, source, 3, origin, &reference)?,
+                    1,
+                    FixtureAutomaticSelection::Phase,
+                )?;
+                let first: Request = request(&mut owner, &issue, origin, false, 3.0 / 8.0)?;
+                assert_eq!((first.ordinal, first.round), (label(1)?, label(1)?));
+                let event: FixtureRateSettlement = FixtureRateSettlement::ProvenNoEffect {
+                    context: clocks()?,
+                    ordinal: first.ordinal,
+                };
+                let FixturePhaseSettlement::ProvenNoEffect(mut next) =
+                    owner.settle(event, None, origin)
+                else {
+                    return Err(io::Error::other("missing interrupted phase settlement").into());
+                };
+                assert_eq!(next.cursor().next_ordinal(), Some(label(2)?));
+                // S(3) - D(3) = 9/16 - 33/64. No delivery changes this chart debt.
+                assert_eq!(next.remaining_phase_seconds(), Some(3.0 / 64.0));
+
+                // Each bad pair fits the wide replacement alone, including slope 1.
+                let wide: FixtureControllerClockMap =
+                    declared_issue_map(next.chart(), origin, 64, 0.625, 0.375)?;
+                let mono: MonotonicNs = MonotonicNs::new(8 * SECOND);
+                let bad: FixturePhaseNow =
+                    FixturePhaseNow::new(clocks()?, ActiveAwakeNs::new(bad_ns), mono);
+                assert!(matches!(
+                    next.issue_automatic(bad, &wide, FixturePhaseResidualPermission::Allow),
+                    Err(FixtureAutomaticError::ClockMap {
+                        source: FixtureBaselineError::Numeric {
+                            source: FixtureFrequencyNumericError::ActiveRatioMismatch
+                        }
+                    })
+                ));
+                assert_eq!(next.current_time().active(), origin.active());
+                assert_eq!(next.current_time().monotonic(), origin.monotonic());
+                assert_eq!(next.cursor().next_ordinal(), Some(label(2)?));
+                let status: time_core::FixtureAutomaticStatus = next
+                    .automatic_status()
+                    .ok_or_else(|| io::Error::other("lost interrupted reference"))?;
+                assert_eq!(status.last_prediction_at(), Some(origin.monotonic()));
+                assert_eq!(status.remaining_updates(), Some(1));
+                assert_eq!(status.intent_point(), Some(3.0 / 8.0));
+
+                let good: FixturePhaseNow =
+                    FixturePhaseNow::new(clocks()?, ActiveAwakeNs::new(good_ns), mono);
+                let replacement: FixtureControllerClockMap = if fresh {
+                    declared_issue_map(next.chart(), good, 64, 1.0, 0.0)?
+                } else {
+                    wide
+                };
+                let retry: Request = request(&mut next, &replacement, good, false, 3.0 / 8.0)?;
+                assert_eq!((retry.ordinal, retry.round), (label(2)?, label(1)?));
+                assert_eq!(retry.active_end, ActiveAwakeNs::new(10 * SECOND));
+                assert_eq!(retry.monotonic_end, MonotonicNs::new(36 * SECOND));
+                assert_eq!(retry.phase_rate, Some(transient));
+                assert_eq!(
+                    next.automatic_status()
+                        .and_then(|state| state.predicted_point()),
+                    Some(prediction)
+                );
+                Ok(())
+            },
+        )?;
+    }
+    Ok(())
 }
 
 /// A frequency-enabled automatic owner retains the original prediction cause

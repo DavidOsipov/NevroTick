@@ -781,16 +781,18 @@ fn current_end(
     end
 }
 
-/// Retire a bounded round before starting driver work when control or time
-/// already prevents it. No runtime, timer or attempt is needed for this report.
+/// Retire a stopped, stale or expired round before starting driver work.
+/// Preserve the disposition of a requested refresh without starting a lookup.
 fn before_driver(
     prepared: &mut PreparedAddressRound,
     deadline: Instant,
 ) -> Option<AddressRoundReport> {
-    prepared.original_cutoff?;
     let end: AddressRoundEnd = current_end(&mut prepared.control, deadline)?;
     let mut report: AddressRoundReport = prepared.empty_report();
     report.round_end = end;
+    if prepared.refresh.is_some() {
+        report.refresh = Some(AddressRoundRefreshOutcome::Retired(end));
+    }
     Some(report)
 }
 
@@ -1262,7 +1264,16 @@ where
     O: FnMut(u8, RoundCheckpoint),
 {
     let mut report: AddressRoundReport = prepared.empty_report();
-    report.driver_entered = true;
+    // A due timer may already have retired the round. Serialize the entry
+    // fact with that control, before attempting even the first candidate.
+    {
+        let state: watch::Ref<'_, Control> = prepared.control.borrow_and_update();
+        if let Some(end) = end_at(*state, Instant::now(), deadline) {
+            report.round_end = end;
+            return report;
+        }
+        report.driver_entered = true;
+    }
     let Ok(limits) = FrameLimits::new(PACKET_BYTES, 0) else {
         return report.fail(PilotError::WireSetup);
     };
@@ -1390,7 +1401,10 @@ async fn run_owned(
     stop_when: Option<Instant>,
     invalidate_when: Option<Instant>,
 ) -> AddressRoundReport {
-    if let Some(report) = before_driver(&mut prepared, deadline) {
+    // Check again after runtime setup before competing for a source permit.
+    if prepared.source_policy.is_some()
+        && let Some(report) = before_driver(&mut prepared, deadline)
+    {
         return report;
     }
     let permit: Option<tokio::sync::OwnedSemaphorePermit> = match prepared

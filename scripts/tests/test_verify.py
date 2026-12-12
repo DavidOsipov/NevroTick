@@ -39,6 +39,7 @@ CORE_LOCK = ('[[package]]\nname="time-core"\nversion="0.0.0"\n'
 
 ENGINE_LOCK = ('[[package]]\nname="nevrotick-engine"\nversion="0.0.0"\n'
                'dependencies=["garde","getrandom","ntp-wire","time-domain","tokio"]\n')
+CORE_HISTORY = "automatic_correction::automatic_retry_preserves_overlapping_bounds_until_expiry_then_accepts_replacement"
 # Independent fixture identities: no production helper supplies these expectations.
 SELECTED_VERSIONS = {
     "castaway": "0.2.4", "cfg-if": "1.0.5", "compact_str": "0.9.1", "garde": "0.23.0",
@@ -69,6 +70,18 @@ def closed_core_metadata_fixture() -> dict[str, object]:
              "doc": False, "doctest": False, "test": True},
         ],
     }
+
+
+def _write_nextest_fixture(path: Path, report: ET.Element | str) -> None:
+    """Complete the small test inventories with the pinned runner's passing counters."""
+    root = ET.fromstring(report) if isinstance(report, str) else report
+    root.set("name", "nevrotick")
+    for node in (root, *root):
+        node.attrib.update(tests=str(len(list(node.iter("testcase")))), failures="0", skipped="0", errors="0")
+    for suite in root:
+        for case in suite:
+            case.attrib.setdefault("classname", suite.get("name", ""))
+    ET.ElementTree(root).write(path)
 
 
 def _fixture_object(value: object) -> dict[str, object]:
@@ -593,7 +606,7 @@ class CompileResourceControls(unittest.TestCase):
                     binary = ET.SubElement(root, "testsuite", name=suite)
                     for name in sorted(name for owner, name in executed if owner == suite):
                         ET.SubElement(binary, "testcase", name=name, classname=suite)
-                ET.ElementTree(root).write(junit)
+                _write_nextest_fixture(junit, root)
                 return {"command": invocation, "exit_code": 0, "failure": None, "output": ""}
 
             with (patch.object(VERIFY, "admit_product", return_value=({"schema_version": 3}, identity)),
@@ -623,9 +636,13 @@ class CompileResourceControls(unittest.TestCase):
         self.assertEqual(build["wall_timeout_seconds"], 300)
         self.assertEqual(tests["lane"], self.EP1_TEST_ROW)
         self.assertEqual(tests["wall_timeout_seconds"], 123)
-        self.assertEqual(tests["tests"]["executed"], 17)
+        self.assertEqual(tests["tests"]["executed"], 33)
         self.assertEqual(tests["tests"]["executed_cases"], tests["tests"]["discovered_cases"])
-        self.assertEqual(len(tests["tests"]["planned_cases"]), 16)
+        self.assertEqual(len(tests["tests"]["planned_cases"]), 32)
+        chronology = ("nevrotick-engine", "nts_ke_experiment::datagram::tests::"
+                      "managed_send_return_and_first_read_require_ordered_observations")
+        self.assertIn(chronology, tests["tests"]["planned_cases"])
+        self.assertIn(chronology, tests["tests"]["executed_cases"])
 
     def test_ep1_missing_discovery_or_exhausted_discovery_budget_stops_before_replay(self):
         for options in ({"omit_discovery_case": True}, {"discovery_elapsed": 125}):
@@ -730,6 +747,7 @@ class CompileResourceControls(unittest.TestCase):
                 if program == discovery:
                     self.assertEqual(launches, [discovery])
                     cases: dict[str, object] = {neighbor: {"ignored": False, "filter-match": {"status": "matches"}}}
+                    cases[CORE_HISTORY] = {"ignored": False, "filter-match": {"status": "matches"}}
                     if not omit_discriminator:
                         cases[discriminator] = {"ignored": False, "filter-match": {"status": "matches"}}
                     output: str = json.dumps({"test-count": len(cases), "rust-suites": {"time-core::integration": {
@@ -742,9 +760,9 @@ class CompileResourceControls(unittest.TestCase):
                     junit.parent.mkdir(parents=True, exist_ok=True)
                     root: ET.Element = ET.Element("testsuites")
                     suite: ET.Element = ET.SubElement(root, "testsuite", name="time-core::integration")
-                    for name in (discriminator, *executed_neighbors):
+                    for name in (discriminator, CORE_HISTORY, *executed_neighbors):
                         ET.SubElement(suite, "testcase", name=name, classname="time-core::integration")
-                    ET.ElementTree(root).write(junit)
+                    _write_nextest_fixture(junit, root)
                     output = ""
                 return {"command": invocation, "exit_code": 0, "failure": None, "output": output}
 
@@ -777,7 +795,7 @@ class CompileResourceControls(unittest.TestCase):
                 counts: dict[str, object] = _fixture_object(executed["tests"])
                 self.assertEqual(discovered["lane"], "test-discovery:" + lane)
                 self.assertEqual(executed["lane"], lane)
-                self.assertEqual(counts["executed"], 2)
+                self.assertEqual(counts["executed"], 3)
                 self.assertCountEqual(_fixture_array(counts["executed_cases"]), _fixture_array(discovered["discovered_cases"]))
                 self.assertEqual(counts["discovered_cases"], discovered["discovered_cases"])
 
@@ -3203,14 +3221,16 @@ class ExecutionAccountingTests(unittest.TestCase):
             "time-core::integration", "regression::release_build_preserves_regression_admission")
         for lane in ("product-tests:time-core", "optimized-tests:time-core"):
             with self.subTest(lane=lane):
-                self.assertIn(expected, VERIFY.planned_test_cases(lane, "default"))
-                self.junit.write_text('<testsuites><testsuite name="time-core">'
+                history = ("time-core::integration", CORE_HISTORY)
+                self.assertTrue({expected, history} <= VERIFY.planned_test_cases(lane, "default"))
+                _write_nextest_fixture(self.junit, '<testsuites><testsuite name="time-core">'
                     '<testcase name="unit_neighbor"/></testsuite><testsuite name="time-core::integration">'
                     '<testcase name="regression::release_build_preserves_regression_admission"/>'
+                    f'<testcase name="{CORE_HISTORY}"/>'
                     '<testcase name="regression::integration_neighbor"/></testsuite></testsuites>')
                 result: dict[str, object] = _fixture_object(VERIFY.validate_test_result(lane, "", self.work))
-                self.assertEqual(result["executed"], 3)
-                self.assertEqual(result["executed_cases"], [("time-core", "unit_neighbor"), expected,
+                self.assertEqual(result["executed"], 4)
+                self.assertEqual(result["executed_cases"], [("time-core", "unit_neighbor"), expected, history,
                     ("time-core::integration", "regression::integration_neighbor")])
 
     def test_grouped_core_rejects_old_foreign_and_misqualified_junit_identities(self) -> None:
@@ -3226,8 +3246,14 @@ class ExecutionAccountingTests(unittest.TestCase):
         for lane in ("product-tests:time-core", "optimized-tests:time-core"):
             for suite, name, attributes, cause in cases:
                 with self.subTest(lane=lane, suite=suite, name=name):
-                    self.junit.write_text(f'<testsuites><testsuite name="{suite}">'
-                        f'<testcase name="{name}"{attributes}/></testsuite></testsuites>')
+                    # Only the regression discriminator is wrong. Keep the history valid.
+                    root = ET.Element("testsuites")
+                    owner = ET.SubElement(root, "testsuite", name=suite)
+                    owner.append(ET.fromstring(f'<testcase name="{name}"{attributes}/>'))
+                    integration = (owner if suite == "time-core::integration" else
+                                   ET.SubElement(root, "testsuite", name="time-core::integration"))
+                    ET.SubElement(integration, "testcase", name=CORE_HISTORY)
+                    _write_nextest_fixture(self.junit, root)
                     with self.assertRaisesRegex(VERIFY.ENV.Incomplete, cause):
                         VERIFY.validate_test_result(lane, "", self.work)
 
@@ -3235,10 +3261,12 @@ class ExecutionAccountingTests(unittest.TestCase):
         suite: str = "time-core::integration"
         name: str = "regression::release_build_preserves_regression_admission"
 
-        def listing(owner: str, testcase: str, *, ignored: bool = False, status: str = "matches") -> str:
+        def listing(owner: str, testcase: str, *, ignored: bool = False, status: str = "matches",
+                    history: str = CORE_HISTORY) -> str:
             """Emit one actual-format raw discovery record, with no identity conversion."""
-            return json.dumps({"test-count": 2, "rust-suites": {owner: {
+            return json.dumps({"test-count": 3, "rust-suites": {owner: {
                 "package-name": "time-core", "binary-id": owner, "status": "listed", "testcases": {
+                    history: {"ignored": False, "filter-match": {"status": "matches"}},
                     testcase: {"ignored": ignored, "filter-match": {"status": status}},
                     "regression::healthy_neighbor": {"ignored": False, "filter-match": {"status": "matches"}},
                 }}}})
@@ -3247,7 +3275,16 @@ class ExecutionAccountingTests(unittest.TestCase):
             with self.subTest(lane=lane):
                 healthy: str = listing(suite, name)
                 self.assertEqual(VERIFY.validate_test_discovery(lane, healthy, "default"),
-                    {(suite, name), (suite, "regression::healthy_neighbor")})
+                    {(suite, name), (suite, CORE_HISTORY), (suite, "regression::healthy_neighbor")})
+                # Matching discovery and execution totals cannot replace the state history.
+                replacement = "automatic_correction::different_history"
+                with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "mandatory qualified"):
+                    VERIFY.validate_test_discovery(lane, listing(suite, name, history=replacement), "default")
+                _write_nextest_fixture(self.junit, f'<testsuites><testsuite name="{suite}">'
+                    f'<testcase name="{name}"/><testcase name="{replacement}"/>'
+                    '<testcase name="regression::healthy_neighbor"/></testsuite></testsuites>')
+                with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "mandatory qualified"):
+                    VERIFY.validate_test_result(lane, "", self.work)
                 negatives: tuple[tuple[str, str], ...] = (
                     (listing(suite, name, ignored=True, status="mismatch"), "mandatory qualified"),
                     (listing(suite, name, status="mismatch"), "mandatory qualified"),
@@ -3255,8 +3292,8 @@ class ExecutionAccountingTests(unittest.TestCase):
                     (listing("time-core::regression", name), "foreign test binary"),
                     (listing("time-core::unknown", name), "foreign test binary"),
                     (listing("time-core", name), "mandatory qualified"),
-                    (healthy.replace('"test-count": 2', '"test-count": 1'), "count differs"),
-                    (healthy.replace('"test-count": 2', '"test-count": 2, "test-count": 2'), "Invalid nextest discovery"),
+                    (healthy.replace('"test-count": 3', '"test-count": 1'), "count differs"),
+                    (healthy.replace('"test-count": 3', '"test-count": 3, "test-count": 3'), "Invalid nextest discovery"),
                 )
                 for output, cause in negatives:
                     with self.subTest(cause=cause, output=output), self.assertRaisesRegex(VERIFY.ENV.Incomplete, cause):
@@ -3278,8 +3315,37 @@ class ExecutionAccountingTests(unittest.TestCase):
                 with self.subTest(lane=lane, status=status), self.assertRaisesRegex(VERIFY.ENV.Incomplete, cause):
                     VERIFY.validate_test_result(lane, "", self.work)
 
+    def test_success_requires_consistent_nextest_totals_and_structure(self) -> None:
+        """Challenge both totals independently while keeping the same passing case."""
+        lane = "product-tests:ntp-wire"
+        good = ('<testsuites name="nevrotick" tests="1" skipped="0" failures="0" errors="0">'
+                '<testsuite name="ntp-wire" tests="1" skipped="0" failures="0" errors="0">'
+                '<testcase name="neighbor" classname="ntp-wire"/></testsuite></testsuites>')
+        self.junit.write_text(good)
+        self.assertEqual(VERIFY.validate_test_result(lane, "", self.work)["executed"], 1)
+        for level in ("testsuites", "testsuite"):
+            for field, value in (("failures", "1"), ("errors", "1"), ("skipped", "1"), ("tests", "2"),
+                                 ("tests", "01"), ("tests", None), ("failures", None)):
+                root = ET.fromstring(good)
+                node = root if level == "testsuites" else root[0]
+                if value is None:
+                    del node.attrib[field]
+                else:
+                    node.set(field, value)
+                ET.ElementTree(root).write(self.junit)
+                with self.subTest(level=level, field=field, value=value), self.assertRaisesRegex(
+                        VERIFY.ENV.Incomplete, "JUnit"):
+                    VERIFY.validate_test_result(lane, "", self.work)
+        for invalid in (good.replace("testsuites", "wrapper"), good.replace(' classname="ntp-wire"', ""),
+                        good.replace('/>', '><flakyFailure/></testcase>'),
+                        good.replace('</testsuite>', '<error/></testsuite>'),
+                        good.replace('</testsuites>', '<failure/></testsuites>')):
+            self.junit.write_text(invalid)
+            with self.subTest(report=invalid), self.assertRaisesRegex(VERIFY.ENV.Incomplete, "JUnit"):
+                VERIFY.validate_test_result(lane, "", self.work)
+
     def test_passing_nonempty_product_selection_is_counted(self):
-        self.junit.write_text('<testsuites><testsuite name="nevrotick-ui::preview"><testcase name="valid_neighbor"/></testsuite></testsuites>')
+        _write_nextest_fixture(self.junit, '<testsuites><testsuite name="nevrotick-ui::preview"><testcase name="valid_neighbor"/></testsuite></testsuites>')
         result = VERIFY.validate_test_result("product-tests:nevrotick-ui", "", self.work)
         self.assertEqual(result, {"package": "nevrotick-ui", "executed": 1, "test_names": ["valid_neighbor"],
                                   "planned_cases": [], "executed_cases": [("nevrotick-ui::preview", "valid_neighbor")]})
@@ -3293,7 +3359,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                 VERIFY.validate_test_result("product-tests:nevrotick-ui", "", self.work)
 
     def test_same_name_in_distinct_binaries_is_two_executed_cases(self):
-        self.junit.write_text('<testsuites><testsuite name="nevrotick-ui"><testcase name="same"/></testsuite>'
+        _write_nextest_fixture(self.junit, '<testsuites><testsuite name="nevrotick-ui"><testcase name="same"/></testsuite>'
                               '<testsuite name="nevrotick-ui::preview"><testcase name="same"/></testsuite></testsuites>')
         result = VERIFY.validate_test_result("product-tests:nevrotick-ui", "", self.work)
         self.assertEqual(result["executed"], 2)
@@ -3351,7 +3417,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                     ET.SubElement(unit, 'testcase', name=name)
                 selected = unit if suite == 'nevrotick-engine' else ET.SubElement(report, 'testsuite', name=suite)
                 ET.SubElement(selected, 'testcase', name=case)
-                ET.ElementTree(report).write(self.junit)
+                _write_nextest_fixture(self.junit, report)
                 if suite == 'nevrotick-engine' and case == queued:
                     result = VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)
                     self.assertEqual(result["executed"], 3)
@@ -3360,12 +3426,12 @@ class ExecutionAccountingTests(unittest.TestCase):
                         VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)
 
     def test_protocol_test_row_cannot_reuse_only_ui_green(self):
-        self.junit.write_text('<testsuites><testsuite name="ntp-wire::header"><testcase name="valid_neighbor"/></testsuite></testsuites>')
+        _write_nextest_fixture(self.junit, '<testsuites><testsuite name="ntp-wire::header"><testcase name="valid_neighbor"/></testsuite></testsuites>')
         result = VERIFY.validate_test_result("product-tests:ntp-wire", "", self.work)
         self.assertEqual(result["executed_cases"], [("ntp-wire::header", "valid_neighbor")])
 
     def test_optimized_domain_result_requires_actual_discriminating_case(self):
-        self.junit.write_text('<testsuites><testsuite name="time-domain::coordinate">'
+        _write_nextest_fixture(self.junit, '<testsuites><testsuite name="time-domain::coordinate">'
                               '<testcase name="release_build_preserves_checked_admission"/>'
                               '</testsuite></testsuites>')
         result = VERIFY.validate_test_result("optimized-tests:time-domain", "", self.work)
@@ -3377,11 +3443,11 @@ class ExecutionAccountingTests(unittest.TestCase):
             VERIFY.validate_test_result("optimized-tests:time-domain", "", self.work)
 
     def test_exchange_ordinary_and_optimized_results_require_their_own_observations(self):
-        self.junit.write_text('<testsuites><testsuite name="ntp-exchange::association">'
+        _write_nextest_fixture(self.junit, '<testsuites><testsuite name="ntp-exchange::association">'
                               '<testcase name="valid_neighbor"/></testsuite></testsuites>')
         result = VERIFY.validate_test_result("product-tests:ntp-exchange", "", self.work)
         self.assertEqual(result["executed_cases"], [("ntp-exchange::association", "valid_neighbor")])
-        self.junit.write_text('<testsuites><testsuite name="ntp-exchange::association">'
+        _write_nextest_fixture(self.junit, '<testsuites><testsuite name="ntp-exchange::association">'
                               '<testcase name="release_build_preserves_exchange_admission"/>'
                               '</testsuite></testsuites>')
         result = VERIFY.validate_test_result("optimized-tests:ntp-exchange", "", self.work)
@@ -3447,10 +3513,10 @@ class ExecutionAccountingTests(unittest.TestCase):
                               '<testcase name="ordinary_neighbor"/></testsuite></testsuites>')
         with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "mandatory qualified"):
             VERIFY.validate_test_result("optimized-tests:time-core", "", self.work)
-        self.junit.write_text('<testsuites><testsuite name="time-core::integration">'
+        _write_nextest_fixture(self.junit, '<testsuites><testsuite name="time-core::integration">'
                               '<testcase name="regression::release_build_preserves_regression_admission"/>'
-                              '</testsuite></testsuites>')
-        self.assertEqual(VERIFY.validate_test_result("optimized-tests:time-core", "", self.work)["executed"], 1)
+                              f'<testcase name="{CORE_HISTORY}"/></testsuite></testsuites>')
+        self.assertEqual(VERIFY.validate_test_result("optimized-tests:time-core", "", self.work)["executed"], 2)
 
     def test_engine_entrypoint_is_checked_and_built_on_both_targets(self):
         portable = dict(VERIFY.commands("portable"))
@@ -3481,13 +3547,13 @@ class ExecutionAccountingTests(unittest.TestCase):
             self.assertIn("--no-tests=fail", command)
         optimized = rows["optimized-tests:nevrotick-engine"]
         self.assertEqual(optimized[optimized.index("--cargo-profile") + 1], "release")
-        self.junit.write_text('<testsuites>' + self.ENGINE_UNIT_SUITE +
+        _write_nextest_fixture(self.junit, '<testsuites>' + self.ENGINE_UNIT_SUITE +
                               '<testsuite name="nevrotick-engine::prepare_entered">'
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
                               '</testsuite></testsuites>')
         self.assertEqual(VERIFY.validate_test_result("optimized-tests:nevrotick-engine", "", self.work)
                          ["executed"], 4)
-        self.junit.write_text('<testsuites>' + self.ENGINE_UNIT_SUITE +
+        _write_nextest_fixture(self.junit, '<testsuites>' + self.ENGINE_UNIT_SUITE +
                               '<testsuite name="nevrotick-engine::runtime_boundary">'
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
                               '</testsuite></testsuites>')
@@ -3506,7 +3572,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                 VERIFY.validate_test_result(lane, "", self.work)
 
     def test_engine_processing_unit_has_healthy_ordinary_and_optimized_neighbors(self):
-        self.junit.write_text('<testsuites>' + self.ENGINE_UNIT_SUITE +
+        _write_nextest_fixture(self.junit, '<testsuites>' + self.ENGINE_UNIT_SUITE +
                               '<testsuite name="nevrotick-engine::prepare_entered">'
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
                               '<testcase name="future_additional_cli_case"/></testsuite></testsuites>')

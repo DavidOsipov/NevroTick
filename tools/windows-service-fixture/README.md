@@ -23,8 +23,14 @@ they provide no console service fallback.
 
 Supply the guarded fixed two-role linker receipt and its expected digest.
 Keep the matching service PE/PDB pairs, both maps and `service-entry.obj`
-in its export directory. The stager verifies both baseline entries before
-publishing fresh pack inputs. Supply the admitted Inert build's `Inert.exe`,
+in its export directory. Guarded ScmFixture and ArtworkLab staging and
+archive checks require both complete service rows from the role-aware
+linker. They compare PE declarations, symbol identities and startup facts
+with the held files, and match the source roles and selected entry owner
+to the laboratory policy. Earlier records without source roles remain
+historical evidence. Use a current guarded export for fresh staging.
+
+Supply the admitted Inert build's `Inert.exe`,
 its independently selected build-receipt digest and the previously admitted
 MakeAppx input directory. Keep `receipt.json`, `Inert.exe` and `Inert.pdb`
 together in the private build directory. Use a fresh output path under an
@@ -153,19 +159,22 @@ for completed CLI calls. On timeout or output overflow, only the typed cause
 may survive; bounded partial stream prefixes are not yet retained. The
 planned CLI window is 240 seconds, with a bounded owned-stop attempt after
 a host filesystem bookend overruns it. Host filesystem calls lack a hard
-wall-clock watchdog. It treats
-the host CLI exit and guest `ExitCode` separately, stops only the requested
-owned ID, and requires a final empty inventory. It collects all 15 output
-files before stopping the guest and compares them byte for byte after stop
-and the final inventory. Only after closing the held share successfully
-does it publish those bytes in `guest-output/` under the private receipt
-directory. This preserves even empty captures without relying on mapped
+wall-clock watchdog. The controller treats the host CLI exit and guest
+`ExitCode` separately. It stops only the requested owned ID. The final
+list must contain an empty `WindowsSandboxEnvironments` array. An unwrapped
+array or duplicate JSON keys in the inventory, start response or guest
+exit record leave dispatch incomplete. The controller collects all 15
+output files before stopping the guest and compares them byte for byte
+after stop and the final inventory. Once the held share closes successfully,
+the controller publishes those bytes in `guest-output/` under the private
+receipt directory. This preserves even empty captures without relying on mapped
 directory permissions during later inspection.
 
 Require controller exit zero, a retained `host.json` for this run with
 `native-dispatch-observed`, and the independent guest report and script
-digests before continuing. A guest report hash in an incomplete host
-record is diagnostic only. Dispatch evidence alone cannot qualify the PRI.
+digests before continuing. The controller's stdout summary is optional.
+A guest report hash in an incomplete host record is diagnostic only.
+Dispatch evidence alone cannot qualify the PRI.
 A timeout, unknown CLI output, unexpected guest, incomplete
 stop or missing output leaves an incomplete host receipt. Host CLI reaping
 does not prove aggregate Windows descendant custody, and source path shape
@@ -193,9 +202,12 @@ the SHA-256 of stdout including the final newline. These bytes must match
 `--pri-dir "$pri_dir" --pri-receipt-sha256 "$pri_receipt_pin"` and to the
 archive reader as described below. Keep the omission artifacts private.
 
-Both publishers refuse an occupied directory. Exit 3 indicates uncertain
-publication after rename. Preserve the visible files for reconciliation,
-withhold the handoff and avoid retrying into that directory.
+Both publishers refuse an occupied directory. The lab reader requires
+stdout and refuses a missing or closed stream before publication. Exit 3
+indicates uncertain publication or lost acknowledgement after rename,
+including an incomplete lab receipt write or flush. Preserve the visible
+files for reconciliation, withhold the handoff and avoid retrying into
+that directory.
 If the controller also reports `guest-output-cleanup-unconfirmed`, check the
 private receipt directory for unfinished cleanup even when no export appeared.
 
@@ -842,6 +854,15 @@ time-change notice advances the live revision and wakes the same thread. A
 delivered suspend blocks capture until the broker observes automatic resume,
 which opens a fresh revision. The owner rechecks Stop and the original
 monotonic deadline after every wake.
+
+A failed native control signal retains the first Win32 code, including
+zero, and closes the original broker mailbox before the fallback thread
+notification. A later resume cannot reopen it. The owner checks the same
+failure before admitting work and choosing the terminal status, even
+when Stop completes without another wait. Earlier primary failures keep
+precedence. A pending OS wait may still run to its finite timeout. This
+does not synchronize callbacks arriving after the terminal decision or
+establish continuity with a separate Engine process.
 
 Under its original permit the broker can retain a checked raw QPC/FILETIME read
 for the initial revision and for later notices. A one-second lab cadence also

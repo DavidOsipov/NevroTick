@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 BASE = Path(__file__).resolve().parent
@@ -537,6 +538,24 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         "request_tests.rs": ["complete_request_matches_existing_independent_answer",
                              "s2c_changes_do_not_select_the_outgoing_key"],
         "handoff/tests.rs": ["cancellation_after_sealing_refuses_final_completion"],
+        "datagram/tests.rs": [
+            "protected_send_requires_an_ordered_bracket_before_the_original_deadline",
+            "managed_first_send_must_start_after_or_at_full_authentication",
+            "managed_sender_refuses_authentication_after_final_send_observation",
+            "managed_protected_send_uses_the_exact_shared_floor",
+            "managed_successor_send_starts_at_or_after_first_commit",
+            "managed_send_return_and_first_read_require_ordered_observations",
+            "ordinary_protected_reversed_receive_bracket_cannot_commit",
+        ],
+        "power_target.rs": ["retirement_fences_old_preparation_and_stop_scope",
+                            "observed_suspend_refuses_preparation_until_automatic_resume"],
+        "recovery/receiving_tests.rs": ["consuming_history_rejects_foreign_receiver_context_and_population"],
+        "recovery/worker_tests.rs": ["managed_pair_idle_resume_invalidates_only_the_gap",
+                                     "whole_job_protected_history_retains_nonzero_and_zero_timestamps"],
+        "recovery/receiving_cases.rs": [
+            "managed_joined_read_order_equal", "managed_joined_read_order_forward",
+            "managed_joined_read_order_backward", "managed_joined_read_order_after_expiry",
+        ],
     }
 
     @classmethod
@@ -544,7 +563,11 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         """Independently name required real unit tests across the changed owners."""
         modules = {"tests.rs": "tests", "process.rs": "process::tests",
                    "association/tests.rs": "association::tests", "request_tests.rs": "request::tests",
-                   "handoff/tests.rs": "handoff::tests"}
+                   "handoff/tests.rs": "handoff::tests", "datagram/tests.rs": "datagram::tests",
+                   "power_target.rs": "power_target::tests",
+                   "recovery/receiving_tests.rs": "recovery::receiving_tests",
+                   "recovery/worker_tests.rs": "datagram::tests::recovery_tests::worker_tests",
+                   "recovery/receiving_cases.rs": "datagram::tests::recovery_tests::worker_tests::receiving_cases"}
         return {"nts_ke_experiment::" + modules[path] + "::" + name
                 for path, names in cls.REQUIRED_BY_SOURCE.items() for name in names}
 
@@ -557,16 +580,62 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
 
     def junit_with(self, names, *, unit_suite="nevrotick-engine", outcome=None):
         """Retain required old Engine neighbors beside selected KE fixture names."""
-        cases = "".join('<testcase name="' + name + '">' +
-                        ('<' + outcome + '/>' if outcome else '') + '</testcase>' for name in sorted(names))
-        self.junit.write_text('<testsuites><testsuite name="nevrotick-engine">'
-            '<testcase name="processing_guard_tests::processing_uses_fresh_deadline_and_current_control"/>'
-            '<testcase name="source_policy::tests::managed_series_retains_one_deny_across_final_policy_release"/>'
-            '<testcase name="series::tests::managed_serial_reply_preserves_queued_second_datagram"/>'
-            '</testsuite><testsuite name="' + unit_suite + '">' + cases +
-            '</testsuite><testsuite name="nevrotick-engine::prepare_entered">'
-            '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
-            '</testsuite></testsuites>')
+        root = ET.Element("testsuites", name="nevrotick")
+        units = ET.SubElement(root, "testsuite", name="nevrotick-engine")
+        for name in ("processing_guard_tests::processing_uses_fresh_deadline_and_current_control",
+                     "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
+                     "series::tests::managed_serial_reply_preserves_queued_second_datagram"):
+            ET.SubElement(units, "testcase", name=name, classname="nevrotick-engine")
+        target = units if unit_suite == "nevrotick-engine" else ET.SubElement(root, "testsuite", name=unit_suite)
+        for name in sorted(names):
+            case = ET.SubElement(target, "testcase", name=name, classname=unit_suite)
+            if outcome:
+                ET.SubElement(case, outcome)
+        neighbor = ET.SubElement(root, "testsuite", name="nevrotick-engine::prepare_entered")
+        ET.SubElement(neighbor, "testcase", name="prepare_rejects_entered_runtime_before_native_startup",
+                      classname="nevrotick-engine::prepare_entered")
+        for element in root, *root:
+            element.attrib.update(tests=str(len(list(element.iter("testcase")))), failures="0", errors="0", skipped="0")
+        ET.ElementTree(root).write(self.junit)
+
+    def discovery(self, unit_names, *, filtered=None, moved=None):
+        """Build a fresh listing independently of the reader and execution report."""
+        units = {"processing_guard_tests::processing_uses_fresh_deadline_and_current_control",
+                 "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
+                 "series::tests::managed_serial_reply_preserves_queued_second_datagram", *unit_names}
+        neighbor = {"prepare_rejects_entered_runtime_before_native_startup"}
+        if moved:
+            units.remove(moved)
+            neighbor.add(moved)
+        binaries = {}
+        for suite, names in (("nevrotick-engine", units), ("nevrotick-engine::prepare_entered", neighbor)):
+            cases = {name: {"ignored": False, "filter-match": {"status": "matches"}} for name in names}
+            if filtered in names:
+                cases[filtered] = {"ignored": True, "filter-match": {"status": "mismatch", "reason": "ignored"}}
+            binaries[suite] = {"binary-id": suite, "package-name": "nevrotick-engine",
+                               "status": "listed", "testcases": cases}
+        return json.dumps({"test-count": len(units) + len(neighbor), "rust-suites": binaries})
+
+    def test_ep1_requires_each_unit_even_when_both_rosters_lose_the_same_case(self):
+        profile = "engine-ke-association"
+        names = self.expected_names()
+        for lane in ("product-tests:nevrotick-engine", "optimized-tests:nevrotick-engine"):
+            healthy = VERIFY.validate_test_discovery(lane, self.discovery(names), profile)
+            self.junit_with(names)
+            actual = VERIFY.validate_test_result(lane, "", self.work, profile=profile)
+            self.assertEqual(healthy, set(actual["executed_cases"]))
+            for name in sorted(names):
+                replaced = (names - {name}) | {"unrelated_neighbor"}
+                for kind, listing in (("substituted", self.discovery(replaced)),
+                                      ("filtered", self.discovery(names, filtered=name)),
+                                      ("wrong binary", self.discovery(names, moved=name))):
+                    with self.subTest(row=lane, name=name, fault=kind), self.assertRaisesRegex(
+                            VERIFY.ENV.Incomplete, "mandatory qualified"):
+                        VERIFY.validate_test_discovery(lane, listing, profile)
+                self.junit_with(replaced)
+                with self.subTest(row=lane, name=name, fault="execution"), self.assertRaisesRegex(
+                        VERIFY.ENV.Incomplete, "mandatory qualified"):
+                    VERIFY.validate_test_result(lane, "", self.work, profile=profile)
 
     def test_ke_discriminators_exist_in_actual_migrated_source(self):
         self.assertEqual(VERIFY.ENGINE_KE_TEST_CASES, self.expected_names())

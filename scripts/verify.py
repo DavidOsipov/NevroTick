@@ -128,6 +128,11 @@ ENGINE_RETAINED_REPLY_CASES = {
 # Nonempty EP1 selection across actual private owners, required in ordinary and
 # optimized Engine unit binaries. These are component tests, not native KE proof.
 ENGINE_KE_TEST_CASES = {
+    # Retain the real observers of generation, lifecycle, owner and socket identity.
+    "nts_ke_experiment::power_target::tests::retirement_fences_old_preparation_and_stop_scope",
+    "nts_ke_experiment::power_target::tests::observed_suspend_refuses_preparation_until_automatic_resume",
+    "nts_ke_experiment::recovery::receiving_tests::consuming_history_rejects_foreign_receiver_context_and_population",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::whole_job_protected_history_retains_nonzero_and_zero_timestamps",
     "nts_ke_experiment::tests::configuration_admission_and_typed_identity",
     "nts_ke_experiment::tests::strict_deadline_neighbors_and_fixed_expiry",
     "nts_ke_experiment::process::tests::claim_is_permanent_before_and_after_provider_scope",
@@ -140,6 +145,20 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::request::tests::complete_request_matches_existing_independent_answer",
     "nts_ke_experiment::request::tests::s2c_changes_do_not_select_the_outgoing_key",
     "nts_ke_experiment::handoff::tests::cancellation_after_sealing_refuses_final_completion",
+    # The ordinary and archived runners must each retain these boundaries,
+    # even if a test disappears from both discovery and the passing report.
+    "nts_ke_experiment::datagram::tests::protected_send_requires_an_ordered_bracket_before_the_original_deadline",
+    "nts_ke_experiment::datagram::tests::managed_first_send_must_start_after_or_at_full_authentication",
+    "nts_ke_experiment::datagram::tests::managed_sender_refuses_authentication_after_final_send_observation",
+    "nts_ke_experiment::datagram::tests::managed_protected_send_uses_the_exact_shared_floor",
+    "nts_ke_experiment::datagram::tests::managed_successor_send_starts_at_or_after_first_commit",
+    "nts_ke_experiment::datagram::tests::managed_send_return_and_first_read_require_ordered_observations",
+    "nts_ke_experiment::datagram::tests::ordinary_protected_reversed_receive_bracket_cannot_commit",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_idle_resume_invalidates_only_the_gap",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_read_order_equal",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_read_order_forward",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_read_order_backward",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_read_order_after_expiry",
 }
 PATCH_TEST_CASES = {
     ("spin_on", "tests::ready"), ("spin_on", "tests::count"),
@@ -2071,6 +2090,9 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
         # Ordinary Core also compares execution with its fresh discovery.
         # Complete source-to-case parity belongs to migration qualification.
         required.add(OPTIMIZED_DISCRIMINATORS[package])
+        # Losing a history from discovery and execution together must still fail.
+        required.add(("time-core::integration",
+                      "automatic_correction::automatic_retry_preserves_overlapping_bounds_until_expiry_then_accepts_replacement"))
     if package == "nevrotick-engine":
         required.update((package, case) for case in {ENGINE_PROCESSING_GUARD, *ENGINE_RETAINED_REPLY_CASES})
         if profile == SLINT.EP1_PROFILE:
@@ -2160,6 +2182,21 @@ def validate_test_discovery(lane: str, output: str, profile: str) -> set[CaseIde
     return discovered
 
 
+def require_nextest_totals(root: ET.Element, executed: int) -> None:
+    """Reconcile the pinned no-retry, no-success-output JUnit shape before credit."""
+    if (root.tag != "testsuites" or root.get("name") != "nevrotick"
+            or any(suite.tag != "testsuite" for suite in root)
+            or len({suite.get("name") for suite in root}) != len(root)
+            or any(case.tag != "testcase" or len(case) or case.get("classname") != suite.get("name")
+                   for suite in root for case in suite)):
+        raise ENV.Incomplete("Unexpected Nextest JUnit report structure or outcome.")
+    for node in (root, *root):
+        expected: int = executed if node is root else len(node)
+        if (node.get("tests") != str(expected)
+                or any(node.get(field) != "0" for field in ("failures", "errors", "skipped"))):
+            raise ENV.Incomplete("Nextest JUnit totals disagree with successful testcase execution.")
+
+
 def validate_test_result(lane: str, output: str, work: Path, *, profile: str = "default") -> dict | None:
     """Credit successful JUnit cases only under their package and binary identity."""
     if profile not in ("default", SLINT.EP1_PROFILE, *SLINT.RGT_PROFILES):
@@ -2200,6 +2237,7 @@ def validate_test_result(lane: str, output: str, work: Path, *, profile: str = "
         planned: set[CaseIdentity] = planned_test_cases(lane, profile)
         if not planned <= unique:
             raise ENV.Incomplete("JUnit execution lacks mandatory qualified testcases.")
+        require_nextest_totals(root, len(executed))
         return {"package": package, "executed": len(executed), "test_names": [name for _, name in executed],
                 "planned_cases": sorted(planned), "executed_cases": executed}
     if kind == "doctests":

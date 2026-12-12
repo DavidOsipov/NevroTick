@@ -25,3 +25,11 @@ All ten retained raw causal specimen unified-diff preimages were independently
 matched line for line to the two corresponding 9cbdc249e8cf43aa5399386a8a491d183f3d650d sources
 before these fixtures were frozen. The two adaptive-test versions and adaptive
 source match the existing unchanged reviewed source/test/diff hash bindings.
+
+`phase_plan_lifecycle-cbd92ed6.rs.txt` retains `crates/time-core/tests/private/phase_plan_lifecycle.rs`
+from `c8e7f38456e5ef430de7cdb0577cce47f66abf1a` for the exact historical reader controls.
+SHA-256 `cbd92ed6b3d7cd03dc04689e503916fb6553a5cea0f1ceaa213d14145085c0f5`.
+
+`automatic_correction-4b974d8e.rs.txt` retains `crates/time-core/tests/automatic_correction.rs`
+from `c8e7f38456e5ef430de7cdb0577cce47f66abf1a` for the exact historical reader controls.
+SHA-256 `4b974d8e7ab18de42bb8041f3ae57e9581384831364feecd8d45b176eec8bcea`.

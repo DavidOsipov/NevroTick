@@ -1173,6 +1173,21 @@ class ModelBoundaryTests(SourceFixture):
         self.assertFalse(self.output.exists())
         self.assertEqual({path.name for path in self.base.iterdir()}, {"source"})
 
+    def test_failed_removal_keeps_the_staging_open_error(self) -> None:
+        parent = self.generator._open_directory(self.base, private=True)
+        self.addCleanup(os.close, parent)
+        primary = OSError(errno.EMFILE, "owned descriptor exhaustion")
+        with (
+            mock.patch.object(os, "open", side_effect=primary),
+            mock.patch.object(os, "rmdir", side_effect=OSError(errno.EACCES, "private-removal-marker")),
+            self.assertRaises(OSError) as raised,
+        ):
+            self.generator._new_staging_directory(parent)
+        self.assertIs(raised.exception, primary)
+        self.assertIn("cleanup", " ".join(raised.exception.__notes__))
+        self.assertNotIn("private-removal-marker", str(raised.exception.__notes__))
+        self.assertEqual(len(list(self.base.glob(".nevrotick-metadata-*"))), 1)
+
     def test_source_change_during_generation_prevents_publication(self) -> None:
         original_write = self.generator._write_payload
         changed = False

@@ -52,3 +52,7 @@ positions for both review families.
 Only the synthetic equivalence tests use these files. The reader still
 checks each review against its exact source and dependencies. Changes to
 either live file require fresh review before any exclusions can apply.
+
+`automatic-541bab83.rs.txt` retains `crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs`
+from `c8e7f38456e5ef430de7cdb0577cce47f66abf1a` for the exact historical reader controls.
+SHA-256 `541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf`.

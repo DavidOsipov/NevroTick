@@ -1,4 +1,4 @@
-"""Execute real acquisition step shells with inert download/extraction probes."""
+"""Exercise workflow shells with private outputs and inert acquisition probes."""
 from pathlib import Path
 import json
 import subprocess
@@ -50,6 +50,61 @@ sys.exit(0)
 
 
 class WorkflowAcquisitionControls(unittest.TestCase):
+    def test_rust_ci_reports_qualification_scope_before_any_checkout(self) -> None:
+        """Bind the notice to the unconditional job and inspect its real Bash output."""
+        file = ".github/workflows/rust.yml"
+        title = "Show incomplete qualification gates for this workflow"
+        workflow = (ROOT / file).read_text()
+        portable = workflow.split("\n  portable:\n", 1)[1].split("\n  service_fixture:\n", 1)[0]
+        header, steps = portable.split("    steps:\n", 1)
+        self.assertNotIn("    if:", header)
+        self.assertNotIn("    needs:", header)
+        self.assertTrue(steps.startswith(f"      - name: {title}\n        run: |\n"))
+        self.assertNotIn("        if:", workflow_step(file, title))
+        self.assertIn("    shell: bash --noprofile --norc -euo pipefail {0}\n", workflow)
+        body = acquisition_step(file, title)
+        self.assertNotIn("${{", body)
+        command = ["/bin/bash", "--noprofile", "--norc", "-euo", "pipefail", "-c", body]
+        with tempfile.TemporaryDirectory(prefix="qualification-summary-") as name:
+            summary = Path(name) / "job summary.md"
+            sha = "0123456789abcdef" * 2 + "01234567"
+            env = {"GITHUB_SHA": sha, "GITHUB_RUN_ID": "9781", "GITHUB_RUN_ATTEMPT": "2",
+                   "GITHUB_STEP_SUMMARY": str(summary)}
+            run = subprocess.run(command, cwd=name, env=env, capture_output=True, timeout=5)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(summary.read_text().splitlines(), [
+                "## Release qualification is incomplete in this workflow",
+                "",
+                f"Run 9781, attempt 2. Workflow SHA {sha} (test merge on pull requests).",
+                "",
+                "CI success covers only the checks that ran. Review separate evidence for this exact candidate.",
+                "",
+                "| Gate | Evidence in this workflow | Requirement |",
+                "| --- | --- | --- |",
+                "| Mutation | Incomplete | At least 95% per critical source file |",
+                "| Coverage | Incomplete | At least 90% of executable lines per security-primitive module |",
+                "| Native Windows | Incomplete | Verify behavior on Windows 11 26H2 x64 and Server 2025 x64 Desktop Experience |",
+            ])
+            for key, invalid in (("GITHUB_SHA", sha[:-1]), ("GITHUB_SHA", sha + "0"),
+                                 ("GITHUB_SHA", sha[1:] + "!"), ("GITHUB_RUN_ID", "9\n# passed"),
+                                 ("GITHUB_RUN_ATTEMPT", "2x"), ("GITHUB_STEP_SUMMARY", name)):
+                with self.subTest(key=key, invalid=invalid):
+                    summary.write_text("prior output\n")
+                    refused = subprocess.run(command, cwd=name, env={**env, key: invalid},
+                                             capture_output=True, timeout=5)
+                    self.assertNotEqual(refused.returncode, 0)
+                    self.assertEqual(summary.read_text(), "prior output\n")
+                    self.assertEqual(refused.stdout, b"")
+                    if key != "GITHUB_STEP_SUMMARY":
+                        self.assertEqual(refused.stderr, b"Invalid workflow identity.\n")
+
+    def test_portable_gate_runs_semantic_attribution_controls(self) -> None:
+        title = "Check Engine semantic substitution sites and attribution"
+        file = ".github/workflows/rust.yml"
+        self.assertNotIn("        if:", workflow_step(file, title))
+        self.assertEqual(acquisition_step(file, title).strip(),
+                         "python3 -X dev -Werror -B -m unittest -v scripts.tests.test_engine_semantic_controls")
+
     def run_product_step(self, title: str, exit_code: int = 0, *, refuse_call: int = 1
                          ) -> tuple[subprocess.CompletedProcess[bytes], list[dict], dict[str, str], dict[str, str]]:
         """Exercise the actual shell with a recorder instead of the Rust runner."""

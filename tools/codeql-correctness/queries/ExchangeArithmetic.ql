@@ -16,10 +16,13 @@ private predicate equation(string name, string wanted) {
   name = "round_trip_numerator" and wanted = "local_elapsed.checked_sub(peer_elapsed)"
 }
 
+/** Immutable copies preserve a role only if the parameter itself cannot be reassigned. */
 private string timestampRole(Function f, Expr use) {
-  exists(Expr root, int i |
+  exists(Expr root, Variable v, int i |
     root = initializer*(use) and
-    root.(VariableReadAccess).getVariable().getParameter() = f.getParam(i) and
+    v = root.(VariableReadAccess).getVariable() and
+    v.isImmutable() and
+    v.getParameter() = f.getParam(i) and
     (
       i = 0 and result = "real_t1" or i = 1 and result = "peer_t2"
       or i = 2 and result = "peer_t3" or i = 3 and result = "local_t4"

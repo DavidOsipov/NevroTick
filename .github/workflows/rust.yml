@@ -27,6 +27,24 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Show incomplete qualification gates for this workflow
+        run: |
+          if [[ ! "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ||
+                ! "${GITHUB_RUN_ID}" =~ ^[0-9]+$ ||
+                ! "${GITHUB_RUN_ATTEMPT}" =~ ^[0-9]+$ ]]; then
+            printf '%s\n' 'Invalid workflow identity.' >&2
+            exit 1
+          fi
+          printf '%s\n' \
+            '## Release qualification is incomplete in this workflow' '' \
+            "Run ${GITHUB_RUN_ID}, attempt ${GITHUB_RUN_ATTEMPT}. Workflow SHA ${GITHUB_SHA} (test merge on pull requests)." '' \
+            'CI success covers only the checks that ran. Review separate evidence for this exact candidate.' '' \
+            '| Gate | Evidence in this workflow | Requirement |' \
+            '| --- | --- | --- |' \
+            '| Mutation | Incomplete | At least 95% per critical source file |' \
+            '| Coverage | Incomplete | At least 90% of executable lines per security-primitive module |' \
+            '| Native Windows | Incomplete | Verify behavior on Windows 11 26H2 x64 and Server 2025 x64 Desktop Experience |' \
+            >> "${GITHUB_STEP_SUMMARY}"
       - name: Check out the exact candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,6 +119,9 @@ jobs:
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_bounded_download.py -v
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_xwin_setup.py -v
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_xwin_hosted.py -v
+      - name: Check Engine semantic substitution sites and attribution
+        run: |
+          python3 -X dev -Werror -B -m unittest -v scripts.tests.test_engine_semantic_controls
       - name: Check native keyboard and IME source custody
         run: python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_native_input_source.py -v
       - name: Acquire the pinned compiler in private runner storage

@@ -1119,6 +1119,19 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
 
         report["source_sha256"] = sources
         healthy: bytes = json.dumps(report).encode("utf-8")
+        # Only the service declaration and its outer pin change. The held
+        # files and all matching build sources still agree with the UI.
+        changed: dict = json.loads(healthy)
+        changed["artifacts"]["nevrotick-lab-s02-engine"]["raw_pe"]["guard_function_count"] = 3
+        contradictory: bytes = json.dumps(changed).encode("utf-8")
+        self.role_receipt.write_bytes(contradictory)
+        before = set(self.output.parent.iterdir())
+        status, stdout, stderr = self.invoke((*self.role_args[:-1], sha256(contradictory).hexdigest()) + options)
+        self.assertEqual((status, stdout), (1, ""), stderr)
+        self.assertIn("Guarded link facts differ from the held nevrotick-lab-s02-engine PE", stderr)
+        self.assertFalse(self.output.exists())
+        self.assertEqual(set(self.output.parent.iterdir()), before)
+
         self.role_receipt.write_bytes(healthy)
         status, stdout, stderr = self.invoke((*self.role_args[:-1], sha256(healthy).hexdigest()) + options)
         self.assertEqual((status, stderr), (0, ""))

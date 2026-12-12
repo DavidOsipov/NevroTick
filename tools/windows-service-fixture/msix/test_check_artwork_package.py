@@ -485,6 +485,26 @@ class CombinedPackageTests(unittest.TestCase):
         observed: dict[str, dict[str, object]] = default_receipt["startup_inventory"]["members"]
         self.assertEqual(set(observed), {UI, ENGINE, BROKER})
         self.assertEqual(observed[UI]["crt_startup_rva"], 0x1030)
+        self.assertEqual(default_receipt["startup_inventory"]["service_link_receipt_sha256"], role_pin)
+        for member in (ENGINE, BROKER):
+            self.assertEqual(observed[member], {
+                "sha256": sha256(images[member]).hexdigest(), "entry_rva": 0x1010,
+                "image_base": 0x140000000, "tls_callback_table_rva": 0, "direct_import_modules": [],
+            })
+        original_package: bytes = self.package.read_bytes()
+        original_pins: bytes = self.pins.read_bytes()
+        for field, claim in (("pdb_identity", []), ("selected_preentry_owner", "toolchain")):
+            with self.subTest(broker_field=field):
+                altered: dict = json.loads(role_bytes)
+                altered["artifacts"][BROKER.removesuffix(".exe")][field] = claim
+                altered_bytes: bytes = json.dumps(altered).encode("utf-8")
+                role_receipt.write_bytes(altered_bytes)
+                changed_args = write_receipt(ui_report, sha256(altered_bytes).hexdigest())
+                self.assert_refusal(self.run_reader(guarded=changed_args, pack_inputs=pack_inputs),
+                                    b"guarded service link evidence refused")
+                self.assertEqual(self.package.read_bytes(), original_package)
+                self.assertEqual(self.pins.read_bytes(), original_pins)
+        role_receipt.write_bytes(role_bytes)
         self.assert_refusal(self.run_reader(guarded=guarded[:-2]),
                             b"the original UI map and the UI source digest")
 

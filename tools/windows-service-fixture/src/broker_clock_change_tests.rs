@@ -2,7 +2,7 @@
 //! Test the selected broker composition through its real host driver.
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     error::Error,
     num::NonZeroU64,
     rc::Rc,
@@ -19,7 +19,8 @@ use super::{HealthyTokenObserver, TestClock, Time};
 use crate::{
     BrokerClockRead, FixtureError, LabRole, NativeError, NativeOperation,
     broker_clock_change::{
-        BrokerClockChanges, ControlDisposition, NativeBrokerReader, deliver, report_status,
+        BrokerClockChanges, ControlDisposition, NativeBrokerReader, deliver, dispatch,
+        report_status,
     },
     host::{HostReceipt, StatusFactory, Wait, run_broker_service},
 };
@@ -294,7 +295,159 @@ fn selected_broker_renews_after_crossing_and_refuses_failed_running() -> Result<
             assert_eq!(receipt.broker_clock_read(), None);
         }
     }
+    check_failed_signals();
     Ok(())
+}
+
+/// Which control delivery must end the real invocation with a failed status.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FailedWake {
+    /// The wake fails between arming the mask and acknowledging Running.
+    Starting,
+    /// A fresh clock notice fails before the next Running step.
+    Change,
+    /// Stop and its wake failure both precede the next poll.
+    Stop,
+    /// A second Stop arrives while the owner acknowledges the first.
+    Draining,
+}
+
+/// Observe a terminal status and inject signal failure at a chosen owner edge.
+#[derive(Clone, Copy)]
+struct SignalScript<'a> {
+    /// One mailbox shared by callback, getter and owner.
+    changes: &'static BrokerClockChanges,
+    /// Original sticky Stop state.
+    stop: &'a StopNotification,
+    /// Failure edge independent of the owner's decisions.
+    when: FailedWake,
+    /// Count ordinary waits and reject an unintended second one.
+    parked: &'a Cell<bool>,
+    /// Exact terminal projection sent by the lifecycle owner.
+    terminal: &'a Cell<Option<(u32, u32)>>,
+}
+
+impl SignalScript<'_> {
+    /// Deliver a real control with a failing signal and verify fallback.
+    /// # Panics
+    /// Fails if the callback fails to close the source or acknowledge delivery.
+    fn inject(self, raw: u32) {
+        let mut notified: bool = false;
+        let status: u32 = dispatch(
+            Some(self.changes),
+            self.stop,
+            raw,
+            0,
+            || Some(Err(NativeError::new(NativeOperation::BrokerWakeSignal, 0))),
+            || {
+                assert!(self.changes.revision().is_none());
+                notified = true;
+            },
+        );
+        assert_eq!((status, notified), (0, true));
+    }
+}
+
+impl StatusFactory for SignalScript<'_> {
+    type Reporter = Self;
+
+    /// Only the broker has a registered event and reader in this fixture.
+    fn register(&mut self, role: LabRole) -> Result<Self, NativeError> {
+        assert_eq!(role, LabRole::ClockBroker);
+        Ok(*self)
+    }
+}
+
+impl StatusReporter for SignalScript<'_> {
+    type Error = NativeError;
+
+    /// Route actual control masks and retain the first Stopped report.
+    fn report(&mut self, status: ServiceStatus) -> Result<(), NativeError> {
+        report_status(Some(self.changes), status.state(), |_| {
+            if status.state() == ServiceState::Running && self.when == FailedWake::Starting {
+                self.inject(16);
+            }
+            if status.state() == ServiceState::StopPending && self.when == FailedWake::Draining {
+                self.inject(1);
+            }
+            if status.state() == ServiceState::Stopped {
+                let projected: ScmStatus = ScmStatus::from_status(status);
+                let codes: (u32, u32) = (
+                    projected.win32_exit_code(),
+                    projected.service_specific_exit_code(),
+                );
+                assert_eq!(self.terminal.replace(Some(codes)), None);
+            }
+            Ok(())
+        })
+    }
+}
+
+impl Wait for SignalScript<'_> {
+    /// A second wait would hide reliance on a later native error observation.
+    fn park(&mut self, _timeout: Duration) {
+        assert!(!self.parked.replace(true));
+        assert_eq!(READS.load(SeqCst), 1);
+        match self.when {
+            FailedWake::Starting | FailedWake::Change => self.inject(16),
+            FailedWake::Stop => self.inject(1),
+            FailedWake::Draining => assert!(deliver(Some(self.changes), self.stop, 1, 0).wake),
+        }
+    }
+}
+
+/// A signal failure reaches both the receipt and SCM without a later wait.
+/// # Panics
+/// Fails on a clean exit, extra read or changed primary code.
+fn check_failed_signals() {
+    static START: BrokerClockChanges = BrokerClockChanges::new();
+    static CHANGE: BrokerClockChanges = BrokerClockChanges::new();
+    static STOP: BrokerClockChanges = BrokerClockChanges::new();
+    static DRAIN: BrokerClockChanges = BrokerClockChanges::new();
+    for (changes, when) in [
+        (&START, FailedWake::Starting),
+        (&STOP, FailedWake::Stop),
+        (&CHANGE, FailedWake::Change),
+        (&DRAIN, FailedWake::Draining),
+    ] {
+        READS.store(0, SeqCst);
+        let stop: StopNotification = StopNotification::new();
+        let terminal: Cell<Option<(u32, u32)>> = Cell::new(None);
+        let parked: Cell<bool> = Cell::new(false);
+        let mut reporter: SignalScript<'_> = SignalScript {
+            changes,
+            stop: &stop,
+            when,
+            terminal: &terminal,
+            parked: &parked,
+        };
+        let mut wait: SignalScript<'_> = reporter;
+        let mut clock: TestClock = TestClock(Rc::new(RefCell::new(Time {
+            current: Instant::now(),
+            backwards_once: false,
+            backwards_persistent: false,
+        })));
+        let receipt: HostReceipt = run_broker_service(
+            0,
+            &mut reporter,
+            &mut HealthyTokenObserver(LabRole::ClockBroker),
+            &mut clock,
+            &mut wait,
+            &stop,
+            NativeBrokerReader::new(changes, read_quiet),
+        );
+        let running: bool = when != FailedWake::Starting;
+        assert_eq!(parked.get(), running);
+        assert_eq!(READS.load(SeqCst), u32::from(running));
+        assert_eq!(
+            receipt.result(),
+            &Err(FixtureError::Native(NativeError::new(
+                NativeOperation::BrokerWakeSignal,
+                0
+            )))
+        );
+        assert_eq!(terminal.get(), Some((1066, 1)));
+    }
 }
 
 /// Separate process-like mailbox for the bounded power history.

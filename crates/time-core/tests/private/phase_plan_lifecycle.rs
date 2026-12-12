@@ -1474,22 +1474,25 @@ fn checked_controller_map_keeps_nonunit_ratio_and_inclusive_chart_end() -> TestR
 /// Reject an admitted context mismatch, regression or lost healthy observation.
 #[test]
 fn private_clock_relation_rejects_each_order_fault_before_subtraction() -> TestResult {
+    let ratio: super::ClockRatio = super::ClockRatio {
+        center: 1.0,
+        radius: 0.0,
+    };
     let relation: ControllerClockRelation = ControllerClockRelation {
         reference: controller_clock_point(10, 10)?,
         witness: None,
         valid_until: MonotonicNs::new(30 * SECOND),
-        ratio: 1.0,
-        ratio_error: 0.0,
+        bounds: super::ClockRatioBounds::new(ratio),
     };
     let healthy = controller_clock_point(20, 20)?;
-    assert!(relation.observe(healthy, 1.0, 0.0).is_ok());
+    assert!(relation.observe(healthy, ratio).is_ok());
     let wrong_context = FixturePhaseNow::new(
         FixtureRateClockContext::new(label(109)?, label(103)?, label(107)?),
         healthy.active(),
         healthy.monotonic(),
     );
     assert!(matches!(
-        relation.observe(wrong_context, 1.0, 0.0),
+        relation.observe(wrong_context, ratio),
         Err(FixtureBaselineError::Map)
     ));
     for wrong in [
@@ -1499,12 +1502,12 @@ fn private_clock_relation_rejects_each_order_fault_before_subtraction() -> TestR
         // Preserve the default panic hook. A removed ordering guard can panic in
         // mutant subtraction; the independent assertion still checks the exact
         // promised return, rather than crediting that auxiliary production panic.
-        let returned = std::panic::catch_unwind(|| relation.observe(wrong, 1.0, 0.0));
+        let returned = std::panic::catch_unwind(|| relation.observe(wrong, ratio));
         assert!(
             matches!(returned, Ok(Err(FixtureBaselineError::Map))),
             "clock regression must return Map before subtraction"
         );
-        assert!(relation.observe(healthy, 1.0, 0.0).is_ok());
+        assert!(relation.observe(healthy, ratio).is_ok());
     }
     Ok(())
 }
@@ -1804,6 +1807,66 @@ fn known_baseline_cap_is_inclusive_for_both_signs_without_losing_achievement() -
         (-1.0 / 32.0, true),
     ] {
         baseline_achieved_cap_case(rate, refused)?;
+    }
+    Ok(())
+}
+
+/// Both overlapping declarations apply to the fixed slope at this origin.
+/// A later broad declaration cannot relax either side of [1/2, 5/8].
+/// # Errors
+/// Preserve fixture setup and healthy merge errors.
+/// # Panics
+/// Detect forgotten bounds in either order, including after the shorter end.
+#[test]
+fn origin_only_maps_preserve_both_extrema_until_first_motion() -> TestResult {
+    let chart = chart()?;
+    let reference = controller_clock_point(2, 4)?;
+    let declare = |active_ratio: f64,
+                   active_ratio_error: f64,
+                   end: u32|
+     -> TestResult<FixtureControllerClockMap> {
+        product_ok(FixtureControllerClockMap::new(
+            &chart,
+            product_ok(FixturePhaseBaseline::new(1.0 / 1024.0))?,
+            FixtureControllerClockMapInput {
+                reference,
+                valid_until: MonotonicNs::new(u64::from(end) * SECOND),
+                active_ratio,
+                active_ratio_error,
+                actual_phase: 0.0,
+                actual_phase_error: 0.0,
+                actual_rate: 0.0,
+                actual_rate_error: 0.0,
+            },
+        ))
+    };
+    for reverse in [false, true] {
+        let early = declare(0.5, 0.125, 8)?;
+        let late = declare(0.625, 0.125, 12)?;
+        let (first, second) = if reverse {
+            (late, early)
+        } else {
+            (early, late)
+        };
+        let relation = ControllerClockRelation::from_map(&first);
+        let (merged, _) = product_ok(relation.admit_map(second, reference))?;
+        let (wide, _) = product_ok(merged.admit_map(declare(0.625, 0.375, 8)?, reference))?;
+        for relation in [merged, wide] {
+            assert!(relation.witness.is_none());
+            for (active, mono) in [(6, 10), (4, 9)] {
+                assert!(matches!(
+                    relation.observe_current(controller_clock_point(active, mono)?),
+                    Err(FixtureBaselineError::Numeric {
+                        source: FixtureFrequencyNumericError::ActiveRatioMismatch
+                    })
+                ));
+            }
+            for (active, mono) in [(5, 10), (7, 12)] {
+                let current =
+                    product_ok(relation.observe_current(controller_clock_point(active, mono)?))?;
+                assert!(current.witness.is_some());
+            }
+        }
     }
     Ok(())
 }

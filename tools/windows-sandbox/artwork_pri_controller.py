@@ -25,7 +25,7 @@ from xml.etree import ElementTree as ET
 
 MSIX: Path = Path(__file__).resolve().parents[1] / "windows-service-fixture" / "msix"
 sys.path.insert(0, str(MSIX))
-from check_artwork_pri_lab import ARTIFACT_LIMITS  # noqa: E402
+from check_artwork_pri_lab import ARTIFACT_LIMITS, optional_console_line  # noqa: E402
 from check_package import require_directory_roster  # noqa: E402
 from prepare_artwork_pri import CONFIG_SHA256, INPUT_SET_SHA256, MAKEPRI_SHA256  # noqa: E402
 import prepare_payload as stage  # noqa: E402
@@ -344,8 +344,8 @@ def config_xml(input_path: str, output_path: str, *, template: Path = TEMPLATE) 
 
 def ids(raw: bytes) -> set[str]:
     """Accept only the observed native inventory wrapper and exact UUID rows."""
-    data: Any = json.loads(raw)
-    rows: Any = data.get("WindowsSandboxEnvironments") if type(data) is dict else data
+    data: object = stage._json(raw)
+    rows: object = data.get("WindowsSandboxEnvironments") if type(data) is dict else None
     if type(rows) is not list:
         raise Refusal("inventory-shape")
     found: set[str] = set()
@@ -464,7 +464,7 @@ def output_snapshot(output: Path, descriptor: int, run_id: str) -> dict[str, byt
 
 def guest_exit(raw: bytes) -> int:
     """Keep host dispatch success distinct from the guest process result."""
-    record: Any = json.loads(raw)
+    record: object = stage._json(raw)
     if type(record) is not dict or type(record.get("ExitCode")) is not int:
         raise Refusal("guest-exit-shape")
     return record["ExitCode"]
@@ -519,7 +519,7 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         if ids(call(("list", "--raw"), 20)):
             raise Refusal("inventory-occupied")
         started = True  # A timed-out start may still create this requested ID.
-        opened: Any = json.loads(call(("start", "--id", run_id, "--config", xml.decode("utf-8"), "--raw"), 45))
+        opened: object = stage._json(call(("start", "--id", run_id, "--config", xml.decode("utf-8"), "--raw"), 45))
         if type(opened) is not dict or type(opened.get("Id")) is not str or opened["Id"].lower() != run_id:
             raise Refusal("start-id")
         if ids(call(("list", "--raw"), 20)) != {run_id}:
@@ -661,18 +661,23 @@ def main() -> int:
                                  invoke=native)
         uncertain: bool = result["failure"] == "guest-output-publication-uncertain"
         try:
-            (receipt / "host.json").write_text(json.dumps(result, sort_keys=True) + "\n", encoding="utf-8")
-            print(json.dumps({"status": result["status"], "receipt_dir": str(receipt)}, sort_keys=True), flush=True)
+            record: str = json.dumps(result, sort_keys=True) + "\n"
+            if (receipt / "host.json").write_text(record, encoding="utf-8") != len(record):
+                raise OSError("incomplete-host-record")
         except OSError:
             if not uncertain and result["status"] != "native-dispatch-observed":
                 raise
-            print("ArtworkLab PRI export may be visible. Host acknowledgement unconfirmed.", file=sys.stderr)
+            optional_console_line(sys.stderr, "ArtworkLab PRI export may be visible. Host acknowledgement unconfirmed.")
             return 3
+        # The private host record owns this result. The summary is optional.
+        optional_console_line(sys.stdout, json.dumps(
+            {"status": result["status"], "receipt_dir": str(receipt)}, sort_keys=True,
+        ))
         if uncertain:
             return 3
         return 0 if result["status"] == "native-dispatch-observed" else 1
     except (Refusal, OSError, ValueError, KeyError, TypeError, RecursionError) as error:
-        print("ArtworkLab PRI controller refused: " + str(error), file=sys.stderr)
+        optional_console_line(sys.stderr, "ArtworkLab PRI controller refused: " + str(error))
         return 1
 
 

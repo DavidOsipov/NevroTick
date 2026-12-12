@@ -442,7 +442,7 @@ source_sha256 = [
     { path = "tools/windows-service-fixture/msix/inert_admission.h", sha256 = "91ee558b6f4b8de80a1f339461437a4a0c84b93fa599c07c25f6344e51f93a47" },
     { path = "tools/windows-service-fixture/msix/inert_v3.c", sha256 = "e3dc8af8e931437fb825e8e5b1c916a0b7b7ca5ae61e8bdbf66b772f2234050d" },
     { path = "tools/windows-service-fixture/msix/AppxManifest.xml", sha256 = "76f52cde2c3fc40b39a2150f3529df0bcab76d99886293fef81e71e33881b41c" },
-    { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "8abe4c945d035211d25eb3bb13e38f3cd2a51b1549e40de03983d38fd99caf85" },
+    { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "169353d274329a6b6a325307585585f6bc8efd059b32d3d5ef2ecaa4928cfadf" },
     { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "84dd219398ab5e53fcad6f7e4e5d5150551dc522289e7eab1c17bae815300b9e" },
     { path = "tools/windows-service-fixture/msix/build_inert.py", sha256 = "4049ddcfdebf3fe03d488a5f7e77c76f0b76c225248c244da8099bcdf7806fe9" },
 ]

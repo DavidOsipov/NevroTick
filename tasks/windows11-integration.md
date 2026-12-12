@@ -30686,3 +30686,357 @@ checks and verify the signed commit and remote ref. Coordinator owns Git
 and `~/.local/share/nevrotick/publish-verified-20261212.AYMlOIiK`.
 Keep the private recovery refs and other worktrees local. This authorizes
 source publication only.
+
+#### AUD16 private PRI handoff — 12 December 2026
+
+W11-W10/P6, MD-P4, CHECK-18/20/26/27. The [shared AUD16 checkpoint](engine-transport-pilot.md#aud16-reported-regressions--12-december-2026)
+owns the candidate, first failures, review changes and portable execution.
+The [controller and lab procedure](../tools/windows-service-fixture/README.md)
+requires the confirmed empty list wrapper, complete host file and
+independent lab receipt. Preserve a visible export on exit 3. A cleanup
+warning can also require inspection when no final directory is visible.
+
+On the combined source, all 392 portable MSIX tests and 278 metadata
+tests passed without skips. The 14 generated source files and eight
+generator inputs were checked in the detached P6 run. The generator bytes
+are unchanged. Source validation reports five components, 734 fields, six
+pending and 193 unresolved. Assembly remains incomplete. P6 still needs
+the original native pair or a freshly admitted replacement under the
+preceding dispatch, retirement, MakePRI and installed-state conditions.
+No Windows guest, live clock, signing or release operation ran.
+
+#### Broker clock admission on a failed SCM wake — 12 December 2026
+
+§7 P2/S2.1 with W11-W05/S3.1/S3.2, W11-W01/W02, OPEN-4 and
+CHECK-2/3/6/11/25/27. The [previous Engine checkpoint](engine-transport-pilot.md#p2-original-clock-supplier-continuity--12-december-2026)
+advanced the joined observer, verification and consumer. Its 54 paths
+and all 861 product inputs match, main `c8e7f38`, unchanged index. No
+inherited build or native job. This work concerns the original Broker
+mailbox. Observe the existing service owner after a failed control
+signal before another native wait. Preserve a legitimate new revision
+and sample on successful delivery. A failed wake must fence local
+admission before callback return, keep the original signal failure
+visible to the bounded cleanup owner and leave unrelated invocations
+untouched. Keep service identities, provisioning, original channel
+loss, transport, physical timing, fuzz, storage, post-V1 formal work,
+signing and installed behavior under their existing conditions. No
+new event transport, active service, OS mutation or guest dispatch.
+
+Apply §5 P2/P3, plan-code-change, plan-architecture, plan-threat-model,
+implement-windows-service, Rust and contract routes, privilege and IPC
+security, qa-test-orchestrator, qa-context-checkpoint and QA dispatch.
+Reuse the previous 41 unchanged guidance inputs. One read-only reviewer
+checks owner interleavings against the unmodified change and wait paths.
+Another checks existing service validation inputs and resource limits.
+Five minutes for these feasibility checks. Coordinator owns all edits,
+evidence, selection, builds and integration. Continue independent
+source work while the physical and service-account gates remain held.
+
+Both fresh read-only feasibility returns complete within five minutes,
+no edits or residual jobs. wake_owner confirmed that Stop may finish in
+one poll. service_gates checked the 595 vendor maps, helper, tool and
+fixture roster prerequisites. The configured runner still owns actual
+admission. SocratiCode callback flow and mailbox impact confirmed against
+native, host, reader and private status consumers. Local source repair
+viable. Retain the first exact signal code on that registered mailbox,
+close it before fallback unpark, inspect before work and the terminal
+decision. Exercise TimeChange, suspend/resume, Stop, foreign and Engine
+controls, no fresh getter/reply after failure and unchanged history.
+An in-flight callback after the last decision and a pending OS wait
+have separate native ordering/latency obligations.
+
+Coordinator development window 15:09–15:34 UTC including checks, one
+build at a time, 4 GiB disk and 1 GiB memory reserves, private records
+under `~/.local/share/nevrotick/broker-wake-20261212.fBRLeA1c` and
+`artifacts/windows-services/recovery-20261107-v1/w05-wake-fbrle-*`.
+One discriminating fixture-test before host integration, one formatted
+graph/privilege checkpoint, one fresh independent review, at most two
+corrected attempts per failed gate within the same total. Cross-link
+each affected role/test lane once after source admission. Check metric
+eligibility separately. Preserve the 90%/95% gates. No replay or
+unreviewed campaign. Apply QA positive/negative, boundary, component,
+state, fault, contract, security, integration, resource, regression,
+environment, static, coverage, mutation, failure and final routes here.
+
+**W05 wake reproduction and review.** The service runner includes
+1,014 inputs, including four pre-existing ignored Python caches. Use
+`python3 -B tools/windows-service-fixture/qualification.py` with
+`--vendor-dir /mnt/wsl/nevrotick-core-phase.3QRQp2KK/vendor`, fresh
+labels above and each matching `--graph-receipt`. On the new callback
+and reader with the old host (`partial.patch` SHA-256 `684a6115`,
+candidate `84096a21`), the red graph passed six commands. `fixture-test`
+reported 237 library passes including the new mailbox checks, one
+internal child ignored and one failure. The selected broker returned
+`Ok(())` on failed Stop signal zero. The integrated `green` graph
+passed. The checkpoint stopped at command four on Clippy's 101/100
+line limit for poll_step. Centralized the poll's control checks at
+entry and after work. A first editor guard matched beyond the function
+and stopped before writing. Scoped it to that function. No lint
+exception or scope reduction.
+
+Fresh independent review on `e18b592e` and `bd27567d` verified callback
+delivery, original lifetime and raw failure. **W05-WAKE-1** identified
+that the endpoint could still submit its single accept after a signal
+failed inside the time observation at RunningConnection::edge. The
+caller of begin_accept and first read share that decision. SocratiCode
+resolved the callback flow but missed those endpoint symbols. Checked
+actual implementations and construction sites directly. Observe the
+same original failure at this edge under the existing time and Stop
+guards. Require one healthy submission, cancellation, completion and
+close versus only close on failure. No cutoff or sticky Stop invented.
+Use the remaining second correction and review its delta. For the
+resulting frozen candidate admit one guarded libtest link and one
+baseline-first pair. Subject to graph, source, capacity and time,
+allow one durable coverage and enumeration observation for each
+changed portable owner group. Keep the original 15:34 UTC deadline.
+
+**W05-WAKE-1 source disposition.** `repair1` passed all 12
+`privilege-checkpoint` commands in 239.28 seconds. The actual receipt
+reader confirmed 106 platform and 241 fixture identities in each profile,
+39 platform doctests, zero fixture doctests and the one internal child
+excluded from standalone execution. The independent reader confirmed
+the correction on the frozen service source diff
+`fbe24be480143c58336aaf4a8bd26bd8be69f9ad85f44f66e90a248258eb7efa`.
+Only host.rs and broker_endpoint_host_tests.rs changed after repair1.
+The owner supplies the reader to the connection and checks its failure
+after the time observation. The worker control injects the callback
+during that observation. Time reversal and elapsed deadline retain
+precedence. A completed admission cannot order a later callback.
+The reviewer inspected the passing `repair2-graph` and source changes.
+Coordinator owns final test, link and metric readback. Both review
+passes finished without edits, builds, writes or open resources.
+No production service or privilege admission follows from these tests.
+
+**Current validation.** `repair2-graph` six commands, 30.01 seconds.
+`repair2` all 12 commands, 241.59 seconds. Service identity
+`e0001109a646bb82ab5147ab294e906dd8b2a224df850640f4cff53eb9ec18eb`,
+checkpoint SHA-256
+`f02f2092e663bff74a28b1a0f7a43407399857e597684b2b284956f20ad51d71`.
+The configured source reader verified actual commands, graph, full
+test rosters, unchanged index and source. Same counts as repair1.
+In both debug and optimized GNU runs the broker control, selected
+renewal and accept-refusal tests executed the additional controls.
+Formatting, GNU and MSVC all-target Clippy and private rustdoc passed.
+No change to the 861 product inputs or 17 facade inputs. The 72-source
+Phase/Step policy still refuses campaign admission. This checkout's
+four ignored caches are included in the service identity. A clean
+published tree would need fresh admission.
+
+Use `python3 -B scripts/cross-link-service-fixture.py` with the
+same vendor, `--source-checkpoint` on repair2 and a fresh private
+`--scratch-root` on /mnt/wsl per link. `libtest-link` passed
+in 148.61 seconds including PE/PDB and LLVM readback. See
+`cross-w05-wake-fbrle-libtest.json` SHA-256
+`c00273f06313743ae7d8cba3bf1f7ed247605b481ba3506a292dc66c34fdb213`.
+Retain the three original exported files. No libtest execution on Windows.
+
+Metric selection under `tools/windows-service-fixture/metrics.py`
+uses the same vendor, repair2 graph and source receipts. The two
+ordinary coverage selections run identical package, source, features,
+test roster and compiler invocation. Keep one complete LLVM export.
+Use the selected clock reader and separately check the host selection,
+including its writer prerequisites, against that same raw report.
+The host readout provides a development measurement only. Preserve
+independent replay admission and native gaps. Use one durable metric
+stage with a conservative monotonic cutoff inside the remaining window.
+
+**Links, resources and metric readback.** The same source passed
+`link --baseline-entry` in 72.12 seconds including both AMD64 roles.
+`cross-w05-wake-fbrle-roles.json` SHA-256
+`199b77d912ac8b01d4be4df0826882dfbc6bf87aceece6435368d4407f38b6e2`.
+Both cross receipts bind the final checkpoint. Rehashed all twelve
+exported files, including all three PE/PDB pairs, three LLVM reports,
+both linker maps and the original entry object. These are static
+declarations. No runtime mitigation, native token, signing, package
+or installed behavior claim.
+
+WSL cleanup applied to this run's temporary builds only. With the
+writer lock and after readback, checked canonical roots, mounts, owners,
+changed entries, links, readable same-user consumers and Git state.
+Three process inspections were permission-limited. Removed the two owned
+cross scratch trees and four derived Cargo targets. `retire.log` measured
+ext4 available bytes 12,861,997,056 to 14,830,243,840 and /mnt/wsl
+7,293,911,040 to 7,679,258,624 before metrics. Preserved the source
+snapshots, original failures, retained archives and all exported files.
+No branch, index, worktree, vendor or shared installation changes.
+
+Durable stage `w05-wake-fbrle`, cutoff 59957.303617130994 on the recorded
+monotonic clock. One job at a time. `clock-cov` SHA-256
+`c215cd940dadea9968618eb8ff4ef83d54045816a9e3a56c62833f22da57424f`
+passed the configured GNU clock coverage check in 47.56 seconds.
+`metread.py` and `metric-check.py` rechecked the source, command exits,
+241 exact tests, all 1,478 exported files and per-file observations.
+Broker clock changes 298/321 executable lines (92.83%), continuity
+35/35. The same LLVM report through the separate host reader gave
+1,115/1,197 (93.15%). No branch instrumentation. Preserve all
+denominators. The merged region view cannot reconstruct the exact
+per-instantiation totals. Among changed lines its only zero-count
+region entry was broker_clock_change.rs:222 column 68, the final
+conversion refusal. After the zero sentinel, only widened u32 codes
+plus one can be stored. The controls exercise zero and u32::MAX.
+Host gaps include clock refusal, arithmetic overflow, cleanup and
+unavailable-outcome branches. See `metric-check.log` and the original
+LLVM report for exact scope. Windows event operations, scheduling,
+native sampling and SCM delivery remain uninstrumented here.
+
+`clock-enum` and `host-enum` passed enumeration in 21.77 and 22.11
+seconds. Rechecked both 1,017-file exports. The 80 clock descriptors
+include nine for dispatch and signal failure. The 167 host descriptors
+include changes to the lifecycle helpers and edge, with no direct
+deletion of the new reader lookup. Its paired handler control remains
+necessary. The host lane also listed 49 error and 34 diagnostic rows.
+No mutants executed or excluded, no equivalence, kill or 95% score.
+The 90% security-module and 95% per-critical-file obligations remain,
+including the native callback and wait. Re-enter replay only with
+reviewed inventories, applicable baselines and a finite admitted
+campaign. The historical incomplete Phase/Step result stays separate.
+
+**Handoff.** Two corrections consumed within the original 25 minutes.
+Both investigation readers and the independent reviewer finished,
+including W05-WAKE-1 recheck. No active build, worker, guest or service
+effect. The next §7 supplier check is actual role and original-object
+access under supported provisioning with recovery. Preserve the
+[existing feasibility conditions](engine-transport-pilot.md#feasibility-of-an-original-broker-withdrawal-event--11-december-2026).
+Observe a failed signal under actual SCM delivery, a waiting owner,
+a crossing callback and terminal ordering on admitted native re-entry.
+The callback cannot interrupt an existing native wait on failure.
+An earlier observed primary cause keeps precedence. The process-local
+failure and private read controls provide no cross-process ordering,
+live mapping or authority to append Core history. Physical timing
+qualification, unchanged guest and service-identity holds, AUD14,
+independent protocol trust, metadata and full MSIX qualification remain
+open under their existing owners. No commit or publication in this slice.
+
+#### Reconcile the linked service pair at the guarded MSIX consumers — 12 December 2026
+
+W11-W10/W11-W05, S6.1/S6.4, MD-P4, CHECK-18/20/23/25/26/27.
+§7, imported hardening and [Broker wake checkpoint](#broker-clock-admission-on-a-failed-scm-wake--12-december-2026)
+reconciled. Prior turn made progress. All 61 working paths matched
+`c76d48b5`, the 861 product and 1,014 service inputs matched, unchanged
+index on `c8e7f38`. No inherited compiler or owned guest run. Existing
+§4.44 actor denial, original-channel ordering and recovery conditions
+have no new native evidence. Do not retry that profile. Preserve
+W11-W01, protocol, fuzz, storage, OD-10, signing and release holds.
+Proceed independently on the new baseline-first link export at
+`cross-w05-wake-fbrle-roles.json`, pinned `199b77d9`. Actual service
+images, PDBs, maps and entry object are available. Exact matching UI,
+PRI, native installation and release inputs remain separate.
+
+Apply §5 P6, planning/architecture/threat, build-deployment security,
+Windows metadata, package, orchestrator, contract, integration, regression,
+adversarial, positive/negative, boundary, failure, static, environment,
+independent review and context QA. Reuse the unchanged tested guidance.
+Two fresh-context read-only checks within five minutes. One owns actual
+link-producer field semantics and retained receipt compatibility, the
+other the existing consumer control fixtures and assertions. Coordinator
+owns consumer behavior, changes, integration, runs and evidence under
+`~/.local/share/nevrotick/msix-service-pair-20261212.RhBOXQXj`. Require
+the unchanged original pair to be usable and independently changed
+claims to refuse before staging or archive acceptance. No re-link or
+guest dispatch for this consumer check. Distinguish a retained historical
+producer input from a current combined release build.
+
+The link producer emits a complete PE, PDB and source-role description.
+The guarded reader checks file hashes and startup facts but ignores the
+other claims. Keep service bytes fixed, independently repin altered
+records and test the actual staging and archive boundaries. Preserve
+the explicit unguarded historical path. From 15:38 to 15:54 UTC allow
+one pre/post retained-pair probe and focused batch each (100 s each),
+one frozen MSIX discovery (155 s), static checks, one fresh review
+and at most two causal corrections per failed gate within that total.
+One serial isolated runner, ≤1.5 GiB address space, no native launch,
+network, producer refresh or mutation campaign. Preserve first failures.
+
+**First failures and dependency correction.** Retained export and
+seven staging calls using a synthetic Inert neighbor. The unmodified
+pair passed twice. All five independently repinned contradictions also
+published. Focused source controls then reproduced 19 failed assertions
+in nine methods. Preserve both logs. After the guarded reader and cases,
+all seven effects and ten methods behaved as required. The frozen MSIX
+suite passed 394 methods before source re-admission. The strict ScmFixture
+Inert source reader then refused the old producer digest. Within the same
+window, correct the one producer pin and its current closed Phase/Step
+binding. Verify by exact inventory comparison, actual reader controls,
+the affected MSIX and role paths and Phase/Step tests. Preserve the
+existing S3.3 journal hold and the first MSIX run's exact scope. No
+campaign or producer execution. This is one correction to the static
+gate. No change to the runtime or test requirements.
+
+**Consumer result.** SocratiCode identified the shared service reader,
+stagers, archive readers and test fixtures. Its graph missed the manifest
+and some dynamic imports. Checked those callers and the exact producer
+directly. Both read-only investigations completed under five minutes.
+One reconstructed both complete producer rows from the original inputs,
+the other checked independent COFF/CodeView literals and CLI controls.
+The [reader](../tools/windows-service-fixture/msix/prepare_payload.py)
+matches both eight-field guarded rows against the two code-owned
+laboratory Cargo roles. It checks the selected pre-entry owner and
+compares typed PDB identity and full PE declarations, including startup
+facts, with the same held bytes. It keeps the two bounded map reads and
+uses the retained images for the second declaration parse. No additional
+image or symbol open. The policy reads are bounded by the existing
+role reader. The original minimal unguarded profile still works.
+Guarded intake requires the role-aware producer introduced by
+`b4ae328`. No replay of an earlier six-field guarded export. These
+checks cover artifact rows and startup claims under a separately
+selected receipt. They cannot establish compiler execution or native
+policy from self-reported fields.
+
+- Four-file consumer patch `guarded.patch` SHA-256
+  `68469c3d12b7a9c21a7885ff18c69e0f4d771f3a7e2c17152bd45a6df9b8698b`.
+  Exact held producer pin
+  `199b77d912ac8b01d4be4df0826882dfbc6bf87aceece6435368d4407f38b6e2`.
+  Checked all ten files against the original directory and the isolated
+  copy. `suite.py` used read-only byte-matched source, private scratch,
+  CPython 3.12.3, `-I -B -X dev -Werror`, prlimit and isolated bwrap.
+  See `coordinator/{before-real,before-focus,after-real,after-focus,full}`
+  for exact commands, inputs, interpreter, logs and statuses. The 394
+  unique discovery passes in 51.27 s apply to snapshot `69265340` only.
+- Static correction via `admit.py`. Inert stager SHA-256 `169353d2` is
+  the only change in [the role manifest](../policy/verification-manifest.toml)
+  (`405dafac`). Its new digest was the only delta in 861 product inputs
+  and in the 72 protected inputs. The actual Core reader refused the
+  stale product. Updated those two Phase/Step pins only. The exact
+  admitted product is
+  `d859daf0d22a651a293e9568d5d2811f9d726b965b011438b60eae4b85a5a557`.
+  The campaign guard still refuses. No exclusions, budgets, cases or
+  thresholds changed. Existing S3.3 journal binding `0a6c44f7` remains
+  held. Reconcile the manifest plus both existing helper mismatches
+  (`portable-analysis.py`, `analysis-runtime.py`) with its full candidate
+  before re-entry. Preserve historical compiler, Engine and service
+  records under their own original source identities.
+- `recheck.sh` and `reader.py` checked the exact delta to the new
+  525-input view `4f01537a`. The changed configuration touched the two
+  policy files only. `bound-guard` passed 30 guarded methods including
+  the ten focused ones, both ScmFixture consumers and ArtworkLab.
+  Simulated archive contradictions preserved package and pin bytes,
+  refused with exit 1 and returned no success output. The separate
+  `bound-real` control staged both original images byte for byte twice.
+  Changed CFG count, Boolean PDB age, crossed Engine binding, toolchain
+  owner and absent role pair each refused with no staging tree. These
+  seven observations are one independent probe. The affected strict
+  lab, Inert and event-resource source bindings passed 14 controls.
+  Phase/Step, layout and compiler-contract reader checks passed 155.
+  See `static.cmd`, `phase.cmd` and `ids.json` for the 199 distinct
+  selected methods after the correction. No summing with earlier runs.
+  The separate fresh-context reviewer checked both revisions and
+  original link and control evidence with no remaining blocking finding.
+- Current service inventory `daea0965` differs from the previous
+  `e0001109` on the four Python files, fixture README and role manifest.
+  The actual cross-link prerequisite reader refused the old checkpoint.
+  Both 1,014-file inventories include four local bytecode cache files.
+  No cache was removed or excluded. Use a controlled source tree and
+  admit the exact full inputs, graph and privilege checkpoint before
+  the next build. The historical pair is usable for testing this consumer.
+  It supplies no new service build, matching UI/PRI, MakeAppx, installed,
+  privilege, signature, native mitigation or release qualification.
+
+**Handoff.** One static correction within the original window. All three
+readers finished, scratch retired, source and records retained. No active
+runner or guest. See `exit.json` for combined paths. No peak memory,
+coverage or mutation score claimed. Keep 90%/95% gates, W11-W01, §4.44,
+AUD14, OD-10 and package holds. W11-W10 next needs current common source,
+producer and native artifact evidence. P2 still requires approved original
+object access, service recovery and ordered withdrawal at publication,
+plus independent time, trust and quality. No new live clock supplier,
+deployment or publication.

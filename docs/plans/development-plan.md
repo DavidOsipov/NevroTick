@@ -1492,7 +1492,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**12 December 2026, main `397c2a4`.** Use this routing with the
+**12 December 2026, base `c8e7f38` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1524,10 +1524,29 @@ counter family required. Current resource and metric admission remain open;
 that readout supplies no production sample or native qualification.
 The [AUD15 development checkpoint](../../tasks/engine-transport-pilot.md#aud15-current-accounting-and-regression-contracts--12-december-2026)
 corrects current error-chain accounting while retaining its historical fixture.
-The hosted semantic query controls passed all14 queries and223 rows, and the
+The hosted semantic query controls passed all 14 queries and 223 rows, and the
 committed seven-control prepared-history compiler entry has now executed
 successfully. The four native diagnostic-fixture observations remain incomplete;
 neither result supplies the production clock or sample-admission suppliers.
+The [AUD16 repairs](../../tasks/engine-transport-pilot.md#aud16-reported-regressions--12-december-2026)
+retain overlapping clock constraints before the first exact interval and
+enforce the prepared-history deadline through dispatch. Run the extended
+arithmetic controls in the admitted cloud job before crediting their 239
+expected rows. The [Engine pair check](../../tasks/engine-transport-pilot.md#p2-original-clock-supplier-continuity--12-december-2026)
+now distinguishes a delivered idle power event from either job's own
+observation. Exercise the native callback and aggregate refusal at Windows
+re-entry. The [protected sender](../../tasks/engine-transport-pilot.md#check-original-tls-completion-before-protected-udp-observation--12-december-2026)
+requires full TLS completion by the start of its pre-send capture. The
+trailing read still governs expiry and both policy debits. The
+[send-return check](../../tasks/engine-transport-pilot.md#protected-send-return-chronology-and-required-gate-cases--12-december-2026)
+retains completed submission costs on a reversed bracket and stops
+before read readiness. The two portable EP1 selections require the
+chronology cases in both discovery and execution.
+The [Broker wake checks](../../tasks/windows11-integration.md#broker-clock-admission-on-a-failed-scm-wake--12-december-2026)
+close the local mailbox on a failed control signal and carry the original
+failure to connection admission and the terminal decision. Exercise the
+actual handler, pending waits and service identities at native re-entry.
+Keep the cross-process revision supplier and final history guard open.
 Positive admission requires qualified full-span mapping and withdrawal,
 current strict NTS trust, and independent date/era/scale and quality evidence.
 The [physical-reference qualification](../../tasks/windows11-integration.md#reference-feasibility-disposition--26-november-2026)
@@ -1552,7 +1571,7 @@ Insufficient agreement stays below Tracking and the slice performs no clock writ
 | AUD11-RT3/RT4 / TA-W03/04/06 | The [12-owner listing](../../tasks/time-assurance-integration.md#re-admit-the-vendor-snapshot-and-run-the-live-listing--11-december-2026) reproduced 761 descriptors on its original candidate. The [silent-peer regression](../../tasks/time-assurance-integration.md#refuse-tcp-fallback-for-the-silent-udp-only-peer--11-december-2026) reached both fallback refusals in the new 108-case GNU coverage run. Refresh the inventory for the new identity before relying on it. The bounded campaign recipe, per-file mutation qualification and native evidence remain open. |
 | AUD11-W2 and AUD12 / W11-W02 and S3.3 | Use the [direct cutoff and exact fixture roster](../../tasks/windows11-integration.md#direct-reply-resolution-observes-the-original-cutoff--11-december-2026) and [locked-journal/compiler readback](../../tasks/development-backlog.md#aud12-locked-journal-and-compiler-evidence--11-december-2026) at their recorded GNU/static scopes. Native IPC, current journal metrics and physical durability have their own pending exits. |
 | AUD13 / S3.3, W11-W02 and S2.1 | Use the [journal archive and compiler controls](../../tasks/development-backlog.md#aud13-journal-archive-and-compiler-evidence--11-december-2026), [cross-link receipt checks](../../tasks/windows11-integration.md#aud13-e1--admit-process-and-profile-evidence-at-cross-link-intake) and [joined coordinate-failure control](../../tasks/engine-transport-pilot.md#aud13-l1--preserve-joined-history-after-failed-clock-coordinates). Keep exact source and execution identities. Native controls and current mutation qualification remain open. |
-| W11-W10 / delivery | The [guarded pack-input stager](../../tasks/windows11-integration.md#reconcile-the-guarded-replacement-ui-before-publishing-pack-inputs--11-december-2026) checks the replacement UI's original PE claims. Complete the PRI binding, supported CRT distribution and servicing choice and runtime inventory for all shipped roles. Signing, installed lifecycle, TUF integration and final acceptance remain open. |
+| W11-W10 / delivery | The [guarded pack-input stager](../../tasks/windows11-integration.md#reconcile-the-guarded-replacement-ui-before-publishing-pack-inputs--11-december-2026) checks the replacement UI's original PE claims. Both guarded stagers and archive readers [reconcile the two service roles](../../tasks/windows11-integration.md#reconcile-the-linked-service-pair-at-the-guarded-msix-consumers--12-december-2026) with the lab policy and original PE, PDB and map bytes. Use a fresh source checkpoint before the next link. The [private PRI handoff](../../tasks/windows11-integration.md#aud16-private-pri-handoff--12-december-2026) passed portable controls. Bind the original native artifacts, confirm MakePRI and installed behavior, and complete supported CRT distribution, servicing and the runtime inventory for all shipped roles. Signing, TUF integration and final acceptance remain open. |
 
 The [LOG-01 timing and QA-01 reporting repair](../../tasks/s1.3-source-selection-readiness.md#automaticadaptive-proposal-timing-repair--5-december-2026),
 [QA-T01/QA-T02 oracle repairs](../../tasks/development-backlog.md#journal-retry-independent-audit-and-history-control--4-december-2026)

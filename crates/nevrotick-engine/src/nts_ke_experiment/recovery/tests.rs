@@ -2573,6 +2573,75 @@ fn four_submissions_preserve_growth_cutoff_and_irreversible_charges() -> Result<
     )
 }
 
+/// An early probe spends one observation before deciding whether a retry still fits.
+/// # Errors
+/// Preserve checked limits, scheduling and unexpected producer failures.
+/// # Panics
+/// Fail if the probe parks without capacity, changes the primary or repeats work.
+#[test]
+fn early_probe_requires_a_remaining_observation_pair() -> Result<(), Failure> {
+    let primary: Failed = failed(Failure::Handshake(io::ErrorKind::TimedOut));
+    let cases: [(u8, u8, Option<End>); 3] = [
+        (5, 8, None),
+        (4, 1, Some(End::Refusals)),
+        (4, 8, Some(End::Observations)),
+    ];
+    for (observations, refusals, expected_end) in cases {
+        with_fixture(
+            &ExchangeMode::Preview,
+            Some(experiment(4, refusals, observations)?),
+            vec![Err(primary), Ok(())],
+            ExchangeCase::Healthy,
+            |invocation: &mut Invocation<'_>,
+             _provider: &ProviderScope<'_>,
+             producer: &mut ScriptProducer<'_>|
+             -> Result<(), Failure> {
+                let retry: Instant = deferred(&step_with(invocation, producer))?;
+                // Keep the probe early without racing the short jittered retry delay.
+                let boundary: Instant = invocation
+                    .snapshot()
+                    .cutoff
+                    .checked_sub(Duration::from_secs(1))
+                    .ok_or(Failure::Deadline)?;
+                assert!(retry < boundary);
+                invocation.constrain_global_until(boundary);
+                let before: Snapshot = invocation.snapshot();
+                assert_eq!((before.transactions, before.observations), (1, 2));
+                assert_eq!(invocation.plan_at(boundary), Plan::Due);
+
+                let probe: Result<Step, Failed> = step_with(invocation, producer);
+                assert_eq!(
+                    invocation.snapshot(),
+                    Snapshot {
+                        refusals: 1,
+                        observations: 3,
+                        end: expected_end,
+                        ..before
+                    }
+                );
+                if let Some(end) = expected_end {
+                    assert!(matches!(probe, Ok(Step::Closed(actual)) if actual == end));
+                    assert_eq!(invocation.plan_at(boundary), Plan::Closed(end));
+                    let closed: Snapshot = invocation.snapshot();
+                    assert!(matches!(
+                        step_with(invocation, producer),
+                        Ok(Step::Closed(actual)) if actual == end
+                    ));
+                    assert_eq!(invocation.snapshot(), closed);
+                } else {
+                    assert_eq!(deferred(&probe)?, boundary);
+                    assert_eq!(invocation.plan_at(boundary), Plan::Due);
+                }
+                assert_eq!(invocation.last_failure(), Some(&primary));
+                assert_eq!(producer.establish_calls, 1);
+                assert_eq!(producer.draw_bounds, [Duration::from_millis(20)]);
+                Ok(())
+            },
+        )?;
+    }
+    Ok(())
+}
+
 /// A complete outcome reservation must fit; exact capacity admits its healthy neighbor.
 /// # Errors
 /// Preserve explicit checked fixture construction and original-failure inspection.

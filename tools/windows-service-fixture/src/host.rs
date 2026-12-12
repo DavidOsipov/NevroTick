@@ -357,8 +357,8 @@ pub(super) struct RunningConnection<'a, C> {
     /// Native attribution actually returned before this poll's next authority edge.
     #[cfg(all(windows, test))]
     status_capture_observed: bool,
-    /// The native reply also depends on the original live status source.
-    #[cfg(test)]
+    /// Check the original broker's signal failure at every connection edge.
+    /// The private reply also depends on this reader's live status revision.
     status_source: Option<&'a NativeBrokerReader>,
     /// The actual complete write count was confirmed while admission was open.
     #[cfg(test)]
@@ -484,7 +484,14 @@ impl<C: Clock> RunningConnection<'_, C> {
                 return ConnectionEdge::Closed;
             }
         };
-        self.failure = running_remaining(self.run_deadline, now).err();
+        // A control may arrive inside the time observation. Keep the
+        // service deadline authoritative and do not issue a new accept,
+        // read or write after observing a failed broker signal.
+        self.failure = running_remaining(self.run_deadline, now).err().or_else(|| {
+            self.status_source
+                .and_then(NativeBrokerReader::signal_failure)
+                .map(FixtureError::Native)
+        });
         self.closed |= self.notification.stop_requested() || self.failure.is_some();
         if self.closed {
             return ConnectionEdge::Closed;
@@ -980,6 +987,19 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         self.publish_failures();
     }
 
+    /// Consume callback failure even when the owner never parks again.
+    /// A previous primary cause keeps its original diagnostic and custody.
+    fn observe_broker_wake_failure(&mut self) {
+        if self.failure.is_none()
+            && let Some(error) = self
+                .broker_clock_reader
+                .as_ref()
+                .and_then(NativeBrokerReader::signal_failure)
+        {
+            self.fail(FixtureError::Native(error));
+        }
+    }
+
     /// Fence admission first and retain the earliest cause.
     fn fail(&mut self, error: FixtureError) {
         self.fence_admission();
@@ -1141,6 +1161,8 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
             self.fail(error);
             return ConnectionWait::Service;
         }
+        // A notice can arrive during the Running acknowledgement.
+        self.observe_broker_wake_failure();
         if self.admission_closed || notification.stop_requested() {
             self.admission_closed = true;
             return ConnectionWait::Service;
@@ -1181,6 +1203,7 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
                 self.broker_bracket_edge(clock, notification, deadline)
             });
             self.broker_clock_reader = Some(reader);
+            self.observe_broker_wake_failure();
             if self.admission_closed {
                 return ConnectionWait::Service;
             }
@@ -1263,7 +1286,6 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
             status_read: None,
             #[cfg(all(windows, test))]
             status_capture_observed: false,
-            #[cfg(test)]
             status_source: self.broker_clock_reader.as_ref(),
             #[cfg(test)]
             reply_written: false,
@@ -1408,6 +1430,8 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         if !worker_finished || !writer_finished {
             return;
         }
+        // StopPending and drain can both complete inside this poll.
+        self.observe_broker_wake_failure();
         let outcome = if self.failure.is_some() {
             StopOutcome::Failed(NonZeroU32::MIN)
         } else {
@@ -1468,6 +1492,15 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         now
     }
 
+    /// Check sticky controls on entry and after Running work. A failed
+    /// callback during that work must not send the owner back to sleep.
+    fn observe_controls(&mut self, notification: &StopNotification) {
+        if notification.stop_requested() {
+            self.admission_closed = true;
+        }
+        self.observe_broker_wake_failure();
+    }
+
     /// Take one finite, nonblocking step while retaining every original owner.
     /// Every state-changing wake must be published before the worker notification.
     /// Repeated Stop, spurious wakes and overdue polls never renew a deadline.
@@ -1479,9 +1512,7 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         if self.phase == WorkerPhase::Finished {
             return InvocationPoll::Finished;
         }
-        if notification.stop_requested() {
-            self.admission_closed = true;
-        }
+        self.observe_controls(notification);
         if self.phase == WorkerPhase::Preparing && !self.admission_closed {
             self.prepare(clock, notification);
         }
@@ -1490,9 +1521,7 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         } else {
             ConnectionWait::Service
         };
-        if notification.stop_requested() {
-            self.admission_closed = true;
-        }
+        self.observe_controls(notification);
         if self.admission_closed && self.phase != WorkerPhase::Stopping {
             self.begin_stop(clock);
         }

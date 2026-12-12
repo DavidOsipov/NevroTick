@@ -657,10 +657,10 @@ impl Producer for PreviewProducer {
         let pre_send: Option<[Instant; 2]> =
             if matches!(self.scenario, Scenario::ProtectedPlacementAfterCommit) {
                 let origin: Instant = control.origin;
-                let earliest: Instant = origin
-                    .checked_sub(Duration::from_millis(1))
+                let latest: Instant = origin
+                    .checked_add(Duration::from_millis(1))
                     .ok_or(Failure::Control)?;
-                Some([earliest, origin])
+                Some([origin, latest])
             } else {
                 None
             };
@@ -2075,20 +2075,20 @@ fn managed_protected_report_keeps_original_application_wall_elapsed_bounds() -> 
     );
     let [before, _, read]: [SoftwareClock; 3] = original;
     let origin: Instant = run.work.before.origin;
-    let earliest: Instant = origin
-        .checked_sub(Duration::from_millis(1))
+    let latest: Instant = origin
+        .checked_add(Duration::from_millis(1))
         .ok_or(Failure::Control)?;
     assert_eq!(
         (before.monotonic(), before.monotonic_after()),
-        (earliest, origin)
+        (origin, latest)
     );
     let minimum: Duration = read
         .monotonic()
-        .checked_duration_since(origin)
+        .checked_duration_since(latest)
         .ok_or(Failure::Control)?;
     let maximum: Duration = read
         .monotonic_after()
-        .checked_duration_since(earliest)
+        .checked_duration_since(origin)
         .ok_or(Failure::Control)?;
     assert!(
         maximum

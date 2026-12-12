@@ -2,6 +2,7 @@
 //! Deterministic broker clock controls kept outside the measured implementation.
 
 use std::{
+    cell::Cell,
     num::NonZeroU64,
     sync::atomic::{AtomicU32, Ordering::SeqCst},
     time::{Duration, Instant},
@@ -9,10 +10,12 @@ use std::{
 
 use windows_platform::{scm::StopNotification, service::ServiceState};
 
+use crate::{NativeError, NativeOperation};
+
 use super::{
     BrokerClockChanges, BrokerClockRead, BrokerClockReader, ClockNotice, ClockReadRetirement,
     ClockRevision, ControlDisposition, ReplyRevision, SAMPLE_INTERVAL, SampledClockDiscontinuity,
-    SampledClockTransition, TIME_CHANGE, deliver, report_status,
+    SampledClockTransition, TIME_CHANGE, deliver, dispatch, report_status,
 };
 
 /// A bound reporter advertises only its live mask and retains early delivery.
@@ -49,6 +52,135 @@ fn time_change_controls_are_role_and_lifecycle_bound() {
     assert!(last.revision().is_none());
     assert!(!last.notify(ClockNotice::TimeChange));
     assert!(!last.arm());
+
+    check_signal_order_and_authority();
+    check_control_routing();
+}
+
+/// A failed time-change signal must close the new revision before unpark.
+/// Compare the successful successor with the same original observation.
+///
+/// # Panics
+/// Fails on a stale reply, extra capture, lost history or changed wake order.
+fn check_signal_order_and_authority() {
+    static HEALTHY: BrokerClockChanges = BrokerClockChanges::new();
+    static FAILED: BrokerClockChanges = BrokerClockChanges::new();
+    static FOREIGN: BrokerClockChanges = BrokerClockChanges::new();
+    assert!(FOREIGN.arm());
+    let foreign: Option<ClockRevision<'_>> = FOREIGN.revision();
+    let failure: NativeError = NativeError::new(NativeOperation::BrokerWakeSignal, 0);
+    for (changes, fault) in [(&HEALTHY, None), (&FAILED, Some(failure))] {
+        assert!(changes.arm());
+        let stop: StopNotification = StopNotification::new();
+        let now: Instant = Instant::now();
+        let mut reader: BrokerClockReader<u64, u32> =
+            BrokerClockReader::new(changes, || Ok(7)).with_sampling(|_, _| None);
+        reader.poll(now, || Ok(now));
+        let first: Option<BrokerClockRead<u64, u32>> = reader.history();
+        let original: Option<ReplyRevision> = reader
+            .observed_awake_revision()
+            .map(|r| r.for_status_reply());
+        assert!(original.is_some_and(ReplyRevision::is_current));
+        let stage: Cell<u8> = Cell::new(0);
+        let status: u32 = dispatch(
+            Some(changes),
+            &stop,
+            16,
+            0,
+            || {
+                assert_eq!(stage.replace(1), 0);
+                assert!(!original.is_some_and(ReplyRevision::is_current));
+                assert_eq!(changes.revision().map(|r| r.number()), NonZeroU64::new(2));
+                Some(fault.map_or(Ok(()), Err))
+            },
+            || {
+                assert_eq!(stage.replace(2), 1);
+                assert_eq!(changes.signal_failure(), fault);
+                assert_eq!(reader.status_source_open(), fault.is_none());
+            },
+        );
+        assert_eq!((status, stage.get(), stop.stop_requested()), (0, 2, false));
+        assert_eq!(
+            reader.sample_wait(now),
+            fault.is_none().then_some(Duration::ZERO)
+        );
+        let edges: Cell<u8> = Cell::new(0);
+        reader.poll(now, || {
+            edges.set(edges.get() + 1);
+            Ok(now)
+        });
+        if fault.is_some() {
+            assert_eq!(edges.get(), 0);
+            assert_eq!(reader.history(), first);
+            assert!(reader.observed_awake_revision().is_none());
+            assert!(!changes.arm());
+            assert_eq!(
+                dispatch(
+                    Some(changes),
+                    &stop,
+                    1,
+                    0,
+                    || Some(Err(NativeError::new(
+                        NativeOperation::BrokerWakeSignal,
+                        u32::MAX
+                    ))),
+                    || {}
+                ),
+                0
+            );
+            assert_eq!(changes.signal_failure(), fault);
+        } else {
+            assert_eq!(edges.get(), 2);
+            assert_eq!(
+                reader.observed_awake_revision().map(|r| r.number()),
+                NonZeroU64::new(2)
+            );
+        }
+        assert!(foreign.as_ref().is_some_and(ClockRevision::admits));
+    }
+}
+
+/// Only accepted broker controls signal. A failed suspend cannot resume.
+///
+/// # Panics
+/// Fails on a misrouted control, lost fallback or admission after failure.
+fn check_control_routing() {
+    let stop: StopNotification = StopNotification::new();
+    let attempts: Cell<u8> = Cell::new(0);
+    let unparks: Cell<u8> = Cell::new(0);
+    let failure: NativeError = NativeError::new(NativeOperation::BrokerWakeSignal, u32::MAX);
+    let signal = || {
+        attempts.set(attempts.get() + 1);
+        Some(Err(failure))
+    };
+    let unpark = || unparks.set(unparks.get() + 1);
+    let power: BrokerClockChanges = BrokerClockChanges::new();
+    assert!(power.arm());
+    assert_eq!(dispatch(Some(&power), &stop, 13, 4, signal, unpark), 0);
+    assert_eq!(dispatch(Some(&power), &stop, 13, 18, signal, unpark), 120);
+    assert!(power.revision().is_none());
+    assert_eq!(power.signal_failure(), Some(failure));
+    assert_eq!(dispatch(None, &stop, 16, 0, signal, unpark), 120);
+    assert_eq!(dispatch(None, &stop, 1, 0, signal, unpark), 0);
+    assert!(stop.stop_requested());
+    assert_eq!((attempts.get(), unparks.get()), (1, 2));
+
+    let missing: BrokerClockChanges = BrokerClockChanges::new();
+    assert!(missing.arm());
+    assert_eq!(
+        dispatch(
+            Some(&missing),
+            &StopNotification::new(),
+            16,
+            0,
+            || None,
+            unpark
+        ),
+        0
+    );
+    assert!(missing.revision().is_none());
+    assert_eq!(missing.signal_failure(), None);
+    assert_eq!(unparks.get(), 3);
 }
 
 /// One independent fixture source dedicated to the read-failure control.

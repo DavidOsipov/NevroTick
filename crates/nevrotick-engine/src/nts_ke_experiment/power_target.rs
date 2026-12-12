@@ -26,15 +26,15 @@ pub(super) enum PowerEvent {
     AutomaticResume,
 }
 
-/// What the original power binding recorded through its serialized retirement.
+/// What the original power observer recorded for one binding or intervening idle interval.
 ///
 /// A historical observation supplies no clock mapping or current authorization.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[must_use = "use the observation only as historical power-delivery evidence"]
 pub enum ManagedPowerObservation {
-    /// No event reached the original, available binding before retirement.
+    /// No event reached the available observer during this interval.
     NoEventObserved,
-    /// At least one event reached the original binding before retirement.
+    /// At least one event reached the observer during this interval.
     Invalidated,
     /// The original binding could not establish even an event-free observation.
     Unavailable,
@@ -46,6 +46,8 @@ struct TargetState {
     epoch: Option<u64>,
     /// A delivered suspension still awaits automatic resume; absence establishes no continuity.
     suspended: bool,
+    /// Sticky until the next successful activation, even across abandoned preparations.
+    idle_delivery: bool,
     /// The one original Stop scope held until its own lease retires.
     binding: Option<Binding>,
 }
@@ -75,6 +77,8 @@ pub(super) struct ActivePower<'target> {
     target: &'target PowerTarget,
     /// Identify this activation until this owner detaches it exactly once.
     epoch: Option<u64>,
+    /// Delivery while the target was idle, sealed before this binding became active.
+    preceding_idle: ManagedPowerObservation,
 }
 
 impl PowerTarget {
@@ -84,6 +88,7 @@ impl PowerTarget {
             state: Mutex::new(TargetState {
                 epoch: Some(0),
                 suspended: false,
+                idle_delivery: false,
                 binding: None,
             }),
         }
@@ -135,10 +140,13 @@ impl PowerTarget {
         let locked: LockResult<MutexGuard<'_, TargetState>> = self.state.lock();
         let poisoned: bool = locked.is_err();
         let mut state: MutexGuard<'_, TargetState> = locked.unwrap_or_else(PoisonError::into_inner);
-        let stop_failed: bool = state.binding.as_mut().is_some_and(|binding: &mut Binding| {
+        let stop_failed: bool = if let Some(binding) = state.binding.as_mut() {
             binding.delivered = true;
             binding.stop.request_stop().is_err()
-        });
+        } else {
+            state.idle_delivery = true;
+            false
+        };
         state.suspended = match event {
             PowerEvent::Suspending => true,
             PowerEvent::AutomaticResume => false,
@@ -179,6 +187,11 @@ impl<'target> PreparedPower<'target> {
         }
         state.epoch = self.epoch.checked_add(1);
         let epoch: u64 = state.epoch.ok_or(Failure::Control)?;
+        let preceding_idle: ManagedPowerObservation = if std::mem::take(&mut state.idle_delivery) {
+            ManagedPowerObservation::Invalidated
+        } else {
+            ManagedPowerObservation::NoEventObserved
+        };
         state.binding = Some(Binding {
             epoch,
             stop,
@@ -187,11 +200,18 @@ impl<'target> PreparedPower<'target> {
         Ok(ActivePower {
             target: self.target,
             epoch: Some(epoch),
+            preceding_idle,
         })
     }
 }
 
 impl ActivePower<'_> {
+    /// Read the closed idle interval without consuming this activation's Stop or delivery.
+    /// Only a caller retaining one subscription across both jobs can use it as gap evidence.
+    pub(super) const fn preceding_idle(&self) -> ManagedPowerObservation {
+        self.preceding_idle
+    }
+
     /// Serialize the receiving decision with delivery to the exact original Stop owner.
     /// A foreign Stop owner supplies no observation. Only the synchronous receipt
     /// decision runs under this gate, in target, Stop, then source-policy order.
@@ -353,13 +373,24 @@ mod tests {
         ));
         assert_eq!(original.request_stop(), Ok(StopDisposition::Latched));
 
+        let _abandoned: PreparedPower<'_> = target.prepare()?;
         let current: StopHandle = original_stop();
         let active: ActivePower<'_> = target.prepare()?.activate_scope(current.clone())?;
+        assert_eq!(
+            active.preceding_idle(),
+            ManagedPowerObservation::Invalidated
+        );
         assert!(!current.scope.lock()?.is_stopped());
         deliver_from_producer(&target)?;
         deliver_from_producer(&target)?;
         assert_eq!(current.request_stop(), Ok(StopDisposition::AlreadyLatched));
-        drop(active);
+        assert_eq!(active.retire(), ManagedPowerObservation::Invalidated);
+        let next: ActivePower<'_> = target.prepare()?.activate_scope(original_stop())?;
+        assert_eq!(
+            next.preceding_idle(),
+            ManagedPowerObservation::NoEventObserved
+        );
+        assert_eq!(next.retire(), ManagedPowerObservation::NoEventObserved);
         Ok(())
     }
 

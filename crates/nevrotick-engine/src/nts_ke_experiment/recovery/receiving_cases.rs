@@ -24,6 +24,7 @@ use crate::nts_ke_experiment::datagram::{
 use crate::nts_ke_experiment::job::{
     JoinedOutcome, ManagedWorker, PreparedInvocation, ReceivingOutcome, Termination,
 };
+use crate::nts_ke_experiment::managed_preview::PairPreparation;
 use crate::nts_ke_experiment::power_target::{ManagedPowerObservation, PowerTarget};
 use crate::nts_ke_experiment::profile::FullAuthenticationBracket;
 use crate::nts_ke_experiment::receiving::{
@@ -90,11 +91,11 @@ enum ReceivingEvidence<'a> {
 }
 
 impl ReceivingEvidence<'_> {
-    /// Borrow the controlled pair chart selected before this job's preparation.
-    fn pair_chart(&self) -> Option<&Arc<ProtectedPairChart>> {
+    /// Bind only the original chart in this independent receiving fixture.
+    fn pair(&self) -> Option<PairPreparation<'_>> {
         match self {
             Self::Mapping(_) => None,
-            Self::NativeOrder { chart, .. } => *chart,
+            Self::NativeOrder { chart, .. } => chart.map(PairPreparation::first),
         }
     }
 
@@ -354,7 +355,7 @@ fn receive_originals_with_replies(
         stop,
         receiving,
     }: ManagedObservedJob<'_> =
-        prepare_managed_observed(config, Some(cutoff), worker, power, evidence.pair_chart())
+        prepare_managed_observed(config, Some(cutoff), worker, power, evidence.pair())
             .map_err(|_| Failure::Control)?;
     let observed: bool = foreign_context.is_none();
     let receiving: ManagedReceivingContext =
@@ -1078,6 +1079,7 @@ fn receive_native_capture_pair(
     )?;
     let pair: ManagedProtectedPairReport =
         ManagedProtectedPairReport::from_fixture_jobs(first, second, chart);
+    assert_eq!(pair.power_observation_between_jobs(), None);
     first_originals.assert_report(pair.first())?;
     second_originals.assert_report(
         pair.second()

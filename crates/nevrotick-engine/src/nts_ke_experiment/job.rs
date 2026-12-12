@@ -67,6 +67,8 @@ impl PreparedInvocation {
         owner_cutoff: Option<Instant>,
     ) -> Result<Self, Failed> {
         let start: Instant = Instant::now();
+        #[cfg(test)]
+        let start: Instant = config.fixture_origin.unwrap_or(start);
         let control: Control = match owner_cutoff {
             Some(cutoff) => Control::clamped(start, cutoff),
             None => Control::new(start),
@@ -100,18 +102,18 @@ impl PreparedInvocation {
 
     /// Attach a pre-acquisition chart only to this dormant managed protected input.
     /// # Errors
-    /// Refuse a different mode, a second binding, or an origin after preparation.
+    /// Refuse a different mode, second binding, foreign chart or premature start.
     #[cfg(any(windows, test))]
     pub(super) fn bind_pair_chart(
         mut self,
-        chart: &Arc<super::ProtectedPairChart>,
+        member: super::managed_preview::PairPreparation<'_>,
     ) -> Result<Self, Failure> {
         if !matches!(&self.config.mode, super::ExchangeMode::ManagedProtected(_))
             || self.control.pair_chart.is_some()
-            || chart.origin > self.control.origin
         {
             return Err(Failure::Control);
         }
+        let chart: &Arc<super::ProtectedPairChart> = member.chart_at(self.control.origin)?;
         self.control.pair_chart = Some(Arc::clone(chart));
         Ok(self)
     }

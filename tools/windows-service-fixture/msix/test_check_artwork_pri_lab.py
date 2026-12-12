@@ -81,15 +81,27 @@ class ArtworkPriLabReadbackTests(ArtworkPayloadInputs):
         }
         return {**self.files, "guest.json": json.dumps(self.report).encode("utf-8")}
 
-    def invoke(self, *, run_id: str = RUN_ID, output: Path | None = None) -> tuple[int, str, str]:
+    def supply_guest_output(self) -> str:
+        """Populate the owned guest directory and return the expected raw report pin."""
         export: dict[str, bytes] = self.guest_files()
         for name, data in export.items():
             (self.guest_output / name).write_bytes(data)
-        return self.read_export(self.guest_output, sha256(export["guest.json"]).hexdigest(), run_id, output)
+        return sha256(export["guest.json"]).hexdigest()
+
+    def invoke(self, *, run_id: str = RUN_ID, output: Path | None = None) -> tuple[int, str, str]:
+        return self.read_export(self.guest_output, self.supply_guest_output(), run_id, output)
 
     def read_export(
         self, directory: Path, report_pin: str, run_id: str, output: Path | None,
     ) -> tuple[int, str, str]:
+        stdout: io.StringIO = io.StringIO()
+        with redirect_stdout(stdout):
+            status, error = self.run_cli(directory, report_pin, run_id, output)
+        return status, stdout.getvalue(), error
+
+    def run_cli(
+        self, directory: Path, report_pin: str, run_id: str, output: Path | None, *, merged: bool = False,
+    ) -> tuple[int, str]:
         """Exercise the real CLI with only the external handoff inspection supplied."""
         args: list[str] = [
             "check_artwork_pri_lab", "--run-id", run_id, "--guest-script-sha256", SCRIPT_PIN,
@@ -98,16 +110,14 @@ class ArtworkPriLabReadbackTests(ArtworkPayloadInputs):
         ]
         if output is not None:
             args.extend(("--output", str(output)))
-        stdout: io.StringIO = io.StringIO()
         stderr: io.StringIO = io.StringIO()
         with (
             patch.object(sys, "argv", args),
             patch.object(producer.verify, "inspect_msix_handoff", return_value=self.handoff_report),
-            redirect_stdout(stdout),
-            redirect_stderr(stderr),
+            redirect_stderr(sys.stdout if merged else stderr),
         ):
             status: int = lab.main()
-        return status, stdout.getvalue(), stderr.getvalue()
+        return status, stderr.getvalue()
 
     def assert_refusal(self, message: str, *, run_id: str = RUN_ID) -> None:
         status: int
@@ -205,11 +215,86 @@ class ArtworkPriLabReadbackTests(ArtworkPayloadInputs):
             def write(self, text: str) -> int:
                 raise BrokenPipeError("receipt consumer closed")
 
-        with patch.object(io, "StringIO", side_effect=[FailedStream(), io.StringIO()]):
-            status, output, error = self.invoke(output=self.bundle)
-        self.assertEqual((status, output), (3, ""), error)
+        stream = FailedStream()
+        with redirect_stdout(stream):
+            status, error = self.run_cli(self.guest_output, self.supply_guest_output(), RUN_ID, self.bundle)
+        self.assertEqual((status, stream.getvalue()), (3, ""), error)
         self.assertIn("unconfirmed", error)
         self.assert_bundle()
+
+    def test_both_streams_fail_after_publication(self) -> None:
+        """A merged, broken console cannot mask the uncertain exit code."""
+        class Disconnected(io.StringIO):
+            def write(self, text: str) -> int:
+                raise BrokenPipeError("disconnected")
+
+        stream = Disconnected()
+        with redirect_stdout(stream):
+            status, _ = self.run_cli(self.guest_output, self.supply_guest_output(), RUN_ID, self.bundle, merged=True)
+        self.assertEqual(status, 3)
+        self.assert_bundle()
+
+    def test_receipt_flush_failure_preserves_bundle_without_success(self) -> None:
+        class FailedFlush(io.StringIO):
+            def flush(self) -> None:
+                raise ValueError("closed during flush")
+
+        stream = FailedFlush()
+        with redirect_stdout(stream):
+            status, error = self.run_cli(self.guest_output, self.supply_guest_output(), RUN_ID, self.bundle)
+        self.assertEqual(status, 3)
+        self.assertIn("unconfirmed", error)
+        self.assertEqual(stream.getvalue().encode("utf-8"), self.assert_bundle())
+
+    def test_unavailable_stdout_refuses_before_publication(self) -> None:
+        pin: str = self.supply_guest_output()
+        closed = io.StringIO()
+        closed.close()
+        for stream, target in ((None, self.bundle), (closed, self.root / "closed")):
+            with self.subTest(stream=stream), redirect_stdout(stream):
+                status, error = self.run_cli(self.guest_output, pin, RUN_ID, target)
+                self.assertEqual(status, 1)
+                self.assertIn("receipt", error)
+                self.assertFalse(target.exists())
+
+    def test_stdout_lost_after_rename_preserves_the_complete_bundle(self) -> None:
+        pin: str = self.supply_guest_output()
+        publish = lab.stage.stage_payload
+        for fault in ("missing", "closed"):
+            with self.subTest(fault=fault), redirect_stdout(io.StringIO()):
+                self.bundle = self.root / fault
+
+                def publish_then_lose_stream(*args, **kwargs):
+                    result = publish(*args, **kwargs)
+                    if fault == "missing":
+                        sys.stdout = None
+                    else:
+                        sys.stdout.close()
+                    return result
+
+                with patch.object(lab.stage, "stage_payload", side_effect=publish_then_lose_stream):
+                    status, error = self.run_cli(self.guest_output, pin, RUN_ID, self.bundle)
+                self.assertEqual(status, 3)
+                self.assertIn("unconfirmed", error)
+                self.assert_bundle()
+
+    def test_short_receipt_write_never_confirms_readback(self) -> None:
+        class ShortStream(io.StringIO):
+            def write(self, text: str) -> int:
+                return super().write(text[:-1])
+
+        pin: str = self.supply_guest_output()
+        for destination, expected in ((None, 1), (self.bundle, 3)):
+            stream = ShortStream()
+            with self.subTest(destination=destination), redirect_stdout(stream):
+                status, error = self.run_cli(self.guest_output, pin, RUN_ID, destination)
+                self.assertEqual(status, expected)
+                self.assertIn("unconfirmed", error)
+                self.assertEqual(stream.getvalue(), json.dumps(self.pri_report, sort_keys=True))
+                if destination is None:
+                    self.assertFalse(self.bundle.exists())
+                else:
+                    self.assert_bundle()
 
     def collect_and_retire(self) -> tuple[Path, str]:
         """Supply controlled guest bytes through the actual controller and retire the share."""

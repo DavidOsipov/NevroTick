@@ -351,6 +351,9 @@ pub(in super::super) struct RetiredReplyCommit {
 struct PriorAuthentication {
     /// Exact original packet receipt and charged ordinal.
     receipt: Receipt,
+    /// Inclusive start bound for the successor, observed under the first
+    /// commit guard after the original receive operation retired.
+    committed_at: Instant,
     /// The first request's exact backend identity and policy epochs.
     submission: PendingSubmission,
     /// Original driver allowance, consumed once before entering the successor.
@@ -1267,10 +1270,15 @@ impl<'a> AssociationOwner<'a> {
         let remote: SocketAddr = self.material.udp;
         let authentication: Option<super::super::profile::FullAuthenticationBracket> =
             self.material.profile.full_authentication_bracket();
+        let prior_commit: Option<Instant> = self
+            .ledger
+            .prior_authentication
+            .as_ref()
+            .map(|prior: &PriorAuthentication| prior.committed_at);
         let packet: &[u8] = self.archive_request(at)?;
         let expected: usize = packet.len();
         let (outcome, stamp): (SendOutcome, Option<ProtectedSendStamp>) =
-            sender.submit(packet, remote, authentication)?;
+            sender.submit(packet, remote, authentication, prior_commit)?;
         self.finish_submission(
             outcome,
             expected,
@@ -2293,6 +2301,7 @@ impl<'a> AssociationOwner<'a> {
                 let identity: Arc<()> = Arc::clone(&submission.identity);
                 self.ledger.prior_authentication = Some(PriorAuthentication {
                     receipt,
+                    committed_at: now,
                     submission,
                     attempts: Some(attempts),
                 });

@@ -7,7 +7,8 @@ predicate owner(Function f, string path, string canonical) {
   f.getCanonicalPath() = canonical and
   f.getLocation().getFile().getRelativePath() =
     ["", "healthy/", "faulty/", "regression/", "shadow-final/", "shadow-intermediate/",
-      "shadow-final-checked/", "shadow-intermediate-checked/", "capture-swap/", "capture-shadow/",
+      "shadow-final-checked/", "shadow-intermediate-checked/", "timestamp-reassigned/",
+      "timestamp-copy/", "capture-swap/", "capture-shadow/",
       "capture-shadow-checked/", "interval-swap/", "negation/"] + "crates/" + path
 }
 

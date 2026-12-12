@@ -15,7 +15,7 @@ import subprocess
 import sys
 import tempfile
 from time import monotonic, sleep
-from typing import BinaryIO
+from typing import BinaryIO, TextIO
 import unittest
 from unittest.mock import MagicMock, patch
 from contextlib import redirect_stderr, redirect_stdout
@@ -437,6 +437,32 @@ class ControllerTests(unittest.TestCase):
         self.assertNotIn("private-write-marker", json.dumps(report))
         self.assertNotIn("private-cleanup-marker", json.dumps(report))
 
+    def test_failed_staging_open_and_removal_warn_before_any_payload_write(self) -> None:
+        original_open = os.open
+
+        def fail_staging_open(path, flags, mode=0o777, *, dir_fd=None):
+            if isinstance(path, str) and path.startswith(".nevrotick-metadata-") and dir_fd is not None:
+                raise OSError("private-open-marker")
+            return original_open(path, flags, mode, dir_fd=dir_fd)
+
+        with (
+            patch.object(os, "open", fail_staging_open),
+            patch.object(os, "supports_dir_fd", os.supports_dir_fd | {fail_staging_open}),
+            patch.object(os, "rmdir", side_effect=OSError("private-removal-marker")) as remove,
+        ):
+            report: host.HostReport = self.run_main(FakeCli(self.output), 1)
+        receipt: Path = self.root / "fresh-receipt"
+        self.assertFalse((receipt / "guest-output").exists())
+        leftover, = [p for p in receipt.iterdir() if p.is_dir()]
+        self.assertEqual(list(leftover.iterdir()), [])
+        remove.assert_called_once()
+        self.assertEqual(remove.call_args.args, (leftover.name,))
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "guest-output-publication-failed")
+        self.assertEqual(report.get("guest_output_cleanup_failure"), "guest-output-cleanup-unconfirmed")
+        self.assertNotIn("private-open-marker", json.dumps(report))
+        self.assertNotIn("private-removal-marker", json.dumps(report))
+
     def test_close_failure_after_export_keeps_uncertainty_and_cleanup_warning(self) -> None:
         original = os.close
 
@@ -483,6 +509,62 @@ class ControllerTests(unittest.TestCase):
         self.assertFalse((directory / "host.json").exists())
         self.assertEqual({p.name: p.read_bytes() for p in (directory / "guest-output").iterdir()},
                          {p.name: p.read_bytes() for p in self.output.iterdir()})
+
+    def assert_optional_summary(self, stream: TextIO | None) -> None:
+        """An unavailable console cannot invalidate a complete private host record."""
+        with redirect_stdout(stream), redirect_stderr(StringIO()):
+            self.invoke_main(FakeCli(self.output), 0)
+        receipt: Path = self.root / "fresh-receipt"
+        report: dict = json.loads((receipt / "host.json").read_bytes())
+        self.assertEqual(report["status"], "native-dispatch-observed")
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertEqual(len(list((receipt / "guest-output").iterdir())), 15)
+
+    def test_short_host_record_requires_reconciliation(self) -> None:
+        original = Path.write_text
+
+        def write_short(path: Path, text: str, *, encoding: str) -> int:
+            return original(path, text[:-2] if path.name == "host.json" else text, encoding=encoding)
+
+        # Losing the diagnostic stream too cannot hide an uncertain export.
+        closed = StringIO()
+        closed.close()
+        with patch.object(Path, "write_text", write_short), redirect_stderr(closed), redirect_stdout(StringIO()):
+            self.invoke_main(FakeCli(self.output), 3)
+        receipt: Path = self.root / "fresh-receipt"
+        self.assertEqual(len(list((receipt / "guest-output").iterdir())), 15)
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads((receipt / "host.json").read_bytes())
+
+    def test_controller_summary_can_be_missing(self) -> None:
+        self.assert_optional_summary(None)
+
+    def test_controller_summary_can_be_closed(self) -> None:
+        stream = StringIO()
+        stream.close()
+        self.assert_optional_summary(stream)
+
+    def test_broken_summary_pipe_leaves_nothing_for_shutdown_to_flush(self) -> None:
+        """A second flush, including close at shutdown, must not change a successful exit."""
+        reader, writer = os.pipe()
+        os.close(reader)
+        with os.fdopen(writer, "w", encoding="utf-8") as stream, patch.object(sys, "__stdout__", stream):
+            self.assert_optional_summary(stream)
+            stream.flush()
+
+    def test_controller_summary_reaches_original_stream(self) -> None:
+        target = self.root / "summary"
+        with target.open("w", encoding="utf-8") as stream, patch.object(sys, "__stdout__", stream):
+            self.assert_optional_summary(stream)
+        expected = {"receipt_dir": str(self.root / "fresh-receipt"), "status": "native-dispatch-observed"}
+        self.assertEqual(target.read_text(encoding="utf-8"), json.dumps(expected, sort_keys=True) + "\n")
+
+    def test_controller_summary_flush_failure_keeps_host_record(self) -> None:
+        class BrokenStream(StringIO):
+            def flush(self) -> None:
+                raise BrokenPipeError("summary reader closed")
+
+        self.assert_optional_summary(BrokenStream())
 
     def test_ambiguous_guest_report_cannot_publish_a_private_copy(self) -> None:
         fake: FakeCli = FakeCli(self.output)
@@ -566,11 +648,11 @@ class ControllerTests(unittest.TestCase):
 
     def test_final_inventory_malformed_or_nonempty_refuses_completion(self) -> None:
         variant: str
-        for variant in ("malformed", "owned", "foreign"):
+        for variant in ("malformed", "owned", "foreign", "unwrapped"):
             with self.subTest(variant=variant):
                 fake: LifecycleCli = LifecycleCli(
                     self.output,
-                    final_payload=b"{" if variant == "malformed" else None,
+                    final_payload={"malformed": b"{", "unwrapped": b"[]"}.get(variant),
                     final_ids=(RUN_ID,) if variant == "owned" else
                     (FOREIGN_ID,) if variant == "foreign" else (),
                 )
@@ -581,11 +663,54 @@ class ControllerTests(unittest.TestCase):
                 self.assertFalse(report["final_inventory_empty"])
                 self.assertFalse(self.export.exists())
                 self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
-                if variant == "malformed":
+                if variant in ("malformed", "unwrapped"):
                     self.assertIn("inventory_failure", report)
                 path: Path
                 for path in self.output.iterdir():
                     path.unlink()
+
+    def test_contradictory_final_inventory_cannot_authorize_export(self) -> None:
+        """The escaped second key would otherwise hide a still-visible instance."""
+        raw: bytes = (
+            b'{"WindowsSandboxEnvironments":[{"Id":"' + RUN_ID.encode()
+            + br'"}],"WindowsSandboxEnviron\u006dents":[]}'
+        )
+        fake = LifecycleCli(self.output, final_payload=raw)
+        report: host.HostReport = self.run_main(fake, 1)
+        receipt: Path = self.root / "fresh-receipt"
+        self.assertEqual((receipt / "08.stdout.raw").read_bytes(), raw)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertTrue(report["stop_confirmed"])
+        self.assertFalse(report["final_inventory_empty"])
+        self.assertIn("inventory_failure", report)
+        self.assertEqual(len(list(self.output.iterdir())), 15)
+        self.assertFalse((receipt / "guest-output").exists())
+
+    def assert_duplicate_result_refused(self, operation: str, raw: bytes) -> None:
+        fake = LifecycleCli(self.output)
+
+        def dispatch(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+            result = fake(cli, args, timeout)
+            if args[0] == operation and (operation == "start" or "-File" in args[6]):
+                return 0, raw, b""
+            return result
+
+        report: host.HostReport = self.run_fake(dispatch)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertIn("duplicate", str(report["failure"]))
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
+        if operation == "start":
+            self.assertNotIn("connect", [call[0] for call in fake.calls])
+        self.assertFalse(self.export.exists())
+
+    def test_contradictory_start_ids_cannot_authorize_connection(self) -> None:
+        self.assert_duplicate_result_refused(
+            "start", b'{"Id":"' + FOREIGN_ID.encode() + b'","Id":"' + RUN_ID.encode() + b'"}',
+        )
+
+    def test_contradictory_guest_exit_cannot_authorize_export(self) -> None:
+        self.assert_duplicate_result_refused("exec", br'{"ExitCode":1,"Exit\u0043ode":0}')
 
     def test_foreign_instance_after_start_stops_only_owned_id(self) -> None:
         fake: LifecycleCli = LifecycleCli(
@@ -825,7 +950,8 @@ class ControllerTests(unittest.TestCase):
 
     def run_main(self, fake: FakeCli, expected_exit: int) -> host.HostReport:
         """Drive the real CLI with a synthetic control channel and inspect its persisted report."""
-        self.invoke_main(fake, expected_exit)
+        with redirect_stdout(StringIO()):
+            self.invoke_main(fake, expected_exit)
         return json.loads((self.root / "fresh-receipt" / "host.json").read_bytes())
 
     def invoke_main(self, fake: FakeCli, expected_exit: int) -> None:
@@ -840,8 +966,7 @@ class ControllerTests(unittest.TestCase):
               patch.object(host, "windows_path", side_effect=[r"C:\lab\input", r"D:\lab\output"]),
               patch.object(host, "input_fingerprint", return_value="a" * 64),
               patch.object(host, "config_xml", return_value=b"fixed configuration"),
-              patch.object(host, "native", fake),
-              redirect_stdout(StringIO())):
+              patch.object(host, "native", fake)):
             self.assertEqual(host.main(), expected_exit)
         self.assertEqual([args[0] for args in fake.calls][-2:], ["stop", "list"])
 

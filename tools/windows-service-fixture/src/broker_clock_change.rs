@@ -9,6 +9,8 @@ use std::{
 
 use windows_platform::{scm::ScmControl, scm::StopNotification, service::ServiceState};
 
+use crate::{NativeError, NativeOperation};
+
 #[path = "broker_clock_continuity.rs"]
 mod continuity;
 
@@ -90,6 +92,33 @@ pub(super) fn deliver(
     }
 }
 
+/// Publish sticky control state before scheduling the owner. A failed signal
+/// retires only this broker, before even the fallback notification. The SCM
+/// acknowledgement describes control delivery, independently of scheduling.
+pub(super) fn dispatch(
+    changes: Option<&BrokerClockChanges>,
+    stop: &StopNotification,
+    raw: u32,
+    event: u32,
+    signal: impl FnOnce() -> Option<Result<(), NativeError>>,
+    unpark: impl FnOnce(),
+) -> u32 {
+    let disposition: ControlDisposition = deliver(changes, stop, raw, event);
+    if disposition.wake {
+        if let Some(changes) = changes {
+            match signal() {
+                Some(Ok(())) => (),
+                Some(Err(error)) => changes.signal_failed(error.code()),
+                // Registration requires the event. Never infer a native code
+                // or keep admitting observations without that prerequisite.
+                None => changes.close(),
+            }
+        }
+        unpark();
+    }
+    disposition.status
+}
+
 /// Choose the designated broker's extended bit at the actual status boundary.
 fn report_controls(changes: Option<&BrokerClockChanges>, state: ServiceState) -> u32 {
     let Some(changes) = changes else {
@@ -129,6 +158,8 @@ pub(super) fn report_status<E>(
 pub(super) struct BrokerClockChanges {
     /// Sentinels or a positive revision in the upper bits with one suspension bit.
     revision: AtomicU64,
+    /// Zero until the first failed signal. Preserve every Win32 code plus one.
+    signal_failure: AtomicU64,
 }
 
 impl BrokerClockChanges {
@@ -136,6 +167,7 @@ impl BrokerClockChanges {
     pub(super) const fn new() -> Self {
         Self {
             revision: AtomicU64::new(UNARMED),
+            signal_failure: AtomicU64::new(0),
         }
     }
 
@@ -172,6 +204,23 @@ impl BrokerClockChanges {
                 }
             })
             .is_ok()
+    }
+
+    /// Publish the original failure before closure. A concurrent Stop or
+    /// second failed callback cannot consume or replace this diagnostic.
+    fn signal_failed(&self, code: u32) {
+        let encoded: u64 = u64::from(code) + 1;
+        let _first: Result<u64, u64> = self
+            .signal_failure
+            .compare_exchange(0, encoded, SeqCst, SeqCst);
+        self.close();
+    }
+
+    /// The native wait and terminal decision read the same sticky failure.
+    pub(super) fn signal_failure(&self) -> Option<NativeError> {
+        let encoded: u64 = self.signal_failure.load(SeqCst);
+        let code: u32 = u32::try_from(encoded.checked_sub(1)?).ok()?;
+        Some(NativeError::new(NativeOperation::BrokerWakeSignal, code))
     }
 
     /// Revoke before Stop delivery, a failing status handoff, or terminal reporting.
@@ -573,6 +622,11 @@ impl<T: Copy, E: Copy> BrokerClockReader<T, E> {
         self.sampling
             .as_ref()
             .and_then(|sampling: &Sampling<T>| sampling.last_break)
+    }
+
+    /// Observe scheduling failure on this reader's original registered mailbox.
+    pub(super) fn signal_failure(&self) -> Option<NativeError> {
+        self.changes.signal_failure()
     }
 
     /// Close the read source before the owner proceeds to `StopPending`.

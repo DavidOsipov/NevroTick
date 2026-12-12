@@ -119,6 +119,12 @@ CONTROLS: dict[str, ControlOwners] = {
     "shadow-intermediate-checked": {"crates/time-domain/src/exchange.rs": {
         "ntp-offset_numerator": "unverified operand.checked_add(transmit_delta)",
     }},
+    "timestamp-reassigned": {"crates/time-domain/src/exchange.rs": {
+        "ntp-receive_delta": "unverified timestamp.checked_sub(real_t1)",
+        "ntp-peer_elapsed": "peer_t3.checked_sub(unverified timestamp)",
+    }},
+    # Copying T2 must preserve every healthy role, including both uses of T2.
+    "timestamp-copy": {"crates/time-domain/src/exchange.rs": {}},
     "capture-swap": {"crates/nevrotick-engine/src/measurement.rs": {
         "elapsed-order": "upper,lower",
     }},
@@ -349,6 +355,7 @@ def verify(sites: set[Site], rows: list[Row],
         if row.rule == "getter-field" and row.path.startswith("faulty/"):
             getters[row.path, row.expected, row.actual] += 1
             continue
+        message: str
         if row.rule not in ("duration-unit", "getter-field"):
             seen[row.rule, row.path] += 1
             variant, _, remainder = row.path.partition("/")
@@ -366,7 +373,15 @@ def verify(sites: set[Site], rows: list[Row],
                 wanted = CONTROLS[variant].get(relative, {}).get(row.rule, healthy)
             if row.expected == healthy and row.actual == wanted:
                 continue
-        message: str = f"{row.rule} expected {row.expected!r}, observed {row.actual!r}"
+            # The query always declares the healthy role, even on a deliberately faulty input.
+            differences: list[str] = []
+            if row.expected != healthy:
+                differences.append(f"query column expected {healthy!r}, got {row.expected!r}")
+            if row.actual != wanted:
+                differences.append(f"expected {wanted!r}, observed {row.actual!r}")
+            message = f"{row.rule} {'. '.join(differences)}"
+        else:
+            message = f"{row.rule} expected {row.expected!r}, observed {row.actual!r}"
         problems.append(f"{row.path}:{row.line}:{row.column} {message}")
         if os.environ.get("GITHUB_ACTIONS") == "true" and re.fullmatch(r"crates/[a-z0-9_./-]+", row.path):
             safe: str = message.replace("%", "%25").replace("\n", " ").replace("\r", " ")

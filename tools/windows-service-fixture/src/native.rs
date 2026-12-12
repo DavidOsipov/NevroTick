@@ -30,7 +30,7 @@ use windows_sys::Win32::{
 use crate::{
     DispatchDiagnostic, FixtureError, LabRole, NativeBrokerClockRead, NativeError, NativeOperation,
     SampledClockBreak,
-    broker_clock_change::{self, BrokerClockChanges, ControlDisposition, sampled_native_reader},
+    broker_clock_change::{self, BrokerClockChanges, sampled_native_reader},
     host::{self, Clock, DispatchFailure, Dispatcher, HostReceipt, StatusFactory, Wait},
     native_broker_wait::{BrokerControlWake, BrokerWait, PendingCompletionWake, WakeSource},
     startup::{StartupStep, dispatch_after_startup},
@@ -336,7 +336,7 @@ fn service_main(role: LabRole, argc: u32) {
                     &mut NativeFactory,
                     &mut token::NativeTokenObserver,
                     &mut NativeClock,
-                    &mut BrokerWait::new(),
+                    &mut BrokerWait::for_broker(&CLOCK_CHANGES),
                     &STOP,
                     (
                         sampled_native_reader(&CLOCK_CHANGES),
@@ -377,20 +377,19 @@ extern "system" fn broker_control_handler(
 
 /// Publish the bounded owning wake after the control has updated its mailbox.
 fn handle_control(control: u32, event_type: u32, changes: Option<&BrokerClockChanges>) -> u32 {
-    let disposition: ControlDisposition =
-        broker_clock_change::deliver(changes, &STOP, control, event_type);
-    if disposition.wake {
-        if changes.is_some()
-            && let Some(wake) = BROKER_WAKE.get()
-        {
-            wake.signal();
-        }
-        // Retain the Rust notification for Engine and broker fallback waits.
-        if let Some(owner) = OWNER.get() {
-            owner.unpark();
-        }
-    }
-    disposition.status
+    broker_clock_change::dispatch(
+        changes,
+        &STOP,
+        control,
+        event_type,
+        || BROKER_WAKE.get().map(BrokerControlWake::signal),
+        || {
+            // Retain the Rust notification for Engine and broker fallback waits.
+            if let Some(owner) = OWNER.get() {
+                owner.unpark();
+            }
+        },
+    )
 }
 
 /// Borrow the immutable snapshot from the same once-published actual result.

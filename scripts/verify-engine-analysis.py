@@ -5109,7 +5109,7 @@ ADDRESS_BOUND_INPUTS = tuple(dict.fromkeys((
     "Cargo.toml", "Cargo.lock", "crates/nevrotick-engine/Cargo.toml", "rust-toolchain.toml",
     ".cargo/config.toml", ".cargo/mutants.toml", ".config/nextest.toml",
     "scripts/portable-analysis.py", "scripts/analysis-runtime.py", "scripts/check-analysis.py",
-    "scripts/analysis-controls.py",
+    "scripts/analysis-controls.py", "scripts/core-test-layout.py", "scripts/dependency_cooldown.py",
     "scripts/verify.py", "scripts/check-environment.py", "scripts/check-strict.py",
     "scripts/prepare-product.py", "scripts/slint_dependency_profile.py", "scripts/slint_linux_sdk.py",
     "scripts/advisory_snapshot.py", "tools/crypto-aes-siv-witness/fuzz/input_custody.py",
@@ -10329,8 +10329,10 @@ def execute(args, report: dict) -> None:
     if profile == "source_policy":
         execute_source_policy_profile(args, report)
         return
-    if args.lane in {"baseline", "fixtures"} and profile != "ke_association":
-        raise Incomplete("The baseline and fixture lanes belong solely to the Engine KE role.")
+    if args.lane == "baseline" and profile != "ke_association":
+        raise Incomplete("--lane baseline requires --profile ke_association or source_policy")
+    if args.lane == "fixtures" and profile != "ke_association":
+        raise Incomplete("--lane fixtures requires --profile ke_association")
     if profile == "ke_association":
         if args.lane == "fixtures":
             execute_engine_ke_fixtures(args, report)

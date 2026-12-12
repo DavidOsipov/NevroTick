@@ -3484,7 +3484,187 @@ fn unmanaged_contended_setup_keeps_primary_failure(
     Ok(())
 }
 
-/// Both bind and registration causes preserve an actual first completed observation.
+/// Register a real socket, modeling only its clock reading and run association.
+/// Stop after setup keeps the equality neighbor send-free while permitting issue.
+/// # Errors
+/// Preserve fixture setup, socket registration and time arithmetic failures.
+/// # Panics
+/// Require the original matching registration on chronology refusal, no foreign
+/// history, and an ordinary stopped report at the inclusive run origin.
+#[test]
+fn refused_registration_preserves_only_matching_socket_history() -> Result<(), Box<dyn Error>> {
+    let runtime: tokio::runtime::Runtime = runtime()?;
+    for (early, foreign) in [(false, false), (false, true), (true, true), (true, false)] {
+        let remote: crate::StdSocket = crate::StdSocket::bind((Ipv4Addr::LOCALHOST, 0))?;
+        remote.set_nonblocking(true)?;
+        let config: SeriesConfig = SeriesConfig::new(
+            remote.local_addr()?,
+            Duration::from_secs(1),
+            Duration::from_secs(2),
+        )?;
+        let (prepared, handle): (PreparedSeries, ControlHandle) = prepare_series_with_entropy(
+            &config,
+            |entropy: &mut [u8; 24]| -> Result<(), PilotError> {
+                entropy[..8].fill(1);
+                entropy[8..16].fill(2);
+                entropy[16..].fill(3);
+                Ok(())
+            },
+        )?;
+        let origin: Instant = Instant::now();
+        let registered_at: Instant = origin
+            .checked_sub(Duration::from_nanos(u64::from(early)))
+            .ok_or(PilotError::DeadlineOverflow)?;
+        let receiver: SeriesReceiver =
+            unmanaged_receiver(Arc::new(RunClockContext { origin }), config.peer, None);
+        let deadline: Instant = origin
+            .checked_add(config.series_timeout)
+            .ok_or(PilotError::DeadlineOverflow)?;
+        let mut registered: Option<Arc<()>> = None;
+        let mut setup = |request: RequestSetup| -> Result<LiveSlot, PilotError> {
+            let mut slot: LiveSlot = setup_request(request)?;
+            assert!(registered.is_none());
+            registered = Some(Arc::clone(&slot.identity));
+            slot.registered_at = registered_at;
+            if foreign {
+                slot.run_context = Arc::new(RunClockContext { origin });
+            }
+            handle.stop();
+            Ok(slot)
+        };
+        let report: SeriesReport = runtime.block_on(run_series(
+            prepared,
+            receiver,
+            deadline,
+            &mut setup,
+            &mut |_: u8, _: SeriesCheckpointPhase| {},
+        ));
+        let identity: Arc<()> = registered.ok_or("socket setup was skipped")?;
+        let [first, second, third]: &[SeriesAttempt; ATTEMPTS] = report.attempts();
+        if early || foreign {
+            assert_eq!(report.end(), SeriesEnd::Failure);
+            assert_eq!(
+                report.primary_failure().map(FailureSummary::code),
+                Some("internal_state")
+            );
+            assert!(first.report().is_none() && first.timing().is_none());
+        } else {
+            assert_eq!(report.end(), SeriesEnd::Stopped);
+            assert_eq!(
+                first.report().map(SlotReport::status),
+                Some(Status::Stopped)
+            );
+            assert_eq!(
+                first.timing().map(SeriesAttemptTiming::registered_at),
+                Some(origin)
+            );
+        }
+        let cause: SeriesNotStartedCause = if early || foreign {
+            SeriesNotStartedCause::PrimaryFailure
+        } else {
+            SeriesNotStartedCause::Stopped
+        };
+        for later in [second, third] {
+            assert_eq!(later.not_started_cause(), Some(cause));
+            assert!(later.unreported_registration_at().is_none());
+        }
+        assert_eq!(
+            first.unreported_registration_at(),
+            (early && !foreign).then_some(registered_at)
+        );
+        assert_eq!(first.not_started_cause(), foreign.then_some(cause));
+        if foreign {
+            assert!(first.identity.is_none());
+        } else {
+            assert!(
+                first
+                    .identity
+                    .as_ref()
+                    .is_some_and(|id: &Arc<()>| Arc::ptr_eq(id, &identity))
+            );
+        }
+        let mut bytes: [u8; RECEIVE_BYTES] = [0; RECEIVE_BYTES];
+        assert!(
+            matches!(remote.recv_from(&mut bytes), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
+        );
+    }
+    Ok(())
+}
+
+/// Register a second socket at the modeled run origin, before the first
+/// terminal reading. Preserve the first reply without sending on the second.
+/// # Errors
+/// Preserve registration, time arithmetic and peer failures.
+/// # Panics
+/// Require three distinct states and the exact second allocation.
+fn overlapping_registration_case(runtime: &tokio::runtime::Runtime) -> Result<(), Box<dyn Error>> {
+    let socket: crate::StdSocket = crate::StdSocket::bind((Ipv4Addr::LOCALHOST, 0))?;
+    socket.set_nonblocking(true)?;
+    let config: SeriesConfig = SeriesConfig::new(
+        socket.local_addr()?,
+        Duration::from_secs(1),
+        Duration::from_secs(2),
+    )?;
+    let (prepared, _control): (PreparedSeries, ControlHandle) = prepare_series(&config)?;
+    let origin: Instant = Instant::now()
+        .checked_sub(Duration::from_millis(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let receiver: SeriesReceiver =
+        unmanaged_receiver(Arc::new(RunClockContext { origin }), config.peer, None);
+    let deadline: Instant = origin
+        .checked_add(config.series_timeout)
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let mut registered: Vec<Arc<()>> = Vec::with_capacity(2);
+    let mut setup = |request: RequestSetup| -> Result<LiveSlot, PilotError> {
+        let mut slot: LiveSlot = setup_request(request)?;
+        registered.push(Arc::clone(&slot.identity));
+        if registered.len() == 2 {
+            slot.registered_at = origin;
+        }
+        Ok(slot)
+    };
+    let report: SeriesReport = runtime.block_on(async {
+        let remote: tokio::net::UdpSocket = tokio::net::UdpSocket::from_std(socket)?;
+        let mut observe = |_: u8, _: SeriesCheckpointPhase| {};
+        let (report, response): (SeriesReport, Result<(), Box<dyn Error>>) = tokio::join!(
+            run_series(prepared, receiver, deadline, &mut setup, &mut observe),
+            reply_once(&remote)
+        );
+        response?;
+        assert_no_extra_query(&remote)?;
+        Ok::<SeriesReport, Box<dyn Error>>(report)
+    })?;
+    assert_eq!(report.end(), SeriesEnd::Failure);
+    assert_eq!(
+        report.primary_failure().map(FailureSummary::code),
+        Some("internal_state")
+    );
+    let [first, second, third]: &[SeriesAttempt; ATTEMPTS] = report.attempts();
+    assert_eq!(first.report().map(SlotReport::status), Some(Status::Header));
+    assert!(
+        first
+            .timing()
+            .is_some_and(|timing: SeriesAttemptTiming| timing.terminal_at() > origin)
+    );
+    assert_eq!(registered.len(), 2);
+    for (attempt, actual) in [first, second].into_iter().zip(&registered) {
+        assert!(
+            attempt
+                .identity
+                .as_ref()
+                .is_some_and(|id: &Arc<()>| Arc::ptr_eq(id, actual))
+        );
+    }
+    assert_eq!(second.unreported_registration_at(), Some(origin));
+    assert!(second.timing().is_none() && second.report().is_none());
+    assert_eq!(
+        third.not_started_cause(),
+        Some(SeriesNotStartedCause::PrimaryFailure)
+    );
+    Ok(())
+}
+
+/// Bind, registration and chronology failures preserve the actual first observation.
 /// # Errors
 /// Preserve real acquisition and typed injected-error control failures.
 /// # Panics
@@ -3536,7 +3716,7 @@ fn setup_and_registration_failures_preserve_actual_prior_completion() -> Result<
         };
         runtime.block_on(setup_failure_case(cause, prepared, handle, remote))?;
     }
-    Ok(())
+    overlapping_registration_case(&runtime)
 }
 
 /// Late invocation control or time cutoff between the outer and final owner guards.

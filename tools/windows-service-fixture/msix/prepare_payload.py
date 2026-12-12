@@ -126,6 +126,32 @@ def _checked_role_sidecar(directory: int, name: str, pin: object, maximum: int) 
     return data
 
 
+def _check_guarded_role_sources(rows: dict[str, object]) -> None:
+    """Require both guarded fixture roles and their selected link owner before staging.
+
+    Use the current lab roster and Cargo targets for attribution only. The
+    caller separately checks the selected build's shared source pins.
+    """
+    import verify
+
+    try:
+        bindings = verify.STRICT.windows_lab_service_role_bindings(ROOT)
+    except verify.STRICT.ENV.Incomplete as error:
+        raise ValueError("Guarded link source role policy unavailable.") from error
+    require({binding.artifact for binding in bindings.values()} == {stem + ".exe" for stem in BINS},
+            "Guarded link source role inventory differs.")
+    fields = {"image", "image_sha256", "pdb", "pdb_sha256", "raw_pe", "pdb_identity",
+              "source_role", "selected_preentry_owner"}
+    for binding in bindings.values():
+        stem: str = binding.artifact.removesuffix(".exe")
+        row: object = rows[stem]
+        expected: dict[str, object] = dict(binding._asdict())
+        expected["required_features"] = list(binding.required_features)
+        require(type(row) is dict and row.keys() == fields and _equal(row["source_role"], expected)
+                and row["selected_preentry_owner"] == binding.preentry_owner,
+                f"Guarded link role or selected entry owner differs for {stem}.")
+
+
 def _check_role_preentry(directory: int, stem: str, row: dict[str, object], payload: bytes) -> None:
     """Reconcile the held role map and PE with the pinned producer's startup facts."""
     raw_pe: object = row.get("raw_pe")
@@ -139,14 +165,18 @@ def _check_role_preentry(directory: int, stem: str, row: dict[str, object], payl
         observed: dict[str, object] = service_link_preentry_declarations(payload, map_data.decode("utf-8"))
     except ValueError as error:
         raise ValueError(f"Guarded link PE/map readback refused for {stem}: {error}") from error
-    require(guard.keys() == observed.keys() | {"map_sha256"}
-            and all(type(guard[key]) is type(value) and guard[key] == value for key, value in observed.items()),
+    # The map digest above already binds the held bytes. Reconstruct the
+    # entire nested declaration from those bytes and the same PE snapshot.
+    declarations = pe_image_declarations(payload, Path(stem + ".exe"), subsystem="console")
+    require(_equal(raw_pe, {**declarations, "baseline_entry": {**observed, "map_sha256": guard["map_sha256"]}}),
             f"Guarded link facts differ from the held {stem} PE.")
 
 
 def _read_roles(rows: dict[str, object], directory: int, anchor: Path, logical: Path, *,
                 require_baseline_entry: bool) -> dict[str, bytes]:
     """Check the producer's fixed logical paths and read the matching held pairs."""
+    if require_baseline_entry:
+        _check_guarded_role_sources(rows)
     images: dict[str, bytes] = {}
     for stem in BINS:
         row: object = rows[stem]
@@ -158,12 +188,14 @@ def _read_roles(rows: dict[str, object], directory: int, anchor: Path, logical: 
         payload: bytes
         image_hash: str
         symbol_hash: str
-        (payload, image_hash), (_, symbol_hash), _ = read_export_pair(
+        (payload, image_hash), (_, symbol_hash), symbol_facts = read_export_pair(
             image, symbols, subsystem="console",
         )
         require(image_hash == row["image_sha256"] and symbol_hash == row["pdb_sha256"],
                 "A service image or matching symbol file differs from the link receipt.")
         if require_baseline_entry:
+            require(_equal(row["pdb_identity"], symbol_facts),
+                    f"Guarded link identity differs from the held {stem} PDB.")
             _check_role_preentry(directory, stem, row, payload)
         images[image.name] = payload
     require(len({digest(payload) for payload in images.values()}) == len(BINS),

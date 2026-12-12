@@ -5,6 +5,7 @@ import importlib.util
 from contextlib import ExitStack, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import tempfile
@@ -66,7 +67,7 @@ class PreparedDevelopmentTests(unittest.TestCase):
         class Session:
             """Own fresh fake files while retaining real causal result readers."""
 
-            def __init__(self, root, args, report, scope, settings, inputs):
+            def __init__(self, root, args, report, scope, settings, inputs, **options):
                 self.report = report
                 self.output = args.output_dir
                 self.output.mkdir(mode=0o700)
@@ -134,10 +135,18 @@ class PreparedDevelopmentTests(unittest.TestCase):
         globals_ = VERIFY["_external_contract_registry"].__globals__
         clock: list[float] = [100.0]
         original_write = Path.write_text
+        original_link = os.link
+
+        def link(source, destination, **options):
+            original_link(source, destination, **options)
+            if fault == "late-link" and Path(destination).name == "development.json":
+                clock[0] = 100.0 + publication_elapsed
 
         def publish(path, text, *args, **kwargs):
+            if path.name == "development.json" and fault == "reopen" and path.exists():
+                raise PermissionError("controlled receipt reopen failure")
             result = original_write(path, text, *args, **kwargs)
-            if path.name == "development.json":
+            if path.name == "development.json" and fault != "late-link":
                 clock[0] = 100.0 + publication_elapsed
             return result
 
@@ -145,6 +154,7 @@ class PreparedDevelopmentTests(unittest.TestCase):
             if publication_elapsed is not None:
                 patches.enter_context(patch.object(MODULE.time, "monotonic", side_effect=lambda: clock[0]))
                 patches.enter_context(patch.object(Path, "write_text", publish))
+                patches.enter_context(patch.object(os, "link", link))
             output = Path(temporary) / "output"
             with patch.object(MODULE, "_load_verifier", return_value=VERIFY), \
                     patch.object(COMMON, "Session", Session), \
@@ -236,7 +246,7 @@ class PreparedDevelopmentTests(unittest.TestCase):
                 original = other / "development.json"
                 original.write_text("unrelated receipt\n")
 
-                def fail_after_ownership(root, args, report, *unused):
+                def fail_after_ownership(root, args, report, *unused, **options):
                     if stage != "before-ownership":
                         args.output_dir.mkdir(mode=0o700)
                         report["owned_output"] = str(other if stage == "different-marker" else output)
@@ -267,6 +277,123 @@ class PreparedDevelopmentTests(unittest.TestCase):
         self.assertIn("unexpired bounded shared deadline", report["error"])
         self.assertEqual([label for label, _, _ in calls], ["session"])
         self.assertEqual(finishes, 1)
+
+    def test_original_deadline_reaches_real_session_and_namespace_dispatch(self):
+        """Intercept the first compiler after controlled source and namespace work."""
+        runtime = COMMON.RUNTIME
+        product = COMMON.PRODUCT
+        identity = {".cargo/mutants.toml": product.sha256(ROOT / ".cargo/mutants.toml")}
+        for elapsed, check_seconds, sandbox_seconds, session_cap, launch_cap in (
+                (297.0, 1.0, 0.0, 2, 2), (298.5, 2.0, 0.0, None, None),
+                (298.0, 2.0, 0.0, None, None), (298.0, 1.5, 0.0, None, None),
+                (297.0, 1.0, 2.0, 2, None), (297.0, 1.0, 1.0, 2, 1)):
+            with self.subTest(elapsed=elapsed, check=check_seconds, sandbox=sandbox_seconds), \
+                    tempfile.TemporaryDirectory() as temporary, ExitStack() as patches:
+                now: float = 100.0
+                admissions: int = 0
+                output = Path(temporary) / "result"
+
+                def admit(root):
+                    nonlocal now, admissions
+                    admissions += 1
+                    if admissions == 1:
+                        now += elapsed
+                    elif admissions == 2:
+                        now += check_seconds
+                    return {}, identity
+
+                def sandbox(root, work, command, **options):
+                    nonlocal now
+                    now += sandbox_seconds
+                    return command
+
+                tools = {"stable": Path("/stable"), "base": Path("/base"), "readonly_roots": (),
+                         "policy": {"common_nightly": "nightly"}, "policy_sha256": "policy",
+                         "inventories": [], "admission_profile": "stable-core",
+                         "installation_pointer": "installation", "installation_pointer_sha256": "pin"}
+                patches.enter_context(patch.object(MODULE, "_load_verifier", return_value=VERIFY))
+                patches.enter_context(patch.object(MODULE.time, "monotonic", side_effect=lambda: now))
+                patches.enter_context(patch.object(COMMON, "_require_private_output"))
+                patches.enter_context(patch.object(product, "admit_product", side_effect=admit))
+                patches.enter_context(patch.object(product, "admit_vendor", return_value={}))
+                patches.enter_context(patch.object(COMMON.ANALYSIS, "admit", return_value=tools))
+                dispatch = patches.enter_context(patch.object(runtime, "run", wraps=runtime.run))
+                patches.enter_context(patch.object(runtime, "sandbox_command", side_effect=sandbox))
+                launch = patches.enter_context(patch.object(
+                    runtime.ENV, "run", side_effect=COMMON.Incomplete("controlled compiler interception")))
+                status = MODULE.main(["--output-dir", str(output), "--vendor-dir", temporary])
+                self.assertEqual(status, 1)
+                report = json.loads((output / "development.json").read_text())
+                self.assertTrue(report["source_tool_vendor_bookends_passed"])
+                self.assertEqual(admissions, 3)
+                if session_cap is None:
+                    dispatch.assert_not_called()
+                else:
+                    dispatch.assert_called_once()
+                    self.assertEqual(dispatch.call_args.kwargs["timeout"], session_cap)
+                    self.assertEqual(dispatch.call_args.kwargs["cpu_seconds"], session_cap)
+                if launch_cap is None:
+                    launch.assert_not_called()
+                    self.assertIn("budget", report["error"])
+                else:
+                    launch.assert_called_once()
+                    self.assertEqual(launch.call_args.args[0][:2], ["/stable/bin/cargo", "build"])
+                    self.assertEqual(launch.call_args.kwargs["timeout"], launch_cap)
+                    self.assertEqual(launch.call_args.kwargs["wall_deadline"], 400.0)
+                    self.assertEqual(report["error"], "controlled compiler interception")
+
+    def test_late_verdict_cannot_leave_a_pass_if_reopen_fails(self):
+        for fault in ("reopen", "late-link"):
+            with self.subTest(fault=fault):
+                status, report, _, finishes = self.exercise(fault=fault, publication_elapsed=301.0)
+                self.assertEqual(status, 1)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertFalse(report["deadline_respected"])
+                self.assertEqual(report["elapsed_wall_seconds"], 301.0)
+                self.assertEqual(finishes, 1)
+
+    def test_publication_failure_cannot_overwrite_or_leave_a_late_pass(self):
+        """Inspect the official path before failed recovery and before teardown."""
+        original_link = os.link
+        original_open = Path.open
+        for occupied in (False, True):
+            with self.subTest(occupied=occupied), tempfile.TemporaryDirectory() as temporary:
+                output = Path(temporary)
+                receipt = output / "development.json"
+                if occupied:
+                    receipt.write_text("unrelated receipt")
+                session = SimpleNamespace(output=output, product_identity={}, finish=lambda: None)
+                now: float = 100.0
+                recovery_attempts: list[Path] = []
+
+                def link(source, destination, **options):
+                    nonlocal now
+                    original_link(source, destination, **options)
+                    now = 401.0
+
+                def deny_recovery(path, mode="r", *args, **options):
+                    if path == receipt and mode == "x":
+                        self.assertFalse(receipt.exists())
+                        recovery_attempts.append(path)
+                        raise PermissionError("controlled recovery failure")
+                    return original_open(path, mode, *args, **options)
+
+                with (patch.object(MODULE, "_load_verifier", return_value=VERIFY),
+                      patch.object(COMMON, "Session", return_value=session),
+                      patch.object(MODULE, "_run_controls"),
+                      patch.object(MODULE.time, "monotonic", side_effect=lambda: now),
+                      patch.object(os, "link", link), patch.object(Path, "open", deny_recovery),
+                      redirect_stdout(io.StringIO()) as text):
+                    status = MODULE.main(["--output-dir", temporary, "--vendor-dir", temporary])
+                summary = json.loads(text.getvalue())
+                self.assertEqual(status, 1)
+                self.assertEqual(summary["status"], "incomplete")
+                self.assertEqual(summary["deadline_respected"], occupied)
+                self.assertEqual(summary["publication_error"], "FileExistsError" if occupied else "PermissionError")
+                self.assertEqual(recovery_attempts, [] if occupied else [receipt])
+                self.assertEqual(list(output.iterdir()), [receipt] if occupied else [])
+                if occupied:
+                    self.assertEqual(receipt.read_text(), "unrelated receipt")
 
     def test_verdict_publication_observes_original_deadline_and_exact_neighbor(self):
         for elapsed, expected in ((300.0, 0), (301.0, 1)):

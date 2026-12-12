@@ -16,6 +16,7 @@ from pathlib import Path
 import re
 import stat
 import subprocess
+import time
 
 
 SPEC = importlib.util.spec_from_file_location("analysis_environment", Path(__file__).with_name("check-environment.py"))
@@ -282,11 +283,29 @@ def sandbox_command(root: Path, work: Path, command: list[str], *, readonly=(), 
     return args + ["--", helpers["prlimit"], *limits, "--", *command]
 
 
-def run(root: Path, work: Path, command: list[str], *, timeout=180, **options) -> dict:
+def remaining_timeout(wall_deadline: float, maximum: int) -> int:
+    """Cap a command by the whole seconds still available at this dispatch."""
+    if type(wall_deadline) is not float or not math.isfinite(wall_deadline):
+        raise Incomplete("The shared wall-time budget requires a finite monotonic deadline.")
+    if type(maximum) is not int or maximum <= 0:
+        raise Incomplete("The shared wall-time budget requires a positive whole-second cap.")
+    remaining: int = int(wall_deadline - time.monotonic())
+    if remaining <= 0:
+        raise Incomplete("The shared command wall-time budget is exhausted.")
+    return min(remaining, maximum)
+
+
+def run(root: Path, work: Path, command: list[str], *, timeout=180,
+        wall_deadline: float | None = None, **options) -> dict:
     """Run with ENV.run's wall/output/process-group custody; preserve exit codes."""
     if not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or not 0 < timeout <= 3600:
         raise Incomplete("Wall budget must be finite, positive and at most 3600 seconds.")
     argv = sandbox_command(root, work, command, **options)
+    # Namespace inventory and admitted-helper hashing also consume the budget.
+    deadline_options: dict[str, float] = {}
+    if wall_deadline is not None:
+        timeout = remaining_timeout(wall_deadline, timeout)
+        deadline_options["wall_deadline"] = wall_deadline
     return ENV.run(argv, cwd=Path(root), timeout=timeout,
                    environment={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"},
-                   stdin=subprocess.DEVNULL)
+                   stdin=subprocess.DEVNULL, **deadline_options)

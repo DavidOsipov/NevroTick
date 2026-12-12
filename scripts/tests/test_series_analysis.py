@@ -190,10 +190,18 @@ class SeriesAnalysisControls(unittest.TestCase):
             session.assert_not_called()
 
     def test_profile_route_is_explicit_and_legacy_default_is_preserved(self):
-        args = SimpleNamespace(profile="series")
+        args: SimpleNamespace = SimpleNamespace(profile="series", lane="coverage")
         with patch.object(MODULE, "execute_series_profile") as selected, patch.object(MODULE, "read_policy") as legacy:
+            for lane, reason in (
+                ("baseline", "baseline requires --profile ke_association or source_policy$"),
+                ("fixtures", "fixtures requires --profile ke_association$"),
+            ):
+                with self.subTest(lane=lane), self.assertRaisesRegex(MODULE.Incomplete, reason):
+                    MODULE.execute(SimpleNamespace(profile="series", lane=lane), {})
+            selected.assert_not_called()
             MODULE.execute(args, {})
-            selected.assert_called_once(); legacy.assert_not_called()
+            selected.assert_called_once_with(args, {})
+            legacy.assert_not_called()
         observed = []
         def capture(args, report): observed.append(args.profile)
         with patch.object(MODULE, "execute", side_effect=capture), patch("sys.stdout", new_callable=io.StringIO):

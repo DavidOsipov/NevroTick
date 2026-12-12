@@ -2442,6 +2442,99 @@ impl ControllerRatioWitness {
     }
 }
 
+/// Original checked coefficients, retained without map or baseline authority.
+#[derive(Clone, Copy, PartialEq)]
+struct ClockRatio {
+    /// Active-awake seconds per monotonic second.
+    center: f64,
+    /// Absolute inherited error strictly smaller than the positive center.
+    radius: f64,
+}
+
+impl ClockRatio {
+    /// Copy both coefficients of the same checked declaration.
+    fn from_map(map: &FixtureControllerClockMap) -> Self {
+        Self {
+            center: map.numbers.ratio(),
+            radius: map.numbers.ratio_error(),
+        }
+    }
+
+    /// Exact endpoint as a rounded value and signed remainder. `FastTwoSum`
+    /// applies because admission guarantees finite endpoints and
+    /// `center > |offset|`. Preserve the order of both subtractions. At a rounded tie
+    /// the remainders distinguish even a sub-ulp gap, with signed zeros equal.
+    fn endpoint(self, upper: bool) -> (f64, f64) {
+        let offset: f64 = if upper { self.radius } else { -self.radius };
+        let rounded: f64 = self.center + offset;
+        (rounded, offset - (rounded - self.center))
+    }
+
+    /// Check a tagged integer span with the existing exact numerical owner.
+    /// # Errors
+    /// Preserve unsupported spans and exact enclosure violations.
+    fn check(
+        self,
+        active: ActiveAwakeDurationNs,
+        monotonic: MonotonicDurationNs,
+    ) -> Result<(), FixtureBaselineError> {
+        check_active_ratio_span(active, monotonic, self.center, self.radius)
+            .map_err(|source| FixtureBaselineError::Numeric { source })
+    }
+}
+
+/// Original declarations whose intersection gives the complete common interval.
+#[derive(Clone, Copy)]
+struct ClockRatioBounds {
+    /// Greatest lower endpoint.
+    lower: ClockRatio,
+    /// Least upper endpoint.
+    upper: ClockRatio,
+}
+
+impl ClockRatioBounds {
+    /// Start with both endpoints of one declaration.
+    const fn new(ratio: ClockRatio) -> Self {
+        Self {
+            lower: ratio,
+            upper: ratio,
+        }
+    }
+
+    /// Retain the exact intersection without rounding it back into a new map.
+    /// # Errors
+    /// Refuse disjoint bounds before accepting a replacement.
+    fn intersect(mut self, ratio: ClockRatio) -> Result<Self, FixtureBaselineError> {
+        if self.lower.endpoint(false) < ratio.endpoint(false) {
+            self.lower = ratio;
+        }
+        if self.upper.endpoint(true) > ratio.endpoint(true) {
+            self.upper = ratio;
+        }
+        if self.lower.endpoint(false) > self.upper.endpoint(true) {
+            return Err(FixtureBaselineError::Map);
+        }
+        Ok(self)
+    }
+
+    /// Check a first span against every remaining constraint.
+    /// # Errors
+    /// Preserve a numerical refusal without publishing the staged witness.
+    fn check(
+        self,
+        span: ControllerRatioWitness,
+        checked: ClockRatio,
+    ) -> Result<(), FixtureBaselineError> {
+        if self.lower != checked {
+            self.lower.check(span.active, span.monotonic)?;
+        }
+        if self.upper != checked && self.upper != self.lower {
+            self.upper.check(span.active, span.monotonic)?;
+        }
+        Ok(())
+    }
+}
+
 /// Persistent clock-only relation custody; it contains no model or base authority.
 #[derive(Clone, Copy)]
 struct ControllerClockRelation {
@@ -2449,12 +2542,10 @@ struct ControllerClockRelation {
     reference: FixturePhaseNow,
     /// Compatible exact ratio learned only from admitted nonzero spans.
     witness: Option<ControllerRatioWitness>,
-    /// End of the latest admitted segment. Never extrapolate later observations.
+    /// Clock-only horizon. Never extends a map, operation or permission deadline.
     valid_until: MonotonicNs,
-    /// Checked active-awake seconds per monotonic second for that segment.
-    ratio: f64,
-    /// Checked absolute error in the segment's declared ratio.
-    ratio_error: f64,
+    /// Closed common slope bounds at the retained clock origin.
+    bounds: ClockRatioBounds,
 }
 impl ControllerClockRelation {
     /// Keep only the clock bounds from a checked map, without its chart or baseline.
@@ -2463,8 +2554,7 @@ impl ControllerClockRelation {
             reference: map.reference,
             witness: map.witness,
             valid_until: map.valid_until,
-            ratio: map.numbers.ratio(),
-            ratio_error: map.numbers.ratio_error(),
+            bounds: ClockRatioBounds::new(ClockRatio::from_map(map)),
         }
     }
 
@@ -2475,7 +2565,7 @@ impl ControllerClockRelation {
         if now.monotonic > self.valid_until {
             return Ok(self);
         }
-        self.observe(now, self.ratio, self.ratio_error)
+        self.observe(now, self.bounds.lower)
     }
 
     /// Stage a current pair when an owner already has a declared clock segment.
@@ -2507,8 +2597,7 @@ impl ControllerClockRelation {
     fn observe(
         mut self,
         now: FixturePhaseNow,
-        ratio: f64,
-        error: f64,
+        ratio: ClockRatio,
     ) -> Result<Self, FixtureBaselineError> {
         if now.context != self.reference.context
             || now.active < self.reference.active
@@ -2524,17 +2613,19 @@ impl ControllerClockRelation {
             .monotonic
             .duration_since(self.reference.monotonic)
             .map_err(|_| FixtureBaselineError::Map)?;
-        check_active_ratio_span(active, mono, ratio, error)
-            .map_err(|source| FixtureBaselineError::Numeric { source })?;
+        ratio.check(active, mono)?;
+        let span: ControllerRatioWitness = ControllerRatioWitness {
+            active,
+            monotonic: mono,
+        };
+        if mono.nanoseconds() != 0 && now.monotonic <= self.valid_until {
+            self.bounds.check(span, ratio)?;
+        }
         if let Some(witness) = self.witness {
-            check_active_ratio_span(witness.active, witness.monotonic, ratio, error)
-                .map_err(|source| FixtureBaselineError::Numeric { source })?;
+            ratio.check(witness.active, witness.monotonic)?;
             witness.admits(active, mono)?;
         } else if mono.nanoseconds() != 0 {
-            self.witness = Some(ControllerRatioWitness {
-                active,
-                monotonic: mono,
-            });
+            self.witness = Some(span);
         }
         Ok(self)
     }
@@ -2546,24 +2637,34 @@ impl ControllerClockRelation {
         mut map: FixtureControllerClockMap,
         now: FixturePhaseNow,
     ) -> Result<(Self, FixtureControllerClockMap), FixtureBaselineError> {
-        let observed: Self = self
-            .observe(
-                map.reference,
-                map.numbers.ratio(),
-                map.numbers.ratio_error(),
-            )?
-            .observe(now, map.numbers.ratio(), map.numbers.ratio_error())?;
-        if let (Some(old), Some(new)) = (observed.witness, map.witness) {
-            old.admits(new.active, new.monotonic)?;
+        let ratio: ClockRatio = ClockRatio::from_map(&map);
+        let mut current: Self = self.observe(map.reference, ratio)?;
+        // A new declaration at the same origin spans part of the original
+        // segment even if its first observation arrives after that segment.
+        // A genuinely later origin has already supplied its own exact span.
+        current.valid_until = current.valid_until.max(map.valid_until);
+        if current.witness.is_some() {
+            current.bounds = ClockRatioBounds::new(ratio);
         }
-        map.witness = observed.witness;
-        let current: Self = Self {
-            reference: observed.reference,
-            witness: observed.witness,
-            valid_until: map.valid_until,
-            ratio: map.numbers.ratio(),
-            ratio_error: map.numbers.ratio_error(),
-        };
+        current = current.observe(now, ratio)?;
+        if let Some(new) = map.witness {
+            if let Some(old) = current.witness {
+                old.admits(new.active, new.monotonic)?;
+            } else {
+                ratio.check(new.active, new.monotonic)?;
+                current.bounds.check(new, ratio)?;
+                current.witness = Some(new);
+            }
+        }
+        // Until motion, every admitted segment starts at this exact origin and
+        // shares a positive interval with the others. One fixed affine slope
+        // must satisfy them all, even when their end dates differ.
+        if current.witness.is_none() {
+            current.bounds = current.bounds.intersect(ratio)?;
+        } else {
+            current.bounds = ClockRatioBounds::new(ratio);
+        }
+        map.witness = current.witness;
         Ok((current, map.observe(now)?))
     }
 }
@@ -3203,22 +3304,16 @@ impl FixturePhasePlanOwner<'_, '_> {
         let relation: ControllerClockRelation = self
             .clock_relation
             .unwrap_or_else(|| ControllerClockRelation::from_map(&map));
-        // A newly declared segment cannot contradict already admitted current
-        // readings that lie inside it, even before the first base request.
-        let relation: ControllerClockRelation = if self.last_now.monotonic
-            >= map.reference.monotonic
-            && self.last_now.monotonic <= map.valid_until
-        {
-            relation.observe(
-                self.last_now,
-                map.numbers.ratio(),
-                map.numbers.ratio_error(),
-            )?
-        } else {
-            relation
-        };
+        // Stage the declaration before testing any covered prior reading.
+        // Otherwise a reading beyond the old end could establish a witness
+        // against only the replacement, bypassing the overlap at its origin.
         let (relation, map): (ControllerClockRelation, FixtureControllerClockMap) =
             relation.admit_map(map, now)?;
+        if self.last_now.monotonic >= map.reference.monotonic
+            && self.last_now.monotonic <= map.valid_until
+        {
+            relation.observe_current(self.last_now)?;
+        }
         Ok((relation, map))
     }
 
@@ -3526,13 +3621,11 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         let mut relation: ControllerClockRelation =
             self.clock_relation.ok_or(FixtureBaselineError::Map)?;
         for observed in [endpoint, Some(now)].into_iter().flatten() {
-            if observed.monotonic <= issued.map.valid_until {
-                relation = relation.observe(
-                    observed,
-                    issued.map.numbers.ratio(),
-                    issued.map.numbers.ratio_error(),
-                )?;
-            }
+            relation = if observed.monotonic <= issued.map.valid_until {
+                relation.observe(observed, ClockRatio::from_map(&issued.map))?
+            } else {
+                relation.observe_current(observed)?
+            };
         }
         Ok(Some(relation))
     }
