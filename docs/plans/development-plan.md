@@ -1492,7 +1492,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**12 December 2026, main `64a5aaa`.** Use this routing with the
+**12 December 2026, main `397c2a4`.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1522,6 +1522,12 @@ The [aggregate counter-reader reconciliation](../../tasks/engine-transport-pilot
 now receives both complete retained ordinary outputs with every applicable
 counter family required. Current resource and metric admission remain open;
 that readout supplies no production sample or native qualification.
+The [AUD15 development checkpoint](../../tasks/engine-transport-pilot.md#aud15-current-accounting-and-regression-contracts--12-december-2026)
+corrects current error-chain accounting while retaining its historical fixture.
+The hosted semantic query controls passed all14 queries and223 rows, and the
+committed seven-control prepared-history compiler entry has now executed
+successfully. The four native diagnostic-fixture observations remain incomplete;
+neither result supplies the production clock or sample-admission suppliers.
 Positive admission requires qualified full-span mapping and withdrawal,
 current strict NTS trust, and independent date/era/scale and quality evidence.
 The [physical-reference qualification](../../tasks/windows11-integration.md#reference-feasibility-disposition--26-november-2026)

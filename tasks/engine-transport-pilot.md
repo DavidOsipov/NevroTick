@@ -42846,3 +42846,288 @@ security policy and Rust defaults were not changed. The supported-platform,
 intended-service-token, physical-mapping and release obligations remain open.
 Final source, input bookends, cleanup and publication identities are retained in
 this packet's coordinator index, including the final staged-tree identity.
+
+**Post-publication AUD15 observations and re-entry — 12 December 2026.**
+Signed `397c2a4` publishes the source repair; it does not close missing execution.
+The original ninety-minute local campaign and both host repair allocations have
+ended incomplete and retain their consumed work. A separate read-only observation
+pass follows the already-running correctness job `150578804900` in run
+`48957495348`, without rerun, for at most ten minutes. Repository security run
+`48957495333` passed; product run `48957495362` was still running. Root owns the
+combined evidence; a fresh worker reads actual query semantics and job outputs.
+`qa-context-checkpoint`, `qa-final-qualification`, `qa-data-flow-analysis` and the
+unchanged execution-efficiency contract govern that readback.
+
+The A5 prerequisite inspection (`plan-code-change`, `qa-environment-preflight`)
+confirmed that Session excludes all `/mnt` descendants, including `/mnt/wsl`,
+and independently excludes `/dev` and `/run`. Current allowed-filesystem space
+is439,058,432 bytes short of its unchanged2GiB reserve. The remaining AUD15
+packet is only12,972,032 allocated bytes and contains retained evidence; removing
+it would not meet the prerequisite. No alias, remount or guard change is admitted.
+Before any compiler re-entry, root applies `wsl-cleanup` under David's existing
+redundant-evidence/cache cleanup authorization: one bounded read-only inventory
+of the Linux verification store, then inspect only concrete reconstructible
+cache candidates and their current owners. At most ten minutes, one CPU/512MiB
+per reader, no broad deletion or tool removal. Retain current raw receipts,
+installed tooling, active inputs and the parallel Core auditor's work. A cleanup
+candidate is viable only with exact contents, ownership, consumer and recovery
+evidence; absence of a proven candidate leaves A5 held. Capacity changing can
+permit a separately bounded re-entry while preserving all earlier consumed work;
+it cannot relabel the exhausted attempt or supply compiler qualification.
+The Windows link method likewise remains incomplete; no unchanged retry is
+selected by this readback. Detailed observations continue in the same packet.
+
+The hosted readback now establishes A2/A3's configured semantic controls on
+`397c2a4`: all14 queries compiled and executed,223 decoded rows,52 actual source
+sites and their52 healthy/52 faulty controls, four changed regression faults
+with eight healthy neighbors, and ten semantic faults with38 healthy neighbors.
+The scoped projection covers240 files/eight members and verifies306 archived
+source/control files;40 macro-expansion warnings and toolchain autodetection
+limits remain. No full Cargo/native/data-flow claim follows. Job log SHA-256
+`6e7320df7d71ada87fc66eec45b6b11c918aa3e6f92f27c5c26c1c6716015918`
+and complete responses are retained in this packet's hosted-readback directory.
+
+The only selected cleanup leaf is
+`resume-pr47-20261210.xUHU9wtG/roughtime-publication-20261210.dTt72t5S/source/target/debug/incremental`
+under the existing Linux verification store. Independent inspection found729,202,688
+allocated bytes, with a697,843,712-byte exclusive lower bound after external
+hardlinks. Cargo's valid cache tag, ignored/untracked membership, exact source
+maps and original controllers identify compiler incremental state rather than
+raw reports, instrumented executables or source. The dirty `e7cfab1` linked
+worktree, its index and every target sibling remain protected. Root must recheck
+ownership, exact inode/content identities and available process/lock evidence,
+remove only reviewed cache entries, and measure real filesystem recovery. The
+observer's process-visibility limitations remain recorded; no process termination
+or blanket worktree/evidence deletion is selected.
+
+Root removed only that reviewed incremental cache after source/index, inode,
+ownership, process and lock checks. Actual same-filesystem available-space gain
+was697,724,928 bytes (about665.4MiB), reaching2,418,864,128 bytes immediately after
+cleanup. The dirty parent's source, staged/unstaged state and untracked contents,
+main state and all target siblings were unchanged. This is capacity recovery,
+not product or compiler qualification; the packet retains the exact per-entry
+ledger and process-visibility limits. No historical raw receipt was retired.
+
+**A5 first actual committed-entry execution after changed capacity.** The previous
+capacity and reserved-namespace refusals launched no compiler. The reserve now
+passes at a canonical allowed Linux output. Re-enter only the published fixed
+`scripts/verify-prepared-history-development.py`, using the existing admitted
+vendor and stable-core Session, source/helper byte bookends and unchanged runtime
+isolation/resource limits. One300-second aggregate deadline covers admission,
+all seven controls, final readback and verdict; no repair/retry allocation is
+selected. One CPU, one Cargo job, no mutants or native work. The ordinary runtime
+retains its configured8GiB virtual-address ceiling; this is not a physical-memory
+quota claim. The earlier ninety-minute campaign and both Windows link timeouts
+remain incomplete and are not reset or credited. The observable exit is exactly
+one successful legal consumer, the five intended E-code refusals, the attributed
+forwarded must-use refusal, intact source/tool/vendor bookends, on-time receipt
+and successful frontend exit. Any missing or unrelated failure leaves this
+execution incomplete, with original output preserved. Source changes outside
+root's task note hold launch; parallel Core work remains untouched.
+
+The committed A5 entry then completed successfully:43.306 internal seconds,
+43.3905 seconds including the frontend, nine actual lanes (one Cargo library
+build, seven rustc compilations, one legal binary execution). The legal marker
+and all six intended refusals were observed. Fresh independent readback matched
+all872 bound source members, seven specimen hashes, legal executable and both
+exposed libraries; it confirmed the exact E-codes and wrapper lint at their
+intended source lines. This closes A5's reproducible development-entry finding;
+`qualification_passed=false` and historical metric admission=false remain correct.
+Full tool/vendor inventory bookends are producer-observed rather than independently
+rehashed by that reviewer. Raw receipt SHA-256 is
+`b6bef74edfd22c9a3ec755b906a06ecd7b21963345385f52d47f273b05053349`.
+
+**A4 alternative method — ordinary TEST development-native evidence only.**
+A fresh independent plan review found no release-only guard in the four actual
+fixture paths. A separate full-fixture TEST-profile build can establish the same
+first-cause diagnostic/retirement behavior; it cannot replace the original
+optimized artifact or release qualification. No source extraction, mock, profile
+rewrite or hardening override is permitted. Retain the exact current source,
+38-package lock, selected features, Rust/LLD/SDK identities and complete original
+Windows hardening vector. The method changes ordinary optimization/assertion
+settings only; actual Cargo/rustc profile and PE/PDB readback must confirm them.
+Original optimized-build timeouts remain incomplete; their logs do not isolate
+all cost to the native linker.
+
+The new card includes420 seconds reserved for its review/preparation already
+consumed and at most1080 further wall seconds: prospective preparation240,
+Windows build180, owned offline native collection360, cleanup120 and180 buffer.
+No repairs/retries. All stages share the card's original monotonic deadline.
+Root owns Windows execution/Sandbox; a staging worker may only prepare exact
+source/vendor/configuration bytes under one new private input path. Host commands
+remain build tools only, under David's existing authorization. Payloads run only
+through Sandbox MCP, after actual v3-capability, physical headroom, image/PDB,
+runtime and instance-ownership admission. Require all four exact native cases,
+first-cause observations and original child cleanup, then export and explicitly
+destroy only the owned guest. Any prerequisite or selected outcome missing at
+its bound leaves this method incomplete without an automatic successor. Record
+TEST-only evidence, original release/native matrix and all service-token/physical
+mapping holds separately. The packet's `a4-test-method.json` owns timing/status.
+
+The first TEST-method preparation is **incomplete**: individual WSL-to-NTFS file
+staging verified all2707 source members but did not complete vendor transfer at
+its240-second bound. Stop was15.572 seconds late; that overrun is retained. No
+Windows compiler or guest ran. A fresh review rejected simply spending spare
+buffer while continuing to claim zero preparation retries.
+
+Root now explicitly replans the prerequisite producer, prospectively: this is a
+**second changed-method preparation attempt**, not a passing continuation of the
+first. One120-second native-archive attempt addresses the observed per-file9P
+metadata cost. The original whole-method monotonic deadline remains unchanged;
+all spent work, this review, and subsequent build/native/export/cleanup consume
+that same remaining allowance. Build/native retries remain zero, and no further
+preparation attempt is allowed. Use exactly the same locked vendor bytes in a
+fresh empty destination, known Microsoft-signed native `tar.exe`, regular USTAR
+members only, complete path/case/ADS/device/reparse defenses, then exact complete
+member-set/hash equality. Do not accept the partial vendor or change accepted
+source, lock, features, hardening, target profile, tool or SDK requirements.
+Admission must precede compilation; remaining time can only tighten later bounds,
+never extend the original deadline. Exhaustion leaves A4 development-native
+execution incomplete. The rejected proposal, original card and prospective
+amendment remain separately recorded in the existing packet.
+
+**Preparation diagnosis correction.** The later claim that the retained checker
+contained a two-backslash replacement was wrong. Fresh independent byte-level
+inspection of both copies found exactly one character (codepoint92), helper
+SHA-256 `c20173b7b7a65d155662d00670f1f167166bc2b4d9a8194c468e759243de692b`.
+Actual original-function controls accepted the healthy nested file and refused
+missing, extra and same-size altered bytes. No normalization source repair is
+credited. The original observed failure remains TimeoutExpired with no completed
+admission receipt. No compiler or native test had run.
+
+A separately bounded checker/custody observation card began at10:20:10UTC with
+an original900-second deadline; it has not been extended. It preserves the
+refuted hypothesis and all older incomplete cards. Source and vendor-native now
+exist completely by observed counts, but remain unadmitted; no late producer
+receipt was found. The proposed dependent method therefore needs an explicit
+changed-section review: use the **unmodified** checker for one fresh complete
+native readback, without re-extraction or accepting partial vendor input, and
+use retained native process handles/redirected first-cause output rather than
+only a WSL observer timeout. All accepted source, lock, profile, SDK/tool and
+hardening identities remain fixed. Actual controls and data availability, not a
+nonexistent code defect, must justify re-entry. The fixed card deadline charges
+all diagnosis/review and any later admission/build/native/cleanup; no further
+attempt or automatic extension is authorized. Root holds expensive execution
+until that scoped review resolves.
+The changed-section review is now READY for that explicit amended method: the
+existing checker controls support its continued use, and separating completed
+extraction from fresh strict readback plus native process custody is the real
+method change. Root forwarded execution ownership to one worker. It must amend
+the same900-second card prospectively, keep its original deadline, and perform
+only one120-second complete admission. Full TEST compilation and the four
+Sandbox observations remain conditional on that pass and sufficient cleanup
+reserve. No false source-fix claim or older failed preparation receives credit.
+
+The one native readback admission passed with full2707/2644/95/529 inventories,
+fixed linker identity and observed original Windows PID25832 exit0 in67.715
+seconds. No compiler had run. The subsequent Python build controller failed to
+parse because its artifact-prefix raw string ended in a backslash. That first
+orchestration failure is retained; it is not a Rust compilation failure. Root
+allocates the card's still-unused single helper correction to this actual syntax
+fault (the alleged normalization repair consumed none because no defect existed).
+Preserve the rejected driver and require whole-script Python AST validation
+before effects. No boundary check may be removed to fix quoting. This uses the
+existing900-second card, not a new deadline or build retry: one helper correction,
+one first actual TEST build, no further repair after it. Source/profile/native
+acceptance and cleanup requirements remain unchanged.
+The first actual TEST build succeeded: metadata10.114 seconds, compilation/link
+102.912 seconds, both native supervisors observed original exit0 with no timeout.
+Cargo emitted exactly one full fixture libtest with opt-level0, debug info2,
+debug/overflow assertions enabled and no features. Its actual Rust1.100 output
+is under `debug/build/nevrotick-windows-service-fixture/<hash>/out`, rather than
+the receiver's assumed `debug/deps`. The controller's postbuild assertion refusal
+is retained; it is not a compiler failure and no rebuild is authorized. Root
+permits separate strict artifact readback binding the actual Cargo executable
+and same-stem PDB to the exact native compiler out-directory, manifest, source,
+profile, filename hash and owned canonical target. Reject foreign, traversing or
+reparse paths. This strengthens the real producer binding rather than dropping
+the owner boundary. All PE/PDB/hardening and current input bookends remain
+mandatory before guest execution. Independent static readback and bookends may
+run concurrently; the card deadline and60-second cleanup reserve remain fixed.
+
+**TEST build exit and native-only re-entry.** The completed card closed incomplete
+at872.42/900 seconds. Its current full TEST image and matching PDB passed strict
+static admission and fresh full input bookends. Image SHA-256 is
+`c4826d3c8a9c2981a57768f3dcefb209ddb9b277561ea2900697a4bb8abc8a59`;
+PDB is `a896a3793f0e6791acce648596c89c6bd7348329b8bef671c480463516082fac`.
+The owned offline guest was disposed and inventory confirmed empty, with no
+remaining owned host process. No CPU probe or fixture case executed: the guest
+lacked VC runtime, and the assumed host probe path was absent. This is setup
+failure, not a product result. Preserve all achieved build/readback evidence;
+no rebuild or older failed-card pass is permitted.
+
+The concrete missing input is now corrected: root copied the exact previously
+admitted baseline CPU probe and PDB to the allowed private `prereq` host folder,
+verified their SHA-256 bytes and recorded the actual canonical Windows paths in
+`a4-native-inputs-corrected.json`. The new native-only cohort reuses the unchanged
+admitted TEST image; it does not repeat compilation or reset older attempts.
+One300-second total window covers current host/image/prerequisite checks,
+owned offline boot, the allowed guest VC-runtime prerequisite, actual baseline
+CPU admission, exact four-case execution, export and verified disposal. No further
+repair/retry. Keep60 seconds for cleanup; stop on missing admission or any new
+selected failure. Native and host states belong to one worker. Previous spent
+work and zero native-case counts remain in their original records. The actual
+four cases alone can close A4's narrow development-native finding; optimized,
+service-token, supported-platform and full V1 qualification remain open.
+The next native-only card stopped incomplete after188.78/300 seconds, still with
+zero CPU/fixture execution. Guest VC-runtime installation succeeded from the
+Microsoft-signed14.52.37025.0 installer, but its checksum-accumulation command
+reused `$H` and `$h`; PowerShell's case-insensitivity caused a CannotIndex error.
+This is a real orchestration defect, not a product failure. The owned guest was
+stopped and inventory confirmed empty; the earlier build remains admitted.
+
+One separately bounded240-second direct-command cohort now addresses that exact
+cause without a mutable PowerShell map or guest controller. Use fixed native OS
+hash commands, baseline CPU output-file hash/exit, then the identical four
+preselected fixture cases with exact1/0/0 outcomes. No byte, profile, producer,
+CPU, runtime or token check is dropped; no compilation or source repair occurs.
+One attempt, no further repair/retry,45-second cleanup reserve, all prior spent
+work and incomplete cards retained. Record current physical memory, owned offline
+session, actual runtime and image identities, exact selected results, export and
+verified disposal. This supplies only the same TEST development-native scope.
+
+**Final native disposition.** That direct-command cohort is **incomplete**, with
+zero CPU-probe executions and zero of the four selected fixture cases executed.
+The controlled `exit 42` command returned its intended status, but the MCP also
+marked the response `isError`; the first controller incorrectly classified this
+expected negative outcome as a transport failure. Its owned guest was stopped
+and empty Sandbox inventory verified. A prospective command-receiver correction
+was retained separately, preserving the original monotonic deadline
+`45133.121690685`. It would accept that flag only alongside the independently
+configured expected nonzero exit. On re-entry,80.822 seconds remained, below the
+predeclared boot/runtime/test requirement; it refused before starting a guest.
+The original failed response, correction and final refusal remain in
+`a4-native-command-run/`, `a4-native-command-oracle-correction.json` and
+`a4-native-command-run-correction/` in the same private packet. A fresh status
+read confirmed no running or other Sandbox. No native result is credited, no
+deadline is extended, and no further native attempt belongs to this checkpoint.
+
+| AUD15 boundary | Current evidence and disposition |
+| --- | --- |
+| A1 current accounting | Complete reservation and combined observation reader verified12/6; historical9/3 fixture retained. |
+| A2/A3 query binding and oracle | Actual hosted14-query execution passed223 rows on `397c2a4`; projection and extraction limitations remain explicit. |
+| A4 diagnostic collection | Source repair, Windows all-target Clippy, full TEST build and strict PE/PDB readback passed; four actual native observations remain incomplete. |
+| A4 receipt wording | Parent/child image-observation direction corrected; original raw observations preserved. |
+| A5 prepared-history controls | Committed entry actually passed one legal consumer and six intended refusals in43.390 seconds; independent raw-result review retained. Development evidence only. |
+
+Final hosted readback for `397c2a4` observed success for correctness run
+`48957495348`, Rust product run `48957495362`, repository security run
+`48957495333` and GitHub's separate default CodeQL run `48957494047`.
+The latter Rust job `150578805031` scanned700 files, extracting637 without
+errors and63 with errors. Its green status does not establish complete Rust
+analysis; the custom223-row semantic projection has its separate scope above.
+
+Closeout/resume uses `plan-code-change`, `qa-context-checkpoint`,
+`qa-pre-commit`, `qa-independent-review` and `qa-final-qualification` under
+development-plan §5. The current change records evidence and routing only;
+published Rust, Python, QL, fixture, lock and policy bytes remain unchanged.
+Reuse their exact-source checks; verify the final documentation candidate and
+publication scope. All old incomplete cards and consumed allocations remain
+retained. This closes the source-repair checkpoint without awarding a full
+native, phase or release pass. A4 execution stays with the existing Windows
+fixture owner; its next condition is an independently reviewed, materially
+changed execution method or prerequisite addressing the retained orchestration
+failures, with all prior cost included. No automatic successor is scheduled.
+Core production remains assigned to the parallel owner. Current §7 integration,
+physical-mapping and production-sample holds,90% line coverage,95% per-file
+mutation and post-V1 formal deferral remain unchanged.
