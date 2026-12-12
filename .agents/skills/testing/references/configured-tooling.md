@@ -214,7 +214,11 @@ and the working tree with redaction. `--controls-only` checks the scanner, not t
 candidate. Review a staged candidate's actual materialized tree separately; a
 working-tree scan in the original checkout does not establish staged-tree safety.
 
-Hosted CodeQL scanning is explicitly deferred in the
+The [Rust correctness workflow](../../../../.github/workflows/rust-correctness.yml)
+runs [custom queries and controls](../../../../tools/codeql-correctness/README.md).
+Read the GitHub-managed CodeQL run separately for default setup evidence.
+
+The four repository CodeQL SAST jobs are explicitly deferred in the
 [security workflow](../../../../.github/workflows/security.yml). All prepared
 CodeQL lanes skip acquisition/extraction/analysis; the final gate independently
 requires the deferral marker, skipped output-free CodeQL jobs and successful

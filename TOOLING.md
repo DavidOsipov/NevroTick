@@ -255,7 +255,7 @@ Run one owner per shared build/output directory.
 
 The local CodeQL profile, CLI configuration, extractor and JVM processor hint
 also request twelve threads. Reconnect the CodeQL MCP after this change so a new
-process receives the updated environment. Hosted CodeQL remains deferred. Its
+process receives the updated environment. The local profile retains its
 existing RAM estimates and request/CPU limits still apply independently.
 See the [Cargo jobs documentation](https://doc.rust-lang.org/cargo/reference/config.html#buildjobs),
 [nextest scheduling](https://nexte.st/docs/configuration/threads-required/),
@@ -576,9 +576,16 @@ incomplete. These coverage/mutation application gates cannot be qualified yet.
 
 ## Repository security automation
 
+GitHub default setup, the [custom Rust checks](tools/codeql-correctness/README.md)
+and the four deferred CodeQL jobs have separate evidence. On 11 December,
+the [GitHub-managed run](https://github.com/DavidOsipov/NevroTick/actions/runs/48823559403)
+used security-extended. The [correctness workflow](.github/workflows/rust-correctness.yml)
+uses a pinned Rust-only bundle with a source projection and paired controls.
+It reports through Actions without changing GitHub code scanning settings.
+
 [The security workflow](.github/workflows/security.yml) enforces workflow analysis
-and redacted secret scanning. **Hosted CodeQL is explicitly deferred**; its prepared
-jobs do not download, extract or analyze anything. The workflow runs on pull
+and redacted secret scanning. Its four prepared CodeQL jobs stay deferred and
+do not download, extract or analyze anything. The workflow runs on pull
 requests, merge-queue candidates, main pushes, a daily schedule and manual
 dispatch. Each analysis uses an ephemeral GitHub-hosted runner, read-only
 repository access and checkout without persisted credentials. No job receives
@@ -591,7 +598,7 @@ jobs; deferral is never reported as successful SAST.
 | Tool / configuration | Strict behavior |
 | --- | --- |
 | [CodeQL configuration](.github/codeql-config.yml) and [pins](.github/security/tool-pins.json) | Prepared, deferred lanes for Actions, Python, JavaScript and Rust. Retained settings pin the bundle/actions and select `security-extended` plus `security-and-quality` without query exclusions. Source presence does not override deferral. Re-enabling requires a reviewed workflow and independent gate-policy change. |
-| [Rust preparation](.github/security/prepare_rust.py) and [admission](.github/security/check_rust_policy.py) | The new product workflow uses the private pinned-toolchain preparation; the CodeQL admission/extraction path remains inactive. Product admission and isolated execution use `scripts/verify.py`. Rust extraction can execute build scripts/proc macros even with `build-mode: none`; retained CodeQL preparation is not an ordinary local setup command. |
+| [Rust preparation](.github/security/prepare_rust.py) and [admission](.github/security/check_rust_policy.py) | The new product workflow uses the private pinned-toolchain preparation; the four deferred jobs remain inactive. The separate Rust correctness workflow reuses these preparation and admission scripts. Product admission and isolated execution use `scripts/verify.py`. Rust extraction can execute build scripts/proc macros even with `build-mode: none`; retained CodeQL preparation is not an ordinary local setup command. |
 | [SARIF gate](.github/security/check_sarif.py) | Retained report-policy controls reject all findings, including suppressed/baseline findings, plus missing/malformed/oversized reports, failed invocations and empty source/line evidence. Its helper tests do not supply a CodeQL execution or application SAST result. |
 | [Workflow checker](.github/security/check_workflows.py) and [pins](.github/security/workflow-tool-pins.json) | actionlint 1.7.12, ShellCheck 0.11.0 with optional checks, and zizmor 1.30.1 in pedantic offline mode. All reported severities fail; ignores and user configuration are disabled. Acquisition verifies archive and executable SHA-256 and copies only a bounded regular archive member. |
 | [Gitleaks checker](.github/security/check_secrets.py) and [configuration](.gitleaks.toml) | Pinned executable, redaction, default detection rules, full retained-history and working-tree scans. No finding baseline or inline suppression bypass. Independently reviewed exceptions constrain the generic rule to exact paths and complete public ASVS/UI/OpenPGP prose, source-identity assignments and one public wire-test constant. The retained service-recovery assignment accepts only five literal identities; two complete Git preimages are recomputed, three retain historical manifest provenance. Controls require real tokens on the same or adjacent lines to remain blocking, reject unrelated paths/keys and unknown source identities. |
@@ -638,7 +645,7 @@ publication used the existing owner bypass while each new commit awaited checks.
 Local analyzer/control results do not establish application CodeQL extraction,
 complete Rust/Windows cfg coverage or hosted secret push protection.
 Offline zizmor skips online metadata audits, and actionlint's
-optional Python helper is disabled; deferred CodeQL supplies no Python analysis. A native
+optional Python helper is disabled; the deferred jobs supply no Python analysis. A native
 PowerShell-specific analyzer and native Windows/package mitigation observations
 remain pending. Do not treat configuration alone as those qualifications.
 

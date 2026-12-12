@@ -14,7 +14,9 @@ For a separately admitted data-flow question, use the
 source-derived selectors and controls. These conditional pilots remain
 unexecuted and do not change product priority. The original prompt, twelve-selector
 expectations and cloud sequence below are historical initial-handoff material.
-**Do not resume local analysis.** Hosted CodeQL CI remains deferred. This routing
+**Do not resume local analysis.** The four SAST jobs in the security workflow
+remain deferred. See the [Rust correctness checks](../tools/codeql-correctness/README.md)
+for the separate CI job and its limited evidence. This routing
 grants no execution authority or general SAST/native/release pass; existing
 holds remain.
 
@@ -1023,3 +1025,43 @@ The two additional records are expansion failures for `panic_2021` in
 the Engine's `receiving_cases.rs` and `worker_tests.rs`. The Engine `select!`
 expansion failure also persists. Complete extraction and database-level
 selector-flow readback remain open.
+
+## Rust correctness checks — 12 December 2026
+
+Scope on `64a5aaa` (CHECK-19/25). David requested custom CI logic checks.
+Keep GitHub default setup, the four deferred repository SAST jobs, the
+frozen flow pack and the stop on local audit work separate. The independent
+[hosted Rust job](https://github.com/DavidOsipov/NevroTick/actions/runs/48823559403/job/150118623195)
+used security-extended and reported 637 clean extractions and 63 with errors
+out of 700. The Engine select macro remains an extraction gap.
+
+| Stage | Owner and trigger | Action and evidence | Next condition |
+| --- | --- | --- | --- |
+| Scope | plan-code-change, qa-static-checks | Read-only reviews mapped eight members and checked both CI routes. | Coordinator owns one isolated source check. No product or release gate changes. |
+| Verification | qa-data-flow-analysis, qa-static-checks | Check selected consumers including elapsed bounds and timestamp order, against valid and deliberately crossed values. Require exact selection and rejection. | Cloud CLI, bounded execution per run. Treat missing or unexpected rows as incomplete. |
+| Handoff | qa-context-checkpoint, qa-pre-commit | Check candidate, skill links, workflow controls and actual query outputs. | Keep hosted and native observations separate. |
+
+**Cloud source result.** The pinned Rust-only CLI 2.27.3 and rust-all 0.2.24
+ran the [14 queries](../tools/codeql-correctness/queries) over the source
+projection. Checked Rust 1.100.0 binaries, workspace adoption and archive
+equality for 240 member files plus 44 control and auxiliary files. The final
+projection includes Windows, test and both Engine feature settings. The
+extractor reported 40 failed macro expansions in 12 files (Tokio, Slint and
+Windows string macros) and a toolchain auto-detection warning. The projection
+supplies rust-src explicitly. No native, generated UI or Cargo feature build
+credit follows.
+
+The 163 decoded rows reconciled to BQRS counts. All 52 product sites and
+52 healthy controls matched their contracts. All 52 faulty controls differed
+as required. The two general queries reported just three duration and four
+getter control hits. Coverage includes local flow through aliases into both
+returned exchange numerators. An earlier overlapping development run exited
+137 and supplies no pass. The final database and query run completed.
+Use one invocation per CI job.
+
+Six runner tests and the skill inventory passed. Workflow tests ran 119 cases
+with the separately opt-in Windows failure qualification skipped. Seven
+workflows passed the configured offline workflow checks. The bounded archive
+download and digest were exercised. The cloud environment needed a separate
+Rust installation step after the hosted preparation script lost DNS access.
+The GitHub-hosted job remains a separate check on the published candidate.

@@ -68,6 +68,11 @@ post-V1 obligations in the existing tasks. Miri, Loom and cargo-fuzz retain thei
 separate execution/model roles through [Rust techniques](../references/rust-techniques.md).
 The [proof workflow](../references/formal-verification.md) applies after V1.
 
+For the [custom Rust checks](../../../../tools/codeql-correctness/README.md),
+verify named sites, both control variants and general query results. Review
+missing, duplicate and changed selections before accepting a refactor.
+Keep macro diagnostics and unmodeled paths visible in the handoff.
+
 For source-to-sink or taint questions, use
 [CodeQL data-flow analysis](../references/codeql-data-flow.md). Admit the actual
 Rust database and query/model coverage, challenge the requested path property

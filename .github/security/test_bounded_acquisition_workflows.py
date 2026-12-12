@@ -272,6 +272,7 @@ class WorkflowAcquisitionControls(unittest.TestCase):
             (".github/workflows/rust.yml", "Acquire pinned test and dependency tools and verify before execution"),
             (".github/workflows/security.yml", "Acquire and verify the fixed CodeQL bundle before execution"),
             (".github/workflows/security.yml", "Acquire and verify Gitleaks before execution"),
+            (".github/workflows/rust-correctness.yml", "Verify and extract the pinned Rust-only CodeQL bundle"),
         ):
             with self.subTest(step=title):
                 run, calls = self.run_step(file, title, "refuse")
@@ -286,6 +287,8 @@ class WorkflowAcquisitionControls(unittest.TestCase):
             (".github/workflows/security.yml", "Acquire and verify the fixed CodeQL bundle before execution",
              ("1073741824",)),
             (".github/workflows/security.yml", "Acquire and verify Gitleaks before execution", ("33554432",)),
+            (".github/workflows/rust-correctness.yml", "Verify and extract the pinned Rust-only CodeQL bundle",
+             ("134217728",)),
         )
         for file, title, budgets in expected:
             with self.subTest(step=title):

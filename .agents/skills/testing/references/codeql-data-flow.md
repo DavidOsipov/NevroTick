@@ -7,8 +7,12 @@ Tool capabilities below create no pre-V1 proof execution or acceptance gate.
 Use for concrete source-to-sink questions across Rust functions,
 validation, state or trust boundaries. [TOOLING.md](../../../../TOOLING.md) owns
 installation and qualification status; [the local policy](../../../../policy/codeql-mcp.json)
-owns pins, allowed tools, limits and retained advisories. Hosted CodeQL remains
-deferred. Local MCP connection establishes no hosted scan or product pass.
+owns pins, allowed tools, limits and retained advisories. The four SAST jobs in
+[security.yml](../../../../.github/workflows/security.yml) remain deferred.
+Read the GitHub-managed run separately. The
+[Rust correctness workflow](../../../../tools/codeql-correctness/README.md)
+checks named source roles and broader duration and getter patterns. Its
+source projection cannot qualify the full application flow questions below.
 
 This reference describes pinned local profile. Separate
 [15 November cloud scan](../../../../tasks/codeql-cloud-handoff.md#cloud-refresh-and-completed-scan--15-november-2026)

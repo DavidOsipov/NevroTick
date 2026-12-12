@@ -1,0 +1,80 @@
+# NevroTick Rust correctness checks
+
+[The workflow](../../.github/workflows/rust-correctness.yml) runs the Rust CLI
+against a fresh source projection on pull requests, merge groups, main pushes
+and manual dispatch. Read the job log for the query counts. A changed role
+produces a file, line, column, expected value and observed value. Review a
+missing site as lost coverage, including after an intentional refactor.
+
+GitHub's default setup runs separately. The four SAST jobs in
+[security.yml](../../.github/workflows/security.yml) stay deferred. The job
+has read-only access and writes no SARIF or database to GitHub. Its controls
+do not change the [frozen audit bundle](../codeql-audit/README.md).
+
+## What the queries observe
+
+| Workspace member | Consumer and failure example | Sites |
+| --- | --- | ---: |
+| time-domain | Four timestamp differences, offset and delay signs, Q33/Q32 rounding scales, local flow into both returned numerators | 10 |
+| time-core | Closed witness bounds, reversed intersection reductions, spread floor and attaching divisors to sorted observations | 5 |
+| ntp-wire | Big-endian decoding and the ordered byte positions of header words, four timestamps and their component halves | 10 |
+| ntp-exchange | T1/T4 roles and receive/transmit seconds, fractions and era windows linked through local bindings to T2/T3 | 4 |
+| nevrotick-engine | Inner/outer elapsed endpoints, bound order, send and peer getters and the trailing reading used for commit age | 8 |
+| nevrotick-ui | Current versus stale or unknown status, the conjunction and negation in the availability test, label versus host | 6 |
+| windows-platform | Pending timeout units, wait hint and checkpoint projection | 4 |
+| windows-platform-native | QPC endpoint order including equality, endpoint getters and FILETIME high/low assembly | 5 |
+
+[ReturnedNumerators](queries/ReturnedNumerators.ql) uses CodeQL local value
+flow. For example, the delay numerator must reach the returned round-trip field
+even when a local alias sits between them. [TimestampOrder](queries/TimestampOrder.ql)
+follows resolved variable initializers. The other named checks inspect specific
+Rust expressions within a file and canonical function. They can request
+review of harmless rewrites. They do not infer arbitrary equivalent formulas.
+
+Two additional queries look beyond the named sites across member source trees.
+
+- [DurationUnits](queries/DurationUnits.ql) follows unscaled counts through
+  immutable bindings, casts and selected conversions. Explicit arithmetic
+  stops this check. Renamed imports can be missed, and lookalike APIs can match.
+- [GetterField](queries/GetterField.ql) checks a direct return of another
+  resolved field when the getter's own name also identifies a field on the
+  same struct. Review intentional aliases in context.
+
+## Scope and controls
+
+[The runner](check.py) copies each member's Rust files under `src` and checks
+their bytes in the database archive. A temporary `rust-project.json` selects
+Windows and test syntax plus both Engine feature flags. The old Win32 preview
+and a portable UI test use an auxiliary root so that their source remains
+visible without adding production callers. This source-only configuration
+omits Cargo builds, third-party bodies, proc macros and generated Slint output.
+The runner supplies the compiler sysroot and rust-src directly, with rustup
+outside the extraction path. CLI toolchain auto-detection and macro warnings
+remain visible. Archive presence alone establishes no semantic coverage.
+Do not infer production reachability, a native Windows run, cross-crate flow,
+correctness inside unexpanded macros or general program correctness.
+
+The pinned [Rust-only bundle](https://github.com/github/codeql-action/releases/tag/codeql-bundle-v2.27.3)
+provides CLI 2.27.3 and rust-all 0.2.24. The workflow verifies the digest,
+uses two threads and a 5,000 MB RAM hint, and bounds the job to 45 minutes.
+The runner checks BQRS counts against the full decoded tables. It requires
+each named site exactly once in each of three separate source trees. Product
+and healthy rows must agree with the same expectation. The deliberately
+faulty row must disagree. The general checks have their own exact expected
+findings. Setup errors, omitted rows, duplicate matches and extra findings
+fail the job. Raw databases and BQRS files are temporary.
+
+## Changing a check
+
+1. Identify the consumer and independently specify the allowed and faulty
+   values. Add its file and site ID to [fixtures.toml](fixtures.toml).
+   Each `{{healthy=>faulty}}` substitution builds two independent syntax
+   examples. The fixtures exercise CodeQL extraction and need no product build.
+2. Add a query in [queries](queries) or extend the matching query. Return six
+   columns in order, giving the site ID, relative file, line, column, expected
+   role and observed role. Keep the input scope and result checker in sync.
+3. Run `python3 -X dev -Werror -B -m unittest discover -s tools/codeql-correctness -v`.
+   Run the full CLI job in the admitted cloud environment and check every
+   control. Investigate changed semantics before updating an expected value.
+   Preserve the [audit handoff](../../tasks/codeql-cloud-handoff.md) for separate
+   source-to-sink questions.
