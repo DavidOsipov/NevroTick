@@ -1,0 +1,62 @@
+name: Rust correctness
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: rust-correctness-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  source-roles:
+    name: Rust logic checks with CodeQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check result handling and candidate identity
+        run: |
+          candidate=$(git rev-parse HEAD)
+          test "${candidate}" = "${GITHUB_SHA}"
+          python3 -X dev -Werror -B -m unittest discover -s tools/codeql-correctness -v
+      - name: Prepare the reviewed Rust toolchain in the runner temporary directory
+        run: python3 -B .github/security/prepare_rust.py
+      - name: Verify the Rust binaries and workspace
+        run: python3 -B .github/security/check_rust_policy.py
+      - name: Verify and extract the pinned Rust-only CodeQL bundle
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir correctness
+          for attempt in 1 2 3; do
+            if timeout --kill-after=5s 300s python3 -B "${GITHUB_WORKSPACE}/scripts/bounded_download.py" \
+              --url 'https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.3/codeql-bundle-rust-linux64.tar.zst' \
+              --destination correctness/bundle.tar.zst \
+              --sha256 218a19c49a4e44dee236d2cc55e20cda03ac4f37ddc581b1b0e5fff2e7912237 \
+              --maximum-bytes 134217728 --allowed-origin https://github.com \
+              --allowed-origin https://release-assets.githubusercontent.com; then
+              break
+            fi
+            if [[ "${attempt}" == 3 ]]; then exit 1; fi
+            sleep 2
+          done
+          tar --zstd -xf correctness/bundle.tar.zst -C correctness
+      - name: Run the source checks and their paired controls
+        working-directory: ${{ runner.temp }}/correctness
+        run: |
+          python3 -I -B -u "${GITHUB_WORKSPACE}/tools/codeql-correctness/check.py" | tee checks.log
+          tail -n 1 checks.log >> "${GITHUB_STEP_SUMMARY}"

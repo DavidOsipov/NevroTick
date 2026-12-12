@@ -1,0 +1,258 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Independent Rust syntax controls. Each {{healthy=>faulty}} change targets one site.
+# Regression substitutions apply once each to the healthy rendering.
+# Unrelated declarations and dependency implementations are intentionally omitted.
+
+["time-domain/src/exchange.rs"]
+sites = ["ntp-receive_delta", "ntp-transmit_delta", "ntp-local_elapsed", "ntp-peer_elapsed",
+         "ntp-offset_numerator", "ntp-round_trip_numerator", "return-offset", "return-round_trip"]
+regression = [
+    ["numerator: phase_copy", "numerator: if offset_numerator >= 0 { offset_numerator } else { 0 }"],
+    ["let delay_copy = round_trip_numerator;", "let mut delay_copy = round_trip_numerator; delay_copy = 0;"],
+]
+source = '''
+fn exchange_arithmetic(real_t1: T, peer_t2: T, peer_t3: T, local_t4: T) -> Result<Pair, ()> {
+    let receive_delta = peer_t2.ticks().checked_sub({{real_t1=>local_t4}}.ticks()).ok_or(())?;
+    let transmit_delta = peer_t3.ticks().checked_sub({{local_t4=>real_t1}}.ticks()).ok_or(())?;
+    let local_elapsed = {{local_t4=>peer_t3}}.ticks().checked_sub(real_t1.ticks()).ok_or(())?;
+    let peer_elapsed = peer_t3.ticks().checked_sub({{peer_t2=>real_t1}}.ticks()).ok_or(())?;
+    let offset_numerator = receive_delta.{{checked_add=>checked_sub}}(transmit_delta).ok_or(())?;
+    let round_trip_numerator = local_elapsed.{{checked_sub=>checked_add}}(peer_elapsed).ok_or(())?;
+    if !relative_in_range(offset_numerator) { return Err(()); }
+    let phase = offset_numerator;
+    let phase_copy = phase;
+    let delay_copy = round_trip_numerator;
+    Ok(ExchangeArithmetic {
+        offset: PhaseOffsetQ33 { numerator: {{phase_copy=>delay_copy}} },
+        round_trip: SignedRoundTripQ32 { numerator: {{delay_copy=>phase_copy}} },
+    })
+}
+'''
+
+["time-domain/src/rounding.rs"]
+sites = ["scale-round_offset", "scale-round_round_trip"]
+source = '''
+fn round_offset(numerator: i128) -> Rounded { round(numerator, Scale::{{Phase=>RoundTrip}}) }
+fn round_round_trip(numerator: i128) -> Rounded { round(numerator, Scale::{{RoundTrip=>Phase}}) }
+'''
+
+["time-core/src/selection.rs"]
+sites = ["closed-support", "intersection-lower", "intersection-upper"]
+source = '''
+fn common_witness(interval: Interval, witness: i64, intersection: Option<(i64, i64)>) {
+    if interval.lower() <= witness {{&&=>||}} witness <= interval.upper() {
+        let pair = match intersection {
+            None => (interval.lower(), interval.upper()),
+            Some((lower, upper)) => (
+                lower.{{max=>min}}(interval.lower()),
+                upper.{{min=>max}}(interval.upper()),
+            ),
+        };
+    }
+}
+'''
+
+["time-core/src/window_variance.rs"]
+sites = ["spread-floor", "divisor-order"]
+source = '''
+struct WindowVarianceDivisors;
+impl WindowVarianceDivisors {
+    fn derive(peer_distances_seconds: &[f64], ordered_window: &[f64], local_precision_seconds: f64,
+              raw_spread: f64, minimum: f64, divisors: &mut [f64]) {
+        let spread = local_precision_seconds.{{max=>min}}(raw_spread.min(minimum));
+        for pair in divisors.iter_mut().zip({{peer_distances_seconds=>ordered_window}}) {}
+    }
+}
+'''
+
+["ntp-exchange/src/association.rs"]
+sites = ["exchange-t1", "exchange-t2", "exchange-t3", "exchange-t4"]
+regression = [
+    ["let receive = header.receive_timestamp();", "let mut receive = header.receive_timestamp(); receive = header.transmit_timestamp();"],
+    ["let peer_t3 =", "let mut peer_t3 ="],
+    ["exchange_arithmetic(", "peer_t3 = self.saved_real_t1; exchange_arithmetic("],
+]
+source = '''
+struct PendingRequest;
+impl PendingRequest {
+    fn stage_event(&self, header: Header, receipt: Receipt) -> Result<Event, Error> {
+        let receive = header.receive_timestamp();
+        let transmit = header.transmit_timestamp();
+        let peer_t2 = unfold_ntp(receive.seconds(), {{receive=>transmit}}.fraction(),
+            &self.peer_eras.receive_window()).map_err(Error::ReceiveEra)?;
+        let peer_t3 = unfold_ntp(transmit.seconds(), transmit.fraction(),
+            &self.peer_eras.{{transmit_window=>receive_window}}()).map_err(Error::TransmitEra)?;
+        exchange_arithmetic(self.{{saved_real_t1=>other_t1}}, peer_t2, peer_t3,
+            receipt.{{local_t4=>local_t1}}())
+    }
+}
+'''
+
+["ntp-wire/src/header.rs"]
+sites = ["bytes-root_delay_bits", "bytes-root_dispersion_bits", "bytes-reference_id",
+         "bytes-reference_timestamp", "bytes-origin_timestamp", "bytes-receive_timestamp",
+         "bytes-transmit_timestamp", "bytes-seconds", "bytes-fraction", "bytes-bits"]
+source = '''
+struct RawHeader { bytes: [u8; 48] }
+struct NtpTimestamp { bytes: [u8; 8] }
+impl RawHeader {
+    fn root_delay_bits(&self) -> u32 {
+        u32::from_be_bytes([self.bytes[{{4=>8}}], self.bytes[5], self.bytes[6], self.bytes[7]])
+    }
+    fn root_dispersion_bits(&self) -> u32 {
+        u32::from_be_bytes([self.bytes[8], self.bytes[9], self.bytes[{{10=>9}}], self.bytes[11]])
+    }
+    fn reference_id(&self) -> u32 {
+        u32::from_be_bytes([self.bytes[12], self.bytes[13], self.bytes[14], self.bytes[{{15=>16}}]])
+    }
+    fn reference_timestamp(&self) -> NtpTimestamp {
+        NtpTimestamp { bytes: [
+            self.bytes[{{16=>24}}], self.bytes[17], self.bytes[18], self.bytes[19],
+            self.bytes[20], self.bytes[21], self.bytes[22], self.bytes[23],
+        ] }
+    }
+    fn origin_timestamp(&self) -> NtpTimestamp {
+        NtpTimestamp { bytes: [
+            self.bytes[24], self.bytes[25], self.bytes[26], self.bytes[{{27=>28}}],
+            self.bytes[28], self.bytes[29], self.bytes[30], self.bytes[31],
+        ] }
+    }
+    fn receive_timestamp(&self) -> NtpTimestamp {
+        NtpTimestamp { bytes: [
+            self.bytes[32], self.bytes[33], self.bytes[34], self.bytes[35],
+            self.bytes[{{36=>44}}], self.bytes[37], self.bytes[38], self.bytes[39],
+        ] }
+    }
+    fn transmit_timestamp(&self) -> NtpTimestamp {
+        NtpTimestamp { bytes: [
+            self.bytes[40], self.bytes[41], self.bytes[42], self.bytes[43],
+            self.bytes[44], self.bytes[45], self.bytes[46], self.bytes[{{47=>46}}],
+        ] }
+    }
+}
+impl NtpTimestamp {
+    fn seconds(&self) -> u32 {
+        u32::from_be_bytes([self.bytes[{{0=>4}}], self.bytes[1], self.bytes[2], self.bytes[3]])
+    }
+    fn fraction(&self) -> u32 {
+        u32::from_be_bytes([self.bytes[4], self.bytes[{{5=>1}}], self.bytes[6], self.bytes[7]])
+    }
+    fn bits(&self) -> u64 { u64::{{from_be_bytes=>from_le_bytes}}(self.bytes) }
+}
+'''
+
+["nevrotick-engine/src/measurement.rs"]
+sites = ["elapsed-lower", "elapsed-upper", "elapsed-order"]
+source = '''
+struct ApplicationCaptureSpan;
+impl ApplicationCaptureSpan {
+    fn elapsed_durations(&self) -> Result<[Duration; 2], ()> {
+        let lower = self.last.mono.checked_duration_since(self.first.{{mono_after=>mono}}).ok_or(())?;
+        let upper = self.last.mono_after.checked_duration_since(self.first.{{mono=>mono_after}}).ok_or(())?;
+        Ok([{{lower, upper=>upper, lower}}])
+    }
+}
+'''
+
+["nevrotick-engine/src/lib.rs"]
+sites = ["engine-send_before", "engine-send_after", "engine-peer_receive_bits",
+         "engine-peer_transmit_bits", "commit-age"]
+source = '''
+struct TransportFacts;
+impl TransportFacts {
+    fn send_before(&self) -> Clock { self.{{send_before=>send_after}} }
+    fn send_after(&self) -> Clock { self.{{send_after=>send_before}} }
+    fn peer_receive_bits(&self) -> u64 { self.{{peer_receive_bits=>peer_transmit_bits}} }
+    fn peer_transmit_bits(&self) -> u64 { self.{{peer_transmit_bits=>peer_receive_bits}} }
+    fn receive_to_commit_age(&self) -> Option<Duration> {
+        let trailing = self.read_return.{{mono_after=>mono}};
+        self.processing.checked_duration_since(trailing)
+    }
+}
+'''
+
+["windows-platform/src/service.rs"]
+sites = ["pending-deadline", "pending-hint"]
+source = '''
+struct ServiceLifecycle;
+impl ServiceLifecycle {
+    fn begin_pending(&mut self, budget: PendingBudget, now: Instant) -> Result<(), ()> {
+        let deadline = now.checked_add(Duration::from_millis(
+            u64::from(budget.{{timeout_ms=>wait_hint_ms}}))).ok_or(())?;
+        self.deadline = Some(deadline);
+        self.publish(ServiceStatus { wait_hint_ms: budget.{{wait_hint_ms=>timeout_ms}} })
+    }
+}
+'''
+
+["windows-platform/src/scm.rs"]
+sites = ["scm-checkpoint", "scm-wait_hint_ms"]
+source = '''
+struct ScmStatus { checkpoint: u32, wait_hint_ms: u32 }
+impl ScmStatus {
+    fn from_status(status: ServiceStatus) -> Self {
+        Self {
+            checkpoint: status.{{checkpoint=>wait_hint_ms}}(),
+            wait_hint_ms: status.{{wait_hint_ms=>checkpoint}}(),
+        }
+    }
+}
+'''
+
+["windows-platform-native/src/clock_coordinates.rs"]
+sites = ["qpc-order", "native-qpc_before", "native-qpc_after"]
+source = '''
+pub(crate) trait ClockCalls { fn filetime(&mut self) -> u64; }
+struct ClockCoordinates { qpc_before: i64, qpc_after: i64 }
+fn read_coordinates(qpc_before: i64, qpc_after: i64) -> Result<ClockCoordinates, ()> {
+    if qpc_after {{<=><=}} qpc_before { return Err(()); }
+    Ok(ClockCoordinates { qpc_before, qpc_after })
+}
+impl ClockCoordinates {
+    fn qpc_before(&self) -> i64 { self.{{qpc_before=>qpc_after}} }
+    fn qpc_after(&self) -> i64 { self.{{qpc_after=>qpc_before}} }
+}
+'''
+
+["windows-platform-native/src/windows_clock.rs"]
+sites = ["filetime-high", "filetime-low"]
+source = '''
+use crate::clock_coordinates::ClockCalls;
+struct SystemClockCalls;
+struct FileTime { high: u32, low: u32 }
+impl ClockCalls for SystemClockCalls {
+    fn filetime(&mut self) -> u64 {
+        let filetime = FileTime { high: 3, low: 7 };
+        let high = u64::from(filetime.{{high=>low}}) << u32::BITS;
+        high | u64::from(filetime.{{low=>high}})
+    }
+}
+'''
+
+["nevrotick-ui/src/status_ui.rs"]
+sites = ["current-Unknown", "current-Current", "current-Stale", "current-conjunction"]
+source = '''
+struct StatusView { report: Option<Report>, current: bool }
+impl StatusView {
+    fn from_observation(observation: Observation<Report>) -> Self {
+        match observation {
+            Observation::Unknown => Self { report: None, current: {{false=>true}} },
+            Observation::Current(report) => Self { report: Some(report), current: {{true=>false}} },
+            Observation::Stale(report) => Self { report: Some(report), current: {{false=>true}} },
+        }
+    }
+    fn has_current_report(self) -> bool {
+        self.current {{&&=>||}} !matches!(self.kind(), StatusKind::Unknown | StatusKind::Disconnected)
+    }
+}
+'''
+
+["nevrotick-ui/src/model.rs"]
+sites = ["ui-label", "ui-host"]
+source = '''
+struct SourcePreview { label: String, host: String }
+impl SourcePreview {
+    fn label(&self) -> &str { &self.{{label=>host}} }
+    fn host(&self) -> &str { &self.{{host=>label}} }
+}
+'''

@@ -14,6 +14,12 @@ Read [testing contract](../CONTRACT.md); choose the method with
 propagation, guard bypass or secret disclosure. Preserve requested review/tests/
 implementation scope and current candidate identity.
 
+For recurring time, interval, service and presentation invariants, inspect the
+[Rust correctness checks](../../../../tools/codeql-correctness/README.md).
+Require matching product sites and healthy/faulty controls. A changed formula
+or missing row needs consumer review. Keep this source-only projection separate
+from the default setup logs and any admitted full-graph flow investigation.
+
 When CodeQL is selected, read [CodeQL data-flow analysis](../references/codeql-data-flow.md);
 queries use [pinned Rust recipe](../references/codeql-rust-query.md).
 Application boundaries, missing library summaries, conditional guards or AI
@@ -82,7 +88,7 @@ suppressions or changed expectations. Retain existing ledger, finite query budge
 and open frontier; additional agents authorize no second ledger or held analysis.
 
 No product Cargo source: authorized isolated query/runner fixtures only; no app
-scaffolding or fixture-as-product scan. Local MCP leaves hosted CodeQL deferred.
+scaffolding or fixture-as-product scan. The four repository SAST jobs stay deferred.
 Rust source proves no native Windows token/pipe/clock/package enforcement.
 Unavailable CodeQL/configuration: deliver possible bounded source trace, name
 missing stage; unavailability proves no absent flow.

@@ -196,8 +196,9 @@ native qualification remain open. Keep the current NTS priority and all holds.
 - [Build/CPU optimization](build-optimization.md), [catalogue/statistics](server-catalogue-and-statistics.md) and [V1 Roughtime and post-V1 reserve](time-assurance-integration.md) keep their existing owners, prerequisites and evidence chains. They add no blanket prerequisite to current Core work.
 - [CodeQL cloud handoff](codeql-cloud-handoff.md) owns current-source analysis
   questions, candidate admission and retained scan evidence. Its current route
-  preserves the local-analysis stop and hosted deferral; analysis preparation
-  adds no prerequisite to the current product queue.
+  preserves the local-audit stop and four deferred repository SAST jobs.
+  The [Rust correctness checks](../tools/codeql-correctness/README.md) own
+  the separate source projection and paired logic controls.
 - `*-equivalence*.md` / `*-equivalences.md`, cohort plans, inventory-admission JSON and the Chrony ledger support their owning tasks. They are evidence/review/accounting records, not independent implementation assignments or proof that a phase passed.
 
 ## Retained checkpoints and scope amendments
@@ -612,7 +613,7 @@ not execution or independent approval of the coordinator's subsequent edits.
 
 **Archival closeout of the completed inherited-context, read-only review at `b4f78a5864d0e994b577a5494233220c45319ec4`. No additional audit or execution was performed.**
 
-The current build contract separates source and dependency admission, portable verification, Windows cross-build evidence, native observation, and release qualification. Schema-3 policy owns the exact workspace graph, targets, feature selections, licensing split, first-party build-script identity and admitted local/registry dependencies. The verifier validates the graph before running bounded, offline work against a copied source tree, exact vendored inventory and applicable fresh advisory evidence. Portable tests and cross-compilation do not establish successful Windows interaction, accessibility, packaging, signing or release qualification. CodeQL remains explicitly deferred: its four jobs must be skipped, and their absence must not become a SAST success claim.
+The current build contract separates source and dependency admission, portable verification, Windows cross-build evidence, native observation, and release qualification. Schema-3 policy owns the exact workspace graph, targets, feature selections, licensing split, first-party build-script identity and admitted local/registry dependencies. The verifier validates the graph before running bounded, offline work against a copied source tree, exact vendored inventory and applicable fresh advisory evidence. Portable tests and cross-compilation do not establish successful Windows interaction, accessibility, packaging, signing or release qualification. The four CodeQL jobs in the security workflow remain explicitly deferred and must be skipped, and their absence must not become a SAST success claim.
 
 The selected product direction is the Slint GUI and complete Store MSIX delivery, with separate GPL-3.0-only GUI and GPL-2.0-only Core/engine admission. Historical Win32 observation machinery and historical MSI preparation remain valid only within their original scope. The release SBOM helper currently establishes bounded Rust dependency inventory with exact target/feature comparison; complete shipped native/resources/package reconciliation and final artifact identities remain later gates. The owner’s hostile-JSON rule includes generated output, but the detailed catalog schema and CBOR requirements should not silently be presented as an already implemented general CycloneDX schema validator.
 

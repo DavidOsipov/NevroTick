@@ -65,8 +65,9 @@ guards and sinks against an admitted Rust database. Inspect current MCP schemas
 and CLI/query-pack coverage before choosing an operation. Confirm reported paths
 in current source and with independent behavioral controls; source graph,
 query compilation and zero findings establish different, narrower facts.
-Retain extraction, macro, native FFI and process-boundary gaps. Hosted CodeQL
-deferral does not itself run a local query or authorize changing hosted gates.
+Retain extraction, macro, native FFI and process-boundary gaps. The four
+deferred repository SAST jobs are separate from GitHub default setup and
+the [custom Rust checks](../../../../tools/codeql-correctness/README.md).
 
 For a real dependency-review obligation, select cargo-vet through
 [configured analysis](configured-tooling.md#additional-rust-analysis) and
