@@ -2887,6 +2887,134 @@ fn setup_failure_retains_prior_timeout_and_the_actual_injected_cause() -> Check<
     Ok(())
 }
 
+/// Keep the first transferred timeout as the lower bound of the next claim.
+/// Only the local claim clock is scripted. Both sockets and send paths are real.
+/// # Errors
+/// Preserve original preparation, control, clock, runtime and peer failures.
+/// # Panics
+/// Fail on a changed predecessor, wrong retirement reason or unexpected setup or send.
+#[test]
+fn next_claim_cannot_precede_the_last_terminal_attempt() -> Check<()> {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+
+    use AddressRoundEnd::{Exhausted, Failure, Stale, Stopped};
+
+    for (relation, end) in [
+        (Equal, Exhausted),
+        (Greater, Exhausted),
+        (Less, Stopped),
+        (Less, Stale),
+        (Less, Failure),
+    ] {
+        check_next_claim(relation, end)?;
+    }
+    Ok(())
+}
+
+/// Drive one two-peer history. Stop and invalidation precede the second claim.
+/// # Errors
+/// Preserve control, peer, native setup and checked clock failures.
+/// # Panics
+/// Fail if the driver consumes a different reading, changes history or starts excess work.
+fn check_next_claim(relation: std::cmp::Ordering, end: AddressRoundEnd) -> Check<()> {
+    let sockets: [UdpSocket; 2] = [
+        bind_peer(IpAddr::V4(Ipv4Addr::LOCALHOST))?,
+        bind_peer(IpAddr::V4(Ipv4Addr::LOCALHOST))?,
+    ];
+    let peers: [SocketAddr; 2] = [sockets[0].local_addr()?, sockets[1].local_addr()?];
+    let (prepared, control): (PreparedAddressRound, ControlHandle) =
+        prepare_with_policy(checked_config(&peers)?, None, |bytes| {
+            fixed_entropy(bytes);
+            Ok(())
+        })?;
+    let runtime: tokio::runtime::Runtime = runtime()?;
+    let origin: Instant = Instant::now();
+    let deadline: Instant = origin
+        .checked_add(Duration::from_secs(2))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let tick: Duration = Duration::from_nanos(1);
+    let mut setups: usize = 0;
+    let mut second_read: Option<(Instant, Instant)> = None;
+    let mut invalidation: Result<(), PilotError> = Ok(());
+    let report: AddressRoundReport = runtime.block_on(run_round_with_clock(
+        prepared,
+        origin,
+        deadline,
+        &mut |peer, packet, context, receiver, request_end, round_end| {
+            assert_eq!(round_end, deadline);
+            setups += 1;
+            setup_address_request(peer, packet, context, receiver, request_end, round_end)
+        },
+        &mut |index: u8, stage: RoundCheckpoint| {
+            if index == 0 && stage == RoundCheckpoint::After {
+                match end {
+                    AddressRoundEnd::Stopped => control.stop(),
+                    AddressRoundEnd::Stale => invalidation = control.invalidate(),
+                    _ => (),
+                }
+            }
+        },
+        |attempts: &[AddressAttempt]| {
+            let [first] = attempts else {
+                return Ok(Instant::now());
+            };
+            let terminal: Instant = first.terminal_at();
+            let reading: Instant = match relation {
+                std::cmp::Ordering::Less => terminal.checked_sub(tick),
+                std::cmp::Ordering::Equal => Some(terminal),
+                std::cmp::Ordering::Greater => terminal.checked_add(tick),
+            }
+            .ok_or(PilotError::DeadlineOverflow)?;
+            assert!(second_read.replace((terminal, reading)).is_none());
+            Ok(reading)
+        },
+    ));
+    invalidation?;
+    drop(runtime);
+    classify_native_report(&report)?;
+    let first: &AddressAttempt = report.attempts().first().ok_or("missing prior timeout")?;
+    assert_eq!(first.peer(), peers[0]);
+    assert_eq!(first.report().status(), Status::Timeout);
+    assert!(first.report().sent());
+    assert_eq!(observe_queries(&sockets[0])?, (1, [1; 8]));
+    assert!(report.unreported_attempt().is_none());
+    assert!(report.policy_refusals().is_empty() && report.bind_refusals().is_empty());
+    assert!(report.cleanup_errors().iter().all(Option::is_none));
+    if matches!(end, AddressRoundEnd::Stopped | AddressRoundEnd::Stale) {
+        assert_eq!(second_read, None);
+    } else {
+        let (prior, read): (Instant, Instant) = second_read.ok_or("missing successor read")?;
+        assert_eq!(prior, first.terminal_at());
+        assert_eq!(read.cmp(&prior), relation);
+        if end == AddressRoundEnd::Exhausted {
+            let second: &AddressAttempt =
+                report.attempts().get(1).ok_or("missing second timeout")?;
+            assert_eq!(second.window().claimed_at(), read);
+            assert!(
+                read <= second.registered_at() && second.registered_at() <= second.terminal_at()
+            );
+            assert_eq!(second.report().status(), Status::Timeout);
+        }
+    }
+    let next: bool = end == AddressRoundEnd::Exhausted;
+    let expected: (u16, [u8; 8]) = if next { (1, [2; 8]) } else { (0, [0; 8]) };
+    assert_eq!(
+        (setups, observe_queries(&sockets[1])?),
+        (1 + usize::from(next), expected)
+    );
+    assert_eq!(report.attempts().len(), setups);
+    assert_eq!(report.end(), end);
+    if end == AddressRoundEnd::Failure {
+        assert!(matches!(
+            report.primary_error(),
+            Some(PilotError::InternalState)
+        ));
+    } else {
+        assert!(report.primary_error().is_none());
+    }
+    Ok(())
+}
+
 /// Retain a completed timeout when the next real registration cannot transfer its report.
 /// # Errors
 /// Preserve fixture setup, socket and report-read errors.

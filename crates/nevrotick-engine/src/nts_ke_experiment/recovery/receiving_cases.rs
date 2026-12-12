@@ -54,6 +54,15 @@ enum ReceivingGateControl {
     StopBeforePolicy(Arc<OnceLock<StopHandle>>),
     /// Lose the original target during receipt transfer while Stop remains healthy.
     PoisonPower,
+    /// Withdraw the original revision after join and before either receiving decision.
+    ReissueCalendar {
+        /// The owner that issued the original lease.
+        owner: Arc<FixtureMappingOwner>,
+        /// A distinct span for the next lease under the same source configuration.
+        replacement: Box<FixtureMapping>,
+        /// Visits under the owner's actual lock, including stale-revision refusals.
+        visits: Arc<AtomicUsize>,
+    },
 }
 
 /// Independent receiving-gate fault and healthy neighbor.
@@ -469,7 +478,7 @@ fn spawn_receiving_peer<'scope, 'env>(
 /// # Errors
 /// Preserve original source custody, Stop poisoning and joined consumer failures.
 /// # Panics
-/// Fail if the prepared Stop owner changes or receiving alters retained policy records.
+/// Fail on lost Stop identity, late or failed reissue, or changed policy records.
 fn receive_with_gate_control(
     joined: ReceivingOutcome,
     receiving: ManagedReceiving<'_>,
@@ -485,17 +494,20 @@ fn receive_with_gate_control(
     let source: crate::SourceHandle = authority.source(0).map_err(source_error)?;
     let before: crate::SourcePolicySnapshot =
         source.policy_snapshot(peer.remote).map_err(source_error)?;
+    let receive = || -> Result<ReceivedInvocation, RunFailed> {
+        receive_joined(
+            joined,
+            None,
+            Some(receiving),
+            #[cfg(windows)]
+            || None,
+        )
+    };
     let result: Result<ReceivedInvocation, RunFailed> =
         match control {
             ReceivingGateControl::Observe(owner) => {
                 assert!(owner.set(stop.clone()).is_ok());
-                let received: Result<ReceivedInvocation, RunFailed> = receive_joined(
-                    joined,
-                    None,
-                    Some(receiving),
-                    #[cfg(windows)]
-                    || None,
-                );
+                let received: Result<ReceivedInvocation, RunFailed> = receive();
                 let latch: std::sync::MutexGuard<'_, bool> = stop
                     .scope
                     .stopped
@@ -510,16 +522,8 @@ fn receive_with_gate_control(
                     .map_err(|failure: Failure| RunFailed::Operation(failure.into()))?;
                 let binding: crate::source_policy::SourceBinding =
                     source.bind(peer.remote).map_err(source_error)?;
-                crate::source_policy::fixture_while_locked(&binding, || {
-                    receive_joined(
-                        joined,
-                        None,
-                        Some(receiving),
-                        #[cfg(windows)]
-                        || None,
-                    )
-                })
-                .map_err(source_error)?
+                crate::source_policy::fixture_while_locked(&binding, receive)
+                    .map_err(source_error)?
             }
             ReceivingGateControl::PoisonPower => {
                 power
@@ -528,42 +532,40 @@ fn receive_with_gate_control(
                 assert!(stop.scope.lock().is_ok_and(
                     |latch: crate::nts_ke_experiment::ScopeGuard<'_>| !latch.is_stopped()
                 ));
-                receive_joined(
-                    joined,
-                    None,
-                    Some(receiving),
-                    #[cfg(windows)]
-                    || None,
-                )
+                receive()
+            }
+            ReceivingGateControl::ReissueCalendar {
+                owner,
+                replacement,
+                visits,
+            } => {
+                assert_eq!(visits.load(Ordering::Acquire), 0);
+                assert_eq!(owner.replace(None), Ok(()));
+                assert_eq!(owner.replace(Some(*replacement)), Ok(()));
+                receive()
             }
         };
     let after: crate::SourcePolicySnapshot =
         source.policy_snapshot(peer.remote).map_err(source_error)?;
     // Snapshot time changes, but receiving must not debit or repair policy records.
-    for (original, current) in [before.source(), before.endpoint()]
-        .into_iter()
-        .zip([after.source(), after.endpoint()])
-    {
-        assert_eq!(
-            (
-                original.interval(),
-                original.maximum_interval(),
-                original.floor(),
-                original.refused(),
-                original.unavailable(),
-                original.revision(),
-            ),
-            (
-                current.interval(),
-                current.maximum_interval(),
-                current.floor(),
-                current.refused(),
-                current.unavailable(),
-                current.revision(),
-            ),
-        );
-    }
+    assert_retained_restriction(before.source(), after.source());
+    assert_retained_restriction(before.endpoint(), after.endpoint());
     result
+}
+
+/// Compare the durable source or endpoint record independently of its sampling time.
+/// # Panics
+/// Fail on a lost charge, changed limit, revision or restriction.
+fn assert_retained_restriction(
+    original: &crate::SourceRestrictionSnapshot,
+    current: &crate::SourceRestrictionSnapshot,
+) {
+    assert_eq!(original.interval(), current.interval());
+    assert_eq!(original.maximum_interval(), current.maximum_interval());
+    assert_eq!(original.floor(), current.floor());
+    assert_eq!(original.refused(), current.refused());
+    assert_eq!(original.unavailable(), current.unavailable());
+    assert_eq!(original.revision(), current.revision());
 }
 
 /// Observe retained real gates, or refuse Stop before reaching contended policy.
@@ -2106,6 +2108,8 @@ fn managed_joined_leap_lease_does_not_admit_the_wire_zero_sentinel() -> Result<(
 /// Independently selected event coverage for December 31, 2016.
 #[derive(Clone, Copy)]
 enum ClaimCalendar {
+    /// The reviewed release ledger, including the actual 2017 transition.
+    Bundled,
     /// The recorded insertion at the end of the UTC day.
     Positive,
     /// Recorded insertion plus a synthetic event at the start of that month.
@@ -2125,6 +2129,8 @@ enum ClaimCalendar {
 enum ClaimExtent {
     /// A short interval around noon, far from midnight.
     Noon,
+    /// The same noon claim with the whole exchange ending one Q32 tick before midnight.
+    BeforeMidnight,
     /// The earliest possible exchange instant is before midnight and the latest equals it.
     Crossing,
     /// The short exchange ends exactly at the start of an independently supplied guard.
@@ -2156,16 +2162,19 @@ const CLAIM_END: i128 = 0xdc12_c500_0000_0000;
 /// December 1, 2016 00:00 UTC in NTP-epoch whole seconds.
 const CLAIM_MONTH_START: u64 = CLAIM_MIDNIGHT - 31 * 86_400;
 
-/// Build the selected independent calendar and original UTC support intervals.
+/// Load the checked release ledger or construct the selected synthetic calendar.
 /// # Errors
-/// Preserve any invalid fixture construction as a control failure.
-fn claim_evidence(calendar: ClaimCalendar, extent: ClaimExtent) -> Result<FixtureLeap, Failure> {
+/// Refuse invalid inputs without substituting another calendar.
+fn claim_knowledge(calendar: ClaimCalendar) -> Result<LeapKnowledge<'static>, Failure> {
     const BASELINE: (u64, i32) = (2_272_060_800, 10);
     const POSITIVE: [(u64, i32); 2] = [BASELINE, (CLAIM_MIDNIGHT, 11)];
     const EARLIER: [(u64, i32); 3] = [BASELINE, (CLAIM_MONTH_START, 11), (CLAIM_MIDNIGHT, 12)];
     const NEGATIVE: [(u64, i32); 2] = [BASELINE, (CLAIM_MIDNIGHT, 9)];
     const EMPTY: [(u64, i32); 1] = [BASELINE];
-    let (records, covered_before): (&[(u64, i32)], u64) = match calendar {
+    let (records, covered_before): (&'static [(u64, i32)], u64) = match calendar {
+        ClaimCalendar::Bundled => {
+            return time_domain::bundled_leap_knowledge().map_err(|_| Failure::Control);
+        }
         ClaimCalendar::Positive => (&POSITIVE, CLAIM_MIDNIGHT + 2),
         ClaimCalendar::PositiveWithEarlierEvent => (&EARLIER, CLAIM_MIDNIGHT + 2),
         ClaimCalendar::Negative => (&NEGATIVE, CLAIM_MIDNIGHT + 2),
@@ -2173,14 +2182,23 @@ fn claim_evidence(calendar: ClaimCalendar, extent: ClaimExtent) -> Result<Fixtur
         ClaimCalendar::CoveredExchangeOnly => (&EMPTY, CLAIM_MIDNIGHT - 43_198),
         ClaimCalendar::Uncovered => (&EMPTY, CLAIM_MIDNIGHT - 86_400),
     };
-    let knowledge: LeapKnowledge<'_> = LeapKnowledge::new(
+    LeapKnowledge::new(
         records,
         LeapHistoryBefore::new(covered_before).map_err(|_| Failure::Control)?,
         None,
         None,
         LeapDataIdentity::new(1, [1; 32], [2; 32]).map_err(|_| Failure::Control)?,
     )
-    .map_err(|_| Failure::Control)?;
+    .map_err(|_| Failure::Control)
+}
+
+/// Bind the selected calendar and original UTC support intervals to one lease.
+/// # Errors
+/// Preserve any invalid fixture construction as a control failure.
+/// # Panics
+/// Fail if a synthetic calendar replaces the pinned source or the midnight edge moves.
+fn claim_evidence(calendar: ClaimCalendar, extent: ClaimExtent) -> Result<FixtureLeap, Failure> {
+    let knowledge: LeapKnowledge<'_> = claim_knowledge(calendar)?;
     let window = |first: i128, last: i128| -> Result<EraWindow, Failure> {
         EraWindow::new(first, last).map_err(|_| Failure::Control)
     };
@@ -2190,6 +2208,7 @@ fn claim_evidence(calendar: ClaimCalendar, extent: ClaimExtent) -> Result<Fixtur
     let mut guard: Option<EraWindow> = None;
     match extent {
         ClaimExtent::Noon | ClaimExtent::AtCutoff => (),
+        ClaimExtent::BeforeMidnight => span_last = CLAIM_END - 1,
         ClaimExtent::Crossing => span_last = CLAIM_END,
         ClaimExtent::GuardTouch => guard = Some(window(span_last, CLAIM_END + CLAIM_SECOND)?),
         ClaimExtent::GuardEndTouch => guard = Some(window(span_first - CLAIM_SECOND, span_first)?),
@@ -2205,6 +2224,29 @@ fn claim_evidence(calendar: ClaimCalendar, extent: ClaimExtent) -> Result<Fixtur
     let exchange: EraWindow = window(span_first, span_last)?;
     let claim_time: EraWindow = window(claim_first, CLAIM_NOON + 4)?;
     let scope: LeapDateScope = LeapDateScope::new(exchange).map_err(|_| Failure::Control)?;
+    if matches!(calendar, ClaimCalendar::Bundled) {
+        // SHA-256 of tools/leap-data/inputs/iana-2026f-leap-seconds.list.
+        const SOURCE: [u8; 32] = [
+            0xdb, 0x5a, 0x89, 0x5f, 0x16, 0x85, 0x3b, 0x03, 0xbf, 0xc8, 0x65, 0xe8, 0xd6, 0x8f,
+            0x9f, 0xc8, 0x71, 0x0e, 0xf1, 0x74, 0x0e, 0x34, 0x00, 0xc7, 0x01, 0xcd, 0x46, 0xa5,
+            0xbb, 0xbc, 0x34, 0x33,
+        ];
+        assert_eq!(knowledge.identity().raw_source_sha256(), SOURCE);
+        assert!(knowledge.records().contains(&(3_692_217_600, 37)));
+        let midnight: i128 = i128::from(CLAIM_MIDNIGHT) * CLAIM_SECOND;
+        let noon: i128 = midnight - 43_200 * CLAIM_SECOND;
+        let expected_end: i128 = match extent {
+            ClaimExtent::Noon => noon + CLAIM_SECOND,
+            ClaimExtent::BeforeMidnight => midnight - 1,
+            ClaimExtent::Crossing => midnight,
+            _ => return Err(Failure::Control),
+        };
+        assert_eq!(claim_time.earliest().ticks(), noon + 2);
+        assert_eq!(claim_time.latest().ticks(), noon + 4);
+        assert_eq!(exchange.earliest().ticks(), noon - CLAIM_SECOND);
+        assert_eq!(exchange.latest().ticks(), expected_end);
+        assert!(guard.is_none());
+    }
     FixtureLeap::new(&knowledge, scope, claim_time, exchange, guard).map_err(|_| Failure::Control)
 }
 
@@ -2405,6 +2447,187 @@ fn managed_joined_receiving_checks_leap_claims_and_full_exchange() -> Result<(),
         &CUTOFF_ADMISSION,
         (Positive, AtCutoff, UnsmearedUtc, 1, [Deadline; 2]),
     )
+}
+
+/// Compare the sealed noon claims against the bundled 2016 insertion.
+/// Keep both original receipt identities and work debits through each joined decision.
+/// # Errors
+/// Preserve fixture, transport, retirement and actual receiving failures.
+/// # Panics
+/// Fail on a changed source, claim, exchange boundary, debit or receiving decision.
+#[test]
+fn managed_joined_receiving_checks_bundled_leap_claims_at_midnight() -> Result<(), Failure> {
+    use ClaimCalendar::Bundled;
+    use ClaimExtent::{BeforeMidnight, Crossing, Noon};
+    use ProtectedReceiptAdmission::{
+        FixtureLeapClaimRefused, FixtureLeapCompatible, FixtureLeapCrossing,
+    };
+    use SourceScale::UnsmearedUtc;
+    use time_domain::LeapEventKnowledge;
+
+    use crate::nts_ke_experiment::receiving::FixtureLeapWarning::{Corroborated, Silent};
+
+    const COUNT: usize = 6;
+    static SLOTS: [WorkerSlot; COUNT] = [const { WorkerSlot::new() }; COUNT];
+    static ADMISSIONS: [ProcessAdmission; COUNT] = [const { ProcessAdmission::new() }; COUNT];
+    // The reviewed ledger advances from 36 to 37. The successor always claims deletion.
+    let insertion: [ProtectedReceiptAdmission; 2] = [
+        FixtureLeapCompatible(Corroborated, LeapEventKnowledge::NoEvents),
+        FixtureLeapClaimRefused,
+    ];
+    let silence: [ProtectedReceiptAdmission; 2] = [
+        FixtureLeapCompatible(Silent, LeapEventKnowledge::NoEvents),
+        FixtureLeapClaimRefused,
+    ];
+    let cases: [ClaimReceivingCase; COUNT] = [
+        (Bundled, Noon, UnsmearedUtc, 1, insertion),
+        (Bundled, Noon, UnsmearedUtc, 0, silence),
+        (Bundled, BeforeMidnight, UnsmearedUtc, 1, insertion),
+        (Bundled, BeforeMidnight, UnsmearedUtc, 0, silence),
+        (Bundled, Crossing, UnsmearedUtc, 1, [FixtureLeapCrossing; 2]),
+        (Bundled, Crossing, UnsmearedUtc, 0, [FixtureLeapCrossing; 2]),
+    ];
+    for ((case, slot), admission) in cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS) {
+        check_joined_leap_claim(slot, admission, case)?;
+    }
+    Ok(())
+}
+
+/// Retire the original calendar lease between joined capture and consumption.
+/// Only new acquisitions may use the replacement ending one tick before midnight.
+/// # Errors
+/// Preserve source, calendar, peer, worker and joined receiving failures.
+/// # Panics
+/// Fail on a reused lease, substituted history, lost charge or changed claim decision.
+#[test]
+fn managed_joined_calendar_requires_fresh_receipts_after_withdrawal() -> Result<(), Failure> {
+    use ProtectedReceiptAdmission::{
+        FixtureLeapClaimRefused, FixtureLeapCompatible, MappingWithdrawn,
+    };
+    use SourceScale::UnsmearedUtc;
+    use time_domain::LeapEventKnowledge;
+
+    use crate::nts_ke_experiment::receiving::FixtureLeapWarning::Corroborated;
+
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    let worker: ManagedWorker = ManagedWorker::new(&SLOT);
+    let power: PowerTarget = PowerTarget::new();
+    let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
+    let [mut first, mut fresh]: [PairLoopbackPeer; 2] =
+        pair_loopback_peers(&mut authority, PairConfigurations::Shared)?;
+    first.expected = authority
+        .replace_source_scale(&first.expected, UnsmearedUtc)
+        .map_err(Failure::SourcePolicy)?;
+    fresh.expected = first.expected.clone();
+    let source: crate::SourceHandle = authority.source(0).map_err(Failure::SourcePolicy)?;
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start.checked_add(WINDOW).ok_or(Failure::Deadline)?;
+    let calendar = |extent: ClaimExtent| -> Result<FixtureMapping, Failure> {
+        Ok(FixtureMapping::new(
+            first.expected.clone(),
+            start..cutoff,
+            UNCERTAINTY_LIMIT,
+            UNCERTAINTY_LIMIT,
+            WINDOW,
+        )
+        .with_leap(claim_evidence(ClaimCalendar::Bundled, extent)?))
+    };
+    let visits: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let probe: Arc<AtomicUsize> = Arc::clone(&visits);
+    let mapping: Arc<FixtureMappingOwner> = Arc::new(
+        FixtureMappingOwner::new(NonZeroU64::MIN, calendar(ClaimExtent::Crossing)?)
+            .with_receiving_probe(move || {
+                assert!(probe.fetch_add(1, Ordering::AcqRel) < 4);
+            }),
+    );
+    let acquire = |peer: &PairLoopbackPeer,
+                   control: ReceivingGateControl|
+     -> Result<(ManagedProtectedReport, OriginalJoinedFacts), Failure> {
+        receive_originals_with_replies(
+            &authority,
+            &ADMISSION,
+            ReceivingCase {
+                worker: &worker,
+                power: &power,
+                peer,
+                sends_nak: false,
+                evidence: ReceivingEvidence::Mapping(&mapping),
+                cutoff,
+                receiving_at: None,
+                foreign_context: None,
+                hooks: Hooks::none(),
+                gate_control: Some(control),
+            },
+            Some([
+                LOOPBACK_FIRST_QUALITY_REPLY_CLAIM_LI1,
+                LOOPBACK_SUCCESSOR_QUALITY_REPLY_CLAIM_LI2,
+            ]),
+        )
+    };
+    let reissue: ReceivingGateControl = ReceivingGateControl::ReissueCalendar {
+        owner: Arc::clone(&mapping),
+        replacement: Box::new(calendar(ClaimExtent::BeforeMidnight)?),
+        visits: Arc::clone(&visits),
+    };
+    let (old, original): (ManagedProtectedReport, OriginalJoinedFacts) = acquire(&first, reissue)?;
+    assert_eq!(visits.load(Ordering::Acquire), 2);
+    assert_joined_claim_observations(&old, 1, UnsmearedUtc, [MappingWithdrawn; 2])?;
+    let saved: crate::SourcePolicySnapshot = source
+        .policy_snapshot(first.remote)
+        .map_err(Failure::SourcePolicy)?;
+    let observe: ReceivingGateControl = ReceivingGateControl::Observe(Arc::new(OnceLock::new()));
+    let (new, current): (ManagedProtectedReport, OriginalJoinedFacts) = acquire(&fresh, observe)?;
+    assert_eq!(visits.load(Ordering::Acquire), 4);
+    // The ledger advances from 36 to 37. The two new claims have opposite signs.
+    let insertion: ProtectedReceiptAdmission =
+        FixtureLeapCompatible(Corroborated, LeapEventKnowledge::NoEvents);
+    assert_joined_claim_observations(&new, 1, UnsmearedUtc, [insertion, FixtureLeapClaimRefused])?;
+    assert_joined_claim_observations(&old, 1, UnsmearedUtc, [MappingWithdrawn; 2])?;
+    let retained: crate::SourcePolicySnapshot = source
+        .policy_snapshot(first.remote)
+        .map_err(Failure::SourcePolicy)?;
+    assert_retained_restriction(saved.endpoint(), retained.endpoint());
+    assert_calendar_jobs((&old, &original), (&new, &current), start..cutoff)
+}
+
+/// Recheck both histories after the fresh job while the one original window is live.
+/// # Errors
+/// Refuse absent or nonordinary receipts from either job.
+/// # Panics
+/// Fail if a charge, identity, capture, age origin or original cutoff changes.
+fn assert_calendar_jobs(
+    (old, original): (&ManagedProtectedReport, &OriginalJoinedFacts),
+    (new, current): (&ManagedProtectedReport, &OriginalJoinedFacts),
+    window: std::ops::Range<Instant>,
+) -> Result<(), Failure> {
+    let observed: Instant = Instant::now();
+    for (report, facts) in [(old, original), (new, current)] {
+        facts.assert_report(report)?;
+        assert_originals_within_earlier_mapping(facts, window.clone(), observed, window.end);
+        for history in &facts.histories {
+            let accepted: Instant = history.history().receipt().accepted_at();
+            assert!(window.contains(&accepted));
+            assert!(
+                observed
+                    .checked_duration_since(accepted)
+                    .is_some_and(|age: Duration| age < WINDOW)
+            );
+        }
+    }
+    let ManagedProtectedTerminal::Ordinary(last) = old.terminal() else {
+        return Err(Failure::Control);
+    };
+    let first: &ManagedProtectedReceipt = new.first().ok_or(Failure::Control)?;
+    assert!(
+        last.configuration()
+            .same_configuration(first.configuration())
+    );
+    assert!(!last.same_invocation(first));
+    assert!(!last.same_ke_association(first));
+    assert!(!last.same_exchange(first));
+    assert!(last.committed_at() <= first.received_at());
+    Ok(())
 }
 
 /// Differentiate a peer receive-only mismatch and the two exact calendar edges.

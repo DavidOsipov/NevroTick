@@ -408,8 +408,10 @@ fn run_bound_case(
         let fixture = worker
             .join()
             .map_err(|_| io::Error::other("owned peer worker panicked"))?;
-        let report = application?;
-        let observations = fixture?;
+        let report: SeriesReport =
+            application.inspect_err(|_| eprintln!("N3_SERIES_STAGE application"))?;
+        let observations: PeerObservations =
+            fixture.inspect_err(|_| eprintln!("N3_SERIES_STAGE peer"))?;
         notified?;
         Ok((report, observations))
     })
@@ -467,6 +469,15 @@ fn check_unmanaged_source_context(report: &SeriesReport) -> Check<()> {
     Ok(())
 }
 
+/// Emit one fixed stage label on a failed rebind without exposing the endpoint.
+fn report_rebind_failure(error: &io::Error) {
+    if error.kind() == io::ErrorKind::AddrInUse {
+        eprintln!("N3_SERIES_STAGE rebind_busy");
+    } else {
+        eprintln!("N3_SERIES_STAGE rebind_other");
+    }
+}
+
 /// Check report indexing, zero admission, cleanup and the actually observed sockets.
 /// Successful host rebinding is limited socket-drop evidence, not Windows release.
 ///
@@ -483,6 +494,7 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
                 .is_some_and(|record| record.status() == Status::Io || record.io_cause().is_some())
         })
     {
+        eprintln!("N3_SERIES_STAGE driver");
         return Err(io::Error::other(
             "actual series fixture retained a driver or native I/O cause",
         )
@@ -549,7 +561,8 @@ fn common_report_checks(report: &SeriesReport, observed: &PeerObservations) -> C
                         && attempt.unreported_registration_at().is_none(),
                     "terminal request was marked unstarted or unreported",
                 )?;
-                let released = UdpSocket::bind(record.local_endpoint())?;
+                let released: UdpSocket =
+                    UdpSocket::bind(record.local_endpoint()).inspect_err(report_rebind_failure)?;
                 drop(released);
             }
             (None, None) => {
@@ -609,7 +622,8 @@ fn check_exact_measurement(fact: &TransportFacts, index: u8) -> Check<i128> {
             && (3_000_000_000..=4_500_000_000).contains(&header_transmit),
         "series retained header changed fixed ordinary peer facts",
     )?;
-    fixture_measurement_prerequisites(fact, true)?;
+    fixture_measurement_prerequisites(fact, true)
+        .inspect_err(|_| eprintln!("N3_SERIES_STAGE capture"))?;
     let first = ntp_nanoseconds(fact.send_before().utc())?;
     let fourth = ntp_nanoseconds(fact.read_return().utc())?;
     let phase =

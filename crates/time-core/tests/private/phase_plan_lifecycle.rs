@@ -14,13 +14,12 @@ use time_domain::{ActiveAwakeNs, MonotonicNs, UtcCoordinateQ32, exchange_arithme
 
 use super::{
     BaselineIssued, BaselineTerminal, ControllerBasis, ControllerClockRelation,
-    ControllerRatioWitness, FixtureBaselineCompletion, FixtureBaselineError,
-    FixtureBaselineFeedback, FixtureBaselineSettlement, FixtureControllerClockMap,
-    FixtureControllerClockMapInput, FixturePhaseBaseline, FixturePhaseError, FixturePhaseNow,
-    FixturePhasePlanOwner, FixturePhaseProfile, FixturePhaseReferenceAdmission,
-    FixturePhaseResidualPermission, FixturePhaseSettlement, PendingOperation,
-    RawBaselineCompletion, RawBaselineTerminal, RawControllerMap, baseline_completion_rule,
-    baseline_terminal, controller_map_rule,
+    FixtureBaselineCompletion, FixtureBaselineError, FixtureBaselineFeedback,
+    FixtureBaselineSettlement, FixtureControllerClockMap, FixtureControllerClockMapInput,
+    FixturePhaseBaseline, FixturePhaseError, FixturePhaseNow, FixturePhasePlanOwner,
+    FixturePhaseProfile, FixturePhaseReferenceAdmission, FixturePhaseResidualPermission,
+    FixturePhaseSettlement, PendingOperation, RawBaselineCompletion, RawBaselineTerminal,
+    baseline_completion_rule, baseline_terminal, controller_map_rule,
 };
 use crate::{
     FixtureAdaptiveHistory, FixtureAffineChart, FixtureChartBatch, FixtureChartDomain,
@@ -615,20 +614,20 @@ fn actual_unknown_reception_latches_frequency_before_private_projection() -> Tes
 fn exact_clock_ratio_witness_distinguishes_full_u64_precision_neighbor() -> TestResult {
     let active = ActiveAwakeNs::new(u64::MAX).duration_since(ActiveAwakeNs::new(0))?;
     let monotonic = MonotonicNs::new(u64::MAX).duration_since(MonotonicNs::new(0))?;
-    let witness = ControllerRatioWitness { active, monotonic };
+    let witness = (active, monotonic);
     assert!(
-        witness.admits(active, monotonic).is_ok(),
+        ControllerClockRelation::compare_for_test(witness, (active, monotonic)).is_ok(),
         "MAX squared fits checked u128"
     );
     let active_neighbor = ActiveAwakeNs::new(u64::MAX - 1).duration_since(ActiveAwakeNs::new(0))?;
     assert!(matches!(
-        witness.admits(active_neighbor, monotonic),
+        ControllerClockRelation::compare_for_test(witness, (active_neighbor, monotonic)),
         Err(FixtureBaselineError::Map)
     ));
     let zero_active = ActiveAwakeNs::new(0).duration_since(ActiveAwakeNs::new(0))?;
     let zero_monotonic = MonotonicNs::new(0).duration_since(MonotonicNs::new(0))?;
     assert!(
-        witness.admits(zero_active, zero_monotonic).is_ok(),
+        ControllerClockRelation::compare_for_test(witness, (zero_active, zero_monotonic)).is_ok(),
         "zero span preserves an existing ratio without creating one"
     );
     Ok(())
@@ -817,42 +816,26 @@ fn raw_controller_map_validation_rejects_each_relationship_with_healthy_restorat
     );
     let valid = private_controller_map(&chart, reference)?;
     for row in 0..5 {
-        assert!(
-            RawControllerMap {
-                value: (&chart, &valid)
-            }
-            .validate()
-            .is_ok()
-        );
-        let mut invalid = valid;
+        assert!(valid.validates_for_test(&chart));
+        let mut invalid: FixtureControllerClockMap = valid;
+        let (basis, epoch, end): (&mut ControllerBasis, &mut FixturePhaseNow, &mut MonotonicNs) =
+            invalid.geometry_for_test();
         match row {
-            0 => invalid.basis = changed_controller_basis(valid.basis, 0)?,
+            0 => *basis = changed_controller_basis(*basis, 0)?,
             1 => {
-                invalid.reference =
+                *epoch =
                     FixturePhaseNow::new(clocks()?, ActiveAwakeNs::new(0), MonotonicNs::new(0));
             }
-            2 => invalid.valid_until = MonotonicNs::new(65 * SECOND),
-            3 => invalid.valid_until = reference.monotonic(),
-            _ => invalid.valid_until = MonotonicNs::new(2 * SECOND - 1),
+            2 => *end = MonotonicNs::new(65 * SECOND),
+            3 => *end = reference.monotonic(),
+            _ => *end = MonotonicNs::new(2 * SECOND - 1),
         }
-        assert!(
-            RawControllerMap {
-                value: (&chart, &invalid)
-            }
-            .validate()
-            .is_err()
-        );
+        assert!(!invalid.validates_for_test(&chart));
         assert!(matches!(
             controller_map_rule(&chart, &invalid),
             Err(FixtureBaselineError::Map)
         ));
-        assert!(
-            RawControllerMap {
-                value: (&chart, &valid)
-            }
-            .validate()
-            .is_ok()
-        );
+        assert!(valid.validates_for_test(&chart));
         product_ok(controller_map_rule(&chart, &valid))?;
     }
     Ok(())
@@ -1454,13 +1437,7 @@ fn checked_controller_map_keeps_nonunit_ratio_and_inclusive_chart_end() -> TestR
         },
     ))?;
     assert_eq!(map.active_ratio().to_bits(), 0.5_f64.to_bits());
-    assert!(
-        RawControllerMap {
-            value: (&chart, &map)
-        }
-        .validate()
-        .is_ok()
-    );
+    assert!(map.validates_for_test(&chart));
     product_ok(controller_map_rule(&chart, &map))?;
     assert!(map.observe(controller_clock_point(30, 64)?).is_ok());
     Ok(())
@@ -1474,25 +1451,31 @@ fn checked_controller_map_keeps_nonunit_ratio_and_inclusive_chart_end() -> TestR
 /// Reject an admitted context mismatch, regression or lost healthy observation.
 #[test]
 fn private_clock_relation_rejects_each_order_fault_before_subtraction() -> TestResult {
-    let ratio: super::ClockRatio = super::ClockRatio {
-        center: 1.0,
-        radius: 0.0,
-    };
-    let relation: ControllerClockRelation = ControllerClockRelation {
-        reference: controller_clock_point(10, 10)?,
-        witness: None,
-        valid_until: MonotonicNs::new(30 * SECOND),
-        bounds: super::ClockRatioBounds::new(ratio),
-    };
+    let chart: FixtureAffineChart = product_ok(chart())?;
+    let map: FixtureControllerClockMap = product_ok(FixtureControllerClockMap::new(
+        &chart,
+        product_ok(FixturePhaseBaseline::new(1.0 / 1024.0))?,
+        FixtureControllerClockMapInput {
+            reference: controller_clock_point(10, 10)?,
+            valid_until: MonotonicNs::new(30 * SECOND),
+            active_ratio: 1.0,
+            active_ratio_error: 0.0,
+            actual_phase: 0.0,
+            actual_phase_error: 0.0,
+            actual_rate: 0.0,
+            actual_rate_error: 0.0,
+        },
+    ))?;
+    let relation: ControllerClockRelation = ControllerClockRelation::from_map_for_test(&map);
     let healthy = controller_clock_point(20, 20)?;
-    assert!(relation.observe(healthy, ratio).is_ok());
+    assert!(relation.observe_current(healthy).is_ok());
     let wrong_context = FixturePhaseNow::new(
         FixtureRateClockContext::new(label(109)?, label(103)?, label(107)?),
         healthy.active(),
         healthy.monotonic(),
     );
     assert!(matches!(
-        relation.observe(wrong_context, ratio),
+        relation.observe_current(wrong_context),
         Err(FixtureBaselineError::Map)
     ));
     for wrong in [
@@ -1502,12 +1485,12 @@ fn private_clock_relation_rejects_each_order_fault_before_subtraction() -> TestR
         // Preserve the default panic hook. A removed ordering guard can panic in
         // mutant subtraction; the independent assertion still checks the exact
         // promised return, rather than crediting that auxiliary production panic.
-        let returned = std::panic::catch_unwind(|| relation.observe(wrong, ratio));
+        let returned = std::panic::catch_unwind(|| relation.observe_current(wrong));
         assert!(
             matches!(returned, Ok(Err(FixtureBaselineError::Map))),
             "clock regression must return Map before subtraction"
         );
-        assert!(relation.observe(healthy, ratio).is_ok());
+        assert!(relation.observe_current(healthy).is_ok());
     }
     Ok(())
 }
@@ -1627,7 +1610,9 @@ fn assert_pending_base_without_ratio(owner: &FixturePhasePlanOwner<'_, '_>) -> T
         owner.current_time().monotonic(),
         MonotonicNs::new(4 * SECOND)
     );
-    assert!(matches!(owner.clock_relation, Some(relation) if relation.witness.is_none()));
+    assert!(
+        matches!(owner.clock_relation, Some(relation) if relation.witness_for_test().is_none())
+    );
     Ok(())
 }
 
@@ -1667,9 +1652,9 @@ fn baseline_terminal_relation_retains_first_known_and_no_effect_observations() -
     ] {
         let observed = product_ok(owner.baseline_terminal_relation(&issued, event, now))?;
         assert!(
-            matches!(observed, Some(relation) if relation.witness.is_some_and(|witness|
-            witness.active.nanoseconds() == SECOND
-                && witness.monotonic.nanoseconds() == 2 * SECOND)),
+            matches!(observed, Some(relation) if relation.witness_for_test().is_some_and(|witness|
+            witness.0.nanoseconds() == SECOND
+                && witness.1.nanoseconds() == 2 * SECOND)),
             "terminal must retain the first exact 1/2 ratio witness"
         );
         assert_pending_base_without_ratio(&owner)?;
@@ -1705,7 +1690,7 @@ fn baseline_no_effect_after_map_expiry_consumes_without_extrapolating_ratio() ->
     // M=34 exceeds map end32; 7/(34-4)=7/30 is deliberately outside [3/8,5/8].
     let now = controller_clock_point(7, 34)?;
     let observed = product_ok(owner.baseline_terminal_relation(&issued, event, now))?;
-    assert!(matches!(observed, Some(relation) if relation.witness.is_none()));
+    assert!(matches!(observed, Some(relation) if relation.witness_for_test().is_none()));
     assert_pending_base_without_ratio(&owner)?;
     let result = owner.settle_baseline(event, now);
     assert!(matches!(
@@ -1716,7 +1701,9 @@ fn baseline_no_effect_after_map_expiry_consumes_without_extrapolating_ratio() ->
         return Err(io::Error::other("late NoEffect must retain actual consumption").into());
     };
     inspect_no_effect(&returned, &chart, error, now, true)?;
-    assert!(matches!(returned.clock_relation, Some(relation) if relation.witness.is_none()));
+    assert!(
+        matches!(returned.clock_relation, Some(relation) if relation.witness_for_test().is_none())
+    );
     let after = product_ok(
         returned
             .frequency_history()
@@ -1848,11 +1835,11 @@ fn origin_only_maps_preserve_both_extrema_until_first_motion() -> TestResult {
         } else {
             (early, late)
         };
-        let relation = ControllerClockRelation::from_map(&first);
+        let relation = ControllerClockRelation::from_map_for_test(&first);
         let (merged, _) = product_ok(relation.admit_map(second, reference))?;
         let (wide, _) = product_ok(merged.admit_map(declare(0.625, 0.375, 8)?, reference))?;
         for relation in [merged, wide] {
-            assert!(relation.witness.is_none());
+            assert!(relation.witness_for_test().is_none());
             for (active, mono) in [(6, 10), (4, 9)] {
                 assert!(matches!(
                     relation.observe_current(controller_clock_point(active, mono)?),
@@ -1864,9 +1851,70 @@ fn origin_only_maps_preserve_both_extrema_until_first_motion() -> TestResult {
             for (active, mono) in [(5, 10), (7, 12)] {
                 let current =
                     product_ok(relation.observe_current(controller_clock_point(active, mono)?))?;
-                assert!(current.witness.is_some());
+                assert!(current.witness_for_test().is_some());
             }
         }
+    }
+    Ok(())
+}
+
+/// Rebinding a known delivery may not grant clock authority beyond the new chart.
+/// Only the replacement domain changes. The actual pending command stays untouched.
+/// # Errors
+/// Propagate checked clock, command, chart and receipt construction failures.
+/// # Panics
+/// Reject extrapolation, a shortened source map or a changed acknowledgement epoch.
+#[test]
+fn rebound_map_requires_the_entire_issuing_horizon_inside_the_replacement() -> TestResult {
+    let original: FixtureAffineChart = product_ok(chart())?;
+    let mut fixture: ProducerFixture<'_> = product_ok(producer(&original))?;
+    let owner: FixturePhasePlanOwner<'_, '_> =
+        product_ok(prepared_private_baseline_receiver(&mut fixture, &original))?;
+    let Some(PendingOperation::Baseline(issued)) = owner.issued else {
+        return Err(io::Error::other("missing pending base for rebinding").into());
+    };
+    let span: FixtureRateSpan = product_ok(FixtureRateSpan::new(
+        (ActiveAwakeNs::new(0), ActiveAwakeNs::new(SECOND)),
+        (MonotonicNs::new(4 * SECOND), MonotonicNs::new(6 * SECOND)),
+    ))?;
+    let known: FixtureBaselineCompletion = product_ok(private_baseline_completion(
+        &original,
+        clocks()?,
+        label(1)?,
+        span,
+        1.0 / 1024.0,
+    ))?;
+    let horizon: u64 = 32 * SECOND;
+    assert_eq!(issued.map.valid_until(), MonotonicNs::new(horizon));
+    for end in [horizon, horizon - 1] {
+        let replacement: FixtureAffineChart = product_ok(FixtureAffineChart::new(
+            known.final_frames,
+            FixtureChartDomain::new(
+                MonotonicNs::new(0),
+                MonotonicNs::new(6 * SECOND),
+                MonotonicNs::new(end),
+            )?,
+            0.0,
+            0.0,
+        ))?;
+        let result: Result<FixtureControllerClockMap, FixtureBaselineError> =
+            super::rebound_baseline_map(&issued, known, &replacement, owner.clock_relation);
+        if end == horizon {
+            let rebound: FixtureControllerClockMap = product_ok(result)?;
+            assert_eq!(rebound.valid_until(), MonotonicNs::new(horizon));
+            assert_eq!(rebound.reference().active(), ActiveAwakeNs::new(SECOND));
+            assert_eq!(
+                rebound.reference().monotonic(),
+                MonotonicNs::new(6 * SECOND)
+            );
+            product_ok(controller_map_rule(&replacement, &rebound))?;
+        } else {
+            assert!(
+                matches!(result, Err(FixtureBaselineError::Map)),
+                "rebound exceeded the replacement chart"
+            );
+        }
+        assert_pending_base_without_ratio(&owner)?;
     }
     Ok(())
 }

@@ -52,8 +52,10 @@ pub(super) enum SessionFault {
     IdExhausted,
     /// Bounded wire admission or reply correlation refused.
     Frame(FrameError),
-    /// The exact revision behind a positive reply retired before consumption.
+    /// The exact revision behind a positive reply retired before submission or consumption.
     ClockRevisionWithdrawn,
+    /// The received, correlated frame differs from the completed broker response.
+    ReplyMismatch,
     /// A reply write was issued twice or completed with an invalid count.
     WriteProgress,
 }
@@ -405,6 +407,7 @@ impl<'a, R: StatusReporter<Error = NativeError>, C: Clock, P: Worker, W: EventWr
 
 /// One bounded broker response. The transport keeps any pending native
 /// operation independently until it observes a terminal result.
+#[must_use = "dropping an incomplete reply retires its connection"]
 struct OutboundStatus<
     'session,
     'owner,
@@ -447,7 +450,7 @@ impl<R: StatusReporter<Error = NativeError>, C: Clock, P: Worker, W: EventWriter
         if !self.write.can_reserve() {
             return Err(SessionFault::WriteProgress);
         }
-        self.receiver.check_receive_edge()?;
+        self.check_reply_edge()?;
         self.write
             .reserve(limit)
             .map_err(|_| SessionFault::WriteProgress)
@@ -470,29 +473,37 @@ impl<R: StatusReporter<Error = NativeError>, C: Clock, P: Worker, W: EventWriter
 
     /// Resolve only the complete response read from this fixture stream.
     /// # Errors
-    /// Refuses incomplete delivery, lost currentness, wrong connection or wire ID.
+    /// Refuses incomplete delivery, lost currentness, wrong connection or ID,
+    /// and any change to the completed frame.
     fn resolve_received(
         mut self,
         pending: PendingStatus<'_>,
         received: &Frame,
     ) -> Result<bool, SessionFault> {
         let available: bool = self.decode_received(pending, received)?;
-        self.check_consumption_edge()?;
+        self.check_reply_edge()?;
         Ok(available)
     }
 
-    /// Check the original positive revision after the final service observation.
+    /// Recheck the original revision after observing the service at each new
+    /// submission and at consumption. Already submitted bytes keep their custody.
     /// # Errors
-    /// Refuses current service, cutoff or revision loss. A fully accounted reply
-    /// leaves the original connection available for a genuinely new request.
-    fn check_consumption_edge(&mut self) -> Result<(), SessionFault> {
+    /// Service or cutoff loss closes the stream. Withdrawal closes an incomplete
+    /// stream, but a fully accounted reply still permits a genuinely new request.
+    fn check_reply_edge(&mut self) -> Result<(), SessionFault> {
         self.receiver.check_receive_edge()?;
-        require_current_positive(self.positive_revision.as_ref())
+        let result: Result<(), SessionFault> =
+            require_current_positive(self.positive_revision.as_ref());
+        if result.is_err() && !self.write.is_complete() {
+            self.receiver.close();
+        }
+        result
     }
 
     /// Decode within current logical custody while retaining the final publication guard.
     /// # Errors
-    /// Refuses incomplete delivery, lost currentness, wrong connection or wire ID.
+    /// Refuses incomplete delivery, lost currentness, wrong connection or ID,
+    /// and any change to the completed frame.
     fn decode_received(
         &mut self,
         pending: PendingStatus<'_>,
@@ -505,10 +516,16 @@ impl<R: StatusReporter<Error = NativeError>, C: Clock, P: Worker, W: EventWriter
             return Err(SessionFault::WriteProgress);
         }
         self.receiver.check_receive_edge()?;
-        pending.resolve_delivery(Delivery {
+        let available: bool = pending.resolve_delivery(Delivery {
             connection: &self.connection,
             bytes: received.as_bytes(),
-        })
+        })?;
+        // Correlation alone cannot bind a decoded decision to this write.
+        // In particular, an unavailable reply has no positive revision to recheck.
+        if !self.write.matches_frame(received) {
+            return Err(SessionFault::ReplyMismatch);
+        }
+        Ok(available)
     }
 }
 

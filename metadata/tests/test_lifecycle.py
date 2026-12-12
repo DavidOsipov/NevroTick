@@ -233,6 +233,24 @@ class PublicationFaultTests(LifecycleFixture):
         self.assert_no_staging()
         self.generate()
 
+    def test_precommit_cleanup_error_keeps_the_rename_failure(self) -> None:
+        """Fail cleanup reporting after real removal without masking the original refusal."""
+        primary = OSError(errno.EIO, "rename fault")
+        remove = self.generator._remove_staging
+
+        def remove_then_fail(parent: int, name: str, staging: int) -> None:
+            remove(parent, name, staging)
+            raise OSError(errno.EIO, REJECTED_SENTINEL)
+
+        with (mock.patch.object(os, "rename", side_effect=primary),
+              mock.patch.object(self.generator, "_remove_staging", remove_then_fail),
+              self.assertRaises(OSError) as caught):
+            self.generator.generate(self.root, self.output)
+        self.assertIs(caught.exception, primary)
+        self.assertEqual(primary.__notes__, ["Private staging cleanup failed."])
+        self.assertFalse(self.output.exists())
+        self.assert_no_staging()
+
     def test_parent_flush_failure_preserves_published_tree_and_reports_uncertainty(self) -> None:
         fsync = self.generator.os.fsync
         parent_info = self.base.stat()
@@ -267,35 +285,100 @@ class PublicationFaultTests(LifecycleFixture):
     def test_cli_publication_uncertainty_has_distinct_redacted_outcome(self) -> None:
         self.copy_tool("""
 _qa_fsync = _qa_generator.os.fsync
+_qa_close = _qa_generator.os.close
+_qa_fail_closes = False
 def _qa_fsync_parent(descriptor):
+    global _qa_fail_closes
     if _qa_trigger.exists() and '--output' in sys.argv:
         output = Path(sys.argv[sys.argv.index('--output') + 1])
         parent = output.parent.stat()
         observed = _qa_generator.os.fstat(descriptor)
         if (observed.st_dev, observed.st_ino) == (parent.st_dev, parent.st_ino):
+            _qa_fail_closes = output.name == 'combined'
             raise OSError(5, 'PRIVATE-REJECTED-CONTENT-934781')
     return _qa_fsync(descriptor)
+def _qa_close_after_flush(descriptor):
+    _qa_close(descriptor)
+    if _qa_fail_closes:
+        with _qa_trigger.open('a') as trace:
+            trace.write(' close')
+        raise OSError(5, 'PRIVATE-REJECTED-CONTENT-934781')
 _qa_generator.os.fsync = _qa_fsync_parent
+_qa_generator.os.close = _qa_close_after_flush
 """)
         healthy = self.base / "healthy"
         self.require_success(self.cli("generate", output=healthy))
         self.require_success(self.cli("check", output=healthy))
+        expected = snapshot(healthy)
+        self.assertEqual(set(expected), EXPECTED_FILES)
         self.trigger()
-        result = self.cli("generate", output=self.output)
-        self.assertTrue(self.output.exists(), "The injected failure follows successful rename")
-        self.assertEqual(result.returncode, 3)
-        self.assertEqual(result.stderr, "")
-        self.assertEqual(json.loads(result.stdout), {
-            "schema_version": 1, "status": "publication-uncertain", "durability": "unconfirmed",
-            "action": "check-existing-output-before-retry",
-        })
-        self.assertNotIn(str(self.base), result.stdout)
-        self.assertNotIn(REJECTED_SENTINEL, result.stdout)
-        before = snapshot(self.output)
-        self.require_success(self.cli("check", output=self.output))
-        self.require_rejection(self.cli("generate", output=self.output))
-        self.assertEqual(snapshot(self.output), before)
-        self.assert_no_staging()
+        for output in (self.output, self.base / "combined"):
+            with self.subTest(output=output.name):
+                result = self.cli("generate", output=output)
+                self.assertEqual(snapshot(output), expected)
+                self.assertEqual(result.returncode, 3, result.stderr)
+                self.assertEqual(result.stderr, "")
+                self.assertEqual(json.loads(result.stdout), {
+                    "schema_version": 1, "status": "publication-uncertain", "durability": "unconfirmed",
+                    "action": "check-existing-output-before-retry",
+                })
+                self.assertNotIn(str(self.base), result.stdout)
+                self.assertNotIn(REJECTED_SENTINEL, result.stdout)
+                self.require_success(self.cli("check", output=output))
+                self.require_rejection(self.cli("generate", output=output))
+                self.assertEqual(snapshot(output), expected)
+                self.assert_no_staging()
+        self.assertEqual((self.root / "qa-trigger").read_text().count(" close"), 2)
+
+    def test_directory_close_faults_preserve_cause_and_attempt_both_releases(self) -> None:
+        """Observe each real close before injecting its error, including a failed final flush."""
+        fsync, close = os.fsync, os.close
+        parent = self.base.stat()
+        for fail_flush, faults in ((True, ("staging",)), (True, ("parent",)),
+                                   (True, ("staging", "parent")), (False, ("staging", "parent"))):
+            with self.subTest(fail_flush=fail_flush, faults=faults):
+                output = self.base / f"published-{fail_flush}-{'-'.join(faults)}"
+                flush_fault = OSError(errno.EIO, REJECTED_SENTINEL)
+                close_faults = {role: OSError(errno.EIO, REJECTED_SENTINEL) for role in faults}
+                releases: list[str] = []
+                pending: set[int] = set()
+
+                def final_flush(descriptor: int) -> None:
+                    if os.path.samestat(os.fstat(descriptor), parent):
+                        pending.add(descriptor)
+                        if fail_flush:
+                            raise flush_fault
+                    fsync(descriptor)
+
+                def close_directory(descriptor: int) -> None:
+                    if not output.exists():
+                        return close(descriptor)
+                    observed = os.fstat(descriptor)
+                    role = "parent" if os.path.samestat(observed, parent) else "staging"
+                    if role == "staging":
+                        self.assertTrue(os.path.samestat(observed, output.stat()))
+                    close(descriptor)
+                    pending.discard(descriptor)
+                    releases.append(role)
+                    if role in close_faults:
+                        raise close_faults[role]
+
+                try:
+                    with (mock.patch.object(os, "fsync", final_flush),
+                          mock.patch.object(os, "close", close_directory),
+                          self.assertRaises(self.generator.PublicationUncertainError) as caught):
+                        self.generator.generate(self.root, output)
+                    self.assertEqual(releases, ["staging", "parent"])
+                    self.assertFalse(pending)
+                finally:
+                    for descriptor in pending:
+                        close(descriptor)
+                error = caught.exception
+                self.assertIs(error.__cause__, flush_fault if fail_flush else close_faults["staging"])
+                self.assertEqual(error.__notes__, [f"Metadata {role} directory close failed." for role in faults])
+                self.assertEqual(set(snapshot(output)), EXPECTED_FILES)
+                self.assert_no_staging()
+                self.generator.check(self.root, output)
 
     def test_owned_descriptors_are_released_after_precommit_failure(self) -> None:
         descriptors = Path("/proc/self/fd")

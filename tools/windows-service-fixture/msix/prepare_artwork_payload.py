@@ -16,6 +16,7 @@ from check_package import is_sha256, parse_xml
 from metadata.pipeline.delivery import _equal
 import verify
 from windows_pe import MAX_PE_BYTES, pe_image_declarations, read_export_pair, ui_resource_payloads
+from windows_versioninfo import UiExecutionManifest, VersionInfo, decode_ui_resource_payloads
 
 IDENTITY: str = "NevroTick.S06.ArtworkLab"
 UI_IMAGE: str = "nevrotick-ui.exe"
@@ -176,8 +177,9 @@ def guarded_ui_snapshot(
         image_pin: str
         symbol_facts: dict[str, str | int]
         (data, image_pin), _, symbol_facts = read_export_pair(anchor / image, anchor / symbols, subsystem="gui")
+        claimed_symbols: dict[str, object] = {key: artifact["symbols"][key] for key in ("sha256", "guid", "age")}
         stage.require(image_pin == artifact["sha256"] == entry.get("image_sha256")
-                      and symbol_facts == {name: artifact["symbols"][name] for name in ("sha256", "guid", "age")},
+                      and _equal(claimed_symbols, symbol_facts),
                       "Guarded UI image or symbols differ from the pinned export.")
         link_map: bytes = stage.read_bound(map_path, 32 * 1024**2, entry["map_sha256"])
         observed: dict[str, object] = verify.check_bound_ui_entry(
@@ -199,8 +201,20 @@ def guarded_ui_snapshot(
         )
         stage.require(_equal(versioninfo.get("pe_declarations"), declarations),
                       "Guarded UI PE declarations differ from the pinned receipt.")
-        stage.require(ui_resource_payloads(data) == ui_resource_payloads(matching_ui),
+        resources: tuple[bytes, bytes] = ui_resource_payloads(data)
+        stage.require(resources == ui_resource_payloads(matching_ui),
                       "Guarded UI embedded resources differ from the checked authoring handoff.")
+        # Matching PE resources do not establish what the replacement receipt claims.
+        version: VersionInfo
+        manifest: UiExecutionManifest
+        version, manifest = decode_ui_resource_payloads(*resources)
+        stage.require(
+            _equal(versioninfo.get("fixed"), list(version["fixed"]))
+            and _equal(versioninfo.get("strings"), version["strings"])
+            and _equal(versioninfo.get("translation"), list(version["translation"]))
+            and _equal(versioninfo.get("execution_manifest"), manifest),
+            "Guarded UI resource facts differ from the pinned receipt.",
+        )
         return data, guarded_build
 
 

@@ -894,6 +894,9 @@ pub(in crate::nts_ke_experiment) struct ScriptProducer<'fixture> {
     /// Exact peer owned by the separate real loopback integration control.
     #[cfg(any(windows, target_os = "linux"))]
     managed_loopback: Option<SocketAddr>,
+    /// Script only adapter observations. Keep worker, ledger and join intact.
+    #[cfg(any(windows, target_os = "linux"))]
+    successor_reads: Option<super::ReceiveSchedule>,
     /// Optional closed fixture transition after the second adapter actually retires.
     #[cfg(any(windows, target_os = "linux"))]
     before_loopback_commit: Option<LoopbackBeforeCommit>,
@@ -963,6 +966,8 @@ impl<'fixture> ScriptProducer<'fixture> {
             managed_control: None,
             #[cfg(any(windows, target_os = "linux"))]
             managed_loopback: None,
+            #[cfg(any(windows, target_os = "linux"))]
+            successor_reads: None,
             #[cfg(any(windows, target_os = "linux"))]
             before_loopback_commit: None,
             #[cfg(any(windows, target_os = "linux"))]
@@ -1069,6 +1074,11 @@ impl Producer for ScriptProducer<'_> {
         association: &mut AssociationOwner<'tx>,
         control: &'tx Control,
     ) -> Result<RetiredProtectedResponse<'tx>, Failure> {
+        if self.successor_reads.is_some() {
+            return self
+                .exchange(association, control)
+                .map(RetiredProtectedResponse::Ordinary);
+        }
         self.exchange_calls += 1;
         if let Some(kind) = self.managed_initial_control {
             super::scripted_managed_initial_control(association, control, kind)
@@ -1092,6 +1102,33 @@ impl Producer for ScriptProducer<'_> {
         association: &mut AssociationOwner<'tx>,
         control: &'tx Control,
     ) -> Option<Result<ObservedRetiredSuccessor<'tx>, SuccessorFailure>> {
+        if let Some(schedule) = self.successor_reads.take() {
+            let result: Result<ObservedRetiredSuccessor<'tx>, SuccessorFailure> =
+                super::exchange_successor_observing(
+                    association,
+                    control,
+                    super::successor_entropy,
+                    |peer: SocketAddr| {
+                        let mut script: Script =
+                            Script::new(ScriptSend::Full, schedule.packets(peer));
+                        script.read_schedule = Some(schedule);
+                        Ok(backend(peer, script))
+                    },
+                );
+            if let Err(refusal) = &result {
+                assert_eq!(
+                    refusal.cause(),
+                    Failure::Datagram(super::DatagramError::Capture)
+                );
+                assert!(
+                    association
+                        .last_receipt()
+                        .is_some_and(|receipt: Receipt| receipt.serial() == 1)
+                );
+                assert_eq!(association.cookie_population(), Ok((0, 0)));
+            }
+            return Some(result);
+        }
         self.managed_loopback.map(|_: SocketAddr| {
             crate::nts_ke_experiment::datagram::tests::observe_loopback_managed_successor(
                 association,

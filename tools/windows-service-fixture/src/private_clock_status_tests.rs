@@ -59,7 +59,7 @@ use crate::{
 };
 
 /// Stable slots include the native pipe histories and the reply-order controls.
-const BROKER_CASES: usize = 65;
+const BROKER_CASES: usize = 71;
 /// Each scenario owns one fresh registered mailbox and one independent counter.
 static MAILBOXES: [BrokerClockChanges; BROKER_CASES] =
     [const { BrokerClockChanges::new() }; BROKER_CASES];
@@ -562,6 +562,118 @@ struct InlineStatusObservation<T> {
     last_request: Option<super::RequestId>,
     next_request: Option<u64>,
     remaining: u8,
+}
+
+/// Snapshot the write offer before dropping the incomplete transfer.
+#[derive(Debug, Eq, PartialEq)]
+struct FragmentObservation {
+    /// Bytes acknowledged by the transport before the notice.
+    acknowledged: usize,
+    /// Bytes reserved but not yet accounted for on this stream.
+    pending: Option<usize>,
+    /// Original cutoff remained fixed across the offer.
+    cutoff_retained: bool,
+    /// Offer result, observed control and the two original request owners.
+    offer: InlineStatusObservation<usize>,
+}
+
+/// Point where the original owner observes a time change during split delivery.
+#[derive(Clone, Copy)]
+enum FragmentNotice {
+    /// Before the initial offer.
+    Header,
+    /// Before the next offer after acknowledging the header.
+    Body,
+    /// After reservation, at the guard shared with the posted-read path.
+    Reserved,
+}
+
+/// Deliver a time change during the owner's observation for the selected fragment.
+/// # Errors
+/// Preserve setup, header transfer or retirement failure separately from the offer.
+fn observe_fragment_withdrawal<const N: usize>(
+    notice: FragmentNotice,
+) -> Result<FragmentObservation, Box<dyn Error>> {
+    let observed: Result<FragmentObservation, SessionFault> =
+        with_broker::<N, _>(|owner, clock, stop| {
+            let (mut session, mut client): (
+                BrokerStatusSession<'_, Reporter, ScriptClock<'_>>,
+                EngineStatusClient,
+            ) = BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
+            let cutoff: Instant = session.cutoff;
+            let pending: PendingStatus<'_> = client.request()?;
+            let reply: Reply = session.receive(pending.delivery())?;
+            let mut transfer: OutboundStatus<'_, '_, Reporter, ScriptClock<'_>> =
+                session.begin_reply(reply)?;
+            let limit: NonZeroUsize = NonZeroUsize::new(16).ok_or(SessionFault::WriteProgress)?;
+            let mut acknowledged: usize = 0;
+            let reserved: Option<NonZeroUsize> = match notice {
+                FragmentNotice::Header => None,
+                FragmentNotice::Body => {
+                    acknowledged = transfer.next_write(limit)?.len();
+                    if transfer.complete_write(acknowledged)? {
+                        return Err(SessionFault::WriteProgress);
+                    }
+                    None
+                }
+                FragmentNotice::Reserved => Some(transfer.reserve_write(limit)?),
+            };
+            transfer.receiver.clock.final_action = Some((0, DecisionAction::Deliver(0x10)));
+            let response: Result<usize, SessionFault> = match reserved {
+                Some(extent) => transfer.check_reply_edge().map(|()| extent.get()),
+                None => transfer.next_write(limit).map(<[u8]>::len),
+            };
+            Ok(FragmentObservation {
+                acknowledged,
+                pending: transfer.write.pending_bytes().map(<[u8]>::len),
+                cutoff_retained: transfer.receiver.cutoff == cutoff,
+                offer: InlineStatusObservation {
+                    response,
+                    final_observation_reached: transfer.receiver.clock.reached,
+                    connection_open: client.connection.get(),
+                    last_request: transfer.receiver.last,
+                    next_request: client.next,
+                    remaining: transfer.receiver.remaining,
+                },
+            })
+        })?;
+    observed.map_err(|fault: SessionFault| format!("fragment setup refused: {fault:?}").into())
+}
+
+/// A withdrawal must withhold both an initial offer and a separately submitted suffix.
+/// # Errors
+/// Propagate an incomplete exercise of any original connection.
+/// # Panics
+/// Fail on additional bytes, an open stream or changes to the original debit.
+#[test]
+#[cfg_attr(
+    windows,
+    ignore = "requires an explicitly admitted read-only Windows clock fixture"
+)]
+fn split_reply_refuses_withdrawal_before_each_fragment() -> Result<(), Box<dyn Error>> {
+    let observed: [FragmentObservation; 3] = [
+        observe_fragment_withdrawal::<68>(FragmentNotice::Header)?,
+        observe_fragment_withdrawal::<69>(FragmentNotice::Body)?,
+        observe_fragment_withdrawal::<70>(FragmentNotice::Reserved)?,
+    ];
+    // A reservation survives until retirement, but cannot authorize a submission.
+    let expected: [FragmentObservation; 3] = [(0, None), (16, None), (0, Some(16))].map(
+        |(acknowledged, pending): (usize, Option<usize>)| FragmentObservation {
+            acknowledged,
+            pending,
+            cutoff_retained: true,
+            offer: InlineStatusObservation {
+                response: Err(SessionFault::ClockRevisionWithdrawn),
+                final_observation_reached: true,
+                connection_open: false,
+                last_request: super::RequestId::new(1).ok(),
+                next_request: Some(2),
+                remaining: 3,
+            },
+        },
+    );
+    assert_eq!(observed, expected);
+    Ok(())
 }
 
 /// Check the synchronous convenience consumer at its own final owner observation.
@@ -1182,13 +1294,22 @@ fn transfer_native_reply(
         let extent: NonZeroUsize = native_fixture_result(transfer.reserve_write(limit))?;
         let span: usize = extent.get();
         let read_start: NativeReadStart = native_fixture_result(reader.begin(span))?;
-        native_fixture_result(transfer.receiver.check_receive_edge())?;
+        // Posting the peer read separates reservation from submission.
+        native_fixture_result(transfer.check_reply_edge())?;
         let bytes: &[u8] = transfer
             .write
             .pending_bytes()
             .ok_or("reserved reply fragment is absent")?;
         let writer: &mut NativePipeWorker = &mut transfer.receiver.owner.worker;
-        let _write_start: NativeWriteStart = native_fixture_result(writer.begin(bytes))?;
+        let _write_start: NativeWriteStart = native_fixture_result(
+            writer.begin_status_reply(
+                bytes,
+                transfer
+                    .positive_revision
+                    .as_ref()
+                    .map(ClockRevision::for_status_reply),
+            ),
+        )?;
         let write: NativeWritePoll = wait_for_native_write(writer)?;
         let NativeWritePoll::Written(count) = write else {
             let _diagnostic: std::io::Result<()> = writeln!(
@@ -1218,7 +1339,7 @@ fn transfer_native_reply(
                 let available: bool =
                     native_fixture_result(transfer.decode_received(pending, &frame))?;
                 transfer.receiver.owner.worker.check_reply_reader(reader)?;
-                native_fixture_result(transfer.check_consumption_edge())?;
+                native_fixture_result(transfer.check_reply_edge())?;
                 return Ok(available);
             }
         }
@@ -4346,4 +4467,106 @@ fn native_first_reply_refuses_available_frame_with_unavailable_custody()
 fn native_first_reply_refuses_wrong_request_id_with_genuine_custody() -> Result<(), Box<dyn Error>>
 {
     observe_native_first_reply::<60>(FirstReplyCase::WrongIdWithUnavailableCustody)
+}
+
+/// Independent version 1.0 response for the second request after withdrawal.
+const SECOND_UNAVAILABLE: &[u8] =
+    b"\x01\x00\x02\x00\x13\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00{\"available\":false}";
+
+/// One split consumer decision, separate from failure to prepare the exercise.
+type DeliveryResult = Result<bool, SessionFault>;
+
+/// Complete the genuine unavailable reply, then resolve the supplied second delivery.
+/// # Errors
+/// Returns the original session fault or a failure to assemble the scripted frame.
+/// # Panics
+/// Fails if a refusal refunds work, changes the cutoff or loses fresh reissue.
+fn observe_second_delivery<const N: usize>(
+    delivered: &[u8],
+) -> Result<DeliveryResult, Box<dyn Error>> {
+    let (observed, receipt): (Result<DeliveryResult, SessionFault>, HostReceipt) =
+        run_broker_case::<N, 2, _, InertWorker>(
+            InertWorker::new(),
+            |owner, clock, stop| -> Result<DeliveryResult, SessionFault> {
+                let (mut session, mut client): (
+                    BrokerStatusSession<'_, Reporter, ScriptClock<'_>>,
+                    EngineStatusClient,
+                ) = BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
+                let cutoff: Instant = session.cutoff;
+                assert_eq!(
+                    client.read_availability(&mut session)?,
+                    BrokerAvailability::Available
+                );
+                assert!(deliver(Some(session.clock.mailbox), stop, 0x10, 0).wake);
+                let pending: PendingStatus<'_> = client.request()?;
+                let reply: Reply = session.receive(pending.delivery())?;
+                assert!(reply.positive_revision.is_none());
+                let mut transfer: OutboundStatus<'_, '_, Reporter, ScriptClock<'_>> =
+                    session.begin_reply(reply)?;
+                let limit: NonZeroUsize =
+                    NonZeroUsize::new(MAX_FRAME_LEN).ok_or(SessionFault::WriteProgress)?;
+                assert_eq!(transfer.next_write(limit)?, SECOND_UNAVAILABLE);
+                assert!(transfer.complete_write(SECOND_UNAVAILABLE.len())?);
+                let AssemblyProgress::Complete(frame): AssemblyProgress = FrameAssembly::reply()
+                    .push(delivered)
+                    .map_err(SessionFault::Frame)?
+                else {
+                    return Err(SessionFault::WriteProgress);
+                };
+                let result: DeliveryResult = transfer.resolve_received(pending, &frame);
+                assert_eq!(client.next, Some(3));
+                assert_eq!(session.remaining, 2);
+                assert_eq!(
+                    client.read_availability(&mut session)?,
+                    BrokerAvailability::Unavailable
+                );
+                let _poll: InvocationPoll = session.owner.poll(session.clock, stop);
+                assert_eq!(
+                    client.read_availability(&mut session)?,
+                    BrokerAvailability::Available
+                );
+                assert_eq!(session.cutoff, cutoff);
+                assert_eq!(session.remaining, 0);
+                Ok(result)
+            },
+        )?;
+    assert_eq!(GETTERS[N].load(SeqCst), 2);
+    assert!(matches!(receipt.broker_clock_read(),
+        Some(BrokerClockRead::Completed { revision, result: Ok(_), .. }) if revision.get() == 2));
+    observed.map_err(|fault: SessionFault| format!("delivery setup failed: {fault:?}").into())
+}
+
+/// Only the actual completed frame may resolve the withdrawn observation.
+/// # Errors
+/// Propagates missing setup, physical accounting or recovery evidence.
+/// # Panics
+/// Fails on a changed decision, a re-encoding or refusal of the original bytes.
+#[test]
+#[cfg_attr(
+    windows,
+    ignore = "requires an explicitly admitted read-only Windows clock fixture"
+)]
+fn split_reply_requires_the_completed_frame_after_withdrawal() -> Result<(), Box<dyn Error>> {
+    const ALTERED: &[u8] =
+        b"\x01\x00\x02\x00\x13\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00{\"available\": true}";
+    const REENCODED: &[u8] =
+        b"\x01\x00\x02\x00\x14\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00{\"available\": false}";
+    let id: super::RequestId = super::RequestId::new(2)
+        .map_err(|reason: FrameError| format!("second request ID refused: {reason:?}"))?;
+    assert_eq!(super::decode_reply(ALTERED, id), Ok(true));
+    assert_eq!(super::decode_reply(REENCODED, id), Ok(false));
+    let results: [DeliveryResult; 3] = [
+        observe_second_delivery::<65>(SECOND_UNAVAILABLE)?,
+        observe_second_delivery::<66>(ALTERED)?,
+        observe_second_delivery::<67>(REENCODED)?,
+    ];
+    assert_eq!(
+        results,
+        [
+            Ok(false),
+            Err(SessionFault::ReplyMismatch),
+            Err(SessionFault::ReplyMismatch)
+        ]
+    );
+    Ok(())
 }

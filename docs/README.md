@@ -13,6 +13,20 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+For the [12 December source checkpoint](../tasks/engine-transport-pilot.md#signed-core-and-engine-source-checkpoint--12-december-2026),
+read the [qualification limits](../TOOLING.md#distinguish-ci-checks-from-qualification)
+alongside the [Windows service results](../tasks/windows11-integration.md#service-source-checkpoint-for-1a96b43).
+The Rust workflow reports which gates still require independent evidence.
+The [Core listing and coverage](../tasks/engine-transport-pilot.md#clock-map-ownership-and-engine-admission-review--12-december-2026)
+and [Engine receiving handoff](../tasks/engine-transport-pilot.md#p2-r1-receiving-time-before-second-job-submission--13-december-2026)
+use separate local source identities. Neither qualifies a release.
+The [13 December follow-up](../tasks/engine-transport-pilot.md#p2-actual-consumer-and-release-prerequisites--13-december-2026)
+records the joined quality calculation, Broker reply checks, and the
+remaining requirements for admitting an observation to Core.
+The [midpoint example](../tasks/engine-transport-pilot.md#common-midpoint-and-rate-controls--13-december-2026)
+shows why receipt time can bias the estimated clock rate even when
+all observations fit a straight line.
+
 Start with the [current V1 continuation](plans/development-plan.md#current-v1-continuation).
 It records the checked commit, the next Engine-to-Core admission dependency,
 and the owners and re-entry conditions for work that can progress in parallel.

@@ -340,6 +340,8 @@ pub struct LeapInterpretation {
     known_transition_count: usize,
     /// First possible leap-effective midnight in the uncovered part of the interval.
     first_uncovered_month_boundary: Option<UtcCoordinateQ32>,
+    /// A recorded event or uncovered month start separates two candidate instants.
+    crosses_leap_boundary: bool,
 }
 
 impl LeapInterpretation {
@@ -375,6 +377,16 @@ impl LeapInterpretation {
     #[must_use]
     pub const fn known_transition_count(self) -> usize {
         self.known_transition_count
+    }
+
+    /// Does the interval cross a known or possible leap boundary?
+    ///
+    /// A recorded change or an uncovered UTC month start in `(earliest, latest]`
+    /// separates candidate instants. A boundary at the first tick alone does
+    /// not. This fact neither resolves unknown offsets nor checks guard windows.
+    #[must_use]
+    pub const fn crosses_leap_boundary(self) -> bool {
+        self.crosses_leap_boundary
     }
 
     /// Return the first UTC month start in the uncovered part of the queried interval.

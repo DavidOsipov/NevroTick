@@ -27,8 +27,6 @@ pub(in super::super) struct FixtureLeap {
     day_end: LeapAtDayEnd,
     /// Whole possible exchange, with the original calendar's identity and coverage.
     exchange: LeapInterpretation,
-    /// A known or possible event lies strictly after the lower extent.
-    crossing: bool,
     /// The independent inclusive guard intersects the possible exchange.
     guard_overlap: bool,
 }
@@ -47,23 +45,10 @@ impl FixtureLeap {
         if claim_time.earliest() < exchange.earliest() || claim_time.latest() > exchange.latest() {
             return Err(LeapError::UnsupportedDates);
         }
-        let earliest: i128 = exchange.earliest().ticks();
-        let latest: i128 = exchange.latest().ticks();
-        let crossing: bool = if earliest < latest {
-            // The one-tick step stays inside the already checked exchange.
-            let interior: EraWindow =
-                EraWindow::new(earliest + 1, latest).map_err(|_| LeapError::UnsupportedDates)?;
-            let knowledge: LeapInterpretation = calendar.interpret(interior, scope)?;
-            knowledge.known_transition_count() != 0
-                || knowledge.first_uncovered_month_boundary().is_some()
-        } else {
-            false
-        };
         Ok(Self {
             claim_time,
             day_end: calendar.event_at_day_end(claim_time, scope)?,
             exchange: calendar.interpret(exchange, scope)?,
-            crossing,
             guard_overlap: guard.is_some_and(|guard: EraWindow| {
                 exchange.earliest() <= guard.latest() && guard.earliest() <= exchange.latest()
             }),
@@ -81,7 +66,7 @@ impl FixtureLeap {
         if !self.covers_peer(header) {
             return FixtureLeapPeerTime;
         }
-        if self.crossing {
+        if self.exchange.crosses_leap_boundary() {
             return FixtureLeapCrossing;
         }
         if self.guard_overlap {

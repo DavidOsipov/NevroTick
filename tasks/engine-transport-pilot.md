@@ -44763,8 +44763,8 @@ native and measurement holds, check the changed scope for eligibility.
 
 **Publication checkpoint.** David requested a signed source push
 before continuing Core and Engine. Paused the split-reply proposal
-before any implementation or execution. Both available windows and
-zero spent attempts remain explicit. No reply repair in this commit.
+before any implementation or execution. Neither repair attempt had
+been used. The published commit contains no split-reply repair.
 For the approved 75-path change, use the existing lifecycle, P0, P2,
 P6 and P7 records, qa-pre-commit, staged-candidate, configured-tooling,
 context checkpoint, regression selection, environment and static checks.
@@ -44777,3 +44777,1963 @@ controls and repository scan. Retain any failures under
 per failed local check within 17:22–17:37 UTC, no qualification retries.
 Continue §7 after remote readback. No native, release or campaign
 authorization follows from publication.
+
+### Signed Core and Engine source checkpoint — 12 December 2026
+
+[1a96b43](https://github.com/DavidOsipov/NevroTick/commit/1a96b431fe476ca3cbae96f298377a275b92ce63)
+advanced main from `c8e7f38`. Verified the signature, staged diff,
+parent and remote tip. GitHub reported both required status checks
+bypassed. No release or tag. At 17:38 UTC [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/49004127321)
+passed with four deferred CodeQL jobs skipped. [Rust correctness](https://github.com/DavidOsipov/NevroTick/actions/runs/49004127385)
+and [Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/49004127289)
+were still running. PR41 was skipped.
+
+**Final hosted results for the signed commit.** The
+[general analysis run](https://github.com/DavidOsipov/NevroTick/actions/runs/49004126603)
+and Rust correctness passed. The latter reported 239 rows across 14
+queries. The [Rust product job](https://github.com/DavidOsipov/NevroTick/actions/runs/49004127289/job/150727564656)
+failed during optimized Engine KE execution. Of 767 tests, 766 passed
+and one reported an incomplete child process. Ordinary KE and both
+default Engine runs had passed. See the
+[local investigation](#p2-original-observations-for-the-first-qualified-history-entry--12-december-2026).
+The local follow-up does not change the failed hosted result.
+
+All 2,718 files and modes of tree `739eed6dfaae887e04fddaa851db4c737c86d801`
+matched the isolated index before publication. All 75 intended changes
+matched the previous verified overlay plus the task continuation.
+The three independent reviews returned without a publication blocker.
+See the publication root above, `bind.log`, `reconcile.log`, `controls.json`,
+`readback.log`, `signature.log`, `push.log` and `remote`. Re-admitted
+the vendor and tools against the 861 product inputs and 72 protected
+inputs. Reused the unchanged QA-RESTORE-1 Rust runs and their complete
+ordinary and optimized identity sets. Coverage belongs to the nine
+measured owners. The 567-descriptor refusal, current Engine capture,
+journal and native holds remain open.
+
+The materialized candidate passed the seven-workflow checker and the
+pinned repository scan. Nine Python suites selected 1,044 distinct cases.
+1,043 passed. The separate real phase-failure lifecycle check was skipped.
+The initial MSIX wrapper lacked its private output parent. Created it
+and ran the unchanged isolated suite. All 394 cases passed on 527 inputs.
+See the [service receipt](windows11-integration.md#service-source-checkpoint-for-1a96b43).
+Continue P2-CONTINUITY-2 in its remaining window. Publication time did
+not spend either source repair attempt. Only the actual receiving
+observation can grant the next scoped result.
+
+#### Completed reply binding in the private Engine reader
+
+`P2-CONTINUITY-2` resumes after the signed push. Only the test fixture
+splits the original Broker write from a separately delivered frame.
+Require the actual length and bytes retained by ReplyWrite after full
+write accounting, connection and ID checks. A valid re-encoding cannot
+stand in for the original decision. The same decoder precedes the
+Windows reader check and final consumption guard. No extra serialization,
+allocation, read, write, refund or extension. The current positive
+revision still has to pass the final owner observation. The wire grammar,
+inline reply and native submission binding are unchanged.
+
+Use the existing child root and `w05-frame-pwg-*` receipts. Three new
+independent mailbox slots retain four charges each. Withdraw after a
+successful original reading. For ID 2 the genuine 19-byte false body
+must resolve unavailable. A 19-byte true body and a 20-byte alternative
+spelling of false are valid JSON for this ID and must both refuse
+delivery. A further request before sampling stays unavailable. The
+next poll obtains revision 2 and a genuinely fresh request succeeds
+under the original cutoff. This exercises local accounting and
+redacted availability. It grants no history entry or clock effect.
+
+The initial graph passed. The first fixture-test stopped at E0277
+because FrameError does not implement the standard error trait.
+No pre-fix execution or mutation credit. Converted the test setup
+failure locally and retained the original diagnostic. Fresh read-only
+review of patch `c00793d0` found no functional blocker and flagged
+three inferred test bindings under the source-visible type rule.
+Policy lists both private files under fixture-private-broker-status.
+The service metrics runner has no matching file selections. Require
+both denominators and a reviewed procedure before any 90% or 95% claim.
+Native pipe re-entry still requires the authorized offline fixture.
+
+**Result and next condition.** On the three-file `c00793d0` patch
+the graph and privilege-checkpoint reports recorded six and twelve
+successful commands on `921eb215` (1,014 inputs including the four
+local caches). Both fixture test profiles recorded 239 library passes,
+one ignored internal child and the new three-history test by name.
+The runner returned its completed record at 17:38:08.8 UTC, 8.8 seconds
+past the 17:38 coordinator cutoff. Retain those observations. The timed
+exit is incomplete. No further build, Windows link or campaign launched.
+
+Used the second correction for explicit test binding types, prepared
+during execution and applied after the runner released its inputs.
+`typed.diff` and `typed.patch` distinguish the change. On final patch
+`3cf6ee5a` the current service inventory is `137a2c12`. Only
+`private_clock_status_tests.rs` changed after execution. The consumer
+and original byte comparison still match both runs. Rustfmt 1.100.0
+toolchain check and whitespace checks pass. The final typed test file
+has no compilation credit. Next W11 service checkpoint must admit that
+input under the current full graph, check both profiles and retain a
+discriminating pre-fix control before claiming a regression result.
+No time, repair or metric allowance reset. The independent reader and
+all build processes returned. Retired the owned publication clone and
+derived source and compiler scratch after comparing the receipts.
+The original channel-loss and final Core history requirements remain open.
+
+### P2 original observations for the first qualified history entry — 12 December 2026
+
+Prior turn made progress. Verified remote and local `1a96b43`, empty
+staged diff `ad3953be` index entries, original nine-path overlay
+`3ce574e0` and the `3cf6ee5a` typed fixture patch. No inherited local
+job. Retain the incomplete timed exit, two spent corrections and
+missing typed test execution. Re-enter that checkpoint only on its
+documented conditions. Hosted runs remain separate. Private root
+`~/.local/share/nevrotick/p2-supply-20261212.ML1ym5jU`.
+
+Stage | Skill and trigger | Action | Status and next condition
+--- | --- | --- | ---
+S2.1/S2.2, S1.2/S1.4 W11-W01/W02, OPEN-4 | plan-code-change, plan-architecture, plan-threat-model, qa-context-checkpoint, qa-subagent-dispatch | Reconcile §5, §7, imported holds and original owners. Apply previously read applicable guidance, 41 hashes rechecked | Three disjoint read-only packets, six minutes each. Coordinator selects the supported next effect before implementation.
+Transport and receiving | implement-rust, implement-rust-contracts, security-protocol-inputs, security-crypto-secrets, security-local-ipc, security-privacy-logging | Match original evidence, resource ownership, withdrawal and preserved history. No new grant, verb, graph or native dispatch | Inspect existing lawful producers and consumers. Preserve physical, intended token, mapping, storage, fuzz, formal, signing and release holds.
+Checks | qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-test-orchestrator, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-contract-tests, qa-unit-tests, qa-component-tests, qa-integration-tests, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-performance-resources, qa-static-checks, qa-failure-triage, qa-independent-review, qa-final-qualification | Require actual owner evidence of a useful result, changed state refusal and unaffected adjacent outcomes with no extra credit | Freeze controls, budget and candidate at the selected dependency. No earlier qualification reset.
+
+**S1.4/P2 shared calendar crossing, NV-LP-001 §§3–5, CHECK-6/7/8/11/14/25/26.**
+All three fresh readers returned with no writes or jobs. Retain the
+independent receipt commit floors and prior settings decision. A sampled
+middle cannot certify continuity. A Core fixture cannot represent the exact
+N1/N2 rows. Neither a declared scale nor a controlled Roughtime interval
+supplies the missing production date. Continue the ready calendar dependency.
+SocratiCode returned three nearby modules. Direct callers also include the
+joined Engine lease and controlled Roughtime projections.
+
+Stage | Skill and trigger | Action | Evidence and next condition
+--- | --- | --- | ---
+Time-domain and Engine | Above P2 skills plus dependency-updates, security-build-deployment, qa-data-flow-analysis, qa-coverage-gap-analysis, qa-security-boundaries, qa-adversarial-inputs, qa-structured-fuzzing | Keep graph, ledger, wire and policy unchanged. Replace the fixture's second interpretation with a checked interval fact. Preserve independent guard and LI checks. No new decoder or fuzz dispatch | Domain owner and joined lease integrated here. Separate writer for existing Engine claim cases only. Roughtime uses the same immutable answer.
+Boundary and regression | qa-property-based-testing, qa-golden-fixture-parity, qa-mutation-testing, qa-independent-review, qa-final-qualification | Distinguish [T,T], [T−1,T], [T,T+1], a second uncovered month start and continuous coverage. Preserve 128 records and 31 midnights. Test bundled 2016 noon LI1 / LI0 versus LI2 and both replies at midnight through real joined reports | Fixed exact tick tables, pre-change joined baseline, focused controls, isolated semantic fault after passing baseline, formatted frozen GNU ordinary, optimized, documentation, MSVC check and lint. No current date, runtime mapping or metric credit.
+
+17:47–18:17 UTC total, one isolated build at once, five GiB disk
+and one GiB available memory reserves. One each pre-change, focused,
+semantic fault, final and optimized selections, at most two causal
+corrections with affected reruns inside the same limit. One fresh review.
+Worker has five minutes, one process lane, source and rustfmt only in
+the detached claims tree. Coordinator owns shared interface, tests at
+the domain boundary, combined verification, evidence and tree cleanup.
+
+**Freeze, 17:53 UTC.** The claims writer returned patch `a070f238`,
+one test with six paired cases. Compared bytes and source to the
+worktree, applied it, removed its verified detached copy and retained
+the patch. Runner discovery first refused missing schema 3, then
+correctly excluded the dependency-only Roughtime profile. An edit
+precondition mismatched the old conversion tail. Corrected the edit
+before the first candidate build. No new dependency or feature.
+Inspected `before` at `edd19933`, three joined passes, then
+`focus-domain` five and `focus-engine` three passing selections on
+`014e4d44`. Variant `cf415089` counted the lower-edge event as a
+crossing in an isolated copy. The actual joined endpoint assertion
+refused both positions in place of corroboration and contradiction.
+Nextest exited 100. Preserve the other two passes. One targeted
+semantic fault, no campaign score. Reconcile qa-static-checks,
+qa-contract-tests, qa-regression-selection, qa-independent-review
+and qa-final-qualification on Rust patch `985e00ca` and the closed
+Phase/Step binding. No new compiler, policy or behavioral repairs yet.
+
+**Recovery 1.** Review raised the existing release-only control at
+`coordinate.rs:91`. Portable time-domain completed 73 ordinary, 34 docs
+and 74 optimized executions. The private aggregate comparator incorrectly
+required identical profiles. Preserve the failure in final-domain.log.
+Reconcile raw logs, XML and discovery using the checked-in reader, require
+the exact single source-declared extra test, validate original bindings and
+resume only missing rustdoc and MSVC rows. Keep both attempts and one
+correction left. No expectation change in the product or checkpoint gates.
+
+**Hosted interruption.** Rust correctness 49004127385/j150727564570
+on the signed commit passed 14 queries and 239 rows, including 60 in
+ExchangeArithmetic. Job 150727564656 in run 49004127289 failed. The
+767-case Engine series reported 766 passes, one failed invalidation,
+a named child exit 101 without assertion/semantic evidence and
+N3_HARNESS_INCOMPLETE. No uploaded artifacts listed. Preserve the log
+extract in hosted.log. The local unoptimized 768 on the new candidate
+passed. Do not infer the cause from a local success.
+
+P2 N3 triage | qa-failure-triage, qa-system-stabilization, qa-subagent-dispatch, qa-data-flow-analysis, qa-state-concurrency-lifecycle and the above Engine routes | Two independent read-only five-minute investigations of invalidation and diagnostics. Preserve original production order and harness limits. Coordinator checks true failure propagation and owns any changes | Investigate under the current window before the optimized Engine run. No hosted retry or new campaign.
+
+**N3 diagnosis and intervention.** Both readers and the coordinator
+identify a race in the fixture. After the request sockets close,
+the peer waits 100 ms to detect a forbidden third send. The report
+then rebinds each endpoint. One of eleven other test processes can own
+it by then. A 106 ms parent failure fits this history, also an unrelated
+driver or clock-model failure. The ephemeral child captures left the
+sandbox. No unique hosted cause. Preserve the original series, terminal
+cause, absence-of-send check, immediate rebind, all timeouts, zero
+retries and semantic evidence rules. Apply P2 verification and harness
+qualification, privacy logging, Rust implementation/contracts, resource
+and state skills to this recovery. No production code edit.
+
+Use the remaining corrective slot inside the same 18:17 UTC limit.
+An isolated held-endpoint control in the real invalidation case must
+reproduce the lost reason, then expose a bounded busy-stage label on
+the still-incomplete parent. Healthy Stop and invalidation keep their
+original outcomes. Constrain this series integration binary to exclusive
+nextest scheduling inside one invocation. Require unchanged complete
+identity sets and verify overlap from JUnit timestamps. One injected
+control before and after, one focused healthy check, one integrated
+Engine check and one optimized run, one fresh review. Preserve the first
+failure. Reconcile the changed scheduling input without expanding any
+product permissions or claiming a green hosted run.
+
+The full job log places failure after optimized KE discovery. EP1
+ordinary passed at 17:51:38 UTC. In occupied-before the held socket
+reproduced the same incomplete classification and exit 100 (109 ms).
+Stop passed. The competing port is a confirmed mechanism. The actual
+hosted native error is unavailable. Nextest documents
+[global exclusion](https://nexte.st/docs/configuration/threads-required/)
+and [binary filters](https://nexte.st/docs/filtersets/reference/).
+
+Scheduling plan | plan-independent-review, qa-contract-tests, qa-static-checks, qa-performance-resources, qa-regression-selection | Pin one exact binary_id(=nevrotick-engine::series) override to num-test-threads in the shared nextest policy and its strict reader. Exercise the independent 12-worker fixture, exact override rejection controls, real discovery and ordinary plus optimized JUnit timing, preserving other parallelism and all gates. Keep historical analysis pins historical. Rebind changed strict checker under closed Phase/Step guard | Fresh plan reader before configuration edits. Separate local fixture stage diagnostics operate on unchanged scheduling.
+
+**Scheduling review.** The fresh reader identified the two simultaneous
+17:55:46.982 starts in the original local invocation. A binary selector
+would also require that binary in standalone workspaces. Accepted the
+revision to use seven exact test names. Two healthy, two direct and
+three terminal cases reach the rebind. Address timing and the semantic
+reader do not. The reviewer assessed this revision ready for development.
+Use the actual pinned runner to check selection and both independent
+consumers. No evidence inferred from filter syntax.
+
+**Integrated candidate.** 861 inputs `14a8e18e`, combined eleven-path
+patch `17790de2`. One updated strict checker hash of 72. Old candidate
+refused, admission still closed. No suppression or trial credit.
+The strict configuration and independent Cargo controls passed 16/16,
+including actual 12-way rendezvous. `occupied-after` correctly failed
+the invalidation child with a fixed address-in-use message and intact
+incomplete status. Stop passed. No raw capture relayed. Apply the same
+P2 static, contract, lifecycle, integration, independent review and final
+checks on these inputs. No further source corrections in this window.
+
+**Observed controls and remaining prerequisites.** Evidence under
+`p2-supply-20261212.ML1ym5jU`. The absolute 18:17 cutoff also governs
+one isolated `check-strict.py --fixtures` at the end of the build queue.
+Read the hosted extracts `correctness.log`, `hosted.log` and
+`job-order.log` separately from development runs.
+
+* `LeapKnowledge::interpret` now answers the known or possible crossing
+  on the original interval. A recorded insertion/deletion still counts
+  when coverage later runs out. A month boundary at the first tick
+  preserves inclusive membership. From there the next month starts on
+  day 28, 29, 30 or 31 after that tick, still inside the existing probe
+  limit. Tested 48 consecutive-month pairs across four selected years,
+  both signs, partial coverage, clipped endpoints and the Q32 ceiling.
+  In the six paired bundled cases, the first sealed reply corroborated
+  or remained silent at noon and one tick before midnight. The second
+  contradicted the insertion. At midnight both refused for crossing.
+  Both positions retained their actual wire, allocation and work facts.
+  These use supplied bounds and no guard. The independent guard cases
+  remain in the same selection.
+* Fresh calendar review checked the five source files, caller chain,
+  two controlled Roughtime readers, original data and actual fault.
+  It caught the wrapper mismatch independently. `final-domain` on
+  `014e4d44` and its completed readback retain 73 ordinary, 74 optimized
+  and 34 documentation passes with the single expected release addition.
+  The later four product inputs change Engine tests and verification
+  only. No override name matches the domain tests. Reuse the domain
+  observations at their exact implementation and configured target
+  scope. The final candidate has its own Engine invocation.
+* The two policy selections used `python3 -X dev -Werror -B -m unittest -v`.
+  See `policy.log` and `verification.log`. The first ran the 14 strict
+  analysis tests and two pinned runner controls. The second ran 227
+  unique tests. All 115 Phase/Step checks, 49 strict policy, 21 series,
+  three Engine semantic controls and two nextest store checks passed.
+  The time-domain reader passed 32 of 37. Five tests produced six errors,
+  including a follow-on missing result key after early refusal. Preserve
+  that suite failure. The current mandatory strict configuration tests
+  are already included at `.github/workflows/rust.yml` line 106.
+* `domain-eligibility.log` applies the real contract binding to the
+  original signed, calendar and combined inventories. All three have
+  861 files. The reviewed 595-file snapshot admits none. The distinct
+  166-file metric role also refuses the changed UI dependency policy
+  and NTP wire analysis inputs. The old role selects only five fuzz
+  owners. Do not refresh its pins to admit unrelated data. The domain
+  and Engine external compiler roles share CONTRACT_PRODUCT_BINDING.
+  Re-enter with reviewed complete graph and external compiler cases,
+  including independent rejection on changed inputs, before dispatch.
+  Establish current coverage and critical-file mutation separately.
+  Reconcile the new getter, boundary search and unchanged generated data
+  exclusion. The single targeted error does not discharge either gate.
+  The previous Core and Engine campaign limits and holds still apply.
+
+#### Engine series and calendar checkpoint
+
+**12 December 2026, S1.4/P2 development.** The base remains signed
+`1a96b431fe476ca3cbae96f298377a275b92ce63`. The combined eleven-path
+source, policy and test patch in `combined.patch` has SHA-256
+`17790de246af3b12179d25ad25bea3ec9e7d41bdeb341732dedb739e7547a912`.
+The final Engine runs used the same 861 files. Their serialized inventory
+has SHA-256 `059af38f` and the canonical policy digest is
+`14a8e18e4eb4d806cb4a20cb0b57b23e017c7e18d37edbc5949b60f7738b638f`.
+The three earlier Windows fixture paths retain patch `3cf6ee5a` and
+their incomplete timed checkpoint. The read-only `compare.py` check
+matched the product files and all 72 protected inputs against disk.
+Nine of the 1,014 paths in the earlier service snapshot have changed
+since `137a2c12`. They are the seven Rust files in the calendar and
+series changes, nextest configuration and strict reader. See
+`compare.log`. That snapshot cannot admit the present service graph.
+
+The private evidence root above contains the drivers, selected names,
+raw results and per-command hashes. The following executions used
+`python3 -IB` from the repository root, with each driver under that
+evidence root. Retain the corresponding inventory with each result.
+The drivers create exclusive output directories.
+
+| Driver and arguments | Observed result |
+| --- | --- |
+| `run.py` with the earlier baseline, focus, fault and final labels above, `default time-domain` or `engine-ke-association nevrotick-engine` | The first comparisons and refusals stand. `finish-domain.py final-domain-readback default time-domain` reconciled the sole release-only addition and completed the remaining checks. |
+| `n3-run.py` with `occupied-before` and `occupied-after`, then `engine-ke-association nevrotick-engine` | Both injected faults failed with exit 100 and preserved the passing Stop control. Only the latter projected the fixed address-in-use reason. |
+| `n3-run.py focus-n3 engine-ke-association nevrotick-engine` | Five selected of 768 passed. |
+| `n3-run.py final-n3 engine-ke-association nevrotick-engine` | 16 commands completed. Format, GNU compiler, Clippy, three spin_on controls, 768 ordinary Engine cases, 103 doctests, rustdoc, target dependency checks, MSVC-target compiler and Clippy passed. |
+| `ep1.py ep1 engine-ke-association nevrotick-engine` | Four commands completed. Optimized discovery and execution matched all 768 ordinary identities. No filtered, missing or added tests. |
+| `schedule.py final final-n3 ep1` | The seven rebind tests had 136 ordered overlaps before isolation and zero in each final invocation at millisecond resolution. Other pairs still overlapped 7,837 and 7,888 times respectively. Separate processes outside the invocation can still contend. |
+| `runtime-check.py` over the retained runs, then `runtime-check.py ep1` | `check.log` and `ep1-check.log` reconcile the command logs, temporary target retirement and the two Python selections, including the five unresolved contract cases above. |
+
+The isolated `python3 -X dev -Werror -B scripts/check-strict.py --fixtures`
+used `--fixture-toolchain-dir` for GNU 1.100.0, `--fixture-nextest` for
+the admitted cargo-nextest and `--json` for `strict-fixtures.json`.
+All eight runner lanes, 47 fixed controls and 12 direct API controls
+passed by 18:09:28 UTC. This is bootstrap evidence. Preserve the
+[failed hosted job](https://github.com/DavidOsipov/NevroTick/actions/runs/49004127289/job/150727564656)
+until the successor has its own result. The original failure cause
+remains unconfirmed.
+
+**Review and handoff.** The fresh N3 reviewer independently matched the
+861 files, 72 protected pins, injected outcomes, ordinary population and
+schedule. No blocking N3 finding. The coordinator checked the later
+optimized run and strict fixtures. Carry one source clarity follow-up
+under architecture §6.3. Make the iterator at
+`tests/private/series_process.rs:472` and inferred report, observations
+and socket locals at `tests/series.rs:411–412,553` explicit at the next
+source revision. Rebind changed inputs and verify the affected consumers.
+Both correction slots are spent. All eight assignments returned. The
+claims worktree and private build roots are retired. No active worker,
+build or native operation remains in this scope. Preserve the evidence,
+the unstaged overlay and the unchanged index.
+
+For P2 retain the original observation through the Broker withdrawal and
+Engine history owners. Neither scripted calendar inputs nor an open
+connection supply continuous authority. Require the existing full-span
+mapping, independent date, scale, trust, quality and final withdrawal
+conditions before admitting a production sample. Continue the shared
+external compiler inventory review at the gate above. Current 90% line
+and 95% per-critical-file mutation requirements, native, packaging,
+signing and release gates remain open. OD-10 formal work stays post-V1.
+
+### AUD17 receive chronology and publication outcomes — 12 December 2026
+
+Prior turn made progress. At 18:14 UTC HEAD and origin/main were
+`1a96b43`. Verified the 22-path `2175f1df` overlay against the previous
+handoff, unchanged `ad3953be` index and no inherited build. The hosted
+product failure supersedes the audit's mid-run observation. Preserve
+the N3 and continuity limits, five compiler admission failures, earlier
+metric denominators, all native and physical holds and OD-10. This is
+a separate review of new AUD17 inputs. Evidence under
+`~/.local/share/nevrotick/aud17-20261212.1SzvKSk4`.
+
+Stage | Skills | Action | Exit and owner
+--- | --- | --- | ---
+P2 S2.1/2, CHECK-6/7/19/25/27 | §5 planning, context, dispatch, independent plan review, P2 Rust, protocol, privacy, crypto, build and QA routes above | E1 retain the last consumed bracket through the real successor and history. Refuse a reversal after NAK with charges and NAK preserved. Equality and later observations permit the original healthy receipt. Q1 require actual identities in both profiles. Q2 retain bounded resource and outcome evidence before XML | Coordinator owns E1, Q1, all shared inputs and combined verification. Fresh plan reader first for changed gate. Isolated runner owner after review.
+P6 portable publication | maintain-windows-metadata, security-build-deployment, qa-package-artifacts, qa-fault-recovery, qa-contract-tests and §5 affected leaves | P1/P2 observe real exit and bundle together on success and interrupted acknowledgement or close. P3/P4 require coherent UI facts and retain final cleanup diagnoses | Disjoint lab and stage workers on clean 1a96b43, no overlap with local paths. No Windows, release, guest or signing action.
+Execution | qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-test-orchestrator, qa-independent-review, qa-final-qualification | One isolated compiler owner, 5 GiB disk and 1 GiB memory floors. Three detached worktrees under the evidence root, one light Python lane per worker. One initial and one corrected focused selection per owner. One integrated ordinary, optimized, strict and affected Python checkpoint after freeze. Up to two combined corrections within the same window | 18:14–18:44 UTC. Preserve failures and any incomplete exits. No full campaign dispatch. Assess T1/T2/H1 separately before attributing production effects.
+
+Fresh read-only plan review on `2175f1df` approved the focused approach.
+SocratiCode located the original transfer in recovery and the shared
+driver. Checked actual ledger and facade consumers. Carry the last
+observed floor across nonterminal reads, including retryable discarded
+frames. Preserve individual ledger and cutoff refusals. Compare a
+positive-width NAK against the next start one nanosecond before, at
+and after the tail. Keep the first mark separate from the last floor.
+Use deterministic histories under qa-model-based-testing and harness
+qualification. Require the second-job and new joined case in both EP1
+readers. Separately record Q2 outcome before report admission. The
+lab and stage packets own their specific P6 consumers and existing
+tests through 18:27 UTC. The runner packet owns only the semantic
+runner and its test through 18:29 UTC. Each has a single bounded
+Python lane, 384 MiB memory and 180 MiB scratch. No shared edits,
+builds or publication. Coordinator owns Rust, roster, integration,
+verification pins, task and cleanup.
+
+**First control correction.** In `red` all six neighbors passed, but
+the new equality case expected the leading instant in `received_at()`.
+That getter reports the trailing reading. Preserve the original 1 ns
+failure. Check both endpoints with the original capture and getter,
+then repeat the counterexample before changing the driver. One combined
+correction left. No product claim from the failed fixture.
+
+**Joined witness and freeze.** On `witness` equality and +1 ns
+succeeded. The pre-fix 20–21 ns reply after the 30–40 ns NAK was
+accepted. The joined report failed its refusal assertion. All six
+other tests passed. The driver now checks against the previous read
+and retains the leading observation as a minimum for any invalid tail.
+`green` passed 8/8, including all six cases in the new worker test.
+Two independent roster entries first produced 21 failing assertions
+in six Python controls. Adding both to the real gate passed all six.
+Reviewed the exact unchanged semantic assertion at its new line 5993.
+The merged semantic runner selection passed 13/13 on that location.
+
+**Second correction.** Initial `final` on patch `7ff0f831` passed
+format, graph and GNU compilation. Clippy stopped on 101 lines in
+`common_report_checks` after adding the explicit socket type requested
+at the previous checkpoint. Extract only the failure label. Keep the
+exact endpoint, socket lifetime and failure propagation. Recheck the
+changed series file and policy binding and repeat the affected final
+checks within the original time. Both corrections spent. No threshold
+change. Run the documented six directed semantic builds once after
+the profile checks. No generated mutation credit.
+
+**Integrated freeze and separate observations.** After extracting only
+the rebind error label, `freeze2.patch` is `4972b072` for crates,
+scripts, policy, .config, tools and metadata. Product `f87a2c68`
+changes only the series test since `bafc3ce4`. Reconfirmed 72 pins
+and closed admission. The affected checks use `final2` and `ep1`.
+The package patch alone is `9e10f98f`. The P6 reviewer raised three
+additional failure paths outside the completed focused examples.
+Use one diagnostic observation per path with healthy neighbors,
+bounded private Linux files and ordinary local children, no Windows
+effects. Check CLI stdout after publication, descriptor ownership
+between directory opens and retained exit after local teardown.
+Keep the same cutoff and spent correction count. No additional repair
+or campaign authorized by this observation.
+
+#### AUD17 integrated evidence on the local candidate
+
+Base `1a96b431fe476ca3cbae96f298377a275b92ce63`, no new publication.
+The final non-documentation patch has SHA-256
+`4972b0728ff680fb825202afb60762b046b38f0b3b77a656237ea00148f66974`.
+The 861-file product digest is
+`f87a2c6872f9caa40d851d2ba6878c12301fcd696ae34e5888aea860a1a0262d`.
+The combined log, Windows fixture, metadata and auxiliary verification
+files each retain their own scope. No additional runtime capability.
+
+| Requirement | Executed evidence | Result and limitation |
+| --- | --- | --- |
+| E1 preceding receive end ≤ next begin | `run.py` with `red`, `witness`, `green` and `engine-ke-association nevrotick-engine`. Compare `read.log` and actual XML. | Source acceptance of 20–21 after 30–40 reproduced. The real joined worker now admits 40–41 and 41–42 and refuses 20–21 and 39–41. A second NAK or a discarded packet ending at 50 also rules out 49–51. All offsets are nanoseconds from the first live receive epoch. No physical reversal observed. |
+| E1 ownership and work | The original ledger and worker compare the first receipt, retained 30 ns mark, both sends, consumed frames, total bytes, lack of replacement cookies and absence of a terminal measurement on capture refusal. | The first reading and the running floor have distinct owners. WouldBlock consumes no packet. The existing Stop and exhaustion controls passed. The new joined case does not directly assert the remaining driver counter. |
+| Q1 P2-GATE-1 | `q1-red.log`, `q1-green.log`, `final2/account.json`, `ep1/account.json`. The independent roster names the two-job start and latest consumed receive end separately. | Both actual required identities passed in both profiles. Changed binary, filtering and simultaneous replacement fail the selection controls. |
+| Integrated GNU and target checks | `python3 -IB run.py final2 engine-ke-association nevrotick-engine`, then `python3 -IB ep1.py ep1 engine-ke-association nevrotick-engine`, from the checkout with drivers under the evidence root | 14 and four commands passed. GNU format, graphs, compiler, Clippy, 769 ordinary, 103 doctests, rustdoc, Windows MSVC-target graph, compiler and Clippy. Optimized archive `ffd1f6ee` passed 769. No native run. The release and ordinary discovery, JUnit and accounting sets agree. |
+| N3 placement | `schedule.py final2 ep1` compares the seven endpoint probes against all 769 results. | No ordinary overlap. One optimized pair reported a 1 ms intersection, within the pre-existing millisecond tolerance. Starts 18:31:45.799 and .906 UTC with a reported 108 ms duration. The report cannot resolve sub-millisecond scheduling or independent invocations. The hosted failure remains open. |
+| Q2 resource and result custody | Detached runner patch `65cee698` over base. The first ten controls exposed late staging checks, invalid stop reasons and missing outcomes. The final 13 local controls passed, including after the reviewed site change. | The runner reserves the pending logical copy size above 5 GiB, samples real free space, passes the original deadline and writes a bounded child status before inspecting inventory and XML. Stops use controlled process and clock inputs. Free space cannot be reserved atomically against other processes. |
+| Actual semantic consumer | `semantic.sh` ran the [documented isolated command](../TOOLING.md#distinguish-ci-checks-from-qualification) on runner `e9a7ef33`. `observe.py` reconciled twelve child events and six distinct reports against the original six selected identities. | 18:31:57–18:34:35 UTC. Healthy 6/6. Timestamp, generation, identity, owner and lifecycle substitutions each exited 100 at the sole designated case, with five healthy neighbors. All six boundary controls exited 0. No generated mutation score. |
+
+All three implementation packets returned from separate clean-base trees.
+Inspected patched consumers, compared all three returned diffs with their
+integrated bytes before the reviewed line pin moved, then removed the
+matching detached worktrees. The fresh plan, Engine and package reviewers
+returned. The Engine reader independently matched both 769-case sets and
+the two exact mandatory cases. The coordinator checked the later actual
+semantic runs and temporary target retirement. The
+[W11-W10 receipt](windows11-integration.md#aud17-portable-publication-and-cleanup--12-december-2026)
+keeps P1–P4 and three additional reproduced failure paths separate.
+No worker score adds execution credit.
+
+**T2 and H1 scope.** For T2, `baseline_terminal_relation` checks a
+known endpoint and current time, or just current time after proven
+no effect. Beyond a short issue map the retained clock relationship
+still applies. The automatic test exercises this distinction. The
+baseline settlement owner in `frequency_prior.rs` still needs its own
+shorter-map test with a rejected endpoint, retained ordinal and healthy
+retry. No new baseline execution claimed.
+
+For H1 the independent address-round reader verified serialized
+ownership. A local `Instant` supplies the next claim and each attempt
+checks its own bounds. The prior-terminal relation asserted by
+`tests/private/address_round.rs` is not enforced between claims.
+No peer-supplied time or actual regression was demonstrated. Retain
+as a conditional consistency question under Q-S09. For a new clock
+control, compare one tick before, at and after the terminal prior to
+setup. Preserve stop, exhausted-work and stale precedence, prior
+history and zero later sends on refusal. Treat cross-round refresh
+separately.
+
+**Qualification.** `qualification-entry.py` initially passed a relative
+journal policy path and the reader correctly refused it. The absolute
+path produced `qualification-entry.log`. The 595-file shared compiler
+binding refuses the current 861 inputs. Four of 29 protected journal
+files differ, namely portable-analysis, analysis-runtime, verify.py
+and verification-manifest.toml. Engine KE has 33 changed or absent
+pins out of 60. Both real entries refused before dispatch. At observation
+12,935,614,464 free bytes was below stock19's 17,179,869,184-byte
+prerequisite. Restore reviewed identities, complete stock19 and measured
+resource admission before full capture. Preserve the Phase/Step
+567-descriptor stop and closed mutation gate. The 90% executable-line
+and 95% per-critical-file mutation thresholds remain unchanged.
+
+#### AUD17 portable checkpoint and remaining gates
+
+**Incomplete on `4972b072`.** One aggregate EP1 fixture still fails.
+The source roster and actual runs above have both new identities.
+The full local result also includes unresolved compiler and native gates.
+
+Stage | Skill and owner | Observation | Remaining action
+--- | --- | --- | ---
+Integrated checks | qa-static-checks, qa-regression-selection, coordinator | `scripts/check-strict.py --fixtures` with the GNU toolchain and Nextest inputs from the series checkpoint. `strict-fixtures.json` reports 8 runner, 47 policy and 12 pure API lanes passed. | Bootstrap scope. No application coverage, sanitizer or mutation qualification.
+First failures | qa-failure-triage, coordinator | `bash "$evidence/portable.sh"` checked the frozen patch before each group. Metadata passed 280/280. Verification ran 406 distinct tests, with one failure and 19 setup errors. MSIX stopped before discovery on a nested CPU limit. | Retain the original logs, commands, limits and exits. Correct only the invalid invocation for the unobserved cases.
+Verification | qa-test-orchestrator, coordinator | `python3 -IB "$evidence/isolate.py"` used discovery under `scripts/tests` on exactly the 20 affected names with a 65 s timeout. The 16 version-info imports, two PE imports and kernel resource case passed. The EP1 aggregate failed again. | 405 distinct passes across the two attempts. No all-green run. Preserve the exact failing assertion.
+Package | qa-package-artifacts, W11-W10 | `python3 -IB "$evidence/msix.py" full-package-isolated` kept the 130 s CPU and 155 s wall bounds inside a 172 s parent. Removing the conflicting 110 s outer CPU cap admitted the same 527 read-only files (`145f9516`) in a separate network namespace. | 398/398 distinct cases in 56.03 s, stable inputs, empty scratch, owned tree retired. See `coordinator/full-package-isolated/receipt.json`. P1–P4 have portable evidence. The three additional W11-W10 faults remain open.
+
+**Q1 fixture diagnosis.** In `test_verify.py`,
+`test_ep1_shared_wall_and_junit_belong_to_the_existing_test_run`
+failed at line 639 with 35 executed against 33 expected. The later
+32-planned assertion was never reached. `python3 -IB "$evidence/reconcile.py"`
+compared the independently named KE cases and four original Engine
+neighbors with the real optimized plan. Both sets have 34 identities
+with no difference. `exercise_ep1` adds exactly one discovered neighbor.
+The old fixture counts omit the two new mandatory identities. Preserve
+this failure. At re-entry the verification owner should compare the
+planned and executed sets with the independent roster plus that single
+extra execution, retaining the wall bounds, JUnit equality and missing
+case controls. Re-admit affected verification and package inputs after
+any change. No third combined correction or repeat campaign here.
+
+**Handoff.** qa-final-qualification and qa-context-checkpoint retain the
+18:14–18:44 UTC window and both spent corrections. All seven assignments
+returned. No owned builds, packet trees, guest, clock or service effects
+remain. The 38-path local change includes the preceding 22 paths. The
+index stays at `ad3953be` with no staged changes. The evidence root holds
+`handoff.patch` and `SHA256SUMS`. Keep the three-file private clock fixture
+patch `3cf6ee5a` separate from the passed Engine profiles. Its typed
+cases still need admission. T1, T2 and the conditional H1 follow-ups
+retain their owners. Continue P2 under development §7 with the original
+Broker reply and withdrawal condition at the Engine history owner.
+The hosted series failure, full qualification, native behavior, installed
+package and release stay open. OD-10 formal work remains post-V1.
+
+### Original Broker reader at the accept boundary — 12 December 2026
+
+**Entry.** The previous goal turn made progress on seven AUD17 paths.
+The signed base is `1a96b43`, initial patch `f6448db4`, index `ad3953be`,
+38 local files. Rechecked all against the prior handoff. No live compiler
+or private worker. Evidence under
+`~/.local/share/nevrotick/w05-reader-20261212.0oWrcS9L`.
+Keep the exhausted AUD17 and prior timed split-reply checkpoints incomplete.
+The new input for W11-W05 is the missing T1 worker construction test and
+changed graph. Re-admit the final typed reply controls in this service
+checkpoint as required by P2-CONTINUITY-2. P2 and P3 retain W11-W01/W02,
+W05/W10, OPEN-4, THR-22 and CHECK-2/3/6/11/25/27. No change to the
+imported queue, release, native, fuzz, hardware or OD-10 holds.
+
+Stage | Skills and owners | Action | Observable exit
+--- | --- | --- | ---
+Admission | plan-code-change, qa-context-checkpoint, qa-subagent-dispatch, plan-independent-review, §5 P2/P3 and §7 | Fresh plan reader evaluates the test path. A second read-only owner checks the next actual Engine-to-Core consumer against source, with no new native or physical attempt. | Return by 18:52 UTC. One reader per question, no writes or builds. Coordinator owns shared state.
+T1 | implement-windows-service, implement-rust, implement-rust-contracts, evolve-data-contracts, service adapter and memory references, applicable P2/P3 security skills | Coordinator uses the real start_broker_worker and Running connection owner. Deliver the callback during the clock observation before accept. The original reader must remain bound. | Healthy signal permits one accept and orderly retirement. Failed signal preserves its cause, refuses Begin, withdraws and retires once. No changed wire grammar, service actor, privilege or new IPC.
+Evidence | §5 common planning and P2/P3 QA, qa-mutation-testing, qa-independent-review, qa-final-qualification | Retain the manual edge control. Exercise loss of reader wiring and loss of original frame comparison on isolated copies. Real compiled tests must distinguish their own faults. Check the final full service graph and privilege checkpoint with both profiles on the current typed split and constructor tests. | 18:45–19:08 UTC. One writer, 5 GiB disk and 1 GiB memory floors, one graph per candidate, at most two directed faulty fixture runs, one combined checkpoint, at most two T1 corrections within this window. Preserve first failures. No generated campaign, service installation, native dispatch, clock or publication.
+
+**Plan review and binding.** Fresh reader identified two timing traps.
+The first invocation poll already attempts an accept, and Stop can
+mask a missing wake signal check. Arm delivery only on entry to the
+actual worker's connection poll. Inspect the effect and original failure
+before Stop. A successful time change advances the live revision.
+The failed signal leaves none. Both invalidate the first observation.
+The same review confirmed the cross-link source prerequisite binds
+all fixture executions. Reconcile only the two new library identities
+against the independently read 241-name original set. Update its pin
+before the service freeze, then use the unmodified prerequisite reader
+and existing crossing/omission controls. Coordinator owns this input.
+No change to deployment, native effect, link limits or executable roster
+policy. Preserve the split-only control's typed failure variant while
+restoring the old decoder and removing the comparison helper in the
+isolated copy. Use full configured fixture-test for both directed cases.
+
+**First failures and correction.** The fresh plan reader returned
+ready on the two-name roster before implementation. Reproduced the
+241 originals and the one extra historical name through both readers
+in `expected.log`. In a detached tree, `split` on `ccd0cd60` failed
+exactly the typed delivery assertion. The old body yielded false,
+true and false. T1 passed. On `c5c2b190`, substituting None at the
+host's reader binding failed two earlier reply tests, passed the split
+test and aborted during T1 (SIGABRT, Cargo 101). The host aborts on
+dropping an active invocation. An assertion inside the live charge
+can therefore hide its diagnosis. The abort supplies no T1 mutation
+credit. Preserve both raw runs. Both directed executions are spent.
+Take snapshots of submission and observed failure before Stop and
+defer assertions until after charge retirement. Keep the test barrier
+and healthy timeline. One behavioral T1 correction. The intervening
+trait documentation adds no executable change. No third fault run.
+
+**T1 freeze.** Before the final checkpoint, the pre-Stop snapshot
+captures the reader, cutoff, call count and cause while the original
+worker remains charged. The test checks those observations and the
+endpoint trace after collection. Rustfmt 1.100.0 passed for all four
+fixture Rust files. The service graph reads the current 1,014 files
+at `cfe31c5c`, including four unchanged local Python caches. The 1,010
+files in each directed control exclude those caches. The two controls
+are diagnostic, with separate identities. The new test and pin patch
+is `8ac8fcd2`. Non-documentation freeze is `379fba9f`. The final
+reader review has this freeze. Check the actual source prerequisites
+and both new names under both profiles. Challenge each once with a
+same-length substituted name in memory, retaining the original files.
+No further Rust fault executions.
+
+**Indirect readback.** qa-regression-selection and qa-static-checks
+identified the cross-link helper as an input to both the service libtest
+policy and Engine native roster. After the sole service compiler returns,
+run the strict fixture command once with GNU 1.100.0 and the admitted
+Nextest. Compare the live helper digest with its prior receipt. Check
+the Engine native roster reader's source-binding controls in isolation.
+Do not reuse a native test roster, role image or full 527-file package
+inventory from before the two changes. The receipt and PE logic in the
+other link modes did not change. No native dispatch or duplicate MSIX
+suite. Same overall deadline.
+
+#### Service checkpoint results and next P2 condition
+
+**Candidate and execution.** Verified the two changed files against
+`t1-final.patch` SHA-256
+`8ac8fcd24a14297d462fc502624f37549e20e97b172dcdc758f6c94f0af73593`.
+The combined non-documentation patch is
+`379fba9f83549b1568006c4309e8fdb878266f83d559522c72e87840e43ea32d`.
+The three Rust split-reply histories and the Broker implementation
+remained unchanged in this stage. The cumulative private reply
+patch remains `3cf6ee5a`. The current service input digest is
+`cfe31c5cd3dc100e5f8265a816729c06178c5c4e6ca5cfb3d8bde106e3efb389`.
+The prior signed tree differs on 25 tracked inputs and four local caches.
+The other graph binding fields matched the signed source checkpoint.
+
+From the checkout or the registered detached control tree,
+`bash "$evidence/run.sh" <label> <lane>` ran
+`python3 -B tools/windows-service-fixture/qualification.py` first
+for graph, then with the exact resulting graph receipt. The six
+`w05-order-0owrcs9l-*.cmd` files retain argv including private work
+and vendor paths. Receipts retain tool identities, command output,
+limits and exits. All three graphs passed six commands and the entry
+and exit checks. The ignored journal child runs only under the verifying
+parent. Its expected nested failure receives no ordinary test credit.
+
+| Requirement | Actual evidence | Disposition |
+| --- | --- | --- |
+| Exact response, typed tests | `split fixture-test`, then `final privilege-checkpoint`. The isolated control restored the prior decoding body. | Cargo 101 on the expected mismatch at `private_clock_status_tests.rs:4442`, 239 other library passes, one ignored child. The final three-history test passed in both profiles. The earlier missed time window stays recorded. |
+| Actual worker binding | `reader fixture-test`, then the same final checkpoint | Cargo 101 after SIGABRT in the isolated binding-loss control, with no reported T1 assertion. Both revised healthy and failed-wake histories passed in the integrated test. The focused missing-binding observation remains incomplete under [W11-W05](windows11-integration.md#original-reader-and-completed-reply-checkpoint--12-december-2026). |
+| Final compilation and execution | `final-commands.log`, raw graph SHA-256 `44ee2f1144a0f24ccc09a3c78f989537d237cf190dd6987edc751e2b825955d3`, checkpoint `e42eeb2956f9ac25613e0d6eb8bdb965eb545fff7d70dafe99b6a144472331b4` | 18:56:09–19:01:02 UTC, 12/12 commands passed. Platform and fixture formatting, three Clippy commands including Windows target, GNU platform 106 and fixture 243 in each of ordinary and optimized, 39 platform and zero fixture doctests, private rustdoc. Fixture counts include 240 library and three other passes per profile. |
+| Roster and current source | `bash "$evidence/verify-final.sh"` with actual source_prerequisites. `roster.py` compared both final sets to the prior 241 names plus precisely T1 and the split case. | Both sets match `9e8fec670866aee21e5e7ff12b24a5fe345812cf1d87f87f90ef442a337c65f0`. The reader accepted the original. `check-substitution.log` records four intended profile-specific refusals on in-memory copies. The original bytes remained unchanged. |
+| Helper callers | `python3 -X dev -Werror -B -m unittest discover -s scripts/tests` with `-p test_service_cross_link.py -k ServiceSourcePrerequisites -v`, then `-p test_engine_native.py -k TestRosterAdmission -v` | 11/11 and 6/6 controls respectively. Synthetic rosters exercise selection rules. Real service admission is the separate row above. Native Engine manifests require refreshed helper identity. |
+| Strict configuration | `python3 -X dev -Werror -B scripts/check-strict.py --fixtures` with the admitted 1.100.0 GNU toolchain directory, Nextest executable and `--json` under this evidence root | `strict-fixtures.json` passed 8 runner, 47 policy and 12 pure API lanes. Only the helper digest changed among the service libtest policy inputs. This is bootstrap scope. |
+
+**Review and custody.** The independent plan, history and final readers
+returned from fresh contexts. The final reader followed the original
+reader through activation and the actual accept, validated the two
+older name sets and observed the same missing assertion. The coordinator
+checked the completed commands and actual receipt admission. No worker
+built or wrote files. Both directed executions, one T1 behavioral
+correction and the final service checkpoint were consumed. Recheck
+the source evidence on a change to the relevant bytes, index or
+prerequisites. The four bytecode caches
+remain unchanged. Verified and retained four control receipts before
+retiring the detached tree. `retire.log` records the six owned scratch
+trees removed after checking ownership, inventories, completion,
+writer lock and process users. Three process inspections were denied.
+No owned runner, deployment, Windows operation or clock change remains.
+The unstaged patch and unchanged index stay with the coordinator.
+
+**Chrony comparison for the next consumer.** OD-01 and development §4
+pin Chrony 4.9 to `8df4f1263e206585e6c4e61352d042c2dd12916a`.
+[Exchange handling](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/ntp_sources.c#L1263-L1283)
+resets each active instance and polling after an unknown step.
+[Instance reset](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/ntp_core.c#L709-L741)
+invalidates the saved receive and exchange timestamps.
+[Statistics and selection](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/sources.c#L1427-L1443)
+reset and reselect after that discontinuity, while a known adjustment
+transforms retained coordinates. In a separate path,
+[accumulation](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/sourcestats.c#L268-L282)
+can reset history on an out-of-order sample. Keep the local distinction
+in architecture §7. Rejection of one stale receipt preserves healthy
+history. An unexplained clock break invalidates affected history.
+Only an acknowledged adjustment with an effective time and generation
+can change retained coordinates. This comparison copied no source and
+adds no cross-process delivery guarantee or physical calibration evidence.
+
+**Next P2 observation.** The history reader and coordinator traced
+`receive_originals_with_replies` through `OriginalJoinedFacts::capture`,
+`receive_with_gate_control` and `receive_joined`. The mapping reissue
+case uses no calendar. The bundled calendar cases each keep one lease.
+Exercise a withdrawal and fresh issue between capture of the joined
+facts and consumption. Bind both peer expectations to the same
+unsmeared source. Give the original lease a span crossing the bundled
+insertion and the fresh lease a span ending before midnight. Both
+old receipts must retain MappingWithdrawn. Only a new job may see
+corroboration of LI=1 and rejection of LI=2. Recheck allocation,
+source policy, age, charge and cutoff after the second job. Use
+controlled inputs only. The positive Engine-to-Core dependency remains
+held under §7 until the actual full-span mapping, original authority,
+trust, independent date and scale, quality and final serialized
+withdrawal supplier are present. The prepared fixture append accepts
+fixture observations only. Keep current evidence, hardware, native
+service, coverage, mutation and installed delivery gates open.
+
+### P2 joined calendar withdrawal and mandatory identities — 12 December 2026
+
+**Entry and plan W1.** 19:07 UTC. Resume §7 and imported queue at
+1a96b431, entry.patch be5f693ce556, non-document patch 379fba9f8354,
+unchanged index ad3953be1672. Private evidence under
+`~/.local/share/nevrotick/p2-withdraw-20261212.inMVdwRL`.
+40 unstaged paths match the service handoff. No prior live writer.
+The Chrony distinction and next observation above set the scope.
+
+| Stage and skills | Action and evidence due | Owner and condition |
+| --- | --- | --- |
+| S2.1/S2.2, S1.4, P2-GATE-1 and CHECK-6/7/8/11/14/19/25/27. plan-code-change, plan-architecture, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch | Trace original join → lease → calendar verdict with SocratiCode and current source. Review W1 before edits. Preserve existing authorities and holds. | Coordinator owns Rust, verify.py, policy, integration, documents and cleanup. Separate fresh plan and exit readers. Detached writer owns only the two EP1 Python test files after contract review. |
+| qa-test-planning, qa-regression-selection, qa-environment-preflight, qa-test-orchestrator and testing contract | Healthy original crossing and pre-midnight neighbor. Withdraw after capture, reissue before consumption on same source. Both old decisions MappingWithdrawn, both original histories and costs retained after new job. Only fresh LI1 corroborates and LI2 refuses. | Actual controlled joined Engine consumer. Make managed_joined_calendar_requires_fresh_receipts_after_withdrawal, managed_joined_receiving_requires_new_receipts_after_mapping_reissue and managed_joined_receiving_checks_bundled_leap_claims_at_midnight mandatory in both profiles. Independently require exact identities including the extra discovered neighbor across EP1 handoffs. Reject same-count substitution in discovery and execution. |
+| implement-rust, implement-rust-contracts, P2 security-protocol-inputs, security-crypto-secrets, security-privacy-logging, security-build-deployment, dependency-updates | Existing sealed vectors, offline locked features, typed fixture only, controlled peers, no new dependencies, policy or public effects. qa-component-tests, qa-integration-tests, qa-contract-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-model-based-testing, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-golden-fixture-parity and numerical/protocol reference | Check source and endpoint continuity, allocation, charge, deadlines, fresh job and original results. No new trust decision, native path or wire contract. |
+| qa-security-boundaries, qa-adversarial-inputs, qa-failure-triage, qa-static-checks, qa-performance-resources, qa-coverage-gap-analysis, qa-mutation-testing, qa-independent-review | Focused fixture, one isolated stale-revision substitution, independent EP1 controls, format and freeze, real integrated profiles and reader checks. Retain first failures. | qa-structured-fuzzing unchanged framing hold, qa-sanitizer-qualification OD-22 module exit, current coverage/mutation, supplier and W11-W01 still open. OD-10 deferred. No inherited budget restart. |
+
+W1 budget ends 19:34 UTC, at most two corrective iterations on this
+new slice, one focused build and one directed control, one combined
+checkpoint with affected-only correction checks. One compiler writer,
+two build jobs, Linux free floor 5 GiB and 1 GiB memory reserve,
+one light Python lane, private worktree and output, read-only reviewers.
+Previous AUD17 verifier run remains incomplete. New mandatory consumption
+changes the roster and requires exact identity checks across all readers.
+No staging, publication, native dispatch or generated campaigns here.
+
+**Preflight clarification before any build.** The entry's two-job
+estimate is superseded by TOOLING.md EP1 and the actual configured
+commands. One serial compiler lane, six Cargo jobs for KE, twelve
+test workers, original command CPU/address caps and shared 300 s archive
+deadline. 13 GiB free, 8.9 GiB memory available, Rust 1.100.0 edition
+2024, pinned private vendor. Reuse full unchanged guidance and triggered
+references under skills tree 218d4854. qa-final-qualification reconciles
+the intermediate observation. No prior mutation or compiler evidence
+extends to changed bytes.
+
+**Plan readback.** Fresh non-inheriting withdraw_plan completed W1
+review against 379fba9f in about 135 s, no edits or processes. It
+distinguished the earlier pre-retirement replacement from withdrawal
+after capture and confirmed two separate remotes on one revision.
+The ledger advances 36 → 37 at 3,692,217,600. Admit the three named
+cases in addition to all existing identities, 36 ordinary and 37
+optimized including prepare_entered. The synthetic optimized run also
+executes discovered_neighbor. Ready for scoped implementation. Count
+visits after actual lock acquisition to distinguish unavailable custody
+from revision loss. Check retained endpoint records after the fresh
+job. Detached withdraw_ep1 starts the independent controls against the
+old verifier. The coordinator owns the production verifier and combined
+checks. No mapping or Core authority changes.
+
+**Focused results and freeze.** Detached withdraw_ep1 returned both
+test files, exact two-file diff from HEAD `63dd9deb`. One Python
+3.12.3 selection in writer/red.log reached the old reader on both
+profiles and missed exactly 24 rejections. Each new mandatory case
+could be substituted, filtered, moved or omitted from execution.
+Inspected both edits and matched original bytes before integration.
+The aggregate fixture now builds its listing and JUnit from the
+independent names, and checks the plans, discovery and actual replay
+against those names. The old wall limits and extra-case checks stay
+in force. Reversed the exact overlay in the detached worktree, verified
+it clean and removed it. No writer processes remain.
+
+Using `python3 -X dev -Werror -B -m unittest discover -s scripts/tests`
+with `-p test_engine_ke_dependency_profile.py -k EngineKeExecutionAccountingControls`
+and `-p test_verify.py -k ep1` passed 6 and 10 focused tests. The
+coordinator formatted receiving_cases.rs with the pinned Rust 1.100
+rustfmt, edition 2024. The drivers below are retained under the W1
+root and invoked from the primary checkout. The isolated
+`python3 -IB run.py focused engine-ke-association nevrotick-engine`
+passed all eight selected cases, 762 filtered. The same command with
+`fault` changed only the private copy of the lease check to permit the
+current calendar on a stale revision. Nextest exited 100. Only the new
+joined case failed, with corroboration and refusal instead of two
+withdrawals. The original seven neighbors passed. This is a targeted
+test sensitivity observation.
+
+`id.py` and `bind.py` confirmed the 861-file product moved from
+`f87a2c68` to `e66dea95`. Three bound files changed, the controlled
+Rust receiver tests, verify.py and the independent KE profile tests.
+test_verify.py is in the full patch outside the product roster.
+The exact previous policy refused this product. Reviewed verify.py
+as the sole change among the 72 protected inputs and updated it with
+the aggregate. Re-read all pins. Campaigns remain closed with zero
+exclusions. Combined non-document `freeze.patch` is `e73a03e3`.
+For this scope run compile.sh, python.sh, strict fixtures, admission
+readbacks, exact result comparison and independent review.
+
+**W1 results, 19:19 UTC.** qa-independent-review, qa-final-qualification
+and qa-context-checkpoint. All three non-inheriting assignments
+completed. Fresh withdraw_review inspected the five-path delta, the
+guarded custody chain and wire fixtures, all 861 hashes and 72 pins,
+raw focused, fault, ordinary and Python evidence. No material finding.
+It confirmed allocation identity at transfer and run-context identity,
+wire facts, ages, costs and the cutoff after the fresh job. Both
+records remain unchanged around each receiving decision. Only the
+first endpoint is required to stay fixed across jobs because new sends
+can advance the shared source. The optimized archive was pending when
+the reader checked. The coordinator verified that result separately.
+
+| Command from the checkout, driver relative to W1 | Actual evidence and limit |
+| --- | --- |
+| `bash compile.sh` | Fourteen ordinary and cross-target commands passed. Format, both graphs, GNU and MSVC-target compiler and Clippy, 770 GNU ordinary cases matching discovery, 103 doctests and rustdoc. Four optimized commands passed on archive `8bd2e3f3`. Build, discovery and replay shared 300 s. All 770 names matched in both profiles, no filtering. |
+| `bash python.sh` | Separate discovery with `python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p FILE -v`. KE 25, series 21, Phase/Step 115, verifier 245. All 406 earlier identities passed, including the former shared-wall failure. No separate credit for focused repeats. |
+| `bash strict.sh` | check-strict.py --fixtures with explicit toolchain and Nextest. 8 runner, 47 configuration and 12 pure API lanes passed. Bootstrap only. |
+| `python3 -IB reconcile.py full`, `schedule.py final ep1` | The first comparison counted only the ten portable JSON receipts and correctly failed against 14. Included the four Windows-target command receipts and verified their output hashes. One readback correction spent, no build or test repeats. 36/37 mandatory sets, all 769 earlier executions plus exactly W1, controlled failure and temporary target retirement confirmed. No positive millisecond overlap of the seven isolated probes in either profile. Hosted N3 remains open. |
+| `python3 -IB service.py` and `qualification-entry.py` | The actual service reader refused the prior privilege checkpoint on 1,014 inputs `55378cf3`. Three changed. Re-admit source and graph for any new link. The external compiler snapshot still differs. Journal refused, four of 29 pins differ. Engine KE still differs at 33 of 60. No coverage or mutation dispatch. The historical Phase/Step 567 descriptors against a 512 limit and incomplete campaigns retain their full denominators. |
+
+The fixed W1 observation is complete. This test-only change supplies
+no runtime mapping, date, independent time, quality or authorization.
+Use the unchanged supplier feasibility and owner conditions above.
+No Windows execution, public peer, guest, service, package publication
+or clock effects. OD-10 and all native and metric holds remain. Keep
+the index unchanged. Next, settle the Q-S09 relation between the
+previous terminal attempt and the next local claim at the actual round
+owner. T2 remains an independent Core settlement observation.
+
+### AUD17-H1 ordered address attempts and T2 baseline settlement — 12 December 2026
+
+**Entry A1.** At 19:20 UTC the 41-path patch `d44fbeb0` on
+`1a96b431` matched W1, index `ad3953be`, all workers retired.
+Use `~/.local/share/nevrotick/p2-round-20261212.bUrZe86E`.
+Reconciled §5, §7 and the queue. Reuse unchanged full P2 guidance,
+references and W1 security and QA contracts under `218d4854`.
+OD-10 defers proof work. No native authority, physical reference,
+positive Core admission or other hold changes.
+
+| Stage and skills | Actual action and planned evidence | Owner and exit |
+| --- | --- | --- |
+| Q-S09, DATA-09/10, S2.1, CHECK-6/7/19/25/27. plan-code-change, plan-architecture, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch | Review the 7 December address timing requirement and existing real timeout → next claim test. SocratiCode graph locates progress and callers. Direct source takes precedence where symbol lookup misses. Preserve causal separation of monotonic ordering and native custody. | Coordinator owns address_round.rs and private tests. Fresh reviewer before edits. Single round only, no new dependency or interface. |
+| implement-rust, implement-rust-contracts, security-protocol-inputs, security-privacy-logging, dependency-updates, qa-integration-tests, qa-contract-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-model-based-testing | Supply one controlled local claim read after an actual terminal timeout. Compare −1 ns, equality and +1 ns at the original cutoff. Reversal must retain prior charged history, no second setup or packet. Healthy neighbors complete the real next attempt. Respect Stop, stale, deadline and exhaustion. | Require pre-change discrimination, then smallest causal guard before setup. Check observable history, actual calls, datagrams and cleanup. No peer clock or production synchronization inference. |
+| T2 S1.3, P1 Chrony and numerical/protocol, both Rust skills, qa-unit-tests, qa-component-tests, qa-property-based-testing, qa-contract-tests, qa-golden-fixture-parity, qa-adversarial-inputs, qa-static-checks | Exercise baseline settlement against a shorter issue map and retained reference. Reject a contradictory endpoint then settle a coherent retry under the original ordinal. | Detached specialist only in tests/frequency_prior.rs. Coordinator inspects delta and owns all compiler work and policy after source review. No formula or supplier change. |
+| qa-test-planning, qa-regression-selection, qa-test-orchestrator, qa-environment-preflight, qa-security-boundaries, qa-performance-resources, qa-failure-triage, qa-coverage-gap-analysis, qa-mutation-testing, qa-independent-review, qa-final-qualification | Focused RED and GREEN, T2 targeted substitution after healthy control, format, freeze and verify both impacted owners with actual configured GNU and target commands, ordinary and optimized test rosters, docs and affected policy readers. | Reconcile 72 pins and exact Core test additions without opening campaigns. No framing or native adapter change. qa-structured-fuzzing holds and OD-22 module exit remain. Current coverage, mutation and production history incomplete. |
+
+A1 window 19:20–19:47 UTC. Two combined corrective iterations,
+one focused before/after per guarantee, one isolated T2 substitution,
+one integrated checkpoint per affected package and affected-only
+rechecks within the same budget. One serial build lane, configured
+TOOLING.md jobs, 5 GiB free floor, 1 GiB memory floor, one light Python
+lane. Worker does no build. No new enumeration, service effects,
+publication or earlier campaign retries.
+
+**A1 review.** Fresh non-inheriting round_plan completed on
+`e73a03e3`. The address driver serializes owners and checks each
+registration and terminal. It trusts the subsequent claim reading.
+The −1/0/+1 ns controls are relative to the prior actual terminal,
+keeping the original whole cutoff. Check a real issued claim before
+setup after the existing retirement and exhaustion outcomes. T2 must
+keep publication coherent, with the endpoint strictly after issue
+expiry but still within retained support. The known retry consumes
+once without extending the expired continuation. Ready for focused
+controls. Detached settlement_case has its own isolated test file.
+
+**H1 control.** `bash go.sh red engine` in the evidence packet ran
+nine selected tests on `cf6731c3` with the original selection behavior
+and a private local claim clock. Eight neighbors passed. The new case
+passed equal, +1 ns, Stop and stale rows before failing the −1 ns
+row. Nextest exited 100. Expected one setup and no subsequent packet.
+Observed two setups and one second-peer datagram with the exact second
+token. This is a controlled local timing contradiction, with no
+demonstrated Windows clock failure or peer-originated reversal.
+AddressRoundReport now compares the issued claim's original window
+to its own latest terminal before setup. A reversal stops the round
+with InternalState. The consumed claim leaves the cursor occupied.
+Prior history and ordinary no-claim outcomes stay with their owners.
+
+**A1 freeze and first reader failures.** On `3fa2c19b`, go.sh
+green engine passed 9/9. Inspected detached settlement_case patch
+`2e2b4a0e`, including both unchanged helper semantics. It extended
+the real baseline owner with a test of A5/M10 versus A6/M10 under
+the same A6/M12 publication. The issuing map ends at M8 and reference
+at M32. Retained the worktree patch, verified its original overlay
+by reversal, removed the clean worktree. go.sh corecase core passed
+8/8. go.sh fault core omitted the post-expiry observation in an
+isolated copy. Only T2 failed, reporting a consumed contradictory
+endpoint. After format, bind.py recorded refusal of prior source,
+updated the single frequency_prior.rs test pin and both exact
+inventories by that one name. Combined `freeze.patch` `4e290470`,
+product `10c924ff`. 72 protected inputs and closed campaigns.
+
+A1 correction 1, qa-failure-triage, qa-regression-selection and
+qa-contract-tests. Reader discovery passed 18 address and 115 Phase/Step
+checks. Two older verification fixtures failed before their intended
+checks. Frequency prior reported 13 errors in 32 tests. Baseline
+feedback reported five failures and 24 errors in 52 tests. The
+logs show missing captured Core manifest digests and stale chart
+source identity. Both files are outside the 861-file product inventory.
+Verify on pre-A1 sources, restore only the historical inputs required
+by each existing reader. Require real positive historical and refused
+drift cases. No bypass, historical policy rebinding or campaign credit.
+Two detached writers, one per Python test file, one serial light test
+lane, separate scratch. Coordinator rechecks actual combined readers.
+Keep the original 19:47 boundary and one remaining correction.
+
+**A1 integration review.** Non-inheriting round_review completed
+on `4e290470`. It recomputed 861 product hashes and 72 protected
+inputs, tracked the actual timeout through transfer, cursor, setup
+and send, and followed reference, proposal, known receipt and retry
+through the baseline consumer. No material finding. It read the
+focused before/after and deliberate fault, 771 ordinary Engine and
+103 doctests, 686 ordinary and optimized Core names and 119 doctests,
+including both policy sets and the change from W1. The driver's local
+test has no outer timer schedule. Native completion and cross-round
+chronology stay separate. Optimized Engine replay and later Python
+fixture changes were outside this review.
+
+One pre-A1 comparison used `flock -w 45 reader.lock python3 -IB old.py`
+on the previous W1 overlay. Selected just the failing test identities.
+All 13 reports across nine frequency tests and 29 across twelve
+baseline tests matched the original names, labels and diagnostic lines.
+Retained *-pre logs and removed the clean temporary comparison tree.
+The 57 EngineSourcePolicyAnalysisRoleTests passed with targeted
+unittest discovery. These are verifier controls only.
+
+**A1 resume and integration.** At 19:36 UTC git HEAD, skill tree
+and index matched entry. Rechecked the 44-path worktree and unchanged
+4e290470 compiler overlay. All builds and worker jobs have returned.
+The last detached frequency fixture is pending coordinator comparison.
+§5 integration and handoff use the unchanged A1 contract, regression,
+independent review, final qualification and context skills. Verify both
+test patches against the common overlay, retire the last temporary tree
+and run both merged discovery suites. Verify the original positive
+identities and independent negative manifest, layout and chart controls.
+A fresh reader owns a read-only review of these two files and their
+receipts. Preserve one correction spent and the same time limit.
+
+**A1 combined result.** The coordinator compared each test-only return
+to the frozen overlay, applied feedback `4296abc8` and frequency
+`9180685c`, then verified removal of just the owned detached trees.
+Both writers completed. `merged.patch` is `7765cb61` over crates,
+scripts, policy, .config, tools and metadata. Excluding only the two
+reader test files reproduced the compiler freeze byte for byte.
+The actual product reader still returned all 861 inputs
+`10c924ff5cef0ea77a62786088f1b1e9f635eced4dd38968f88862ad32b8fdf6`.
+The command logs print `301df4c5` for the serialized source.json.
+Its decoded map and the policy reader's canonical input set agree.
+
+| Action from the checkout using the A1 evidence directory | Evidence and decision |
+| --- | --- |
+| `bash compile.sh`, `python3 -IB results.py core ep1` | GNU format, graphs, compiler, Clippy, tests, docs and rustdoc plus MSVC-target metadata, tree, compiler and Clippy passed. Engine KE 14 commands in 101.29 s and optimized archive `2a986241` four commands in 154.67 s. Each profile ran all 771 cases, W1 plus H1, with 103 ordinary doctests. Core default 16 commands in 107.26 s. Both profiles ran all 686 ordinary identities plus 119 separate doctests. Discovery, JUnit and actual rosters agreed. Both Core inventories match 686 and 805 exactly. Command log digests, selected fault identities, 72 policy pins and temporary target retirement checked. |
+| `python3 -IB schedule.py final ep1` | Seven designated port checks. One ordinary pair intersects by 1 ms in the report, within the earlier millisecond tolerance. Starts 19:29:14.397 and .511 UTC with 115 ms reported for the first. No optimized overlap. This resolution cannot prove strict exclusion. Hosted N3 on the signed base remains a failure. |
+| `bash python.sh`, targeted source policy discovery and final `flock -w 45 reader.lock timeout 80s python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p FILE -v` for the two repaired readers | Address 18, source policy 57, Phase/Step 115, baseline feedback 53 and frequency prior 33 passed. All 276 identities distinct. Unaffected three suites retain their original inputs. Both changed suites kept all 84 previous names and added one manifest test each. |
+| `python3 -IB readers.py`, corrective iteration 2 | Initial readback stopped at two headings for one existing baseline test. The initial subtest group and subsequent FAIL are a single method. Required the specific identity, both labels in order and the recorded 52 unique methods. The corrected readback passed. No product, test or campaign repeated. |
+| `python3 -IB admission.py` and `service.py` | Current source refused by the shared compiler, journal, KE, address, source-policy, baseline and prior gates. Changed or missing inputs respectively for journal 4/29, KE 33/60, address 25/30, source policy 27/47, baseline 44/59 and prior 48/58. The service reader rejected the earlier privilege checkpoint on 1,014 inputs `3b35bc1e`. Free space 13,251,743,744 bytes was below the 16 GiB stock19 floor. |
+
+Fresh reviewer fixture_readback verified the two historical manifest
+copies against their actual Git blobs and policy hash `8b51f9fd`.
+The earlier chart child now uses its original S158 parent `4e0687bd`.
+Healthy compiler and chart witnesses remain. Missing, changed and
+unregistered inputs are refused. The live grouped cases use current
+hashes. Both moved phase getters must report a preimage error, but the
+control does not distinguish which of the two preimage guards fires.
+No material finding. No historical verifier or threshold changed.
+
+A1 closes the observed **single-round** H1 defect and T2 source test.
+All six A1 workers returned. Both corrections, the two focused Engine
+runs, the Core healthy and fault runs and one combined build per owner
+are spent. No A1 jobs or service effects remain. The next P2 producer
+still requires original channel loss and revision withdrawal at the real
+history consumer. Follow §7 and the existing intended-actor re-entry
+conditions. Independently, CORE-MUT needs a reviewed method for all 567
+descriptors under the 512 cap before any dispatch. Preserve 473/509 and
+the 90% line and 95% per-critical-file gates. No current qualification,
+native, installed, signing, hosted rerun or release credit.
+
+### CORE-MUT full-file accounting feasibility — 12 December 2026
+
+**M1 entry.** 19:40 UTC. A1 handoff `0f3db7ee` matches the live
+46 paths on `1a96b431`, index `ad3953be`, 16 existing worktrees,
+214 A1 checksums verified. No live job. §5, §7 CORE-MUT, CHECK-25/27,
+the queue and the [6 December stop](s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026)
+apply. Reuse unchanged planning, testing contract and full guidance
+under `218d4854`. plan-code-change, plan-independent-review,
+qa-coverage-gap-analysis, qa-mutation-testing and Rust techniques,
+configured tooling, qa-contract-tests, qa-boundary-edge-cases,
+qa-test-planning, qa-context-checkpoint and qa-subagent-dispatch.
+One method feasibility check through 19:47 UTC, original QR1 raw
+listing only, private notes in `core-partition-20261212.4d3ZrAvr`. No production
+or policy edits, builds, command generation, new enumeration, observer
+attempts, campaign allocations or scoring. No changes to A1 budgets.
+
+Coordinator checks the real original source and retained descriptors
+for a disjoint, bounded exact union with missing, duplicate and wrong
+input controls. A fresh read-only reviewer checks the required listing,
+campaign and final score consumer contracts and whether a whole-file
+result is feasible under current limits. Preserve both 512 limits,
+total listing and prior spend, including all four incomplete attempts.
+State which prerequisite would change the outcome. Observer re-entry
+still requires changed owner-isolated interval evidence. Continue P2
+under the existing supplier and withdrawal requirements.
+
+**M1 result — blocked for execution.** At 19:44 UTC the non-inheriting
+m1_review reader returned. SocratiCode lacked the Python dependency
+edges. Checked the actual listing, selection and receipt consumers.
+No worker edits, builds, new listing, campaign or observer. The retained
+QR1 root is `qa-restore-20261212.sBlq0DUQ/ps-enumerate`. The coordinator
+ran `timeout 25s python3 -IB check.py QR1_ROOT` and
+`python3 -IB geometry.py QR1_ROOT` from the checkout, scripts in M1.
+`observations.log` and `geometry.log` record only offline diagnostics.
+
+* QR1 `verification.json` SHA-256 `82500545` is incomplete. One tool exit
+  was zero. Its two original outputs match `79b5ed08`. Verified all
+  892 captured input hashes and tool `f985f265`. Nineteen current inputs
+  differ, although phase_plan.rs is still `8ab7b9dc`. The 567 distinct
+  descriptors have normalized whole-file digest
+  `6ef065c66789a18aff3ab7e1e9a144e79ad4fe0d39c5f056197b08a88072e215`.
+  Retained diff bytes separately. No transfer to a new candidate.
+* The [pinned tool's slice calculation](https://github.com/sourcefrog/cargo-mutants/blob/v27.1.0/src/shard.rs#L47-L73)
+  operates [before listing](https://github.com/sourcefrog/cargo-mutants/blob/v27.1.0/src/main.rs#L545-L564).
+  Modeling this on the original order yields 284 and 283. Joining these
+  reproduced all fields and diffs. The diagnostic refused an omission,
+  duplicate, repeated cross-part member, swapped members, wrong file,
+  source drift, changed diff and same-name replacement drift.
+* The real `mutation_inventory` accepts 512 and refuses 513 and the
+  entire 567. Each part fails `admit_reviewed_mutation_inventories`.
+  A complete in-memory count and digest also fail
+  `frequency_inventory_bindings`. The campaign total separately refuses
+  567. `frequency_selected_owners` and `frequency_cohort_union` require
+  one whole receipt per named file and a complete nine-file union.
+  Partial runs cannot qualify this file. Preserve the 2,048 total, both
+  512 caps, 1200/90/60 s, 5 GiB and per-file thresholds.
+* One design to assess is isolating the existing checked controller
+  map and relationship under the phase planner. Exactly 110 historical
+  spans lie wholly in lines 2341–2828, 457 outside. These are old spans,
+  not new listings. Require a substantive ownership benefit, original
+  public type paths, restricted constructors, exact witness and expiry
+  behavior and unchanged actual consumers. Review all owner maps,
+  compiler cases, checks and raw readers first. A changed layout needs
+  fresh complete inventories, every original obligation accounted for,
+  full per-file line and mutation gates plus reconciliation of the
+  original logical owner. Do not average scores. Reject missing, stale,
+  nonterminal, same-count substituted, duplicate-owner and missing
+  baseline evidence through the real readers. Test both total bounds.
+  A source split alone grants no campaign allowance.
+* Preserve all four incomplete attempts, including the missing last
+  readback and 473/509. The [interval measurement stop](s1.3-source-selection-readiness.md#grouped-core-diagnostic-completeness-method-revision--6-december-2026)
+  still requires a changed owner-isolated method with normal and forced
+  exit controls. No further observer or campaign attempts here.
+
+**Documentation handoff.** qa-context-checkpoint and plan-code-change.
+The reviewer caught a stale explanatory count in the Phase/Step scope.
+After the read-only M1 check, correct only the description to direct
+readers to the two actual inventories. Compare the entire parsed policy
+except that text, the actual 72 pins, both test sets and the closed
+campaign guard. The A1 builds remain tied to their original bytes.
+No change to verification behavior, thresholds or execution allowances.
+
+Handoff at 19:45 UTC. The initial shell draft dropped five quoted
+identifiers. Restored and checked them before review. The scope edit
+changes policy bytes from `c4a17918` to `8a5c6e76`. The new overlay
+`annotated.patch` is `6617fedc`. `python3 -IB readback.py A1_ROOT`
+verified exactly that description changed, the same product, 72 pins,
+686 and 805 names and the closed guard. Reran only the 115 affected
+reader controls with `timeout --kill-after=3s 45s python3 -X dev
+-Werror -B -m unittest discover -s scripts/tests -p
+test_phase_step_analysis.py -v`. All passed. An initial comparison
+expected every result on its method-name line. Four cases print a
+description before the result on the next line. `labels.py A1_ROOT`
+confirmed all 115 names, 115 successes and identical full output
+except elapsed time. No extra execution credit. Repeating the A1
+`service.py` readback produced the identical 1,014-file digest and
+refusal. No shared authority or release condition changed. No active
+worker or cleanup. Next source review should evaluate private clock-map
+ownership and the exact verifier dependencies before any change to
+that layout. Continue independent P2 work under current §7.
+
+### Clock-map ownership and Engine admission review — 12 December 2026
+
+**Entry M2.** Previous milestone made progress. At 19:46 UTC the
+`002419e8` handoff, 46 unstaged paths, index `ad3953be` and
+`6617fedc` implementation overlay match on `1a96b431`. 16 worktrees.
+Verified M1 receipts, no owned live job. §5 P1/P2, §7, the imported
+queue and Chrony/Windows authority remain current. Reuse unchanged
+full guidance and triggered references under `218d4854`. No metric
+or observer retries, proof work (OD-10), native work, service installs,
+hardware changes, publication or authority changes.
+
+Scope and contracts | plan-code-change, plan-architecture,
+plan-independent-review, implement-rust, implement-rust-contracts,
+qa-context-checkpoint, qa-subagent-dispatch, qa-test-orchestrator,
+qa-regression-selection, qa-contract-tests, qa-coverage-gap-analysis,
+qa-mutation-testing, testing contract | Through 19:52 UTC, read-only
+review of the proposed map boundary and real affected verifier owners.
+Require preserved public types and stronger checked map construction,
+unchanged full-span and expired handling and no denominator removal.
+Fresh reviewers separately cover the module and the verifier. A third
+reader assesses the next implementable §7 clock supplier operation in
+the actual Engine/Core ownership path. Coordinator reviews impact,
+reconciles dependencies and owns all shared changes, checks and stops.
+No campaign, code or policy change before plan and prerequisites.
+
+**M2 result and M3 contract.** Three fresh non-inheriting readers
+returned before 19:51 UTC. m2_map identified the second constructor
+and witness custody (M2-R1/R2/R3). m2_gates identified exact owner,
+doctest, minimum roster and imported guard dependencies (M2-V1/V2/V3).
+The proposed literal cut is insufficient. Revised scope below.
+m2_supplier found a distinct lead at the pair boundary. Compare the
+greatest actual joined receiving read against the following scheduled
+origin, preserving the per-job versus shared cutoff distinction. This
+needs characterization. No cross-process method or positive admission
+is implied. No worker changed files or left live jobs. SocratiCode
+file impact and direct source showed the actual rebound consumer and
+shared ControllerBasis. The graph missed some same-file symbols.
+
+**M3 implementation and verification.** 19:51–20:22 UTC. Evidence
+`~/.local/share/nevrotick/p2-core-owner-20261212.tHwOVL8u`. Apply
+the unchanged §5 P1 and P2 contracts above, testing contract, numerical
+and Chrony reference, configured tooling and worker isolation. Coverage
+and generated listing require an actual admitted environment and
+closed-campaign inputs. Preserve all earlier results, costs and holds.
+
+| Stage, owners and skills | Required action and evidence |
+| --- | --- |
+| S1.3 CHECK-6/7/10/19, implement-rust, implement-rust-contracts, security-protocol-inputs, security-privacy-logging, qa-contract-tests, qa-component-tests, qa-state-concurrency-lifecycle | Coordinator owns private phase_plan/clock_map.rs, parent, automatic use, private tests. Keep ControllerBasis for SourceLine. Seal fields and ratio witness. Give declaration and post-commit rebound one checked whole-map path. Preserve exact achieved bits, epoch, witness priority and expiry. Keep public API and tests. Characterize parent field access before and after with isolated typed compiler controls. |
+| CHECK-25/27, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-property-based-testing, qa-model-based-testing, qa-unit-tests, qa-fault-recovery, qa-integration-tests | Original map and rebound, first witness and expiry, full automatic transfers, coherent and conflicting late receipt, declaration intersection, basis, unknown and step counter at actual consumers. Retain public compiler bypass controls and direct internal failures. |
+| dependency-updates, security-build-deployment, qa-environment-preflight, qa-test-planning, qa-performance-resources, qa-regression-selection, qa-coverage-gap-analysis, qa-mutation-testing, qa-static-checks, qa-failure-triage | Detached gate writer owns ten-file Python roster, exact independent test and manifest. Append clock_map, retain each other owner and each historical role, mandatory nine clock cases, actual moved doctests, total and individual bounds and no omissions. Coordinator owns phase-step-analysis.json, imported helper guard and merged admission. A separate worker prepares isolated compiler control driver in private evidence only. |
+| qa-subagent-dispatch, qa-independent-review, qa-final-qualification, qa-context-checkpoint | Single compiler lane, one light Python test lane, separate outputs. Up to three integrated corrections and one affected-only replay after each. One privacy before/after, one selected semantic run, one full product checkpoint, one current inventory, baseline, coverage, complete listing and contracts per admitted scope after freeze. One fresh read-only exit review. No observer or generated campaign. Preserve 5 GiB disk and 1 GiB memory floors and each tighter tool limit, no changes to 90/95. No changed framing. Prior fuzz holds, OD-22 module checkpoint, OD-10 and W11 limits unchanged. |
+
+**P2 independent characterization.** M2 supplier review identified
+a real producer boundary independent of Core layout. In parallel with
+M3, the same receiving and lifecycle skills used for W1 apply to S2.1,
+P2-GATE-1 and CHECK-6/7/19. Detached pair writer owns only the focused
+Rust pair fixture and strictly required test-only clock access. Use the
+actual first joined observation and real second preparation. At a
+shared live cutoff, test a second origin after transport commit yet
+one tick before the greatest receiving read, equality and a later
+origin. Keep the first history, submission cost and observer closure.
+A per-job refusal alone cannot veto the next job. Budget one focused
+characterization on that isolated overlay under the coordinator's serial
+compiler lane. No production edits pending evidence or authority change.
+
+**M3 construction checkpoint.** The detached writers received
+`entry.patch` `9ee53ba3`. The control snapshot's first readback used
+a checkout-only configuration reader on a product copy without the
+service source. That reader refused before any compiler dispatch.
+Retained first-snap.py. Use checkout admission before and after each
+copy and compare every copied file exactly to its product inventory.
+Before matches the A1 861 inputs. The private-module build with 862
+inputs `e19aaecd` passed the initial 22 selected tests via
+`bash drive.sh focused`. One further boundary at the rebinding
+consumer needs an independent check. The issued map ends at M32.
+Exercise a genuine completion into a chart ending at M32 or 1 ns
+earlier. The latter must preserve the pending operation in this direct helper test and refuse map creation. Use a single isolated omission of the new check
+beside unmodified tests. No generated campaign or change to M3 limits.
+
+The replacement test passed 23/23 on `07a498a6`. In the disposable
+`omit.py fault default time-core` copy only the rebound check reverted.
+The new helper test alone failed at its 1 ns assertion. Nextest exited 100.
+m2_gates returned seven files with 134 focused passes after 12 initial
+failures across four cases. Verified patch `44e1f9c3` and file hashes,
+reversed only its worktree and original overlay before removal.
+`after.json` records 862 product inputs `3fa65a36`. m2_map returned
+the isolated compiler driver `4b568325`. Its first launch stopped at
+12 denied unused qualifications in the original parent positive
+control (21.76 s). M3 integration correction 1 removes only the parent
+qualification. No lint change. Keep the original 20:02:07 UTC shared
+probe cutoff and both real inventories.
+
+**M3 resumed readback.** 20:02 UTC. Index, base and guidance still
+match. 17 worktrees including the single detached pair overlay.
+Correction 2 handles only the metadata path in the retained second
+run. The compiler exited 0 but this pinned Cargo wrote under
+`debug/build/time-core/<hash>/out`. Checked the exact repeated 16-hex
+hash, owner, target and fresh metadata in the original log
+`8c8d12c7` via `probe-notes/readback.py`. Only before-legal observed.
+Three remaining cold builds at ~21 s each could not fit before the
+shared cutoff. Privacy comparison incomplete. No dispatch extension
+or claim for the six denied writes. Preserve this as a distinct
+prerequisite for visibility evidence. The isolated pair overlay
+`0da20d0c` returned by m2_supplier is in the single compiler lane.
+Next use M3's one product checkpoint. Keep the current grouped
+counter guard and zero-credit Result owner independent of the
+immutable legacy fixtures. Require the new horizon test explicitly
+in both inventories. No change to the live Windows or observer holds.
+
+**P2-GATE-1 receiving chronology, P2-R1.** At 20:02 UTC
+`python3 -IB ../pair-run.py pair-red engine-ke-association nevrotick-engine`
+on the detached overlay produced Nextest 100. All four selected
+tests ran. At −1 ns the second submission count was 2, expected 1,
+at worker_tests.rs:4503. Equality, +1 ns and the terminal commit
+control passed. This contradicts the W1 single process chronology
+across two ordered jobs. No native reversal inferred.
+
+Continue in that same isolated tree during M3 through 20:15 UTC.
+P2 writer m2_supplier owns only guarded receiving, paired report,
+preparation and their immediate private transfers and fixtures.
+Keep the actual greatest first-job receiving read across the handoff,
+including refusals. Require the second origin to meet both commit and
+receiving bounds before submission. Use independent deterministic
+readings where necessary. Per-job expiry never changes the shared
+deadline. W1 §5 P2 implementation, contracts, protocol, resource,
+ownership, lifecycle, boundary, integration and regression skills
+apply. No builds in the worker, one returned patch with retained
+control and no main checkout changes. Coordinator owns inspection,
+rosters and integrated checks after the M3 candidate is sealed.
+
+**M3 freeze.** `bash drive.sh final-core` completed at 20:04 UTC
+on `3fa65a36`. Compiler, Clippy, docs, dependency graphs and format
+passed, including Windows-target checks and 687 reconciled GNU
+ordinary, 687 optimized and 119 doctests. The red grouped assertion
+rejected the current counter. The first synthetic check after repair
+used the raw relative path instead of the returned canonical source
+for a dictionary lookup (`guard-green.log`). Corrected the test to
+compare both Result bindings with the resolved owner. All five
+`py.sh` suites passed 119/34/53/33/201. Before sending work to
+stable-core, `bind.py` observed stale refusal, rechecked 73 inputs
+(one addition and 11 changes), reconciled every ordinary name and
+doctest including repeated examples, and admitted closed policy
+`313d54aa`. Prior policy retained. Exactly eight mutation jobs
+configured, zero dispatched. 512 per owner and 2,048 aggregate
+unchanged. One serial discovery, baseline, coverage, listing and
+compiler contract run under `execute-phase.sh` if admitted, one
+fresh review on the frozen implementation. No observer retry.
+
+**M3 line gate and listing.** Ten named owners passed with aggregate
+5,791/6,060 executable lines. The map reached 355/376. Stable
+inventory, baseline, coverage and enumeration exited zero in
+42/43/38/42 s. `python3 -IB compare.py QR1_ROOT` checked the old
+and current tool outputs and diff presence, normalized all ten
+hashes, confirmed selection of each complete file in memory and
+retained closed policy. Listing total 1,596. The prior 567 in the
+planner correspond to 566 matching generator descriptions with
+multiplicity and the comparison now in observe_terminal. It still
+checks the terminal point against the issuing map's inclusive expiry.
+Five extra generated return substitutions cover observe_terminal,
+checked, valid_until, numbers and frames. Planner 449 plus map 123.
+Union selection, a missing owner, omission, equal-count substitution,
+wrong file, duplicate and campaign admission all refused. No mutant
+executed. Contracts and fresh review still in progress. No new
+allowance for M3 or the observer.
+
+**M3 results and limits.** At 20:12 UTC `audit.py` checked all
+source pins and outputs on frozen implementation `d083e38c`,
+product `3fa65a36`. All five stable-core lanes passed their own
+criteria with qualification false. Receipt prefixes for inventory,
+baseline, coverage, enumeration and contracts are `d1bd557d`,
+`ccec103d`, `fe9b4a1a`, `4ef3c061` and `a58178c4`.
+Contracts took 251 s for four legal consumers, 39 compile refusals
+and 27 validation cases. The distinct before/after visibility
+experiment remains incomplete.
+
+| Owner | GNU executable lines hit / mapped | Listed |
+| --- | --- | --- |
+| phase_plan | 1620 / 1730 | 449 |
+| phase_numeric | 443 / 448 | 101 |
+| step | 532 / 554 | 193 |
+| rate_delivery | 331 / 334 | 51 |
+| reference_input | 198 / 199 | 29 |
+| adaptive_horizon | 182 / 192 | 104 |
+| frequency_numeric | 1251 / 1304 | 319 |
+| automatic_selector | 697 / 741 | 207 |
+| automatic_numeric | 182 / 182 | 20 |
+| clock_map | 355 / 376 | 123 |
+
+m3_lines reconciled LLVM export `8d386032` offline. Group functions by
+source and initial region position. For each instance, union inclusive
+region lines and lines hit by positive regions. Use the maximum covered
+count per group. All totals matched across 1,457 instances in 734
+groups. The 269 uncovered mappings include 223 file positions, 25
+repeated misses, 12 missed closures on lines also hit and nine
+differences across instantiations. Preserve `lines.py` and
+`uncovered-*.txt` as file-position diagnostics. In clock_map, review
+Debug, conversion and error forwarding, witness transfer at 360–362,
+validation refusal at 474–475 and the refusal at 551. Lines 199 and
+202 each ran in one instance. Together they account for one summary
+miss. Further gaps include outer delivery refusal, prior debt,
+automatic no-plan and refusal, conversion and arithmetic failures.
+There are 576 uncovered regions in 5,758 and no branch counts.
+
+Fresh reviewer m3_exit confirmed the 52-file implementation, all
+73 protected inputs, 276 library and 411 integration cases, three
+moved doctests, independent historical guard bindings and all ten
+raw listings (M3-R3). M3-R1 remains open for private compiler
+evidence at a separately admitted visibility checkpoint. M3-R2
+limits the new horizon discriminator to the real rebound helper.
+Normal chart composition preserves the predecessor domain at
+`chart.rs:903`. The narrower supplied chart was a direct control.
+The pending operation belongs to the test setup. Actual settlement
+calls rebound after consuming its cursor. Coverage observed 285
+validator invocations and 38 rebound checks. The nine validation
+sentinels do not independently detect omission of RawControllerMap
+validation. No equivalence or campaign transfer. The prior four
+attempts, observer prerequisites and 95% per-file exits stay open.
+`service.py` refused the prior 1,014-file source receipt against
+1,015 inputs `49258275`. No Windows or package execution.
+
+**M3 closeout.** The offline coordinator script `summary-lines.py`
+independently reproduced all ten LLVM denominators and file positions.
+Both fresh read-only reviewers returned. m2_supplier's detached files
+matched their transfer, then both overlays reversed cleanly before
+worktree removal. No owned M3 process remains. Verified all 8,231
+receipt files under M3, manifest `c785eeb3`. Preserve the older
+four-attempt stop and the separate visibility gap. The current
+implementation continues with the confirmed receiving counterexample.
+
+### P2-R1 receiving time before second job submission — 13 December 2026
+
+**Integration packet.** Initial observation and m2_supplier scope are
+[above](#clock-map-ownership-and-engine-admission-review--12-december-2026).
+At 20:10 UTC (13 December locally) the implementation on 1a96b431 is
+M3 `d083e38c`, index `ad3953be`. Scope S2.1, P2-GATE-1 and
+CHECK-6/7/8/11/14/19/25/27. Evidence in
+`~/.local/share/nevrotick/p2-joined-floor-20261213.wJGXpAHW`.
+Reuse the same §5 P2 lifecycle, testing contract and triggered
+[W1 skills and references](#p2-joined-calendar-withdrawal-and-mandatory-identities--12-december-2026)
+under unchanged `218d4854`. Chrony supplies algorithm references.
+Here NevroTick owns the sequential jobs and processing observations.
+
+| Stage | Action and exit | Owner and limit |
+| --- | --- | --- |
+| plan-code-change, plan-architecture, qa-context-checkpoint, qa-subagent-dispatch, plan-independent-review | Follow the private transfer from guard through original report into second preparation. Preserve observer, cutoff, registration, costs and zero submission on refusal. | Coordinator owns combined checkout and policy. Patched five files on overlay `cfc593bb`, m2_supplier returned delta `5867bcbd`, six suffixes `07037434`. Fresh exit review. |
+| implement-rust, implement-rust-contracts, security-protocol-inputs, security-crypto-secrets, security-privacy-logging, security-build-deployment, dependency-updates | One private retained Instant from the preceding job. No new read, permission, public data, unbounded storage or log. | No new framing, trust, clock source, API or dependency. Existing fuzz holds, OD-22 module checkpoint and OD-10 deferral remain. |
+| qa-test-planning, qa-test-orchestrator, qa-regression-selection, qa-environment-preflight, qa-component-tests, qa-integration-tests, qa-unit-tests, qa-contract-tests, qa-security-boundaries, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-model-based-testing, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-adversarial-inputs | Preserve original red. Run six controls once then omit only the new bound in a disposable copy. Early, reversed and expired cases must discriminate while equality, forward and separate commit controls pass. Require all identities in both profiles including simultaneous substitutions. | One serial compiler lane after M3. One light reader lane. Preserve 5 GiB free and 1 GiB available plus tighter tool limits. No main checkout implementation changes during M3 custody. |
+| qa-failure-triage, qa-static-checks, qa-performance-resources, qa-coverage-gap-analysis, qa-mutation-testing, qa-independent-review, qa-final-qualification | Format and freeze integrated Engine ordinary, optimized EP1, docs, both target graphs and compile/lint. Rebind changed product and helpers without transferring Core results. Check affected verifier, bootstrap and service consumers. | Integration through 20:27 UTC, two repair iterations with one replay per affected check. One invocation per admitted checkpoint. Retain earlier limits. No campaign, service installation or native time work. |
+
+**R1 fault precision.** Use the previous terminal commit in place of
+the retained receiving value inside the new comparison. This keeps
+the same field read, with only the time operand wrong. It avoids
+a dead-field diagnostic that would give no evidence for the test.
+
+**R1 first integration attempt.** All six focused cases executed
+successfully on the five-file patch. The outer run failed at its
+closing identity check. I edited the independent KE roster while the
+compiler ran. The sole changed captured input was that test script.
+Its red selection exercise found 40 missed substitutions across five
+cases, four changes and two profiles. Retain the unsuccessful run.
+Correction 1 freezes both roster edits with the five Rust files before
+a single affected replay. No update to captured files in that interval.
+
+**R1 results before checkpoint.** Admitted product `a42bf338` has
+862 inputs. Both verifier rosters and five Rust paths changed since
+M3. `case.sh replay 150` passed six of six with closing checks.
+`case.sh fault 150` substituted commit for receiving read in
+`f051ddae`. Nextest 100, exactly three expected failures at the
+attempt count and three passing neighbors. `receipt.py` checked
+both raw outputs and XML. `bind.py` refused the inherited product
+then verified only verify.py changed among 73 protected inputs.
+Policy `340a0332` leaves campaigns closed. 687/806 Core rosters
+and all Core source are unchanged. M3 results retain their M3
+identity. `final.files` hash `0e9f3465`, patch `6f6f4a7e`.
+
+**Correction 2.** One of 13 semantic runner controls flagged the
+moved KE-HIST-01 assertion at the exact source-location reader.
+The call moved from 7308:5 to 7501:5 in worker_tests.rs. No changed
+identity rule or message. Repair the two independent site pins,
+require refusal at the former location and run the affected reader,
+then the actual baseline and identity substitution through run_case
+if budget permits. Neither Python file is in the 862 inputs or
+73 Core pins. Preserve frozen Rust and the original verification
+inputs, compare this extra overlay separately. Use the preceding
+170 s test_verify allowance instead of the short reader adapter
+before dispatch, based on its actual 131–136 s history.
+
+The configured [directed suite](../TOOLING.md#starting-implementation)
+requires all six XML reports after moving this observer. Run the
+full entry once including the baseline and affected identity case.
+No separate partial invocation. Earlier AUD17 run took 159 s.
+Require at least 270 s remaining before this single launch. Keep
+the tool's own 480 s aggregate and 120 s child ceilings and an
+earlier external stop within the 20:27 UTC total. Use interrupt
+for unwinding and retain cleanup time. No budget extension.
+`reviewed.files` `91ac21c4` differs in exactly those two Python
+files. The other 53 hashes match. The 13 affected reader cases
+passed on the repair including old-location refusal.
+
+**R1 integrated readback.** The exact merged product is
+`a42bf338679120b25981dba3c2044cc439d21b04edc412255aeef80ad7dcfe48`.
+The reviewed non-documentation patch is
+`b6d7f24bd5e52935665bb071ba7290a75a17610bd6832ebf87c56db055b13b4f`.
+Scripts below live in the R1 private directory. Participant
+m2_supplier wrote the five isolated Rust files and supplied
+`P2-R1.md`, no build results. Coordinator applied and compared all
+five, removed the verified clean worktree, and verified the
+actual first-job report through preparation in the merged checkout.
+
+| Requirement | Command or raw result | Scope |
+| --- | --- | --- |
+| GNU and Windows-target development | `bash case.sh final 280`, `bash case.sh ep1 320`, `python3 -IB results.py` | 14 ordinary checkpoint commands in 110.12 s and four optimized commands in 181.49 s. Rustfmt, compiler, Clippy, rustdoc and both target graphs passed. GNU discovery and execution agree on 776 unique cases per profile, the previous 771 plus exactly the five new timing tests. Mandatory cases rose from 36/37 to 41/42. 103 doctests passed. Optimized archive `3b74b7ec`. The two unbound Python edits do not affect these commands. |
+| Series isolation | `python3 -IB schedule.py final ep1` | All seven designated cases were present. No overlap was visible at the reported precision. Other tests did run concurrently. No hosted conclusion. |
+| Affected readers | `bash py.sh` per suite and `bash long.sh test_verify`, `python3 -IB readers.py` | 652 distinct passes. KE profile 25, semantic 13 after repair, Engine analysis 229, series 21, Phase/Step 119 and product 245. The short wrapper stopped before test_verify at the reserved output. The 170 s invocation ran it once in 148.27 s. No duplicate credit for M3. |
+| Strict bootstrap | `bash strict.sh` | 8 runner, 47 configuration and 12 pure API fixtures passed. Application gates remain separate. |
+| Current identity | `python3 -IB admission.py` and `service.py` | The shared compiler snapshot and service receipt refused this candidate. Service input digest `70b72537`, 1,015 entries. Changed or absent pins for journal 5/29, Engine KE 33/60, address 25/30, source policy 27/47, baseline 44/59 and prior 48/58. 11,950,235,648 bytes free at readback, below the stock19 placement floor of 17,179,869,184. No historical campaign or compiler credit. |
+
+Fresh reviewer p2_r1_review confirmed R1-Rev-01 report ownership and
+pre-reservation chronology, R1-Rev-02 actual submissions, ordinary
+outcomes and original retained charges, and R1-Rev-03 the moved
+identity site and both roster checks. A reversal preserves the higher
+sample. A refused read at the first job's lifetime still constrains
+the next start. An earlier gate that prevents both observations adds
+no synthetic timestamp. The expiration test shortens the simulated
+first receiving window only. The failing substitution ends before
+the driver's normal closing bookend, so its raw result establishes
+test sensitivity only. The fresh reviewer inspected the ordinary
+outputs. The coordinator owns EP1 and the separate directed suite.
+
+**R1 directed controls and disposition.** The private deadline wrapper
+`bash semantic.sh` invoked `scripts/verify_engine_semantics.py` and
+ran from 20:21:21 to 20:24:21 UTC. Runner `02fc227d`,
+product `a42bf338`, 339 s remaining on entry. Exit 0.
+`python3 -IB semantic-read.py` independently compared all six report
+hashes, the 776-case universe in each, six selected names and the
+raw child outcomes. Each boundary control returned zero before its
+own fresh build. The unchanged build passed all six. Each substitution
+produced Nextest 100 with exactly the intended assertion and five
+healthy neighbors. XML SHA-256 prefixes in execution order were
+`b3b27428`, `eb98e408`, `efbe17bd`, `49d35b60`, `c2946f6a`,
+`3fbbbc2b` for baseline, timestamp, generation, identity, owner and
+lifecycle. The identity fault reached worker_tests.rs:7501:5 with
+the expected socket diagnosis. These checks supply no generated
+mutation score.
+
+**Next condition.** R1 closes the local second-preparation timing
+counterexample. Reopen on receiving order, authority transfer, deadline,
+submission or selection changes. Preserve all first failures and both
+spent corrections. Re-admit changed inputs at the relevant checkpoint.
+M3 shared 862 inputs with R1 by path only. The unchanged Core-only
+source tests retain their local relevance. No M3 receipt qualifies
+R1 as a complete candidate. Keep the independent compiler controls,
+90/95, OD-22, native targets, package, signing and public release open.
+OD-10 proof work remains after V1. No new runtime time authority.
+
+S2.1/S2.2, W11-W01/W05 and the platform/IPC owner next need the
+[original withdrawal supplier](#feasibility-of-an-original-broker-withdrawal-event--11-december-2026).
+Reconcile intended service identities and wait-only access, channel
+loss before a final read, callback delivery failure and the original
+absolute cutoff at the reserved history owner. Use the existing
+pending-read observations for their limited identities. Require an
+admitted inert setup under the intended tokens for stronger evidence.
+One healthy receipt and one fresh reissue each commit once. Loss,
+withdrawal and late completion leave history and freshness unchanged.
+Keep the real receiver at MappingUnavailable until full-span mapping,
+independent time and scale, current trust, quality and continuity
+exist. W11-W01 physical reference evidence remains held pending a
+changed method, equipment or owner decision. The algorithm reference
+cannot supply these observations. Continue the separate ready source
+and MSIX preparation paths under §7.
+
+**Handoff at 20:25 UTC.** Final qa-context-checkpoint. The 55
+implementation hashes in `reviewed.files` still match. All workers
+returned. Both temporary worktrees were retired after byte comparison
+and reversal of their own overlays. Sixteen original worktrees remain.
+All owned commands exited. No Windows dispatch, deployment, clock
+effects or publication. The index digest is unchanged at `ad3953be`.
+Preserve all 63 local paths including untracked clock_map.rs and the
+inert StepCounter fixture. `freeze.sh handoff` uses an isolated index
+to include both in the private patch. Recheck `handoff-with-docs.patch`
+and `SHA256SUMS` in R1 on resume. The nine edited documents have 64
+new local destinations. Check the next plan against §7 and the
+imported queue before dependent work.
+
+### P2 actual consumer and release prerequisites — 13 December 2026
+
+**Entry C1, 20:26 UTC.** Previous turn made progress. Verified R1
+handoff `a7e6d511`, all 161 checksums, 55 implementation hashes,
+base `1a96b431`, 63 local paths, index `ad3953be`, 16 worktrees,
+no owned compiler or service process. Two older Python and bwrap
+groups are outside this run. Reuse the full unchanged §5 P1/P2/P3
+guidance and triggered references at `218d4854`. Reconciled §7,
+the imported queue, local CI and service limits. Keep R1 and M3
+allowances spent. No proof work, observer retry, native command,
+activation, live acquisition, credential or clock effect.
+
+**C1 design and impact, through 20:32 UTC.** S2.1/S2.2, OPEN-4,
+W11-W01/W05, CHECK-2/3/6/7/11/25/27. Apply plan-code-change,
+plan-architecture, plan-independent-review, plan-threat-model,
+qa-context-checkpoint, qa-test-orchestrator, qa-subagent-dispatch,
+qa-data-flow-analysis, both Rust skills, security-local-ipc and the
+P2 protocol and platform contracts. Coordinator compares the
+original authority and downstream consumers. Independent read-only
+readers check the actual Core observation prerequisites and the
+installer/service feasibility delta since the recorded peer-token
+denial. Isolate useful source work from held dependencies. No repeat
+of the prior actor experiment. Require one bounded real consumer,
+a healthy and a refused outcome and no new authority before an edit.
+No campaign or qualification transfer.
+
+**C1 design exit, 20:31 UTC.** The two readers found independent
+work. The guest denial occurred during Engine service provisioning,
+before the proposed actors could exercise object access. No supported
+installer or independent surviving invoker has appeared under W11 §4.44.
+Hold real identities, original channel lifetime and event retirement
+until those prerequisites change. Physical W11-W01 still needs independent
+calibration and pairing. Qualified mapping, current trust, independent
+date/era/scale and the final continuous withdrawal guard remain absent.
+The S1.2 conditioned fit needs exact rows on a common chart and justified
+precision. Adaptive fixture history cannot supply it. The two joined
+quality calculations currently use the correct measurements, but perform
+two independent lookups. Retain receipt ownership for the next Engine
+change. Keep the S1.2 midpoint and arrival-time slope control distinct
+from physical admission. SocratiCode and direct callers confirmed the
+original Broker mailbox and the separate split-write test path.
+
+**C2 plan, W11-W05 / P2 continuity, P3 S3.2, CHECK-2/3/11/25/27.**
+Use [current decision and effect](windows11-integration.md#first-protected-p3-status-receiver--bounded-handoff-29-november-2026)
+and its preceding reply contract. 20:31–20:52 UTC, one graph per changed
+source, one red fixture lane and a formatted, frozen privilege checkpoint.
+Allow two causal repairs with one affected replay each inside this limit.
+One compiler and one light verification process, at least 5 GiB disk and
+1 GiB memory reserves plus stricter tool admission. No new receipt verb,
+native dispatch, product graph, extra frame, or change of release scope.
+The coordinator owns checkout, index verification, graph, receipt reader
+and all integration. No change to the frozen R1 product during this check.
+
+| Stage and skills | Action and discriminator | Evidence and remaining owner |
+| --- | --- | --- |
+| Design, plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch, qa-data-flow-analysis | Require the original positive reply revision after each service observation before fragment reservation and after posting a peer read. Retain the original revision through guarded Windows submission in the split fixture. Check completed delivery independently. | Fresh plan review, then original and changed writer evidence. Keep the separate sealed first reply and actual provisioner outside this change. |
+| Source, implement-rust, implement-rust-contracts, implement-windows-service, evolve-data-contracts, security-local-ipc, security-windows-privileges, security-protocol-inputs, security-privacy-logging, security-build-deployment, dependency-updates | Keep the bounded fixed Serde frame and Garde 0.23.0 RequestId construction. Recheck volatile revision at effect. A stale positive reply must withhold further fragments, retire incomplete custody, preserve used IDs, actual submissions and cutoff. Preserve the truthful unavailable path and completed-write retirement. | Reuse unchanged full §5 guidance, service and Windows memory, error handling, strict boundary and contract references. No schema, algorithm, API, new unsafe or graph change. |
+| Checks, qa-test-planning, qa-test-orchestrator, qa-environment-preflight, qa-regression-selection, qa-unit-tests, qa-component-tests, qa-contract-tests, qa-integration-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-security-boundaries, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-adversarial-inputs | Drive actual registered TimeChange on the first offer and after 16 committed bytes. Observe zero additional bytes, original debit and closure. Use current, unavailable, expiry and complete-then-withdraw controls. | First red against existing writer. Require both profile rosters and independent same-length substitutions at cross-link admission. No changed parsing or crypto vector. |
+| Integration, qa-failure-triage, qa-static-checks, qa-performance-resources, qa-mutation-testing, qa-coverage-gap-analysis, qa-independent-review, qa-final-qualification | Inspect exact ordinary, optimized and Windows-target commands, final candidate, results and fresh review. | No new metric, native execution, installed, fuzz or release credit. Keep directed red and generated campaigns separate. |
+
+**Design review and fixture entry, 20:34 UTC.** Both C1 readers and
+fresh C2 plan reviewer complete, read-only. Plan ready on b6d7f24b.
+Each fragment is a separate submission. Check closure while the transfer
+still exists so Drop cannot supply the required refusal. An already
+issued operation keeps custody until actual completion or retirement.
+Inspect original Windows guarded submission separately from host evidence.
+Previous service receipt correctly refused current identity 70b72537.
+The prior 243 GNU names plus the new independent test require db56c654.
+
+**Red and checkpoint entry, 20:38 UTC.** C2 private evidence
+`~/.local/share/nevrotick/p2-consumer-20261213.wn7rVSsv`.
+`bash run.sh red fixture-test`, original writer and two-case regression
+on service 30de02fc, preserved the graph and first Cargo 101 with both
+bookends. The new test failed at line 650 after recording two extra
+16-byte offers and open connections, at offsets zero and sixteen.
+The 240 neighboring library cases passed, one ignored. Added a third
+observation between reservation and submission on the shared guard.
+No native read is claimed. Apply C2 integration skills and independent
+review to all three after rustfmt. GNU and MSVC-target compilation,
+complete source receipt, immutable reader controls and counters due.
+
+**C3 entry, S2.1/Q1 receipt and quality ownership, 20:39 UTC.**
+REQ-8, BND-1, CHECK-6/7/8/11/14/25/27. Prevent accidental recombination
+of two correct joined observations. No observed wrong production result.
+[Q1 contract](#compute-declared-nominal-quality-on-joined-protected-receipts--25-november-2026)
+and C1 inspection apply. No public API, acceptance, feature, scaling,
+numerical method or new authority. The only fixture change is a mixed
+outcome in the real joined UDP controls. C2 graph, checkout, all runner
+and shared files remain coordinator-owned and frozen through C2.
+Work against detached 1a96b431 plus C2 frozen overlay 284e1144.
+20:39–21:07 UTC total. One compiler lane exclusively after C2, one light
+lane and read-only review. Retain C2 reserves and stricter per-tool limits.
+One original characterization, focused, isolated leg substitution, final
+ordinary and EP1 run, one affected reader pass. Two causal corrections at
+most with one affected replay each. Do not reset previous allowances.
+
+| Stage and skills | Concrete action and observable exit | Evidence and owner |
+| --- | --- | --- |
+| plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-subagent-dispatch, qa-context-checkpoint, qa-test-planning, qa-environment-preflight, qa-test-orchestrator, qa-regression-selection | Narrow private refactor of the current Q1 decision without revising the policy. Reuse C1 inspection, SocratiCode and exact callers. Keep declarations and claims with the original receipt. | Independent test author owns only detached worker_tests.rs. Coordinator owns production code, rosters, source identity, review and combined gates. |
+| implement-rust, implement-rust-contracts, security-protocol-inputs, security-crypto-secrets, security-privacy-logging, security-build-deployment, dependency-updates | Require a single report-leg lookup carrying that receipt and retained profile through measurement and quality. Preserve Garde construction for all original raw limits, exact conversions and refusal precedence. No new source fields, bounds, reads or iterations. | Reuse full unchanged P2 skills and triggered implementation and testing references. Schema, crypto and packet parsing unchanged. |
+| qa-unit-tests, qa-component-tests, qa-integration-tests, qa-contract-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-state-concurrency-lifecycle, qa-security-boundaries, qa-adversarial-inputs, qa-fault-recovery, qa-data-flow-analysis | Existing valid, missing, date, distance, DENY and retirement controls. First peer receive outside declared era, terminal fully inside, exact measured signed RTT and original receipt identity required. Same report must retain first refusal and terminal quality. Substitute the opposite leg privately. | Focused original and combined results, ordinary and optimized execution and mandatory roster substitutions. No actual authority or physical accuracy. |
+| qa-failure-triage, qa-static-checks, qa-performance-resources, qa-mutation-testing, qa-coverage-gap-analysis, qa-independent-review, qa-final-qualification | Format and freeze, admit current product and affected reader inputs. Review exact combined consumer. | GNU, cross-target and fresh independent observations due. No metric or fuzz campaign, W11 dispatch, signing or OD-10 work. Keep C2 source evidence at its measured candidate. |
+
+**C2 integrated check and correction 1, 20:43 UTC.** All twelve
+commands passed on 3a0bef44, privilege receipt 26c439dd, 1,015 inputs,
+244 unique GNU tests per profile and Windows-target Clippy. This
+includes the three withdrawal cases. The real cross-link consumer
+admitted that receipt and rejected all six individual same-length
+substitutions. All 48 cross-link helper tests passed. Fresh reviewer
+confirmed the guard path and identified two defaulted local types.
+Added explicit tuple and expected array types. Reserve one affected
+service replay on combined C3 inputs within the existing C2 allowance.
+Original private scope and review still apply. OutboundStatus has an
+explicit must-use diagnostic. No separate isolated ignore probe was
+executed. The native slot observes revision after setup. Earlier Stop,
+cutoff and peer observations and actual Windows I/O still need native
+evidence. The portable path can reissue after completed delivery, the
+native transfer wrapper closes on error. No native confirmation.
+C3 independent case returned, appended bytes fe930558. Coordinator
+prepared a separate owner delta 690f7610 on the same overlay. Five
+focused original cases include the new asymmetric era observation.
+
+**Review and integrated selection, 20:47 UTC.** First C3 run on a8166898
+and focused e86fd6b1 each executed the same five GNU cases successfully.
+C2's one typed service replay is running against e86fd6b1. Cross-link
+admission must still match. Apply qa-contract-tests and qa-static-checks
+to C2's forwarded reply result within its original time and lane budget.
+One legal consumer and one dropped result at the actual wrapper on a
+private copy after revalidating the service graph, 85 s maximum and no
+retries. Require the exact unused_must_use error, no unrelated diagnostic.
+Retain no release credit for this compiler check.
+
+**C3 source review and correction 1.** Fresh reviewer confirmed C2's
+typed correction and independent EP1 quality identities on 0350de1c.
+A named terminal binding still infers its reference and the private
+measurement carries a bare must-use attribute. Apply the explicit type
+and handling message after C2 custody ends. Preserve all measured
+results and refusal order. Require a fresh review of the exact delta.
+Apply qa-contract-tests to legal measurement projection, ignored
+forwarded observation and attempted construction by the sibling
+quality consumer. Require unused_must_use and E0451 respectively
+on the actual target with no unrelated errors. Bound the three
+compiler checks together to 150 s inside C3. Keep the service receipt
+tied to the pre-correction bytes. Readmit changed bound service inputs
+within C3 before crediting a combined checkpoint. The five TOOLING
+substitution sites and their actual test bodies are unchanged. The
+new opposite-leg variant targets the new quality consumer.
+
+**C2 exit, 20:51 UTC.** On 43fbc33e, the typed fixture and first
+integrated C3 inputs passed six graph and twelve privilege commands.
+The source reader admitted 43c388d8 and 244 names per profile.
+All six substitutions refused. `python3 -IB outcome.py` revalidated
+the graph, vendor and actual target. The original checked handling
+compiled. The isolated bare `session.begin_reply(reply)?;` gave Cargo
+101 with the sole error unused_must_use on OutboundStatus. Both
+inventory checks passed in 30.91 s. No linear disposition proof.
+All C2 processes exited and scratch directories retired. One correction,
+no further C2 attempts. Service scope and the historical missing-reader
+control remain recorded in [W11-W05](windows11-integration.md#original-reader-and-completed-reply-checkpoint--12-december-2026).
+
+**C3 combined identity and final verification entry, 20:51 UTC.**
+Changed only the two reviewed Rust declarations (a7a23034) and
+the corresponding product binding. All 73 protected hashes match.
+Candidate 8f9a8f07, 862 inputs, implementation patch e2d5ec1f with
+57 file hashes 5d9de68b. Original 652 distinct Python tests passed
+on e86fd6b1. Recheck the actual changed source readers, retain the
+unchanged harness scope and validate both real EP1 inventories.
+The test and implementation worktrees were restored by exact
+reversal and removed after empty tracked and ignored status. All
+16 prior worktrees remain. C3's original 21:07 stop still applies.
+Use the combined selection and new compiler contracts, then the
+ordinary, EP1, strict and current service input checks in sequence.
+
+**C3 executed evidence, GNU host and MSVC target.** Evidence root
+`~/.local/share/nevrotick/p2-quality-20261213.6764TdH0`, Rust
+1.100.0, EP1, exact vendor and tool admission in the isolated drivers.
+The protected report now supplies one private MeasuredReceipt. The
+calculation retains either its measurement or its original refusal.
+The quality consumer no longer accepts a separate measurement alongside
+a selected receipt. It obtains the exact claims and checked measurement
+from this single owner. No API or arithmetic change, additional clock
+read, authority, new memory reservation or chronological reset.
+
+| Obligation | Method and outcome | Limits |
+| --- | --- | --- |
+| Two different date outcomes on one joined report | `case.sh original`, `focused` then `typed`, each with 5/5, 772 filtered. The first T2 whole second 0x22334455 precedes the inclusive lower 0x22334456. The terminal pair lies within the window. First measurement and quality refuse EraNoCandidate. Terminal measurement and quality keep their receipt and exact signed round trip. | The loopback uses the declared era-zero interval through 0xffffffff and requires local captures within it. Both peer intervals have identical raw duration. A duration comparison alone cannot distinguish the legs. |
+| Directed substitution | `case.sh fault` replaced only the first quality lookup with the terminal one in a disposable copy, quality source 418f080e. Nextest 100. The new first-quality assertion at worker_tests.rs:8101 and both original-pointer checks at :6789 failed. The two remaining cases reported generic Control. | No failure attribution beyond those diagnostics. `require_ok` returned error before the variant's own closing inventory check. `sensitivity.py` compared the one substitution, adjacent typed and compiler source receipts, exact XML selections, log digests and retired targets. Directed sensitivity only. |
+| Legal use and compiler controls | `python3 -IB compile.py compiler engine-ke-association nevrotick-engine`, 40.95 s. Legal checked handling compiled. Ignoring the forwarded pair at quality.rs:958 produced only unused_must_use with the intended message. The sibling attempt to assemble the first receipt with terminal arithmetic at :959 produced only E0451 on both private fields. | Both compiler negatives returned Cargo 101. These results cover only the attempted uses. A caller could still choose the wrong complete pair, which the directed service-independent UDP control checks. |
+| Readers and policy | `py.sh` and bounded `concurrent-reader.sh` on e86fd6b1 passed 652 distinct cases across KE 25, semantic readers 13, Engine analysis 229, series 21, Phase/Step 119 and product 245. On 8f9a8f07 the actual changed Rust and policy readers repeated 25 and 119 with identical names. | Repeated tests get no extra count. Other reader results retain their first candidate. No new enumeration or historical mutation score. |
+| Source and review | The test author decoded both sealed replies independently. Fresh source and incremental reviews confirmed the exact test and owner changes, current identities, private construction refusals, service result handling and the limits of the fault evidence. | No review worker left active. Preserve first observations and one C3 correction. |
+
+**Open gates on 8f9a8f07.** `python3 -IB admission.py` observed the
+actual shared compiler and journal refusals. Five of 29 journal
+inputs and 33 of 60 Engine KE inputs differ or are missing. Historical
+Engine coverage and mutation still refuse. Free space was 11,230,572,544
+bytes during the host check against 17,179,869,184 for stock19.
+Frequency prior, baseline feedback, address round and source policy
+showed 48/58, 44/59, 25/30 and 27/47 mismatches respectively. Their
+readers withheld admission. Restore the reviewed inputs, actual tools,
+complete descriptor inventories and eligible storage before re-entry.
+The prior Phase/Step 473/509 attempt remains incomplete. No campaign
+was launched. Keep the 90% executable line and 95% per-critical-file
+mutation thresholds and OD-10 deferral. Neither a declared precision
+nor this historical report qualifies an observation for Core.
+
+**C3 inventory reconciliation, 21:01 UTC.** Using the private C3
+drivers from the checkout, `python3 -IB run.py final engine-ke-association nevrotick-engine`
+passed 14 commands in 95.70 s. Format, GNU dependency graph, compiler,
+Clippy, discovery, tests, 103 doctests, rustdoc and MSVC-target graph,
+compiler and Clippy passed. `python3 -IB ep1.py ep1 engine-ke-association nevrotick-engine`
+passed four commands in 147.82 s with archive 8d0ab641. Each profile
+discovered and executed all 777 GNU identities with zero filtered.
+The 776 previous identities remain. The added mixed-era observation
+joins the two mandatory sets, now 42 ordinary and 43 optimized.
+
+The first private results.py comparison stopped at line 42 on the
+ordinary mandatory subset. It required all five focused cases to be
+mandatory. The independent roster specifies only the new addition
+among these five. Preserved results-initial.py and its partial log.
+The corrected comparison requires exactly the previous mandatory sets
+plus the new name, checks every mandatory identity in its own XML and
+requires all five in each full execution. It passed on the original
+reports. No gate list change or Rust retry. This consumes the second
+C3 correction. `bash strict.sh` passed the strict bootstrap fixtures.
+
+**Rust and Garde readback.** `python3 -IB contract-readback.py` checked
+the two Engine dependency trees and four service trees. All select
+Garde 0.23.0 with derive alone. Both source.json files (ba7865ca) encode
+the same canonical mapping 8f9a8f07. Both GNU profiles passed the
+declared constructor and rejection-order checks, exact dyadic quality
+and transformed overflow refusal. DeclaredQualityAssumptions validates
+the quantum and capture allowances and descends into frequency and
+limits. No new DTO or unchecked primitive enters the private pair.
+The original request ID must pass its nonzero constructor. A valid
+request never freezes the current Broker revision. Keep the separate
+fragment check and the guard before submission.
+
+**Handoff preparation.** plan-code-change, qa-context-checkpoint,
+qa-failure-triage, qa-contract-tests and qa-final-qualification apply
+to the original receipts, service readback, source freeze, links and
+cleanup. Service graph a5236995 passed six commands. Keep source
+admission pending the privilege results and combined reader. No
+framing or decoder changes. Retain the existing qa-structured-fuzzing
+holds and OD-22 module checkpoint. No staged-candidate review here.
+For the next S1.2 numerical control apply the existing C1 analysis
+and numerical/protocol reference. Check three ideal elapsed spans
+and a receipt-labelled counterexample with exact fractions once
+during this wait. Preserve the distinction between an algebraic
+control and production observation eligibility.
+
+**S1.2 control from C1.** `python3 -IB midpoint-control.py` used exact
+fractions, a nonzero NTP epoch of 3,900,000,000, peer rate 1, local
+rate 1025/1024 and no path delay. On one ideal monotonic chart, add
+[8,14] to the existing [0,2] and [4,8] second exchanges. Phases are
+−1/1024, −6/1024 and −11/1024 seconds. Midpoints 1, 6 and 11 give
+rate −1/1024. Receipts 2, 8 and 14 give −5/6144. Both lines have
+zero *exact* residual. A residual-only check cannot detect the wrong
+label. Multiplying every elapsed time by four preserves both slopes
+and places both local endpoints of every exchange on the 100 ns grid.
+All four timestamps in each example are exactly representable in Q32.
+These are algebraic witnesses. They say nothing about allowed network
+duration, actual clock resolution, physical error or quality.
+
+For the next bounded P1/P2 observation, compare the [original midpoint](../crates/nevrotick-engine/src/relative.rs)
+with those expected labels, then require the [Core fit](../crates/time-core/src/conditioned_fit.rs)
+to enclose its own exact slope and exclude the other. Check the original
+phase anchor and 0/1/2-row insufficiency. Keep the clock, current
+precision and distances explicitly declared. A pair of mathematical
+tests cannot supply a common live history, precision, trust, freshness
+or the independent final withdrawal check. Do not add a dependency
+from the Engine to a fixture to bridge those missing suppliers.
+
+**C3 combined exit, 21:04 UTC.** `bash run.sh final privilege-checkpoint`
+ran the graph and its dependent commands once with the admitted vendor.
+All six and twelve passed on service candidate a5236995. The GNU service
+fixture passed 244 cases per profile, including both request ID controls
+and all three required connection and split-delivery tests. The ignored
+journal helper's intentional Deadline child failure reached its passing
+parent. MSVC-target Clippy passed. `bash verify-final.sh` compared both
+original receipts and the unchanged patch and index. The real reader
+admitted 81369d67 with exactly the 243 earlier names plus the new test
+and refused all six substitutions. Preserve the
+[Windows limits](windows11-integration.md#withdrawal-before-split-reply-submission--13-december-2026).
+Both receipt copies matched byte for byte after the cp portability
+warning. `python3 -IB retire.py final` checked owners, exact inputs,
+bookends and scratch contents under the cache lock. Three process
+entries were unreadable at each scan. Both owned temporary trees were
+retired. No build, worker, lab action or cleanup left for this slice.
+
+**Handoff.** HEAD 1a96b431, 65 local paths including the original
+two untracked inputs, 16 pre-existing trees, index ad3953be unchanged.
+Preserve `combined.files`, `handoff-with-docs.patch` and SHA256SUMS in
+the C3 evidence root. The [current plan](../docs/plans/development-plan.md#current-v1-continuation)
+and imported queue retain the service, MSIX and physical-reference
+holds. Source checks passed within C3's two corrections and original
+stop. No new hosted, product qualification, native Windows, package,
+signing or release result. The next numerical case above can proceed
+on declared inputs. The original Windows continuity and qualified
+mapping, NTS trust, independent quality and final receiving authority
+remain necessary for production. Ordinary Engine admission still
+returns MappingUnavailable after its earlier checks. Keep David's
+exact-candidate release decision and OD-10 post-V1 obligations.
+
+### Common midpoint and rate controls — 13 December 2026
+
+**C4 entry and plan, 21:06 UTC.** Prior turn made progress. Rechecked
+C3 219-file manifest 7a75d41f, reverse applicability of 297cd88a,
+all 57 implementation hashes, 65 paths, index ad3953be, base
+1a96b431 and 16 existing trees. No owned compiler or test active,
+two older Python owners outside this work. Use C3 as the frozen
+implementation input. Coordinator keeps shared edits and all execution
+under `~/.local/share/nevrotick/p2-midpoint-20261213.4NINOvgZ`.
+Retain previous budgets spent. Current §7 and imported queue leave
+W11-W01, actual service identities, authoritative mapping, physical
+qualification, native activation, signing and release held. This is an
+independent S1.2/S2.1 numerical prerequisite (CHECK-6/7/8/11/19/25),
+no new authority or dependency. Time limit 21:32 UTC. One compiler lane,
+one light reader, 5 GiB storage and 1 GiB memory floors or stricter tool
+rules. Two causal repairs maximum with one affected replay each.
+No change of product calculation, profile eligibility or real history.
+
+| Stage and skill owners | Observable contract and planned evidence | Owner and re-entry |
+| --- | --- | --- |
+| plan-code-change, plan-architecture, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch, qa-environment-preflight, qa-test-planning, qa-test-orchestrator, qa-regression-selection, qa-data-flow-analysis | Review the two existing owner paths and mandatory case selection before edits. Keep the pinned Chrony midpoint inspiration and C3 rational oracle separate. | One fresh plan reader, one detached Engine test writer after review, coordinator Core, tooling and integration. No new Cargo edge or raw adapter. |
+| implement-rust, implement-rust-contracts, security-protocol-inputs, security-build-deployment, security-privacy-logging, security-crypto-secrets, dependency-updates | Use the existing constructors and Garde rules at the real measurement, reference and row consumers. No new feature, wire data model or crypto. | Reuse unchanged §5 P1/P2 skills and triggered references at 218d4854, including numerical, contract, Chrony port/simulator, explicit types and error handling. |
+| qa-unit-tests, qa-component-tests, qa-contract-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-integration-tests, qa-property-based-testing, qa-golden-fixture-parity, qa-adversarial-inputs, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-security-boundaries | At epoch 3900000000, model peer elapsed t and local 1025t/1024 over [0,8], [16,32], [32,56]. Engine measure → original TransportFacts::relative_to under one run must retain phases −4/1024, −24/1024, −44/1024 and labels 4,24,44 s. Equal numeric origin on another run refuses. Core time-domain exchange arithmetic → ExactObservationRow → conditioned batch, suffix and fit with explicit precision and peer distances. Require 0/1/2 insufficiency, reject stale context and duplicate key, preserve anchor and exact rate enclosure −1/1024. Using receipt labels 8,32,56 instead must enclose −5/6144 and each exclude the other. | Paired exact contract across two targets. Engine has no Core dependency. Do not claim a live bridge. Require both names in applicable ordinary and optimized mandatory rosters. Refuse simultaneous same-count removal from discovery and execution. |
+| qa-static-checks, qa-failure-triage, qa-performance-resources, qa-coverage-gap-analysis, qa-mutation-testing, qa-independent-review, qa-final-qualification | One focused check per target, one isolated Engine time-label substitution, affected Python readers, format, freeze, fresh source review and required current product tests, checks and docs. | Readmit changed inputs before affected claims. No campaign, formal, native, package or observer job. Existing framing/fuzz holds, OD-22 module exit, 90/95 gates and OD-10 deferral remain. |
+
+**C4 work packets and truth inputs.** The two detached overlays
+`engine` and `rosters` under C4 match the entire prior C3 patch and
+57 implementation hashes. The first owns only the Engine private
+relative test. The second owns the separable portable selection and
+reader controls in scripts/verify.py, test_verify.py and
+test_engine_ke_dependency_profile.py. Coordinator owns the Core
+integration test, scripts/policy integration, all builds, the closed
+Phase/Step inventory, current graph checks and exact worktree removal.
+Use the unit identity `relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint`
+and the integration identity `conditioned_fit::midpoint_rate_excludes_receipt_time_bias`.
+No new runtime dependency. Python verification typing and static
+controls apply. Prior checker admission stays pending where unavailable.
+
+`python3 -IB control.py` independently checked Q32 ticks, 100 ns grid,
+numerators and all three pairwise slopes before Rust observations.
+−1/1024 is exactly binary64 bf50000000000000. The adjacent endpoints
+bf4aaaaaaaaaaaab and bf4aaaaaaaaaaaaa strictly straddle −5/6144.
+Require both enclosing bounds and disjoint rate intervals. No claim
+that the rounded non-dyadic fit has zero computed residual. Engine
+fault copy will replace the first selected lower send endpoint with
+the read endpoint for the row, preserving chronology and the original
+anchor. Require the new assertion to fail and independent neighboring
+cases to pass. Original deadlines, holds and correction counts apply.
+
+**C4 independent plan review.** Fresh reviewer completed the stage review
+of 21860eba and C3 sources. Engine retains the actual captures and uses
+allocation identity for its run. Core fits a borrowed suffix with a
+separate newest anchor. Both consume time-domain. This permits a
+two-sided numerical check with no live mapping. Include correction and
+residual enclosures of zero. Both mandatory cases belong to their common
+package selections. Implement the approved contracts under the two
+packets. Keep the two Phase/Step lists aligned with actual executed
+names and other historical policies closed. The prior service receipt
+binds four changed inputs. Require readmission before linking.
+
+**C4 freeze and triage, 21:19 UTC.** First freeze 2a45e4d1 at
+8268c8b2 completed the Core development checks. Engine default stopped
+before discovery on Clippy 101 at private/relative.rs:26,122 (units and
+borrow as pointer). The 110 s Python wrapper stopped at case 206.
+Retain both failures. Spend the two corrections on equivalent UNIX
+minutes plus explicit raw address for the same anchor and a single
+suffix run using the discovery order and completed case identities.
+Keep the original deadline and reserves. Check the single Engine
+test file delta, rebind and readmit before Engine gates. No further
+repairs in C4. Same §5 skill set including qa-failure-triage,
+qa-regression-selection, implement-rust and implement-rust-contracts.
+
+**C4 integration and review packet.** Fresh source review of 2a45e4d1
+completed against six changed paths since C3, the math, both readers,
+focused logs, the fault and policy. Preserve its scope finding. The
+numerical fixture builds private facts directly after measurement.
+Its 56.007 s synthetic span exceeds the 30 s live limit and the last
+send precedes the preceding processing point by 7 ms. No real serial
+acquisition, commit, acquisition age, network, mapping or clock claim.
+The 9edcd178 patch and d712d45a list now bind c877b622. One fresh
+read-only reviewer owns only the clippy.patch delta, rebind and split
+reader evidence through 21:24:30 UTC. Use the same §5 requirements
+and QA review rules. No writes, builds, delegation or repairs. Return
+evidence and limits here via coordinator. Coordinator owns the one
+compiler lane, final reconciliation and cleanup.
+
+**C4 contracts and evidence.** Times below are UTC. Commands use the
+C4 directory above for private drivers and logs from the repository
+root. SocratiCode located the relevant owners. Checked the original
+bodies and Cargo membership against the checkout. The pinned Chrony
+reference motivated the comparison. The expected values come from
+the independent rational calculation in control.py (f94cf218).
+
+| Stage and requirement | Action and result | Evidence and limits |
+| --- | --- | --- |
+| Engine and Core implement-rust and implement-rust-contracts | The [Engine test](../crates/nevrotick-engine/tests/private/relative.rs) decodes three fixed headers and calls measure, measure_for_source and relative_to. The original measurement Garde remainder and numerator rules run before midpoint publication checks the association of raw parts. Equal origin on a foreign allocation refuses. Re-reading the anchor preserves its 7 ms declared processing interval. | Engine worker complete, original file f10132c4 to 9685bb67, coordinator diff f7bc63c8. Same duration in minutes and explicit address in 88a35b95 give 1f11bf36. Synthetic captures, 23,437,500 ns lab tolerance and private construction bypass the terminal age update. |
+| Exact rows and rate | The [Core integration case](../crates/time-core/tests/conditioned_fit.rs) uses Q32 exchange arithmetic, row construction, conditioned batch and suffix, then the actual fit. Garde checks reference, positive distance, count, precision and membership. The private context constructor, NonZeroU64 key and full i128 phase domain own the three skipped fields. There is no new skip. | e1c30650 uses 1/2²⁰ s current precision and 1/32 s peer distances. It checks borrowed short prefixes, context mismatch at 0 and duplicate key at 2 before legal reuse. The exact newest phase is −369098752000000000 / 8589934592000000000 seconds. Both corrections and residual enclosures contain zero. The disjoint rate intervals contain their respective rational slopes. |
+| Selection and integration | Roster worker complete, diff 543b246b. Coordinator added types and multiplicity checks. Ran both new methods in ExecutionAccountingTests and EngineKeExecutionAccountingControls with python3 -B -X dev -Werror -m unittest -v under a 60 s limit. Original reader 31b94d49 accepted all 16 substituted discovery or JUnit inputs. Both controls failed for that reason. With 8e416d95 both passed, covering eight healthy pairs and 16 specific refusals. | rosters-red.log e37b0b9d and green.log. The synthetic Core reader exercise under the KE selector adds no real KE build of Core. Both detached trees matched their original overlays after reversing only their own changes. Coordinator removed those trees after integration. |
+| Focused execution | bash case.sh focused-core 160 at ad1b5915 passed 4 with 684 filtered. bash case.sh focused-engine 145 at bcb01a3b passed 5 with 346 filtered. Both used the earlier reader. | bash case.sh fault 150 changed only the selected send endpoint to read return at [relative.rs](../crates/nevrotick-engine/src/relative.rs) line 257. Variant f391d023, Nextest 100. Only the intended case failed at line 117 with 8 s instead of 4 s. All four neighbors passed. Harness exit 0 records detection. No generic mutation credit. |
+| Reader execution and recovery | bash py.sh test_engine_ke_dependency_profile test_verify test_phase_step_analysis on 8268c8b2 passed 26 KE and 119 Phase/Step controls. test_verify.exit 124 after 205 successes. tail.py matched the ordered discovery prefix including multiline statuses. Its single suffix run on c877b622 restarted the interrupted protocol-manifest case under a 105 s limit. All 41 passed in 26.431 s. | Fresh incremental review independently reconciled 246 distinct methods over 247 starts, identical reader sources, the equivalent fixture changes, 862 product inputs and all 73 policy pins. No uninterrupted 246-case pass on the repaired product. The two focused omission tests are included in the counts. |
+| Cleanup and changed bindings | tmp-cleanup.py matched the exact temporary manifest mutation and 176 entries created between the last test log write and timeout exit. No visible open handle. Docker mount warnings and three unreadable process entries retained. Removed only that abandoned fixture. Suffix scratch was empty. | bind.py rejected the prior candidate. The added Core identity updates both complete lists and only scripts/verify.py changed among protected helper pins. rebind.py rejected 8268c8b2 after the Clippy fix. It changed only the product digest and verified mutation admission remained closed. |
+
+**C4 checkpoint checks.** The private drivers use stable Rust 1.100.0,
+the admitted vendor and tools, isolated temporary targets and offline
+package commands. For each ordinary lane check format, GNU graph,
+compiler, Clippy, test discovery and execution, doctests, rustdoc and
+MSVC-target graph, compiler and Clippy. No native Windows test.
+The targeted source checks use the relevant package. They do not
+qualify the workspace or the release.
+
+- bash final-check.sh final-core final-default final ep1 strict
+  completed Core at 8268c8b2 in 109.76 s before the recorded Engine
+  Clippy stop. All 688 ordinary, 688 optimized and 119 documentation
+  cases passed. Preserve this identity. The later change to a private
+  Engine test has no dependency edge into Core. Its sources, test,
+  reader, tool and graph inputs are unchanged.
+- bash case.sh final-default-repair 245 completed default Engine on
+  c877b622 in 141.25 s. All 351 ordinary and 351 optimized cases
+  and 102 documentation cases passed. bash final-check.sh final ep1
+  strict continued with Engine KE. The ordinary lane passed 778 tests
+  and 103 doctests in 93.63 s.
+- The optimized KE archive fbddf502 passed build, discovery and
+  execution under the original common budget. The complete EP1 driver
+  took 155.19 s including admission and final inventory. All 778 names
+  matched the ordinary set with zero filtered. scripts/check-strict.py
+  --fixtures passed the bootstrap checks only. The pinned local Python
+  typing environment remains absent and the seven selected typing
+  interfaces were unchanged. No fresh Python type-check result.
+- python3 -IB results.py checked all 50 command log digests and
+  outcomes, inventory bookends, account and JUnit identities, target
+  retirement, the current product files and helper pins. Core has 3
+  mandatory names per profile and the 688 ordinary cases plus 119
+  doctest names exactly reconstruct the 807 baseline entries. Default
+  Engine requires 4 ordinary and 5 optimized names. KE retains all
+  777 prior cases plus the midpoint case. Its mandatory sets now have
+  43 and 44 names. No cross-profile sum or new coverage result.
+
+**Open gates and next observation.** python3 -IB admission.py checked
+c877b622. The service source reader refused a5236995 with four of
+1,015 inputs changed (both Rust tests, verify.py and the KE reader
+test). Require fresh service admission before dependent linking.
+The compiler snapshot, journal and Engine KE readers still refused.
+Five of 29 journal inputs and 33 of 60 KE pins differ or are missing.
+Quality, conditioned fit and conditioned window have 32/38, 18/29
+and 16/22 pin differences. Prior, feedback, address and source policy
+retain the C3 counts above. These observations do not authorize
+updating historical qualification by replacing digests. Storage
+11,481,665,536 bytes at admission remains below the stock19 floor
+17,179,869,184. Restore the reviewed input closures, tools, eligible
+storage and complete enumeration before dispatch. No generated
+campaign, no transferred score and no reset of the incomplete 473/509
+attempt. Retain 90% executable-line and 95% per-critical-file gates.
+No new wire decoder, format, production authority, package or service
+behavior in C4. Existing structured fuzz, AES, module sanitizer and
+OD-10 formal dispositions remain as above.
+
+**S2.1 and S1.2 next input check.** Use plan-code-change and the same
+numerical contract references for one design calculation before
+handoff. Check the existing source-quality formula against the
+[whole-window rule](s1.2-regression-readiness.md#source-quality-window-divisors--6-november-2026).
+Vary only the advertised dispersion or the current precision and
+require distinguishable results in the actual weighting consumer.
+No production precision from a historical capture. This calculation
+has no executable consumer credit.
+
+python3 -IB weighting.py used Fractions and the pinned Chrony formulas
+above. In units of 1/1024 s, use local elapsed 64, peer elapsed
+[60, 60, 52], historical quantum, peer precision and both capture
+allowances each 1, and prior frequency bounds ±1/64. Dispersion is 3.
+Peer distances are [5, 5, 9]. Changing only the last unsigned 16.16
+root dispersion word from 0 to 256 with zero root delays changes the
+last root distance to 13. At current precision 1/2048 s the correct
+third variance divisor is 64. Using historical precision gives 16.
+Using the root distance gives 256. The first two divisors stay 1.
+
+Next check the original receipt's conditional quality against the
+actual weighting input. Keep the immutable historical assumptions and
+a distinct current precision through the call. Require the exact peer
+distance and original row order. Changing only a root claim below its
+limit must preserve the divisor. At the advertised limit the Engine
+must refuse before any new row. Use the existing protected report
+and conditioned batch owners where reachable. Preserve the independent
+clock revision, withdrawal, trust, calibrated date, scale and quality
+requirements. A declared vector has no authority to admit the sample.
+The [ordinary path](../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs)
+still reaches MappingUnavailable after the preceding checks.
+
+**C4 handoff, 21:28 UTC.** Two corrections consumed. Both fresh
+reviews, plan reader and detached worker returns complete. No owned
+job, test target or temporary worktree remains. Preserve the C4
+manifest, repaired.files and handoff-with-docs.patch. Base 1a96b431,
+67 local paths including two existing untracked files, index
+ad3953be and 16 pre-existing trees unchanged. The §7 continuation and
+imported queue keep all V1 exits open. No hosted CI, native service,
+physical timing, package activation, signing or release credit here.
+David retains the exact qualified candidate decision.
+
+### Source publication after the midpoint checks — 13 December 2026
+
+David requested staging, signing and pushing the verified changes.
+Pause before implementing the quality weights example. The previous
+turn completed the midpoint and rate checks. Its 270-file manifest
+b0a56ee8, 59 implementation hashes, complete patch 8e59bb0f, 67 paths,
+16 prior worktrees, base 1a96b431 and clean index ad3953be matched
+on re-entry. Remote main had the same parent. The set includes the
+extracted clock map and the exact historical counter fixture.
+
+**Publication packet.** Apply the current §5 and §7 owners including
+the imported queue. Reuse unchanged P0/P1/P2/P6/P7 skill and trigger
+records. Apply qa-pre-commit, staged-candidate, configured-tooling,
+qa-context-checkpoint, qa-subagent-dispatch, qa-independent-review,
+qa-regression-selection, qa-environment-preflight, qa-static-checks,
+qa-contract-tests and qa-failure-triage. Three fresh read-only reviewers
+cover Rust product, service and package, and verification changes.
+Coordinator owns the index, materialization, combined checks, cleanup,
+signature and remote readback. Inspect the complete staged tree against
+the prior source and current tool inputs. Recheck the changed service
+binding, affected readers, workflow policy and repository scan.
+Keep evidence under ~/.local/share/nevrotick/publish-v1-20261213.G5NCK6aW.
+Allow one compiler, one reader suite and three light reviews with
+5 GiB storage and 1 GiB memory reserves or stricter tool rules.
+From 21:29 to 21:46 UTC allow one correction per failed development
+check, at most two corrections total. Preserve the earlier failures
+and qualification budgets. No native activation, release or formal
+job. Continue the weighting handoff after publication.

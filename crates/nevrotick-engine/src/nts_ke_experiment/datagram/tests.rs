@@ -162,6 +162,8 @@ pub(super) struct Script {
     read_after: Option<Instant>,
     /// Optional substitute for the trailing reading of the final scripted datagram.
     read_after_final: Option<Instant>,
+    /// Fixed nanosecond offsets for the bounded successor history controls.
+    read_schedule: Option<ReceiveSchedule>,
     /// Use the leading receive-return reading as the trailing reading.
     zero_width_receive_capture: bool,
     /// Apply the closed event on the selected completed receive capture.
@@ -207,6 +209,7 @@ impl Script {
             read_before_at_residue: None,
             read_after: None,
             read_after_final: None,
+            read_schedule: None,
             zero_width_receive_capture: false,
             revoke_after_read: None,
             send,
@@ -400,6 +403,12 @@ impl Script {
             None => captured,
         };
         let captured: SoftwareClock = self.fixture_wall(captured);
+        let captured: SoftwareClock = self
+            .read_schedule
+            .as_ref()
+            .map_or(captured, |schedule: &ReceiveSchedule| {
+                schedule.capture(self.receive_calls, captured)
+            });
         if let Some(captures) = &self.read_captures {
             assert!(
                 captures
@@ -6998,4 +7007,45 @@ fn original_absolute_expiry_ends_parked_receive_without_publication() -> Result<
         assert!(owner.last_receipt().is_none());
         Ok(())
     })
+}
+
+/// One datagram and its leading and trailing nanoseconds from a shared epoch.
+type ReceiveStep = (&'static [u8], u64, u64);
+
+/// Independent packet ordinals and brackets for one scripted successor.
+struct ReceiveSchedule {
+    /// First actual read supplies the common post-send epoch for comparison after join.
+    epoch: Arc<std::sync::OnceLock<Instant>>,
+    /// One fixed bracket per actual read.
+    steps: &'static [ReceiveStep],
+}
+
+impl ReceiveSchedule {
+    /// Build the finite read queue for the original endpoint.
+    #[cfg(any(windows, target_os = "linux"))]
+    fn packets(&self, peer: SocketAddr) -> Vec<ScriptRead> {
+        self.steps
+            .iter()
+            .map(|&(packet, _, _)| ScriptRead::Packet(packet, peer))
+            .collect()
+    }
+
+    /// Override only monotonic readings at the actual scripted receive.
+    /// # Panics
+    /// Fail on excess reads or if host processing has not reached the fixture times.
+    fn capture(&self, ordinal: usize, actual: SoftwareClock) -> SoftwareClock {
+        let (_, start, end): ReceiveStep = self.steps[ordinal - 1];
+        let epoch: Instant = *self.epoch.get_or_init(|| {
+            // All offsets are below 100 ns. Wait once for a coarse host tick.
+            std::thread::sleep(Duration::from_millis(1));
+            actual.monotonic()
+        });
+        let mono_after: Instant = epoch + Duration::from_nanos(end);
+        assert!(mono_after <= Instant::now());
+        SoftwareClock {
+            mono: epoch + Duration::from_nanos(start),
+            mono_after,
+            ..actual
+        }
+    }
 }

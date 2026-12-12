@@ -123,8 +123,17 @@ variants on historical candidate `964a9573` have scoped accounting;
 37 Windows-only gaps and native/generation gates remain. Recurring native
 operation is not enabled by the probe.
 
-Current Core/Engine source work follows the bounded supplier/receiver child in
-[development §7](docs/plans/development-plan.md#resume-in-dependency-order--23-november-2026).
+The [12 December Core and Engine checkpoint](tasks/engine-transport-pilot.md#signed-core-and-engine-source-checkpoint--12-december-2026)
+keeps overlapping clock constraints until the first measured interval.
+The Engine checks time order across protected exchanges and detects a
+power event between jobs. The [local follow-up](tasks/engine-transport-pilot.md#p2-r1-receiving-time-before-second-job-submission--13-december-2026)
+also checks that a second job starts no earlier than the latest
+processing time observed for the first. Without a qualified mapping
+to the local clock, the Engine still reports `MappingUnavailable`
+and leaves production Core history unchanged.
+
+[Development §7](docs/plans/development-plan.md#current-v1-continuation)
+tracks the remaining work on clock observations and withdrawal.
 Independent physical-reference qualification remains blocked under its
 [recorded disposition](tasks/windows11-integration.md#reference-feasibility-disposition--26-november-2026);
 unchanged equipment questions do not restart it. Source preparation and independent

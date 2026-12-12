@@ -381,12 +381,12 @@ impl SourceLine {
         let original: FixtureChartFrames = self.basis.frames;
         if self.context.frame() != original.source_frame()
             || self.context.generation() != original.source_generation()
-            || original.source_frame() != map.basis.frames.source_frame()
-            || original.source_generation() != map.basis.frames.source_generation()
+            || original.source_frame() != map.frames().source_frame()
+            || original.source_generation() != map.frames().source_generation()
             || at < self.basis.domain.start()
             || at > self.basis.domain.end()
-            || at < map.reference.monotonic
-            || at > map.valid_until
+            || at < map.reference().monotonic
+            || at > map.valid_until()
         {
             return Err(FixtureAutomaticError::CurrentPhysicalUnavailable);
         }
@@ -403,11 +403,11 @@ impl SourceLine {
                 self.basis.coefficients[3],
             ),
             accepted_chart_reference: self.basis.domain.common_reference(),
-            actual_phase_seconds: map.numbers.phase(),
-            actual_phase_error_seconds: map.numbers.phase_error(),
-            actual_rate_seconds_per_second: map.numbers.rate(),
-            actual_rate_error_seconds_per_second: map.numbers.rate_error(),
-            actual_reference: map.reference.monotonic,
+            actual_phase_seconds: map.numbers().phase(),
+            actual_phase_error_seconds: map.numbers().phase_error(),
+            actual_rate_seconds_per_second: map.numbers().rate(),
+            actual_rate_error_seconds_per_second: map.numbers().rate_error(),
+            actual_reference: map.reference().monotonic,
             at,
         })
         .map_err(|source| FixtureAutomaticError::Prediction { source })
@@ -1040,7 +1040,7 @@ impl<'chart> FixturePhasePlanOwner<'_, 'chart> {
         // Out-of-segment completion retains Known facts; expired prediction is
         // separately recorded after actual cursor consumption.
         for point in points.into_iter().flatten() {
-            if point.monotonic <= map.valid_until {
+            if point.monotonic <= map.valid_until() {
                 // Retain the first derived exact witness in this staged value;
                 // independently checking each point loses their relationship.
                 map = map

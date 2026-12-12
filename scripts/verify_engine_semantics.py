@@ -31,6 +31,9 @@ ROW = "product-tests:" + PACKAGE
 DIRECTORY = "crates/nevrotick-engine/src/nts_ke_experiment/"
 PREFIX = "nts_ke_experiment::"
 WALL_SECONDS = 120
+STAGING_ROOT = Path("/tmp")
+DISK_RESERVE = 5 * 1024 ** 3
+CARGO_CONFIG = b'[source.crates-io]\nreplace-with = "reviewed"\n[source.reviewed]\ndirectory = "/vendor"\n'
 
 
 class Challenge(NamedTuple):
@@ -47,7 +50,7 @@ CHALLENGES = {
     "timestamp": Challenge(
         "datagram.rs", "send_before.software().monotonic_after(),", "send_before.software().monotonic(),",
         "datagram::tests::managed_send_return_and_first_read_require_ordered_observations",
-        "datagram/tests.rs:5984:5", "assertion `left == right` failed: return start "),
+        "datagram/tests.rs:5993:5", "assertion `left == right` failed: return start "),
     "generation": Challenge(
         "power_target.rs", "state.epoch = self.epoch.checked_add(1);", "state.epoch = Some(self.epoch);",
         "power_target::tests::retirement_fences_old_preparation_and_stop_scope",
@@ -57,7 +60,7 @@ CHALLENGES = {
         "association/ledger.rs", "guard.control.commit(now)?;\n                submission.identity",
         "guard.control.commit(now)?;\n                Arc::clone(&control.first_receipt_identity)",
         "datagram::tests::recovery_tests::worker_tests::whole_job_protected_history_retains_nonzero_and_zero_timestamps",
-        "recovery/worker_tests.rs:7308:5", "KE-HIST-01-socket-identity"),
+        "recovery/worker_tests.rs:7501:5", "KE-HIST-01-socket-identity"),
     "owner": Challenge(
         "recovery.rs", "!std::ptr::eq(committed_control, self.receiver.control)",
         "committed_control.origin != self.receiver.control.origin",
@@ -149,69 +152,134 @@ def observe(xml: bytes, exit_code: int, fault: Challenge | None) -> None:
         raise ValueError("Incomplete semantic test selection or contradictory totals.")
 
 
+def stop_reason(deadline: float, pending: int = 0) -> str | None:
+    """Return a closed runner code for an expired case or insufficient staging headroom."""
+    if time.monotonic() >= deadline:
+        return "SEMANTIC_DEADLINE"
+    try:
+        available = shutil.disk_usage(STAGING_ROOT).free
+    except OSError:
+        return "SEMANTIC_DISK_UNAVAILABLE"
+    if available < DISK_RESERVE + pending:
+        return "SEMANTIC_DISK_RESERVE"
+    return None
+
+
+def require_budget(deadline: float, pending: int = 0) -> None:
+    """Refuse the next effect unless the remaining logical bytes fit above the reserve."""
+    if reason := stop_reason(deadline, pending):
+        raise ValueError(reason)
+
+
+def replacements(files: dict[str, str], sizes: dict[str, int], fault: Challenge | None) -> dict[str, bytes]:
+    """Plan exact rewrites from admitted bytes so their growth is charged before staging."""
+    def admitted(name: str) -> bytes:
+        """Reject changed bytes or lengths before using them for a replacement."""
+        if name not in files:
+            raise ValueError("Unadmitted semantic source.")
+        with (ROOT / name).open("rb") as stream:
+            raw = stream.read(sizes[name] + 1)
+        if len(raw) != sizes[name] or hashlib.sha256(raw).hexdigest() != files[name]:
+            raise ValueError("Product snapshot changed.")
+        return raw
+
+    config = ".config/nextest.toml"
+    changes = {config: verify.product_nextest(admitted(config).decode()).encode()}
+    if fault:
+        name = DIRECTORY + fault.source
+        changes[name] = substitute(admitted(name), fault)
+    return changes
+
+
+def copy_input(name: str, path: Path, size: int, pending: int, deadline: float) -> None:
+    """Copy exactly one planned input in bounded chunks, stopping on size or budget drift."""
+    require_budget(deadline, pending)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with (ROOT / name).open("rb") as original, path.open("xb") as target:
+        while size:
+            data = original.read(min(size, 1024 ** 2))
+            if not data:
+                raise ValueError("Product snapshot shrank during staging.")
+            require_budget(deadline, pending)
+            target.write(data)
+            pending -= len(data)
+            size -= len(data)
+        if original.read(1):
+            raise ValueError("Product snapshot grew during staging.")
+
+
 def run_case(toolchain: Path, nextest: Path, vendor: Path, files: dict[str, str],
              command: list[str], fault: Challenge | None, deadline: float, receipt: Path) -> dict:
     """Run one fresh isolated build, bound its output, and remove the entire copy on return."""
-    with tempfile.TemporaryDirectory(dir="/tmp", prefix="nevrotick-ke-semantic-") as base:
+    require_budget(deadline)
+    sizes = {name: (ROOT / name).stat().st_size for name in files}
+    pending = len(CARGO_CONFIG) + sum(sizes.values())
+    require_budget(deadline, pending)
+    changes = replacements(files, sizes, fault)
+    growth = {name: max(0, len(data) - sizes[name]) for name, data in changes.items()}
+    pending += sum(growth.values())
+    require_budget(deadline, pending)
+    with tempfile.TemporaryDirectory(dir=STAGING_ROOT, prefix="nevrotick-ke-semantic-") as base:
         source, work = Path(base) / "source", Path(base) / "work"
         (work / "cargo-home").mkdir(parents=True)
         (work / "fixture").mkdir()
-        (work / "cargo-home/config.toml").write_text(
-            '[source.crates-io]\nreplace-with = "reviewed"\n[source.reviewed]\ndirectory = "/vendor"\n')
-        for name in files:
-            path = source / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / name, path)
+        require_budget(deadline, pending)
+        (work / "cargo-home/config.toml").write_bytes(CARGO_CONFIG)
+        pending -= len(CARGO_CONFIG)
+        for name, size in sizes.items():
+            copy_input(name, source / name, size, pending, deadline)
+            pending -= size
+        require_budget(deadline, pending)
         if verify.inventory(source) != files:
             raise ValueError("Product snapshot changed.")
         effective = files.copy()
-        config = ".config/nextest.toml"
-        (source / config).write_text(verify.product_nextest((source / config).read_text()))
-        effective[config] = verify.sha256(source / config)
-        if fault:
-            name = DIRECTORY + fault.source
-            if name not in files:
-                raise ValueError("Unadmitted semantic source.")
-            path = source / name
-            path.write_bytes(substitute(path.read_bytes(), fault))
-            effective[name] = verify.sha256(path)
-
-        def guard() -> str | None:
-            """Stop a live invocation on exhausted time or disk reserve."""
-            if time.monotonic() >= deadline or shutil.disk_usage(work).free < 5 * 1024 ** 3:
-                return "Semantic check resource limit reached."
-            return None
+        for name, data in changes.items():
+            require_budget(deadline, pending)
+            (source / name).write_bytes(data)
+            pending -= growth[name]
+            effective[name] = hashlib.sha256(data).hexdigest()
 
         def run(label: str, argv: list[str]) -> str:
             """Launch only the sandbox probe or the fixed Nextest row within the remaining allowance."""
             invocation = verify.sandbox(toolchain, work, source, vendor, argv, nextest,
                                         lane="portable", label=label, profile=PROFILE)
-            if verify.inventory(source) != effective or guard():
-                raise ValueError("Changed semantic inputs or exhausted budget.")
+            if verify.inventory(source) != effective:
+                raise ValueError("Changed semantic inputs.")
+            require_budget(deadline)
             limits = verify.command_resources("portable", label, argv, profile=PROFILE)
             remaining = min(limits["wall_seconds"], deadline - time.monotonic())
             if remaining <= 0:
                 raise ValueError("No semantic execution time remains.")
             result = verify.ENV.run(invocation, cwd=ROOT, timeout=remaining,
                                     environment={"PATH": "/usr/bin:/bin", "NEVROTICK_SYNTHETIC_CREDENTIAL": "control"},
-                                    max_output=4 * 1024 ** 2, resource_guard=guard)
-            if guard() or result["failure"] or verify.inventory(source) != effective:
+                                    max_output=4 * 1024 ** 2, resource_guard=lambda: stop_reason(deadline),
+                                    wall_deadline=deadline)
+            # ENV owns the bounded failure reasons. Never include child output or command arguments.
+            print(json.dumps({"child": label, "exit_code": result["exit_code"],
+                              "failure": result["failure"]}), flush=True)
+            require_budget(deadline)
+            if result["failure"] is not None or verify.inventory(source) != effective:
                 raise ValueError("Semantic execution interrupted or inputs changed.")
             if label != ROW:
+                if result["exit_code"] != 0:
+                    raise ValueError("Semantic boundary probe failed.")
                 return verify.ENV.require_ok(result)
             report = work / "target/nextest/default/junit.xml"
             if (not report.is_file() or report.resolve(strict=True) != report or report.stat().st_nlink != 1
                     or report.stat().st_size > 4 * 1024 ** 2):
                 raise ValueError("Missing or invalid semantic report.")
             xml = report.read_bytes()
+            require_budget(deadline, len(xml) if receipt.parent.stat().st_dev == work.stat().st_dev else 0)
             with receipt.open("xb") as stream:
                 stream.write(xml)
             observe(xml, result["exit_code"], fault)
+            require_budget(deadline)
             print(json.dumps({"exit": result["exit_code"], "executed": sorted(SELECTED),
                               "observed_failure": PREFIX + fault.observer if fault else None,
                               "assertion": fault.assertion if fault else None}), flush=True)
             return hashlib.sha256(xml).hexdigest()
 
+        require_budget(deadline)
         verify.boundary_control(run)
         if os.path.lexists(work / "target"):
             raise ValueError("Semantic build output must be fresh.")

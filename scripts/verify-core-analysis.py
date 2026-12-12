@@ -8381,9 +8381,20 @@ PHASE_STEP_REQUIRED_TESTS = (PHASE_PLAN_REQUIRED_TESTS | frozenset(
     "regression::chart::roundoff::frequency_prior::tests::active_ratio_span_signature_preserves_distinct_clock_duration_types",
     "regression::chart::roundoff::frequency_prior::tests::active_ratio_span_checks_nonunit_zero_and_exact_integer_boundaries",
     "baseline_publication_and_transfer_both_require_consistent_current_clocks",
+    "baseline_settlement_rechecks_the_longer_reference_after_issue_map_expiry",
     "baseline_transfer_rechecks_each_original_operation_cutoff",
     "baseline_transfer_requires_remaining_map_lifetime",
     "baseline_transfer_retains_first_exact_clock_witness",
+    "reference_input::rate_delivery::phase_plan::tests::baseline_no_effect_after_map_expiry_consumes_without_extrapolating_ratio",
+    "reference_input::rate_delivery::phase_plan::tests::baseline_terminal_relation_retains_first_known_and_no_effect_observations",
+    "reference_input::rate_delivery::phase_plan::tests::checked_controller_map_keeps_nonunit_ratio_and_inclusive_chart_end",
+    "reference_input::rate_delivery::phase_plan::tests::controller_basis_captures_and_checks_every_geometry_component_bit",
+    "reference_input::rate_delivery::phase_plan::tests::exact_clock_ratio_witness_distinguishes_full_u64_precision_neighbor",
+    "reference_input::rate_delivery::phase_plan::tests::origin_only_maps_preserve_both_extrema_until_first_motion",
+    "reference_input::rate_delivery::phase_plan::tests::private_clock_relation_rejects_each_order_fault_before_subtraction",
+    "reference_input::rate_delivery::phase_plan::tests::private_controller_map_observe_rechecks_context_and_expiry",
+    "reference_input::rate_delivery::phase_plan::tests::raw_controller_map_validation_rejects_each_relationship_with_healthy_restoration",
+    "reference_input::rate_delivery::phase_plan::tests::rebound_map_requires_the_entire_issuing_horizon_inside_the_replacement",
     "known_automatic_baseline_keeps_prediction_cause_across_map_expiry",
     "matched_step_accounts_actual_effect_and_requires_fresh_evidence_for_both_signs",
     "matched_step_accounts_unexpected_actual_rate_before_refusing_continuation",
@@ -8439,7 +8450,14 @@ PHASE_STEP_REQUIRED_DOCTESTS = (
     (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticCorrectionProfile", False, 1),
     (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticCorrectionProfile", True, 2),
     (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticProposal", True, 1),
-    *(row for row in BASELINE_FEEDBACK_REQUIRED_DOCTESTS if row[0] in PHASE_STEP_SUBJECTS.values()),
+    # Re-exports preserve public paths. Rustdoc reports the declaring module.
+    *(row for row in BASELINE_FEEDBACK_REQUIRED_DOCTESTS
+      if row[0] in PHASE_STEP_SUBJECTS.values() and row[1] not in {
+          "reference_input::rate_delivery::phase_plan::FixtureControllerClockMap",
+          "reference_input::rate_delivery::phase_plan::FixtureControllerClockMapInput",
+      }),
+    (PHASE_STEP_SUBJECTS["clock_map"], "reference_input::rate_delivery::phase_plan::clock_map::FixtureControllerClockMap", True, 2),
+    (PHASE_STEP_SUBJECTS["clock_map"], "reference_input::rate_delivery::phase_plan::clock_map::FixtureControllerClockMapInput", True, 1),
     (PHASE_STEP_SUBJECTS["adaptive_horizon"], "reference_input::rate_delivery::phase_plan::adaptive::FixtureAdaptiveHorizonProfile", False, 1),
     (PHASE_STEP_SUBJECTS["adaptive_horizon"], "reference_input::rate_delivery::phase_plan::adaptive::FixtureAdaptiveHorizonProfile", True, 2),
     (PHASE_STEP_SUBJECTS["reference_input"], "reference_input::FixtureAchievedPhaseCompletion", True, 1),
@@ -8483,6 +8501,7 @@ _PHASE_STEP_GROUPED_REQUIRED_ROOTS: tuple[tuple[str, tuple[str, ...]], ...] = (
     )),
     ('frequency_prior', (
         'baseline_publication_and_transfer_both_require_consistent_current_clocks',
+        'baseline_settlement_rechecks_the_longer_reference_after_issue_map_expiry',
         'baseline_transfer_rechecks_each_original_operation_cutoff',
         'baseline_transfer_requires_remaining_map_lifetime',
         'baseline_transfer_retains_first_exact_clock_witness',
@@ -8606,7 +8625,7 @@ def _phase_plan_role() -> ConditionedAnalysisRole:
 
 
 def _phase_step_role() -> ConditionedAnalysisRole:
-    """Select nine whole changed files; coverage uses the complete Core test graph."""
+    """Select ten whole files and cover the complete Core test graph."""
     return ConditionedAnalysisRole(
         PHASE_STEP_SUBJECT, "Phase-step", PHASE_STEP_SCOPE, PHASE_STEP_FIXED,
         PHASE_STEP_BOUND_INPUTS, PHASE_STEP_REQUIRED_TESTS, PHASE_STEP_REQUIRED_DOCTESTS, (), "grouped")
@@ -9363,7 +9382,7 @@ def frequency_inventory_bindings(policy, *, required=False, role=None):
     """Admit none before discovery or this role's complete owner union, never a partial map."""
     role = _frequency_analysis_role(role)
     owners = role.scope.select("all")
-    count = ("nine" if role.selector == PHASE_STEP_SUBJECT else
+    count = ("ten" if role.selector == PHASE_STEP_SUBJECT else
              "five" if role.selector == BASELINE_FEEDBACK_SUBJECT else "four")
     rows = policy.get("mutation_inventories")
     if type(rows) is not dict or (not rows and required):
@@ -9402,7 +9421,7 @@ def frequency_selected_owners(policy, cohort_id, *, role=None):
         return dict(owners)
     if type(cohort_id) is not str or cohort_id not in owners:
         raise Incomplete(f"{role.label} cohort must name one of its "
-            + ("nine" if role.selector == PHASE_STEP_SUBJECT else
+            + ("ten" if role.selector == PHASE_STEP_SUBJECT else
                "five" if role.selector == BASELINE_FEEDBACK_SUBJECT else "four") + " fixed owners.")
     return {cohort_id: owners[cohort_id]}
 
@@ -9612,7 +9631,7 @@ def _execute_frequency_role(args, report, role, read_policy, contracts):
             or args.lane not in allowed_lanes
             or getattr(args, "inventory_admission", None) or getattr(args, "cohort_plan", None)):
         raise Incomplete(f"{role.label} requires its exact stable-only "
-            + ("nine" if role.selector == PHASE_STEP_SUBJECT else
+            + ("ten" if role.selector == PHASE_STEP_SUBJECT else
                "five" if role.selector == BASELINE_FEEDBACK_SUBJECT else "four") + "-owner role.")
     policy = (read_phase_step_policy(ROOT, allow_pending_rosters=args.lane == "inventory")
               if role.selector == PHASE_STEP_SUBJECT else read_policy(ROOT))
@@ -9820,6 +9839,16 @@ _PHASE_STEP_COUNTER_GUARD_PARENT = (
     "crates/time-core/tests/private/phase_plan_lifecycle.rs",
     "cbd92ed6b3d7cd03dc04689e503916fb6553a5cea0f1ceaa213d14145085c0f5",
 )
+# The grouped counter imports the same tracked helper through a revised
+# map API. Keep both ends bound together, independently of legacy evidence.
+_PHASE_STEP_GROUPED_COUNTER_SOURCE = (
+    _PHASE_STEP_COUNTER_SOURCE[0],
+    "774c61253f7953cb5c9c750c1d61e534faf4bd3dd1c9aa798b02422b5fb6cba3",
+)
+_PHASE_STEP_GROUPED_COUNTER_GUARD_PARENT = (
+    _PHASE_STEP_COUNTER_GUARD_PARENT[0],
+    "8f83fe453006c2d105b72d520f83a0fcde9152366ca0b558f33f4220681ed397",
+)
 _PHASE_STEP_INTEGRATION_GUARD_CHILDREN = frozenset({
     "crates/time-core/tests/private/step_contracts.rs",
     "crates/time-core/tests/private/step_qualification.rs",
@@ -9837,8 +9866,15 @@ def _phase_step_tracked_guard_source(source_root, identity, name, source, test, 
             or name not in {_PHASE_STEP_COUNTER_SOURCE[0], *_PHASE_STEP_INTEGRATION_GUARD_CHILDREN}):
         return source
     if name == _PHASE_STEP_COUNTER_SOURCE[0]:
-        child, child_sha = _PHASE_STEP_COUNTER_SOURCE
-        parent, parent_sha = _PHASE_STEP_COUNTER_GUARD_PARENT
+        layout = _captured_core_test_layout(source_root, identity)
+        if layout != _frequency_analysis_role(role).test_layout:
+            raise Incomplete("Phase-step imported guard layout differs from the selected role.")
+        if layout == "grouped":
+            child, child_sha = _PHASE_STEP_GROUPED_COUNTER_SOURCE
+            parent, parent_sha = _PHASE_STEP_GROUPED_COUNTER_GUARD_PARENT
+        else:
+            child, child_sha = _PHASE_STEP_COUNTER_SOURCE
+            parent, parent_sha = _PHASE_STEP_COUNTER_GUARD_PARENT
         target = "--lib"
     else:
         # These two existing includes and their unique tests are code-owned by
@@ -10689,9 +10725,11 @@ _PHASE_STEP_RESULT_TESTS: dict[str, tuple[tuple[str, str], tuple[str, ...]]] = {
 # Current grouped expected Result names; the legacy table above is unchanged.
 _PHASE_STEP_GROUPED_RESULT_TESTS: dict[str, tuple[tuple[str, str], tuple[str, ...]]] = {
     'reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_arithmetic_failure_commits_final_cursor_target_and_actual_facts':
-        _PHASE_STEP_RESULT_TESTS['reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_arithmetic_failure_commits_final_cursor_target_and_actual_facts'],
+        (_PHASE_STEP_GROUPED_COUNTER_SOURCE,
+         _PHASE_STEP_RESULT_TESTS['reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_arithmetic_failure_commits_final_cursor_target_and_actual_facts'][1]),
     'reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_fresh_recovery_retains_counter_witness_and_rejects_old_absolute_map':
-        _PHASE_STEP_RESULT_TESTS['reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_fresh_recovery_retains_counter_witness_and_rejects_old_absolute_map'],
+        (_PHASE_STEP_GROUPED_COUNTER_SOURCE,
+         _PHASE_STEP_RESULT_TESTS['reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_fresh_recovery_retains_counter_witness_and_rejects_old_absolute_map'][1]),
     'phase_plan::step_diagnostics::matched_step_retirement_diagnostics_preserve_provenance_after_sole_transfer':
         _PHASE_STEP_RESULT_TESTS['step_diagnostics::matched_step_retirement_diagnostics_preserve_provenance_after_sole_transfer'],
     'reference_input::rate_delivery::phase_plan::automatic::comparison_tests::automatic_error_diagnostics_keep_closed_text_and_original_typed_sources':
@@ -11898,7 +11936,7 @@ def frequency_cohort_union(args, report, policy, role):
     paths = getattr(args, "cohort_receipt", [])
     if args.cohort_id is not None or len(paths) != len(owners) or any(not path.is_absolute() for path in paths):
         raise Incomplete(f"{role.label} union requires "
-            + ("nine" if role.selector == PHASE_STEP_SUBJECT else
+            + ("ten" if role.selector == PHASE_STEP_SUBJECT else
                "five" if role.selector == BASELINE_FEEDBACK_SUBJECT else "four")
             + " distinct complete named-owner receipts.")
     # The custodian sees the original spelling before resolve can hide a link.
@@ -11959,7 +11997,7 @@ def frequency_cohort_union(args, report, policy, role):
     report.update(owned_output=str(args.output_dir), subjects=owners,
         candidate_sha256=policy["candidate_sha256"], source_sha256=identity,
         mutation_cohort_union=leaves, qualification_passed=True, mutation_union_passed=True,
-        full_role_qualification=False, scope=("Complete nine-owner mutation union only; coverage/contracts/native Windows remain separate."
+        full_role_qualification=False, scope=("Complete ten-owner mutation union only. Coverage, contracts and native Windows remain separate."
             if role.selector == PHASE_STEP_SUBJECT else
             "Complete five-owner mutation union only; coverage/contracts/native Windows remain separate."
             if role.selector == BASELINE_FEEDBACK_SUBJECT else
@@ -11969,7 +12007,7 @@ def frequency_cohort_union(args, report, policy, role):
 def _main_frequency_role(args, role, execute_role):
     """Keep scoped lane/cohort success distinct from complete role or product qualification."""
     report = {"status": "incomplete", "selected_lane": args.lane,
-        "scope": (("Complete selected perimeter: adaptive phase/explicit step/automatic nine-owner " if role.selector == PHASE_STEP_SUBJECT else
+        "scope": (("Phase-step ten-owner " if role.selector == PHASE_STEP_SUBJECT else
                    "Baseline-feedback five-owner " if role.selector == BASELINE_FEEDBACK_SUBJECT
                    else "Conditional frequency four-owner ") + args.lane),
         "qualification_passed": False, "native_qualification": "not performed"}

@@ -190,6 +190,7 @@ PHASE_STEP_SUBJECTS = (
     ("frequency_numeric", "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs"),
     ("automatic_selector", "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs"),
     ("automatic_numeric", "crates/time-core/src/regression/chart/roundoff/automatic.rs"),
+    ("clock_map", "crates/time-core/src/reference_input/rate_delivery/phase_plan/clock_map.rs"),
 )
 
 
@@ -3767,7 +3768,7 @@ def phase_step_role_facts():
 
 
 def require_phase_step_role(scope, policy):
-    """Admit nine complete files, unchanged gates and only closed exact reviews."""
+    """Admit ten complete files, unchanged gates and only closed exact reviews."""
     facts = phase_step_role_facts()
     extra = {"source_file_count", "candidate_sha256", "inputs_sha256", "mutation_inventories",
              "mutation_equivalences", "test_inventories", "scope"}
@@ -3781,7 +3782,7 @@ def require_phase_step_role(scope, policy):
             or type(policy.get("mutation_jobs")) is not int or policy["mutation_jobs"] not in {10, 8, 6}
             or any(type(value) is not int for value in policy["external_consumer_limits"].values())
             or not phase_step_equivalences_valid(policy)):
-        raise Incomplete("Phase-step requires its exact nine-file stable role and unchanged gates.")
+        raise Incomplete("Phase-step requires its exact ten-file stable role and unchanged gates.")
     if policy["campaigns_admitted"]:
         _phase_step_campaign_metadata(policy)
 
@@ -3810,7 +3811,7 @@ def _phase_step_campaign_metadata(policy):
                    or re.fullmatch(r"[a-f0-9]{64}", row["sha256"]) is None for row in rows.values())
             or sum(row["count"] for row in rows.values()) > 2048
             or type(rosters) is not dict or set(rosters) != {"baseline", "coverage"}):
-        raise Incomplete("Phase-step campaign requires complete current source, rosters and nine reviewed inventories.")
+        raise Incomplete("Phase-step campaign requires complete current source, rosters and ten reviewed inventories.")
     for names in rosters.values():
         if (type(names) is not list or not 0 < len(names) <= 4096
                 or any(type(name) is not str or not 0 < len(name) <= 512

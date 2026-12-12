@@ -29,6 +29,25 @@ class AnalysisPolicyAdmissionTests(unittest.TestCase):
     def test_current_native_configurations_are_a_healthy_control(self):
         STRICT.require_analysis_configuration(self.config)
 
+    def test_series_rebind_requires_exact_scope_and_exclusive_scheduling(self) -> None:
+        """Reject overlap, a missing case or accidental serialization of unrelated tests."""
+        config = self.config[".config/nextest.toml"]
+        STRICT.require_nextest_configuration(config)
+        rule, = config["profile"]["default"]["overrides"]
+        invalidation = "test(=invalidation_preserves_first_completion_and_marks_third_not_started)"
+        self.assertEqual(rule["filter"].count(invalidation), 1)
+        for replacement in (
+            [],
+            [{**rule, "threads-required": 11}],
+            [{**rule, "filter": rule["filter"].replace(invalidation, "test(=other)")}],
+            [{**rule, "filter": "all()"}],
+            [rule, rule],
+        ):
+            with self.subTest(replacement=replacement), self.assertRaises(STRICT.ENV.Incomplete):
+                changed = copy.deepcopy(config)
+                changed["profile"]["default"]["overrides"] = replacement
+                STRICT.require_nextest_configuration(changed)
+
     def test_read_configuration_rejects_each_observed_weakening(self):
         for file, before, after in (
             (".cargo/audit.toml", "stale = false", "stale = true"),

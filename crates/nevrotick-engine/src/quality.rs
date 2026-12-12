@@ -50,7 +50,10 @@ use time_domain::{RationalSecondsError, RationalSign, RoundedRationalSeconds};
 
 use super::{ExperimentalMeasurement, MeasurementRefusal, TransportFacts};
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
-use super::{ManagedProtectedReceipt, ManagedProtectedReport, ManagedProtectedTerminal};
+use super::{
+    ManagedProtectedReceipt, ManagedProtectedReport,
+    nts_ke_experiment::managed_preview::MeasuredReceipt,
+};
 
 /// Decimal scale in the exact local-interval and corrected-RTT numerators.
 const NANOS_PER_SECOND: i128 = 1_000_000_000;
@@ -952,12 +955,8 @@ impl ManagedProtectedReport {
         &'a self,
         assumptions: &'a DeclaredQualityAssumptions,
     ) -> Option<Result<ConditionalQuality<'a, ManagedProtectedReceipt>, QualityRefusal>> {
-        let receipt: &ManagedProtectedReceipt = self.first()?;
-        let measurement: Result<ExperimentalMeasurement, MeasurementRefusal> =
-            self.first_measurement()?;
         Some(evaluate_protected_quality(
-            receipt,
-            measurement,
+            self.first_measured_receipt()?,
             assumptions,
         ))
     }
@@ -975,14 +974,10 @@ impl ManagedProtectedReport {
         &'a self,
         assumptions: &'a DeclaredQualityAssumptions,
     ) -> Option<Result<ConditionalQuality<'a, ManagedProtectedReceipt>, QualityRefusal>> {
-        match self.terminal() {
-            ManagedProtectedTerminal::Ordinary(receipt) => self.terminal_measurement().map(
-                |measurement: Result<ExperimentalMeasurement, MeasurementRefusal>| {
-                    evaluate_protected_quality(receipt, measurement, assumptions)
-                },
-            ),
-            ManagedProtectedTerminal::Restriction(_) | ManagedProtectedTerminal::Refused(_) => None,
-        }
+        Some(evaluate_protected_quality(
+            self.terminal_measured_receipt()?,
+            assumptions,
+        ))
     }
 }
 
@@ -991,11 +986,13 @@ impl ManagedProtectedReport {
 /// Preserve the original measurement refusal before reaching the shared quality checks.
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 fn evaluate_protected_quality<'a>(
-    receipt: &'a ManagedProtectedReceipt,
-    measurement: Result<ExperimentalMeasurement, MeasurementRefusal>,
+    measured: MeasuredReceipt<'a>,
     assumptions: &'a DeclaredQualityAssumptions,
 ) -> Result<ConditionalQuality<'a, ManagedProtectedReceipt>, QualityRefusal> {
-    let measurement: ExperimentalMeasurement = measurement.map_err(QualityRefusal::Measurement)?;
+    let receipt: &'a ManagedProtectedReceipt = measured.original();
+    let measurement: ExperimentalMeasurement = measured
+        .into_measurement()
+        .map_err(QualityRefusal::Measurement)?;
     let claims: QualityClaims = QualityClaims {
         precision: receipt.peer_precision_exponent(),
         root_delay: receipt.peer_root_delay_bits(),

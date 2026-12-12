@@ -21,6 +21,7 @@ from windows_pe import pe_image_declarations
 
 sys.path.insert(0, str(producer.stage.ROOT / "scripts/tests"))
 from test_windows_pe import _image, _OBSERVE_GUID, _OPTIONAL, _pdb, _UI_GUID, _ui_resource_image, linked_ui_entry_fixture
+from test_windows_versioninfo import _FIXED, _MANIFEST, record, version_resource
 
 FOUNDATION: str = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"
 TRUSTED_LAUNCH: str = "http://schemas.microsoft.com/appx/manifest/trustedlaunch/windows10"
@@ -599,18 +600,20 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                 self.assertFalse(self.output.exists())
                 read_roles.assert_not_called()
 
-    def guarded_fixture(self, *, version: bytes = b"exact version resource", generation: str | None = None,
+    def guarded_fixture(self, *, version: bytes | None = None, generation: str | None = None,
                         missing_guard: bool = False, stale_tray: bool = False,
                         with_entry_object: bool = False) -> tuple[tuple[str, ...], bytes]:
         """Write inert PE/PDB and baseline entry inputs for the actual guarded reader."""
         export: Path = self.root / "guarded-ui"
         export.mkdir(mode=0o700, exist_ok=True)
-        expected_version: bytes = b"exact version resource"
-        manifest: bytes = b"exact manifest resource"
-        self.ui = bytes(_ui_resource_image(expected_version, manifest))
+        strings: dict[str, str] = {"OriginalFilename": "nevrotick-ui.exe", "ProductName": "NevroTick"}
+        expected_version: bytes = version_resource(fields=tuple(
+            record(name, (value + "\0").encode("utf-16-le"), 1) for name, value in strings.items()
+        ))
+        self.ui = bytes(_ui_resource_image(expected_version, _MANIFEST))
         self.ui_path.write_bytes(self.ui)
         self.handoff_report["files"][self.ui_path.name]["sha256"] = sha256(self.ui).hexdigest()
-        image: bytearray = _ui_resource_image(version, manifest)
+        image: bytearray = _ui_resource_image(expected_version if version is None else version, _MANIFEST)
         entry_fields: dict[str, object]
         if with_entry_object:
             image, entry_object, map_text = linked_ui_entry_fixture(image)
@@ -662,8 +665,13 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                 "symbols": {"path": "original/nevrotick_ui.pdb", "sha256": sha256(symbols).hexdigest(),
                             "guid": "12345678-9abc-def0-1234-56789abcdef0", "age": 1},
             },
-            "ui_versioninfo": {"image_sha256": image_hash, "generation_sha256": generation,
-                               "strings": {"OriginalFilename": "nevrotick-ui.exe"}},
+            "ui_versioninfo": {
+                "image_sha256": image_hash, "generation_sha256": generation,
+                "strings": strings, "fixed": list(_FIXED), "translation": [1033, 1200],
+                "execution_manifest": {
+                    "level": "asInvoker", "ui_access": False, "sha256": sha256(_MANIFEST).hexdigest(),
+                },
+            },
             "msix_assembly_inputs": {"generation_receipt_sha256": generation, "assembly_ready": False},
             "ui_preentry": {
                 **entry_fields, "image_base": 0x140000000,
@@ -841,6 +849,14 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             ("boolean-count", "pe_declarations", {**declarations, "direct_import_descriptors": True},
              "PE declarations"),
             ("missing-declarations", "pe_declarations", None, "PE declarations"),
+            ("changed-product", "strings", {**versioninfo["strings"], "ProductName": "Other"}, "resource facts"),
+            ("changed-translation", "translation", [1041, 1200], "resource facts"),
+            # The bounded JSON reader refuses floats before PE readback.
+            ("float-translation", "translation", [1033.0, 1200], "activation authoring"),
+            ("boolean-fixed-word", "fixed", [*_FIXED[:9], True, *_FIXED[10:]], "resource facts"),
+            ("integer-ui-access", "execution_manifest",
+             {**versioninfo["execution_manifest"], "ui_access": 0}, "resource facts"),
+            ("missing-manifest", "execution_manifest", None, "resource facts"),
         )
         label: str
         field: str
@@ -870,6 +886,22 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             self.assertEqual((restored[0], restored[2]), (0, ""))
             roles.assert_called_once()
         self.assertEqual((self.output / self.ui_path.name).read_bytes(), fixture[1])
+
+    def test_guarded_ui_refuses_boolean_pdb_age_before_staging(self) -> None:
+        """The original PDB has age 1, which must not agree with JSON true."""
+        options, _ = self.guarded_fixture()
+        receipt: Path = Path(options[1]) / "verification.json"
+        report: dict = json.loads(receipt.read_bytes())
+        report["artifact"]["symbols"]["age"] = True
+        changed: bytes = json.dumps(report).encode("utf-8")
+        receipt.write_bytes(changed)
+        repinned: tuple[str, ...] = (*options[:3], sha256(changed).hexdigest(), *options[4:])
+        with patch.object(producer.stage, "role_images", return_value={}) as roles:
+            status, stdout, stderr = self.invoke(self.role_args + repinned)
+            self.assertEqual((status, stdout), (1, ""), stderr)
+            self.assertIn("symbols differ", stderr)
+            roles.assert_not_called()
+        self.assertFalse(self.output.exists())
 
     def test_map_only_guarded_ui_keeps_the_original_declarations_requirement(self) -> None:
         fixture: tuple[tuple[str, ...], bytes] = self.guarded_fixture()

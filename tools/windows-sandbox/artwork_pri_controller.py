@@ -491,6 +491,13 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
     collected: dict[str, bytes] | None = None
     verified: dict[str, bytes] | None = None
 
+    def control_failure(error: Exception) -> str:
+        """Keep the phase's primary failure and only the fixed secondary cleanup warning."""
+        notes: object = getattr(error, "__notes__", ())
+        if type(notes) is list and "control-cleanup-unconfirmed" in notes:
+            report["control_cleanup_failure"] = "control-cleanup-unconfirmed"
+        return str(error)
+
     def call(args: tuple[str, ...], seconds: float, *, cleanup: bool = False) -> bytes:
         remaining: float = (cleanup_end if cleanup else main_end) - clock()
         if remaining <= 0:
@@ -566,10 +573,7 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
             raise Refusal("input-bookend")
     except (Refusal, OSError, ValueError, TypeError, RecursionError,
             subprocess.TimeoutExpired) as error:
-        report["failure"] = str(error)
-        notes: object = getattr(error, "__notes__", ())
-        if type(notes) is list and "control-cleanup-unconfirmed" in notes:
-            report["control_cleanup_failure"] = "control-cleanup-unconfirmed"
+        report["failure"] = control_failure(error)
     finally:
         if started:
             # A blocked filesystem bookend can exceed the planned control
@@ -582,12 +586,12 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
                 call(("stop", "--id", run_id, "--raw"), 20, cleanup=True)
                 report["stop_confirmed"] = True
             except (Refusal, OSError, subprocess.TimeoutExpired) as error:
-                report["stop_failure"] = str(error)
+                report["stop_failure"] = control_failure(error)
             try:
                 report["final_inventory_empty"] = not ids(call(("list", "--raw"), 10, cleanup=True))
             except (Refusal, OSError, ValueError, RecursionError,
                     subprocess.TimeoutExpired) as error:
-                report["inventory_failure"] = str(error)
+                report["inventory_failure"] = control_failure(error)
         if output_fd is not None:
             try:
                 output_identity(output, output_fd)

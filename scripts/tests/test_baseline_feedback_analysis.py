@@ -23,6 +23,27 @@ HISTORICAL_FIXTURE_ROOT = Path(__file__).resolve().parent / "fixtures/baseline-f
 HISTORICAL_FIXTURE_MAXIMUM = 128 * 1024
 HISTORICAL_COMPILER_MANIFEST_SHA256 = "83deaf865a9b5df42b02a5b9b31ec0f1af3fdd3cbdd291fb064256b88a4d1d41"
 
+# Exact automatic-discovery manifest from 8251880, alongside the frozen Rust
+# preimages. Only the historical decoder exercises these synthetic captures.
+LEGACY_CORE_MANIFEST = "crates/time-core/Cargo.toml"
+LEGACY_CORE_MANIFEST_BYTES = b"""[package]
+name = "time-core"
+version = "0.0.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure bounded synthetic NevroTick weighted regression kernel"
+
+[dependencies]
+garde = { version = "=0.23.0", default-features = false, features = ["derive"] }
+time-domain = { version = "=0.0.0", path = "../time-domain" }
+
+[lints]
+workspace = true
+"""
+
 
 def policy():
     """Use the actual roster document as test data, never as executed evidence."""
@@ -65,6 +86,21 @@ def historical_source_bytes(name):
     return data
 
 
+def capture_legacy_sources(root: Path, sources: dict[str, bytes]) -> dict[str, str]:
+    """Write fixed decoder inputs in a fresh test directory and require the pinned layout."""
+    identity: dict[str, str] = {}
+    for name, data in sources.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        identity[name] = hashlib.sha256(data).hexdigest()
+    (root / LEGACY_CORE_MANIFEST).write_bytes(LEGACY_CORE_MANIFEST_BYTES)
+    identity[LEGACY_CORE_MANIFEST] = policy()["inputs_sha256"][LEGACY_CORE_MANIFEST]
+    if MODULE._captured_core_test_layout(root, identity) != "legacy":
+        raise MODULE.Incomplete("Baseline decoder fixture requires historical automatic discovery.")
+    return identity
+
+
 def successes(names):
     """Literal native-format successes with one complete harness footer."""
     return (f"running {len(names)} tests\n" + "".join(f"test {name} ... ok\n" for name in names)
@@ -86,11 +122,7 @@ def compiler_fixture(directory):
     """Owned chart diagnostic with exact bytes; no compiler outcome is presumed."""
     source = Path(directory)
     values = {"crates/time-core/src/lib.rs": b"pub mod chart;\n", OWNERS["chart"]: b"pub fn value() -> u8 { 1 }\n"}
-    for name, data in values.items():
-        path = source / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-    identity = {name: hashlib.sha256(data).hexdigest() for name, data in values.items()}
+    identity = capture_legacy_sources(source, values)
     workspace = "/work/tmp/cargo-mutants-source-ABC123.tmp"
     record = {"reason": "compiler-message", "package_id": "path+file://" + workspace + "/crates/time-core#0.0.0",
         "manifest_path": workspace + "/crates/time-core/Cargo.toml",
@@ -115,13 +147,8 @@ def observed_rate_compiler_case(directory, line):
     filename = (OWNERS["chart"] if line in (427, 433, 439, 445) else
                 OWNERS["phase_plan"] if line in (426, 517, 2294, 2299) else
                 OWNERS["frequency_state"] if line in (474, 743, 811) else OWNERS["rate_delivery"])
-    identity = {}
-    for name in (filename, "crates/time-core/src/lib.rs", "policy/tool-manifest.json"):
-        data = historical_source_bytes(name)
-        path = source / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-        identity[name] = hashlib.sha256(data).hexdigest()
+    names = (filename, "crates/time-core/src/lib.rs", "policy/tool-manifest.json")
+    identity = capture_legacy_sources(source, {name: historical_source_bytes(name) for name in names})
     before = (source / filename).read_text().splitlines(keepends=True)
     after = before.copy()
     if line in (426, 427, 433, 439, 445, 474, 517, 2294, 2299):
@@ -380,6 +407,23 @@ def equivalence_source_fixture(directory):
 
 class HistoricalBaselineSourceControls(unittest.TestCase):
     """Historical recognizers require immutable bounded preimages, not live files."""
+
+    def test_legacy_compiler_capture_requires_a_bound_manifest_and_absent_aggregate(self) -> None:
+        for fault, reason in (("missing", "lacks a captured source digest"),
+                              ("drift", "captured source bytes changed"),
+                              ("aggregate", "contains a grouped aggregate")):
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as directory:
+                root, identity, record = compiler_fixture(directory)
+                if fault == "missing":
+                    del identity[LEGACY_CORE_MANIFEST]
+                elif fault == "drift":
+                    (root / LEGACY_CORE_MANIFEST).write_bytes(LEGACY_CORE_MANIFEST_BYTES + b"\n")
+                else:
+                    aggregate = root / "crates/time-core/tests/integration.rs"
+                    aggregate.parent.mkdir()
+                    aggregate.touch()
+                with self.assertRaisesRegex(MODULE.Incomplete, reason):
+                    MODULE._frequency_compiler_errors([record], root, identity, role=ROLE)
 
     def test_all_thirteen_fixtures_match_the_unchanged_role_and_review_hashes(self):
         bindings = historical_source_bindings()
@@ -975,11 +1019,7 @@ def chart_result_fixture(directory):
     values = {filename: original.encode(), "crates/time-core/src/lib.rs":
         b'#[path = "../tests/private/chart_result.rs"] mod tests;\n',
         test_source: b'fn result_error() -> Result<(), ()> { Err(()) }\nfn actual_assertion() {\n    assert_eq!(1, 2);\n}\n'}
-    for name, data in values.items():
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-    identity = {name: hashlib.sha256(data).hexdigest() for name, data in values.items()}
+    identity = capture_legacy_sources(root, values)
     column = original.index("true") + 1
     description = "replace true with false in actual"
     mutant = {"file": filename, "function": {"function_name": "actual", "return_type": "-> bool",
@@ -1166,11 +1206,7 @@ def auxiliary_panic_fixture(directory, mode):
         b'#[path = "../tests/private/auxiliary.rs"] mod tests;\n',
         test_source: b'fn observed_assertion() {\n    assert!(1 == 2, "direct clock neighbor must retain Map");\n}\nfn dependent_setup() {}\n',
         "policy/tool-manifest.json": historical_source_bytes("policy/tool-manifest.json")}
-    for name, data in values.items():
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-    identity = {name: hashlib.sha256(data).hexdigest() for name, data in values.items()}
+    identity = capture_legacy_sources(root, values)
     column = original.index("-") + 1
     description = "replace - with / in observe"
     mutant = {"file": filename, "function": {"function_name": "observe", "return_type": "-> u64",
@@ -1329,13 +1365,17 @@ class ChartAssertionTargetTests(unittest.TestCase):
                      "crates/time-core/tests/chart.rs")
         name = ("combination::admission::chart_receiving::tests::chart_tracking_receiver_keeps_actual_slots_and_complete_witness"
                 if embedded else "chart_composition::composition_rejects_relationships_and_ordered_arithmetic_failures")
-        identity = {}
-        for filename in (source, including):
-            data = (ROOT / filename).read_bytes()
-            path = root / filename
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-            identity[filename] = hashlib.sha256(data).hexdigest()
+        if embedded:
+            # The S158 copy is byte-identical to the reviewed including module.
+            # The chart assertion reader checks both hashes and the include edge.
+            values = {source: historical_source_bytes(source),
+                      including: MODULE.COMMON.read_analysis_bytes(
+                          HISTORICAL_FIXTURE_ROOT.parent / "s158-equivalences/receiving-4e0687bd.rs.txt",
+                          maximum=HISTORICAL_FIXTURE_MAXIMUM)}
+        else:
+            values = {filename: MODULE.COMMON.read_analysis_bytes(
+                ROOT / filename, maximum=HISTORICAL_FIXTURE_MAXIMUM) for filename in (source, including)}
+        identity = capture_legacy_sources(root, values)
         line, column = (450, 9) if embedded else (369, 9)
         message = "assertion `left == right` failed" if embedded else "assertion failed: matches!(left.compose(&right), Err(error) if error == expected)"
         target = "--lib" if embedded else "--test chart"
@@ -1386,7 +1426,11 @@ class ChartAssertionTargetTests(unittest.TestCase):
                         name = source if which == "test" else including
                         if fault == "identity": identity[name] = "0" * 64
                         else: (root / name).write_bytes((root / name).read_bytes() + b"\n")
-                        with self.assertRaises(MODULE.Incomplete):
+                        if not embedded and which == "test":
+                            reason = "Frequency assertion source bytes changed"
+                        else:
+                            reason = "stale source identity" if fault == "identity" else "including module bytes changed"
+                        with self.assertRaisesRegex(MODULE.Incomplete, reason):
                             MODULE._frequency_caught_text(text, root, identity, p, role=ROLE)
 
     def test_chart_test_semantics_reject_changed_cfg_path_module_and_test_attribute(self):
@@ -1409,7 +1453,9 @@ class ChartAssertionTargetTests(unittest.TestCase):
                 reviews[source] = tuple(binding)
                 # Deliberately rebind the synthetic hash so the structural guard,
                 # rather than the preceding byte-identity guard, must reject.
-                with patch.object(MODULE, "_BASELINE_CHART_ASSERTION_OWNERS", reviews), self.assertRaises(MODULE.Incomplete):
+                reason = "unique actual test function" if fault == "test" else "exact test-only module declaration"
+                with patch.object(MODULE, "_BASELINE_CHART_ASSERTION_OWNERS", reviews), \
+                     self.assertRaisesRegex(MODULE.Incomplete, reason):
                     MODULE._frequency_caught_text(text, root, identity, p, role=ROLE)
 
     def test_chart_assertion_target_rejects_a_second_captured_include(self):

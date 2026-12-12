@@ -33,3 +33,9 @@ SHA-256 `cbd92ed6b3d7cd03dc04689e503916fb6553a5cea0f1ceaa213d14145085c0f5`.
 `automatic_correction-4b974d8e.rs.txt` retains `crates/time-core/tests/automatic_correction.rs`
 from `c8e7f38456e5ef430de7cdb0577cce47f66abf1a` for the exact historical reader controls.
 SHA-256 `4b974d8e7ab18de42bb8041f3ae57e9581384831364feecd8d45b176eec8bcea`.
+
+`step_counter-56465eee.rs.txt` retains `crates/time-core/tests/private/step_counter.rs`
+from `1a96b431fe476ca3cbae96f298377a275b92ce63` for the historical
+counter diagnostics and imported guard. Grouped evidence requires the
+current child and parent.
+SHA-256 `56465eeebd228784ab86179606209d1c092d14f6b580e7cb8ba345deb5368f24`.

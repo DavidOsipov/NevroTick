@@ -244,6 +244,58 @@ struct FixtureNativeInputs {
     job_brackets: Option<[JobClockBracket; 2]>,
 }
 
+/// Bounded clock inputs relative to the original terminal commit. Readback is
+/// independent of the chronology retained by the production receiving guard.
+#[cfg(test)]
+pub(super) struct PairReceivingClock {
+    /// Signed nanoseconds from the terminal commit to each processing read.
+    pub(super) offsets_ns: [i64; 2],
+    /// Optionally shorten only the simulated job's receiving window after commit.
+    pub(super) expires_after_ns: Option<u64>,
+    /// Exact observations supplied, in transfer order, including refused reads.
+    pub(super) reads: [std::sync::OnceLock<Instant>; 2],
+}
+
+#[cfg(test)]
+impl PairReceivingClock {
+    /// Supply one reading and the earlier of the two test deadlines.
+    /// # Errors
+    /// Refuse a third sample or unrepresentable instant without a host-clock fallback.
+    fn sample(
+        &self,
+        commit: Instant,
+        cutoff: Instant,
+    ) -> Result<(Instant, Instant), ProtectedReceiptAdmission> {
+        use std::time::Duration;
+
+        let [first, second] = &self.reads;
+        let [initial, successor]: [i64; 2] = self.offsets_ns;
+        let (record, offset): (&std::sync::OnceLock<Instant>, i64) = if first.get().is_none() {
+            (first, initial)
+        } else {
+            (second, successor)
+        };
+        let distance: Duration = Duration::from_nanos(offset.unsigned_abs());
+        let now: Instant = if offset < 0 {
+            commit.checked_sub(distance)
+        } else {
+            commit.checked_add(distance)
+        }
+        .ok_or(ProtectedReceiptAdmission::ControlUnavailable)?;
+        let deadline: Instant = match self.expires_after_ns {
+            Some(ticks) => commit
+                .checked_add(Duration::from_nanos(ticks))
+                .ok_or(ProtectedReceiptAdmission::ControlUnavailable)?
+                .min(cutoff),
+            None => cutoff,
+        };
+        record
+            .set(now)
+            .map_err(|_| ProtectedReceiptAdmission::ControlUnavailable)?;
+        Ok((now, deadline))
+    }
+}
+
 /// Live guard context retained only by the collector of the original prepared job.
 pub(super) struct ManagedReceivingContext {
     /// Exact definition as issued before the job entered the worker.
@@ -260,6 +312,9 @@ pub(super) struct ManagedReceivingContext {
     /// Script both guarded readings in the original transfer order.
     #[cfg(test)]
     observed_at: Option<[Instant; 2]>,
+    /// Controlled readings anchored at the actual joined terminal commit.
+    #[cfg(test)]
+    pair_clock: Option<Arc<PairReceivingClock>>,
     /// Separate modeled clock input bound to the exact two joined histories.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     native_fixture: Option<FixtureNativeInputs>,
@@ -310,6 +365,8 @@ impl ManagedReceiving<'_> {
                             refusal,
                             last_read: None,
                             #[cfg(test)]
+                            pair_commit: None,
+                            #[cfg(test)]
                             scripted_reads: context.observed_at.map(IntoIterator::into_iter),
                             #[cfg(windows)]
                             clock_check,
@@ -322,6 +379,7 @@ impl ManagedReceiving<'_> {
                 context,
                 refusal: None,
                 last_read: None,
+                pair_commit: None,
                 scripted_reads: context.observed_at.map(IntoIterator::into_iter),
                 #[cfg(windows)]
                 clock_check: JobClockCheck::Controlled,
@@ -347,8 +405,11 @@ pub(super) struct GuardedReceiving<'a> {
     context: &'a ManagedReceivingContext,
     /// A power refusal preserves the original facts without consulting mapping.
     refusal: Option<ProtectedReceiptAdmission>,
-    /// Previous final sample from this one joined transfer, including a refused read.
+    /// Greatest final read from this transfer, including a read refused at expiry.
     last_read: Option<Instant>,
+    /// Anchor for controlled paired readings, supplied only by the joined receiver.
+    #[cfg(test)]
+    pair_commit: Option<Instant>,
     /// Advance the fixture clock even if the receiver forgets a refused sample.
     #[cfg(test)]
     scripted_reads: Option<std::array::IntoIter<Instant, 2>>,
@@ -358,6 +419,18 @@ pub(super) struct GuardedReceiving<'a> {
 }
 
 impl GuardedReceiving<'_> {
+    /// Retain the greatest actual observation across both receipts, even after a
+    /// refusal. A gate that prevented both reads supplies no additional bound.
+    pub(super) const fn greatest_read(&self) -> Option<Instant> {
+        self.last_read
+    }
+
+    /// Anchor the controlled clock at this job's actual terminal commit.
+    #[cfg(test)]
+    pub(super) const fn set_pair_commit(&mut self, commit: Instant) {
+        self.pair_commit = Some(commit);
+    }
+
     /// Consume each original once under the same observed job. Power, Stop and
     /// source refusals keep precedence over the final clock and mapping checks.
     pub(super) fn receive(&mut self, receipt: PendingJoinedOrdinary) -> ReceivedOrdinaryReceipt {
@@ -404,8 +477,9 @@ impl GuardedReceiving<'_> {
         ReceivedOrdinaryReceipt { history, decision }
     }
 
-    /// Observe the final time under current receiving custody. Keep the first
-    /// reading even at expiry so a subsequent read cannot reopen the job.
+    /// Observe the final time under current receiving custody. A reversal leaves
+    /// the greater reading intact. Other refusals retain the new observation
+    /// for both the next receipt and any subsequent job on the same chart.
     /// # Errors
     /// Refuse a reversal, a read before commit or one at or after cutoff.
     /// An exhausted fixture clock refuses without consulting the host clock.
@@ -413,15 +487,26 @@ impl GuardedReceiving<'_> {
         &mut self,
         original: &ManagedProtectedHistory,
     ) -> Result<Instant, ProtectedReceiptAdmission> {
+        let deadline: Instant = self.context.deadline;
         #[cfg(not(test))]
         let now: Instant = Instant::now();
         #[cfg(test)]
-        let now: Instant = match &mut self.scripted_reads {
-            Some(reads) => reads
-                .next()
-                .ok_or(ProtectedReceiptAdmission::ControlUnavailable)?,
-            None => Instant::now(),
-        };
+        let (now, deadline): (Instant, Instant) =
+            match (&self.context.pair_clock, &mut self.scripted_reads) {
+                (Some(clock), None) => clock.sample(
+                    self.pair_commit
+                        .ok_or(ProtectedReceiptAdmission::ControlUnavailable)?,
+                    deadline,
+                )?,
+                (None, Some(reads)) => (
+                    reads
+                        .next()
+                        .ok_or(ProtectedReceiptAdmission::ControlUnavailable)?,
+                    deadline,
+                ),
+                (None, None) => (Instant::now(), deadline),
+                (Some(_), Some(_)) => return Err(ProtectedReceiptAdmission::ControlUnavailable),
+            };
         if self
             .last_read
             .is_some_and(|previous: Instant| now < previous)
@@ -429,7 +514,7 @@ impl GuardedReceiving<'_> {
             return Err(ProtectedReceiptAdmission::Deadline);
         }
         self.last_read = Some(now);
-        if now < original.history().committed_at() || now >= self.context.deadline {
+        if now < original.history().committed_at() || now >= deadline {
             return Err(ProtectedReceiptAdmission::Deadline);
         }
         Ok(now)
@@ -456,6 +541,8 @@ impl ManagedReceivingContext {
             fixture: None,
             #[cfg(test)]
             observed_at: None,
+            #[cfg(test)]
+            pair_clock: None,
             #[cfg(all(test, any(windows, target_os = "linux")))]
             native_fixture: None,
         }
@@ -484,6 +571,13 @@ impl ManagedReceivingContext {
     #[cfg(test)]
     pub(super) fn with_fixture_mapping(mut self, owner: &Arc<FixtureMappingOwner>) -> Self {
         self.fixture = owner.lease();
+        self
+    }
+
+    /// Attach controlled receiving inputs to this invocation alone.
+    #[cfg(test)]
+    pub(super) fn with_pair_clock(mut self, clock: Option<Arc<PairReceivingClock>>) -> Self {
+        self.pair_clock = clock;
         self
     }
 

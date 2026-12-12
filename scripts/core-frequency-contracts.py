@@ -544,6 +544,7 @@ PHASE_STEP_CRITICAL_FILES = (
     "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
     "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs",
     "crates/time-core/src/regression/chart/roundoff/automatic.rs",
+    "crates/time-core/src/reference_input/rate_delivery/phase_plan/clock_map.rs",
 )
 PHASE_STEP_LEGAL_NAME = "phase_step_legal"
 PHASE_STEP_LEGAL_MARKER = "legal-phase-step-contract\n"
@@ -952,7 +953,7 @@ fn main() {}
 
 
 def phase_step_contracts(session, policy, report, execute_registry, phase_examples):
-    """Register current nine-file contracts only after explicit outer-role admission.
+    """Register current ten-file contracts only after explicit outer-role admission.
 
     The existing executor owns captured-source hashes, protected inputs, compiler
     admission and exact diagnostic attribution. These checks additionally prevent
@@ -964,7 +965,7 @@ def phase_step_contracts(session, policy, report, execute_registry, phase_exampl
             or policy.get("contracts_admitted") is not True
             or type(inputs) is not dict
             or not set((*PHASE_STEP_INPUTS, *PHASE_STEP_CRITICAL_FILES)).issubset(inputs)):
-        raise ValueError("Phase-step contracts require their admitted nine-file role and protected inputs.")
+        raise ValueError("Phase-step contracts require their admitted ten-file role and protected inputs.")
     # Reuse the fixed baseline registry through its existing validation path,
     # capturing its rows rather than executing any historical consumer twice.
     baseline = None

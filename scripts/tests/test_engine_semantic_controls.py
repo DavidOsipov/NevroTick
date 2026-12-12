@@ -1,7 +1,14 @@
 """Exercise attribution independently of the external Engine compiler runs."""
+from contextlib import redirect_stdout
+import hashlib
+import io
+import json
 from pathlib import Path
 import sys
+import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,13 +56,14 @@ class SemanticControls(unittest.TestCase):
         suite.set("failures", "1")
         failure = ET.SubElement(cases[target], "failure")
         failure.text = (f"thread '{target}' (123) panicked at crates/nevrotick-engine/src/"
-                        "nts_ke_experiment/recovery/worker_tests.rs:7308:5:\nKE-HIST-01-socket-identity")
+                        "nts_ke_experiment/recovery/worker_tests.rs:7501:5:\nKE-HIST-01-socket-identity")
         xml = ET.tostring(root)
         controls.observe(xml, 100, fault)
         for result in (0, 1, 101):
             with self.subTest(exit=result), self.assertRaises(ValueError):
                 controls.observe(xml, result, fault)
         for before, after in ((b"KE-HIST-01-socket-identity", b"unrelated panic"),
+                              (b"worker_tests.rs:7501:5:", b"worker_tests.rs:7308:5:"),
                               (b"worker_tests.rs:", b"other.rs:"), (b"thread '", b"logged '"),
                               (b'tests="6"', b'tests="7"'), (b'failures="1"', b'failures="0"'),
                               (b'classname="nevrotick-engine"', b'classname="other"'),
@@ -75,7 +83,7 @@ class SemanticControls(unittest.TestCase):
              "assertion failed: matches!(duplicate.activate_scope(second.clone()), Err(Failure::Control))"),
             ("owner", "recovery/receiving_tests.rs:139:17",
              "assertion failed: matches!(result, Err(Failure::Control))"),
-            ("timestamp", "datagram/tests.rs:5984:5",
+            ("timestamp", "datagram/tests.rs:5993:5",
              "assertion `left == right` failed: return start Instant { tv_sec: 4, tv_nsec: 999999999 }, "
              "tail Fixed(Instant { tv_sec: 5, tv_nsec: 2 })\n  left: 1\n right: 0"),
         )
@@ -103,3 +111,236 @@ class SemanticControls(unittest.TestCase):
             for variant in wrong:
                 with self.subTest(fault=kind, variant=variant), self.assertRaises(ValueError):
                     controls.observe(variant, 100, fault)
+
+
+class RunnerControls(unittest.TestCase):
+    """Stage real copies and consume reports with controlled time, disk and dispatch."""
+
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.receipt = self.root / "result.xml"
+        self.config = self.root / ".config/nextest.toml"
+        self.config.parent.mkdir()
+        self.config.write_bytes(b"[profile.default]\n")
+        self.fault = controls.CHALLENGES["lifecycle"]
+        self.rust = self.root / controls.DIRECTORY / "power_target.rs"
+        self.rust.parent.mkdir(parents=True)
+        self.rust.write_bytes(b"PowerEvent::Suspending => true,")
+        self.files = controls.verify.inventory(self.root)
+        self.floor = 5 * 1024 ** 3
+        self.cargo = b'[source.crates-io]\nreplace-with = "reviewed"\n[source.reviewed]\ndirectory = "/vendor"\n'
+        self.store = b'\n[store]\ndir = "/work/target/nextest"\n'
+        self.replacement = b"PowerEvent::Suspending => state.binding.is_none(),"
+        self.free = self.floor + len(self.cargo + self.config.read_bytes() + self.store + self.replacement)
+        self.now = 15.0
+        self.bases = []
+        self.work = None
+        self.output = io.StringIO()
+        self.xml = None
+        self.status = 100
+        self.enterContext(patch.object(controls, "ROOT", self.root))
+        self.enterContext(patch.object(controls.time, "monotonic", side_effect=lambda: self.now))
+        self.disk = self.enterContext(patch.object(controls.shutil, "disk_usage", side_effect=self.disk_usage))
+        self.enterContext(patch.object(controls.tempfile, "TemporaryDirectory", side_effect=self.stage))
+        self.enterContext(patch.object(controls.verify, "sandbox", side_effect=self.sandbox))
+        self.enterContext(patch.object(controls.verify, "boundary_control",
+                                       side_effect=lambda run: run("boundary-control", ["probe"])))
+        self.dispatch = self.enterContext(patch.object(controls.verify.ENV, "run", side_effect=self.child))
+        self.enterContext(redirect_stdout(self.output))
+
+    def stage(self, *, dir, prefix, factory=tempfile.TemporaryDirectory):
+        """Track the owned staging path and let the real context manager remove it."""
+        self.assertEqual(Path(dir), Path("/tmp"))
+        directory = factory(dir=dir, prefix=prefix)
+        self.bases.append(Path(directory.name))
+        return directory
+
+    def disk_usage(self, path):
+        """Spend the exact logical bytes staged so far, independently of the runner's accounting."""
+        self.assertEqual(Path(path), Path("/tmp"))
+        staged = sum(item.stat().st_size for base in self.bases for item in base.rglob("*") if item.is_file())
+        if self.receipt.exists():
+            staged += self.receipt.stat().st_size
+        return SimpleNamespace(free=self.free - staged)
+
+    def sandbox(self, toolchain, work, source, vendor, argv, nextest, **options):
+        self.work = work
+        self.assertEqual((work / "cargo-home/config.toml").read_bytes(), self.cargo)
+        self.assertEqual((source / ".config/nextest.toml").read_bytes(), self.config.read_bytes() + self.store)
+        self.assertEqual((source / self.rust.relative_to(self.root)).read_bytes(), self.replacement)
+        return argv
+
+    def child(self, argv, **options):
+        """The sandbox probe and product row use different statuses and outputs."""
+        if argv == ["probe"]:
+            return {"exit_code": 0, "failure": None, "output": "PRODUCT_BOUNDARY_OK"}
+        self.assertEqual(argv, ["nextest"])
+        if self.xml is not None:
+            # The copy budget was exact through launch. Allow the two later report copies.
+            self.free += 2 * len(self.xml)
+            report = self.work / "target/nextest/default/junit.xml"
+            report.parent.mkdir(parents=True)
+            report.write_bytes(self.xml)
+        return {"exit_code": self.status, "failure": None, "output": "PRIVATE-CANARY"}
+
+    def invoke(self):
+        try:
+            return controls.run_case(self.root, self.root, self.root, self.files, ["nextest"],
+                                     self.fault, 20.0, self.receipt)
+        finally:
+            self.assertFalse(any(path.exists() for path in self.bases))
+            self.assertNotIn("PRIVATE-CANARY", self.output.getvalue())
+
+    def events(self):
+        self.assertTrue(self.output.getvalue(), "No child status was emitted.")
+        return [json.loads(line) for line in self.output.getvalue().splitlines()]
+
+    def test_exact_baseline_without_substitution_growth(self):
+        self.fault = None
+        self.replacement = self.rust.read_bytes()
+        self.free = self.floor + len(self.cargo + self.config.read_bytes() + self.store + self.replacement)
+        self.status = 0
+        root = ET.Element("testsuites", tests="6", skipped="0", failures="0", errors="0")
+        suite = ET.SubElement(root, "testsuite", name="nevrotick-engine", **root.attrib)
+        for name in controls.SELECTED:
+            ET.SubElement(suite, "testcase", classname="nevrotick-engine", name=name)
+        self.xml = ET.tostring(root)
+        result = self.invoke()
+        self.assertEqual(set(result["source"]), {".config/nextest.toml"})
+        self.assertEqual(self.events()[-1]["executed"], sorted(controls.SELECTED))
+        self.assertIsNone(self.events()[-1]["observed_failure"])
+
+    def test_exact_pending_copy_and_growth_allows_attributed_failure(self):
+        root = ET.Element("testsuites", tests="6", skipped="0", failures="1", errors="0")
+        suite = ET.SubElement(root, "testsuite", name="nevrotick-engine", **root.attrib)
+        for name in controls.SELECTED:
+            case = ET.SubElement(suite, "testcase", classname="nevrotick-engine", name=name)
+            if name.endswith("::observed_suspend_refuses_preparation_until_automatic_resume"):
+                ET.SubElement(case, "failure").text = (
+                    f"thread '{name}' (12) panicked at crates/nevrotick-engine/src/nts_ke_experiment/"
+                    "power_target.rs:413:9:\nassertion failed: matches!(target.prepare(), Err(Failure::Control))")
+        self.xml = ET.tostring(root)
+        result = self.invoke()
+        self.assertEqual(result["report_sha256"], hashlib.sha256(self.xml).hexdigest())
+        self.assertEqual(self.receipt.read_bytes(), self.xml)
+        self.assertEqual(self.dispatch.call_count, 2)
+        for call in self.dispatch.call_args_list:
+            self.assertEqual(call.kwargs.get("wall_deadline"), 20.0)
+            self.assertEqual(call.kwargs["timeout"], 5.0)
+        self.assertEqual(self.events()[:2], [
+            {"child": "boundary-control", "exit_code": 0, "failure": None},
+            {"child": "product-tests:nevrotick-engine", "exit_code": 100, "failure": None}])
+        self.assertEqual(self.events()[-1]["observed_failure"], controls.PREFIX + self.fault.observer)
+
+    def test_one_byte_short_refuses_before_staging(self):
+        self.free -= 1
+        with self.assertRaisesRegex(ValueError, "SEMANTIC_DISK_RESERVE"):
+            self.invoke()
+        self.assertEqual(self.bases, [])
+        self.dispatch.assert_not_called()
+
+    def test_reserve_loss_during_copy_stops_before_next_file(self):
+        observed = []
+
+        def drop(path):
+            result = self.disk_usage(path)
+            if self.bases:
+                source = self.bases[-1] / "source"
+                first = source / ".config/nextest.toml"
+                if first.exists() and first.read_bytes() == self.config.read_bytes():
+                    observed.append((source / self.rust.relative_to(self.root)).exists())
+                    result.free -= 1
+            return result
+
+        self.disk.side_effect = drop
+        with self.assertRaisesRegex(ValueError, "SEMANTIC_DISK_RESERVE"):
+            self.invoke()
+        self.assertEqual(observed, [False])
+        self.dispatch.assert_not_called()
+
+    def test_expired_before_staging(self):
+        self.now = 20.0
+        with self.assertRaisesRegex(ValueError, "SEMANTIC_DEADLINE"):
+            self.invoke()
+        self.assertEqual(self.bases, [])
+        self.dispatch.assert_not_called()
+
+    def test_input_growth_cannot_overrun_the_copy_plan(self):
+        def grow(path):
+            if self.bases and not self.rust.read_bytes().endswith(b" "):
+                self.rust.write_bytes(b"PowerEvent::Suspending => true, ")
+            return self.disk_usage(path)
+
+        self.disk.side_effect = grow
+        with self.assertRaisesRegex(ValueError, "grew during staging"):
+            self.invoke()
+        self.dispatch.assert_not_called()
+
+    def test_live_resource_stops_reach_command_runner_and_preserve_exit(self):
+        env = controls.verify.ENV
+        for reason in ("SEMANTIC_DISK_RESERVE", "SEMANTIC_DEADLINE", "SEMANTIC_DISK_UNAVAILABLE"):
+            with self.subTest(reason=reason), patch.object(env.subprocess, "Popen") as launch, \
+                    patch.object(env.selectors, "DefaultSelector") as selectors, patch.object(env.os, "killpg"):
+                selector = selectors.return_value.__enter__.return_value
+                selector.get_map.side_effect = [True, False]
+                selector.select.return_value = []
+
+                def start(*args, **kwargs):
+                    if reason == "SEMANTIC_DISK_RESERVE":
+                        self.free = self.floor - 1
+                    elif reason == "SEMANTIC_DISK_UNAVAILABLE":
+                        self.disk.side_effect = OSError("PRIVATE-CANARY")
+                    else:
+                        self.now = 20.0
+                    process = launch.return_value
+                    process.returncode = -9
+                    return process
+
+                launch.side_effect = start
+                self.disk.side_effect = self.disk_usage
+                self.dispatch.side_effect = self.real_run
+                self.free, self.now = self.floor + 8192, 15.0
+                with self.assertRaisesRegex(ValueError, reason):
+                    self.invoke()
+                launch.assert_called_once()
+                launch.return_value.wait.assert_called_once()
+                self.assertEqual(self.events()[-1], {"child": "boundary-control", "exit_code": -9,
+                                                     "failure": "resource stop: " + reason})
+        self.assertFalse(self.receipt.exists())
+
+    real_run = staticmethod(controls.verify.ENV.run)
+
+    def test_changed_copy_after_execution_retains_status_before_inventory(self):
+        def changed(argv, **options):
+            result = self.child(argv, **options)
+            if argv == ["nextest"]:
+                (self.work.parent / "source/added").touch()
+            return result
+
+        self.dispatch.side_effect = changed
+        self.status = 101
+        with self.assertRaisesRegex(ValueError, "inputs changed"):
+            self.invoke()
+        self.assertEqual(self.events()[-1], {"child": "product-tests:nevrotick-engine",
+                                              "exit_code": 101, "failure": None})
+        self.assertNotIn("executed", self.output.getvalue())
+
+    def test_missing_and_rejected_report_keep_actual_status_without_credit(self):
+        for xml, status, message in ((None, 7, "Missing or invalid semantic report"),
+                                     (b"<testsuites/>", 100, "Incomplete semantic test selection")):
+            with self.subTest(status=status):
+                self.xml, self.status = xml, status
+                with self.assertRaisesRegex(ValueError, message):
+                    self.invoke()
+                self.assertEqual(self.events()[-1], {"child": "product-tests:nevrotick-engine",
+                                                     "exit_code": status, "failure": None})
+                self.assertNotIn("executed", self.output.getvalue())
+        self.assertEqual(self.receipt.read_bytes(), b"<testsuites/>")
+
+    def test_malformed_report_keeps_exit_without_credit(self):
+        self.xml = b"<testsuites"
+        with self.assertRaises(ET.ParseError):
+            self.invoke()
+        self.assertEqual(self.events()[-1], {"child": "product-tests:nevrotick-engine",
+                                              "exit_code": 100, "failure": None})
+        self.assertNotIn("executed", self.output.getvalue())

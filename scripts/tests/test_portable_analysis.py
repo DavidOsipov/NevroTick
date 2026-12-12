@@ -4450,6 +4450,65 @@ def phase_step_historical_source_bytes(name: str, expected: str) -> bytes:
     return data
 
 
+class PhaseStepClockMapControls(unittest.TestCase):
+    """Synthetic reports exercise both full-file readers without running a tool."""
+
+    scope = MODULE.Scope("time-core", MODULE.PHASE_STEP_SUBJECTS, "policy/phase-step-analysis.json")
+    parent = "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs"
+    child = "crates/time-core/src/reference_input/rate_delivery/phase_plan/clock_map.rs"
+
+    def test_each_file_has_its_own_line_denominator(self) -> None:
+        for name, other in ((self.parent, self.child), (self.child, self.parent)):
+            selected = "/work/source/" + name
+            lines = {"count": 100, "covered": 90}
+            files = [{"filename": selected, "summary": {"lines": lines}},
+                     {"filename": "/work/source/" + other, "summary": {"lines": {"count": 100, "covered": 100}}}]
+            report = {"data": [{"files": files}]}
+            with self.subTest(name=name):
+                self.assertEqual(MODULE.coverage_counts(self.scope, report, selected)["line_percent"], 90)
+                lines["covered"] = 89
+                with self.assertRaisesRegex(MODULE.Incomplete, "below 90 percent"):
+                    MODULE.coverage_counts(self.scope, report, selected)
+                files.pop(0)
+                with self.assertRaisesRegex(MODULE.Incomplete, "exact selected parser file once"):
+                    MODULE.coverage_counts(self.scope, report, selected)
+
+    def test_full_listing_limits_and_file_identity_apply_to_each_owner(self) -> None:
+        for name, other in ((self.parent, self.child), (self.child, self.parent)):
+            rows = [{"file": name, "name": f"fault_{i}", "package": "time-core"} for i in range(513)]
+            with self.subTest(name=name):
+                self.assertEqual(len(MODULE.mutation_inventory(self.scope, rows[:512], 512, name)), 512)
+                with self.assertRaisesRegex(MODULE.Incomplete, "exceeds its fixed budget"):
+                    MODULE.mutation_inventory(self.scope, rows, 512, name)
+                rows[0]["file"] = other
+                with self.assertRaisesRegex(MODULE.Incomplete, "out-of-scope"):
+                    MODULE.mutation_inventory(self.scope, rows[:512], 512, name)
+
+    def test_clock_map_outcomes_require_baseline_and_exact_terminal_fault(self) -> None:
+        command = ["cargo", "test", "--verbose", "--package=time-core@0.0.0", "--message-format=json", "--frozen"]
+        build = {"phase": "Build", "duration": 1, "process_status": "Success",
+                 "argv": [*command[:2], "--no-run", *command[2:]]}
+        test = {"phase": "Test", "duration": 1, "process_status": "Success", "argv": command}
+        fault = {"name": "clock_fault", "package": "time-core", "file": self.child, "replacement": "false"}
+        expected = {fault["name"]: fault}
+        baseline = {"scenario": "Baseline", "summary": "Success", "phase_results": [build, test]}
+        caught = {"scenario": {"Mutant": fault}, "summary": "CaughtMutant",
+                  "phase_results": [build, {**test, "process_status": {"Failure": 101}}]}
+        report = {"cargo_mutants_version": "27.1.0", "total_mutants": 1, "caught": 1, "missed": 0,
+                  "unviable": 0, "timeout": 0, "success": 0, "outcomes": [baseline, caught]}
+        result = MODULE.mutation_counts(self.scope, report, expected, self.child)
+        self.assertEqual((result["killed"], result["raw_denominator"]), (1, 1))
+        for rows, error in (
+            ([caught], "successful actual baseline"),
+            ([baseline], "complete frozen enumeration"),
+            ([baseline, {**caught, "phase_results": [build]}], "actual build/test phases"),
+            ([baseline, {**caught, "scenario": {"Mutant": {**fault, "replacement": "true"}}}],
+             "complete frozen fault identity"),
+        ):
+            with self.subTest(error=error), self.assertRaisesRegex(MODULE.Incomplete, error):
+                MODULE.mutation_counts(self.scope, {**report, "outcomes": rows}, expected, self.child)
+
+
 class PhaseStepEquivalenceAdmissionTests(unittest.TestCase):
     """Historical source plus synthetic review custody; no execution receipts."""
 

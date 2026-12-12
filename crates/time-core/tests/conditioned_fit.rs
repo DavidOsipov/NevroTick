@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! Independent N2a suffix, affine-fit and enclosure acceptance facts.
 //!
-//! Exact rational targets and prescribed rounded point bits were frozen before
+//! The oscillator case uses the independently derived clock law below.
+//! The other rational targets and prescribed rounded point bits were frozen before
 //! candidate observation in `n2-oracles-v1/{exact_oracles,recipe_controls}.py`.
 //! Neither oracle imports production code. Pairwise and three-row determinant
 //! identities establish mathematical truth independently of the five fit passes.
@@ -20,10 +21,11 @@ use time_core::{
     ConditionedBatchOutcome, ConditionedFit, ConditionedFitError, ConditionedFitIssue,
     ConditionedFitOperation, ConditionedFitStage, ConditionedNormalizedEstimate,
     ConditionedPhaseSeconds, ConditionedRateRatio, ConditionedSuffix, ConditionedSuffixOutcome,
-    ConditionedWeightedSecondsSquared, DeclaredObservationContext, ExactObservationRow,
-    PreparedConditionedBatch, fit_conditioned_suffix, prepare_conditioned_batch,
-    prepare_conditioned_suffix,
+    ConditionedWeightedSecondsSquared, ConditionedWindowError, DeclaredObservationContext,
+    ExactObservationRow, PreparedConditionedBatch, fit_conditioned_suffix,
+    prepare_conditioned_batch, prepare_conditioned_suffix,
 };
+use time_domain::{ExchangeArithmetic, UtcCoordinateQ32, exchange_arithmetic};
 
 /// Propagate real product failures separately from assertion/fixture failures.
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
@@ -272,6 +274,124 @@ fn snapshot(rows: &[ExactObservationRow]) -> Vec<RowSnapshot> {
             )
         })
         .collect()
+}
+
+/// Replay the Engine oscillator fixture with a peer on ideal time and zero path delay.
+/// Whole elapsed seconds at both rates fit Q32 exactly. The selected multiples of eight
+/// also fit the local 100 ns grid, so both wall conversion remainders are zero.
+/// # Errors
+/// Propagates coordinate, exchange or corrected-phase scale refusal.
+fn oscillator_phase(send: u32, read: u32) -> TestResult<i128> {
+    const EPOCH: i128 = 3_900_000_000_i128 << 32;
+    // Even the greatest u32 elapsed time leaves each sum below 2^66 ticks.
+    let t2: i128 = EPOCH + (i128::from(send) << 32);
+    let t3: i128 = EPOCH + (i128::from(read) << 32);
+    let exchange: ExchangeArithmetic = exchange_arithmetic(
+        UtcCoordinateQ32::new(t2 + (i128::from(send) << 22))?,
+        UtcCoordinateQ32::new(t2)?,
+        UtcCoordinateQ32::new(t3)?,
+        UtcCoordinateQ32::new(t3 + (i128::from(read) << 22))?,
+    )?;
+    Ok(exchange
+        .offset()
+        .numerator()
+        .checked_mul(1_000_000_000)
+        .ok_or("phase scale")?)
+}
+
+/// Fit the same three phases on explicit labels, retaining the exact newest anchor.
+/// Both series are exactly linear. Rounding may give nonzero point residuals.
+/// # Errors
+/// Propagates row, prefix, suffix or fit errors and unexpected batch readiness.
+/// # Panics
+/// Requires checked membership, original row custody and zero in both enclosures.
+fn oscillator_rate(labels: [u64; 3], phases: &[i128; 3]) -> TestResult<ConditionedRateRatio> {
+    const PRECISION: f64 = 1.0 / 1_048_576.0;
+    let input: Vec<ExactObservationRow> = seconds_rows(&labels, phases, &[1.0 / 32.0; 3])?;
+    let before: Vec<RowSnapshot> = snapshot(&input);
+    for count in 0_usize..3 {
+        let prefix: &[ExactObservationRow] = &input[..count];
+        let ConditionedBatchOutcome::Insufficient(short): ConditionedBatchOutcome<'_> =
+            prepare_conditioned_batch(context(), prefix, PRECISION)?
+        else {
+            return Err("premature oscillator fit".into());
+        };
+        assert_eq!(short.sample_count(), count);
+        assert!(ptr::eq(short.original_rows(), prefix));
+    }
+    let newer: DeclaredObservationContext = DeclaredObservationContext::new(
+        context().logical_source(),
+        context().configuration_generation(),
+        context().association_generation(),
+        context().clock_generation(),
+        NonZeroU64::new(2).ok_or("mapping generation")?,
+    );
+    assert!(matches!(
+        prepare_conditioned_batch(newer, &input, PRECISION),
+        Err(ConditionedWindowError::ContextMismatch { index: 0 })
+    ));
+    let newest: &ExactObservationRow = input.last().ok_or("missing anchor")?;
+    let repeated: ExactObservationRow = ExactObservationRow::new(
+        newest.context(),
+        input[0].observation_key(),
+        newest.reference_whole_ns(),
+        newest.reference_half(),
+        newest.corrected_phase_numerator(),
+        newest.peer_distance_seconds(),
+    )?;
+    assert!(matches!(
+        prepare_conditioned_batch(context(), &[input[0], input[1], repeated], PRECISION),
+        Err(ConditionedWindowError::DuplicateObservationKey { index: 2 })
+    ));
+
+    let batch: PreparedConditionedBatch<'_> = prepared(&input, PRECISION)?;
+    let suffix: ConditionedSuffix<'_, '_> = ready(&batch, 0)?;
+    let fit: ConditionedFit<'_, '_, '_> = fit_conditioned_suffix(&suffix)?;
+    assert!(ptr::eq(fit.newest_row(), newest));
+    assert_eq!(fit.exact_phase_anchor_numerator(), -369_098_752_000_000_000);
+    assert_eq!(
+        fit.exact_phase_anchor_denominator(),
+        8_589_934_592_000_000_000
+    );
+    let correction: ConditionedPhaseSeconds = fit.phase_correction_seconds();
+    let residual: ConditionedWeightedSecondsSquared = fit.weighted_seconds_squared();
+    assert!(correction.lower() <= 0.0 && correction.upper() >= 0.0);
+    assert!(residual.lower() <= 0.0 && residual.upper() >= 0.0);
+    assert_eq!(snapshot(&input), before);
+    Ok(fit.frequency_ratio())
+}
+
+/// A local clock gaining 1/1024 gives phase −midpoint/1024. Each phase change
+/// spans 20 s of midpoint time but 24 s of receipt time. Even an exact residual
+/// check alone cannot distinguish the resulting slopes −1/1024 and −5/6144.
+/// # Errors
+/// Propagates rejection anywhere from the exact exchange through the fit.
+/// # Panics
+/// Requires both disjoint rate intervals to enclose their own rational targets.
+#[test]
+fn midpoint_rate_excludes_receipt_time_bias() -> TestResult {
+    let phases: [i128; 3] = [
+        oscillator_phase(0, 8)?,
+        oscillator_phase(16, 32)?,
+        oscillator_phase(32, 56)?,
+    ];
+    assert_eq!(
+        phases,
+        [
+            -33_554_432_000_000_000,
+            -201_326_592_000_000_000,
+            -369_098_752_000_000_000
+        ]
+    );
+    let midpoint: ConditionedRateRatio = oscillator_rate([4, 24, 44], &phases)?;
+    let receipt: ConditionedRateRatio = oscillator_rate([8, 32, 56], &phases)?;
+    assert!(midpoint.lower() <= -1.0 / 1024.0 && midpoint.upper() >= -1.0 / 1024.0);
+    // 5 * 2^63 / 6144 has integer part 0x1aaaaaaaaaaaaa and remainder 4096.
+    // Negation reverses the adjacent binary64 bounds.
+    assert!(receipt.lower() <= f64::from_bits(0xbf4a_aaaa_aaaa_aaab));
+    assert!(receipt.upper() >= f64::from_bits(0xbf4a_aaaa_aaaa_aaaa));
+    assert!(midpoint.upper() < receipt.lower());
+    Ok(())
 }
 
 /// Three-point nonunit truth includes the retained local delta, not an absolute float.

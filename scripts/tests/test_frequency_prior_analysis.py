@@ -19,6 +19,29 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 
+# Verbatim 662aadcb06ff02bf500e520e4aa01cbaaa30ebc6 manifest and the
+# frequency-prior policy's original pin. Only the historical fixtures use it.
+CORE_MANIFEST: str = "crates/time-core/Cargo.toml"
+LEGACY_CORE_TEST_MANIFEST: bytes = b"""[package]
+name = "time-core"
+version = "0.0.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure bounded synthetic NevroTick weighted regression kernel"
+
+[dependencies]
+garde = { version = "=0.23.0", default-features = false, features = ["derive"] }
+time-domain = { version = "=0.0.0", path = "../time-domain" }
+
+[lints]
+workspace = true
+"""
+LEGACY_CORE_TEST_MANIFEST_SHA256: str = "8b51f9fdfb2b65c757a7ad9e9c592340e2873719db14a19fddeb6747b69bcea6"
+
+
 # These tiny context windows are synthetic parser fixtures, not complete Rust
 # source or reusable historical evidence. Blank padding retains diagnostic line
 # and byte locations. Only exact fixture bytes receive the old identity below.
@@ -143,8 +166,14 @@ def historical_review_root(root):
 def parser_cause(work, outcome, raw, identity, payload, *, current=False):
     """Keep real current-checkout rejection outside every synthetic adapter."""
     if current:
-        captured = {name: REAL_SHA256((ROOT / name).read_bytes()).hexdigest()
-                    for name in MODULE.FREQUENCY_PRIOR_SUBJECTS.values()}
+        names: set[str] = {CORE_MANIFEST, "scripts/core-test-layout.py", "crates/time-core/src/lib.rs",
+                           *MODULE.FREQUENCY_PRIOR_SUBJECTS.values()}
+        names.update(path.relative_to(ROOT).as_posix()
+                     for path in (ROOT / "crates/time-core/tests").glob("*.rs"))
+        captured: dict[str, str] = {
+            name: REAL_SHA256(MODULE.COMMON.read_analysis_bytes(ROOT / name, maximum=512 * 1024)).hexdigest()
+            for name in names
+        }
         return MODULE._frequency_log_cause(outcome, raw, ROOT, captured, policy(), mutant_diff=payload)
     with historical_hashes(work):
         return MODULE._frequency_log_cause(outcome, raw, work / "source", identity, policy(), mutant_diff=payload)
@@ -341,9 +370,10 @@ def failed_test():
             "error: test failed, to rerun pass `-p time-core --test frequency_prior`\n")
 
 
-def captured_sources(work):
-    """Small immutable source fixture supplies exact diagnostic locations only."""
-    values = {"crates/time-core/src/lib.rs": b"pub mod subject { pub fn value() -> u8 { 1 } }\n",
+def captured_sources(work: Path) -> dict[str, str]:
+    """Write legacy discovery and synthetic diagnostic sources in the temporary workspace."""
+    values = {CORE_MANIFEST: LEGACY_CORE_TEST_MANIFEST,
+              "crates/time-core/src/lib.rs": b"pub mod subject { pub fn value() -> u8 { 1 } }\n",
               MODULE.FREQUENCY_PRIOR_SUBJECTS["frequency_state"]: b"pub fn value() -> u8 { 1 }\n",
               "crates/time-core/tests/frequency_prior.rs":
               b"#[test]\nfn detector() {\n    assert_eq!(time_core::subject::value(), 1);\n}\n"}
@@ -778,8 +808,13 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             helper = "scripts/analysis-controls.py"
-            bound = (helper, "scripts/core-frequency-contracts.py", *MODULE.FREQUENCY_PRIOR_SUBJECTS.values())
-            originals = {name: b"// synthetic immutable owner\n" if name.endswith(".rs") else b"# helper\n" for name in bound}
+            originals: dict[str, bytes] = {
+                CORE_MANIFEST: LEGACY_CORE_TEST_MANIFEST,
+                helper: b"# helper\n",
+                "scripts/core-frequency-contracts.py": b"# helper\n",
+                **{name: b"// synthetic immutable owner\n" for name in MODULE.FREQUENCY_PRIOR_SUBJECTS.values()},
+            }
+            bound = tuple(originals)
             for name, data in originals.items():
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -789,7 +824,7 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                 "critical_files = " + json.dumps(list(MODULE.FREQUENCY_PRIOR_SUBJECTS.values()))
                 + '\nsecurity_modules = [{package = "time-core", files = '
                 + json.dumps(list(MODULE.FREQUENCY_PRIOR_SUBJECTS.values())) + "}]\n")
-            identity = {"candidate.rs": "c" * 64}
+            identity = {CORE_MANIFEST: LEGACY_CORE_TEST_MANIFEST_SHA256}
             p = policy()
             p.update(candidate_sha256=MODULE.COMMON.canonical_sha256(identity),
                      inputs_sha256={name: hashlib.sha256(data).hexdigest() for name, data in originals.items()})
@@ -987,6 +1022,29 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                 builder.assert_not_called()
                 process.assert_not_called()
 
+    def test_frequency_diagnostics_require_the_captured_legacy_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            identity = captured_sources(work)
+            source = work / "source"
+            manifest = source / CORE_MANIFEST
+            self.assertEqual(identity[CORE_MANIFEST], LEGACY_CORE_TEST_MANIFEST_SHA256)
+            self.assertEqual(MODULE._captured_core_test_layout(source, identity), "legacy")
+            outcome = {"summary": "Unviable", "phase_results": phases("Unviable")}
+            build = json.dumps(diagnostic_record()) + '\n{"reason":"build-finished","success":false}\n'
+            raw = phase_log(outcome, build=build)
+            self.assertEqual(MODULE._frequency_log_cause(outcome, raw, source, identity, policy())[0]["code"], "E0308")
+            missing = dict(identity)
+            del missing[CORE_MANIFEST]
+            with self.assertRaisesRegex(MODULE.Incomplete, "lacks a captured source digest"):
+                MODULE._frequency_log_cause(outcome, raw, source, missing, policy())
+            manifest.write_bytes(LEGACY_CORE_TEST_MANIFEST + b"\n")
+            with self.assertRaisesRegex(MODULE.Incomplete, "captured source bytes changed"):
+                MODULE._frequency_log_cause(outcome, raw, source, identity, policy())
+            manifest.unlink()
+            with self.assertRaisesRegex(MODULE.Incomplete, "unavailable"):
+                MODULE._frequency_log_cause(outcome, raw, source, identity, policy())
+
     def test_literal_caught_requires_the_owned_assertion_and_complete_failed_sections(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
@@ -1148,7 +1206,8 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                         + 'error: could not compile `time-core` (lib) due to 1 previous error\n')
                     return parser_cause(work, row, raw, captured, payload, current=current)
                 self.assertIsNone(read()[0]["code"])
-                with self.assertRaises(MODULE.Incomplete): read(current=True)
+                with self.assertRaisesRegex(MODULE.Incomplete, "diagnostic diff context/preimage differs"):
+                    read(current=True)
                 for fault in ("missing_diff", "diff", "descriptor", "missing_context", "message", "span", "end",
                               "byte", "text", "source", "extra_primary", "package", "target"):
                     row, diagnostic, captured = copy.deepcopy(outcome), copy.deepcopy(record), dict(identity)
@@ -1211,7 +1270,8 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                     raw = phase_log(row, build=json.dumps(diagnostic) + '\n{"reason":"build-finished","success":false}\n')
                     return parser_cause(work, row, raw, captured, payload, current=current)
                 self.assertIsNone(read()[0]["code"])
-                with self.assertRaises(MODULE.Incomplete): read(current=True)
+                with self.assertRaisesRegex(MODULE.Incomplete, "compiler error has no admitted source-bound cause"):
+                    read(current=True)
                 for field in ("message", "column", "byte", "text"):
                     bad = copy.deepcopy(record)
                     if field == "message": bad["message"]["message"] += " foreign"
@@ -1264,7 +1324,8 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                     + '{"reason":"build-finished","success":false}\n')
                 return parser_cause(work, outcome, raw, captured, payload, current=current)
             self.assertEqual([v["code"] for v in read(records * 2)], ["E0658", None, "E0015"] * 2)
-            with self.assertRaises(MODULE.Incomplete): read(records * 2, current=True)
+            with self.assertRaisesRegex(MODULE.Incomplete, "diagnostic diff context/preimage differs"):
+                read(records * 2, current=True)
             for bad in (records[1:], records[:2], records * 2 + [records[1]], records[:1] + records[2:]):
                 with self.subTest(count=len(bad)):
                     if all(v["message"]["code"] is not None for v in bad):
@@ -1335,7 +1396,12 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                         + '{"reason":"build-finished","success":false}\n')
                     return parser_cause(work, row, raw, captured, payload, current=current)
                 self.assertEqual([v["code"] for v in read(records * 2)], ["E0658", None, "E0015"] * 2)
-                with self.assertRaises(MODULE.Incomplete): read(records * 2, current=True)
+                # The frequency-state getter retains its location in a changed
+                # file. Both phase-plan getters moved from their recorded spans.
+                refusal = ("compiler error has no admitted source-bound cause" if owner == "frequency_state"
+                           else "diagnostic (?:diff context/preimage differs|descriptor span escapes its preimage)")
+                with self.assertRaisesRegex(MODULE.Incomplete, refusal):
+                    read(records * 2, current=True)
                 foreign = copy.deepcopy(records)
                 foreign[0]["target"]["name"] = "foreign"
                 wrong_span = copy.deepcopy(records)

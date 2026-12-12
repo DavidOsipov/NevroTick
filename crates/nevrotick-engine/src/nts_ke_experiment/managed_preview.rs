@@ -502,6 +502,31 @@ pub struct ManagedProtectedReceipt {
     application_wall_elapsed_bounds: Option<[Duration; 2]>,
 }
 
+/// A single ordinary receipt and its conditional calculation. Only the
+/// receipt owner can pair a result (including refusal) with its original leg.
+/// This historical observation has no freshness or mapping authority.
+#[must_use = "handle the measurement or its refusal for this receipt"]
+pub(crate) struct MeasuredReceipt<'a> {
+    /// Owner of the exact source, timestamps and claims used for this calculation.
+    original: &'a ManagedProtectedReceipt,
+    /// Result of measuring that receipt with the retained declaration.
+    result: Result<ExperimentalMeasurement, MeasurementRefusal>,
+}
+
+impl<'a> MeasuredReceipt<'a> {
+    /// Borrow only the receipt used to calculate this result.
+    pub(crate) const fn original(&self) -> &'a ManagedProtectedReceipt {
+        self.original
+    }
+
+    /// Consume the association for a public projection or the internal quality calculation.
+    /// # Errors
+    /// Preserve the original measurement refusal, including a missing declaration.
+    pub(crate) fn into_measurement(self) -> Result<ExperimentalMeasurement, MeasurementRefusal> {
+        self.result
+    }
+}
+
 impl ManagedProtectedReceipt {
     /// Retain historical facts from a path that did not enter managed receiving.
     fn from_history(managed: &Arc<ManagedProtectedHistory>) -> Self {
@@ -566,24 +591,25 @@ impl ManagedProtectedReceipt {
 
     /// Calculate conditional numerics solely from this original committed receipt.
     /// No clock reading, current authority, retry or packet effect follows.
-    /// # Errors
-    /// Preserve the shared measurement owner's checked refusal, including missing declarations.
-    fn conditional_measurement(
-        &self,
-        profile: Option<ExperimentalProfile>,
-    ) -> Result<ExperimentalMeasurement, MeasurementRefusal> {
+    /// Keep a checked refusal bound to the same receipt as a successful result.
+    fn conditional_measurement(&self, profile: Option<ExperimentalProfile>) -> MeasuredReceipt<'_> {
         let history: &super::datagram::ProtectedHistory = self.history.history();
         let [send_before, send_return, receive_return]: [SoftwareClock; 3] = history.captures();
         let receipt: Receipt = history.receipt();
-        crate::measurement::measure_for_source(
-            profile,
-            Some(self.history.configuration()),
-            send_before,
-            send_return,
-            receive_return,
-            receipt.accepted_at(),
-            receipt.fields().header(),
-        )
+        let result: Result<ExperimentalMeasurement, MeasurementRefusal> =
+            crate::measurement::measure_for_source(
+                profile,
+                Some(self.history.configuration()),
+                send_before,
+                send_return,
+                receive_return,
+                receipt.accepted_at(),
+                receipt.fields().header(),
+            );
+        MeasuredReceipt {
+            original: self,
+            result,
+        }
     }
 
     /// Borrow the original source configuration used by send and commit.
@@ -1005,6 +1031,8 @@ pub struct ManagedProtectedReport {
     remaining_driver_work: usize,
     /// Remaining checkout, frame and byte allowance of the admitted association.
     remaining_association_work: Option<(usize, usize, usize)>,
+    /// Latest receiving observation, independent of the former job's admission or expiry.
+    greatest_receiving_read: Option<Instant>,
     /// Raw clock observations enclosing the original job, if read.
     #[cfg(windows)]
     clock_reads: Option<[super::ManagedClockRead; 2]>,
@@ -1039,6 +1067,7 @@ impl ManagedProtectedReport {
             Result<NativeCaptureExtent, ProtectedNativePairRefusal>,
         > = received.native_capture_span();
         let profile: Option<ExperimentalProfile> = received.profile();
+        let greatest_receiving_read: Option<Instant> = received.greatest_receiving_read();
         let (first, terminal, work): (
             Option<ReceivedOrdinaryReceipt>,
             super::ManagedSuccessorTerminal<ReceivedOrdinaryReceipt>,
@@ -1076,6 +1105,7 @@ impl ManagedProtectedReport {
             fully_submitted_sends,
             remaining_driver_work,
             remaining_association_work,
+            greatest_receiving_read,
             #[cfg(windows)]
             clock_reads,
             #[cfg(any(windows, all(test, target_os = "linux")))]
@@ -1213,8 +1243,14 @@ impl ManagedProtectedReport {
     /// The calculation supplies no calibrated mapping, freshness or eligibility.
     #[must_use]
     pub fn first_measurement(&self) -> Option<Result<ExperimentalMeasurement, MeasurementRefusal>> {
-        self.first
-            .as_ref()
+        self.first_measured_receipt()
+            .map(MeasuredReceipt::into_measurement)
+    }
+
+    /// Measure the first original once, keeping any refusal attached to it.
+    /// Absence of the first receipt is the only absent calculation.
+    pub(crate) fn first_measured_receipt(&self) -> Option<MeasuredReceipt<'_>> {
+        self.first()
             .map(|receipt: &ManagedProtectedReceipt| receipt.conditional_measurement(self.profile))
     }
 
@@ -1226,7 +1262,14 @@ impl ManagedProtectedReport {
     pub fn terminal_measurement(
         &self,
     ) -> Option<Result<ExperimentalMeasurement, MeasurementRefusal>> {
-        match &self.terminal {
+        self.terminal_measured_receipt()
+            .map(MeasuredReceipt::into_measurement)
+    }
+
+    /// Keep the ordinary terminal calculation attached to its original.
+    /// Restrictions and operational failures have no measurement to project.
+    pub(crate) fn terminal_measured_receipt(&self) -> Option<MeasuredReceipt<'_>> {
+        match self.terminal() {
             ManagedProtectedTerminal::Ordinary(receipt) => {
                 Some(receipt.conditional_measurement(self.profile))
             }
@@ -1540,13 +1583,13 @@ fn run_pair_member(
     )))
 }
 
-/// Borrow the original chart and, for the second job, the joined terminal receipt.
-/// Only the dormant preparation consumes these bounds. No receipt enters the worker.
+/// Borrow the original chart and, for the second job, the preceding joined report.
+/// Only the dormant preparation consumes these bounds. No report enters the worker.
 pub(super) struct PairPreparation<'a> {
     /// The chart observed before either preparation.
     chart: &'a Arc<ProtectedPairChart>,
-    /// Only the pair owner can supply the preceding ordinary terminal.
-    terminal: Option<&'a ManagedProtectedReceipt>,
+    /// Keep the terminal commit and guarded observations tied to the same joined job.
+    preceding: Option<&'a ManagedProtectedReport>,
 }
 
 impl<'a> PairPreparation<'a> {
@@ -1554,22 +1597,29 @@ impl<'a> PairPreparation<'a> {
     pub(super) const fn first(chart: &'a Arc<ProtectedPairChart>) -> Self {
         Self {
             chart,
-            terminal: None,
+            preceding: None,
         }
     }
 
     /// Release the original chart for binding before reservation or activation.
     /// # Errors
-    /// Refuse a foreign terminal or preparation before either required observation.
+    /// Refuse a foreign or incomplete prior job and any preparation preceding
+    /// the chart, terminal commit or greatest guarded receiving observation.
     pub(super) fn chart_at(self, origin: Instant) -> Result<&'a Arc<ProtectedPairChart>, Failure> {
-        if origin < self.chart.origin
-            || self
-                .terminal
-                .is_some_and(|prior: &ManagedProtectedReceipt| {
-                    !prior.belongs_to_pair(self.chart) || origin < prior.committed_at()
-                })
-        {
+        if origin < self.chart.origin {
             return Err(Failure::Control);
+        }
+        if let Some(prior) = self.preceding {
+            let [_, terminal]: [&ManagedProtectedReceipt; 2] =
+                prior.ordinary_receipts().ok_or(Failure::Control)?;
+            if !terminal.belongs_to_pair(self.chart)
+                || origin < terminal.committed_at()
+                || prior
+                    .greatest_receiving_read
+                    .is_some_and(|read: Instant| origin < read)
+            {
+                return Err(Failure::Control);
+            }
         }
         Ok(self.chart)
     }
@@ -1630,7 +1680,7 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
                         &target,
                         Some(PairPreparation {
                             chart: &chart,
-                            terminal: Some(terminal),
+                            preceding: Some(&first),
                         }),
                     )
                     .map_err(SourceProtectedProbeFailure::from_observer_start)?;

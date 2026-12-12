@@ -668,6 +668,32 @@ impl AddressRoundReport {
         }
     }
 
+    /// Issue one candidate only after the last transferred attempt has ended.
+    /// A setup-only refusal does not replace that terminal observation. Exhaustion
+    /// and the original deadline still end the round without a successor.
+    /// # Errors
+    /// Preserve clock and cursor failures. A reversal consumes the claim and
+    /// leaves the cursor occupied, with no setup or change to earlier reports.
+    fn next_candidate<'cursor, 'config>(
+        &self,
+        progress: &'cursor mut Progress<'config>,
+        read: impl FnOnce(&[AddressAttempt]) -> Result<Instant, PilotError>,
+    ) -> Result<Option<progress::Claim<'cursor, 'config>>, PilotError> {
+        let Some(claim) = progress.claim_next(read(self.attempts())?)? else {
+            return Ok(None);
+        };
+        if self
+            .attempts()
+            .last()
+            .is_some_and(|previous: &AddressAttempt| {
+                claim.window().claimed_at() < previous.terminal_at()
+            })
+        {
+            return Err(PilotError::InternalState);
+        }
+        Ok(Some(claim))
+    }
+
     /// Borrow the originally bound logical source, if this round was managed.
     /// The process-local identity is historical, even when no candidate started.
     #[must_use]
@@ -1246,11 +1272,38 @@ where
 /// always supplies the unchanged native setup and an inert notification callback.
 /// Observers cannot select summaries or manufacture a transferred completion.
 async fn run_round_with<F, O>(
+    prepared: PreparedAddressRound,
+    origin: Instant,
+    deadline: Instant,
+    setup: &mut F,
+    observe: &mut O,
+) -> AddressRoundReport
+where
+    F: FnMut(
+        SocketAddr,
+        [u8; PACKET_BYTES],
+        Arc<RunClockContext>,
+        &mut watch::Receiver<Control>,
+        Instant,
+        Instant,
+    ) -> Result<SetupOutcome, PilotError>,
+    O: FnMut(u8, RoundCheckpoint),
+{
+    run_round_with_clock(prepared, origin, deadline, setup, observe, |_| {
+        Ok(Instant::now())
+    })
+    .await
+}
+
+/// Read each candidate's local claim time independently of the setup and registration.
+/// A refused reading ends this round without setup or loss of earlier attempts.
+async fn run_round_with_clock<F, O>(
     mut prepared: PreparedAddressRound,
     origin: Instant,
     deadline: Instant,
     setup: &mut F,
     observe: &mut O,
+    mut claim_time: impl FnMut(&[AddressAttempt]) -> Result<Instant, PilotError>,
 ) -> AddressRoundReport
 where
     F: FnMut(
@@ -1284,7 +1337,7 @@ where
             report.round_end = end;
             return report;
         }
-        let claim = match progress.claim_next(Instant::now()) {
+        let claim = match report.next_candidate(&mut progress, &mut claim_time) {
             Ok(Some(claim)) => claim,
             Ok(None) => {
                 report.round_end = current_end(&mut prepared.control, deadline)

@@ -1492,7 +1492,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**12 December 2026, base `c8e7f38` and local development receipts.** Use this routing with the
+**13 December 2026, base `1a96b43` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1530,9 +1530,10 @@ successfully. The four native diagnostic-fixture observations remain incomplete;
 neither result supplies the production clock or sample-admission suppliers.
 The [AUD16 repairs](../../tasks/engine-transport-pilot.md#aud16-reported-regressions--12-december-2026)
 retain overlapping clock constraints before the first exact interval and
-enforce the prepared-history deadline through dispatch. Run the extended
-arithmetic controls in the admitted cloud job before crediting their 239
-expected rows. The [Engine pair check](../../tasks/engine-transport-pilot.md#p2-original-clock-supplier-continuity--12-december-2026)
+enforce the prepared-history deadline through dispatch. The
+[hosted correctness job](https://github.com/DavidOsipov/NevroTick/actions/runs/49004127385/job/150727564570)
+passed 14 queries with 239 decoded rows on `1a96b43`. The
+[Engine pair check](../../tasks/engine-transport-pilot.md#p2-original-clock-supplier-continuity--12-december-2026)
 now distinguishes a delivered idle power event from either job's own
 observation. Exercise the native callback and aggregate refusal at Windows
 re-entry. The [protected sender](../../tasks/engine-transport-pilot.md#check-original-tls-completion-before-protected-udp-observation--12-december-2026)
@@ -1546,6 +1547,109 @@ The [Broker wake checks](../../tasks/windows11-integration.md#broker-clock-admis
 close the local mailbox on a failed control signal and carry the original
 failure to connection admission and the terminal decision. Exercise the
 actual handler, pending waits and service identities at native re-entry.
+The [signed source checkpoint](../../tasks/engine-transport-pilot.md#signed-core-and-engine-source-checkpoint--12-december-2026)
+records the verified product and service inputs. **Hosted Rust product
+checks failed** in the [optimized Engine series](https://github.com/DavidOsipov/NevroTick/actions/runs/49004127289/job/150727564656)
+on `1a96b43`. The [local follow-up](../../tasks/engine-transport-pilot.md#engine-series-and-calendar-checkpoint)
+isolates seven port checks and preserves a bounded failure reason.
+The hosted cause remains unknown. Require a new successful run on the
+corrected candidate.
+
+The [AUD17 Engine checks](../../tasks/engine-transport-pilot.md#aud17-receive-chronology-and-publication-outcomes--12-december-2026)
+extend that local run to 769 cases per profile. Each consumed datagram
+constrains the next receive, even if it carried a NAK or was discarded.
+Both the successor and two-job chronology cases must be present in
+discovery and execution. The [joined calendar checkpoint](../../tasks/engine-transport-pilot.md#p2-joined-calendar-withdrawal-and-mandatory-identities--12-december-2026)
+passed all 770 Engine cases in each local KE profile. It withdrew the
+calendar lease after joined capture. Only new receipts could use the
+replacement span. The [EP1 resource fixture](../../scripts/tests/test_verify.py)
+now checks the exact optimized plan and additional discovered case.
+The [independent roster](../../scripts/tests/test_engine_ke_dependency_profile.py)
+requires 36 ordinary and 37 optimized cases on that candidate. All
+406 verifier controls passed. Retain the earlier failed count check
+as historical evidence. Require a current service source receipt before
+linking, and keep production mapping and history admission open.
+
+The [address-round and settlement checks](../../tasks/engine-transport-pilot.md#aud17-h1-ordered-address-attempts-and-t2-baseline-settlement--12-december-2026)
+cover two additional time boundaries. Inside one round the Engine
+refuses a claim earlier than the last transferred terminal before
+setting up another socket. Across rounds the scheduler still needs
+its own qualified chronology. Core checks a late baseline endpoint
+against a longer retained reference without extending a shorter
+issuing map. A coherent retry preserves actual delivery even when
+the map can no longer supply feedback.
+Local GNU ordinary and optimized profiles each passed all 771 Engine KE
+and 686 Core cases. The separate doctest runs passed 103 and 119.
+Two historical Core verifier fixtures now supply the manifest and chart
+inputs their readers expect. The older metric bindings still refuse
+that candidate. Preserve their original qualification scope.
+
+The [Core clock-map checkpoint](../../tasks/engine-transport-pilot.md#clock-map-ownership-and-engine-admission-review--12-december-2026)
+moved checked map construction and rebinding into a private module.
+On `3fa65a36` all ten Phase/Step files passed the GNU line gate.
+The listing contains 1,596 descriptors. The planner has 449 and
+the clock map has 123. No new mutation score is available.
+Keep the incomplete private-field compiler controls separate from the
+passing public contracts.
+
+The [two-job receiving handoff](../../tasks/engine-transport-pilot.md#p2-r1-receiving-time-before-second-job-submission--13-december-2026)
+requires the next origin to meet the preceding terminal commit and
+the greatest time observed while processing the joined receipts.
+An expired first job can still supply a lower bound. The shared
+cutoff remains independent. The local GNU Engine KE run on
+`a42bf338` passed 776 tests per profile and 103 doctests.
+The six-case baseline and all five directed substitutions passed
+their checks. The generated Engine campaign remains closed.
+Keep the original mapping, withdrawal and service-identity requirements
+for production admission.
+
+The [joined quality and split-reply checks](../../tasks/engine-transport-pilot.md#p2-actual-consumer-and-release-prerequisites--13-december-2026)
+cover two points where the original owner still matters. Each quality
+calculation receives one measured receipt. A peer timestamp outside the
+declared window can disqualify the first measurement while leaving the
+terminal measurement usable under the same declaration. Both Engine
+profiles require this mixed outcome. The [Broker fixture](../../tasks/windows11-integration.md#withdrawal-before-split-reply-submission--13-december-2026)
+rechecks a positive decision before offering each fragment and at the
+Windows write slot. Observe withdrawal with a pending peer read and
+with a submitted write at native re-entry. Keep the original channel
+and service identity requirements for the real history transaction.
+On local product `8f9a8f07`, GNU Engine KE passed 777 cases per profile
+and 103 doctests. Service input `a5236995` passed 244 cases per GNU
+profile. The source reader accepted that receipt and rejected
+all six changed test identities. Recheck the exact inputs before
+linking. The production mapping and current metric gates remain open.
+
+The [midpoint and rate controls](../../tasks/engine-transport-pilot.md#common-midpoint-and-rate-controls--13-december-2026)
+use three synthetic exchanges. Engine checks their midpoint labels.
+Core fits the same phases independently. Spacing the phases by receipt
+time gives a different clock rate even though the points still lie on
+a straight line. Both portable test profiles require the named cases.
+This example exercises the arithmetic outside the live acquisition
+limits. Production history still needs a qualified clock mapping,
+current quality and uninterrupted authority. Four inputs to the
+earlier service receipt changed. Re-admit the service source before
+using that checkpoint for a link.
+
+The [package observations](../../tasks/windows11-integration.md#aud17-portable-publication-and-cleanup--12-december-2026)
+distinguish the verified Linux behavior from outstanding cleanup and
+Windows work.
+Reconcile the shared time-domain and Engine compiler snapshot against
+the full product inventory before crediting external contract checks.
+
+The subsequent
+[private Engine reader](../../tasks/engine-transport-pilot.md#completed-reply-binding-in-the-private-engine-reader)
+checks exact completed Broker bytes. The original timed run remains
+incomplete. The [later service checkpoint](../../tasks/windows11-integration.md#original-reader-and-completed-reply-checkpoint--12-december-2026)
+admitted the final typed tests in both GNU profiles. It also exercised the
+original Broker reader at the first accept. A missing-reader control
+aborted before reporting its assertion. Keep that gap open. Require
+current source and index admission at any subsequent link.
+The [calendar interval check](../../tasks/engine-transport-pilot.md#p2-original-observations-for-the-first-qualified-history-entry--12-december-2026)
+uses the complete exchange window at the controlled receiver. A transition
+at the opening instant alone leaves the exchange on one side of the
+boundary. A later known or possible transition through the closing instant
+separates candidate times. Keep the independent event guard and date,
+scale and calendar provenance requirements at production admission.
 Keep the cross-process revision supplier and final history guard open.
 Positive admission requires qualified full-span mapping and withdrawal,
 current strict NTS trust, and independent date/era/scale and quality evidence.
@@ -1567,7 +1671,7 @@ Insufficient agreement stays below Tracking and the slice performs no clock writ
 | AUD11-T1 and AUD12-T1 / Engine timing | The [GNU KE suite](../../tasks/engine-transport-pilot.md#aud12-t1--isolate-the-between-job-reversal-from-member-containment) passed with modeled inputs. The Windows-specific matrix passed MSVC-target compile and Clippy. Rebind the changed receiving test and current roster before affected metric qualification. Native execution of the matrix and actual capture remain open. |
 | PEER-01 / standalone NTS-KE peer and dependency owner | Both [standalone policy rows](../../tasks/engine-transport-pilot.md#restore-standalone-advisory-acquisition-and-reproduce-the-policy-stop) refused yanked `pin-project-lite 0.2.17`. The [ordinary-policy feasibility check](../../tasks/engine-transport-pilot.md#check-an-ordinary-eligible-standalone-peer-dependency--12-december-2026) independently rules out all older compatible releases: each is yanked. Version 0.2.19 reaches the existing 14-day threshold on 16 December at 20:29:14.589489 Tbilisi. Re-enter with a separately admitted successor lock, fresh metadata and both frozen policy checks. A matching peer link and in-window trust inputs gate its offline replay. |
 | OPEN-8/R-05 / crypto and Windows platform | Advance the native access and custody matrix for the [three-root OPEN-8 binding](../../tasks/s0.1-crypto-feasibility.md#bind-all-open-8-output-roots-before-dispatch--11-december-2026). Portable exchange passed. Native mappings, reader/writer lifetime, actual resume bound and exact service-context revocation remain open. Renew and rebind expired signed inputs at admitted native re-entry. |
-| CORE-MUT / S1.3 and QA | The [`phase_plan` attempt](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026) stopped at 473 of 509 outcomes, with no accepted owner result or nine-owner union. The [closed Phase/Step source refresh](../../tasks/engine-transport-pilot.md#refresh-the-closed-core-phasestep-basis--12-december-2026) rebinds the current policy. Campaign admission is closed. Apply the [Core stop and re-entry rules](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026) before a new bounded attempt, preserving spent work and the 90%/95% gates. |
+| CORE-MUT / S1.3 and QA | The [`phase_plan` attempt](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026) stopped at 473 of 509 outcomes, with no accepted owner result or nine-owner union. The [closed Phase/Step source refresh](../../tasks/engine-transport-pilot.md#refresh-the-closed-core-phasestep-basis--12-december-2026) records an earlier candidate. The [full-file feasibility check](../../tasks/engine-transport-pilot.md#core-mut-full-file-accounting-feasibility--12-december-2026) confirmed that splitting a run cannot satisfy the 512-per-file limit for 567 descriptors. The [ten-owner listing](../../tasks/engine-transport-pilot.md#clock-map-ownership-and-engine-admission-review--12-december-2026) now fits the per-file and 2,048 aggregate listing limits. A campaign may cover at most 512 variants. Require current bindings, reviewed whole-file cohorts, complete union evidence and the revised observation method. Campaign admission is closed. Apply the [Core stop and re-entry rules](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026) before a new bounded attempt, preserving spent work and the 90%/95% gates. |
 | AUD11-RT3/RT4 / TA-W03/04/06 | The [12-owner listing](../../tasks/time-assurance-integration.md#re-admit-the-vendor-snapshot-and-run-the-live-listing--11-december-2026) reproduced 761 descriptors on its original candidate. The [silent-peer regression](../../tasks/time-assurance-integration.md#refuse-tcp-fallback-for-the-silent-udp-only-peer--11-december-2026) reached both fallback refusals in the new 108-case GNU coverage run. Refresh the inventory for the new identity before relying on it. The bounded campaign recipe, per-file mutation qualification and native evidence remain open. |
 | AUD11-W2 and AUD12 / W11-W02 and S3.3 | Use the [direct cutoff and exact fixture roster](../../tasks/windows11-integration.md#direct-reply-resolution-observes-the-original-cutoff--11-december-2026) and [locked-journal/compiler readback](../../tasks/development-backlog.md#aud12-locked-journal-and-compiler-evidence--11-december-2026) at their recorded GNU/static scopes. Native IPC, current journal metrics and physical durability have their own pending exits. |
 | AUD13 / S3.3, W11-W02 and S2.1 | Use the [journal archive and compiler controls](../../tasks/development-backlog.md#aud13-journal-archive-and-compiler-evidence--11-december-2026), [cross-link receipt checks](../../tasks/windows11-integration.md#aud13-e1--admit-process-and-profile-evidence-at-cross-link-intake) and [joined coordinate-failure control](../../tasks/engine-transport-pilot.md#aud13-l1--preserve-joined-history-after-failed-clock-coordinates). Keep exact source and execution identities. Native controls and current mutation qualification remain open. |

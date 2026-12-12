@@ -176,6 +176,9 @@ struct Config {
     /// Supply one original preparation reading in a controlled worker test.
     #[cfg(test)]
     fixture_origin: Option<Instant>,
+    /// Optional bounded processing clock for the first paired job.
+    #[cfg(test)]
+    fixture_pair_clock: Option<Arc<receiving::PairReceivingClock>>,
 }
 
 /// Closed experimental operation selection, never a production acquisition mode.
@@ -284,6 +287,8 @@ impl Config {
             lifetime: Arc::new(()),
             #[cfg(test)]
             fixture_origin: None,
+            #[cfg(test)]
+            fixture_pair_clock: None,
         })
     }
 
@@ -313,6 +318,8 @@ impl Config {
             lifetime: Arc::new(()),
             #[cfg(test)]
             fixture_origin: None,
+            #[cfg(test)]
+            fixture_pair_clock: None,
         }
     }
 }
@@ -1298,6 +1305,9 @@ fn prepare_managed_observed<'target>(
         .prepare()
         .map_err(Failed::from)
         .map_err(power_refusal)?;
+    #[cfg(test)]
+    let pair_clock: Option<Arc<receiving::PairReceivingClock>> =
+        config.fixture_pair_clock.as_ref().map(Arc::clone);
     let prepared: job::PreparedInvocation =
         prepare_synchronous(config, cutoff).map_err(ObserverStartError::Preparation)?;
     let prepared: job::PreparedInvocation = match pair {
@@ -1310,6 +1320,8 @@ fn prepare_managed_observed<'target>(
     let receiving: receiving::ManagedReceivingContext = prepared
         .managed_receiving()
         .ok_or_else(|| power_refusal(Failed::from(Failure::Control)))?;
+    #[cfg(test)]
+    let receiving: receiving::ManagedReceivingContext = receiving.with_pair_clock(pair_clock);
     let reservation: job::SubmissionReservation =
         worker
             .try_reserve(prepared)

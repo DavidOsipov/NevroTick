@@ -1108,6 +1108,8 @@ fn broker_worker_fences_running_accept_refusal_and_unexpected_completion() {
 struct ControlOnRead<'a> {
     /// Fixed time below both cutoffs.
     now: Instant,
+    /// Only the worker's connection poll may arm delivery in the host case.
+    armed: &'a Cell<bool>,
     /// Deliver exactly once at the first connection edge.
     pending: Option<&'a dyn Fn()>,
 }
@@ -1116,7 +1118,9 @@ struct ControlOnRead<'a> {
 impl Clock for ControlOnRead<'_> {
     /// Keep the same instant across observations, varying only the signal.
     fn now(&mut self) -> Instant {
-        if let Some(deliver_control) = self.pending.take() {
+        if self.armed.get()
+            && let Some(deliver_control) = self.pending.take()
+        {
             deliver_control();
         }
         self.now
@@ -1154,6 +1158,7 @@ fn check_signal_at_accept() {
         };
         let mut clock: ControlOnRead<'_> = ControlOnRead {
             now: observed.last_trusted,
+            armed: &Cell::new(true),
             pending: Some(&callback),
         };
         let mut connection: RunningConnection<'_, ControlOnRead<'_>> =
@@ -1202,6 +1207,211 @@ fn check_signal_at_accept() {
             );
         }
     }
+}
+
+/// Arm the scripted clock only during the original worker's connection poll.
+/// The endpoint owns preparation, admission, cancellation and release throughout.
+#[cfg(not(windows))]
+struct ArmAtConnection<'a, P> {
+    /// The original worker with its reservation intact.
+    worker: P,
+    /// The delivery barrier shared with the observation clock.
+    armed: &'a Cell<bool>,
+}
+
+#[cfg(not(windows))]
+impl<P: Worker> Worker for ArmAtConnection<'_, P> {
+    /// Preserve the endpoint's readiness or refusal without arming the callback.
+    fn poll_prepare(&mut self, wake: &WorkerWake) -> Poll<Result<(), WorkerError>> {
+        self.worker.poll_prepare(wake)
+    }
+
+    /// Activate only under the host's original deadline.
+    /// # Errors
+    /// Propagates the endpoint's activation failure unchanged.
+    fn activate(&mut self, cutoff: Instant) -> Result<(), WorkerError> {
+        self.worker.activate(cutoff)
+    }
+
+    /// Enable the one-shot callback only within the borrowed connection poll.
+    /// # Errors
+    /// Return the original worker failure after disarming delivery.
+    fn poll_running_with_connection<C: Clock>(
+        &mut self,
+        wake: &WorkerWake,
+        connection: &mut RunningConnection<'_, C>,
+    ) -> Result<ConnectionWait, WorkerFailure> {
+        self.armed.set(true);
+        let wait: Result<ConnectionWait, WorkerFailure> =
+            self.worker.poll_running_with_connection(wake, connection);
+        self.armed.set(false);
+        wait
+    }
+
+    /// Relay cancellation to the same owner without acknowledging completion.
+    fn request_cancel(&mut self, wake: &WorkerWake) {
+        self.worker.request_cancel(wake);
+    }
+
+    /// Report only the endpoint's actual drain and release state.
+    fn poll_finished(&mut self, wake: &WorkerWake) -> WorkerFinish {
+        self.worker.poll_finished(wake)
+    }
+}
+
+/// Deliver a time change during the first accept observation on a started host.
+/// # Errors
+/// Returns any startup failure or missing revision or terminal result.
+/// # Panics
+/// Fails on submission after wake failure, a lost cause or incorrect retirement.
+#[test]
+#[cfg(not(windows))]
+fn broker_running_accept_observes_its_original_wake_source() -> Result<(), FixtureError> {
+    static SOURCES: [BrokerClockChanges; 2] = [const { BrokerClockChanges::new() }; 2];
+    let failed: NativeError = NativeError::new(NativeOperation::BrokerWakeSignal, 5);
+    for (fault, changes) in [None, Some(failed)].into_iter().zip(&SOURCES) {
+        let trace: RefCell<EndpointTrace> = RefCell::default();
+        let observations: Rc<RefCell<Observations>> = Rc::default();
+        let stop: StopNotification = StopNotification::new();
+        let armed: Cell<bool> = Cell::new(false);
+        let mut clock: TestClock = fixed_accept_clock();
+        let mut factory: Factory = Factory {
+            observations: Rc::clone(&observations),
+            failure: None,
+        };
+        let acquire = || -> Result<TestEndpoint<'_>, NativeError> {
+            Ok(TestEndpoint {
+                observations: &observations,
+                endpoints: &trace,
+                failure: None,
+                accept: CANCELLABLE_ACCEPT,
+                polls: 0,
+            })
+        };
+        assert!(changes.arm());
+        let original: ClockRevision<'_> =
+            changes.revision().ok_or(FixtureError::OutcomeUnavailable)?;
+        let worker: ArmAtConnection<'_, BrokerEndpointWorker<_, TestEndpoint<'_>>> =
+            ArmAtConnection {
+                worker: BrokerEndpointWorker::new(acquire),
+                armed: &armed,
+            };
+        let mut invocation: ServiceInvocation<Reporter, ArmAtConnection<'_, _>> =
+            start_broker_worker(
+                0,
+                &mut factory,
+                &mut HealthyTokenObserver(LabRole::ClockBroker),
+                &mut clock,
+                &stop,
+                NativeBrokerReader::new(changes, || Ok(47)),
+                worker,
+            )
+            .map_err(startup_error)?;
+        invocation.prepare(&mut clock, &stop);
+        let live_at_delivery: Cell<bool> = Cell::new(false);
+        let status: Cell<Option<u32>> = Cell::new(None);
+        let callback = || {
+            live_at_delivery.set(original.admits() && trace.borrow().calls.is_empty());
+            status.set(Some(crate::broker_clock_change::dispatch(
+                Some(changes),
+                &stop,
+                16,
+                0,
+                || Some(fault.map_or(Ok(()), Err)),
+                || {},
+            )));
+        };
+        let mut edge: ControlOnRead<'_> = ControlOnRead {
+            now: clock.0.borrow().current,
+            armed: &armed,
+            pending: Some(&callback),
+        };
+        let wait: ConnectionWait = invocation.run(&mut edge, &stop);
+        // Sample before Stop can hide a missed wake. A panic while the
+        // worker owns a permit would abort instead of reporting the mismatch.
+        let withdrawn: bool = !original.admits();
+        let current: Option<u64> = changes
+            .revision()
+            .map(|r: ClockRevision<'_>| r.number().get());
+        let cutoff: Option<Instant> = invocation.connection_cutoff;
+        let started: usize = trace.borrow().calls.len();
+        finish_accept_signal(&mut invocation, &mut clock, &stop, fault, &original, &trace)?;
+        assert!(edge.pending.is_none() && live_at_delivery.get() && withdrawn);
+        assert_eq!(status.get(), Some(0));
+        assert_eq!(current, fault.is_none().then_some(2));
+        if fault.is_none() {
+            let expected: Instant = edge.now + Duration::from_secs(5);
+            assert_eq!(wait, ConnectionWait::Cutoff(expected));
+            assert_eq!(cutoff, Some(expected));
+            assert_eq!(started, 1);
+        } else {
+            assert_eq!(started, 0, "submitted accept after failed wake");
+            assert_eq!(wait, ConnectionWait::Service);
+            assert_eq!(cutoff, None);
+        }
+        assert!(changes.revision().is_none());
+    }
+    Ok(())
+}
+
+/// Retire the reservation once and retain the first completed sample as history.
+/// # Errors
+/// Returns a missing terminal result.
+/// # Panics
+/// Fails on an incorrect receipt, work count or endpoint disposition.
+#[cfg(not(windows))]
+fn finish_accept_signal(
+    invocation: &mut ServiceInvocation<Reporter, impl Worker>,
+    clock: &mut TestClock,
+    stop: &StopNotification,
+    fault: Option<NativeError>,
+    original: &ClockRevision<'_>,
+    trace: &RefCell<EndpointTrace>,
+) -> Result<(), FixtureError> {
+    let running: bool = invocation.state() == Some(ServiceState::Running) && !stop.stop_requested();
+    let charged: u32 = invocation.outstanding_work();
+    let closed: bool = invocation.admission_closed();
+    let cause_retained: bool = invocation.failure() == fault.map(FixtureError::Native).as_ref();
+    let premature: bool = invocation.take_receipt().is_some();
+    if !closed {
+        let _stop: ScmControl = stop.handle_control(1);
+    }
+    let terminal: InvocationPoll = invocation.poll(clock, stop);
+    assert_eq!(terminal, InvocationPoll::Finished);
+    assert!(running && !premature);
+    assert_eq!(charged, 1);
+    assert_eq!(
+        closed,
+        fault.is_some(),
+        "accept fence after the wake observation"
+    );
+    assert!(cause_retained);
+    let receipt: HostReceipt = invocation
+        .take_receipt()
+        .ok_or(FixtureError::OutcomeUnavailable)?;
+    assert_eq!(
+        receipt.result(),
+        &fault.map(FixtureError::Native).map_or(Ok(()), Err)
+    );
+    assert!(
+        matches!(receipt.broker_clock_read(), Some(crate::BrokerClockRead::Completed {
+        revision, result: Ok(47), ..
+    }) if revision == original.number())
+    );
+    assert!(invocation.take_receipt().is_none());
+    assert_eq!(invocation.outstanding_work(), 0);
+    let calls: &[EndpointCall] = if fault.is_none() {
+        &[
+            EndpointCall::Begin(Some(4)),
+            EndpointCall::Cancel(Some(3)),
+            EndpointCall::Poll(Some(3)),
+            EndpointCall::Close(Some(3)),
+        ]
+    } else {
+        &[EndpointCall::Close(Some(3))]
+    };
+    assert_eq!(trace.borrow().calls, calls);
+    Ok(())
 }
 
 /// A failed accept observation withdraws the sampled revision before shutdown.

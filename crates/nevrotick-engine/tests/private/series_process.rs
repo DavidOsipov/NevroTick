@@ -354,9 +354,9 @@ impl OwnedCase {
                 if let Some(evidence) = semantic_evidence(&stderr, self.name) {
                     return Ok(Completion::Semantic(evidence));
                 }
-                return Err(io::Error::other(
-                    "N3 named child FAILED/101 lacked assertion or semantic evidence; bounded cause captures retained",
-                ));
+                // A stage can explain an incomplete run. It cannot establish
+                // a semantic outcome or authorize release of raw child output.
+                return Err(unclassified_failure(&stderr, &entered_marker));
             }
         }
         Err(io::Error::other(
@@ -464,6 +464,33 @@ impl Drop for OwnedCase {
         }
     }
 }
+
+/// Redact a reaped, named FAILED/101 child's bounded stderr into a fixed reason.
+/// Accept a single stage between the exact entry and error lines. Keep the
+/// generic diagnosis for mixed or unknown evidence. No raw bytes escape.
+fn unclassified_failure(stderr: &str, entered: &str) -> io::Error {
+    let mut lines: std::str::Lines<'_> = stderr.lines();
+    let reason: &str = match (lines.next(), lines.next(), lines.next(), lines.next()) {
+        (Some(entry), Some(stage), Some(error), None)
+            if entry == entered && error.starts_with("Error: ") =>
+        {
+            match stage {
+                "N3_SERIES_STAGE application" => "N3 series application returned an error",
+                "N3_SERIES_STAGE peer" => "N3 series peer returned an error",
+                "N3_SERIES_STAGE driver" => "N3 series report retained a driver or I/O failure",
+                "N3_SERIES_STAGE rebind_busy" => "N3 series rebind failed with address in use",
+                "N3_SERIES_STAGE rebind_other" => "N3 series rebind failed for another reason",
+                "N3_SERIES_STAGE capture" => "N3 series capture prerequisite failed",
+                _ => UNCLASSIFIED,
+            }
+        }
+        _ => UNCLASSIFIED,
+    };
+    io::Error::other(reason)
+}
+
+/// Original incomplete verdict for a child with no uniquely recognized stage.
+const UNCLASSIFIED: &str = "N3 named child FAILED/101 lacked assertion or semantic evidence; bounded cause captures retained";
 
 /// Accept only an explicit static fact or this named test's numeric panic site.
 /// Native `Result::Err` messages are never interpreted as semantic evidence.
@@ -611,6 +638,7 @@ fn check_added_panic_sites() {
 #[test]
 fn semantic_evidence_accepts_only_exact_named_admitted_sites() {
     check_added_panic_sites();
+    check_incomplete_diagnostics();
     let name = "series::tests::setup_and_registration_failures_preserve_actual_prior_completion";
     let canonical = "crates/nevrotick-engine/tests/private/series.rs";
     let compiler_alias = "crates/nevrotick-engine/src/../tests/private/series.rs";
@@ -672,5 +700,40 @@ fn semantic_evidence_accepts_only_exact_named_admitted_sites() {
         format!("{semantic}N3_SEMANTIC_FACT foreign fact\n"),
     ] {
         assert!(semantic_evidence(&rejected, name).is_none());
+    }
+}
+
+/// Check exact child failure labels without converting native errors into assertions.
+/// # Panics
+/// Fail if a label discloses raw text, masks ambiguity or earns semantic credit.
+fn check_incomplete_diagnostics() {
+    let name: &str = "invalidation_preserves_first_completion_and_marks_third_not_started";
+    let entry: String = format!("{BODY_ENTERED} {name}");
+    for (stage, expected) in [
+        ("application", "N3 series application returned an error"),
+        ("peer", "N3 series peer returned an error"),
+        (
+            "driver",
+            "N3 series report retained a driver or I/O failure",
+        ),
+        ("rebind_busy", "N3 series rebind failed with address in use"),
+        ("rebind_other", "N3 series rebind failed for another reason"),
+        ("capture", "N3 series capture prerequisite failed"),
+    ] {
+        let stderr: String = format!("{entry}\nN3_SERIES_STAGE {stage}\nError: private detail\n");
+        assert_eq!(unclassified_failure(&stderr, &entry).to_string(), expected);
+        assert!(semantic_evidence(&stderr, name).is_none());
+    }
+    for stage in [
+        "foreign",
+        "peer extra",
+        "peer\nN3_SERIES_STAGE peer",
+        "peer\nN3_SERIES_STAGE application",
+    ] {
+        let stderr: String = format!("{entry}\nN3_SERIES_STAGE {stage}\nError: private detail\n");
+        assert_eq!(
+            unclassified_failure(&stderr, &entry).to_string(),
+            UNCLASSIFIED
+        );
     }
 }

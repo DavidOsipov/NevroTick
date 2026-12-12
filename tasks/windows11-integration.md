@@ -31040,3 +31040,217 @@ producer and native artifact evidence. P2 still requires approved original
 object access, service recovery and ordered withdrawal at publication,
 plus independent time, trust and quality. No new live clock supplier,
 deployment or publication.
+
+### Service source checkpoint for 1a96b43
+
+The signed [source checkpoint](engine-transport-pilot.md#signed-core-and-engine-source-checkpoint--12-december-2026)
+includes a new cache-free staged service inventory. All 1,010 inputs
+matched `b1e1381587e7ef40a6ae91f9b64c276fd50f8b761dbe04a5cccb3e85165fd0e2`.
+The six graph commands and all twelve privilege-checkpoint commands
+passed. The service library reported 238 passed, zero failed and one
+ignored internal child in both ordinary and optimized profiles. The
+nested failure is the expected journal child control. The raw receipts
+and invocations are under the publication root in `v1-precommit-jtr7br8*`.
+This supersedes the older source prerequisite for this exact tree only.
+Re-admit changed inputs before linking. No new role images, Windows
+execution, installed service, signed package or release result.
+
+The later [private reply change](engine-transport-pilot.md#completed-reply-binding-in-the-private-engine-reader)
+has a separate source identity and incomplete timed exit. It checks
+the exact completed write on the split fixture delivery path. The
+[calendar and series changes](engine-transport-pilot.md#engine-series-and-calendar-checkpoint)
+subsequently changed nine inputs from that service inventory. Admit the
+complete graph again before using the final typed test source. The next
+W11-W05 native exercise still requires verified process identities and
+object rights, an admitted current test executable, both live and
+withdrawn observations and confirmed terminal I/O retirement. No
+current Windows operation follows from the Linux source results.
+
+### AUD17 portable publication and cleanup — 12 December 2026
+
+W11-W10, S6.4, MD-P1–P4, CHECK-18/20/23/25/26/27. Continue the
+[Engine coordinator record](engine-transport-pilot.md#aud17-receive-chronology-and-publication-outcomes--12-december-2026).
+The private Linux receipts under `aud17-20261212.1SzvKSk4` cover
+the eight-file package diff `9e10f98f` over `1a96b43`.
+Both isolated writers used §5 planning, metadata, deployment and privacy,
+the common QA routes and package, lifecycle, fault and contract checks.
+The staging owner also applied the data contract and Sandbox guidance.
+No guest or Windows process was started.
+
+| Finding | Effect and controls | Focused evidence |
+| --- | --- | --- |
+| P1 / AUD16-P3 | Write the original process receipt as checked UTF-8 bytes. A partial write or blocked pipe after publication must leave all three files visible and exit 3. Read-only delivery failure exits 1. Healthy delivery exits 0 with the exact retained bytes. | `lab/pri-red.log` recorded actual exit 120 on blocked and partially writable pipes. `lab/pri-green.log` passed 17 tests including real process termination with the inspected handoff supplied by fixture. |
+| P2 | Preserve the primary exception, annotate cleanup failures and attempt both directory closes exactly once. After rename, inability to confirm either close also reports publication uncertainty. Preserve the output, use read-only check and refuse repeat generation. | `lab/metadata-red.log` lost the flush diagnosis with exit 1. `lab/metadata-green.log` passed all 14 tests including the combined exit 3 and original-cause checks after real descriptor release. |
+| P3 | Compare typed symbol claims and decoded fixed, string, translation and execution-manifest facts against the original export before staging. | Six inconsistent receipts passed the old stager. A float was already rejected by the initial decoder. The corrected test keeps that refusal at its actual owner. |
+| P4 | Preserve the exact cleanup warning on annotated Stop and inventory failures while still withholding export. | Two missing secondary diagnoses reproduced. The same 30 selected methods across P3/P4 passed after correction. See `stage/red.log` and `stage/stage.log`. |
+
+The lab writer ran `python3 -I -X dev -Werror -B -m unittest discover -v`
+for the specific MSIX PRI lab and metadata lifecycle modules. The stage
+writer used the same interpreter flags with the MSIX directory,
+`test_*artwork*.py` and the combined payload and selected controller
+cases. `stage/*.ids` retain the exact names. Verified the returned
+`c63dd81b` and `60e1c7cc` patches against the detached and integrated
+bytes. Fresh review confirmed the focused paths. The coordinator
+[reconciled the integrated checks](engine-transport-pilot.md#aud17-portable-checkpoint-and-remaining-gates).
+All 398 isolated MSIX tests and 280 metadata tests passed on Linux.
+These observations cover portable consumers and simulated guest outputs.
+Windows Sandbox execution and installed package behavior remain open.
+
+**Additional observed failures.** The same candidate has three separate
+failure paths. Fresh review identified them. From the checkout,
+`python3 -I -B -X dev -Werror "$evidence/adjacent.py"` used the probe
+in the external evidence root and reproduced each
+with local Linux effects only. See `adjacent.log`. No spare integrated
+repair attempts remain. Retain these cases for the next change to
+the respective owners.
+
+* W11-W10 metadata CLI. Ordinary and injected parent-flush failures gave
+  exits 0 and 3 with writable stdout. With stdout directed to
+  `/dev/full`, both actual processes exited 120. All four generated
+  trees passed read-only reconciliation. Preserve the original
+  post-rename disposition through final delivery. Check the analogous
+  payload CLIs separately before attributing the same result to them.
+* W11-W10 directory traversal. Inject EIO immediately after an actual
+  ancestor descriptor close. Each of the input root walk, output parent
+  walk, nested read and nested write retried the released descriptor,
+  returned EBADF and left one child open. The probe closed each remaining
+  descriptor. Transfer ownership of the child before releasing the old
+  directory. Verify the original error and zero leaked descriptors.
+* W11-W10 control process. A local `/usr/bin/false` returned 1 normally.
+  A selector close fault after waiting instead produced only
+  `control-cleanup-unconfirmed`. Carry the returned nonzero exit and
+  cleanup warning through the parent together. The annotated-exception
+  cases in P4 cover a different route. Native dispatch remains held.
+
+The prior checker store is present. Its admission receipt and the pinned
+coverage wheel were absent at the documented paths. Restore and verify
+those inputs before current strict typing and measured metadata coverage.
+Require the five security-module and six critical-file denominators
+in the metadata manifest. Keep original mutation, Windows, installed
+package, signing and release gates open.
+
+**T1 next control.** The manual `status_source` assignment in
+`broker_endpoint_host_tests.rs` exercises the edge but bypasses the
+constructor in `host.rs`. Use the original reader from
+`start_broker_worker` through `drive_running_connection`. Deliver the
+wake fault during observation, compare a healthy neighbor, then remove
+the binding in an isolated copy to demonstrate sensitivity. Re-admit
+the changed service graph with the typed split-reply tests first.
+
+### Original reader and completed reply checkpoint — 12 December 2026
+
+W11-W05, W11-W02, P2-CONTINUITY-2 and AUD17-T1. See the
+[coordinator record](engine-transport-pilot.md#original-broker-reader-at-the-accept-boundary--12-december-2026)
+for the candidate, raw evidence, budgets, reviews and withdrawal contract.
+The earlier timed run remains incomplete. The changed service source
+checkpoint now covers its final typed controls.
+
+* **Original reader at accept.** The [new host test](../tools/windows-service-fixture/src/broker_endpoint_host_tests.rs)
+  starts the Broker worker with its original reader. The test clock
+  delivers a time change during the worker's first connection observation.
+  A healthy wake advances to revision 2 and permits one queued accept
+  under the original five-second cutoff. Stop then cancels, collects and
+  closes once. An injected signal failure leaves no live revision or
+  accept cutoff and the only endpoint call is Close. Both paths keep
+  the first clock sample as history and retire one charge. The fault
+  preserves the original wake operation and error code 5.
+* **Loss of binding.** The isolated missing-reader run reported two
+  failures in prior reply tests and SIGABRT during the new test.
+  The subsequent test revision defers assertions until the worker
+  retires. Both normal profiles pass. Detection of that specific
+  substitution by the revised test remains unverified. At a future
+  authorized host mutation checkpoint, retain the actual pre-Stop
+  observation and require the designated assertion after cleanup.
+* **Original bytes at consumption.** The typed split-reply test passed.
+  The old decoder accepted both a different decision and an equivalent
+  re-encoding. The current decoder accepts only the completed frame.
+  The genuine unavailable response, later resampling and fresh issue
+  still follow the original request budget.
+* **Consumer.** The unpatched cross-link source reader admitted the
+  1,014-file checkpoint and its 243 ordinary names per profile.
+  It refused independent same-length substitutions of each new name
+  in each profile. The source inventory includes four local bytecode
+  caches. Recheck source and index identity for a clean build.
+
+The GNU host controls simulate callback delivery and the endpoint.
+The Windows-target Clippy check exercised compilation only. Intended
+service principals, live wake delivery, installed roles, original
+channel loss, handle retirement, native memory diagnostics and physical
+clock qualification retain their existing gates. No Windows link or
+guest dispatch occurred.
+
+**Later source binding on 12 December.** The
+[joined calendar checkpoint](engine-transport-pilot.md#p2-joined-calendar-withdrawal-and-mandatory-identities--12-december-2026)
+changed the Engine receiving tests, verifier and independent KE profile
+tests. The cross-link reader refused this earlier privilege checkpoint
+against the new 1,014-file input set `55378cf3`. Its 243 fixture cases
+retain their original scope. Require fresh graph and source admission
+for the actual input set and index before any later Windows link.
+
+The [address-round and baseline follow-up](engine-transport-pilot.md#aud17-h1-ordered-address-attempts-and-t2-baseline-settlement--12-december-2026)
+changes three more bound files. The actual reader again refused the
+earlier privilege checkpoint. The 1,014-file digest is now `3b35bc1e`
+with six changes from that checkpoint. No new Windows link was attempted.
+
+**13 December source update.** The
+[clock-map extraction](engine-transport-pilot.md#clock-map-ownership-and-engine-admission-review--12-december-2026)
+added one source path to the service inventory. The
+[paired receiving check](engine-transport-pilot.md#p2-r1-receiving-time-before-second-job-submission--13-december-2026)
+subsequently changed the Engine and verifier. The earlier 1,014-file
+receipt failed the actual source prerequisite on both 1,015-file
+sets, `49258275` and `70b72537`. The second has 17 modified files
+and one addition against the earlier receipt. See the corresponding
+`service.log` in each task record. Check fresh graph and complete
+source identity, including the actual index, before linking. No
+new service link, installation or Windows observation is claimed.
+
+### Withdrawal before split reply submission — 13 December 2026
+
+W11-W05, S3.2 and P2 continuity. The [Engine task](engine-transport-pilot.md#p2-actual-consumer-and-release-prerequisites--13-december-2026)
+owns the plan, skill decisions, integrated candidate and limits. The
+[private fixture writer](../tools/windows-service-fixture/src/private_clock_status.rs)
+rechecks the original positive decision after the service observation.
+A withdrawal before any new offer closes an incomplete stream. Request
+1 stays spent with three attempts left. A prefix already sent keeps its
+actual count. No second response replaces the first. The ordinary
+unavailable reply has no positive revision to renew. A completed
+portable reply still permits a fresh request under the same cutoff.
+
+**GNU source evidence.** The original writer offered another 16 bytes
+both before the header and after acknowledging it. The corrected tests
+observe closure before dropping the transfer at both offsets and after
+reservation. The last case retains an unissued reservation until
+retirement. These observations use the real owner and a scripted
+notification. They cover neither kernel submission nor cancellation.
+On service input `43fbc33e` the two GNU profiles each ran 244 distinct
+cases. The source reader admitted receipt `43c388d8` and rejected all six
+changes of test identity. Legal handling passed and discarding the
+result of `begin_reply(reply)?` produced `unused_must_use`. The earlier
+missing-reader SIGABRT remains separate.
+
+**Combined source checkpoint.** The [Engine follow-up](engine-transport-pilot.md#p2-actual-consumer-and-release-prerequisites--13-december-2026)
+changed bound inputs. For service `a5236995`, label
+`w05-quality-6764td-final`, the six graph and twelve privilege commands
+passed. Both GNU profiles passed 241 library cases and three further
+tests. The internal journal worker is ignored at top level. The parent
+observed its expected Deadline failure in the separate child. The
+literal frame and zero-ID cases reached the actual request constructor.
+The source reader accepted receipt `81369d67` with all 1,015 inputs and
+the 244-name roster `db56c654`. Substituting each of the two split
+reply names or the Broker accept case in either profile caused the
+expected roster refusal. No image was linked. Check the current source
+and index before any new link.
+
+**Native re-entry.** The [split writer](../tools/windows-service-fixture/src/native_pipe_worker.rs)
+passes the retained revision to the final prepared slot. The service,
+peer and cutoff observations occur earlier. Retain the existing
+[first-reply path](../tools/windows-service-fixture/src/native_broker_endpoint.rs)
+as a separate owner. In a permitted read-only lab observe withdrawal
+after posting the original peer read, immediately before submission and
+after submission. Before issue require zero new bytes, an idle writer,
+closed stream and actual read retirement. After issue retain the
+operation through completion or retirement, withhold stale confirmation
+and forbid replacement. The native split wrapper closes on error.
+Installed identity, original channel loss and the serialized final
+history decision still require their actual actors. No clock authority
+follows an availability reply.

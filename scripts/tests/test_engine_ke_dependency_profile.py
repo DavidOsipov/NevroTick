@@ -525,6 +525,13 @@ class EngineKeSourceControls(unittest.TestCase):
 class EngineKeExecutionAccountingControls(unittest.TestCase):
     """Synthetic JUnit admission controls, not executed Rust test evidence."""
 
+    MIDPOINT: str = "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"
+    COMMON_NEIGHBORS: tuple[str, ...] = (
+        "processing_guard_tests::processing_uses_fresh_deadline_and_current_control",
+        "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
+        "series::tests::managed_serial_reply_preserves_queued_second_datagram",
+    )
+
     REQUIRED_BY_SOURCE = {
         "tests.rs": ["configuration_admission_and_typed_identity",
                      "strict_deadline_neighbors_and_fixed_expiry"],
@@ -551,15 +558,26 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                             "observed_suspend_refuses_preparation_until_automatic_resume"],
         "recovery/receiving_tests.rs": ["consuming_history_rejects_foreign_receiver_context_and_population"],
         "recovery/worker_tests.rs": ["managed_pair_idle_resume_invalidates_only_the_gap",
+                                     "managed_pair_requires_second_origin_at_or_after_terminal_commit",
+                                     "managed_pair_refuses_second_origin_one_tick_before_joined_read",
+                                     "managed_pair_accepts_second_origin_at_joined_read",
+                                     "managed_pair_accepts_second_origin_one_tick_after_joined_read",
+                                     "managed_pair_uses_greatest_joined_read_after_regression",
+                                     "managed_pair_keeps_expired_joined_read_before_shared_cutoff",
+                                     "managed_joined_successor_requires_latest_receive_tail",
+                                     "managed_joined_quality_keeps_each_leg_on_its_own_era",
                                      "whole_job_protected_history_retains_nonzero_and_zero_timestamps"],
         "recovery/receiving_cases.rs": [
             "managed_joined_read_order_equal", "managed_joined_read_order_forward",
             "managed_joined_read_order_backward", "managed_joined_read_order_after_expiry",
+            "managed_joined_receiving_requires_new_receipts_after_mapping_reissue",
+            "managed_joined_receiving_checks_bundled_leap_claims_at_midnight",
+            "managed_joined_calendar_requires_fresh_receipts_after_withdrawal",
         ],
     }
 
     @classmethod
-    def expected_names(cls):
+    def expected_names(cls) -> set[str]:
         """Independently name required real unit tests across the changed owners."""
         modules = {"tests.rs": "tests", "process.rs": "process::tests",
                    "association/tests.rs": "association::tests", "request_tests.rs": "request::tests",
@@ -571,6 +589,15 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         return {"nts_ke_experiment::" + modules[path] + "::" + name
                 for path, names in cls.REQUIRED_BY_SOURCE.items() for name in names}
 
+    @classmethod
+    def expected_cases(cls, *, optimized: bool) -> set[tuple[str, str]]:
+        """Build a fresh EP1 plan from fixture identities, independent of the reader."""
+        units: set[str] = cls.expected_names() | {cls.MIDPOINT, *cls.COMMON_NEIGHBORS}
+        cases: set[tuple[str, str]] = {("nevrotick-engine", name) for name in units}
+        if optimized:
+            cases.add(("nevrotick-engine::prepare_entered", "prepare_rejects_entered_runtime_before_native_startup"))
+        return cases
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -578,13 +605,12 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         self.junit = self.work / "target/nextest/default/junit.xml"
         self.junit.parent.mkdir(parents=True)
 
-    def junit_with(self, names, *, unit_suite="nevrotick-engine", outcome=None):
-        """Retain required old Engine neighbors beside selected KE fixture names."""
+    def junit_with(self, names: set[str], *, unit_suite: str = "nevrotick-engine",
+                   outcome: str | None = None, midpoint: str = MIDPOINT) -> None:
+        """Write the common Engine units beside the selected KE cases to the owned report."""
         root = ET.Element("testsuites", name="nevrotick")
         units = ET.SubElement(root, "testsuite", name="nevrotick-engine")
-        for name in ("processing_guard_tests::processing_uses_fresh_deadline_and_current_control",
-                     "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
-                     "series::tests::managed_serial_reply_preserves_queued_second_datagram"):
+        for name in (*self.COMMON_NEIGHBORS, midpoint):
             ET.SubElement(units, "testcase", name=name, classname="nevrotick-engine")
         target = units if unit_suite == "nevrotick-engine" else ET.SubElement(root, "testsuite", name=unit_suite)
         for name in sorted(names):
@@ -598,11 +624,10 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
             element.attrib.update(tests=str(len(list(element.iter("testcase")))), failures="0", errors="0", skipped="0")
         ET.ElementTree(root).write(self.junit)
 
-    def discovery(self, unit_names, *, filtered=None, moved=None):
+    def discovery(self, unit_names: set[str], *, filtered: str | None = None,
+                  moved: str | None = None, midpoint: str = MIDPOINT) -> str:
         """Build a fresh listing independently of the reader and execution report."""
-        units = {"processing_guard_tests::processing_uses_fresh_deadline_and_current_control",
-                 "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
-                 "series::tests::managed_serial_reply_preserves_queued_second_datagram", *unit_names}
+        units: set[str] = {*self.COMMON_NEIGHBORS, midpoint, *unit_names}
         neighbor = {"prepare_rejects_entered_runtime_before_native_startup"}
         if moved:
             units.remove(moved)
@@ -615,6 +640,30 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
             binaries[suite] = {"binary-id": suite, "package-name": "nevrotick-engine",
                                "status": "listed", "testcases": cases}
         return json.dumps({"test-count": len(units) + len(neighbor), "rust-suites": binaries})
+
+    def test_engine_midpoint_cannot_be_replaced_in_both_rosters(self) -> None:
+        """Keep every other unit and the optimized discriminator in both inventories."""
+        replacement: str = "relative::tests::shared_origin_distinguishes_equal_values_from_run_identity"
+        for profile, names in (("default", set[str]()), ("engine-ke-association", self.expected_names())):
+            for lane in ("product-tests:nevrotick-engine", "optimized-tests:nevrotick-engine"):
+                with self.subTest(profile=profile, lane=lane, control="healthy"):
+                    healthy: set[tuple[str, str]] = VERIFY.validate_test_discovery(lane, self.discovery(names), profile)
+                    self.junit_with(names)
+                    result: dict[str, object] | None = VERIFY.validate_test_result(lane, "", self.work, profile=profile)
+                    self.assertIn(("nevrotick-engine", self.MIDPOINT), healthy)
+                    if result is None:
+                        self.fail("Missing execution account")
+                    executed: object = result["executed_cases"]
+                    if not isinstance(executed, list):
+                        self.fail("Expected execution identities")
+                    self.assertCountEqual(healthy, executed)
+                self.junit_with(names, midpoint=replacement)
+                with self.subTest(profile=profile, lane=lane, control="discovery"), self.assertRaisesRegex(
+                        VERIFY.ENV.Incomplete, "discovery lacks mandatory qualified"):
+                    VERIFY.validate_test_discovery(lane, self.discovery(names, midpoint=replacement), profile)
+                with self.subTest(profile=profile, lane=lane, control="execution"), self.assertRaisesRegex(
+                        VERIFY.ENV.Incomplete, "JUnit execution lacks mandatory qualified"):
+                    VERIFY.validate_test_result(lane, "", self.work, profile=profile)
 
     def test_ep1_requires_each_unit_even_when_both_rosters_lose_the_same_case(self):
         profile = "engine-ke-association"
@@ -647,10 +696,14 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
 
     def test_feature_report_accepts_required_real_unit_names_in_both_profiles(self):
         self.junit_with(self.expected_names())
-        for lane in ("product-tests:nevrotick-engine", "optimized-tests:nevrotick-engine"):
+        # The same report includes prepare_entered even when the ordinary lane does not require it.
+        executed: set[tuple[str, str]] = self.expected_cases(optimized=True)
+        for lane, optimized in (("product-tests:nevrotick-engine", False), ("optimized-tests:nevrotick-engine", True)):
             with self.subTest(lane=lane):
                 result = VERIFY.validate_test_result(lane, "", self.work, profile="engine-ke-association")
-                self.assertEqual(result["executed"], len(self.expected_names()) + 4)
+                self.assertEqual(result["planned_cases"], sorted(self.expected_cases(optimized=optimized)))
+                self.assertCountEqual(result["executed_cases"], executed)
+                self.assertEqual(result["executed"], len(executed))
 
     def test_old_report_or_each_missing_ke_control_cannot_qualify_feature(self):
         for names in (set(), *(self.expected_names() - {name} for name in sorted(self.expected_names()))):
@@ -661,7 +714,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                     VERIFY.validate_test_result(lane, "", self.work, profile="engine-ke-association")
         # The original no-feature row continues to admit its own healthy report.
         self.junit_with(set())
-        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 4)
+        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 5)
 
     def test_names_from_other_binary_or_skipped_cases_cannot_stand_in_for_units(self):
         for suite, outcome in (("nevrotick-engine::unrelated", None), ("foreign", None),

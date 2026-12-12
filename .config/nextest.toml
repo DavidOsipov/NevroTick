@@ -16,6 +16,21 @@ final-status-level = "all"
 failure-output = "immediate-final"
 success-output = "never"
 
+# Each of these loopback cases rebinds its released UDP endpoints after a
+# quiet interval. No other test in this invocation may acquire those ports.
+# Keep this shared configuration usable in standalone fixture workspaces.
+[[profile.default.overrides]]
+filter = '''
+test(=three_real_requests_retain_distinct_identity_and_one_exact_origin) |
+test(=ipv6_real_requests_retain_distinct_identity_and_one_exact_origin) |
+test(=unavailable_measurements_still_consume_once_after_rejected_neighbors) |
+test(=middle_request_timeout_preserves_earlier_facts_and_starts_final_attempt) |
+test(=stop_preserves_first_completion_and_marks_third_not_started) |
+test(=invalidation_preserves_first_completion_and_marks_third_not_started) |
+test(=total_deadline_preserves_first_completion_and_prevents_third_send)
+'''
+threads-required = "num-test-threads"
+
 [profile.default.junit]
 # Relative to target/nextest/default, not the repository root.
 path = "junit.xml"

@@ -83,7 +83,7 @@ class PhaseStepContractControls(unittest.TestCase):
         return MODULE.phase_step_contracts(
             self.session, self.policy, self.report, self.execute, factory)
 
-    def test_exact_nine_complete_owners_and_new_helper_inputs_are_declared(self):
+    def test_exact_ten_complete_owners_and_new_helper_inputs_are_declared(self):
         self.assertEqual(MODULE.PHASE_STEP_CRITICAL_FILES, (
             "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs",
             "crates/time-core/src/regression/chart/roundoff/phase_plan.rs",
@@ -94,6 +94,7 @@ class PhaseStepContractControls(unittest.TestCase):
             "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
             "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs",
             "crates/time-core/src/regression/chart/roundoff/automatic.rs",
+            "crates/time-core/src/reference_input/rate_delivery/phase_plan/clock_map.rs",
         ))
         self.assertEqual(MODULE.PHASE_STEP_INPUTS, (
             "scripts/core-frequency-contracts.py", "scripts/tests/test_phase_step_contracts.py"))
@@ -307,7 +308,7 @@ class PhaseStepContractControls(unittest.TestCase):
             with self.subTest(change=change):
                 healthy = self.policy
                 self.policy = {**healthy, **change}
-                with self.assertRaisesRegex(ValueError, "admitted nine-file role"):
+                with self.assertRaisesRegex(ValueError, "admitted ten-file role"):
                     self.invoke()
                 self.policy = healthy
         self.execute.assert_not_called()

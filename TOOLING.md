@@ -186,6 +186,18 @@ twelve-thread admission to longer concurrent observer scans, while two threads
 preserved the complete checks and reduced admission wall time. This
 lower lane limit does not change mutation concurrency or guarantee observer
 freshness; see the [diagnosis](tasks/engine-transport-pilot.md#v11-early-admission-stop-and-contention-diagnosis--15-november-2026).
+
+Seven Engine series tests check socket release by binding the same UDP
+endpoints after a quiet interval. A concurrent test could acquire a freed
+port during that interval. Each of those tests reserves all workers in
+its [nextest invocation](https://nexte.st/docs/configuration/threads-required/).
+Keep the seven exact names in the [runner configuration](.config/nextest.toml)
+and [strict reader](scripts/check-strict.py) aligned with the callers of
+`common_report_checks` in the [series suite](crates/nevrotick-engine/tests/series.rs).
+The rule leaves other invocations and external processes independent.
+An occupied port still fails the run. The new parent diagnostic identifies
+the stage without printing child output.
+
 actionlint and
 Gitleaks receive `GOMAXPROCS=12`, which budgets
 Go execution rather than their external subprocesses. Tools without a supported
@@ -3105,9 +3117,26 @@ portable commands retain 4 GiB. Nextest lists the original extraction and runs
 against its metadata at 90 CPU seconds per command. The build, listing and replay share one
 300-second wall deadline. For selected mandatory cases, the verifier matches
 the binary and case identities from discovery against fresh successful JUnit.
+In both ordinary and optimized runs, the Engine unit binary must run
+`relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint`.
+The Core integration binary must run
+`conditioned_fit::midpoint_rate_excludes_receipt_time_bias`.
+The [shared oscillator example](tasks/engine-transport-pilot.md#common-midpoint-and-rate-controls--13-december-2026)
+checks the same three exact phases in separate packages. It distinguishes
+the exchange midpoint from receipt time even when both series are linear.
 Both portable Engine KE selections require the protected send and receive
-chronology cases in the unit binary. An equal number of substitutes cannot
-replace a required case. For product tests the pinned Nextest report must
+chronology cases in the unit binary. For paired jobs, keep the terminal
+commit boundary and all five receiving-time controls. Reject a second
+origin one tick before the greatest read. Test equality, the next tick,
+a reversed reading and a read at the first job's cutoff. The shared
+cutoff still applies to the next job. Both profiles require the mapping
+reissue, bundled midnight and joined calendar withdrawal cases. The
+optimized profile additionally requires the startup discriminator in
+the prepare_entered binary. Compare the independent plan with discovery
+and execution by binary and test name. The archive replay fixture
+includes one extra discovered case to check that replay preserves the
+whole listing. An equal number of substitutes cannot replace a required
+case. For product tests the pinned Nextest report must
 identify each binary once, match case and suite identities, and declare
 exact test counts and zero errors, failures and skips per suite and overall.
 The passing shape assumes the configured zero retries and no stored success
@@ -3146,7 +3175,16 @@ python3 -X dev -Werror -B scripts/verify_engine_semantics.py \
     --vendor-dir "$vendor" --output-dir "$evidence/semantic"
 ```
 
-Keep stdout, exit status and all six XML reports. One unchanged build
+Keep stdout, exit status and all six XML reports. Each returned child
+has a separate status record before the runner checks its report.
+An absent or invalid report leaves that case incomplete even when its
+exit code matches the expected fault. The runner checks available space
+on the staging filesystem against the remaining logical copy size,
+including configuration and substitution growth. It samples free space
+again during the copy and execution. Concurrent writers and filesystem
+allocation overhead can still consume that headroom.
+
+One unchanged build
 must pass all six selected cases. Each subsequent build changes one site
 in a fresh copy. Its designated assertion must fail at the reviewed Rust
 location with the expected diagnosis and all five neighbors must pass.

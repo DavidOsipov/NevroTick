@@ -230,9 +230,18 @@ def main() -> int:
         return 1
     try:
         line: str = receipt_line(receipt)
-        if sys.stdout is not stream or stream.write(line) != len(line):
-            raise OSError("Incomplete PRI receipt write")
-        stream.flush()
+        if sys.stdout is not stream:
+            raise OSError("PRI receipt stream changed")
+        if isinstance(stream, TextIOWrapper) and stream is sys.__stdout__:
+            # A buffered tail on a blocked pipe gets retried at shutdown and
+            # can replace the publication verdict with CPython exit 120.
+            raw: bytes = line.encode("utf-8")
+            if os.write(stream.fileno(), raw) != len(raw):
+                raise OSError("Incomplete PRI receipt write")
+        else:
+            if stream.write(line) != len(line):
+                raise OSError("Incomplete PRI receipt write")
+            stream.flush()
     except (AttributeError, OSError, ValueError):
         optional_console_line(sys.stderr, "ArtworkLab PRI receipt delivery unconfirmed.")
         return 3 if args.output is not None else 1

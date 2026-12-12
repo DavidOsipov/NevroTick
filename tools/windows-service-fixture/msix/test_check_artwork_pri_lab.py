@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from unittest.mock import patch
 from xml.etree import ElementTree as ET
@@ -99,17 +100,22 @@ class ArtworkPriLabReadbackTests(ArtworkPayloadInputs):
             status, error = self.run_cli(directory, report_pin, run_id, output)
         return status, stdout.getvalue(), error
 
-    def run_cli(
-        self, directory: Path, report_pin: str, run_id: str, output: Path | None, *, merged: bool = False,
-    ) -> tuple[int, str]:
-        """Exercise the real CLI with only the external handoff inspection supplied."""
+    def cli_arguments(self, directory: Path, report_pin: str, run_id: str, output: Path | None) -> list[str]:
+        """Select the same pinned inputs for in-process calls and the script entry point."""
         args: list[str] = [
-            "check_artwork_pri_lab", "--run-id", run_id, "--guest-script-sha256", SCRIPT_PIN,
+            str(lab.__file__), "--run-id", run_id, "--guest-script-sha256", SCRIPT_PIN,
             "--handoff", str(self.handoff), "--handoff-receipt-sha256", self.handoff_pin,
             "--guest-output", str(directory), "--guest-report-sha256", report_pin,
         ]
         if output is not None:
             args.extend(("--output", str(output)))
+        return args
+
+    def run_cli(
+        self, directory: Path, report_pin: str, run_id: str, output: Path | None, *, merged: bool = False,
+    ) -> tuple[int, str]:
+        """Exercise the real CLI with only the external handoff inspection supplied."""
+        args: list[str] = self.cli_arguments(directory, report_pin, run_id, output)
         stderr: io.StringIO = io.StringIO()
         with (
             patch.object(sys, "argv", args),
@@ -295,6 +301,61 @@ class ArtworkPriLabReadbackTests(ArtworkPayloadInputs):
                     self.assertFalse(self.bundle.exists())
                 else:
                     self.assert_bundle()
+
+    def test_process_exit_on_full_and_partial_nonblocking_receipt_pipes(self) -> None:
+        """Observe actual interpreter shutdown with a pinned receipt larger than a pipe."""
+        from fcntl import F_SETPIPE_SZ, fcntl
+
+        pin: str = self.supply_guest_output()
+
+        def run(stdout: int, output: Path | None) -> subprocess.CompletedProcess[bytes]:
+            """Supply only the inspected handoff and let the script own its stdout and exit."""
+            driver: str = """
+import json, runpy, sys
+from pathlib import Path
+from unittest.mock import patch
+sys.argv.pop(0)
+sys.path.insert(0, str(Path(sys.argv[0]).parent))
+import prepare_artwork_payload as producer
+with patch.object(producer.verify, "inspect_msix_handoff", return_value=json.load(sys.stdin)):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+            return subprocess.run(
+                [sys.executable, "-I", "-X", "dev", "-Werror", "-B", "-c", driver,
+                 *self.cli_arguments(self.guest_output, pin, RUN_ID, output)],
+                input=json.dumps(self.handoff_report).encode("utf-8"), stdout=stdout,
+                stderr=subprocess.PIPE, timeout=15, check=False,
+            )
+
+        healthy = run(subprocess.PIPE, self.bundle)
+        self.assertEqual((healthy.returncode, healthy.stderr), (0, b""))
+        receipt: bytes = self.assert_bundle()
+        self.assertEqual(healthy.stdout, receipt)
+        for case, full, publish in (("full", True, True), ("partial", False, True), ("read-only", False, False)):
+            with self.subTest(case=case):
+                self.bundle = self.root / case
+                read_fd, write_fd = os.pipe()
+                with os.fdopen(read_fd, "rb") as reader:
+                    with os.fdopen(write_fd, "wb", buffering=0) as writer:
+                        capacity: int = fcntl(write_fd, F_SETPIPE_SZ, 4096)
+                        self.assertLess(capacity, len(receipt))
+                        os.set_blocking(write_fd, False)
+                        if full:
+                            self.assertEqual(writer.write(b"x" * capacity), capacity)
+                        result = run(write_fd, self.bundle if publish else None)
+                    observed: bytes = reader.read()
+                if publish:
+                    self.assertEqual(self.assert_bundle(), receipt)
+                else:
+                    self.assertFalse(self.bundle.exists())
+                if full:
+                    self.assertEqual(observed, b"x" * capacity)
+                else:
+                    self.assertGreater(len(observed), 0)
+                    self.assertLess(len(observed), len(receipt))
+                    self.assertTrue(receipt.startswith(observed))
+                self.assertEqual(result.returncode, 3 if publish else 1, result.stderr)
+                self.assertEqual(result.stderr, b"ArtworkLab PRI receipt delivery unconfirmed.\n")
 
     def collect_and_retire(self) -> tuple[Path, str]:
         """Supply controlled guest bytes through the actual controller and retire the share."""

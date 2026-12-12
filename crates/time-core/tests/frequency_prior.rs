@@ -1847,6 +1847,20 @@ struct BaseTrace {
     /// Explicit fixture aggregate cap, shared by phase and base proposals.
     cap: f64,
 }
+
+/// Give both manual and automatic baseline fixtures the same caps and deadlines.
+/// # Errors
+/// Preserve duration and profile admission failures.
+fn base_phase_profile(trace: &BaseTrace) -> TestResult<FixturePhaseProfile> {
+    product_ok(FixturePhaseProfile::new(
+        ActiveAwakeNs::new(8 * SECOND).duration_since(ActiveAwakeNs::new(0))?,
+        MonotonicNs::new(16 * SECOND).duration_since(MonotonicNs::new(0))?,
+        1.0,
+        1.0 / 128.0,
+        trace.cap,
+    ))
+}
+
 /// Keep the actual public owner and all source producers on one explicit contract.
 /// # Errors
 /// Preserve checked profiles, association, cursor and old baseline admission.
@@ -1861,13 +1875,7 @@ fn base_owner_at<'p, 'c>(
         chart,
         FixtureRateSettlementCursor::new(chart, clocks()?, label(1)?),
         initial,
-        product_ok(FixturePhaseProfile::new(
-            ActiveAwakeNs::new(8 * SECOND).duration_since(ActiveAwakeNs::new(0))?,
-            MonotonicNs::new(16 * SECOND).duration_since(MonotonicNs::new(0))?,
-            1.0,
-            1.0 / 128.0,
-            trace.cap,
-        ))?,
+        base_phase_profile(trace)?,
         product_ok(FixturePhaseBaseline::new(trace.baseline))?,
         frequency_profile(1.0, 0.0, 1.0, 16)?,
         association()?,
@@ -3237,7 +3245,18 @@ fn prepare_base_map_expiry<'p, 'c>(
     let admitted = receive(&mut owner, source, 4, 1.0 / 32.0, at(2, 4)?)?;
     accepted(&owner, &admitted, 1);
     let before = snapshot(&history(&owner)?);
-    let map = product_ok(FixtureControllerClockMap::new(
+    product_ok(owner.issue_baseline(short_base_map(chart, trace)?, at(2, 4)?))?;
+    Ok((owner, before))
+}
+
+/// Declare the same exact half-speed segment through M8 for both expiry paths.
+/// # Errors
+/// Preserve checked baseline, clock and map admission failures.
+fn short_base_map(
+    chart: &FixtureAffineChart,
+    trace: &BaseTrace,
+) -> TestResult<FixtureControllerClockMap> {
+    product_ok(FixtureControllerClockMap::new(
         chart,
         product_ok(FixturePhaseBaseline::new(trace.baseline))?,
         FixtureControllerClockMapInput {
@@ -3250,9 +3269,7 @@ fn prepare_base_map_expiry<'p, 'c>(
             actual_rate: 1.0 / 64.0,
             actual_rate_error: 0.0,
         },
-    ))?;
-    product_ok(owner.issue_baseline(map, at(2, 4)?))?;
-    Ok((owner, before))
+    ))
 }
 
 /// Check actual known delivery/cursor facts before its map/history availability.
@@ -3397,6 +3414,102 @@ fn actual_base_knowledge_survives_map_expiry_without_affine_extrapolation() -> T
         base_map_expiry_case(row)?;
     }
     Ok(())
+}
+
+/// The M8 issue cutoff cannot erase the reference clock relation through M32.
+/// # Errors
+/// Preserve real source, automatic reference, proposal and settlement failures.
+/// # Panics
+/// Fail on accepting a contradictory endpoint, losing custody or extrapolating feedback.
+#[test]
+fn baseline_settlement_rechecks_the_longer_reference_after_issue_map_expiry() -> TestResult {
+    use time_core::{
+        FixtureAutomaticCorrectionProfile, FixtureAutomaticReferenceAdmission,
+        FixtureAutomaticSelection, FixtureStepDirections, FixtureStepLimits,
+        FixtureStepUpdateWindow,
+    };
+
+    /// Existing expiry row for known delivery beyond the issuing map's end.
+    const LATE_ACK: u8 = 3;
+
+    let trace: BaseTrace = nonunit_trace();
+    let chart: FixtureAffineChart = base_chart(trace.chart_rate)?;
+    let source: Source = Source::new(0, INITIAL_PHASE, trace.raw_gradient, 1 << 20)?;
+    let entry: FixtureChartInterval<'_> = source.entry(&chart, 4, 1.0 / 32.0)?;
+    let origin: FixturePhaseNow = at(2, 4)?;
+    let batch: FixtureChartBatch<'_, '_> = product_ok(FixtureChartBatch::new(
+        &chart,
+        origin.monotonic(),
+        std::slice::from_ref(&entry),
+    ))?;
+    let mut producer: FixtureCombinationState = seed(&entry, 4)?;
+    let automatic: FixtureAutomaticCorrectionProfile =
+        product_ok(FixtureAutomaticCorrectionProfile::new(
+            1.0,
+            FixtureStepUpdateWindow::Disabled,
+            product_ok(FixtureStepLimits::new(1.0, FixtureStepDirections::Both))?,
+        ))?;
+    let mut owner: FixturePhasePlanOwner<'_, '_> =
+        product_ok(FixturePhasePlanOwner::new_with_frequency(
+            &mut producer,
+            &chart,
+            FixtureRateSettlementCursor::new(&chart, clocks()?, label(1)?),
+            origin,
+            base_phase_profile(&trace)?.with_automatic_correction(automatic),
+            product_ok(FixturePhaseBaseline::new(trace.baseline))?,
+            frequency_profile(1.0, 0.0, 1.0, 16)?,
+            association()?,
+        ))?;
+    let reference: FixtureControllerClockMap = base_map(&chart, &trace, origin)?;
+    assert!(matches!(
+        product_ok(owner.receive_automatic_reference(&batch, &strata()?, origin, &reference))?,
+        FixtureAutomaticReferenceAdmission::Accepted {
+            emitted_round,
+            selection: FixtureAutomaticSelection::Phase,
+        } if emitted_round.get() == 1
+    ));
+    let before: HistorySnapshot = snapshot(&history(&owner)?);
+    let issued: FixtureBaselineProposal<'_> =
+        product_ok(owner.issue_baseline(short_base_map(&chart, &trace)?, origin))?;
+    assert_eq!(issued.ordinal(), label(1)?);
+    assert_eq!(issued.monotonic_deadline(), MonotonicNs::new(8 * SECOND));
+    assert_eq!(issued.requested_rate(), 1.0 / 16.0);
+
+    // At M10, A = 2 + (10 - 4)/2 = 5. A6 is ordered and no later than
+    // publication A6/M12, but contradicts the still-covered endpoint.
+    let published: FixturePhaseNow = at(6, 12)?;
+    let rates: (f64, f64) = (trace.baseline, 3.0 / 64.0);
+    let bad: FixtureBaselineFeedback = base_receipt(&chart, 1, ((2, 6), (4, 10)), rates, (37, 9))?;
+    let FixtureBaselineSettlement::OuterRejected { owner, error }: FixtureBaselineSettlement<
+        '_,
+        '_,
+    > = owner.settle_baseline(bad, published) else {
+        return Err(io::Error::other("contradictory late baseline endpoint consumed").into());
+    };
+    assert!(matches!(
+        error,
+        FixtureBaselineError::Numeric {
+            source: FixtureFrequencyNumericError::ActiveRatioMismatch
+        }
+    ));
+    assert_eq!(owner.current_time().active(), origin.active());
+    assert_eq!(owner.current_time().monotonic(), origin.monotonic());
+    assert_eq!(owner.cursor().next_ordinal(), Some(label(1)?));
+    assert_eq!(owner.cursor().last_active_end(), None);
+    assert_eq!(owner.cursor().last_monotonic_end(), None);
+    assert_eq!(snapshot(&history(&owner)?), before);
+    let pending: FixtureBaselineProposal<'_> =
+        product_ok(owner.baseline_proposal().ok_or("lost pending baseline"))?;
+    assert_eq!(pending.ordinal(), label(1)?);
+    assert_eq!(pending.emitted_round(), label(1)?);
+    assert_eq!(pending.monotonic_deadline(), MonotonicNs::new(8 * SECOND));
+
+    // The longer clock relation cannot extend the expired map's chart authority.
+    let good: FixtureBaselineFeedback = base_receipt(&chart, 1, ((2, 5), (4, 10)), rates, (37, 9))?;
+    let mut retired: FixtureBaselineRetirement<'_> =
+        base_known(owner.settle_baseline(good, published))?;
+    check_base_map_expiry_known(&retired, &before, LATE_ACK, (5, 10))?;
+    check_base_map_expiry_continuation(&mut retired, LATE_ACK, (6, 12))
 }
 
 /// Observe actual commitment independently of the later model-feedback result.

@@ -15,7 +15,7 @@ import subprocess
 import sys
 import tempfile
 from time import monotonic, sleep
-from typing import BinaryIO, TextIO
+from typing import BinaryIO, Literal, TextIO
 import unittest
 from unittest.mock import MagicMock, patch
 from contextlib import redirect_stderr, redirect_stdout
@@ -642,6 +642,7 @@ class ControllerTests(unittest.TestCase):
                 self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
                 self.assertIn("control-exit" if fault == "exit" else "timed out",
                               str(report["stop_failure"]))
+                self.assertNotIn("control_cleanup_failure", report)
                 path: Path
                 for path in self.output.iterdir():
                     path.unlink()
@@ -665,6 +666,7 @@ class ControllerTests(unittest.TestCase):
                 self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
                 if variant in ("malformed", "unwrapped"):
                     self.assertIn("inventory_failure", report)
+                self.assertNotIn("control_cleanup_failure", report)
                 path: Path
                 for path in self.output.iterdir():
                     path.unlink()
@@ -830,6 +832,42 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(report["failure"], "control-output-limit")
         self.assertEqual(report["control_cleanup_failure"], "control-cleanup-unconfirmed")
         self.assertFalse(report["stop_confirmed"])
+
+    def assert_retirement_cleanup_failure(self, operation: Literal["stop", "list"]) -> None:
+        """Check the private host record after a control and its cleanup both fail."""
+        class FailedRetirement(LifecycleCli):
+            def __call__(self, cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                result: tuple[int, bytes, bytes] = super().__call__(cli, args, timeout)
+                if self.stop_attempted and args[0] == operation:
+                    error: ValueError = host.Refusal("control-output-limit")
+                    error.add_note("private-cleanup-detail")
+                    error.add_note("control-cleanup-unconfirmed")
+                    raise error
+                return result
+
+        fake: FailedRetirement = FailedRetirement(self.output)
+        report: host.HostReport = self.run_main(fake, 1)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertIsNone(report["failure"])
+        self.assertEqual(fake.calls[-2:], [("stop", "--id", RUN_ID, "--raw"), ("list", "--raw")])
+        self.assertEqual(report["stop_confirmed"], operation != "stop")
+        self.assertEqual(report["final_inventory_empty"], operation != "list")
+        if operation == "stop":
+            self.assertEqual(report["stop_failure"], "control-output-limit")
+            self.assertNotIn("inventory_failure", report)
+        else:
+            self.assertEqual(report["inventory_failure"], "control-output-limit")
+            self.assertNotIn("stop_failure", report)
+        self.assertEqual(report["guest_report_sha256"], sha256((self.output / "guest.json").read_bytes()).hexdigest())
+        self.assertFalse((self.root / "fresh-receipt" / "guest-output").exists())
+        self.assertNotIn("private-cleanup-detail", json.dumps(report))
+        self.assertEqual(report.get("control_cleanup_failure"), "control-cleanup-unconfirmed")
+
+    def test_stop_failure_keeps_control_cleanup_warning(self) -> None:
+        self.assert_retirement_cleanup_failure("stop")
+
+    def test_final_inventory_failure_keeps_control_cleanup_warning(self) -> None:
+        self.assert_retirement_cleanup_failure("list")
 
     def test_linked_or_oversized_guest_leaf_refuses_before_readback(self) -> None:
         changed: str

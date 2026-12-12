@@ -10,7 +10,7 @@ use super::{
 ///
 /// Checked construction owns record and metadata invariants. This operation
 /// performs no allocation, mutation, ambient reads or effects. Inclusive event
-/// membership and strictly interior offset changes deliberately differ.
+/// membership and changes after the first tick deliberately differ.
 ///
 /// # Errors
 /// Rejects the complete candidate interval if either endpoint is outside scope.
@@ -57,17 +57,16 @@ pub(super) fn interpret(
     } else {
         LeapEventKnowledge::KnownEvents
     };
+    let (first_uncovered_month_boundary, crosses_uncovered): (Option<UtcCoordinateQ32>, bool) =
+        uncovered_month_boundaries(earliest, latest, known_before, continuous_from)?;
     Ok(LeapInterpretation {
         dates,
         identity: knowledge.identity,
         offset,
         events,
         known_transition_count,
-        first_uncovered_month_boundary: first_uncovered_month_boundary(
-            earliest.max(known_before),
-            latest,
-            continuous_from,
-        )?,
+        first_uncovered_month_boundary,
+        crosses_leap_boundary: offset_varies || crosses_uncovered,
     })
 }
 
@@ -144,17 +143,21 @@ fn require_scope(dates: EraWindow, scope: LeapDateScope) -> Result<(), LeapError
     Ok(())
 }
 
-/// Search the intersection of the inclusive date window with uncovered UTC.
-/// `lower` is already clipped to the exclusive coverage end. A continuous
-/// rule covers its own first tick. All arguments are admitted Q32 ticks.
+/// Find the first uncovered month start in the closed interval and whether
+/// any such boundary falls strictly after its first tick. The finite coverage
+/// end is exclusive and the continuous rule covers its own first tick.
+/// All arguments are admitted Q32 ticks. The search has no external effects.
 ///
 /// # Errors
 /// Returns `UnsupportedDates` if a candidate fails checked coordinate conversion.
-fn first_uncovered_month_boundary(
-    lower: i128,
+fn uncovered_month_boundaries(
+    earliest: i128,
     latest: i128,
+    known_before: i128,
     continuous_from: Option<i128>,
-) -> Result<Option<UtcCoordinateQ32>, LeapError> {
+) -> Result<(Option<UtcCoordinateQ32>, bool), LeapError> {
+    let mut first: Option<UtcCoordinateQ32> = None;
+    let lower: i128 = earliest.max(known_before);
     let day: i128 = second_ticks(86_400);
     // The scoped coordinates leave room in i128 to round up, even when the
     // next midnight exceeds the latest representable date.
@@ -163,16 +166,24 @@ fn first_uncovered_month_boundary(
     // next eligible month start is at most 30 further day steps away.
     for _ in 0..31 {
         if midnight > latest || continuous_from.is_some_and(|start| midnight >= start) {
-            return Ok(None);
+            break;
         }
         let seconds: u64 =
             u64::try_from(midnight / second_ticks(1)).map_err(|_| LeapError::UnsupportedDates)?;
         if is_month_start(seconds) {
-            return UtcCoordinateQ32::new(midnight)
-                .map(Some)
-                .map_err(|_| LeapError::UnsupportedDates);
+            let boundary: UtcCoordinateQ32 =
+                UtcCoordinateQ32::new(midnight).map_err(|_| LeapError::UnsupportedDates)?;
+            if midnight > earliest {
+                return Ok((first.or(Some(boundary)), true));
+            }
+            // The first probe landed on the original lower endpoint. Preserve
+            // it for inclusive membership and check days 28 through 31 for
+            // the next month start, still within the same 31-probe budget.
+            first = Some(boundary);
+            midnight += 28 * day;
+        } else {
+            midnight += day;
         }
-        midnight += day;
     }
-    Ok(None)
+    Ok((first, false))
 }

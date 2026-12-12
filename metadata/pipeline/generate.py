@@ -80,7 +80,7 @@ def _record(value: Product | Component | PendingField | InputDigest | FieldValue
 
 
 class PublicationUncertainError(MetadataError):
-    """Rename completed, but the final containing-directory flush was not acknowledged.
+    """Rename completed, but final publication confirmation failed.
 
     The committed tree is retained. This is neither a precommit failure nor
     permission to overwrite/retry; a read-only check can reconcile visible bytes
@@ -593,8 +593,9 @@ def generate(root: Path, output: Path, source: Path | None = None, *,
     malicious process with the same identity requires the build sandbox. Rename
     publication is atomic within that owned-parent prerequisite; no updater or
     overwrite operation is supplied here. Precommit failures release staging;
-    a failed final parent flush after rename raises PublicationUncertainError
-    and preserves the committed complete tree for explicit reconciliation.
+    a failed final parent flush or directory close after rename raises
+    PublicationUncertainError and preserves the complete tree for reconciliation.
+    Cleanup errors are secondary to an existing failure.
     """
     model = load_metadata(root, source, stage=stage)
     outputs = _expected(model)
@@ -602,6 +603,7 @@ def generate(root: Path, output: Path, source: Path | None = None, *,
     parent = _open_directory(output.parent, private=True)
     temporary: str | None = None
     staging: int | None = None
+    failure: BaseException | None = None
     try:
         try:
             os.stat(output.name, dir_fd=parent, follow_symlinks=False)
@@ -634,14 +636,29 @@ def generate(root: Path, output: Path, source: Path | None = None, *,
             raise PublicationUncertainError() from error
         return {"status": "generated-source", "file_count": len(outputs),
                 "pending_count": len(model.pending), **field_counts(model)}
-    finally:
-        try:
-            if temporary is not None and staging is not None:
+    except BaseException as primary:
+        failure = primary
+        if temporary is not None and staging is not None:
+            try:
                 _remove_staging(parent, temporary, staging)
-        finally:
-            if staging is not None:
-                os.close(staging)
-            os.close(parent)
+            except (MetadataError, OSError):
+                primary.add_note("Private staging cleanup failed.")
+        raise
+    finally:
+        # Attempt both releases exactly once. Never retry a possibly reused FD.
+        close_failures: list[tuple[str, OSError]] = []
+        for role, descriptor in (("staging", staging), ("parent", parent)):
+            if descriptor is not None:
+                try:
+                    os.close(descriptor)
+                except OSError as close_error:
+                    close_failures.append((role, close_error))
+        if close_failures:
+            outcome: BaseException = failure if failure is not None else PublicationUncertainError()
+            for role, _ in close_failures:
+                outcome.add_note(f"Metadata {role} directory close failed.")
+            if failure is None:
+                raise outcome from close_failures[0][1]
 
 
 def _read_checked_generation(root: Path, output: Path, source: Path | None, *,

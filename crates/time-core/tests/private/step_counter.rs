@@ -62,12 +62,15 @@ fn check_counter_witness(owner: &FixturePhasePlanOwner<'_, '_>) -> TestResult {
         .clock_relation
         .ok_or_else(|| io::Error::other("missing actual counter relation"))?;
     let witness = relation
-        .witness
+        .witness_for_test()
         .ok_or_else(|| io::Error::other("missing actual counter witness"))?;
-    assert_eq!(relation.reference.active().nanoseconds(), 0);
-    assert_eq!(relation.reference.monotonic().nanoseconds(), 4 * SECOND);
-    assert_eq!(witness.active.nanoseconds(), SECOND);
-    assert_eq!(witness.monotonic.nanoseconds(), 2 * SECOND);
+    assert_eq!(relation.origin_for_test().active().nanoseconds(), 0);
+    assert_eq!(
+        relation.origin_for_test().monotonic().nanoseconds(),
+        4 * SECOND
+    );
+    assert_eq!(witness.0.nanoseconds(), SECOND);
+    assert_eq!(witness.1.nanoseconds(), 2 * SECOND);
     Ok(())
 }
 

@@ -58,6 +58,7 @@ AUTOMATIC_LIBRARY_RESULT_TEST: str = (
 # Exact historical source-only preimages for fixed diagnostic specimens. No
 # fixture reader needs Git history, network access, a compiler or execution.
 HISTORICAL_CAUSAL_INPUTS = {
+    'step_counter-56465eee.rs.txt': '56465eeebd228784ab86179606209d1c092d14f6b580e7cb8ba345deb5368f24',
     'reference_input.rs.txt': 'eb69839d93f1dfd67b403758b880008f54f039de53b9e66de82438c8bb6f4b24',
     'rate_delivery.rs.txt': '340662c46849745ce967d783be296e0f1ab38d373883b29644fa9f164ea751d6',
     'adaptive.rs.txt': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
@@ -1432,16 +1433,30 @@ class PhaseStepAnalysisControls(unittest.TestCase):
         names: tuple[str, ...] = (
             "automatic_correction::known_automatic_baseline_keeps_prediction_cause_across_map_expiry",
             "frequency_prior::baseline_publication_and_transfer_both_require_consistent_current_clocks",
+            "frequency_prior::baseline_settlement_rechecks_the_longer_reference_after_issue_map_expiry",
             "frequency_prior::baseline_transfer_rechecks_each_original_operation_cutoff",
             "frequency_prior::baseline_transfer_requires_remaining_map_lifetime",
             "frequency_prior::baseline_transfer_retains_first_exact_clock_witness",
+            "reference_input::rate_delivery::phase_plan::tests::baseline_no_effect_after_map_expiry_consumes_without_extrapolating_ratio",
+            "reference_input::rate_delivery::phase_plan::tests::baseline_terminal_relation_retains_first_known_and_no_effect_observations",
+            "reference_input::rate_delivery::phase_plan::tests::checked_controller_map_keeps_nonunit_ratio_and_inclusive_chart_end",
+            "reference_input::rate_delivery::phase_plan::tests::controller_basis_captures_and_checks_every_geometry_component_bit",
+            "reference_input::rate_delivery::phase_plan::tests::exact_clock_ratio_witness_distinguishes_full_u64_precision_neighbor",
+            "reference_input::rate_delivery::phase_plan::tests::origin_only_maps_preserve_both_extrema_until_first_motion",
+            "reference_input::rate_delivery::phase_plan::tests::private_clock_relation_rejects_each_order_fault_before_subtraction",
+            "reference_input::rate_delivery::phase_plan::tests::private_controller_map_observe_rechecks_context_and_expiry",
+            "reference_input::rate_delivery::phase_plan::tests::raw_controller_map_validation_rejects_each_relationship_with_healthy_restoration",
+            "reference_input::rate_delivery::phase_plan::tests::rebound_map_requires_the_entire_issuing_horizon_inside_the_replacement",
         )
         for name in names:
             with self.subTest(control=name):
                 policy: dict = campaign_policy()
                 MODULE._conditioned_test_inventories(policy, ROLE)
                 for roster in policy["test_inventories"].values():
+                    self.assertIn(name, roster)
                     roster.remove(name)
+                    roster.append("synthetic_substitute")
+                    roster.sort()
                 with self.assertRaisesRegex(MODULE.Incomplete, "omit selected ordinary/private controls"):
                     MODULE._conditioned_test_inventories(policy, ROLE)
         self.assertIn((OWNERS["phase_plan"], "reference_input::rate_delivery::phase_plan::FixturePhaseReferenceAdmission",
@@ -1470,16 +1485,51 @@ class PhaseStepAnalysisControls(unittest.TestCase):
                     MODULE.read_phase_step_policy(root)
                 session.assert_not_called()
 
-    def test_new_exact_nine_owner_namespace_and_legacy_neighbors(self) -> None:
-        self.assertEqual(tuple(OWNERS), ("phase_plan", "phase_numeric", "step", "rate_delivery", "reference_input", "adaptive_horizon", "frequency_numeric", "automatic_selector", "automatic_numeric"))
+    def test_exact_ten_owner_namespace_and_legacy_neighbors(self) -> None:
+        self.assertEqual(tuple(OWNERS), (
+            "phase_plan", "phase_numeric", "step", "rate_delivery", "reference_input",
+            "adaptive_horizon", "frequency_numeric", "automatic_selector", "automatic_numeric", "clock_map"))
         self.assertEqual(ROLE.scope.subjects, MODULE.COMMON.PHASE_STEP_SUBJECTS)
         self.assertEqual(ROLE.scope.policy, "policy/phase-step-analysis.json")
-        self.assertEqual(len(set(OWNERS.values())), 9)
+        self.assertEqual(len(set(OWNERS.values())), 10)
         self.assertEqual(len(MODULE.PHASE_PLAN_SUBJECTS), 2)
         self.assertEqual(len(MODULE.FREQUENCY_PRIOR_SUBJECTS), 4)
         self.assertEqual(len(MODULE.BASELINE_FEEDBACK_SUBJECTS), 5)
         self.assertNotIn(OWNERS["step"], MODULE.PHASE_PLAN_SUBJECTS.values())
         self.assertNotIn(OWNERS["phase_numeric"], MODULE.BASELINE_FEEDBACK_SUBJECTS.values())
+
+    def test_clock_map_is_a_separate_critical_and_security_owner(self) -> None:
+        child: str = "crates/time-core/src/reference_input/rate_delivery/phase_plan/clock_map.rs"
+        self.assertEqual(OWNERS["clock_map"], child)
+        self.assertEqual(ROLE.bound_inputs.count(child), 1)
+        for historical in (MODULE.PHASE_PLAN_SUBJECTS, MODULE.FREQUENCY_PRIOR_SUBJECTS,
+                           MODULE.BASELINE_FEEDBACK_SUBJECTS):
+            self.assertNotIn(child, historical.values())
+        manifest = tomllib.loads((ROOT / "policy/verification-manifest.toml").read_text())
+        for path in (OWNERS["phase_plan"], child):
+            self.assertEqual(manifest["critical_files"].count(path), 1)
+            self.assertEqual([(row["package"], row["name"]) for row in manifest["security_modules"]
+                              for member in row["files"] if member == path],
+                             [("time-core", "fixture-finite-phase-plan")])
+
+    def test_clock_map_doctests_reject_old_parent_locations_and_preserve_legacy_role(self) -> None:
+        prefix: str = "reference_input::rate_delivery::phase_plan::"
+        child: str = "crates/time-core/src/reference_input/rate_delivery/phase_plan/clock_map.rs"
+        for item, count in (("FixtureControllerClockMap", 2), ("FixtureControllerClockMapInput", 1)):
+            old = (OWNERS["phase_plan"], prefix + item, True, count)
+            moved = (child, prefix + "clock_map::" + item, True, count)
+            self.assertIn(old, MODULE.BASELINE_FEEDBACK_REQUIRED_DOCTESTS)
+            self.assertNotIn(old, ROLE.required_doctests)
+            self.assertEqual(ROLE.required_doctests.count(moved), 1)
+            policy: dict = campaign_policy()
+            MODULE._conditioned_test_inventories(policy, ROLE)
+            docs: list[str] = policy["test_inventories"]["baseline"]
+            for row in [name for name in docs if name.startswith(f"{child} - {moved[1]} (line ")]:
+                with self.subTest(row=row):
+                    replaced = row.replace(child, old[0]).replace(moved[1], old[1])
+                    policy["test_inventories"]["baseline"] = sorted(replaced if name == row else name for name in docs)
+                    with self.assertRaisesRegex(MODULE.Incomplete, "source-owned legal/privacy doctests"):
+                        MODULE._conditioned_test_inventories(policy, ROLE)
 
     def test_automatic_owners_bind_the_actual_source_consumer_and_doctests(self) -> None:
         selector: str = "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs"
@@ -1506,7 +1556,7 @@ class PhaseStepAnalysisControls(unittest.TestCase):
         for missing in ("automatic_selector", "automatic_numeric"):
             incomplete: dict = copy.deepcopy(policy)
             incomplete["critical_files"].remove(OWNERS[missing])
-            with self.assertRaisesRegex(MODULE.Incomplete, "exact nine-file"):
+            with self.assertRaisesRegex(MODULE.Incomplete, "exact ten-file"):
                 MODULE.COMMON.require_phase_step_role(ROLE.scope, incomplete)
 
     def test_complete_frequency_numeric_owner_requires_actual_clock_and_raw_controls(self):
@@ -1533,7 +1583,7 @@ class PhaseStepAnalysisControls(unittest.TestCase):
             with self.subTest(control=name):
                 self.assertIn("fn " + name + "(", source)
 
-    def test_old_six_owner_policy_and_scope_cannot_admit_changed_role(self):
+    def test_previous_nine_owner_policy_and_scope_cannot_admit_changed_role(self):
         policy = synthetic_policy()
         policy["critical_files"] = policy["critical_files"][:-1]
         with self.assertRaises(MODULE.Incomplete):
@@ -1778,7 +1828,7 @@ class PhaseStepAnalysisControls(unittest.TestCase):
                     MODULE.execute_phase_step(arguments("mutation", cohort_id=cohort), {})
                 session.assert_not_called()
 
-    def test_all_seven_named_cohorts_use_the_existing_campaign_and_artifact_chain(self):
+    def test_all_named_cohorts_use_the_existing_campaign_and_artifact_chain(self):
         policy = campaign_policy()
         policy["mutation_jobs"] = 8
         for owner, filename in OWNERS.items():
@@ -1890,7 +1940,7 @@ class PhaseStepAnalysisControls(unittest.TestCase):
                         MODULE.execute_phase_step(arguments("contracts"), {})
                 session.assert_not_called()
 
-    def test_effect_boundary_cannot_bypass_closed_campaign_with_seven_maps(self):
+    def test_effect_boundary_cannot_bypass_closed_campaign_with_complete_maps(self):
         policy = synthetic_policy()
         policy["mutation_inventories"] = reviewed_maps()
         with self.assertRaisesRegex(MODULE.Incomplete, "admission is closed"):
@@ -1906,7 +1956,7 @@ class PhaseStepAnalysisControls(unittest.TestCase):
                 with self.assertRaises(MODULE.Incomplete):
                     MODULE.COMMON.admission_profile(arguments(lane, tool_admission_profile=profile), ROLE.scope, policy)
 
-    def test_all_seven_whole_inventories_required_and_caps_unchanged(self):
+    def test_all_whole_inventories_required_and_caps_unchanged(self):
         policy = synthetic_policy()
         self.assertEqual(MODULE.frequency_inventory_bindings(policy, role=ROLE), {})
         with self.assertRaises(MODULE.Incomplete):
@@ -1924,16 +1974,38 @@ class PhaseStepAnalysisControls(unittest.TestCase):
                 with self.assertRaises(MODULE.Incomplete):
                     MODULE.frequency_inventory_bindings(changed, required=True, role=ROLE)
 
-    def test_nine_owner_total_cap_admits_exact_2048_but_refuses_next_variant(self):
-        policy = synthetic_policy()
-        self.assertEqual(len(OWNERS), 9)
-        policy["mutation_inventories"] = reviewed_maps(227)
-        policy["mutation_inventories"]["frequency_numeric"]["count"] = 232
+    def test_ten_owner_total_cap_admits_exact_2048_but_refuses_next_variant(self):
+        policy = campaign_policy()
+        self.assertEqual(len(OWNERS), 10)
+        policy["mutation_inventories"] = reviewed_maps(200)
+        policy["mutation_inventories"]["clock_map"]["count"] = 248
         self.assertEqual(sum(row["count"] for row in policy["mutation_inventories"].values()), 2048)
+        MODULE._phase_step_campaign_admission(policy)
         MODULE.frequency_inventory_bindings(policy, required=True, role=ROLE)
-        policy["mutation_inventories"]["frequency_numeric"]["count"] += 1
+        policy["mutation_inventories"]["clock_map"]["count"] += 1
+        with self.assertRaisesRegex(MODULE.Incomplete, "ten reviewed inventories"):
+            MODULE._phase_step_campaign_admission(policy)
         with self.assertRaisesRegex(MODULE.Incomplete, "exceeds 2048"):
             MODULE.frequency_inventory_bindings(policy, required=True, role=ROLE)
+
+    def test_complete_file_and_union_limits_are_separate(self) -> None:
+        policy: dict = campaign_policy()
+        policy["mutation_inventories"] = reviewed_maps(1)
+        child: dict = policy["mutation_inventories"]["clock_map"]
+        child["count"] = 503
+        self.assertEqual(MODULE.frequency_selected_owners(policy, None, role=ROLE), OWNERS)
+        child["count"] = 504
+        with self.assertRaisesRegex(MODULE.Incomplete, "union exceeds 512"):
+            MODULE.frequency_selected_owners(policy, None, role=ROLE)
+        child["count"] = 512
+        MODULE._phase_step_campaign_admission(policy)
+        self.assertEqual(MODULE.frequency_selected_owners(policy, "clock_map", role=ROLE),
+                         {"clock_map": OWNERS["clock_map"]})
+        child["count"] = 513
+        with self.assertRaisesRegex(MODULE.Incomplete, "bounded counts"):
+            MODULE.frequency_selected_owners(policy, "clock_map", role=ROLE)
+        with self.assertRaisesRegex(MODULE.Incomplete, "ten reviewed inventories"):
+            MODULE._phase_step_campaign_admission(policy)
 
     def test_listing_observes_names_not_successes(self):
         ordinary = ["z_case", "module::a_case"]
@@ -1960,7 +2032,7 @@ class PhaseStepAnalysisControls(unittest.TestCase):
                      "crates/time-core/tests/private/step_diagnostics.rs"):
             self.assertIn(name, ROLE.bound_inputs)
             self.assertEqual(ROLE.bound_inputs.count(name), 1)
-        self.assertEqual(len(ROLE.bound_inputs), 72)
+        self.assertEqual(len(ROLE.bound_inputs), 73)
         expected = {
             "adaptive_step_fresh_reference_uses_original_accepted_interval",
             "adaptive_admitted_no_plan_preserves_accepted_stamp_across_fresh_rows",
@@ -2229,7 +2301,7 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     with self.subTest(flag=flag), self.assertRaisesRegex(MODULE.Incomplete, "sandbox command differs"):
                         MODULE.frequency_campaign_result(work, receipt, changed, "step", ROLE, policy, admitted, {})
 
-    def test_complete_nine_receipt_union_reuses_every_existing_leaf_check(self):
+    def test_complete_ten_receipt_union_reuses_every_existing_leaf_check(self):
         policy = campaign_policy()
         policy["mutation_jobs"] = 8
         admitted = {"inventories": {"stable": "c" * 64}, "policy_sha256": "d" * 64}
@@ -2312,11 +2384,28 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
             self.assertEqual(set(report["mutation_cohort_union"]), set(OWNERS))
             self.assertTrue(report["mutation_union_passed"])
             self.assertFalse(report["full_role_qualification"])
+            self.assertIn("ten-owner", report["scope"])
             for guard in (envelopes, counts, baselines, raw): self.assertEqual(guard.call_count, len(OWNERS))
             self.assertEqual([call.kwargs["expected_jobs"] for call in listings.call_args_list], [8] * len(OWNERS))
             for receipts in (paths[:-1], [*paths[:-1], paths[0]]):
                 with self.subTest(receipts=receipts), self.assertRaises(MODULE.Incomplete):
                     MODULE.frequency_cohort_union(arguments("cohort-union", cohort_receipt=receipts, output_dir=root / "missing"), {}, policy, ROLE)
+            child_path = str(root / "clock_map/verification.json")
+            child = documents[child_path]
+            substituted = {**payloads["clock_map"], "replacement": "changed"}
+            for changes, error in (
+                ({"cohort_complete": False}, "owner custody"),
+                ({"status": "incomplete"}, "owner custody"),
+                ({"baseline_executions": {}}, "baseline identities changed"),
+                ({"cohort_id": "phase_plan", "subjects": {"phase_plan": OWNERS["phase_plan"]}}, "duplicates an owner"),
+                ({"mutation_enumeration": {"clock_map": {"raw_output": json.dumps([substituted])}}},
+                 "reviewed count or hash"),
+            ):
+                with self.subTest(changes=changes), patch.dict(documents, {child_path: {**child, **changes}}):
+                    refused = arguments("cohort-union", cohort_receipt=paths, output_dir=root / "refused")
+                    with self.assertRaisesRegex(MODULE.Incomplete, error):
+                        MODULE.frequency_cohort_union(refused, {}, policy, ROLE)
+                    self.assertFalse(refused.output_dir.exists())
             first = documents[str(paths[0])]
             for missing in (manifest, proof):
                 first["source_sha256"] = {name: digest for name, digest in identity.items() if name != missing}
@@ -2355,8 +2444,8 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
     def private_fixture(self, directory):
         """Capture actual legacy discovery for unchanged legacy decoder controls.
 
-        Current test/include bytes exercise the retained legacy ownership route;
-        immutable historical payloads below are never renamed or promoted.
+        Keep exact historical counter, parent and manifest bytes together.
+        Historical payloads below are never renamed or promoted.
         Grouped controls use their separately captured current complete layout.
         """
         root = Path(directory)
@@ -2375,6 +2464,10 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
         manifest: str = "crates/time-core/Cargo.toml"
         (root / manifest).write_bytes(LEGACY_CORE_TEST_MANIFEST)
         identity[manifest] = LEGACY_CORE_TEST_MANIFEST_SHA256
+        capture_reviewed_test(root, identity, MODULE._PHASE_STEP_COUNTER_SOURCE[0],
+                              "step_counter-56465eee.rs.txt")
+        capture_reviewed_test(root, identity, MODULE._PHASE_STEP_COUNTER_GUARD_PARENT[0],
+                              "phase_plan_lifecycle-cbd92ed6.rs.txt")
         self.assertEqual(MODULE._captured_core_test_layout(root, identity), "legacy")
         return root, identity
 
@@ -2882,8 +2975,6 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
     def test_actual_nine_parent_imported_guard_rows_keep_their_real_assertion_owner(self):
         with tempfile.TemporaryDirectory() as directory:
             root, identity = self.causal_fixture(directory)
-            capture_reviewed_test(root, identity, "crates/time-core/tests/private/phase_plan_lifecycle.rs",
-                                  "phase_plan_lifecycle-cbd92ed6.rs.txt")
             observed = 0
             for key, case in _PHASE_STEP_PARENT_CAUSAL_SPECIMENS.items():
                 if not case["guard_assertions"]:
@@ -2941,6 +3032,37 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     target = "--test phase_plan" if key.startswith("1846:") else "--lib"
                     self.assertEqual([row["cargo_target"] for row in output], [target] * len(output))
             self.assertEqual((observed, sections), (5, 8))
+
+    def test_grouped_counter_guard_requires_current_parent_child_and_role(self) -> None:
+        """A legacy preimage with a recomputed hash cannot qualify a grouped assertion."""
+        witness = _PHASE_STEP_PARENT_CAUSAL_SPECIMENS["899:50:=="]["guard_assertions"][0]
+        for variant in ("current", "parent", "child", "role"):
+            with self.subTest(variant=variant), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                identity = capture_current_core_source(root)
+                if variant == "parent":
+                    capture_reviewed_test(root, identity, MODULE._PHASE_STEP_COUNTER_GUARD_PARENT[0],
+                                          "phase_plan_lifecycle-cbd92ed6.rs.txt")
+                elif variant == "child":
+                    capture_reviewed_test(root, identity, MODULE._PHASE_STEP_COUNTER_SOURCE[0],
+                                          "step_counter-56465eee.rs.txt")
+                case = self.current_counter_witness(root, witness)
+                args = (root, identity, case["source"], case["line"], case["column"], case["message"])
+                if variant == "current":
+                    cause = MODULE._frequency_assertion(*args, test=case["test"], role=ROLE)
+                    self.assertEqual(cause["kind"], "product_ok")
+                    cause["test"] = case["test"]
+                    self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--lib")
+                    result = MODULE._phase_step_result_registry(root, identity)
+                    counters = {name: entry for name, entry in result.items() if "::step_counter::" in name}
+                    self.assertEqual(len(counters), 2)
+                    for name, (binding, diagnostics) in counters.items():
+                        self.assertEqual(binding, (cause["source"], identity[cause["source"]]))
+                        self.assertEqual(diagnostics, MODULE._PHASE_STEP_RESULT_TESTS[name][1])
+                else:
+                    with self.assertRaisesRegex(MODULE.Incomplete, "imported guard (parent|child|layout)"):
+                        MODULE._frequency_assertion(*args, test=case["test"],
+                            role=LEGACY_ROLE if variant == "role" else ROLE)
 
     def test_imported_guard_refuses_changed_sources_and_foreign_owners(self):
         witness = _PHASE_STEP_PARENT_CAUSAL_SPECIMENS["899:50:=="]["guard_assertions"][0]
@@ -5923,7 +6045,7 @@ class CurrentNineEquivalenceAdmissionTests(unittest.TestCase):
             with self.subTest(valid=valid, receiver="conditioned-policy"), patch.object(
                     MODULE.PRODUCT, "admit_product", side_effect=RuntimeError("product admission reached")) as reached:
                 expected: type[Exception] = RuntimeError if valid else self.common.Incomplete
-                cause: str = "product admission reached" if valid else "exact nine-file stable role"
+                cause: str = "product admission reached" if valid else "exact ten-file stable role"
                 with self.assertRaisesRegex(expected, cause):
                     MODULE._read_conditioned_policy(self.root, ROLE)
                 self.assertEqual(reached.call_count, int(valid))

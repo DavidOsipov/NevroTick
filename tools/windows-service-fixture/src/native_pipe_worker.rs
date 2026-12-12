@@ -4,6 +4,7 @@
 use std::{task::Poll, time::Instant};
 
 use crate::{
+    broker_clock_change::ReplyRevision,
     error::WorkerError,
     host::{Worker, WorkerCompletion, WorkerFailure, WorkerFinish, WorkerWake},
     native_pipe_identity::PipeIdentity,
@@ -22,10 +23,19 @@ use crate::{
 pub(super) enum NativePipeWorkerError {
     /// The host has yet to activate this worker or has closed admission.
     Inactive,
+    /// The original available decision was withdrawn before issuing this fragment.
+    ClockRevisionWithdrawn,
     /// The owned slot refused the request or reported a native failure.
     Native(NativeWriteError),
     /// The identified request slot could not be created.
     Read(NativeReadError),
+}
+
+impl From<NativeWriteError> for NativePipeWorkerError {
+    /// Preserve the original slot or submission fault through guarded writes.
+    fn from(error: NativeWriteError) -> Self {
+        Self::Native(error)
+    }
 }
 
 /// The host grants activation once and cancellation permanently closes admission.
@@ -356,6 +366,23 @@ impl NativePipeWorker {
         self.active_write()?
             .begin(bytes)
             .map_err(NativePipeWorkerError::Native)
+    }
+
+    /// Submit a status fragment after preparing the slot and checking the
+    /// original positive revision. An unavailable reply has no such revision.
+    /// # Errors
+    /// Preserve worker and write errors. Withdrawal leaves the slot idle.
+    pub(super) fn begin_status_reply(
+        &mut self,
+        bytes: &[u8],
+        positive_revision: Option<ReplyRevision>,
+    ) -> Result<NativeWriteStart, NativePipeWorkerError> {
+        self.active_write()?.begin_guarded(bytes, |_| {
+            if positive_revision.is_some_and(|revision: ReplyRevision| !revision.is_current()) {
+                return Err(NativePipeWorkerError::ClockRevisionWithdrawn);
+            }
+            Ok(())
+        })
     }
 
     /// Observe a write during Running. A pending result leaves the slot occupied.

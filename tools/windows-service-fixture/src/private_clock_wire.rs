@@ -166,6 +166,12 @@ impl ReplyWrite {
         Ok(())
     }
 
+    /// Compare the entire received frame with the original reply without
+    /// copying, re-encoding or changing physical write progress.
+    pub(super) fn matches_frame(&self, received: &Frame) -> bool {
+        self.frame.as_bytes() == received.as_bytes()
+    }
+
     /// Observe whether the entire reply prefix was physically accounted for.
     pub(super) const fn is_complete(&self) -> bool {
         matches!(self.phase, ReplyWritePhase::Ready) && self.written == self.frame.len

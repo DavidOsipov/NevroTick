@@ -1,5 +1,33 @@
 # NevroTick task map
 
+**13 December 2026.** The [signed Core and Engine checkpoint](engine-transport-pilot.md#signed-core-and-engine-source-checkpoint--12-december-2026)
+records the verified source and [service fixture results](windows11-integration.md#service-source-checkpoint-for-1a96b43).
+The [Engine follow-up](engine-transport-pilot.md#engine-series-and-calendar-checkpoint)
+separates the hosted failure from the local calendar and port checks.
+The [AUD17 receipt history](engine-transport-pilot.md#aud17-receive-chronology-and-publication-outcomes--12-december-2026)
+and [portable publication results](windows11-integration.md#aud17-portable-publication-and-cleanup--12-december-2026)
+cover the subsequent development candidate.
+The [service checkpoint](windows11-integration.md#original-reader-and-completed-reply-checkpoint--12-december-2026)
+records the Broker accept and Engine split-reply checks, including the
+remaining fault-control gap.
+The [joined calendar checkpoint](engine-transport-pilot.md#p2-joined-calendar-withdrawal-and-mandatory-identities--12-december-2026)
+checks withdrawal after worker retirement, fresh acquisition and the
+mandatory names in both Engine test profiles.
+The [address-round and baseline results](engine-transport-pilot.md#aud17-h1-ordered-address-attempts-and-t2-baseline-settlement--12-december-2026)
+cover reversed claims between attempts and late delivery after the
+issuing map expires.
+The [clock-map checkpoint](engine-transport-pilot.md#clock-map-ownership-and-engine-admission-review--12-december-2026)
+records ten complete listings, per-file line coverage and the open
+compiler and mutation checks. The [two-job receiving handoff](engine-transport-pilot.md#p2-r1-receiving-time-before-second-job-submission--13-december-2026)
+adds the latest receiving observation to the next preparation.
+The [joined quality checks](engine-transport-pilot.md#p2-actual-consumer-and-release-prerequisites--13-december-2026)
+bind each measurement to its own receipt. The [split-reply controls](windows11-integration.md#withdrawal-before-split-reply-submission--13-december-2026)
+distinguish withdrawal before an offer from withdrawal with bytes in flight.
+The [midpoint controls](engine-transport-pilot.md#common-midpoint-and-rate-controls--13-december-2026)
+check the Engine's time labels and the corresponding Core rate estimates.
+Follow [§7](../docs/plans/development-plan.md#current-v1-continuation)
+for the next clock observation and Core admission work.
+
 **Emergency reporting and recovery — 3 December 2026:**
 The [implementation plan](../docs/plans/emergency-handling.md) and
 [backlog routing](development-backlog.md#emergency-handling-follow-through--3-december-2026)

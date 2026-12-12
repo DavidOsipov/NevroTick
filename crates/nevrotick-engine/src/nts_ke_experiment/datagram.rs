@@ -903,6 +903,8 @@ mod reached {
         profile: Option<ExperimentalProfile>,
         /// Original submitted definition and final driver work.
         work: JoinedDatagramWork,
+        /// Latest time actually sampled under the receiving guards for either receipt.
+        greatest_receiving_read: Option<Instant>,
         /// Raw clock reads around this original submission and joined take.
         #[cfg(windows)]
         clock_reads: Option<[super::super::ManagedClockRead; 2]>,
@@ -929,6 +931,12 @@ mod reached {
                 first_nak_at,
                 remaining_association_work,
             }: ManagedSuccessorTerminal = terminal;
+            #[cfg(test)]
+            if let (Some(guard), Ok(ManagedSuccessorEffect::Ordinary(terminal))) =
+                (receiving.as_mut(), &result)
+            {
+                guard.set_pair_commit(terminal.history().committed_at());
+            }
             let first: Option<ReceivedOrdinaryReceipt> =
                 first.map(|history: Arc<ManagedProtectedHistory>| {
                     PendingJoinedOrdinary(history).receive(receiving.as_mut())
@@ -965,11 +973,19 @@ mod reached {
                 },
                 profile,
                 work,
+                greatest_receiving_read: receiving
+                    .as_ref()
+                    .and_then(GuardedReceiving::greatest_read),
                 #[cfg(windows)]
                 clock_reads,
                 #[cfg(any(windows, all(test, target_os = "linux")))]
                 native_capture_span,
             }
+        }
+
+        /// Return only the original joined observation, without a fresh clock read.
+        pub(in super::super) const fn greatest_receiving_read(&self) -> Option<Instant> {
+            self.greatest_receiving_read
         }
 
         /// Retain the exact checked outer endpoints or their original refusal.
@@ -2024,6 +2040,8 @@ mod reached {
     /// # Errors
     /// Retain original readiness, capture, completion and selected packet refusals.
     /// A reversed send return preserves submission costs and stops before read readiness.
+    /// A consumed datagram starting before the preceding bracket ends spends its
+    /// receive credit and stops without selecting a reply or erasing an earlier NAK.
     async fn drive_prepared<'control>(
         association: &mut AssociationOwner<'_>,
         control: &'control Control,
@@ -2048,6 +2066,7 @@ mod reached {
             send_after_bracket.monotonic(),
             send_after_bracket.monotonic_after(),
         )?;
+        let mut receive_floor: Instant = send_after_bracket.monotonic_after();
         let mut buffer = Zeroizing::new([0; RECEIVE_BYTES]);
         let mut pending_policy: Option<LivePolicy> =
             association.observe_pending_policy(&backend.identity)?;
@@ -2089,13 +2108,15 @@ mod reached {
                         backend: &backend.identity,
                         packet: Some(packet),
                     };
-                    if let Err(error) = check_capture_order(
-                        send_after_bracket.monotonic_after(),
-                        observed.software().monotonic(),
-                    ) {
+                    let bracket: SoftwareClock = observed.software();
+                    if let Err(error) = check_capture_order(receive_floor, bracket.monotonic()) {
                         association.charge_discarded_reply(consumed)?;
                         return Err(error);
                     }
+                    // Even a discarded packet or another NAK consumed this read.
+                    // Leave internal span validation to the ledger, but never let
+                    // a reversed tail move the next floor behind this start.
+                    receive_floor = bracket.monotonic_after().max(bracket.monotonic());
                     let reply: ObservedReply<'_> = ObservedReply {
                         consumed,
                         remote,

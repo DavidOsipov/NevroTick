@@ -367,6 +367,48 @@ fn fractional_transition_neighbors_keep_inclusive_event_meaning() -> Result<(), 
     Ok(())
 }
 
+/// LP-C01: a recorded insertion or deletion crosses only after the first tick.
+///
+/// # Errors
+/// Propagates an unexpected refusal of the synthetic ledger or exact tick window.
+/// # Panics
+/// Fails if membership, endpoint equality or unknown offsets hide a crossing.
+#[test]
+fn leap_crossing_distinguishes_membership_from_a_strict_change() -> Result<(), Box<dyn Error>> {
+    let records: [(u64, i32); 3] = [
+        (2_272_060_800, 10),
+        (2_287_785_600, 11),
+        (2_303_683_200, 10),
+    ];
+    // Coverage ends one second after the deletion, before any possible new event.
+    let history: LeapKnowledge<'_> = knowledge(&records, 2_303_683_201, None, None)?;
+    let scope: LeapDateScope = LeapDateScope::new(window(2_287_785_599, 2_303_683_201)?)?;
+    let insertion: i128 = 2_287_785_600 * SECOND;
+    let deletion: i128 = 2_303_683_200 * SECOND;
+    for transition in [insertion, deletion] {
+        for (start, end, crosses) in [
+            (transition - 1, transition, true),
+            (transition, transition, false),
+            (transition, transition + 1, false),
+        ] {
+            let answer: LeapInterpretation =
+                history.interpret(EraWindow::new(start, end)?, scope)?;
+            assert_eq!(answer.known_transition_count(), 1);
+            assert_eq!(answer.crosses_leap_boundary(), crosses);
+        }
+    }
+    let both: LeapInterpretation =
+        history.interpret(EraWindow::new(insertion - 1, deletion)?, scope)?;
+    assert_eq!(both.known_transition_count(), 2);
+    assert!(both.crosses_leap_boundary());
+    let partial: LeapInterpretation =
+        history.interpret(EraWindow::new(deletion - 1, deletion + SECOND)?, scope)?;
+    assert_eq!(partial.offset(), LeapOffsetKnowledge::Unknown);
+    assert!(partial.first_uncovered_month_boundary().is_none());
+    assert!(partial.crosses_leap_boundary());
+    Ok(())
+}
+
 /// LP-C01: an interior positive/negative pair cannot vanish with equal endpoints.
 ///
 /// # Errors
@@ -1084,6 +1126,10 @@ fn uncovered_month_starts_use_exact_inclusive_query_ticks() -> Result<(), Box<dy
                 expected,
                 "month start {midnight}, query [{lower}, {upper}]"
             );
+            assert_eq!(
+                answer.crosses_leap_boundary(),
+                lower < tick && tick <= upper
+            );
         }
     }
     let ordinary: LeapInterpretation =
@@ -1127,6 +1173,14 @@ fn uncovered_month_starts_respect_coverage_fences() -> Result<(), Box<dyn Error>
     }
     let gapped: LeapKnowledge<'_> = knowledge(&EARLY_HISTORY, april, None, Some(may))?;
     let straddling: LeapInterpretation = gapped.interpret(scope.dates(), scope)?;
+    assert!(straddling.crosses_leap_boundary());
+    // April at the lower endpoint counts only as membership. May is covered
+    // from its first tick, so it cannot supply a second possible event.
+    let through_may: LeapInterpretation = gapped.interpret(window(april, may)?, scope)?;
+    assert!(!through_may.crosses_leap_boundary());
+    let clipped: LeapInterpretation =
+        gapped.interpret(EraWindow::new(april_ticks - 1, april_ticks)?, scope)?;
+    assert!(clipped.crosses_leap_boundary());
     assert_eq!(
         straddling
             .first_uncovered_month_boundary()
@@ -1184,6 +1238,23 @@ fn uncovered_month_starts_follow_independent_month_lengths() -> Result<(), Box<d
                 Some(next),
                 "through {next}"
             );
+            assert!(!before.crosses_leap_boundary());
+            assert!(through.crosses_leap_boundary());
+            for (end, crosses) in [(next - 1, false), (next, true)] {
+                let inclusive: LeapInterpretation =
+                    history.interpret(EraWindow::new(start, end)?, scope)?;
+                assert_eq!(
+                    inclusive
+                        .first_uncovered_month_boundary()
+                        .map(UtcCoordinateQ32::ticks),
+                    Some(start)
+                );
+                assert_eq!(
+                    inclusive.crosses_leap_boundary(),
+                    crosses,
+                    "from {start} to {end}"
+                );
+            }
             start = next;
         }
     }
@@ -1209,6 +1280,7 @@ fn uncovered_month_starts_stop_at_the_coordinate_ceiling() -> Result<(), Box<dyn
         (MAX_COORDINATE_TICKS, MAX_COORDINATE_TICKS, None),
     ] {
         let answer: LeapInterpretation = history.interpret(EraWindow::new(lower, upper)?, scope)?;
+        assert!(!answer.crosses_leap_boundary());
         assert_eq!(
             answer
                 .first_uncovered_month_boundary()

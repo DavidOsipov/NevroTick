@@ -2579,6 +2579,15 @@ def require_analysis_configuration(parsed: dict) -> None:
 
 def require_nextest_configuration(config: dict) -> None:
     """Nextest only warns about unknown keys; make them and weakened budgets fatal."""
+    rebind_cases: tuple[str, ...] = (
+        "three_real_requests_retain_distinct_identity_and_one_exact_origin",
+        "ipv6_real_requests_retain_distinct_identity_and_one_exact_origin",
+        "unavailable_measurements_still_consume_once_after_rejected_neighbors",
+        "middle_request_timeout_preserves_earlier_facts_and_starts_final_attempt",
+        "stop_preserves_first_completion_and_marks_third_not_started",
+        "invalidation_preserves_first_completion_and_marks_third_not_started",
+        "total_deadline_preserves_first_completion_and_prevents_third_send",
+    )
     expected = {
         "nextest-version": {"required": "0.9.150", "recommended": "0.9.150"},
         "profile": {"default": {
@@ -2589,6 +2598,10 @@ def require_nextest_configuration(config: dict) -> None:
             "leak-timeout": {"period": "500ms", "result": "fail"},
             "status-level": "all", "final-status-level": "all",
             "failure-output": "immediate-final", "success-output": "never",
+            "overrides": [{
+                "filter": " |\n".join(f"test(={name})" for name in rebind_cases) + "\n",
+                "threads-required": "num-test-threads",
+            }],
             "junit": {"path": "junit.xml", "report-name": "nevrotick",
                       "store-success-output": False, "store-failure-output": True,
                       "report-skipped": "all", "flaky-fail-status": "failure"},

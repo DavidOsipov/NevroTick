@@ -155,10 +155,22 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::managed_send_return_and_first_read_require_ordered_observations",
     "nts_ke_experiment::datagram::tests::ordinary_protected_reversed_receive_bracket_cannot_commit",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_idle_resume_invalidates_only_the_gap",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_requires_second_origin_at_or_after_terminal_commit",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_refuses_second_origin_one_tick_before_joined_read",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_accepts_second_origin_at_joined_read",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_accepts_second_origin_one_tick_after_joined_read",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_uses_greatest_joined_read_after_regression",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_keeps_expired_joined_read_before_shared_cutoff",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_successor_requires_latest_receive_tail",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_quality_keeps_each_leg_on_its_own_era",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_read_order_equal",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_read_order_forward",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_read_order_backward",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_read_order_after_expiry",
+    # An original lease, a calendar boundary and their interaction at joined consumption.
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_receiving_requires_new_receipts_after_mapping_reissue",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_receiving_checks_bundled_leap_claims_at_midnight",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_calendar_requires_fresh_receipts_after_withdrawal",
 }
 PATCH_TEST_CASES = {
     ("spin_on", "tests::ready"), ("spin_on", "tests::count"),
@@ -2093,7 +2105,9 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
         # Losing a history from discovery and execution together must still fail.
         required.add(("time-core::integration",
                       "automatic_correction::automatic_retry_preserves_overlapping_bounds_until_expiry_then_accepts_replacement"))
+        required.add(("time-core::integration", "conditioned_fit::midpoint_rate_excludes_receipt_time_bias"))
     if package == "nevrotick-engine":
+        required.add((package, "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"))
         required.update((package, case) for case in {ENGINE_PROCESSING_GUARD, *ENGINE_RETAINED_REPLY_CASES})
         if profile == SLINT.EP1_PROFILE:
             required.update((package, case) for case in ENGINE_KE_TEST_CASES)
