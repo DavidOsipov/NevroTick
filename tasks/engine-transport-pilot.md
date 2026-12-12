@@ -32413,8 +32413,9 @@ physical timing and positive Core admission retain their separate gates.
 **Distinct-process close observation — 12 December 2026.** The next bounded
 S2.1/W11-W02 slice uses the existing retained-child supervisor and original
 native pipe. The parent keeps the sole accepted server handle and stays
-alive after checked closure. The child independently checks the original
-parent image and primary token, queues its read and proves zero-time
+alive after checked closure. The parent checks the child's executable image.
+The child independently checks the original parent process identity, liveness
+and primary token, queues its read and proves zero-time
 Timeout with Pending before release. A private acknowledgment follows the
 checked server close. The child's first subsequent zero-time wait must
 report Completion and its original read must report Disconnected with
@@ -42713,3 +42714,135 @@ signing hold remains in force. After this finite closeout, the coordinator
 retains preparation-transfer and snapshot-error resource accounting as the next
 ready source investigation; positive production admission retains its existing
 supplier holds. No new campaign is authorized by staging.
+
+
+### AUD15 current accounting and regression contracts — 12 December 2026
+
+Base `10a7eb7` is published and clean. The prior turn completed publication;
+this is a new audit counterexample, not a retry of the stopped resource successor.
+That successor remains retained, incomplete and excluded. The full V1 objective,
+Core–Engine supplier order, W11-W01 hold and closed campaign admissions remain.
+
+| Stage / required skills | Action and evidence | Next condition |
+| --- | --- | --- |
+| Diagnosis/planning: `plan-code-change`, `qa-failure-triage`, `qa-test-planning`, `qa-regression-selection`, `qa-environment-preflight`, `qa-subagent-dispatch`, `qa-context-checkpoint` | Reconcile AUD15 A1–A5 against current consumers; root owns accounting/policy/tasks and combined seams; disjoint detached workers own CodeQL, Windows fixture and compiler development runner. | Fresh scoped plan review before dependent implementation; first failures retained. |
+| Source/accounting: `qa-performance-resources`, `qa-static-checks`, contract/positive/negative/boundary skills | Current source adds three error-source requests and three downcasts: required current bounds12/6; historical9/3 stays frozen. Exercise full reservation and actual combined observation reader, including excessive preparation refusal. | Root rebinds only changed current helper identities and retains campaign restrictions. |
+| Enforcement: `qa-data-flow-analysis`, `qa-contract-tests`, `qa-static-checks`; Rust/service skills for fixture worker | Bind intended mathematical values to consumed initializer/tuple identities; require independent semantic oracles. Preserve bounded first-cause child diagnosis and separately reproducible seven-control development execution. | Actual query/compiler/native execution is distinct from source and Python controls; missing admitted execution stays incomplete. |
+| Integration/review: `qa-independent-review`, `qa-final-qualification`, `qa-context-checkpoint` | Freeze the coherent patches, run one affected Python checkpoint and inspect returned patches plus original outputs. | Preserve failures, exact scope, current identities and next supplier condition; no production or release qualification follows. |
+
+Finite aggregate window: ninety minutes from packet creation; CodeQL forty,
+Windows twenty-five and development-runner twenty-five minutes within it.
+Each worker uses at most one CPU and 512 MiB; root Python at most one CPU and
+1 GiB. Focused development checks use at most120 CPU seconds per owner. One
+combined affected checkpoint may use600 CPU/900 wall seconds, with at most two
+focused causal repairs of90 CPU seconds each. No new native, dependency resolver,
+mutant or formal work is selected. Any CodeQL/compiler run needs its actual
+admitted lane first; source controls do not substitute for it.
+
+The healthy/current and historical accounting observations are12/6 and9/3;
+wrong preparations, shadowed operands, swapped tuple positions and unrelated
+query diagnostics must refuse at their real readers. Early/late child failure
+retains bounded original diagnosis; success retains the existing close result.
+Carried AUD14 evidence and package issues remain open under their original
+owners; no unchanged expensive qualification is refreshed by this entry.
+
+Owned packet, raw outputs, budgets and completion status: `aud15-repairs-20261212._n35zi9o/state.json`
+and `plan.txt` under the existing NevroTick verification store.
+
+**AUD15 CodeQL execution readiness.** Source and collector checks are distinct
+from actual query results. Within the original ninety-minute window, inspect
+the existing pinned local MCP admission once (one CPU, 1 GiB, 120 CPU/180 wall
+seconds). Only a successful unchanged admission permits bounded compilation
+of the repaired queries. No local database extraction, alternate tool install,
+pack fetching or global configuration change is selected. Retain the first
+readiness result; cloud projection execution keeps its own exact candidate.
+
+**AUD15 Windows execution stage.** David requests Windows Sandbox MCP and
+now explicitly authorizes the Windows host build plus missing prerequisite
+installation. Reapplied `manage-windows-sandbox`, `qa-environment-preflight`,
+`implement-rust`, `implement-rust-contracts`, `implement-windows-service` and
+relevant Windows/native lifecycle guidance. Readiness found no running Sandbox
+or other instance. Inspect the host Rust/linker/SDK before choosing a build;
+use frozen current source and exact graph, not the old PE. The later specific
+12 December Linux-cross-build/Sandbox-execute method remains a separate
+qualified method; a Windows host build must retain its actual tool/command
+identity and cannot inherit that receipt.
+
+Within the existing ninety-minute total, allow ten minutes for host readiness,
+a fixed current-image build with its existing bounded compiler controls, and
+one six-minute owned offline native collection for the three new diagnostic
+selectors plus the existing healthy close selector. Serialize heavy compilation
+after the Python checkpoint. Preserve source, graph, command, PE/PDB, exact
+executed cases, stderr and guest cleanup; no service, clock or host security
+effect. A missing prerequisite is prepared under David's authorization while
+retaining original consumed work. Native results establish these fixture
+diagnostic paths only, not intended service actors or physical mapping.
+
+**AUD15 integrated source and development checkpoint.** A1 now reports12 source
+requests and6 downcasts through both the complete reservation and the actual
+combined observation reader. The exact historical helper retains9/3. Readback
+of the retained ordinary and optimized outputs reconciles all20 families and201
+counter records per profile;424 observations,554 preparation attempts and20
+history constructions are unchanged. Only those two derived source-work values
+change. The current Phase/Step policy updates the accounting helper digest to
+`41ddcc35e8c3879873c779c6600ab57bb94f7d1b60e20e68bf08e121e735c4ab`;
+campaign admission and90%/95% requirements remain unchanged.
+
+A2/A3 bind consumed arithmetic roles to their original initializer and tuple
+position. All52 named sites now have independent literal healthy/faulty semantic
+oracles, with additional shadowing, substitution, swapped-position and lost
+negation controls. The unchanged admitted local CodeQL2.27.3/Rust pack0.2.24
+successfully compiled the exact repaired query directory through CodeQL MCP.
+No new database extraction or actual semantic query-row execution ran locally;
+that remaining observation belongs to the existing correctness workflow.
+
+A4 collects bounded first-cause child diagnostics after early and late failure,
+retaining the original typed parent cause and child retirement. Three new
+ignored Windows controls accompany the existing healthy close control. The
+receipt direction is corrected: the parent checks the child's image; the child
+checks original parent identity, liveness and token information. A5 adds
+`scripts/verify-prepared-history-development.py`, a committed fixed seven-control
+entry using the existing stable-core Session, one job and one300-second deadline.
+Its CLI, exact diagnostic and publication/ownership controls pass. Its new real
+compiler invocation remains unexecuted: the allowed Linux output had only1.7GiB
+free against the existing2GiB reserve; the reserved `/dev/shm` path was refused
+before compiler launch. No reserve, namespace or execution guard was relaxed.
+
+The materialized combined candidate passed **537 distinct Python methods**, with
+zero failures, errors or skips, in465.526 runner seconds. Fresh independent source
+reviews completed for A1/A4, the development runner and the query/oracle changes;
+a final fresh reviewer found no new material source regression. The only later
+Rust change adds the three panic-documentation sections required by the actual
+Windows Clippy diagnostic; pinned Rustfmt and the subsequent Windows Clippy
+check pass. TOOLING and task reconciliation change no tested Python behavior.
+The full V1 continuation and imported queue remain in their existing order;
+this repair does not supply the held production clock mapping or Core admission.
+
+**Windows host/Sandbox attempt and finite closeout.** Under David's explicit
+host-build authorization, Rustup prepared Rust1.100.0 MSVC and requested
+components while retaining the1.99.1 default. Exact frozen source, the38-package
+standalone lock,32 copied registry packages, bundled LLD23.1.5 and the existing
+529-file SDK library map were used offline with one job/one-CPU affinity and all
+original hardening flags. Metadata selected34 target-relevant packages. The first
+Clippy run refused three missing panic-doc sections; those docs alone were
+repaired, and all-target Windows Clippy then passed with `-D warnings`.
+The original300-second build window was not reset. The two preplanned focused
+repair allocations were each bounded to90 wall seconds at one CPU. Both release
+link attempts exhausted their respective remaining bounds and observed the owned
+process exit; neither produced an admitted current executable. Raw first failures,
+commands and timing remain in `host-build/first-build.json`,
+`host-build/repair1-build.json` and `host-build/build.json` within the packet.
+The final retry reused completed Cargo dependencies and changed no source or
+mitigation flags. Both repair allocations are now spent; do not retry this
+unchanged link campaign or promote partial artifacts.
+
+Sandbox MCP reported no running or other instance. **No guest was started and
+none of the four selected native cases ran**, because current-image admission
+was not reached. Windows compilation/Clippy is separate from native evidence.
+The next native observation needs a newly admitted, sufficiently budgeted build
+method retaining the consumed attempts, followed by the three diagnostic cases
+and original healthy close case in an owned offline guest. Host service, clock,
+security policy and Rust defaults were not changed. The supported-platform,
+intended-service-token, physical-mapping and release obligations remain open.
+Final source, input bookends, cleanup and publication identities are retained in
+this packet's coordinator index, including the final staged-tree identity.

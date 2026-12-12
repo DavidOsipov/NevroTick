@@ -4,6 +4,12 @@ import Roles
 
 private string point(Expr e) { result = member(e.(FieldExpr).getContainer()) + "." + member(e) }
 
+private string boundRole(Function f, Expr use) {
+  exists(string role | role = ["lower", "upper"] and checkedBindingUse(f, use, role) and result = role)
+  or
+  not exists(string role | checkedBindingUse(f, use, role)) and result = "unverified bound"
+}
+
 from Function f, Expr e, string rule, string wanted, string got
 where
   owner(f, "nevrotick-engine/src/measurement.rs",
@@ -25,7 +31,7 @@ where
     e = arg(f.getBody().getTailExpr(), 0) and
     rule = "elapsed-order" and
     wanted = "lower,upper" and
-    got = ident(e.(ArrayExpr).getExpr(0)) + "," + ident(e.(ArrayExpr).getExpr(1))
+    got = boundRole(f, e.(ArrayExpr).getExpr(0)) + "," + boundRole(f, e.(ArrayExpr).getExpr(1))
   )
 select rule, e.getLocation().getFile().getRelativePath(), e.getLocation().getStartLine(),
   e.getLocation().getStartColumn(), wanted, got

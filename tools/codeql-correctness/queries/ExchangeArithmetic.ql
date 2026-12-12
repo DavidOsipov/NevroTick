@@ -16,10 +16,32 @@ private predicate equation(string name, string wanted) {
   name = "round_trip_numerator" and wanted = "local_elapsed.checked_sub(peer_elapsed)"
 }
 
-private string operand(Expr e) {
-  result = ident(e)
+private string timestampRole(Function f, Expr use) {
+  exists(Expr root, int i |
+    root = initializer*(use) and
+    root.(VariableReadAccess).getVariable().getParameter() = f.getParam(i) and
+    (
+      i = 0 and result = "real_t1" or i = 1 and result = "peer_t2"
+      or i = 2 and result = "peer_t3" or i = 3 and result = "local_t4"
+    )
+  )
+}
+
+private string operand(Function f, Expr e) {
+  exists(string role |
+    role = ["receive_delta", "transmit_delta", "local_elapsed", "peer_elapsed"] and
+    checkedBindingUse(f, e, role) and result = role
+  )
   or
-  method(e) = "ticks" and result = ident(e.(MethodCallExpr).getReceiver())
+  method(e) = "ticks" and
+  (
+    result = timestampRole(f, e.(MethodCallExpr).getReceiver())
+    or
+    not exists(timestampRole(f, e.(MethodCallExpr).getReceiver())) and result = "unverified timestamp"
+  )
+  or
+  e instanceof PathExpr and
+  not exists(string role | checkedBindingUse(f, e, role)) and result = "unverified operand"
 }
 
 from Function f, MethodCallExpr e, string name, string wanted, string got
@@ -27,6 +49,6 @@ where
   owner(f, "time-domain/src/exchange.rs", "time_domain::exchange::exchange_arithmetic") and
   equation(name, wanted) and
   e = checkedOperation(binding(f, name)) and
-  got = operand(e.getReceiver()) + "." + method(e) + "(" + operand(e.getPositionalArgument(0)) + ")"
+  got = operand(f, e.getReceiver()) + "." + method(e) + "(" + operand(f, e.getPositionalArgument(0)) + ")"
 select "ntp-" + name, e.getLocation().getFile().getRelativePath(), e.getLocation().getStartLine(),
   e.getLocation().getStartColumn(), wanted, got

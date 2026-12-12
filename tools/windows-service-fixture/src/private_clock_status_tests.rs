@@ -3286,6 +3286,7 @@ mod distinct_peer {
         cell::{Cell, RefCell},
         env,
         ffi::OsString,
+        fmt,
         io::{self, Read as _, Write as _},
         num::NonZeroU32,
         os::windows::io::{AsHandle, AsRawHandle, BorrowedHandle, OwnedHandle, RawHandle},
@@ -3831,13 +3832,19 @@ mod distinct_peer {
         };
         match role.to_str() {
             Some("hold") => hold_child(),
-            Some("peer-close") => {
-                let result: Check<()> = observe_close_as_child();
-                if let Err(failure) = &result {
-                    let _diagnostic: io::Result<()> =
-                        writeln!(io::stderr().lock(), "peer-close child: {failure}");
-                }
-                result
+            Some("peer-close") => report_peer_close_child(observe_close_as_child()),
+            Some("peer-close-before-ready-failure") => {
+                report_peer_close_child(Err("injected peer-close failure before readiness".into()))
+            }
+            Some("peer-close-after-ready-failure") => {
+                let result: Check<()> = (|| {
+                    await_peer_close(Instant::now() + CHILD_WAIT)?;
+                    Err("injected peer-close failure after readiness".into())
+                })();
+                report_peer_close_child(result)
+            }
+            Some("peer-close-diagnostic-success") => {
+                report_peer_close_child(await_peer_close(Instant::now() + CHILD_WAIT))
             }
             Some("exchange") => exchange_as_child(CHILD_CASE, true),
             Some("exchange-refused") => exchange_as_child(u32::try_from(WRONG_IMAGE_CASE)?, false),
@@ -3848,6 +3855,17 @@ mod distinct_peer {
         }
     }
 
+    /// Emit the fixed fixture child's first failure before libtest reports its result.
+    /// # Errors
+    /// Return the original failure even if its bounded local diagnostic cannot be written.
+    fn report_peer_close_child(result: Check<()>) -> Check<()> {
+        if let Err(failure) = &result {
+            let _diagnostic: io::Result<()> =
+                writeln!(io::stderr().lock(), "peer-close child: {failure}");
+        }
+        result
+    }
+
     /// Close the exact server before notifying the test barrier, with both processes alive.
     /// # Errors
     /// Preserve original identity, accept, close or child observation failure.
@@ -3856,59 +3874,202 @@ mod distinct_peer {
     fn native_distinct_peer_close_reaches_original_pending_read() -> Check<()> {
         let cutoff: Instant = Instant::now() + SETUP_WAIT;
         let mut child: FixtureChild = FixtureChild::spawn("peer-close")?;
-        let mut peer: RetainedFixtureClient = child.retained_client()?;
-        let server: OwnedHandle = accept_peer_close_fixture(PEER_CLOSE_CASE, cutoff)?;
-        child.wait_ready(cutoff)?;
-        peer.check_component(server.as_handle())?;
-        let _time: Duration = remaining(cutoff)?;
-        close_fixture_handle(server)?;
-        let _time: Duration = remaining(cutoff)?;
-        let marker: &mut ChildStdin = child
-            .0
-            .stdin
-            .as_mut()
-            .ok_or("fixture marker pipe missing")?;
-        marker.write_all(&[CLOSED])?;
-        let _time: Duration = remaining(cutoff)?;
-        finish_peer_close(&mut child)
+        let observation: Check<()> = (|| {
+            let mut peer: RetainedFixtureClient = child.retained_client()?;
+            let server: OwnedHandle = accept_peer_close_fixture(PEER_CLOSE_CASE, cutoff)?;
+            child.wait_ready(cutoff)?;
+            peer.check_component(server.as_handle())?;
+            let _time: Duration = remaining(cutoff)?;
+            close_fixture_handle(server)?;
+            let _time: Duration = remaining(cutoff)?;
+            let marker: &mut ChildStdin = child
+                .0
+                .stdin
+                .as_mut()
+                .ok_or("fixture marker pipe missing")?;
+            marker.write_all(&[CLOSED])?;
+            let _time: Duration = remaining(cutoff)?;
+            Ok(())
+        })();
+        finish_peer_close(&mut child, observation)
     }
 
-    /// Retain the first observation reported by the original exited child.
+    /// Keep the original typed failure alongside bounded secondary fixture observations.
+    #[derive(Debug)]
+    struct PeerCloseFailure {
+        /// The parent failure, or child completion failure when the parent succeeded.
+        original: Box<dyn Error>,
+        /// A separate child completion failure when the parent already failed.
+        completion: Option<Box<dyn Error>>,
+        /// An unconfirmed retirement or failed termination request.
+        cleanup: Option<Box<dyn Error>>,
+        /// A failed bounded read from the original child's diagnostic pipe.
+        collection: Option<Box<dyn Error>>,
+        /// At most 1024 original stderr bytes decoded after confirmed child exit.
+        diagnosis: String,
+    }
+
+    impl fmt::Display for PeerCloseFailure {
+        /// Format only this private inert fixture's retained observations.
+        fn fmt(&self, output: &mut fmt::Formatter<'_>) -> fmt::Result {
+            write!(output, "{}", self.original)?;
+            if let Some(completion) = &self.completion {
+                write!(output, "; child completion: {completion}")?;
+            }
+            if let Some(cleanup) = &self.cleanup {
+                write!(output, "; child cleanup: {cleanup}")?;
+            }
+            if let Some(collection) = &self.collection {
+                write!(output, "; child diagnostic collection: {collection}")?;
+            }
+            if !self.diagnosis.is_empty() {
+                write!(output, "; {}", self.diagnosis.trim_end())?;
+            }
+            Ok(())
+        }
+    }
+
+    impl Error for PeerCloseFailure {
+        /// Preserve downcasting of the original parent failure through the source chain.
+        fn source(&self) -> Option<&(dyn Error + 'static)> {
+            Some(self.original.as_ref())
+        }
+    }
+
+    /// Collect the original child's diagnosis after every post-spawn parent outcome.
     /// # Errors
-    /// Preserve a failed observation, its exit status or an unconfirmed reap.
-    fn finish_peer_close(child: &mut FixtureChild) -> Check<()> {
-        let Err(original): Check<()> = child.finish_within(CLOSE_COLLECTION_WAIT) else {
-            return Ok(());
+    /// Preserve the typed parent failure, child completion and unconfirmed cleanup.
+    fn finish_peer_close(child: &mut FixtureChild, observation: Check<()>) -> Check<()> {
+        let completion: Check<()> = child.finish_within(CLOSE_COLLECTION_WAIT);
+        let (original, completion): (Box<dyn Error>, Option<Box<dyn Error>>) =
+            match (observation, completion) {
+                (Ok(()), Ok(())) => return Ok(()),
+                (Err(original), Ok(())) | (Ok(()), Err(original)) => (original, None),
+                (Err(original), Err(completion)) => (original, Some(completion)),
+            };
+        let mut failure: PeerCloseFailure = PeerCloseFailure {
+            original,
+            completion,
+            cleanup: None,
+            collection: None,
+            diagnosis: String::new(),
         };
         if !matches!(child.0.try_wait(), Ok(Some(_))) {
             let killed: io::Result<()> = child.0.kill();
             let reaped: Check<ExitStatus> = child.reap(Instant::now() + RETIRE_WAIT);
-            if reaped.is_err() {
-                let _diagnostic: io::Result<()> = writeln!(
-                    io::stderr().lock(),
-                    "peer-close child retirement unconfirmed: kill={killed:?}, reap={reaped:?}"
+            if let Err(cause) = reaped {
+                failure.cleanup = Some(
+                    format!(
+                        "peer-close child retirement unconfirmed: kill={killed:?}, reap={cause}"
+                    )
+                    .into(),
                 );
-                return Err(original);
+                return Err(Box::new(failure));
+            }
+            if let Err(cause) = killed {
+                failure.cleanup = Some(cause.into());
             }
         }
         let Some(stderr): Option<&mut ChildStderr> = child.0.stderr.as_mut() else {
-            return Err(original);
+            failure.collection = Some("peer-close child diagnostic pipe missing".into());
+            return Err(Box::new(failure));
         };
         // This selected child creates no descendant process. Its terminal
         // status makes this bounded read independent of live child progress.
         let mut captured: Vec<u8> = Vec::new();
-        if stderr.take(1024).read_to_end(&mut captured).is_err() {
-            return Err(original);
+        if let Err(cause) = stderr.take(1024).read_to_end(&mut captured) {
+            failure.collection = Some(cause.into());
         }
         let diagnosis: &[u8] = captured.strip_prefix(&[READY]).unwrap_or(&captured);
-        if diagnosis.is_empty() {
-            return Err(original);
-        }
-        Err(format!(
-            "{}; {original}",
-            String::from_utf8_lossy(diagnosis).trim_end()
-        )
-        .into())
+        failure.diagnosis = String::from_utf8_lossy(diagnosis).into_owned();
+        Err(Box::new(failure))
+    }
+
+    /// Preserve the real child's first diagnostic when it refuses before READY.
+    /// # Errors
+    /// Preserve spawn or collection failure without admitting another child attempt.
+    /// # Panics
+    /// Panics if the original failure, child diagnostic or retirement is lost.
+    #[test]
+    #[ignore = "requires the admitted offline Windows distinct-process broker fixture"]
+    fn native_peer_close_collects_failure_before_readiness() -> Check<()> {
+        let mut child: FixtureChild = FixtureChild::spawn("peer-close-before-ready-failure")?;
+        let observation: Check<()> = child.wait_ready(Instant::now() + SETUP_WAIT);
+        let original: String = observation
+            .as_ref()
+            .err()
+            .ok_or("early-failing child unexpectedly became ready")?
+            .to_string();
+        let result: Check<()> = finish_peer_close(&mut child, observation);
+        let failure: Box<dyn Error> = result.err().ok_or("child failure became success")?;
+        assert_eq!(failure.source().map(ToString::to_string), Some(original));
+        assert!(
+            failure
+                .to_string()
+                .contains("peer-close child: injected peer-close failure before readiness")
+        );
+        assert!(child.0.try_wait()?.is_some());
+        Ok(())
+    }
+
+    /// Preserve typed parent failure and real child refusal after the private barrier.
+    /// # Errors
+    /// Preserve process setup, marker or diagnostic collection failure.
+    /// # Panics
+    /// Panics if the original typed failure, child diagnostic or retirement is lost.
+    #[test]
+    #[ignore = "requires the admitted offline Windows distinct-process broker fixture"]
+    fn native_peer_close_collects_failure_after_readiness() -> Check<()> {
+        let mut child: FixtureChild = FixtureChild::spawn("peer-close-after-ready-failure")?;
+        let observation: Check<()> = (|| {
+            child.wait_ready(Instant::now() + SETUP_WAIT)?;
+            child
+                .0
+                .stdin
+                .as_mut()
+                .ok_or("fixture marker pipe missing")?
+                .write_all(&[CLOSED])?;
+            Err(io::Error::other("injected parent barrier failure").into())
+        })();
+        let result: Check<()> = finish_peer_close(&mut child, observation);
+        let failure: Box<dyn Error> = result.err().ok_or("parent failure became success")?;
+        let original: &io::Error = failure
+            .source()
+            .and_then(|source| source.downcast_ref::<io::Error>())
+            .ok_or("original typed parent failure was lost")?;
+        assert_eq!(original.to_string(), "injected parent barrier failure");
+        assert!(
+            failure
+                .to_string()
+                .contains("peer-close child: injected peer-close failure after readiness")
+        );
+        assert!(failure.to_string().contains("child completion:"));
+        assert!(child.0.try_wait()?.is_some());
+        Ok(())
+    }
+
+    /// Keep the successful real-child readiness/barrier/retirement path successful.
+    /// # Errors
+    /// Preserve process setup, marker or child completion failure.
+    /// # Panics
+    /// Panics if the original child has not exited successfully after collection.
+    #[test]
+    #[ignore = "requires the admitted offline Windows distinct-process broker fixture"]
+    fn native_peer_close_diagnostic_success_is_unchanged() -> Check<()> {
+        let mut child: FixtureChild = FixtureChild::spawn("peer-close-diagnostic-success")?;
+        let observation: Check<()> = (|| {
+            child.wait_ready(Instant::now() + SETUP_WAIT)?;
+            child
+                .0
+                .stdin
+                .as_mut()
+                .ok_or("fixture marker pipe missing")?
+                .write_all(&[CLOSED])?;
+            Ok(())
+        })();
+        finish_peer_close(&mut child, observation)?;
+        assert!(child.0.try_wait()?.is_some_and(|status| status.success()));
+        Ok(())
     }
 
     /// Admit the real selected child through the original native endpoint worker.

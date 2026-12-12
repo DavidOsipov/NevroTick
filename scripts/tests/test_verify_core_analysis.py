@@ -2444,6 +2444,23 @@ class AdaptiveCheckpointTests(HistoricalS14cTestCase):
 class CurrentAdaptiveCensusTests(unittest.TestCase):
     """Current literal transport is independent of the predecessor metric recipe."""
 
+    def test_prepared_error_chains_reach_reservation_and_combined_reader(self) -> None:
+        """Charge the three real extra inspections without altering attempt counts."""
+        output: str = 'CORE_PROFILE_COUNTS fits=1 points=3\n' + ADAPTIVE_FIXTURES.COMPLETE_PROFILE
+        actual: dict[str, object] = MODULE.profile_counts(output, require_adaptive=True)
+        reservation: dict[str, int] = MODULE.adaptive_budget_vector()
+        work: object = actual['adaptive_recorded_source_work_upper']
+        calls: object = actual['adaptive_observed_calls']
+        if not isinstance(work, dict) or not isinstance(calls, dict):
+            self.fail('Expected complete work and observed-call maps at the combined reader.')
+        self.assertEqual(work['adaptive_error_source_requests_upper'], 12)
+        self.assertEqual(work['adaptive_error_source_downcasts_upper'], 6)
+        self.assertEqual(reservation['adaptive.work.adaptive_error_source_requests_upper'], 12)
+        self.assertEqual(reservation['adaptive.work.adaptive_error_source_downcasts_upper'], 6)
+        self.assertEqual(calls['adaptive_observations'], 424)
+        self.assertEqual(calls['adaptive_appends'], 554)
+        self.assertEqual(calls['adaptive_histories'], 20)
+
     def test_preparation_census_is_required_at_the_actual_profile_consumer(self) -> None:
         # These literal transport rows are independent of production recipes.
         prepared: tuple[str, ...]
@@ -9646,6 +9663,10 @@ class HistoricalAdaptiveIsolationTests(unittest.TestCase):
                 self.assertEqual(len(ADAPTIVE_FIXTURES.ROWS), 15)
                 self.assertEqual(MODULE.ADAPTIVE.full_package_reservation()[
                     'adaptive.call.adaptive_appends'], 200)
+                self.assertEqual(MODULE.ADAPTIVE.full_package_reservation()[
+                    'adaptive.work.adaptive_error_source_requests_upper'], 9)
+                self.assertEqual(MODULE.ADAPTIVE.full_package_reservation()[
+                    'adaptive.work.adaptive_error_source_downcasts_upper'], 3)
                 MODULE.ADAPTIVE.package_counts(ADAPTIVE_FIXTURES.COMPLETE_PROFILE,
                                                require_complete=True)
                 with self.assertRaises(MODULE.ADAPTIVE.Incomplete):

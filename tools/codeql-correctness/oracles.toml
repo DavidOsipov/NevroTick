@@ -1,0 +1,82 @@
+# Independent consumer semantics: [healthy, specific faulty meaning].
+# Never derive these literals from query wanted columns or fixture substitutions.
+
+["crates/time-domain/src/exchange.rs"]
+ntp-receive_delta = ["peer_t2.checked_sub(real_t1)", "peer_t2.checked_sub(local_t4)"]
+ntp-transmit_delta = ["peer_t3.checked_sub(local_t4)", "peer_t3.checked_sub(real_t1)"]
+ntp-local_elapsed = ["local_t4.checked_sub(real_t1)", "peer_t3.checked_sub(real_t1)"]
+ntp-peer_elapsed = ["peer_t3.checked_sub(peer_t2)", "peer_t3.checked_sub(real_t1)"]
+ntp-offset_numerator = ["receive_delta.checked_add(transmit_delta)", "receive_delta.checked_sub(transmit_delta)"]
+ntp-round_trip_numerator = ["local_elapsed.checked_sub(peer_elapsed)", "local_elapsed.checked_add(peer_elapsed)"]
+return-offset = ["offset_numerator", "round_trip_numerator"]
+return-round_trip = ["round_trip_numerator", "offset_numerator"]
+
+["crates/time-domain/src/rounding.rs"]
+scale-round_offset = ["Phase", "RoundTrip"]
+scale-round_round_trip = ["RoundTrip", "Phase"]
+
+["crates/time-core/src/selection.rs"]
+closed-support = ["lower<=witness && witness<=upper", "lower<=witness || witness<=upper"]
+intersection-lower = ["lower.max(lower)", "lower.min(lower)"]
+intersection-upper = ["upper.min(upper)", "upper.max(upper)"]
+
+["crates/time-core/src/window_variance.rs"]
+spread-floor = ["local_precision_seconds.max(raw_spread.min(minimum))", "local_precision_seconds.min(raw_spread.min(minimum))"]
+divisor-order = ["peer_distances_seconds", "ordered_window"]
+
+["crates/ntp-wire/src/header.rs"]
+bytes-root_delay_bits = ["from_be_bytes:4,5,6,7", "from_be_bytes:8,5,6,7"]
+bytes-root_dispersion_bits = ["from_be_bytes:8,9,10,11", "from_be_bytes:8,9,9,11"]
+bytes-reference_id = ["from_be_bytes:12,13,14,15", "from_be_bytes:12,13,14,16"]
+bytes-reference_timestamp = ["16,17,18,19,20,21,22,23", "24,17,18,19,20,21,22,23"]
+bytes-origin_timestamp = ["24,25,26,27,28,29,30,31", "24,25,26,28,28,29,30,31"]
+bytes-receive_timestamp = ["32,33,34,35,36,37,38,39", "32,33,34,35,44,37,38,39"]
+bytes-transmit_timestamp = ["40,41,42,43,44,45,46,47", "40,41,42,43,44,45,46,46"]
+bytes-seconds = ["from_be_bytes:0,1,2,3", "from_be_bytes:4,1,2,3"]
+bytes-fraction = ["from_be_bytes:4,5,6,7", "from_be_bytes:4,1,6,7"]
+bytes-bits = ["from_be_bytes:bytes", "from_le_bytes:bytes"]
+
+["crates/ntp-exchange/src/association.rs"]
+exchange-t1 = ["saved_real_t1", "other_t1"]
+exchange-t2 = ["receive_timestamp.seconds receive_timestamp.fraction receive_window", "receive_timestamp.seconds transmit_timestamp.fraction receive_window"]
+exchange-t3 = ["transmit_timestamp.seconds transmit_timestamp.fraction transmit_window", "transmit_timestamp.seconds transmit_timestamp.fraction receive_window"]
+exchange-t4 = ["local_t4", "local_t1"]
+
+["crates/nevrotick-engine/src/measurement.rs"]
+elapsed-lower = ["last.mono.checked_duration_since(first.mono_after)", "last.mono.checked_duration_since(first.mono)"]
+elapsed-upper = ["last.mono_after.checked_duration_since(first.mono)", "last.mono_after.checked_duration_since(first.mono_after)"]
+elapsed-order = ["lower,upper", "upper,lower"]
+
+["crates/nevrotick-engine/src/lib.rs"]
+engine-send_before = ["send_before", "send_after"]
+engine-send_after = ["send_after", "send_before"]
+engine-peer_receive_bits = ["peer_receive_bits", "peer_transmit_bits"]
+engine-peer_transmit_bits = ["peer_transmit_bits", "peer_receive_bits"]
+commit-age = ["processing.checked_duration_since(read_return.mono_after)", "processing.checked_duration_since(read_return.mono)"]
+
+["crates/windows-platform/src/service.rs"]
+pending-deadline = ["checked_add:from_millis(timeout_ms)", "checked_add:from_millis(wait_hint_ms)"]
+pending-hint = ["wait_hint_ms", "timeout_ms"]
+
+["crates/windows-platform/src/scm.rs"]
+scm-checkpoint = ["checkpoint", "wait_hint_ms"]
+scm-wait_hint_ms = ["wait_hint_ms", "checkpoint"]
+
+["crates/windows-platform-native/src/clock_coordinates.rs"]
+qpc-order = ["qpc_after<qpc_before", "qpc_after<=qpc_before"]
+native-qpc_before = ["qpc_before", "qpc_after"]
+native-qpc_after = ["qpc_after", "qpc_before"]
+
+["crates/windows-platform-native/src/windows_clock.rs"]
+filetime-high = ["high<<u32::BITS", "low<<u32::BITS"]
+filetime-low = ["|low", "|high"]
+
+["crates/nevrotick-ui/src/status_ui.rs"]
+current-Unknown = ["false", "true"]
+current-Current = ["true", "false"]
+current-Stale = ["false", "true"]
+current-conjunction = ["current&&!", "current||!"]
+
+["crates/nevrotick-ui/src/model.rs"]
+ui-label = ["label", "host"]
+ui-host = ["host", "label"]

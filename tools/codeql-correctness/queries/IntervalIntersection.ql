@@ -2,9 +2,20 @@
 
 import Roles
 
+/** The previous lower/upper meanings come from tuple positions, not spelling. */
+private string previousBound(MatchArm arm, Expr use) {
+  exists(Expr root, Variable v, int i |
+    root = initializer*(use) and
+    v = root.(VariableReadAccess).getVariable() and
+    v.isImmutable() and
+    v.getPat() = arm.getPat().(TupleStructPat).getField(0).(TuplePat).getField(i) and
+    (i = 0 and result = "lower" or i = 1 and result = "upper")
+  )
+}
+
 private predicate endpoint(Expr e, string rule, string wanted, string got) {
-  exists(TupleExpr pair, MethodCallExpr op, int i |
-    pair.getParentNode() instanceof MatchArm and
+  exists(TupleExpr pair, MatchArm arm, MethodCallExpr op, int i |
+    pair = arm.getExpr() and
     op = pair.getField(i) and
     e = op and
     (
@@ -13,7 +24,7 @@ private predicate endpoint(Expr e, string rule, string wanted, string got) {
       i = 1 and rule = "intersection-upper" and wanted = "upper.min(upper)"
     ) and
     got =
-      ident(op.getReceiver()) + "." + method(op) + "(" + method(op.getPositionalArgument(0)) + ")"
+      previousBound(arm, op.getReceiver()) + "." + method(op) + "(" + method(op.getPositionalArgument(0)) + ")"
   )
   or
   exists(BinaryExpr test |

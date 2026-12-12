@@ -3917,6 +3917,17 @@ The requested compiler-lint cohort and existing Core work remain the active work
 
 ### 4.19 Owner-ready Sandbox scope — 3 November 2026
 
+**AUD15 host-build authorization — 12 December 2026.** David explicitly
+authorizes using his main Windows system for the required cross-build and
+installing missing build prerequisites. This supersedes the earlier local
+build-tool restriction for this bounded AUD15 repair. Inspect installed Rust,
+linker and SDK first; preserve the pinned graph, source identity and hardening
+requirements. Windows test and product execution stays in the owned Sandbox
+through MCP. This grants no host service, clock, trust or security-policy change
+and no use of the blocked S134 artifact. The AUD15 checkpoint in the Engine task
+owns the finite budget, original failures, exact tools and remaining gates.
+
+
 #### Windows-target compiler method preparation — 2 December 2026
 
 **Prepared-Sandbox closure reconciliation — 3 December 2026:** bounded readback

@@ -29,7 +29,14 @@ and traces each returned field through immutable local reads to the checked
 calculation. A conditional that substitutes zero for a negative offset fails
 even if the other branch returns the correct value. The check expects a final
 `Ok` and permits explicit early `Err` returns. Other explicit returns require
-review. [TimestampOrder](queries/TimestampOrder.ql) checks the raw receive and
+review. Arithmetic operands resolve through immutable aliases to their checked
+designated declarations, and raw timestamp roles come from parameter positions.
+The first simple declaration owns each named role; later shadows must preserve
+that exact initializer through immutable copies. Checked transformations require
+review. Capture
+output slots resolve to the original checked bounds; interval reductions use
+the positions in the previous-intersection tuple pattern. Same-named shadows
+cannot stand in for those values. [TimestampOrder](queries/TimestampOrder.ql) checks the raw receive and
 transmit values and the unfolded T2 and T3 arguments. A mutable local at
 either step requires review, even if no reassignment occurs. The named checks
 match specific Rust expressions within a file and canonical function. Harmless
@@ -62,23 +69,32 @@ The pinned [Rust-only bundle](https://github.com/github/codeql-action/releases/t
 provides CLI 2.27.3 and rust-all 0.2.24. The workflow verifies the digest,
 uses two threads and a 5,000 MB RAM hint, and bounds the job to 45 minutes.
 The runner checks BQRS counts against the full decoded tables. It requires
-each named site exactly once in each of three separate source trees. Product
-and healthy rows must agree with the same expectation. The deliberately
-faulty row must disagree. Two files also have regression variants with four
+each named site exactly once in each of three separate source trees.
+[Independent literal oracles](oracles.toml) specify the healthy and particular
+faulty meanings for all 52 sites. The query's expected column must equal the
+healthy literal, and its observed column must equal the literal for that variant.
+An unrelated diagnostic or synchronized expectation change fails. Two files also have regression variants with four
 additional faults and eight unchanged neighboring sites. The runner requires
 distinct diagnostics for the original crossed values and the new conditional
-or mutable cases. The general checks have their own exact expected findings.
+or mutable cases. Separate control roots challenge final and intermediate
+immutable shadows (including checked transformations), capture alias swapping and
+shadowing, interval tuple swapping and lost UI negation. Every unchanged neighboring site still requires its healthy
+literal. The general checks have their own exact expected findings.
 Setup errors, omitted rows, duplicate matches and extra findings fail the job.
 Raw databases and BQRS files are temporary.
 
 ## Changing a check
 
 1. Identify the consumer and independently specify the allowed and faulty
-   values. Add its file and site ID to [fixtures.toml](fixtures.toml).
+   values. Add its file and site ID to [fixtures.toml](fixtures.toml), and author
+   both semantic literals in [oracles.toml](oracles.toml) from the consumer contract.
+   Keep these expectations independent of query output and fixture rendering.
    Each `{{healthy=>faulty}}` substitution builds two independent syntax
    examples. Each optional `regression` replacement must apply exactly once to
    the healthy example. Register its expected observations in `REGRESSIONS`
-   in [check.py](check.py). The fixtures exercise CodeQL extraction and need
+   in [check.py](check.py). Optional `controls.VARIANT` edits use `CONTROLS` there
+   and require a matching control root in [Roles](queries/Roles.qll).
+   The fixtures exercise CodeQL extraction and need
    no product build.
 2. Add a query in [queries](queries) or extend the matching query. Return six
    columns in order, giving the site ID, relative file, line, column, expected

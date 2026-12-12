@@ -13,8 +13,9 @@ class EvidenceTests(unittest.TestCase):
     """Missing extraction, false positives and undetected faults must all be visible."""
 
     def setUp(self) -> None:
-        self.sites = {("span", "crates/test/src/lib.rs")}
-        self.rows = [check.Row("span", prefix + "crates/test/src/lib.rs", 3, 4, "lower", value)
+        self.sites: set[check.Site] = {("span", "crates/test/src/lib.rs")}
+        self.oracles: check.SemanticOracles = {**check.ORACLES, ("span", "crates/test/src/lib.rs"): ("lower", "upper")}
+        self.rows: list[check.Row] = [check.Row("span", prefix + "crates/test/src/lib.rs", 3, 4, "lower", value)
                      for prefix, value in [("", "lower"), ("healthy/", "lower"), ("faulty/", "upper")]]
         self.rows.extend(check.Row("duration-unit", "units.rs", line, 1, wanted, got)
                          for line, wanted, got in check.UNITS)
@@ -22,9 +23,26 @@ class EvidenceTests(unittest.TestCase):
         self.rows.extend(check.Row("getter-field", path, 1, 2, wanted, got)
                          for path, wanted, got in check.GETTERS)
 
+    def verify(self, sites: set[check.Site], rows: list[check.Row]) -> None:
+        """Supply independently chosen semantics for the small synthetic collector fixture."""
+        check.verify(sites, rows, self.oracles)
+
     def test_complete(self) -> None:
         with redirect_stdout(io.StringIO()):
-            check.verify(self.sites, self.rows)
+            self.verify(self.sites, self.rows)
+
+    def test_unrelated_fault_diagnostic_is_rejected(self) -> None:
+        rows: list[check.Row] = [*self.rows[:2], self.rows[2]._replace(actual="unrelated diagnostic"), *self.rows[3:]]
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()), self.assertRaises(ValueError):
+            self.verify(self.sites, rows)
+
+    def test_synchronized_expectation_weakening_is_rejected(self) -> None:
+        row: check.Row
+        index: int
+        rows: list[check.Row] = [row._replace(expected="weakened", actual="weakened" if index < 2 else "other")
+                if index < 3 else row for index, row in enumerate(self.rows)]
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()), self.assertRaises(ValueError):
+            self.verify(self.sites, rows)
 
     @patch.dict("os.environ", {"GITHUB_ACTIONS": "false"})
     def test_broken_selector_or_control(self) -> None:
@@ -36,34 +54,73 @@ class EvidenceTests(unittest.TestCase):
                     [row for row in self.rows if row.rule != "duration-unit"],
                     [*self.rows, self.rows[-1]._replace(path="crates/test/src/lib.rs")]]:
             with self.subTest(rows=bad), redirect_stderr(io.StringIO()), self.assertRaises(ValueError):
-                check.verify(self.sites, bad)
+                self.verify(self.sites, bad)
 
     @patch.dict("os.environ", {"GITHUB_ACTIONS": "true"})
     def test_annotates_product_mismatch(self) -> None:
         output = io.StringIO()
         rows = [self.rows[0]._replace(actual="upper"), *self.rows[1:]]
         with redirect_stdout(output), redirect_stderr(io.StringIO()), self.assertRaises(ValueError):
-            check.verify(self.sites, rows)
+            self.verify(self.sites, rows)
         self.assertIn("::error file=crates/test/src/lib.rs,line=3,col=4::span", output.getvalue())
 
     def test_inventory_matches_workspace(self) -> None:
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
-            root = Path(folder)
-            sites = check.project(root, root)
+            root: Path = Path(folder)
+            sites: set[check.Site] = check.project(root, root)
             self.assertEqual(len(sites), 52)
             self.assertEqual(len({path.split("/")[1] for _, path in sites}), 8)
-            exchange = (root / "regression/crates/time-domain/src/exchange.rs").read_text()
+            exchange: str = (root / "regression/crates/time-domain/src/exchange.rs").read_text()
             self.assertIn("numerator: if offset_numerator >= 0 { offset_numerator } else { 0 }", exchange)
             self.assertIn("let mut delay_copy = round_trip_numerator; delay_copy = 0;", exchange)
-            stage = (root / "regression/crates/ntp-exchange/src/association.rs").read_text()
+            stage: str = (root / "regression/crates/ntp-exchange/src/association.rs").read_text()
             self.assertIn("let mut receive = header.receive_timestamp(); "
                           "receive = header.transmit_timestamp();", stage)
             self.assertIn("peer_t3 = self.saved_real_t1; exchange_arithmetic(", stage)
+            final: str = (root / "shadow-final/crates/time-domain/src/exchange.rs").read_text()
+            self.assertIn("let offset_numerator = 0; let phase = offset_numerator;", final)
+            intermediate: str = (root / "shadow-intermediate/crates/time-domain/src/exchange.rs").read_text()
+            self.assertIn("let receive_delta = 0; let receive_copy = receive_delta;", intermediate)
+            final_checked: str = (root / "shadow-final-checked/crates/time-domain/src/exchange.rs").read_text()
+            self.assertIn("let offset_numerator = offset_numerator.checked_abs().ok_or(())?;", final_checked)
+            intermediate_checked: str = (root / "shadow-intermediate-checked/crates/time-domain/src/exchange.rs").read_text()
+            self.assertIn("let receive_delta = receive_delta.checked_abs().ok_or(())?;", intermediate_checked)
+            swapped: str = (root / "capture-swap/crates/nevrotick-engine/src/measurement.rs").read_text()
+            self.assertIn("let lower_copy = upper;", swapped)
+            self.assertIn("let upper_copy = lower;", swapped)
+            capture_checked: str = (root / "capture-shadow-checked/crates/nevrotick-engine/src/measurement.rs").read_text()
+            self.assertIn("let lower = lower.checked_add(Duration::from_nanos(1)).ok_or(())?;", capture_checked)
+            interval: str = (root / "interval-swap/crates/time-core/src/selection.rs").read_text()
+            self.assertIn("Some((upper, lower))", interval)
+            negation: str = (root / "negation/crates/nevrotick-ui/src/status_ui.rs").read_text()
+            self.assertIn("self.current && matches!", negation)
 
     def test_unregistered_regression_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as folder, patch.dict(check.REGRESSIONS, {}, clear=True):
             with self.assertRaisesRegex(ValueError, "Regression fixtures"):
                 check.project(Path(folder), Path(folder))
+
+    def test_unregistered_semantic_control_is_rejected(self) -> None:
+        folder: str
+        with tempfile.TemporaryDirectory() as folder, patch.dict(check.CONTROLS, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, "Semantic controls"):
+                check.project(Path(folder), Path(folder))
+
+    def test_missing_independent_oracle_is_rejected(self) -> None:
+        folder: str
+        with tempfile.TemporaryDirectory() as folder, patch.dict(check.ORACLES, {}, clear=True):
+            with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "independent semantic"):
+                check.project(Path(folder), Path(folder))
+
+    def test_oracle_reader_rejects_invalid_pairs(self) -> None:
+        pair: str
+        folder: str
+        for pair in ('["same", "same"]', '["only one"]', '["healthy", 3]'):
+            with self.subTest(pair=pair), tempfile.TemporaryDirectory() as folder:
+                root: Path = Path(folder)
+                (root / "oracles.toml").write_text('["crates/test/src/lib.rs"]\nsite = ' + pair)
+                with patch.object(check, "PACK", root), self.assertRaisesRegex(ValueError, "oracle pair"):
+                    check.semantic_oracles()
 
     def test_regression_edits_must_apply_once(self) -> None:
         for edits in ([], [["absent", "x"]], [["read", "x"]], [["value", "value"]]):
@@ -72,24 +129,40 @@ class EvidenceTests(unittest.TestCase):
                 check.render_control("example", spec, "regression")
 
     def test_crossed_and_conditional_controls_are_distinct(self) -> None:
-        path = "crates/time-domain/src/exchange.rs"
-        sites = self.sites | {("return-offset", path), ("ntp-peer_elapsed", path)}
-        rows = list(self.rows)
+        path: str = "crates/time-domain/src/exchange.rs"
+        sites: set[check.Site] = self.sites | {("return-offset", path), ("ntp-peer_elapsed", path)}
+        rows: list[check.Row] = list(self.rows)
+        prefix: str
+        origin: str
         for prefix, origin in [("", "offset_numerator"), ("healthy/", "offset_numerator"),
                                ("faulty/", "round_trip_numerator"),
-                               ("regression/", "unverified numerator expression")]:
+                               ("regression/", "unverified numerator expression"),
+                               ("shadow-final/", "unverified numerator expression"),
+                               ("shadow-intermediate/", "offset_numerator"),
+                               ("shadow-final-checked/", "unverified numerator expression"),
+                               ("shadow-intermediate-checked/", "offset_numerator")]:
             rows.append(check.Row("return-offset", prefix + path, 3, 4, "offset_numerator", origin))
-            value = "crossed" if prefix == "faulty/" else "elapsed"
-            rows.append(check.Row("ntp-peer_elapsed", prefix + path, 5, 6, "elapsed", value))
+            value: str = "peer_t3.checked_sub(real_t1)" if prefix == "faulty/" else "peer_t3.checked_sub(peer_t2)"
+            rows.append(check.Row("ntp-peer_elapsed", prefix + path, 5, 6,
+                                  "peer_t3.checked_sub(peer_t2)", value))
         with redirect_stdout(io.StringIO()):
-            check.verify(sites, rows)
-        for bad in [rows[:-2], rows + rows[-2:],
-                    [*rows[:-2], rows[-2]._replace(actual="offset_numerator"), rows[-1]],
-                    [*rows[:-2], rows[-2]._replace(actual="round_trip_numerator"), rows[-1]],
-                    [*rows[:-4], rows[-4]._replace(actual="unverified numerator expression"), *rows[-3:]],
-                    [*rows[:-1], rows[-1]._replace(actual="crossed")]]:
+            self.verify(sites, rows)
+        substitutions: list[tuple[str, str, str]] = [
+            ("regression/", "return-offset", "offset_numerator"),
+            ("regression/", "return-offset", "round_trip_numerator"),
+            ("faulty/", "return-offset", "unverified numerator expression"),
+            ("regression/", "ntp-peer_elapsed", "peer_t3.checked_sub(real_t1)"),
+        ]
+        bad_rows: list[list[check.Row]] = [rows[:-2], rows + rows[-2:]]
+        rule: str
+        actual: str
+        for prefix, rule, actual in substitutions:
+            bad_rows.append([row._replace(actual=actual) if (row.path, row.rule) == (prefix + path, rule)
+                             else row for row in rows])
+        bad: list[check.Row]
+        for bad in bad_rows:
             with self.subTest(rows=bad), redirect_stderr(io.StringIO()), self.assertRaises(ValueError):
-                check.verify(sites, bad)
+                self.verify(sites, bad)
 
     def test_missing_or_changed_source(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -118,3 +191,80 @@ class EvidenceTests(unittest.TestCase):
             with patch("subprocess.check_output", side_effect=replies), self.assertRaisesRegex(
                     ValueError, "Incomplete decode"):
                 check.read_rows(root)
+
+
+class SemanticOracleTests(unittest.TestCase):
+    """Every named semantic role has fixed healthy, faulty and neighboring meanings."""
+
+    def setUp(self) -> None:
+        self.sites: set[check.Site] = set(check.ORACLES)
+        self.rows: list[check.Row] = []
+        rule: str
+        path: str
+        healthy: str
+        faulty: str
+        prefix: str
+        actual: str
+        variant: str
+        paths: check.ControlOwners
+        line: int
+        wanted: str
+        got: str
+        for (rule, path), (healthy, faulty) in sorted(check.ORACLES.items()):
+            for prefix, actual in [("", healthy), ("healthy/", healthy), ("faulty/", faulty)]:
+                self.rows.append(check.Row(rule, prefix + path, 1, 1, healthy, actual))
+            if path in check.REGRESSIONS:
+                diagnostic: check.Faults | None = check.REGRESSIONS[path].get(rule)
+                self.rows.append(check.Row(rule, "regression/" + path, 1, 1, healthy,
+                                           diagnostic.regression if diagnostic else healthy))
+            for variant, paths in check.CONTROLS.items():
+                if path in paths:
+                    self.rows.append(check.Row(rule, variant + "/" + path, 1, 1, healthy,
+                                               paths[path].get(rule, healthy)))
+        self.rows.extend(check.Row("duration-unit", "units.rs", line, 1, wanted, got)
+                         for line, wanted, got in check.UNITS)
+        self.rows.extend(check.Row("getter-field", path, 1, 1, wanted, got)
+                         for path, wanted, got in check.GETTERS)
+
+    def test_all_52_literal_semantics_and_neighbor_controls(self) -> None:
+        self.assertEqual(len(self.sites), 52)
+        self.assertTrue(all(healthy != faulty for healthy, faulty in check.ORACLES.values()))
+        with redirect_stdout(io.StringIO()):
+            check.verify(self.sites, self.rows)
+
+    def test_every_fault_requires_its_specific_semantic_literal(self) -> None:
+        rule: str
+        path: str
+        row: check.Row
+        for rule, path in sorted(self.sites):
+            rows: list[check.Row] = [row._replace(actual="unrelated diagnostic")
+                    if (row.rule, row.path) == (rule, "faulty/" + path) else row
+                    for row in self.rows]
+            with self.subTest(rule=rule), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                with self.assertRaises(ValueError):
+                    check.verify(self.sites, rows)
+
+    def test_every_site_rejects_synchronized_expectation_drift(self) -> None:
+        rule: str
+        path: str
+        row: check.Row
+        for rule, path in sorted(self.sites):
+            rows: list[check.Row] = [row._replace(expected="weakened", actual="other" if row.path.startswith("faulty/")
+                                 else "weakened")
+                    if row.rule == rule and row.path in (path, "healthy/" + path, "faulty/" + path)
+                    else row for row in self.rows]
+            with self.subTest(rule=rule), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                with self.assertRaises(ValueError):
+                    check.verify(self.sites, rows)
+
+    def test_targeted_diagnostics_and_unchanged_neighbors_are_exact(self) -> None:
+        prefixes: tuple[str, ...] = ("regression/", *(variant + "/" for variant in check.CONTROLS))
+        index: int
+        row: check.Row
+        for index, row in enumerate(self.rows):
+            if not row.path.startswith(prefixes):
+                continue
+            rows: list[check.Row] = [*self.rows[:index], row._replace(actual="unrelated diagnostic"), *self.rows[index + 1:]]
+            with self.subTest(path=row.path, rule=row.rule), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                with self.assertRaises(ValueError):
+                    check.verify(self.sites, rows)

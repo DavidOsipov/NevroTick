@@ -1545,6 +1545,23 @@ scope; a compiler accepting an option establishes no performance benefit.
 
 ## Starting implementation
 
+The prepared adaptive-history ownership controls have a separate development
+entry point. It executes one legal prepare/drop/reissue/commit consumer, five
+specific compiler refusals and the forwarded `unused_must_use` control through
+the existing admitted stable-core Session:
+
+```sh
+python3 -B scripts/verify-prepared-history-development.py --vendor-dir /absolute/admitted/vendor --output-dir /fresh/private/Linux/output
+```
+
+Use a fresh allowed Linux output with at least the Session's existing two-GiB
+free-space reserve. The fixed lane uses one build job, a single 300-second
+deadline and no mutants. Require the frontend exit result together with its
+`development.json`; partial evidence is not success. This entry leaves historical
+compiler registries and campaign admission unchanged. The
+[AUD15 checkpoint](tasks/engine-transport-pilot.md#aud15-current-accounting-and-regression-contracts--12-december-2026)
+records actual execution and remaining prerequisites.
+
 The shared [service lifecycle owner](crates/windows-platform/src/service.rs)
 has its source/test/evidence chain in the
 [W11-W05/S3.1 handoff](tasks/windows11-integration.md#4358-service-source-handoff-and-integration-prerequisites--8-november-2026).

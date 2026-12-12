@@ -235,12 +235,14 @@ def source_work(calls: object, *, include_raw_minimum: bool = False,
         "adaptive_minimum_validations_upper": histories + raw_minimum,
         "adaptive_minimum_rule_callbacks_upper": histories + raw_minimum,
         "adaptive_minimum_predicates_upper": 2 * histories + raw_minimum,
-        # Closed public variants and two actual wrapped errors are source-only
-        # test work; their delegated displays/source projections overlap these.
+        # Closed public variants and wrapped errors are source-only test work;
+        # their delegated displays/source projections overlap these. Prepared
+        # normalization and selector controls add three source/downcast pairs
+        # to the historical nine source requests and three downcasts.
         "adaptive_error_display_requests_upper": 7 if include_raw_minimum else 0,
         "adaptive_error_nested_display_calls_upper": 2 if include_raw_minimum else 0,
-        "adaptive_error_source_requests_upper": 9 if include_raw_minimum else 0,
-        "adaptive_error_source_downcasts_upper": 3 if include_raw_minimum else 0,
+        "adaptive_error_source_requests_upper": 12 if include_raw_minimum else 0,
+        "adaptive_error_source_downcasts_upper": 6 if include_raw_minimum else 0,
         # These seven direct private tests have no attempt marker. Setup uses only
         # genuine checked owners; unpublished candidates are raw inputs.
         # Their producer work is already included once in appends/observations.

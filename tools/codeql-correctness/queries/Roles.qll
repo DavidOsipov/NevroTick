@@ -6,15 +6,31 @@ import rust
 predicate owner(Function f, string path, string canonical) {
   f.getCanonicalPath() = canonical and
   f.getLocation().getFile().getRelativePath() =
-    ["", "healthy/", "faulty/", "regression/"] + "crates/" + path
+    ["", "healthy/", "faulty/", "regression/", "shadow-final/", "shadow-intermediate/",
+      "shadow-final-checked/", "shadow-intermediate-checked/", "capture-swap/", "capture-shadow/",
+      "capture-shadow-checked/", "interval-swap/", "negation/"] + "crates/" + path
 }
 
-/** Get the initializer of a direct, named local in the consumer. */
+/** Recognize a simple declaration in the bounded canonical consumer. */
+private predicate namedDeclaration(LetStmt s, Function f, string name) {
+  s.getEnclosingCallable() = f and
+  name = s.getPat().(IdentPat).getName().getText()
+}
+
+/** The first declaration owns the role; a later checked shadow is not that calculation. */
 Expr binding(Function f, string name) {
-  exists(LetStmt s |
-    s.getEnclosingCallable() = f and
-    name = s.getPat().(IdentPat).getName().getText() and
-    result = s.getInitializer()
+  exists(LetStmt designated |
+    namedDeclaration(designated, f, name) and
+    not exists(LetStmt earlier |
+      namedDeclaration(earlier, f, name) and
+      (
+        earlier.getLocation().getStartLine() < designated.getLocation().getStartLine()
+        or
+        earlier.getLocation().getStartLine() = designated.getLocation().getStartLine() and
+        earlier.getLocation().getStartColumn() < designated.getLocation().getStartColumn()
+      )
+    ) and
+    result = designated.getInitializer()
   )
 }
 
@@ -24,6 +40,15 @@ Expr initializer(Expr use) {
     v = use.(VariableReadAccess).getVariable() and
     v.isImmutable() and
     result = v.getLetStmt().getInitializer()
+  )
+}
+
+/** A copy must resolve to the designated initializer, never a later checked transformation. */
+predicate checkedBindingUse(Function f, Expr use, string name) {
+  exists(Expr origin |
+    origin = binding(f, name) and
+    exists(checkedOperation(origin)) and
+    origin = initializer+(use)
   )
 }
 

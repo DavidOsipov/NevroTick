@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
-from typing import NamedTuple, NotRequired, TypedDict
+from typing import NamedTuple, NotRequired, TypeAlias, TypedDict
 from zipfile import ZipFile
 
 # The workflow enters the freshly verified bundle directory before starting Python.
@@ -37,14 +37,42 @@ fn units(d: Duration) -> Result<(), std::num::TryFromIntError> {
     Ok(())
 }
 """
-UNITS = {(3, "millis", "secs"), (4, "nanos", "micros"), (6, "micros", "nanos")}
-GETTERS = {
+UNITS: set[tuple[int, str, str]] = {(3, "millis", "secs"), (4, "nanos", "micros"), (6, "micros", "nanos")}
+GETTERS: set[tuple[str, str, str]] = {
     ("faulty/crates/nevrotick-ui/src/model.rs", "label", "host"),
     ("faulty/crates/nevrotick-ui/src/model.rs", "host", "label"),
     ("faulty/crates/windows-platform-native/src/clock_coordinates.rs", "qpc_before", "qpc_after"),
     ("faulty/crates/windows-platform-native/src/clock_coordinates.rs", "qpc_after", "qpc_before"),
 }
-Site = tuple[str, str]
+Site: TypeAlias = tuple[str, str]
+SemanticPair: TypeAlias = tuple[str, str]
+SemanticOracles: TypeAlias = dict[Site, SemanticPair]
+ControlRules: TypeAlias = dict[str, str]
+ControlOwners: TypeAlias = dict[str, ControlRules]
+
+
+def semantic_oracles() -> SemanticOracles:
+    """Read fixed semantic literals; reject malformed or non-discriminating pairs."""
+    result: SemanticOracles = {}
+    # TOML table keys are strings; all decoded values stay raw until checked.
+    decoded: dict[str, object] = tomllib.loads((PACK / "oracles.toml").read_text())
+    path: str
+    rules: object
+    rule: str
+    pair: object
+    for path, rules in decoded.items():
+        if not re.fullmatch(r"crates/[a-z0-9-]+/src/[a-z_]+\.rs", path) or not isinstance(rules, dict):
+            raise ValueError("Invalid semantic oracle owner")
+        for rule, pair in rules.items():
+            if (not re.fullmatch(r"[A-Za-z0-9_-]+", rule) or not isinstance(pair, list) or len(pair) != 2
+                    or any(not isinstance(value, str) or not 0 < len(value) <= 512 for value in pair)
+                    or pair[0] == pair[1]):
+                raise ValueError("Invalid semantic oracle pair")
+            result[rule, path] = (pair[0], pair[1])
+    return result
+
+
+ORACLES: SemanticOracles = semantic_oracles()
 
 
 class Fixture(TypedDict):
@@ -53,6 +81,7 @@ class Fixture(TypedDict):
     source: str
     sites: list[str]
     regression: NotRequired[list[list[str]]]
+    controls: NotRequired[dict[str, list[list[str]]]]
 
 
 class Faults(NamedTuple):
@@ -62,7 +91,7 @@ class Faults(NamedTuple):
     regression: str
 
 
-REGRESSIONS = {
+REGRESSIONS: dict[str, dict[str, Faults]] = {
     "crates/time-domain/src/exchange.rs": {
         "return-offset": Faults("round_trip_numerator", "unverified numerator expression"),
         "return-round_trip": Faults("offset_numerator", "unverified numerator expression"),
@@ -73,6 +102,39 @@ REGRESSIONS = {
         "exchange-t3": Faults("transmit_timestamp.seconds transmit_timestamp.fraction receive_window",
                               "mutable unfolded timestamp"),
     },
+}
+
+# Each control changes only its named semantic seam. Other sites in that file
+# must still report the independent healthy literal from ORACLES.
+CONTROLS: dict[str, ControlOwners] = {
+    "shadow-final": {"crates/time-domain/src/exchange.rs": {
+        "return-offset": "unverified numerator expression",
+    }},
+    "shadow-intermediate": {"crates/time-domain/src/exchange.rs": {
+        "ntp-offset_numerator": "unverified operand.checked_add(transmit_delta)",
+    }},
+    "shadow-final-checked": {"crates/time-domain/src/exchange.rs": {
+        "return-offset": "unverified numerator expression",
+    }},
+    "shadow-intermediate-checked": {"crates/time-domain/src/exchange.rs": {
+        "ntp-offset_numerator": "unverified operand.checked_add(transmit_delta)",
+    }},
+    "capture-swap": {"crates/nevrotick-engine/src/measurement.rs": {
+        "elapsed-order": "upper,lower",
+    }},
+    "capture-shadow": {"crates/nevrotick-engine/src/measurement.rs": {
+        "elapsed-order": "unverified bound,upper",
+    }},
+    "capture-shadow-checked": {"crates/nevrotick-engine/src/measurement.rs": {
+        "elapsed-order": "unverified bound,upper",
+    }},
+    "interval-swap": {"crates/time-core/src/selection.rs": {
+        "intersection-lower": "upper.max(lower)",
+        "intersection-upper": "lower.min(upper)",
+    }},
+    "negation": {"crates/nevrotick-ui/src/status_ui.rs": {
+        "current-conjunction": "current&&",
+    }},
 }
 
 
@@ -89,14 +151,18 @@ class Row(NamedTuple):
 
 def render_control(key: str, spec: Fixture, variant: str) -> str:
     """Render one control, rejecting missing or ambiguous regression edits."""
-    index = 2 if variant == "faulty" else 1
+    index: int = 2 if variant == "faulty" else 1
+    rendered: str
+    count: int
     rendered, count = MARKER.subn(lambda match: match[index], spec["source"])
     if not count or count != len(spec["sites"]) or "{{" in rendered or "}}" in rendered:
         raise ValueError(f"Missing fixture changes in {key}")
-    if variant == "regression":
-        edits = spec.get("regression")
+    if variant not in ("healthy", "faulty"):
+        edits: list[list[str]] | None = spec.get("regression") if variant == "regression" else spec.get("controls", {}).get(variant)
         if not edits:
             raise ValueError(f"Missing regression substitutions in {key}")
+        before: str
+        after: str
         for before, after in edits:
             if not before or rendered.count(before) != 1 or before == after:
                 raise ValueError(f"Invalid regression substitution in {key}")
@@ -114,6 +180,10 @@ def project(source: Path, sysroot: Path) -> set[Site]:
     declared = {"crates/" + key for key, spec in fixtures.items() if "regression" in spec}
     if declared != set(REGRESSIONS):
         raise ValueError("Regression fixtures and expected results disagree")
+    declared_controls: set[tuple[str, str]] = {(variant, "crates/" + key) for key, spec in fixtures.items()
+                                             for variant in spec.get("controls", {})}
+    if declared_controls != {(variant, path) for variant, paths in CONTROLS.items() for path in paths}:
+        raise ValueError("Semantic controls and expected results disagree")
     captured: set[Site] = set()
     crates: list[dict[str, object]] = []
     files = 0
@@ -156,17 +226,22 @@ def project(source: Path, sysroot: Path) -> set[Site]:
                 if (base / "slint_host/update_workflow_tests.rs").is_file():
                     module.write('#[path = "slint_host/update_workflow_tests.rs"] mod portable_tests;\n')
             add("aux_ui", auxiliary)
-        for variant in ("healthy", "faulty", "regression"):
-            directory = source / variant / member / "src"
-            modules = []
+        variant: str
+        for variant in ("healthy", "faulty", "regression", *CONTROLS):
+            directory: Path = source / variant / member / "src"
+            modules: list[str] = []
+            key: str
+            spec: Fixture
             for key, spec in fixtures.items():
                 if "crates/" + key.split("/")[0] != member:
                     continue
                 if variant == "regression" and "crates/" + key not in REGRESSIONS:
                     continue
+                if variant in CONTROLS and "crates/" + key not in CONTROLS[variant]:
+                    continue
                 if not re.fullmatch(r"[a-z0-9-]+/src/[a-z_]+\.rs", key):
                     raise ValueError(f"Invalid fixture path {key}")
-                relative = "crates/" + key
+                relative: str = "crates/" + key
                 if not (source / relative).is_file():
                     raise ValueError(f"Missing source {relative}")
                 directory.mkdir(parents=True, exist_ok=True)
@@ -175,6 +250,7 @@ def project(source: Path, sysroot: Path) -> set[Site]:
                 if dest.name != "lib.rs":
                     modules.append(f"mod {dest.stem};\n")
                 if variant == "healthy":
+                    rule: str
                     for rule in spec["sites"]:
                         if (rule, relative) in captured or not re.fullmatch(r"[A-Za-z0-9_-]+", rule):
                             raise ValueError(f"Invalid or duplicate rule {rule}")
@@ -187,6 +263,14 @@ def project(source: Path, sysroot: Path) -> set[Site]:
             add(name, root)
     if not all((rule, path) in captured for path, rules in REGRESSIONS.items() for rule in rules):
         raise ValueError("Missing regression control site")
+    if captured != set(ORACLES):
+        raise ValueError("Named sites and independent semantic oracles disagree")
+    if any(ORACLES[rule, path][1] != faults.crossed
+           for path, rules in REGRESSIONS.items() for rule, faults in rules.items()):
+        raise ValueError("Original crossed diagnostics and semantic oracles disagree")
+    if not all((rule, path) in captured for paths in CONTROLS.values()
+               for path, rules in paths.items() for rule in rules):
+        raise ValueError("Missing semantic control site")
     (source / "units.rs").write_text(DURATION)
     add("units", source / "units.rs")
     manifest = dict(crates=crates, sysroot=str(sysroot),
@@ -240,16 +324,24 @@ def read_rows(database: Path) -> list[Row]:
     return rows
 
 
-def verify(sites: set[Site], rows: list[Row]) -> None:
+def verify(sites: set[Site], rows: list[Row],
+           oracles: SemanticOracles | None = None) -> None:
     """Reject changed roles, missed mutations, disappearing sites and duplicate matches."""
-    expected = Counter((rule, prefix + path) for rule, path in sites
-                       for prefix in ("", "healthy/", "faulty/"))
+    expected: Counter[Site] = Counter((rule, prefix + path) for rule, path in sites
+                                    for prefix in ("", "healthy/", "faulty/"))
     expected.update((rule, "regression/" + path) for rule, path in sites if path in REGRESSIONS)
+    expected.update((rule, variant + "/" + path) for variant, paths in CONTROLS.items()
+                    for rule, path in sites if path in paths)
     seen: Counter[Site] = Counter()
     units: Counter[tuple[int, str, str]] = Counter()
     getters: Counter[tuple[str, str, str]] = Counter()
-    contracts: dict[Site, str] = {}
-    problems = []
+    truth: SemanticOracles = ORACLES if oracles is None else oracles
+    problems: list[str] = [] if sites <= truth.keys() else ["Missing independent semantic oracle"]
+    row: Row
+    variant: str
+    remainder: str
+    healthy: str
+    faulty: str
     for row in rows:
         if row.rule == "duration-unit" and row.path == "units.rs":
             units[row.line, row.expected, row.actual] += 1
@@ -260,23 +352,24 @@ def verify(sites: set[Site], rows: list[Row]) -> None:
         if row.rule not in ("duration-unit", "getter-field"):
             seen[row.rule, row.path] += 1
             variant, _, remainder = row.path.partition("/")
-            relative = remainder if variant in ("healthy", "faulty", "regression") else row.path
-            reference = contracts.setdefault((row.rule, relative), row.expected)
-            if reference != row.expected:
-                problems.append(f"Changed expectation across variants for {row.rule} in {relative}")
-            faults = REGRESSIONS.get(relative, {}).get(row.rule)
-            if faults and variant in ("faulty", "regression"):
-                wanted = faults.crossed if variant == "faulty" else faults.regression
-                if row.actual != wanted or row.actual == row.expected:
-                    problems.append(f"{row.path} {row.rule} must differ from {row.expected!r} "
-                                    f"with {wanted!r}, observed {row.actual!r}")
+            relative: str = remainder if variant in ("healthy", "faulty", "regression", *CONTROLS) else row.path
+            semantic: SemanticPair | None = truth.get((row.rule, relative))
+            if semantic is None:
+                problems.append(f"Unknown semantic site {row.rule} in {relative}")
                 continue
-            if (row.expected != row.actual) == (variant == "faulty"):
+            healthy, faulty = semantic
+            wanted: str = faulty if variant == "faulty" else healthy
+            faults: Faults | None = REGRESSIONS.get(relative, {}).get(row.rule)
+            if faults and variant == "regression":
+                wanted = faults.regression
+            if variant in CONTROLS:
+                wanted = CONTROLS[variant].get(relative, {}).get(row.rule, healthy)
+            if row.expected == healthy and row.actual == wanted:
                 continue
-        message = f"{row.rule} expected {row.expected!r}, observed {row.actual!r}"
+        message: str = f"{row.rule} expected {row.expected!r}, observed {row.actual!r}"
         problems.append(f"{row.path}:{row.line}:{row.column} {message}")
         if os.environ.get("GITHUB_ACTIONS") == "true" and re.fullmatch(r"crates/[a-z0-9_./-]+", row.path):
-            safe = message.replace("%", "%25").replace("\n", " ").replace("\r", " ")
+            safe: str = message.replace("%", "%25").replace("\n", " ").replace("\r", " ")
             print(f"::error file={row.path},line={row.line},col={row.column}::{safe}")
     if not expected or seen != expected:
         problems.append(f"Selection changed. Missing {expected - seen!r}. Extra {seen - expected!r}.")
@@ -285,12 +378,15 @@ def verify(sites: set[Site], rows: list[Row]) -> None:
     if units != Counter(UNITS):
         problems.append(f"Duration controls changed. Observed {units!r}")
     if problems:
+        issue: str
         for issue in problems[:100]:
             print("FAIL " + ascii(issue), file=sys.stderr)
         raise ValueError(f"{len(problems)} mismatches or incomplete controls")
-    regressions = sum(rule in REGRESSIONS.get(path, {}) for rule, path in sites)
-    summary = (f"PASS {len(sites)} source sites, {len(sites)} healthy and {len(sites)} faulty controls, "
-               f"plus {regressions} targeted regression cases. "
+    regressions: int = sum(rule in REGRESSIONS.get(path, {}) for rule, path in sites)
+    controls: int = sum((rule, path) in sites for paths in CONTROLS.values()
+                        for path, rules in paths.items() for rule in rules)
+    summary: str = (f"PASS {len(sites)} source sites, {len(sites)} healthy and {len(sites)} faulty controls, "
+               f"plus {regressions} targeted regression cases and {controls} semantic controls. "
                "The two general checks found only the three duration and four getter controls.")
     print(summary)
 
