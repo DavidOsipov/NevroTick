@@ -1077,3 +1077,30 @@ The follow-up makes the verified bundle the job's working directory and
 binds Python to a fixed CLI command. The workflow writes its own summary.
 The first hosted result predates this runner adjustment. Review the new
 candidate's job separately.
+
+### PR 48 review follow-up — 12 December 2026
+
+The [hosted check](https://github.com/DavidOsipov/NevroTick/actions/runs/48942757794/job/150531409006)
+passed after the runner change at `6557d45`. The
+[inline finding](https://github.com/DavidOsipov/NevroTick/pull/48#discussion_r4897403718)
+and [additional timestamp question](https://github.com/DavidOsipov/NevroTick/pull/48#pullrequestreview-6311508211)
+concern CHECK-19 and CHECK-25. The static and data-flow checks own this
+source-only repair. Retain immutable copies and early errors, reject alternate
+numerators and reassigned timestamps, then rerun the paired controls and
+review the hosted job. The product and deferred audit scopes are unchanged.
+
+**Reproduction and repair.** On disposable copies of `6557d45` the old
+runner passed all 52 sites despite a conditional offset replacement and a
+receive timestamp reassigned from transmit. A focused Rust 1.100.0 test of
+the arithmetic modules confirmed that inputs `(0, 0, 0, 1)` changed the
+numerator from `-1` to `0`. Zero and positive neighbors agreed. On the same
+CodeQL database, the repaired queries rejected exactly `return-offset` and
+`exchange-t2` at the two consumers. The new checks require immutable reads
+and retain local flow and the original crossed-value controls.
+
+**Verification.** Nine runner tests passed. A fresh projection preserved all
+240 product files. The regression copies add four faults and eight unaffected
+sites. Require 175 decoded rows from 14 queries including the original 163
+rows by role. Keep the macro expansion limits above and check the hosted
+result on the new candidate. The isolated arithmetic test supplies no full
+workspace or Windows build evidence.

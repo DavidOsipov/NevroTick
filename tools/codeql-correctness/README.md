@@ -24,12 +24,16 @@ do not change the [frozen audit bundle](../codeql-audit/README.md).
 | windows-platform | Pending timeout units, wait hint and checkpoint projection | 4 |
 | windows-platform-native | QPC endpoint order including equality, endpoint getters and FILETIME high/low assembly | 5 |
 
-[ReturnedNumerators](queries/ReturnedNumerators.ql) uses CodeQL local value
-flow. For example, the delay numerator must reach the returned round-trip field
-even when a local alias sits between them. [TimestampOrder](queries/TimestampOrder.ql)
-follows resolved variable initializers. The other named checks inspect specific
-Rust expressions within a file and canonical function. They can request
-review of harmless rewrites. They do not infer arbitrary equivalent formulas.
+[ReturnedNumerators](queries/ReturnedNumerators.ql) checks local value flow
+and traces each returned field through immutable local reads to the checked
+calculation. A conditional that substitutes zero for a negative offset fails
+even if the other branch returns the correct value. The check expects a final
+`Ok` and permits explicit early `Err` returns. Other explicit returns require
+review. [TimestampOrder](queries/TimestampOrder.ql) checks the raw receive and
+transmit values and the unfolded T2 and T3 arguments. A mutable local at
+either step requires review, even if no reassignment occurs. The named checks
+match specific Rust expressions within a file and canonical function. Harmless
+rewrites can require review, including equivalent formulas.
 
 Two additional queries look beyond the named sites across member source trees.
 
@@ -60,16 +64,22 @@ uses two threads and a 5,000 MB RAM hint, and bounds the job to 45 minutes.
 The runner checks BQRS counts against the full decoded tables. It requires
 each named site exactly once in each of three separate source trees. Product
 and healthy rows must agree with the same expectation. The deliberately
-faulty row must disagree. The general checks have their own exact expected
-findings. Setup errors, omitted rows, duplicate matches and extra findings
-fail the job. Raw databases and BQRS files are temporary.
+faulty row must disagree. Two files also have regression variants with four
+additional faults and eight unchanged neighboring sites. The runner requires
+distinct diagnostics for the original crossed values and the new conditional
+or mutable cases. The general checks have their own exact expected findings.
+Setup errors, omitted rows, duplicate matches and extra findings fail the job.
+Raw databases and BQRS files are temporary.
 
 ## Changing a check
 
 1. Identify the consumer and independently specify the allowed and faulty
    values. Add its file and site ID to [fixtures.toml](fixtures.toml).
    Each `{{healthy=>faulty}}` substitution builds two independent syntax
-   examples. The fixtures exercise CodeQL extraction and need no product build.
+   examples. Each optional `regression` replacement must apply exactly once to
+   the healthy example. Register its expected observations in `REGRESSIONS`
+   in [check.py](check.py). The fixtures exercise CodeQL extraction and need
+   no product build.
 2. Add a query in [queries](queries) or extend the matching query. Return six
    columns in order, giving the site ID, relative file, line, column, expected
    role and observed role. Keep the input scope and result checker in sync.

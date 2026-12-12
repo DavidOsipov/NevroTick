@@ -48,9 +48,48 @@ class EvidenceTests(unittest.TestCase):
 
     def test_inventory_matches_workspace(self) -> None:
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
-            sites = check.project(Path(folder), Path(folder))
+            root = Path(folder)
+            sites = check.project(root, root)
             self.assertEqual(len(sites), 52)
             self.assertEqual(len({path.split("/")[1] for _, path in sites}), 8)
+            exchange = (root / "regression/crates/time-domain/src/exchange.rs").read_text()
+            self.assertIn("numerator: if offset_numerator >= 0 { offset_numerator } else { 0 }", exchange)
+            self.assertIn("let mut delay_copy = round_trip_numerator; delay_copy = 0;", exchange)
+            stage = (root / "regression/crates/ntp-exchange/src/association.rs").read_text()
+            self.assertIn("let mut receive = header.receive_timestamp(); "
+                          "receive = header.transmit_timestamp();", stage)
+            self.assertIn("peer_t3 = self.saved_real_t1; exchange_arithmetic(", stage)
+
+    def test_unregistered_regression_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, patch.dict(check.REGRESSIONS, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, "Regression fixtures"):
+                check.project(Path(folder), Path(folder))
+
+    def test_regression_edits_must_apply_once(self) -> None:
+        for edits in ([], [["absent", "x"]], [["read", "x"]], [["value", "value"]]):
+            spec = check.Fixture(source="{{value=>other}} read read", sites=["site"], regression=edits)
+            with self.subTest(edits=edits), self.assertRaisesRegex(ValueError, "regression"):
+                check.render_control("example", spec, "regression")
+
+    def test_crossed_and_conditional_controls_are_distinct(self) -> None:
+        path = "crates/time-domain/src/exchange.rs"
+        sites = self.sites | {("return-offset", path), ("ntp-peer_elapsed", path)}
+        rows = list(self.rows)
+        for prefix, origin in [("", "offset_numerator"), ("healthy/", "offset_numerator"),
+                               ("faulty/", "round_trip_numerator"),
+                               ("regression/", "unverified numerator expression")]:
+            rows.append(check.Row("return-offset", prefix + path, 3, 4, "offset_numerator", origin))
+            value = "crossed" if prefix == "faulty/" else "elapsed"
+            rows.append(check.Row("ntp-peer_elapsed", prefix + path, 5, 6, "elapsed", value))
+        with redirect_stdout(io.StringIO()):
+            check.verify(sites, rows)
+        for bad in [rows[:-2], rows + rows[-2:],
+                    [*rows[:-2], rows[-2]._replace(actual="offset_numerator"), rows[-1]],
+                    [*rows[:-2], rows[-2]._replace(actual="round_trip_numerator"), rows[-1]],
+                    [*rows[:-4], rows[-4]._replace(actual="unverified numerator expression"), *rows[-3:]],
+                    [*rows[:-1], rows[-1]._replace(actual="crossed")]]:
+            with self.subTest(rows=bad), redirect_stderr(io.StringIO()), self.assertRaises(ValueError):
+                check.verify(sites, bad)
 
     def test_missing_or_changed_source(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

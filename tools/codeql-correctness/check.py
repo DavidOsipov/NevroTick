@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
-from typing import NamedTuple
+from typing import NamedTuple, NotRequired, TypedDict
 from zipfile import ZipFile
 
 # The workflow enters the freshly verified bundle directory before starting Python.
@@ -47,6 +47,35 @@ GETTERS = {
 Site = tuple[str, str]
 
 
+class Fixture(TypedDict):
+    """Source template and its named sites, with optional edits to the healthy rendering."""
+
+    source: str
+    sites: list[str]
+    regression: NotRequired[list[list[str]]]
+
+
+class Faults(NamedTuple):
+    """Keep a crossed value distinguishable from an unsupported expression."""
+
+    crossed: str
+    regression: str
+
+
+REGRESSIONS = {
+    "crates/time-domain/src/exchange.rs": {
+        "return-offset": Faults("round_trip_numerator", "unverified numerator expression"),
+        "return-round_trip": Faults("offset_numerator", "unverified numerator expression"),
+    },
+    "crates/ntp-exchange/src/association.rs": {
+        "exchange-t2": Faults("receive_timestamp.seconds transmit_timestamp.fraction receive_window",
+                              "mutable timestamp.seconds mutable timestamp.fraction receive_window"),
+        "exchange-t3": Faults("transmit_timestamp.seconds transmit_timestamp.fraction receive_window",
+                              "mutable unfolded timestamp"),
+    },
+}
+
+
 class Row(NamedTuple):
     """One point of evidence with a repository or control source location."""
 
@@ -58,13 +87,33 @@ class Row(NamedTuple):
     actual: str
 
 
+def render_control(key: str, spec: Fixture, variant: str) -> str:
+    """Render one control, rejecting missing or ambiguous regression edits."""
+    index = 2 if variant == "faulty" else 1
+    rendered, count = MARKER.subn(lambda match: match[index], spec["source"])
+    if not count or count != len(spec["sites"]) or "{{" in rendered or "}}" in rendered:
+        raise ValueError(f"Missing fixture changes in {key}")
+    if variant == "regression":
+        edits = spec.get("regression")
+        if not edits:
+            raise ValueError(f"Missing regression substitutions in {key}")
+        for before, after in edits:
+            if not before or rendered.count(before) != 1 or before == after:
+                raise ValueError(f"Invalid regression substitution in {key}")
+            rendered = rendered.replace(before, after)
+    return rendered
+
+
 def project(source: Path, sysroot: Path) -> set[Site]:
     """Copy member source bytes and generate disjoint control roots without Cargo builds."""
     workspace = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]
-    fixtures = tomllib.loads((PACK / "fixtures.toml").read_text())
+    fixtures: dict[str, Fixture] = tomllib.loads((PACK / "fixtures.toml").read_text())
     members = workspace["members"]
     if not members or set(members) != {"crates/" + key.split("/")[0] for key in fixtures}:
         raise ValueError("Update correctness coverage for the actual Cargo workspace.")
+    declared = {"crates/" + key for key, spec in fixtures.items() if "regression" in spec}
+    if declared != set(REGRESSIONS):
+        raise ValueError("Regression fixtures and expected results disagree")
     captured: set[Site] = set()
     crates: list[dict[str, object]] = []
     files = 0
@@ -107,23 +156,22 @@ def project(source: Path, sysroot: Path) -> set[Site]:
                 if (base / "slint_host/update_workflow_tests.rs").is_file():
                     module.write('#[path = "slint_host/update_workflow_tests.rs"] mod portable_tests;\n')
             add("aux_ui", auxiliary)
-        for variant, index in (("healthy", 1), ("faulty", 2)):
+        for variant in ("healthy", "faulty", "regression"):
             directory = source / variant / member / "src"
-            directory.mkdir(parents=True)
             modules = []
             for key, spec in fixtures.items():
                 if "crates/" + key.split("/")[0] != member:
+                    continue
+                if variant == "regression" and "crates/" + key not in REGRESSIONS:
                     continue
                 if not re.fullmatch(r"[a-z0-9-]+/src/[a-z_]+\.rs", key):
                     raise ValueError(f"Invalid fixture path {key}")
                 relative = "crates/" + key
                 if not (source / relative).is_file():
                     raise ValueError(f"Missing source {relative}")
-                rendered, count = MARKER.subn(lambda match: match[index], spec["source"])
-                if not count or count != len(spec["sites"]) or "{{" in rendered or "}}" in rendered:
-                    raise ValueError(f"Missing fixture changes in {key}")
+                directory.mkdir(parents=True, exist_ok=True)
                 dest = directory / Path(key).name
-                dest.write_text(rendered)
+                dest.write_text(render_control(key, spec, variant))
                 if dest.name != "lib.rs":
                     modules.append(f"mod {dest.stem};\n")
                 if variant == "healthy":
@@ -131,10 +179,14 @@ def project(source: Path, sysroot: Path) -> set[Site]:
                         if (rule, relative) in captured or not re.fullmatch(r"[A-Za-z0-9_-]+", rule):
                             raise ValueError(f"Invalid or duplicate rule {rule}")
                         captured.add((rule, relative))
+            if not directory.exists():
+                continue
             root = directory / "lib.rs"
             with root.open("a") as stream:
                 stream.writelines(modules)
             add(name, root)
+    if not all((rule, path) in captured for path, rules in REGRESSIONS.items() for rule in rules):
+        raise ValueError("Missing regression control site")
     (source / "units.rs").write_text(DURATION)
     add("units", source / "units.rs")
     manifest = dict(crates=crates, sysroot=str(sysroot),
@@ -192,6 +244,7 @@ def verify(sites: set[Site], rows: list[Row]) -> None:
     """Reject changed roles, missed mutations, disappearing sites and duplicate matches."""
     expected = Counter((rule, prefix + path) for rule, path in sites
                        for prefix in ("", "healthy/", "faulty/"))
+    expected.update((rule, "regression/" + path) for rule, path in sites if path in REGRESSIONS)
     seen: Counter[Site] = Counter()
     units: Counter[tuple[int, str, str]] = Counter()
     getters: Counter[tuple[str, str, str]] = Counter()
@@ -206,11 +259,19 @@ def verify(sites: set[Site], rows: list[Row]) -> None:
             continue
         if row.rule not in ("duration-unit", "getter-field"):
             seen[row.rule, row.path] += 1
-            relative = row.path.removeprefix("healthy/").removeprefix("faulty/")
+            variant, _, remainder = row.path.partition("/")
+            relative = remainder if variant in ("healthy", "faulty", "regression") else row.path
             reference = contracts.setdefault((row.rule, relative), row.expected)
             if reference != row.expected:
                 problems.append(f"Changed expectation across variants for {row.rule} in {relative}")
-            if (row.expected != row.actual) == row.path.startswith("faulty/"):
+            faults = REGRESSIONS.get(relative, {}).get(row.rule)
+            if faults and variant in ("faulty", "regression"):
+                wanted = faults.crossed if variant == "faulty" else faults.regression
+                if row.actual != wanted or row.actual == row.expected:
+                    problems.append(f"{row.path} {row.rule} must differ from {row.expected!r} "
+                                    f"with {wanted!r}, observed {row.actual!r}")
+                continue
+            if (row.expected != row.actual) == (variant == "faulty"):
                 continue
         message = f"{row.rule} expected {row.expected!r}, observed {row.actual!r}"
         problems.append(f"{row.path}:{row.line}:{row.column} {message}")
@@ -227,7 +288,9 @@ def verify(sites: set[Site], rows: list[Row]) -> None:
         for issue in problems[:100]:
             print("FAIL " + ascii(issue), file=sys.stderr)
         raise ValueError(f"{len(problems)} mismatches or incomplete controls")
-    summary = (f"PASS {len(sites)} source sites, {len(sites)} healthy and {len(sites)} faulty controls. "
+    regressions = sum(rule in REGRESSIONS.get(path, {}) for rule, path in sites)
+    summary = (f"PASS {len(sites)} source sites, {len(sites)} healthy and {len(sites)} faulty controls, "
+               f"plus {regressions} targeted regression cases. "
                "The two general checks found only the three duration and four getter controls.")
     print(summary)
 

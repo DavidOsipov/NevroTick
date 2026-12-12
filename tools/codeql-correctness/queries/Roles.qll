@@ -5,7 +5,8 @@ import rust
 /** Restrict a role to the exact consumer. Control crates mirror these module paths. */
 predicate owner(Function f, string path, string canonical) {
   f.getCanonicalPath() = canonical and
-  f.getLocation().getFile().getRelativePath() = ["", "healthy/", "faulty/"] + "crates/" + path
+  f.getLocation().getFile().getRelativePath() =
+    ["", "healthy/", "faulty/", "regression/"] + "crates/" + path
 }
 
 /** Get the initializer of a direct, named local in the consumer. */
@@ -17,8 +18,14 @@ Expr binding(Function f, string name) {
   )
 }
 
-/** Follow the actual binding, respecting shadowed locals. */
-Expr initializer(Expr use) { result = use.(VariableAccess).getVariable().getInitializer() }
+/** Only a resolved, immutable local read preserves the original initializer at the use. */
+Expr initializer(Expr use) {
+  exists(Variable v |
+    v = use.(VariableReadAccess).getVariable() and
+    v.isImmutable() and
+    result = v.getLetStmt().getInitializer()
+  )
+}
 
 string ident(Expr e) { result = e.(PathExpr).getPath().getText() }
 

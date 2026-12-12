@@ -3,7 +3,27 @@
 import Roles
 
 private string part(Expr e) {
-  result = method(initializer(e.(MethodCallExpr).getReceiver())) + "." + method(e)
+  exists(Expr receiver |
+    receiver = e.(MethodCallExpr).getReceiver() and
+    if receiver.(VariableReadAccess).getVariable().isMutable()
+    then result = "mutable timestamp." + method(e)
+    else result = method(initializer(receiver)) + "." + method(e)
+  )
+}
+
+private string unfolded(Expr e) {
+  if e.(VariableReadAccess).getVariable().isMutable()
+  then result = "mutable unfolded timestamp"
+  else
+    exists(CallExpr unfold, MethodCallExpr mapped |
+      mapped = initializer(e).(TryExpr).getExpr() and
+      method(mapped) = "map_err" and
+      unfold = mapped.getReceiver() and
+      callee(unfold) = "unfold_ntp" and
+      result =
+        part(arg(unfold, 0)) + " " + part(arg(unfold, 1)) + " " +
+          method(arg(unfold, 2).(RefExpr).getExpr())
+    )
 }
 
 private predicate timestamp(Expr e, string rule, string wanted, string got) {
@@ -15,21 +35,15 @@ private predicate timestamp(Expr e, string rule, string wanted, string got) {
       or
       i = 3 and rule = "t4" and wanted = "local_t4" and got = method(e)
       or
-      exists(CallExpr unfold, MethodCallExpr mapped, string origin |
+      exists(string origin |
         (
           i = 1 and rule = "t2" and origin = "receive"
           or
           i = 2 and rule = "t3" and origin = "transmit"
         ) and
-        mapped = initializer(e).(TryExpr).getExpr() and
-        method(mapped) = "map_err" and
-        unfold = mapped.getReceiver() and
-        callee(unfold) = "unfold_ntp" and
         wanted =
           origin + "_timestamp.seconds " + origin + "_timestamp.fraction " + origin + "_window" and
-        got =
-          part(arg(unfold, 0)) + " " + part(arg(unfold, 1)) + " " +
-            method(arg(unfold, 2).(RefExpr).getExpr())
+        got = unfolded(e)
       )
     )
   )
