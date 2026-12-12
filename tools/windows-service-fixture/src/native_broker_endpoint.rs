@@ -1226,6 +1226,15 @@ fn close_handle(owner: OwnedHandle) -> Result<(), NativeError> {
     Ok(())
 }
 
+/// Observe the original release of an idle handle owned by an inert fixture.
+///
+/// # Errors
+/// Preserves the native release failure without retrying the consumed handle.
+#[cfg(test)]
+pub(super) fn close_fixture_handle(owner: OwnedHandle) -> Result<(), NativeError> {
+    close_handle(owner)
+}
+
 /// Capture the immediately preceding Win32 failure before intervening calls.
 fn last_error(operation: NativeOperation) -> NativeError {
     #[expect(

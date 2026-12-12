@@ -66,6 +66,7 @@ mod runs;
 
 pub use adaptive_history::{
     AdaptiveHistoryError, FixtureAdaptiveHistory, FixtureAdaptiveHistoryReport,
+    PreparedFixtureAdaptiveAppend,
 };
 
 pub use chart::{

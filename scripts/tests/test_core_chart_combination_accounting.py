@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+from typing import Callable
 import unittest
 
 
@@ -501,7 +502,7 @@ class OutcomeTests(unittest.TestCase):
         budget = MODULE.full_package_reservation(owners(), prior_budget=prior_budget())
         for changed in ("", self.complete.replace(" ... ok", " ... FAILED", 1),
                         self.complete.replace(" ... ok", " ... ignored", 1),
-                        "\n".join(self.complete.splitlines()[1:])):
+                        "\n".join(self.complete.splitlines()[1:]) + "\n"):
             with self.subTest(output=changed[:40]):
                 result = MODULE.source_test_outcomes(changed)
                 self.assertFalse(result["complete"])
@@ -880,6 +881,115 @@ class AchievedPhaseFixtureTests(unittest.TestCase):
         for invalid in (None, True, 1, "x" * (MODULE.MAX_OUTPUT_CHARACTERS + 1)):
             with self.assertRaises(MODULE.Incomplete):
                 MODULE.achieved_phase_test_observation(invalid)
+
+
+class AggregateChartCombinationOutcomeTests(unittest.TestCase):
+    """Source-owned spellings alias logical cases without native identity credit."""
+
+    def setUp(self) -> None:
+        self.native_names: dict[str, str] = {
+            "chart_combination_retains_real_provenance_and_observation_credit":
+                "chart_combination_lifecycle::chart_combination_retains_real_provenance_and_observation_credit",
+            "chart_combination_failure_rolls_back_before_same_event_retry":
+                "chart_combination_lifecycle::chart_combination_failure_rolls_back_before_same_event_retry",
+            "unequal_original_weights_contain_exact_stored_input_means":
+                "chart_combination_edges::unequal_original_weights_contain_exact_stored_input_means",
+            "sixteen_contributors_bound_new_reduction_roundoff":
+                "chart_combination_edges::sixteen_contributors_bound_new_reduction_roundoff",
+            "original_population_controls_singleton_and_filtered_one_retry":
+                "chart_combination_edges::original_population_controls_singleton_and_filtered_one_retry",
+            "bound_only_failure_rolls_back_and_allows_same_observation_retry":
+                "chart_combination_edges::bound_only_failure_rolls_back_and_allows_same_observation_retry",
+            "reference_input_readiness::genuine_ready_input_is_readonly_and_replay_has_no_new_credit":
+                "chart_combination_lifecycle::reference_input_readiness::genuine_ready_input_is_readonly_and_replay_has_no_new_credit",
+            "reference_input_readiness::unavailable_and_waiting_outcomes_reject_without_reviving_readiness":
+                "chart_combination_lifecycle::reference_input_readiness::unavailable_and_waiting_outcomes_reject_without_reviving_readiness",
+            "reference_input_readiness::foreign_chart_instances_reject_beside_the_bound_original":
+                "chart_combination_lifecycle::reference_input_readiness::foreign_chart_instances_reject_beside_the_bound_original",
+            "reference_input_readiness::feedback_pairs_and_repeats_never_restore_an_invalidated_input":
+                "chart_combination_lifecycle::reference_input_readiness::feedback_pairs_and_repeats_never_restore_an_invalidated_input",
+        }
+        self.achieved_cases: tuple[str, ...] = (
+            "reference_input_readiness::achieved_phase_dyadics_change_coordinates_and_preserve_rate",
+            "reference_input_readiness::achieved_phase_context_and_scalar_rejections_preserve_ready_owner",
+            "reference_input_readiness::achieved_phase_noeffect_unknown_and_repetition_are_monotone",
+            "reference_input_readiness::achieved_phase_arithmetic_failure_is_admitted_and_invalidates_old_owner",
+            "reference_input_readiness::achieved_phase_remapped_histories_retain_without_new_estimate",
+        )
+        name: str
+        self.logical: tuple[str, ...] = MODULE.CURRENT_ORDINARY_TESTS
+        self.native: tuple[str, ...] = tuple(self.native_names.get(name, name) for name in self.logical)
+        self.current: str = "".join("test " + name + " ... ok\n" for name in self.native)
+        self.historical: str = "".join("test " + name + " ... ok\n" for name in self.logical)
+        self.achieved_native: tuple[str, ...] = tuple(
+            "chart_combination_lifecycle::" + name for name in self.achieved_cases)
+        self.achieved: str = "".join("test " + name + " ... ok\n" for name in self.achieved_native)
+
+    def test_current_combination_names_and_owned_neighbor_delegation(self) -> None:
+        neighbors: str = self.achieved + (
+            "test chart_combination_lifecycle::chart_composition_lifecycle::"
+            "coefficient_error_identity_precedes_batch_principal_and_combination_updates ... ok\n")
+        current: dict[str, object] = MODULE.source_test_outcomes(self.current + neighbors, require_complete=True)
+        self.assertEqual(current, MODULE.source_test_outcomes(self.historical, require_complete=True))
+        self.assertEqual(set(current["outcomes"]), set(self.logical))
+        self.assertEqual(MODULE.source_test_outcomes(
+            self.current.replace("\n", "\r\n"), require_complete=True), current)
+        self.assertIn("no work counters, current binary/profile binding", current["scope"])
+
+    def test_current_achieved_names_preserve_case_keys_and_older_neighbors(self) -> None:
+        name: str
+        historical: str = "".join("test " + name + " ... ok\n" for name in self.achieved_cases)
+        current: dict[str, object] = MODULE.achieved_phase_test_observation(
+            self.current + self.achieved, require_complete=True)
+        self.assertEqual(current, MODULE.achieved_phase_test_observation(historical, require_complete=True))
+        self.assertEqual(set(current["outcomes"]), set(self.achieved_cases))
+        self.assertIn("no operation counters, current binary/profile binding", current["scope"])
+
+    def _assert_transport_controls(
+        self, observer: Callable[..., dict[str, object]], cases: tuple[str, ...],
+        native: tuple[str, ...], text: str, unknown: str,
+    ) -> None:
+        """Challenge actual owner with independent corruptions then healthy retry."""
+        malformed: tuple[str, ...] = (
+            text + "test " + cases[0] + " ... ok\n", text + "test " + native[0] + " ... ok\n",
+            text + "test " + unknown + " ... ok\n",
+            text.replace(" ... ok", " ... passed", 1), text[:-1],
+        )
+        output: str
+        for output in malformed:
+            with self.subTest(output=output[-140:]), self.assertRaises(MODULE.Incomplete):
+                observer(output)
+        incomplete: tuple[str, ...] = (
+            "\n".join(text.splitlines()[1:]) + "\n", text.replace(" ... ok", " ... FAILED", 1),
+            text.replace(" ... ok", " ... ignored", 1),
+            text.replace(native[0], "foreign::" + native[0]),
+        )
+        for output in incomplete:
+            with self.subTest(output=output[:140]):
+                self.assertFalse(observer(output)["complete"])
+                with self.assertRaises(MODULE.Incomplete):
+                    observer(output, require_complete=True)
+        self.assertTrue(observer(text, require_complete=True)["complete"])
+
+    def test_combination_duplicate_unknown_status_delimiter_and_missing_controls(self) -> None:
+        # Select a changed public identity so historical/current duplication is
+        # independently exercised, not just an unchanged private duplicate.
+        logical: tuple[str, ...] = tuple(self.native_names)
+        native: tuple[str, ...] = tuple(self.native_names.values())
+        name: str
+        text: str = "".join("test " + name + " ... ok\n" for name in native)
+        # Full source completeness uses the unchanged private neighbors too.
+        self._assert_transport_controls(
+            MODULE.source_test_outcomes, logical, native, self.current,
+            "chart_combination_lifecycle::reference_input_readiness::foreign")
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.source_test_outcomes(text, require_complete=True)
+
+    def test_achieved_duplicate_unknown_status_delimiter_and_missing_controls(self) -> None:
+        self._assert_transport_controls(
+            MODULE.achieved_phase_test_observation, self.achieved_cases,
+            self.achieved_native, self.achieved,
+            "chart_combination_lifecycle::reference_input_readiness::achieved_phase_foreign")
 
 
 if __name__ == "__main__":

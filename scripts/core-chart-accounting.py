@@ -1491,6 +1491,17 @@ COMPOSITION_CURRENT_ORDINARY_TESTS = (
     "chart_composition::composition_rejects_relationships_and_ordered_arithmetic_failures",
     "chart_composition_lifecycle::coefficient_error_identity_precedes_batch_principal_and_combination_updates",
 )
+# Logical source cases remain stable across the explicitly supported targets.
+COMPOSITION_NATIVE_TEST_NAMES: dict[str, str] = {
+    "chart_composition::composition_preserves_dyadic_values_and_rounding_provenance":
+        "chart::chart_composition::composition_preserves_dyadic_values_and_rounding_provenance",
+    "chart_composition::composition_retains_both_operand_errors_through_signed_elapsed":
+        "chart::chart_composition::composition_retains_both_operand_errors_through_signed_elapsed",
+    "chart_composition::composition_rejects_relationships_and_ordered_arithmetic_failures":
+        "chart::chart_composition::composition_rejects_relationships_and_ordered_arithmetic_failures",
+    "chart_composition_lifecycle::coefficient_error_identity_precedes_batch_principal_and_combination_updates":
+        "chart_combination_lifecycle::chart_composition_lifecycle::coefficient_error_identity_precedes_batch_principal_and_combination_updates",
+}
 COMPOSITION_CALL_FIELDS = ("attempts", "raw_validations", "raw_admissions", "inherited_projections",
                            "private_step_additions", "observer_reads")
 COMPOSITION_CALLS = dict(zip(COMPOSITION_CALL_FIELDS, (38, 21, 11, 17, 2, 32768), strict=True))
@@ -1673,33 +1684,46 @@ def preserve_composition_extension(prior_budget: object, fixture_delta: object,
 
 
 def composition_test_observation(output: str, *, require_complete: bool = False) -> dict[str, object]:
-    """Receive only four named outcomes; retain missing/failed/ignored as incomplete."""
+    """Receive exact retained/current names into four logical source-case keys.
+
+    Malformed owned rows and duplicate aliases refuse. Missing/failed/ignored
+    stay incomplete. No I/O, binary binding or operation observation occurs.
+    """
     if type(output) is not str or len(output) > 16 * 1024 * 1024 or type(require_complete) is not bool:
         raise Incomplete("Composition outcome text or selector is not bounded.")
     if "CORE_CHART_COMPOSITION_CONTRACT_PROFILE" in output or "legal-chart-composition-contract" in output:
         raise Incomplete("A standalone composition legal stream is not a package outcome stream.")
     outcomes: dict[str, str] = {}
+    native_cases: dict[str, str] = dict(zip(
+        COMPOSITION_CURRENT_ORDINARY_TESTS, COMPOSITION_CURRENT_ORDINARY_TESTS, strict=True))
+    case: str
+    for case in COMPOSITION_NATIVE_TEST_NAMES:
+        native_cases[COMPOSITION_NATIVE_TEST_NAMES[case]] = case
+    raw: str
     for raw in output.splitlines(keepends=True):
-        line = raw[:-2] if raw.endswith("\r\n") else raw[:-1] if raw.endswith("\n") else raw
+        line: str = raw[:-2] if raw.endswith("\r\n") else raw[:-1] if raw.endswith("\n") else raw
         if not line.startswith("test "):
             continue
-        name = line[5:].split(" ", 1)[0]
-        if not name.startswith(("chart_composition::", "chart_composition_lifecycle::")):
+        name: str = line[5:].split(" ", 1)[0]
+        if not name.startswith(("chart_composition::", "chart_composition_lifecycle::",
+                                "chart::chart_composition::",
+                                "chart_combination_lifecycle::chart_composition_lifecycle::")):
             continue
         if not raw.endswith("\n"):
             raise Incomplete("A composition outcome lacks its complete line delimiter.")
-        match = re.fullmatch(r"test ([A-Za-z0-9_:]+) \.\.\. (ok|FAILED|ignored)", line)
-        if match is None or name not in COMPOSITION_CURRENT_ORDINARY_TESTS or name in outcomes:
+        match: re.Match[str] | None = re.fullmatch(r"test ([A-Za-z0-9_:]+) \.\.\. (ok|FAILED|ignored)", line)
+        logical_case: str | None = native_cases.get(name)
+        if match is None or logical_case is None or logical_case in outcomes:
             raise Incomplete("A composition outcome is malformed, duplicated or unknown.")
-        outcomes[name] = match.group(2)
-    missing = [name for name in COMPOSITION_CURRENT_ORDINARY_TESTS if name not in outcomes]
-    failed = [name for name in COMPOSITION_CURRENT_ORDINARY_TESTS if name in outcomes and outcomes[name] != "ok"]
-    complete = not missing and not failed
+        outcomes[logical_case] = match.group(2)
+    missing: list[str] = [name for name in COMPOSITION_CURRENT_ORDINARY_TESTS if name not in outcomes]
+    failed: list[str] = [name for name in COMPOSITION_CURRENT_ORDINARY_TESTS if name in outcomes and outcomes[name] != "ok"]
+    complete: bool = not missing and not failed
     if require_complete and not complete:
         raise Incomplete("The four actual composition outcomes remain incomplete.")
     return {"status": "complete" if complete else "incomplete", "complete": complete,
             "outcomes": outcomes, "missing": missing, "failed": failed, "expected": 4,
-            "scope": "Source outcomes only; no operation counters or native admission."}
+            "scope": "Logical source-case outcomes only; no operation counters, current binary/profile binding or native admission."}
 
 
 # The modeled achieved receiver extends the qualified S1.4b recipe. Its old

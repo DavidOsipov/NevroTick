@@ -253,6 +253,36 @@ def zero_bridge_caught_text(issue="OutOfRange", *, complete=False):
 
 
 class LifecycleDispatchTests(unittest.TestCase):
+    def test_current_aggregate_lifecycle_names_preserve_exact_case_ownership(self) -> None:
+        """Current and retained wrappers describe the same twelve logical rows."""
+        current: str = ''.join(
+            'test combination_lifecycle::' + case + ' ... ' + lifecycle_row(case, values)
+            for case, values in LIFECYCLE_ROWS) + BRIDGE_ROW + COUNTER_ROW
+        observed: dict[str, object] = MODULE.lifecycle_counts(current, require_complete=True)
+        self.assertEqual(observed['lifecycle_observed_calls']['histories'], 57)
+        self.assertEqual(observed['lifecycle_observed_calls']['appends'], 232)
+        self.assertEqual(observed['lifecycle_observed_calls']['advances'], 167)
+        self.assertEqual(observed['lifecycle_missing_cases'], [])
+        self.assertEqual(MODULE.lifecycle_counts(current.replace('\n', '\r\n'),
+                                               require_complete=True), observed)
+        case: str
+        values: tuple[int, ...]
+        text: str
+        for case, values in LIFECYCLE_ROWS:
+            bare: str = lifecycle_row(case, values)
+            row: str = 'test combination_lifecycle::' + case + ' ... ' + bare
+            for text in (row + bare, row + 'test ' + case + ' ... ' + bare,
+                         row.replace('combination_lifecycle::', 'foreign::', 1),
+                         row.replace('combination_lifecycle::', 'other::combination_lifecycle::', 1),
+                         row.rstrip('\n'), row.rstrip('\n') + ' trailing\n'):
+                with self.subTest(case=case, text=text), self.assertRaises(MODULE.Incomplete):
+                    MODULE.lifecycle_counts(text)
+        first: str = lifecycle_row(LIFECYCLE_ROWS[0][0], LIFECYCLE_ROWS[0][1])
+        swapped: str = 'test combination_lifecycle::' + LIFECYCLE_ROWS[1][0] + ' ... ' + first
+        with self.assertRaisesRegex(MODULE.Incomplete, 'native test identity disagree'):
+            MODULE.lifecycle_counts(swapped)
+        self.assertEqual(MODULE.lifecycle_counts(current, require_complete=True), observed)
+
     """The kernel receiver must coexist with exact registered lifecycle rows."""
 
     def test_complete_kernel_stream_can_contain_valid_lifecycle_failed_prefix(self):

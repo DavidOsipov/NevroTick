@@ -50,6 +50,23 @@ SOURCE_TESTS = (
     "regression::projection::projection_guards::raw_arithmetic_steps_reject_unsupported_values_before_hidden_intermediates",
     "regression::projection::projection_guards::closed_errors_preserve_bounded_formatting_and_actual_typed_sources",
 )
+# Exact current integration-target names in the unchanged logical recipe order.
+# Historical spellings above remain supported; neither spelling proves execution.
+CURRENT_SOURCE_TESTS: tuple[str, ...] = (
+    "projection::terms_admit_signed_zeros_and_reject_each_raw_invalid_field_in_order",
+    "projection::linear_anchors_agree_and_repeated_projection_preserves_original_identity_and_age",
+    "projection::nonlinear_anchor_is_not_fitted_intercept_and_negative_rate_keeps_its_sign",
+    "projection::large_monotonic_origins_retain_one_nanosecond_without_absolute_float_conversion",
+    "projection::duration_conversion_accepts_two_to_53_and_rejects_only_its_next_integer",
+    "projection::relationship_errors_precede_numeric_work_and_preserve_every_history_view",
+    "projection::eviction_cannot_retarget_a_stale_index_to_a_different_observation",
+    "projection::separately_checked_growth_and_sums_reject_hidden_subnormal_and_overflow",
+    "projection::signed_zero_terms_reach_projection_without_clamping_or_losing_supplied_bits",
+    "regression::projection::projection_guards::raw_predicate_and_garde_share_finite_normal_nonnegative_or_signed_zero_domain",
+    "regression::projection::projection_guards::single_bad_raw_candidates_cover_all_three_rules_and_declared_first_error_order",
+    "regression::projection::projection_guards::raw_arithmetic_steps_reject_unsupported_values_before_hidden_intermediates",
+    "regression::projection::projection_guards::closed_errors_preserve_bounded_formatting_and_actual_typed_sources",
+)
 # Direct private-test source work, including the nested shared predicate calls.
 # These constants assert no observation of private algorithm work.
 SOURCE_PRIVATE_WORK = {
@@ -68,7 +85,10 @@ _DECIMAL = r"(0|[1-9][0-9]{0,19})"
 def _recipes():
     """Require the actual finite named source inventory before parsing/charging."""
     if (type(SOURCE_RECIPES) is not tuple or not 0 < len(SOURCE_RECIPES) <= 32
-            or type(SOURCE_TESTS) is not tuple or len(SOURCE_TESTS) != len(SOURCE_RECIPES)):
+            or any(type(tests) is not tuple or len(tests) != len(SOURCE_RECIPES)
+                   or any(type(name) is not str or not 0 < len(name) <= 256 for name in tests)
+                   or len(set(tests)) != len(tests)
+                   for tests in (SOURCE_TESTS, CURRENT_SOURCE_TESTS))):
         raise Incomplete("Projection named source recipes/test inventory are pending.")
     recipes = {}
     for case, values in SOURCE_RECIPES:
@@ -82,17 +102,22 @@ def _recipes():
     return recipes
 
 
-def projection_counts(output, *, require_complete=False):
+def projection_counts(output: str, *, require_complete: bool = False) -> dict[str, object]:
     """Parse exact terminated marker lines and preserve complete/partial/missing.
 
     Partial means present nonnegative public-attempt prefixes within the exact
     named case ceilings. All-zero records are accepted only for the source-owned
-    private tests that make no public calls. Completeness proves no native result.
+    private tests that make no public calls. Keys remain logical case IDs, not
+    emitted test identities. Refusal raises Incomplete with no I/O or mutation;
+    completeness proves no native result or current-profile execution.
     """
     if type(output) is not str or len(output) > MAX_OUTPUT_CHARACTERS or type(require_complete) is not bool:
         raise Incomplete("Projection observations require bounded text and Boolean completeness mode.")
-    recipes = _recipes()
-    progress = r"(?:test (?:" + "|".join(re.escape(name) for name in SOURCE_TESTS) + r") \.\.\. )?"
+    recipes: dict[str, tuple[int, ...]] = _recipes()
+    native_names: dict[str, tuple[str, str]] = dict(zip(
+        recipes, zip(SOURCE_TESTS, CURRENT_SOURCE_TESTS, strict=True), strict=True))
+    progress: str = r"(?:test (?:" + "|".join(
+        re.escape(name) for pair in native_names.values() for name in pair) + r") \.\.\. )?"
     pattern = re.compile(progress + MARKER + r" case=([a-z_]+)"
                          + "".join(" " + field + "=" + _DECIMAL for field in FIELDS))
     recorded = {}
@@ -110,8 +135,8 @@ def projection_counts(output, *, require_complete=False):
         if (case not in recipes or case in recorded or any(value > U64_MAX for value in values)
                 or any(value > maximum for value, maximum in zip(values, recipes.get(case, ()), strict=True))):
             raise Incomplete("Projection case is unknown, duplicated or exceeds its source recipe.")
-        if raw.startswith('test ') and not raw.startswith(
-                'test ' + SOURCE_TESTS[list(recipes).index(case)] + ' ... '):
+        if raw.startswith('test ') and not any(raw.startswith(
+                'test ' + name + ' ... ') for name in native_names[case]):
             raise Incomplete("Projection libtest prefix names a different source case.")
         if not any(values) and any(recipes[case]):
             raise Incomplete("Public projection case reports no prepaid source attempt.")

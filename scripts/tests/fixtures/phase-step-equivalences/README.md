@@ -1,6 +1,6 @@
 # Historical phase-step equivalence reader inputs
 
-These 10 immutable source fixtures preserve the exact preimages used by the
+The original 10 immutable source fixtures preserve the exact preimages used by the
 existing phase-step mutation-diff and review recognizers. They are inert reader
 test data, not executed compiler or mutation results, proof evidence, or current
 product qualification.
@@ -18,4 +18,20 @@ The synthetic current nine-owner reader tests also reuse the exact
 `time-domain/src/lib.rs` preimage for their product-only dependency binding.
 The actual runtime admission function still rejects current changed source
 against these historical reviews, even with its outer candidate rebound.
-Neither the runtime catalog nor the current campaign admission is changed.
+These original fixtures change neither their retained runtime catalog nor
+campaign admission.
+
+## Additional retained regression module
+
+`regression-fdc2fce3.rs.txt` is the exact `crates/time-core/src/regression.rs`
+from commit `64a5aaaa81c6347a4153df3c75c77392ba4086bb`, SHA-256
+`fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d`.
+It preserves the separate four-review automatic fixture after the current
+module gains the prepared adaptive-append re-export. The original ten source
+files and their hashes remain unchanged.
+
+The current 22-review family separately binds the new module bytes. Its
+stale-dependency control feeds this retained preimage to the actual receiver
+after rebinding the outer candidate and requires refusal. The historical
+fixture supplies no approval for the changed live product, execution credit,
+mutation score or new campaign authority.

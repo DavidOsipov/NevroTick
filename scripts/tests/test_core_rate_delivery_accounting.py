@@ -15,14 +15,14 @@ SPEC.loader.exec_module(MODULE)
 # Independent source-authoring census: seven public families and four numerical
 # families plus one existing lifecycle consumer. The ordinary Rust total does
 # not grow; neither parser nor reservation helper authors these source facts.
-NAMES = (
-    "dyadic_delivery_and_cancellation_use_active_time_only",
-    "span_and_rate_admission_preserve_valid_neighbors",
-    "noeffect_and_unknown_have_distinct_terminal_behavior",
-    "cursor_carries_identity_and_nonoverlap_across_replacement_owners",
-    "current_owner_and_chart_relationships_are_required_before_consumption",
-    "admitted_failures_and_exhaustion_cannot_be_retried",
-    "settled_translation_preserves_genuine_retained_histories_and_credit",
+NAMES: tuple[str, ...] = (
+    "rate_delivery::dyadic_delivery_and_cancellation_use_active_time_only",
+    "rate_delivery::span_and_rate_admission_preserve_valid_neighbors",
+    "rate_delivery::noeffect_and_unknown_have_distinct_terminal_behavior",
+    "rate_delivery::cursor_carries_identity_and_nonoverlap_across_replacement_owners",
+    "rate_delivery::current_owner_and_chart_relationships_are_required_before_consumption",
+    "rate_delivery::admitted_failures_and_exhaustion_cannot_be_retried",
+    "rate_delivery::settled_translation_preserves_genuine_retained_histories_and_credit",
     "regression::chart::roundoff::tests::settled_rate_preserves_general_binary64_integration_error",
     "regression::chart::roundoff::tests::settled_rate_keeps_dyadic_and_signed_zero_points",
     "regression::chart::roundoff::tests::settled_rate_uses_exact_active_duration_and_integer_neighbors",
@@ -147,9 +147,13 @@ class RateDeliveryAccountingTests(unittest.TestCase):
         self.assertEqual(MODULE.package_overlay()["rate.receiver_attempts"], 38)
 
     def test_twelve_source_recipes_have_independent_finite_totals(self):
-        expected = recipes()
+        expected: dict[str, dict[str, int]] = recipes()
         self.assertEqual(MODULE.case_recipes(), expected)
         self.assertEqual(tuple(MODULE.CURRENT_ORDINARY_TESTS), NAMES)
+        digest: str = hashlib.sha256(json.dumps(
+            expected, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        self.assertEqual(digest, "25e3db26e984e1c1c44bad8c1895c930c32995dee99ef17c289e3c361a8ac778")
+        self.assertEqual(MODULE.SOURCE_CENSUS_SHA256, digest)
         self.assertEqual(tuple(sum(row[field] for row in expected.values())
                                for field in CASE_FIELDS), (27, 33, 16, 24, 38, 21, 13, 1))
         self.assertEqual(MODULE.validate_case_recipes(expected), expected)
@@ -176,12 +180,22 @@ class RateDeliveryAccountingTests(unittest.TestCase):
         with self.assertRaises(MODULE.Incomplete):
             MODULE.validate_case_recipes(bad)
 
-    def test_all_eight_source_pins_match_current_frozen_bytes(self):
+    def test_frozen_source_pins_refuse_changed_current_bytes(self):
+        """The historical rate source map cannot qualify the successor source."""
         pins = MODULE.SOURCE_SHA256
         self.assertEqual(len(pins), 8)
         actual = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in pins}
-        self.assertEqual(MODULE.admit_sources(actual), actual)
-        accepted = MODULE.admit_sources(actual)
+        self.assertEqual({name for name in pins if actual[name] != pins[name]}, {
+            "crates/time-core/src/lib.rs", "crates/time-core/src/reference_input.rs",
+            "crates/time-core/src/reference_input/rate_delivery.rs",
+            "crates/time-core/src/regression/chart.rs",
+            "crates/time-core/src/regression/chart/roundoff.rs",
+        })
+        with self.assertRaisesRegex(MODULE.Incomplete, "source dependency changed"):
+            MODULE.admit_sources(actual)
+        # This positive neighbor supplies frozen hash observations, not a claim
+        # that the corresponding historical Rust source was executed here.
+        accepted = MODULE.admit_sources(dict(pins))
         accepted.clear()
         self.assertEqual(len(MODULE.SOURCE_SHA256), 8)
 
@@ -206,6 +220,40 @@ class RateDeliveryAccountingTests(unittest.TestCase):
             self.assertEqual(observed["rate_test_statuses"], dict.fromkeys(NAMES, "ok"))
             self.assertIsNone(observed["observed_operation_counts"])
             self.assertEqual(observed["rate_recorded_source_work_upper"], MODULE.package_overlay())
+
+    def test_current_integration_names_reject_bare_or_foreign_module_aliases(self):
+        """Bind the actual aggregate target's seven rate module identities."""
+        healthy: str = outcomes()
+        for name in NAMES[:7]:
+            bare: str = name.removeprefix("rate_delivery::")
+            for foreign in (bare, "other_module::" + bare):
+                changed: str = healthy.replace("test " + name + " ... ok\n",
+                                               "test " + foreign + " ... ok\n")
+                with self.subTest(name=name, foreign=foreign), self.assertRaises(MODULE.Incomplete):
+                    MODULE.profile_observation(changed, require_complete=True)
+        restored: dict[str, object] = MODULE.profile_observation(healthy, require_complete=True)
+        self.assertEqual(restored["rate_test_statuses"], dict.fromkeys(NAMES, "ok"))
+
+    def test_descendant_unit_and_doc_rows_are_not_direct_owner_doctests(self):
+        """Actual Phase/Step owners must not be mistaken for rate doctests."""
+        other: str = (
+            "test reference_input::rate_delivery::frequency_prior::tests::"
+            "basis_matches_requires_each_checked_geometry_component ... ok\n"
+            "test reference_input::rate_delivery::phase_plan::tests::"
+            "controller_basis_captures_and_checks_every_geometry_component_bit ... ok\n"
+            "test crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - "
+            "reference_input::rate_delivery::phase_plan::FixturePhasePlanOwner "
+            "(line 1) - compile fail ... ok\n"
+        )
+        observed: dict[str, object] = MODULE.profile_observation(other)
+        self.assertIsNone(observed["rate_recorded_source_work_upper"])
+        self.assertEqual(observed["rate_literal_doctests"], [])
+        self.assertEqual(observed["rate_test_missing"], list(NAMES))
+        self.assertTrue(observed["rate_doctest_pending"])
+        complete: dict[str, object] = MODULE.profile_observation(
+            outcomes() + other + outcomes(DOCS), require_complete=True, require_doctests=True)
+        self.assertEqual(complete["rate_literal_doctests"], list(DOCS))
+        self.assertEqual(complete["rate_test_statuses"], dict.fromkeys(NAMES, "ok"))
 
     def test_missing_failed_ignored_and_partial_never_refund_source_work(self):
         missing = MODULE.profile_observation("")

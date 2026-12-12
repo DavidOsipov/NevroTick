@@ -41,17 +41,36 @@ GUARD_RECIPES = (
     ("capacity_neighbor", (16, 2)),
     ("duplicate_recovery", (2, 5)),
 )
-EXTERNAL_TESTS = (
-    "interval_construction_rejects_invalid_raw_values_and_accepts_neighbors",
-    "minimum_construction_preserves_valid_values",
-    "batch_admission_rejects_duplicate_and_capacity_before_recovery",
-    "interval_majority_literal_cases_and_permutations",
-)
-GUARD_TESTS = (
-    "selection::selection_guards::over_capacity_rejects_before_adapter_reads",
-    "selection::selection_guards::capacity_neighbor_copies_all_values_in_order",
-    "selection::selection_guards::duplicate_stops_at_earliest_index_and_recovers",
-)
+# Before c4a9b3d, Cargo discovered selection.rs as its own integration target.
+# The aggregate integration target now declares that source as mod selection.
+# Retain the historical exact names without normalizing any supplied prefix.
+EXTERNAL_TEST_OWNERS = {
+    "interval": (
+        "interval_construction_rejects_invalid_raw_values_and_accepts_neighbors",
+        "selection::interval_construction_rejects_invalid_raw_values_and_accepts_neighbors",
+    ),
+    "minimum": (
+        "minimum_construction_preserves_valid_values",
+        "selection::minimum_construction_preserves_valid_values",
+    ),
+    "batch": (
+        "batch_admission_rejects_duplicate_and_capacity_before_recovery",
+        "selection::batch_admission_rejects_duplicate_and_capacity_before_recovery",
+    ),
+    "literal_permutations": (
+        "interval_majority_literal_cases_and_permutations",
+        "selection::interval_majority_literal_cases_and_permutations",
+    ),
+}
+GUARD_TEST_OWNERS = {
+    "capacity": ("selection::selection_guards::over_capacity_rejects_before_adapter_reads",),
+    "capacity_neighbor": ("selection::selection_guards::capacity_neighbor_copies_all_values_in_order",),
+    "duplicate_recovery": ("selection::selection_guards::duplicate_stops_at_earliest_index_and_recovers",),
+}
+HELPER_TEST_OWNERS = {
+    "capacity_neighbor": ("selection::selection_guards::capacity_neighbor_copies_all_values_in_order",),
+    "duplicate_recovery": ("selection::selection_guards::duplicate_stops_at_earliest_index_and_recovers",),
+}
 PACKAGE_ORDINARY_TESTS = 94
 PACKAGE_DOCTESTS = 2
 PACKAGE_BASELINE_TESTS = 96
@@ -59,22 +78,23 @@ PACKAGE_BASELINE_TESTS = 96
 _DECIMAL = r"(0|[1-9][0-9]{0,19})"
 
 
-def _progress_prefix(names):
-    """Allow only one exact selected libtest progress prefix for this binary."""
-    return r"(?:test (?:" + "|".join(re.escape(name) for name in names) + r") \.\.\. )?"
+def _progress_prefix(owners):
+    """Capture an exact owned prefix; the consumer binds it to its logical case."""
+    names = (name for allowed in owners.values() for name in allowed)
+    return r"(?:test (" + "|".join(re.escape(name) for name in names) + r") \.\.\. )?"
 
 
 _EXTERNAL_LINE = re.compile(
-    _progress_prefix(EXTERNAL_TESTS) + EXTERNAL_MARKER + r" scope=([a-z_]+)"
+    _progress_prefix(EXTERNAL_TEST_OWNERS) + EXTERNAL_MARKER + r" scope=([a-z_]+)"
     + "".join(" " + field + "=" + _DECIMAL for field in CALL_FIELDS)
 )
 _GUARD_LINE = re.compile(
-    _progress_prefix(GUARD_TESTS) + GUARD_MARKER
+    _progress_prefix(GUARD_TEST_OWNERS) + GUARD_MARKER
     + r' \{"case":"([a-z_]+)","intervals":' + _DECIMAL
     + r',"batches":' + _DECIMAL + r"\}"
 )
 _HELPER_LINE = re.compile(
-    _progress_prefix(GUARD_TESTS) + HELPER_MARKER + r" case=([a-z_]+)"
+    _progress_prefix(HELPER_TEST_OWNERS) + HELPER_MARKER + r" case=([a-z_]+)"
     + "".join(" " + field + "=" + _DECIMAL for field in HELPER_FIELDS)
 )
 
@@ -85,6 +105,12 @@ def _u64(value):
     if result > U64_MAX:
         raise Incomplete("Selection counter exceeds its exact u64 representation.")
     return result
+
+
+def _validate_test_owner(owner, case, owners):
+    """Reject swapped known owners; unprefixed native records remain permitted."""
+    if owner is not None and owner not in owners.get(case, ()):
+        raise Incomplete("Selection native test prefix does not own its reported scope or case.")
 
 
 def _validate_external(scope, counts):
@@ -165,7 +191,8 @@ def selection_counts(output, *, require_complete=False):
         line = raw[:-1] if raw.endswith("\r") else raw
         match = _EXTERNAL_LINE.fullmatch(line)
         if match:
-            scope, *values = match.groups()
+            owner, scope, *values = match.groups()
+            _validate_test_owner(owner, scope, EXTERNAL_TEST_OWNERS)
             counts = tuple(_u64(value) for value in values)
             _validate_external(scope, counts)
             if scope in external:
@@ -174,7 +201,8 @@ def selection_counts(output, *, require_complete=False):
             continue
         match = _GUARD_LINE.fullmatch(line)
         if match:
-            case, *values = match.groups()
+            owner, case, *values = match.groups()
+            _validate_test_owner(owner, case, GUARD_TEST_OWNERS)
             counts = tuple(_u64(value) for value in values)
             _validate_guard(case, counts)
             if case in guards:
@@ -246,7 +274,7 @@ def helper_counts(output, *, require_complete=False):
     """Parse two named direct raw-helper records independently of public calls.
 
     The caller supplies source-bound native test bytes after trusted Cargo JSON
-    phase separation. Exact LF/CRLF lines and the three owned library progress
+    phase separation. Exact LF/CRLF lines and the two case-owned library progress
     prefixes are admitted. Missing output remains None and pending; a reached
     failed-test prefix is reported as partial, without reducing prior charges.
     The source recipe covers thirty-one direct helper attempts, not recursively
@@ -266,7 +294,8 @@ def helper_counts(output, *, require_complete=False):
         match = _HELPER_LINE.fullmatch(line)
         if match is None:
             raise Incomplete("Raw-helper marker is malformed or outside its exact native prefix.")
-        case, *values = match.groups()
+        owner, case, *values = match.groups()
+        _validate_test_owner(owner, case, HELPER_TEST_OWNERS)
         if case in profiles:
             raise Incomplete("Duplicate raw-helper scope observation.")
         counts = tuple(_u64(value) for value in values)

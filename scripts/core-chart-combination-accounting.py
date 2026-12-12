@@ -1018,6 +1018,30 @@ REFERENCE_ORDINARY_TESTS = (
     "reference_input_readiness::feedback_pairs_and_repeats_never_restore_an_invalidated_input",
 )
 CURRENT_ORDINARY_TESTS = (*S158_ORDINARY_TESTS, *REFERENCE_ORDINARY_TESTS)
+# Explicit aggregate-target spellings; recipe and returned case identities stay
+# historical logical source IDs. Private libtest names are already unchanged.
+CURRENT_NATIVE_TEST_NAMES: dict[str, str] = {
+    "chart_combination_retains_real_provenance_and_observation_credit":
+        "chart_combination_lifecycle::chart_combination_retains_real_provenance_and_observation_credit",
+    "chart_combination_failure_rolls_back_before_same_event_retry":
+        "chart_combination_lifecycle::chart_combination_failure_rolls_back_before_same_event_retry",
+    "unequal_original_weights_contain_exact_stored_input_means":
+        "chart_combination_edges::unequal_original_weights_contain_exact_stored_input_means",
+    "sixteen_contributors_bound_new_reduction_roundoff":
+        "chart_combination_edges::sixteen_contributors_bound_new_reduction_roundoff",
+    "original_population_controls_singleton_and_filtered_one_retry":
+        "chart_combination_edges::original_population_controls_singleton_and_filtered_one_retry",
+    "bound_only_failure_rolls_back_and_allows_same_observation_retry":
+        "chart_combination_edges::bound_only_failure_rolls_back_and_allows_same_observation_retry",
+    "reference_input_readiness::genuine_ready_input_is_readonly_and_replay_has_no_new_credit":
+        "chart_combination_lifecycle::reference_input_readiness::genuine_ready_input_is_readonly_and_replay_has_no_new_credit",
+    "reference_input_readiness::unavailable_and_waiting_outcomes_reject_without_reviving_readiness":
+        "chart_combination_lifecycle::reference_input_readiness::unavailable_and_waiting_outcomes_reject_without_reviving_readiness",
+    "reference_input_readiness::foreign_chart_instances_reject_beside_the_bound_original":
+        "chart_combination_lifecycle::reference_input_readiness::foreign_chart_instances_reject_beside_the_bound_original",
+    "reference_input_readiness::feedback_pairs_and_repeats_never_restore_an_invalidated_input":
+        "chart_combination_lifecycle::reference_input_readiness::feedback_pairs_and_repeats_never_restore_an_invalidated_input",
+}
 
 DOCTEST_LINES = (163,)
 REFERENCE_DOCTEST_LINES = (229, 248, 266)
@@ -1042,7 +1066,7 @@ class ContractOwner(NamedTuple):
 
 
 class OutcomeSummary(TypedDict):
-    """Actual assertion outcomes without conversion to operation observations."""
+    """Outcomes keyed by logical source case; no current binary/profile binding."""
     status: Literal["complete", "incomplete"]
     complete: bool
     outcomes: dict[str, str]
@@ -1718,38 +1742,50 @@ def source_test_outcomes(output: str, *, require_complete: bool = False) -> Outc
 
     Unrelated older package rows are outside this new source census. Duplicate
     current rows and unknown names in these private/current namespaces are
-    rejected. Outcome observations never change the prospective source budget.
+    rejected, including historical/current aliases of the same logical case.
+    Exact supported names map to logical source keys; current binary/profile
+    binding remains separate. No I/O or prospective source-budget change occurs.
     """
     if type(output) is not str or len(output) > MAX_OUTPUT_CHARACTERS or type(require_complete) is not bool:
         raise Incomplete("Native outcome input is not bounded exact text.")
     outcomes: dict[str, str] = {}
-    expected = set(CURRENT_ORDINARY_TESTS)
-    private = ("combination::chart::roundoff::tests::", "combination::admission::chart_receiving::tests::",
-               "combination::lifecycle::chart::guard_tests::", "reference_input_readiness::")
-    for line in output.splitlines():
+    native_cases: dict[str, str] = dict(zip(CURRENT_ORDINARY_TESTS, CURRENT_ORDINARY_TESTS, strict=True))
+    case: str
+    for case in CURRENT_NATIVE_TEST_NAMES:
+        native_cases[CURRENT_NATIVE_TEST_NAMES[case]] = case
+    private: tuple[str, ...] = (
+        "combination::chart::roundoff::tests::", "combination::admission::chart_receiving::tests::",
+        "combination::lifecycle::chart::guard_tests::", "reference_input_readiness::",
+        "chart_combination_lifecycle::", "chart_combination_edges::")
+    raw: str
+    for raw in output.splitlines(keepends=True):
+        line: str = raw[:-2] if raw.endswith("\r\n") else raw[:-1] if raw.endswith("\n") else raw
         if not line.startswith("test "):
             continue
-        match = re.fullmatch(r"test ([A-Za-z0-9_:]+) \.\.\. (ok|FAILED|ignored)", line)
-        name = line[5:].split(" ", 1)[0]
-        # The continuation owns exactly these five outcomes and receives their
-        # complete lines independently. All other unknown private names remain
-        # rejected by the historical namespace guard below.
-        if name in ACHIEVED_PHASE_ORDINARY_TESTS:
+        match: re.Match[str] | None = re.fullmatch(r"test ([A-Za-z0-9_:]+) \.\.\. (ok|FAILED|ignored)", line)
+        name: str = line[5:].split(" ", 1)[0]
+        # The continuation owns its five exact names, and composition owns its
+        # one lifecycle case. Their complete-line checks remain with those
+        # observers; other unknown names in our owned namespaces still refuse.
+        if (name in ACHIEVED_PHASE_ORDINARY_TESTS or name in ACHIEVED_PHASE_NATIVE_TEST_NAMES.values()
+                or name == "chart_combination_lifecycle::chart_composition_lifecycle::coefficient_error_identity_precedes_batch_principal_and_combination_updates"):
             continue
-        relevant = name in expected or name.startswith(private)
+        relevant: bool = name in native_cases or name.startswith(private)
         if not relevant:
             continue
-        if match is None or name not in expected or name in outcomes:
+        logical_case: str | None = native_cases.get(name)
+        if not raw.endswith("\n") or match is None or logical_case is None or logical_case in outcomes:
             raise Incomplete("A current source outcome is malformed, duplicated or unknown.")
-        outcomes[name] = match.group(2)
-    missing = [name for name in CURRENT_ORDINARY_TESTS if name not in outcomes]
-    failed = [name for name in CURRENT_ORDINARY_TESTS if name in outcomes and outcomes[name] != "ok"]
-    complete = not missing and not failed
+        outcomes[logical_case] = match.group(2)
+    missing: list[str] = [name for name in CURRENT_ORDINARY_TESTS if name not in outcomes]
+    failed: list[str] = [name for name in CURRENT_ORDINARY_TESTS if name in outcomes and outcomes[name] != "ok"]
+    complete: bool = not missing and not failed
     if require_complete and not complete:
         raise Incomplete("The actual new source outcomes remain incomplete.")
     return {"status": "complete" if complete else "incomplete", "complete": complete,
             "outcomes": outcomes, "missing": missing, "failed": failed,
-            "expected": len(CURRENT_ORDINARY_TESTS), "scope": "28 source outcomes only; no work counters or native admission"}
+            "expected": len(CURRENT_ORDINARY_TESTS),
+            "scope": "28 logical source-case outcomes only; no work counters, current binary/profile binding or native admission"}
 
 
 # S1.4b uses a separate source profile: historical receipts retain the mappings
@@ -1872,6 +1908,18 @@ ACHIEVED_PHASE_ORDINARY_TESTS = tuple("reference_input_readiness::" + name for n
     "achieved_phase_arithmetic_failure_is_admitted_and_invalidates_old_owner",
     "achieved_phase_remapped_histories_retain_without_new_estimate",
 ))
+ACHIEVED_PHASE_NATIVE_TEST_NAMES: dict[str, str] = {
+    "reference_input_readiness::achieved_phase_dyadics_change_coordinates_and_preserve_rate":
+        "chart_combination_lifecycle::reference_input_readiness::achieved_phase_dyadics_change_coordinates_and_preserve_rate",
+    "reference_input_readiness::achieved_phase_context_and_scalar_rejections_preserve_ready_owner":
+        "chart_combination_lifecycle::reference_input_readiness::achieved_phase_context_and_scalar_rejections_preserve_ready_owner",
+    "reference_input_readiness::achieved_phase_noeffect_unknown_and_repetition_are_monotone":
+        "chart_combination_lifecycle::reference_input_readiness::achieved_phase_noeffect_unknown_and_repetition_are_monotone",
+    "reference_input_readiness::achieved_phase_arithmetic_failure_is_admitted_and_invalidates_old_owner":
+        "chart_combination_lifecycle::reference_input_readiness::achieved_phase_arithmetic_failure_is_admitted_and_invalidates_old_owner",
+    "reference_input_readiness::achieved_phase_remapped_histories_retain_without_new_estimate":
+        "chart_combination_lifecycle::reference_input_readiness::achieved_phase_remapped_histories_retain_without_new_estimate",
+}
 ACHIEVED_PHASE_RECEIVER_ATTEMPTS = (5, 26, 4, 2, 1)
 ACHIEVED_PHASE_ADMITTED = (5, 13, 1, 1, 1)
 ACHIEVED_PHASE_DOCTEST_LINES = (106, 436, 455, 473, 495, 517)
@@ -1939,28 +1987,42 @@ def achieved_phase_package_fixture_recipe() -> Recipe:
 
 
 def achieved_phase_test_observation(output: str, *, require_complete: bool = False) -> OutcomeSummary:
-    """Require exact complete named lines without turning outcomes into call counts."""
+    """Receive exact supported names into logical cases without I/O or call counts.
+
+    Owned malformed rows and duplicate aliases refuse; missing/failed/ignored
+    stay incomplete. Current binary/profile binding is a separate obligation.
+    """
     if type(output) is not str or len(output) > MAX_OUTPUT_CHARACTERS or type(require_complete) is not bool:
         raise Incomplete("Achieved-phase outcome input is not bounded exact text.")
     outcomes: dict[str, str] = {}
+    native_cases: dict[str, str] = dict(zip(
+        ACHIEVED_PHASE_ORDINARY_TESTS, ACHIEVED_PHASE_ORDINARY_TESTS, strict=True))
+    case: str
+    for case in ACHIEVED_PHASE_NATIVE_TEST_NAMES:
+        native_cases[ACHIEVED_PHASE_NATIVE_TEST_NAMES[case]] = case
+    raw: str
     for raw in output.splitlines(keepends=True):
-        line = raw[:-2] if raw.endswith("\r\n") else raw[:-1] if raw.endswith("\n") else raw
+        line: str = raw[:-2] if raw.endswith("\r\n") else raw[:-1] if raw.endswith("\n") else raw
         if not line.startswith("test "):
             continue
-        name = line[5:].split(" ", 1)[0]
-        if not name.startswith("reference_input_readiness::") or name in REFERENCE_ORDINARY_TESTS:
+        name: str = line[5:].split(" ", 1)[0]
+        if (not name.startswith(("reference_input_readiness::",
+                                 "chart_combination_lifecycle::reference_input_readiness::"))
+                or name in REFERENCE_ORDINARY_TESTS
+                or name in CURRENT_NATIVE_TEST_NAMES.values()):
             continue
         if not raw.endswith("\n"):
             raise Incomplete("An achieved-phase outcome lacks its complete line delimiter.")
-        match = re.fullmatch(r"test ([A-Za-z0-9_:]+) \.\.\. (ok|FAILED|ignored)", line)
-        if match is None or name not in ACHIEVED_PHASE_ORDINARY_TESTS or name in outcomes:
+        match: re.Match[str] | None = re.fullmatch(r"test ([A-Za-z0-9_:]+) \.\.\. (ok|FAILED|ignored)", line)
+        logical_case: str | None = native_cases.get(name)
+        if match is None or logical_case is None or logical_case in outcomes:
             raise Incomplete("An achieved-phase outcome is malformed, duplicated or unknown.")
-        outcomes[name] = match.group(2)
-    missing = [name for name in ACHIEVED_PHASE_ORDINARY_TESTS if name not in outcomes]
-    failed = [name for name in ACHIEVED_PHASE_ORDINARY_TESTS if name in outcomes and outcomes[name] != "ok"]
-    complete = not missing and not failed
+        outcomes[logical_case] = match.group(2)
+    missing: list[str] = [name for name in ACHIEVED_PHASE_ORDINARY_TESTS if name not in outcomes]
+    failed: list[str] = [name for name in ACHIEVED_PHASE_ORDINARY_TESTS if name in outcomes and outcomes[name] != "ok"]
+    complete: bool = not missing and not failed
     if require_complete and not complete:
         raise Incomplete("The five actual achieved-phase outcomes remain incomplete.")
     return {"status": "complete" if complete else "incomplete", "complete": complete,
             "outcomes": outcomes, "missing": missing, "failed": failed, "expected": 5,
-            "scope": "Five source outcomes only; no operation counters or native admission."}
+            "scope": "Five logical source-case outcomes only; no operation counters, current binary/profile binding or native admission."}

@@ -1492,7 +1492,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**11 December 2026, main `02955b5`.** Use this routing with the
+**12 December 2026, main `64a5aaa`.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1508,6 +1508,20 @@ and the [Engine history boundary](../../tasks/engine-transport-pilot.md#clock-wi
 The [withdrawal-event feasibility review](../../tasks/engine-transport-pilot.md#feasibility-of-an-original-broker-withdrawal-event--11-december-2026)
 identifies the original handle access and channel-loss conditions to settle
 before selecting a continuity transport.
+The [pending-read close cases](../../tasks/engine-transport-pilot.md#feasibility-of-an-original-broker-withdrawal-event--11-december-2026)
+passed in one same-process and one distinct-process offline Windows lab run.
+The distinct-process observation uses one elevated account and a private
+acknowledgment. Intended service tokens, object rights and the final Core
+history consumer remain the next continuity boundary.
+The [adaptive history preparation seam](../../tasks/engine-transport-pilot.md#prepare-adaptive-history-before-the-final-continuity-check--12-december-2026)
+now separates complete numerical preparation from consuming, infallible
+publication into the same exclusively borrowed Core owner. Its development
+checks passed. It retains fixture semantics; the production sample and
+Engine consumer still need their actual suppliers and current final guard.
+The [aggregate counter-reader reconciliation](../../tasks/engine-transport-pilot.md#reconcile-aggregate-target-counter-formats-at-the-real-reader--12-december-2026)
+now receives both complete retained ordinary outputs with every applicable
+counter family required. Current resource and metric admission remain open;
+that readout supplies no production sample or native qualification.
 Positive admission requires qualified full-span mapping and withdrawal,
 current strict NTS trust, and independent date/era/scale and quality evidence.
 The [physical-reference qualification](../../tasks/windows11-integration.md#reference-feasibility-disposition--26-november-2026)
@@ -1526,9 +1540,9 @@ Insufficient agreement stays below Tracking and the slice performs no clock writ
 | --- | --- |
 | QA-CI-1 / S2.1, W11-W01 and Rust CI | Closed on `02955b5`. The [raw hosted readback](../../tasks/engine-transport-pilot.md#qa-ci-1--include-the-python-timing-reader-tests-in-hosted-verification) confirms the timing and cross-link case runs and the portable Rust writer-to-Python reader pass. |
 | AUD11-T1 and AUD12-T1 / Engine timing | The [GNU KE suite](../../tasks/engine-transport-pilot.md#aud12-t1--isolate-the-between-job-reversal-from-member-containment) passed with modeled inputs. The Windows-specific matrix passed MSVC-target compile and Clippy. Rebind the changed receiving test and current roster before affected metric qualification. Native execution of the matrix and actual capture remain open. |
-| PEER-01 / standalone NTS-KE peer and dependency owner | Both [standalone policy rows](../../tasks/engine-transport-pilot.md#restore-standalone-advisory-acquisition-and-reproduce-the-policy-stop) refused yanked `pin-project-lite 0.2.17`. Re-enter with a separately admitted successor lock, fresh metadata and both frozen policy checks. A matching peer link and in-window trust inputs gate its offline replay. |
+| PEER-01 / standalone NTS-KE peer and dependency owner | Both [standalone policy rows](../../tasks/engine-transport-pilot.md#restore-standalone-advisory-acquisition-and-reproduce-the-policy-stop) refused yanked `pin-project-lite 0.2.17`. The [ordinary-policy feasibility check](../../tasks/engine-transport-pilot.md#check-an-ordinary-eligible-standalone-peer-dependency--12-december-2026) independently rules out all older compatible releases: each is yanked. Version 0.2.19 reaches the existing 14-day threshold on 16 December at 20:29:14.589489 Tbilisi. Re-enter with a separately admitted successor lock, fresh metadata and both frozen policy checks. A matching peer link and in-window trust inputs gate its offline replay. |
 | OPEN-8/R-05 / crypto and Windows platform | Advance the native access and custody matrix for the [three-root OPEN-8 binding](../../tasks/s0.1-crypto-feasibility.md#bind-all-open-8-output-roots-before-dispatch--11-december-2026). Portable exchange passed. Native mappings, reader/writer lifetime, actual resume bound and exact service-context revocation remain open. Renew and rebind expired signed inputs at admitted native re-entry. |
-| CORE-MUT / S1.3 and QA | The [`phase_plan` attempt](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026) stopped at 473 of 509 outcomes, with no accepted owner result or nine-owner union. Campaign admission is closed. Apply the [Core stop and re-entry rules](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026) before a new bounded attempt, preserving spent work and the 90%/95% gates. |
+| CORE-MUT / S1.3 and QA | The [`phase_plan` attempt](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026) stopped at 473 of 509 outcomes, with no accepted owner result or nine-owner union. The [closed Phase/Step source refresh](../../tasks/engine-transport-pilot.md#refresh-the-closed-core-phasestep-basis--12-december-2026) rebinds the current policy. Campaign admission is closed. Apply the [Core stop and re-entry rules](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026) before a new bounded attempt, preserving spent work and the 90%/95% gates. |
 | AUD11-RT3/RT4 / TA-W03/04/06 | The [12-owner listing](../../tasks/time-assurance-integration.md#re-admit-the-vendor-snapshot-and-run-the-live-listing--11-december-2026) reproduced 761 descriptors on its original candidate. The [silent-peer regression](../../tasks/time-assurance-integration.md#refuse-tcp-fallback-for-the-silent-udp-only-peer--11-december-2026) reached both fallback refusals in the new 108-case GNU coverage run. Refresh the inventory for the new identity before relying on it. The bounded campaign recipe, per-file mutation qualification and native evidence remain open. |
 | AUD11-W2 and AUD12 / W11-W02 and S3.3 | Use the [direct cutoff and exact fixture roster](../../tasks/windows11-integration.md#direct-reply-resolution-observes-the-original-cutoff--11-december-2026) and [locked-journal/compiler readback](../../tasks/development-backlog.md#aud12-locked-journal-and-compiler-evidence--11-december-2026) at their recorded GNU/static scopes. Native IPC, current journal metrics and physical durability have their own pending exits. |
 | AUD13 / S3.3, W11-W02 and S2.1 | Use the [journal archive and compiler controls](../../tasks/development-backlog.md#aud13-journal-archive-and-compiler-evidence--11-december-2026), [cross-link receipt checks](../../tasks/windows11-integration.md#aud13-e1--admit-process-and-profile-evidence-at-cross-link-intake) and [joined coordinate-failure control](../../tasks/engine-transport-pilot.md#aud13-l1--preserve-joined-history-after-failed-clock-coordinates). Keep exact source and execution identities. Native controls and current mutation qualification remain open. |

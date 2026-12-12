@@ -3429,7 +3429,7 @@ _AUTOMATIC_SELECTOR_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMAL-POSI
 
 
 class AutomaticEquivalenceAdmissionTests(unittest.TestCase):
-    """Exact current four-review custody through real readers, without a Rust campaign."""
+    """Retained four-review custody through real readers, without a Rust campaign."""
 
     def setUp(self) -> None:
         self.temporary: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory()
@@ -3460,7 +3460,9 @@ class AutomaticEquivalenceAdmissionTests(unittest.TestCase):
         for name in self.product_names:
             path: Path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes((ROOT / name).read_bytes())
+            source: Path = (ROOT / "scripts/tests/fixtures/phase-step-equivalences/regression-fdc2fce3.rs.txt"
+                            if name == "crates/time-core/src/regression.rs" else ROOT / name)
+            path.write_bytes(source.read_bytes())
         self.proof: Path = self.root / self.common.PHASE_STEP_EQUIVALENCE_PROOF
         self.proof.parent.mkdir(parents=True, exist_ok=True)
         self.proof.write_text("".join("#### " + identifier + "\nSynthetic proof-byte custody control.\n"
@@ -4661,7 +4663,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                                   'additional kills.',
                                                      'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
                                                                       'crates/time-core/src/regression/chart.rs': '0fc742078c64188420acd27e1d52682201e35650d1b8d76e4b150b68660e7332',
-                                                                      'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d'}},
+                                                                      'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d'}},
                                           'mutant': {'file': 'crates/time-core/src/regression/chart/roundoff/automatic.rs',
                                                      'function': {'function_name': 'subtract',
                                                                   'return_type': '-> '
@@ -4893,7 +4895,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                         'shortcut and every later checked bound/output '
                                                         'remain identical. No kill credit.',
                                            'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
-                                                            'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                            'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                             'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                             'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
                                                             'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
@@ -4956,7 +4958,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                             'equality or kill is claimed.',
                                                'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                                 'crates/time-core/src/reference_input/rate_delivery.rs': '517a9d3d91af14eabb02efc1f6621a246447fe8df2b232b6e8e23d746281c407'},
-                                               'product_dependencies': {'crates/time-domain/src/lib.rs': 'd1314aa80fc705d410e747de555d79d0a8a63d16b2ff5877e1012ce60ef039ab'}},
+                                               'product_dependencies': {'crates/time-domain/src/lib.rs': 'a379547c310733684b138579e6e5d5e3705251292c2d03e56d26edc23e23efcf'}},
                                     'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs',
                                                'function': {'function_name': 'ControllerClockRelation::observe',
                                                             'return_type': '-> Result<Self, '
@@ -5065,7 +5067,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                               'reduction produces canonical ZERO without '
                                                               'products/outward failures. Extra work is '
                                                               'bounded to four pure pairs. No kill credit.',
-                                                 'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                 'dependencies': {'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
                                                  'product_dependencies': {'crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs': '81810b88c2e856e8bcd861a53b775deee2d479f7ed494281659ed70dffd536c7'}},
@@ -5123,7 +5125,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                                   'kills.',
                                                      'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                                       'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
-                                                                      'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                      'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                       'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
                                           'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs',
                                                      'function': {'function_name': 'operation_refusal',
@@ -5184,7 +5186,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                                   'Zero additional kills.',
                                                      'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                                       'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
-                                                                      'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                      'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                       'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
                                           'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs',
                                                      'function': {'function_name': 'operation_refusal',
@@ -5249,7 +5251,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                                   'kills.',
                                                      'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                                       'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
-                                                                      'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                      'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                       'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
                                           'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs',
                                                      'function': {'function_name': 'operation_refusal',
@@ -5312,7 +5314,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                                   'kills.',
                                                      'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                                       'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
-                                                                      'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                      'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                       'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
                                           'mutant': {'file': 'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs',
                                                      'function': {'function_name': 'operation_refusal',
@@ -5371,7 +5373,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                                 'quotient yields identical subsequent '
                                                                 'requests, bounds, errors and effects. No '
                                                                 'kill credit.',
-                                                   'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                   'dependencies': {'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                     'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
                                                                     'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                                     'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
@@ -5428,7 +5430,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                                 'aggregate/error arithmetic, output '
                                                                 'admission and effects agree. No kill '
                                                                 'credit.',
-                                                   'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                   'dependencies': {'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                     'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
                                                                     'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                                     'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
@@ -5538,7 +5540,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                                 'shortcut, checked product, exponent, later '
                                                                 'exact comparisons, errors and effects are '
                                                                 'unchanged. No kill credit.',
-                                                   'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                   'dependencies': {'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                     'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                                     'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                                     'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
@@ -5598,7 +5600,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                               'introduce a new error. Signed-zero/zero-span, '
                                                               'raw admission, representability, outputs and '
                                                               'effects agree. No kill credit.',
-                                                 'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                 'dependencies': {'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                   'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                                   'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
@@ -5662,7 +5664,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                                'untouched, including manual chart and '
                                                                'automatic intent callers. No kill credit.',
                                                   'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
-                                                                   'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                   'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                    'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
@@ -5717,7 +5719,7 @@ _CURRENT_NINE_EQUIVALENCE_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMA
                                                                'method domain. Manual and automatic intent '
                                                                'callers agree. No kill credit.',
                                                   'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
-                                                                   'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                                   'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                                    'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                                    'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
@@ -5783,19 +5785,11 @@ class CurrentNineEquivalenceAdmissionTests(unittest.TestCase):
             self.product_only_names.update(review.get("product_dependencies", {}))
         self.review_names.update(self.product_only_names)
         self.product_names.update(self.review_names)
-        # The synthetic clock-order approval retains its reviewed time-domain crate root.
-        # The production reader still checks its actual product bytes against the catalogue.
-        retained_domain_root: str = "crates/time-domain/src/lib.rs"
-        fixture_root: Path = ROOT / "scripts/tests/fixtures/phase-step-equivalences"
         name: str
         for name in self.product_names:
             path: Path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            raw: bytes
-            if name == retained_domain_root and name in self.product_only_names:
-                raw = self.common.read_analysis_bytes(fixture_root / (name + ".txt"), maximum=256 * 1024)
-            else:
-                raw = (ROOT / name).read_bytes()
+            raw: bytes = (ROOT / name).read_bytes()
             path.write_bytes(raw)
         self.proof: Path = self.root / self.common.PHASE_STEP_EQUIVALENCE_PROOF
         self.proof.parent.mkdir(parents=True, exist_ok=True)
@@ -5959,11 +5953,25 @@ class CurrentNineEquivalenceAdmissionTests(unittest.TestCase):
 
     def test_changed_product_source_or_dependency_cannot_be_rebound_into_approval(self) -> None:
         subjects: set[str] = {item["mutant"]["file"] for item in self.specimens.values()}
+        historical_root: str = "crates/time-domain/src/lib.rs"
+        historical_fixture: Path = ROOT / "scripts/tests/fixtures/phase-step-equivalences" / (historical_root + ".txt")
+        regression_root: str = "crates/time-core/src/regression.rs"
+        historical_regression: bytes = (
+            ROOT / "scripts/tests/fixtures/phase-step-equivalences/regression-fdc2fce3.rs.txt").read_bytes()
+        self.assertEqual(hashlib.sha256(historical_regression).hexdigest(),
+                         "fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d")
+        historical_dependencies: dict[str, bytes] = {
+            historical_root: historical_fixture.read_bytes(),
+            regression_root: historical_regression,
+        }
         for name in sorted(self.review_names):
             path: Path = self.root / name
             original: bytes = path.read_bytes()
             try:
-                path.write_bytes(original + b"\n// changed current review input\n")
+                replacement: bytes = historical_dependencies.get(
+                    name, original + b"\n// changed current review input\n")
+                self.assertNotEqual(replacement, original)
+                path.write_bytes(replacement)
                 changed: dict = copy.deepcopy(self.policy)
                 candidate: str = self.common.canonical_sha256(self.identity())
                 changed["candidate_sha256"] = candidate

@@ -55,6 +55,21 @@ SOURCE_TESTS = (
     "projected_batch::projected_batch_guards::projected_batch_private_delegation",
     "projected_batch::projected_batch_guards::projected_batch_private_errors",
 )
+# Exact aggregate integration-target names; the four private names did not move.
+# Each spelling is paired with its unchanged logical case, never suffix matched.
+CURRENT_SOURCE_TESTS: tuple[str, ...] = (
+    "projected_batch::genuine_compatible_projection_reaches_real_batch_selection",
+    "projected_batch::linear_sources_preserve_original_ages_and_configured_minimum",
+    "projected_batch::capacity_neighbors_keep_every_entry_and_the_original_minimum",
+    "projected_batch::equal_numeric_intervals_still_require_exact_ordered_context_admission",
+    "projected_batch::context_failure_precedes_duplicates_and_real_duplicate_cause_is_preserved",
+    "projected_batch::permutations_and_repeated_selection_retain_the_original_complete_borrow",
+    "projected_batch::disjoint_subtick_inputs_keep_rounding_overlap_without_physical_claims",
+    "projected_batch::projected_batch_guards::projected_batch_private_admission",
+    "projected_batch::projected_batch_guards::projected_batch_private_priority",
+    "projected_batch::projected_batch_guards::projected_batch_private_delegation",
+    "projected_batch::projected_batch_guards::projected_batch_private_errors",
+)
 SOURCE_PRIVATE_CASES = (
     "projected_batch_private_admission", "projected_batch_private_priority",
     "projected_batch_private_delegation", "projected_batch_private_errors",
@@ -129,6 +144,10 @@ def _recipes(rows, tests, fields, *, public):
 def case_recipes():
     """Return authored exact complete-observation recipes, not observed outcomes."""
     recipes = _recipes(SOURCE_RECIPES, SOURCE_TESTS, FIELDS, public=True)
+    if (type(CURRENT_SOURCE_TESTS) is not tuple or len(CURRENT_SOURCE_TESTS) != len(recipes)
+            or any(type(name) is not str or not 0 < len(name) <= 256 for name in CURRENT_SOURCE_TESTS)
+            or len(set(CURRENT_SOURCE_TESTS)) != len(CURRENT_SOURCE_TESTS)):
+        raise Incomplete("Projected-batch current native test inventory is malformed.")
     if not set(SOURCE_PRIVATE_CASES) <= set(recipes):
         raise Incomplete("Projected-batch private scope is absent from the source inventory.")
     return {case: dict(zip(FIELDS, values, strict=True)) for case, values in recipes.items()}
@@ -162,16 +181,25 @@ def guard_recipes():
     return {case: dict(zip(GUARD_FIELDS, values, strict=True)) for case, values in recipes.items()}
 
 
-def _counts(output, *, guard, require_complete):
-    """Parse complete bounded lines and retain well-formed failed-test prefixes."""
+def _counts(output: str, *, guard: bool, require_complete: bool) -> dict[str, object]:
+    """Return logical case observations from bounded exact native spellings.
+
+    Incomplete input raises Incomplete; no I/O or mutation occurs. Accepted
+    historical/current names and complete recipes establish no execution credit.
+    """
     if (type(output) is not str or len(output) > MAX_OUTPUT_CHARACTERS
             or type(guard) is not bool or type(require_complete) is not bool):
         raise Incomplete("Projected-batch observations require bounded text and Boolean modes.")
     marker, fields, tests, named = (
         (GUARD_MARKER, GUARD_FIELDS, GUARD_TESTS, guard_recipes()) if guard else
         (MARKER, FIELDS, SOURCE_TESTS, case_recipes()))
-    recipes = {case: tuple(values[field] for field in fields) for case, values in named.items()}
-    progress = r"(?:test (?:" + "|".join(re.escape(name) for name in tests) + r") \.\.\. )?"
+    recipes: dict[str, tuple[int, ...]] = {
+        case: tuple(values[field] for field in fields) for case, values in named.items()}
+    current_tests: tuple[str, ...] = GUARD_TESTS if guard else CURRENT_SOURCE_TESTS
+    native_names: dict[str, tuple[str, str]] = dict(zip(
+        recipes, zip(tests, current_tests, strict=True), strict=True))
+    progress: str = r"(?:test (?:" + "|".join(
+        re.escape(name) for pair in native_names.values() for name in pair) + r") \.\.\. )?"
     pattern = re.compile(progress + marker + r" case=([a-z_]+)"
                          + "".join(" " + name + "=" + _DECIMAL for name in fields))
     recorded = {}
@@ -192,8 +220,8 @@ def _counts(output, *, guard, require_complete):
                 or any(value > U64_MAX for value in values)
                 or any(value > maximum for value, maximum in zip(values, recipes.get(case, ()), strict=True))):
             raise Incomplete("Projected-batch row is unowned, duplicated or exceeds its source recipe.")
-        if raw.startswith("test ") and not raw.startswith(
-                "test " + tests[list(recipes).index(case)] + " ... "):
+        if raw.startswith("test ") and not any(raw.startswith(
+                "test " + name + " ... ") for name in native_names[case]):
             raise Incomplete("Projected-batch progress name and case differ.")
         if not guard and not any(values) and any(recipes[case]):
             raise Incomplete("Projected-batch public source scope reports no prepaid attempt.")

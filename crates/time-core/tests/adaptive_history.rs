@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! Independent sequential fixture controls for CHECK-7/20/25, not source policy.
 //!
-//! Fixed profiles cap each test at 65 observations and append calls. Across the
-//! eight tests there are at most 200 of each and thirteen history constructions. Each
-//! append can admit at most 64 rows and try at most 62 suffix fits of at most 64
-//! rows; these are upper bounds on owner work, not measured operation counts.
+//! The eight legacy profiles retain their 65-observation/append ceilings. Three
+//! preparation cases use explicit per-instance bounds. Across eleven tests there
+//! are at most 424 observations, 554 append attempts and twenty constructions.
+//! An attempt is one legacy append or explicit preparation; commit/drop performs
+//! no additional fit. Each attempt can admit at most 64 rows and try at most 62
+//! suffix fits of at most 64 rows. These are logical, not measured work bounds.
 //! The exact-real trace first prunes at t=8, retaining t=0 for later decisions.
 #![forbid(unsafe_code)]
 
@@ -15,8 +17,9 @@ use std::{
     num::NonZeroU64,
 };
 use time_core::{
-    AdaptiveHistoryError, FitError, FixtureAdaptiveHistory, FixtureContext, FixtureObservation,
-    FixtureRunsError, FixtureRunsStage, FixtureRunsStop, NormalizationError,
+    AdaptiveHistoryError, FitError, FixtureAdaptiveHistory, FixtureAdaptiveHistoryReport,
+    FixtureContext, FixtureObservation, FixtureRunsError, FixtureRunsStage, FixtureRunsStop,
+    FixtureStandardError, NormalizationError, PreparedFixtureAdaptiveAppend,
 };
 use time_domain::{MonotonicNs, UtcCoordinateQ32, exchange_arithmetic};
 
@@ -31,15 +34,23 @@ struct Profile {
     observations: Cell<usize>,
     appends: Cell<usize>,
     histories: Cell<usize>,
+    observation_cap: usize,
+    append_cap: usize,
 }
 impl Profile {
     /// Start zeroed local attempt counters without calling an owner or allocating.
     const fn new(case: &'static str) -> Self {
+        Self::with_limits(case, 65, 65)
+    }
+    /// Retain literal test-only ceilings; these confer no product policy/authority.
+    const fn with_limits(case: &'static str, observation_cap: usize, append_cap: usize) -> Self {
         Self {
             case,
             observations: Cell::new(0),
             appends: Cell::new(0),
             histories: Cell::new(0),
+            observation_cap,
+            append_cap,
         }
     }
     /// Charge and invoke the real history constructor; preserve its actual result.
@@ -90,7 +101,7 @@ impl Profile {
         nanos: u64,
         phase_ticks: i128,
     ) -> TestResult<FixtureObservation> {
-        charge(&self.observations, 65)?;
+        charge(&self.observations, self.observation_cap)?;
         let zero = UtcCoordinateQ32::new(0)?;
         let shifted = UtcCoordinateQ32::new(phase_ticks)?;
         let phase = exchange_arithmetic(zero, shifted, shifted, zero)?.offset();
@@ -110,8 +121,20 @@ impl Profile {
         history: &mut FixtureAdaptiveHistory,
         row: FixtureObservation,
     ) -> TestResult<Result<(), AdaptiveHistoryError>> {
-        charge(&self.appends, 65)?;
+        charge(&self.appends, self.append_cap)?;
         Ok(history.try_append(row))
+    }
+    /// Charge one real preparation; retain its exclusive owner borrow on success.
+    /// # Errors
+    /// Reject a spent test ceiling before entering the owner; preserve the real
+    /// preparation result. Neither this forwarding helper nor drop commits it.
+    fn prepare<'history>(
+        &self,
+        history: &'history mut FixtureAdaptiveHistory,
+        row: FixtureObservation,
+    ) -> TestResult<Result<PreparedFixtureAdaptiveAppend<'history>, AdaptiveHistoryError>> {
+        charge(&self.appends, self.append_cap)?;
+        Ok(history.prepare_append(row))
     }
 }
 impl Drop for Profile {
@@ -203,8 +226,20 @@ struct ReportSnapshot {
     weighted_sse: u64,
     residual_scale: u64,
     variance: u64,
+    standard_errors: Result<StandardErrorSnapshot, FixtureStandardError>,
 }
-/// Copy the complete bounded public view, including both row views and report bits.
+#[derive(Debug, PartialEq)]
+/// Immutable projection of the public same-report standard-error consumer.
+struct StandardErrorSnapshot {
+    frame: NonZeroU64,
+    count: usize,
+    degrees: usize,
+    phase: u64,
+    rate: u64,
+}
+/// Copy bounded public projections, including both row views and report bits.
+/// Derived standard errors also observe the report's retained geometry consumer;
+/// this does not expose or compare every private field.
 /// # Errors
 /// Reject inconsistent or excessive counts and absent required rows before
 /// publishing a snapshot; only the test-owned vectors may allocate.
@@ -242,6 +277,14 @@ fn snapshot(history: &FixtureAdaptiveHistory) -> TestResult<Snapshot> {
     let report = history.report().map(|report| {
         let selection = report.selection();
         let stats = selection.statistics();
+        let standard_errors: Result<StandardErrorSnapshot, FixtureStandardError> =
+            stats.standard_errors().map(|errors| StandardErrorSnapshot {
+                frame: errors.frame(),
+                count: errors.sample_count(),
+                degrees: errors.degrees_of_freedom(),
+                phase: errors.phase_standard_error_seconds().to_bits(),
+                rate: errors.rate_standard_error_seconds_per_second().to_bits(),
+            });
         ReportSnapshot {
             context: report.context(),
             reference: report.reference().nanoseconds(),
@@ -263,6 +306,7 @@ fn snapshot(history: &FixtureAdaptiveHistory) -> TestResult<Snapshot> {
             weighted_sse: stats.weighted_sse_seconds_squared().to_bits(),
             residual_scale: stats.residual_scale_seconds_squared().to_bits(),
             variance: stats.normalized_data_variance_seconds_squared().to_bits(),
+            standard_errors,
         }
     });
     Ok(Snapshot {
@@ -298,10 +342,7 @@ fn append_trace(
 /// only, changes no product state and publishes no diagnostic payload.
 /// # Panics
 /// Reject exposed observation/fit fields or the actual phase/rate sentinels.
-fn assert_redacted_debug(
-    history: &FixtureAdaptiveHistory,
-    report: &time_core::FixtureAdaptiveHistoryReport,
-) {
+fn assert_redacted_debug(history: &FixtureAdaptiveHistory, report: &FixtureAdaptiveHistoryReport) {
     let debug_history = format!("{history:?}");
     let debug_report = format!("{report:?}");
     assert!(debug_history.contains("FixtureAdaptiveHistory"));
@@ -905,6 +946,319 @@ fn full_fitted_history_evicts_oldest_fitted_row() -> TestResult {
             report.decision_count
         ),
         (64, 64, 64, 64)
+    );
+    Ok(())
+}
+
+/// Drop one fully prepared replacement, then commit one distinct fresh row.
+/// The drop models an external final refusal; it establishes no native guard.
+/// # Errors
+/// Preserve actual construction/preparation errors and missing public reports.
+/// # Panics
+/// Refusal must preserve every observed old projection; fresh reissue replaces
+/// only the oldest row and publishes the new reference exactly once.
+#[test]
+fn prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once() -> TestResult {
+    // Exactly 64 legacy appends and two preparations, with 66 checked rows.
+    let p: Profile = Profile::with_limits(
+        "prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once",
+        66,
+        66,
+    );
+    let ctx: FixtureContext = context(1)?;
+    let mut history: FixtureAdaptiveHistory = p.history(ctx, 64)??;
+    for second in 0..64_u64 {
+        p.append(&mut history, p.observation(ctx, second, 0)?)??;
+    }
+    let before: Snapshot = snapshot(&history)?;
+    assert_eq!(
+        (before.auxiliary, before.count, before.decision.len()),
+        (0, 64, 64)
+    );
+    assert_eq!(before.reference, Some(63 * SECOND));
+    let refused: FixtureObservation = p.observation(ctx, 64, 16)?;
+    {
+        let _prepared: PreparedFixtureAdaptiveAppend<'_> = p.prepare(&mut history, refused)??;
+    }
+    assert_eq!(snapshot(&history)?, before);
+
+    let fresh: FixtureObservation = p.observation(ctx, 65, 0)?;
+    let prepared: PreparedFixtureAdaptiveAppend<'_> = p.prepare(&mut history, fresh)??;
+    prepared.commit();
+    let after: Snapshot = snapshot(&history)?;
+    assert_eq!(
+        (after.auxiliary, after.count, after.decision.len()),
+        (0, 64, 64)
+    );
+    assert_eq!(after.reference, Some(65 * SECOND));
+    assert_eq!(after.decision.get(..63), before.decision.get(1..));
+    assert_eq!(after.fitted, after.decision);
+    assert_eq!(after.decision.last().copied(), Some(row(&fresh)));
+    assert_eq!(
+        after
+            .decision
+            .iter()
+            .filter(|value| value.1 == 65 * SECOND)
+            .count(),
+        1
+    );
+    assert!(after.decision.iter().all(|value| value.1 != 64 * SECOND));
+    let report: &ReportSnapshot = after
+        .report
+        .as_ref()
+        .ok_or_else(|| io::Error::other("missing fresh prepared report"))?;
+    assert_eq!(
+        (report.reference, report.configured, report.effective),
+        (65 * SECOND, 64, 64)
+    );
+    assert_eq!(
+        (report.start, report.count, report.decision_count),
+        (0, 64, 64)
+    );
+    assert_eq!((report.phase, report.rate, report.weighted_sse), (0, 0, 0));
+    let errors: &StandardErrorSnapshot = report
+        .standard_errors
+        .as_ref()
+        .map_err(|_| io::Error::other("fresh prepared standard errors refused"))?;
+    assert_eq!(
+        (errors.frame, errors.count, errors.degrees),
+        (ctx.frame(), 64, 62)
+    );
+    assert_eq!((errors.phase, errors.rate), (0, 0));
+    assert_eq!(
+        (p.observations.get(), p.appends.get(), p.histories.get()),
+        (66, 66, 1)
+    );
+    Ok(())
+}
+
+/// Exercise two fixed 65-row traces through preparation and a legacy neighbor.
+/// # Errors
+/// Preserve real construction/preparation/append failures and bounded row access.
+/// # Panics
+/// Independent warmup, pruning, capacity, original-row and reference expectations
+/// must hold; equality with the legacy path is only an additional control.
+#[test]
+fn prepared_adaptive_append_matches_existing_capacity_and_pruning() -> TestResult {
+    // Two traces construct 130 observations, then prepare/commit and append each
+    // into distinct owners: 260 append attempts, four histories, no retry.
+    let p: Profile = Profile::with_limits(
+        "prepared_adaptive_append_matches_existing_capacity_and_pruning",
+        130,
+        260,
+    );
+    let ctx: FixtureContext = context(1)?;
+    for minimum in [3_usize, 64] {
+        let mut history: FixtureAdaptiveHistory = p.history(ctx, minimum)??;
+        let mut legacy: FixtureAdaptiveHistory = p.history(ctx, minimum)??;
+        let mut originals: Vec<(FixtureContext, u64, i128, u64)> = Vec::with_capacity(65);
+        for second in 0..65_u64 {
+            let numerator: i32 = if minimum == 64 {
+                0
+            } else if second < 13 {
+                *VALUES
+                    .get(usize::try_from(second)?)
+                    .ok_or_else(|| io::Error::other("missing fixed pruning input"))?
+            } else if second % 2 == 0 {
+                64
+            } else {
+                -64
+            };
+            let observation: FixtureObservation = p.observation(ctx, second, numerator)?;
+            originals.push(row(&observation));
+            let prepared: PreparedFixtureAdaptiveAppend<'_> =
+                p.prepare(&mut history, observation)??;
+            prepared.commit();
+            p.append(&mut legacy, observation)??;
+            let held: Snapshot = snapshot(&history)?;
+            let incoming_count: usize = usize::try_from(second)? + 1;
+            let expected_counts: (usize, usize) = if minimum == 3 && (8..64).contains(&second) {
+                (1, usize::try_from(second)?)
+            } else {
+                (0, incoming_count.min(64))
+            };
+            assert_eq!((held.auxiliary, held.count), expected_counts);
+            assert_eq!(held.reference, Some(second * SECOND));
+            assert_eq!(held.report.is_some(), second >= 2);
+            let retained_start: usize = usize::from(second == 64);
+            let expected_rows: &[(FixtureContext, u64, i128, u64)] = originals
+                .get(retained_start..)
+                .ok_or_else(|| io::Error::other("fixed capacity suffix unavailable"))?;
+            assert_eq!(held.decision.as_slice(), expected_rows);
+            assert_eq!(held.fitted.as_slice(), &expected_rows[held.auxiliary..]);
+            if minimum == 3 && second == 12 {
+                let report: &FixtureAdaptiveHistoryReport = history
+                    .report()
+                    .ok_or_else(|| io::Error::other("missing prepared pruning report"))?;
+                assert_eq!(report.selection().start(), 1);
+                near(
+                    report.selection().statistics().line().phase_seconds(),
+                    23.0 / 1248.0,
+                );
+                near(
+                    report
+                        .selection()
+                        .statistics()
+                        .line()
+                        .phase_rate_seconds_per_second(),
+                    1.0 / 416.0,
+                );
+            }
+            if second == 64 {
+                assert_eq!(
+                    (held.auxiliary, held.count, held.decision.len()),
+                    (0, 64, 64)
+                );
+                assert_eq!(held.decision.first().map(|value| value.1), Some(SECOND));
+                assert_eq!(held.decision.last().map(|value| value.1), Some(64 * SECOND));
+            }
+            assert_eq!(snapshot(&legacy)?, held);
+        }
+    }
+    assert_eq!(
+        (p.observations.get(), p.appends.get(), p.histories.get()),
+        (130, 260, 4)
+    );
+    Ok(())
+}
+
+/// Reach actual normalization and suffix-selector failures through preparation.
+/// # Errors
+/// Preserve all unexpected constructor/owner failures without fabricating causes.
+/// # Panics
+/// Typed preparation causes and every observed old projection must survive;
+/// each populated owner must subsequently commit a valid fresh neighbor.
+#[test]
+fn prepared_adaptive_append_preserves_real_errors_and_old_state() -> TestResult {
+    // Two histories: 24 legacy setup appends, two rejected preparations and two
+    // prepared commits; each of the 28 attempts has one checked observation.
+    let p: Profile = Profile::with_limits(
+        "prepared_adaptive_append_preserves_real_errors_and_old_state",
+        28,
+        28,
+    );
+    let ctx: FixtureContext = context(1)?;
+    prepared_normalization_refusal_then_reissue(&p, ctx)?;
+    prepared_selector_refusal_then_reissue(&p, ctx)?;
+    assert_eq!(
+        (p.observations.get(), p.appends.get(), p.histories.get()),
+        (28, 28, 2)
+    );
+    Ok(())
+}
+
+/// Reach the real normalizer refusal, retain its cause and commit a fresh neighbor.
+/// # Errors
+/// Preserve unexpected fixture construction or history failures.
+/// # Panics
+/// Assert the original typed cause and unchanged public owner projection.
+fn prepared_normalization_refusal_then_reissue(p: &Profile, ctx: FixtureContext) -> TestResult {
+    let mut normalization_history: FixtureAdaptiveHistory = p.history(ctx, 3)??;
+    append_trace(p, &mut normalization_history, ctx, 13)?;
+    let before_normalization: Snapshot = snapshot(&normalization_history)?;
+    let refused: FixtureObservation = p.observation(ctx, 4097, 0)?;
+    let failure: Result<PreparedFixtureAdaptiveAppend<'_>, AdaptiveHistoryError> =
+        p.prepare(&mut normalization_history, refused)?;
+    let normalization_error: AdaptiveHistoryError = match failure {
+        Err(error) => error,
+        Ok(_prepared) => {
+            return Err(io::Error::other("expected prepared normalization refusal").into());
+        }
+    };
+    assert_eq!(
+        normalization_error
+            .source()
+            .and_then(|cause| cause.downcast_ref::<NormalizationError>()),
+        Some(&NormalizationError::ElapsedRange { index: 0 })
+    );
+    assert!(matches!(
+        normalization_error,
+        AdaptiveHistoryError::Normalization {
+            source: NormalizationError::ElapsedRange { index: 0 }
+        }
+    ));
+    assert_eq!(snapshot(&normalization_history)?, before_normalization);
+    let fresh: FixtureObservation = p.observation(ctx, 13, -64)?;
+    let prepared: PreparedFixtureAdaptiveAppend<'_> =
+        p.prepare(&mut normalization_history, fresh)??;
+    prepared.commit();
+    let after_normalization: Snapshot = snapshot(&normalization_history)?;
+    assert_eq!(
+        (after_normalization.auxiliary, after_normalization.count),
+        (1, 13)
+    );
+    assert_eq!(after_normalization.reference, Some(13 * SECOND));
+    assert_eq!(
+        after_normalization.decision.get(..13),
+        Some(before_normalization.decision.as_slice())
+    );
+    assert_eq!(
+        after_normalization.decision.last().copied(),
+        Some(row(&fresh))
+    );
+
+    Ok(())
+}
+
+/// Reach the real suffix refusal without publishing, then retain ordered recovery rows.
+/// # Errors
+/// Preserve unexpected fixture construction or history failures.
+/// # Panics
+/// Assert the original suffix cause, old projection and retained row identities.
+fn prepared_selector_refusal_then_reissue(p: &Profile, ctx: FixtureContext) -> TestResult {
+    let mut selector_history: FixtureAdaptiveHistory = p.history(ctx, 3)??;
+    append_trace(p, &mut selector_history, ctx, 9)?;
+    for offset in [1_u64, 2] {
+        p.append(
+            &mut selector_history,
+            p.observation_at_ns(ctx, 8 * SECOND + offset, -512)?,
+        )??;
+    }
+    let before_selector: Snapshot = snapshot(&selector_history)?;
+    let refused: FixtureObservation = p.observation_at_ns(ctx, 8 * SECOND + 3, -512)?;
+    let failure: Result<PreparedFixtureAdaptiveAppend<'_>, AdaptiveHistoryError> =
+        p.prepare(&mut selector_history, refused)?;
+    let selector_error: AdaptiveHistoryError = match failure {
+        Err(error) => error,
+        Ok(_prepared) => {
+            return Err(io::Error::other("expected prepared selector refusal").into());
+        }
+    };
+    assert!(
+        selector_error
+            .source()
+            .and_then(|cause| cause.downcast_ref::<FixtureRunsError>())
+            .is_some()
+    );
+    let AdaptiveHistoryError::Runs { source }: AdaptiveHistoryError = selector_error else {
+        return Err(io::Error::other("expected wrapped prepared selector cause").into());
+    };
+    assert_eq!(source.stage(), FixtureRunsStage::Suffix);
+    assert_eq!(source.candidate_start(), Some(8));
+    assert_eq!(source.point_index(), None);
+    assert!(matches!(
+        source
+            .source()
+            .and_then(|cause| cause.downcast_ref::<FitError>()),
+        Some(FitError::SpanOutOfRange)
+    ));
+    assert_eq!(snapshot(&selector_history)?, before_selector);
+    let fresh: FixtureObservation = p.observation(ctx, 9, 0)?;
+    let prepared: PreparedFixtureAdaptiveAppend<'_> = p.prepare(&mut selector_history, fresh)??;
+    prepared.commit();
+    let after_selector: Snapshot = snapshot(&selector_history)?;
+    assert_eq!(after_selector.reference, Some(9 * SECOND));
+    assert!((3..=before_selector.count + 1).contains(&after_selector.count));
+    assert_eq!(after_selector.decision.last().copied(), Some(row(&fresh)));
+    let mut original_rows: Vec<(FixtureContext, u64, i128, u64)> = before_selector.decision;
+    original_rows.push(row(&fresh));
+    let retained_start: usize = original_rows
+        .len()
+        .checked_sub(after_selector.decision.len())
+        .ok_or_else(|| io::Error::other("prepared selector invented retained rows"))?;
+    assert_eq!(
+        after_selector.decision.as_slice(),
+        &original_rows[retained_start..]
     );
     Ok(())
 }

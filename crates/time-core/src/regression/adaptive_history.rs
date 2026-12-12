@@ -499,6 +499,53 @@ pub struct FixtureAdaptiveHistory {
     state: Option<CommittedAdaptiveState>,
 }
 
+/// A completed numerical append retaining exclusive custody of its original history.
+///
+/// Only [`FixtureAdaptiveHistory::prepare_append`] constructs this value, after
+/// all normalization, selection and complete-state checks succeed. The private
+/// borrow prevents another history operation until this value is consumed or
+/// dropped. [`Self::commit`] publishes once into that same owner; ordinary drop
+/// discards the candidate without changing the history. There is no allocation,
+/// callback, external effect or fallible cleanup in either transition.
+///
+/// Preparation establishes fixture numerical readiness, not current authority.
+/// A future external receiving owner must check its original continuity,
+/// permission and absolute cutoff after preparation and before committing.
+/// Keeping this value alive does not preserve those external conditions.
+#[must_use = "commit the prepared append or drop it without changing history"]
+pub struct PreparedFixtureAdaptiveAppend<'history> {
+    /// The exclusive original owner; no separate commit destination is accepted.
+    history: &'history mut FixtureAdaptiveHistory,
+    /// Complete checked rows, counts and report from the same preparation.
+    complete: CommittedAdaptiveState,
+}
+
+impl fmt::Debug for PreparedFixtureAdaptiveAppend<'_> {
+    /// Expose only context, counts and report presence, without sample payloads.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("PreparedFixtureAdaptiveAppend")
+            .field("context", &self.history.context)
+            .field("sample_count", &self.complete.sample_count)
+            .field("auxiliary_count", &self.complete.auxiliary_count)
+            .field("report_present", &self.complete.report.is_some())
+            .finish_non_exhaustive()
+    }
+}
+
+impl PreparedFixtureAdaptiveAppend<'_> {
+    /// Consume this completed candidate and replace its original owner's state once.
+    ///
+    /// All fallible admission and numerical work has already finished. This one
+    /// complete assignment changes rows, counts and report together, retaining
+    /// the exact newest observation as reference. No clock read, callback,
+    /// allocation, retry or external effect occurs. The exclusive borrow ends
+    /// after publication. External authority remains the receiving owner's duty.
+    pub fn commit(self) {
+        self.history.state = Some(self.complete);
+    }
+}
+
 impl fmt::Debug for FixtureAdaptiveHistory {
     /// Format context/count/presence metadata without observations or fitted data.
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -638,10 +685,36 @@ impl FixtureAdaptiveHistory {
         &mut self,
         observation: FixtureObservation,
     ) -> Result<(), AdaptiveHistoryError> {
-        let staged = self.stage_append(observation)?;
-        let complete = staged.finish(self.context, self.configured_minimum)?;
-        self.state = Some(complete);
+        self.prepare_append(observation)?.commit();
         Ok(())
+    }
+
+    /// Finish one append while retaining exclusive custody before publication.
+    ///
+    /// Apply the same context, order, capacity, normalization, selection and
+    /// complete-state checks as [`Self::try_append`]. Return a consuming prepared
+    /// operation with its original owner still exclusively borrowed. This method
+    /// changes no live state. Dropping the returned value leaves the history
+    /// unchanged; committing performs only its complete-state assignment.
+    ///
+    /// This handoff lets an external receiving owner perform its final current
+    /// authority checks after numerical preparation. It provides no such check
+    /// itself and confers no clock, mapping, trust or freshness authority.
+    /// # Errors
+    /// Preserve the same typed failure and precedence as [`Self::try_append`].
+    /// Every refusal leaves the original rows, counts, report and reference
+    /// unchanged and releases the exclusive borrow without publication.
+    pub fn prepare_append(
+        &mut self,
+        observation: FixtureObservation,
+    ) -> Result<PreparedFixtureAdaptiveAppend<'_>, AdaptiveHistoryError> {
+        let staged: StagedAppend = self.stage_append(observation)?;
+        let complete: CommittedAdaptiveState =
+            staged.finish(self.context, self.configured_minimum)?;
+        Ok(PreparedFixtureAdaptiveAppend {
+            history: self,
+            complete,
+        })
     }
 
     /// Admit changing input relationships before any staged eviction or copying.

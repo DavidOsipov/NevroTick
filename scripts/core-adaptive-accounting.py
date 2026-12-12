@@ -3,6 +3,9 @@
 Only caller-supplied native counter text is parsed. Observed attempts, conservative
 source reservations, test success and native outcomes are distinct. This module
 launches no tools, performs no I/O, and makes no arbitrary-mutant work claim.
+The retained ``adaptive_appends`` field counts numerical preparation attempts,
+including legacy appends that delegate to preparation. Commit/drop adds no fit.
+The current census alone does not admit a complete resource or metric policy.
 """
 from __future__ import annotations
 
@@ -49,9 +52,20 @@ _CASES = {
     "adaptive_minimum_fallback_commits_full_checked_window": (_ADAPTIVE, (9, 9, 1)),
     "full_history_evicts_retained_auxiliary_first": (_ADAPTIVE, (65, 65, 1)),
     "full_fitted_history_evicts_oldest_fitted_row": (_ADAPTIVE, (65, 65, 1)),
+    "prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once":
+        (_ADAPTIVE, (66, 66, 1)),
+    "prepared_adaptive_append_matches_existing_capacity_and_pruning":
+        (_ADAPTIVE, (130, 260, 4)),
+    "prepared_adaptive_append_preserves_real_errors_and_old_state":
+        (_ADAPTIVE, (28, 28, 2)),
     "lifecycle_raw_parameter_validation": (_RAW, (26,)),
     "lifecycle_raw_ordinal_validation": (_RAW, (3,)),
     "lifecycle_raw_event_validation": (_RAW, (8,)),
+}
+# Only this source trace prepares and legacy-appends each checked observation.
+# Every other named adaptive trace retains its original single-attempt bound.
+_APPEND_MULTIPLICITY: dict[str, int] = {
+    "prepared_adaptive_append_matches_existing_capacity_and_pruning": 2,
 }
 _ROW_FIELDS = {
     _RETAINED: ("points", "inputs", "selections"),
@@ -341,7 +355,9 @@ def package_counts(output: object, *, require_complete: bool = False,
                 or any(value > U64_MAX or value > maximum
                        for value, maximum in zip(values, row[1], strict=True))):
             raise Incomplete("Adaptive case has zero or exceeds its source ceiling.")
-        if marker == _ADAPTIVE and (values[1] > values[0] or (values[0] and not values[2])):
+        if marker == _ADAPTIVE and (
+                values[1] > _APPEND_MULTIPLICITY.get(case, 1) * values[0]
+                or (values[0] and not values[2])):
             raise Incomplete("Adaptive attempts violate observation/history call order.")
         if marker == _RETAINED and values[2] > 8 * values[1]:
             raise Incomplete("Retained selector attempts exceed checked input attempts.")

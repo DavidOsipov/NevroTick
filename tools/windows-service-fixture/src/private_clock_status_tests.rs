@@ -3288,8 +3288,8 @@ mod distinct_peer {
         ffi::OsString,
         io::{self, Read as _, Write as _},
         num::NonZeroU32,
-        os::windows::io::{AsHandle, AsRawHandle, BorrowedHandle, RawHandle},
-        process::{self, Child, ChildStderr, Command, ExitStatus, Stdio},
+        os::windows::io::{AsHandle, AsRawHandle, BorrowedHandle, OwnedHandle, RawHandle},
+        process::{self, Child, ChildStderr, ChildStdin, Command, ExitStatus, Stdio},
         sync::mpsc,
         thread,
     };
@@ -3309,14 +3309,15 @@ mod distinct_peer {
         NativeError,
         broker_endpoint::BrokerEndpointWorker,
         host::{PrivateStatusIssue, private_clock_status::NativeStatusOutcome},
-        native_broker_endpoint::NativeBrokerEndpoint,
+        native_broker_endpoint::{NativeBrokerEndpoint, close_fixture_handle},
         native_broker_wait::{BrokerControlWake, BrokerWait, WakeSource},
         native_peer_process::same_kernel_object,
         native_pipe_identity::{FixtureClientError, FixtureExecutable, RetainedFixtureClient},
         native_pipe_pair::{
             LabOverlappedWriter, LabRequestWriter, LabSupervisedFirstExchangeWriter,
-            check_fixture_peer_before_cutoff, open_first_exchange_client, open_lab_reply_pipe,
-            open_supervised_first_exchange_client, peek_fixture_child_stderr,
+            accept_peer_close_fixture, check_fixture_peer_before_cutoff,
+            duplex_tests::observe_reply_peer_close, open_first_exchange_client,
+            open_lab_reply_pipe, open_supervised_first_exchange_client, peek_fixture_child_stderr,
             prepare_first_exchange_fixture,
         },
         native_pipe_write::{NativePipeWrite, NativeWritePoll, confirm_fixture_write},
@@ -3339,16 +3340,22 @@ mod distinct_peer {
     const WRONG_IMAGE_CASE: usize = 51;
     /// Unique pipe and clock slot for synthetic package presence on a real child.
     const PACKAGE_PRESENT_CASE: usize = 52;
+    /// Unique pipe for the cross-process close before any withdrawal signal.
+    const PEER_CLOSE_CASE: u32 = 66;
     /// Allowance before the idle child acknowledges its private hold.
     const SETUP_WAIT: Duration = Duration::from_secs(5);
     /// Limit on the isolated child exchange or private hold.
     const CHILD_WAIT: Duration = Duration::from_secs(12);
     /// Separate allowance to observe original resources retire.
     const RETIRE_WAIT: Duration = Duration::from_secs(2);
+    /// Allow both bounded child-read drains before the parent forces retirement.
+    const CLOSE_COLLECTION_WAIT: Duration = Duration::from_secs(5);
     /// Maximum pause between bounded process and pipe observations.
     const POLL: Duration = Duration::from_millis(1);
     /// The sole private marker on the retained child stderr pipe.
     const READY: u8 = b'R';
+    /// The parent sends this only after checked release of its original server.
+    const CLOSED: u8 = b'C';
     /// Independent literal availability request with correlation value 42.
     const REQUEST: &[u8] = b"\x01\x00\x01\x00\x02\x00\x00\x00\x2a\x00\x00\x00\x00\x00\x00\x00{}";
     /// Independent literal reply for the original available status and correlation.
@@ -3438,8 +3445,15 @@ mod distinct_peer {
         /// # Errors
         /// Return abnormal status or elapsed cleanup with the original child retained.
         fn finish(&mut self) -> Check<()> {
+            self.finish_within(RETIRE_WAIT)
+        }
+
+        /// End the private control stream and observe terminal exit in this allowance.
+        /// # Errors
+        /// Preserve abnormal status or expiry with the original child retained.
+        fn finish_within(&mut self, allowance: Duration) -> Check<()> {
             drop(self.0.stdin.take());
-            let status: ExitStatus = self.reap(Instant::now() + RETIRE_WAIT)?;
+            let status: ExitStatus = self.reap(Instant::now() + allowance)?;
             if status.success() {
                 Ok(())
             } else {
@@ -3695,18 +3709,8 @@ mod distinct_peer {
         let deadline: Instant = Instant::now() + CHILD_WAIT;
         let supervisor: ObservedProcessPrimaryToken<'_> =
             ObservedProcessPrimaryToken::observe(&parent).map_err(LabPipeError::SupervisorToken)?;
-        let (client, mut writer): (LabPipeReader, LabSupervisedFirstExchangeWriter<'_>) = loop {
-            match open_supervised_first_exchange_client(case, &supervisor, deadline) {
-                Ok(pair) => break pair,
-                Err(LabPipeError::Native {
-                    operation: "CreateFileW",
-                    code: ERROR_FILE_NOT_FOUND,
-                }) => {
-                    thread::sleep(remaining(deadline)?.min(POLL));
-                }
-                Err(error) => return Err(error.into()),
-            }
-        };
+        let (client, mut writer): (LabPipeReader, LabSupervisedFirstExchangeWriter<'_>) =
+            connect_to_supervisor(case, &supervisor, deadline)?;
         if !matches!(
             writer.check_reply_peer(io::stderr().as_handle()),
             Err(LabPipeError::ForeignReplyPair)
@@ -3747,6 +3751,75 @@ mod distinct_peer {
         observed
     }
 
+    /// Wait for the server to appear while retaining the original supervisor and cutoff.
+    /// # Errors
+    /// Preserve open or peer admission failure. Only initial absence is retried.
+    fn connect_to_supervisor<'peer>(
+        case: u32,
+        supervisor: &'peer ObservedProcessPrimaryToken<'peer>,
+        deadline: Instant,
+    ) -> Check<(LabPipeReader, LabSupervisedFirstExchangeWriter<'peer>)> {
+        loop {
+            match open_supervised_first_exchange_client(case, supervisor, deadline) {
+                Ok(pair) => return Ok(pair),
+                Err(LabPipeError::Native {
+                    operation: "CreateFileW",
+                    code: ERROR_FILE_NOT_FOUND,
+                }) => thread::sleep(remaining(deadline)?.min(POLL)),
+                Err(error) => return Err(error.into()),
+            }
+        }
+    }
+
+    /// Agree on the pre-close observation and wait for the parent's private close marker.
+    /// # Errors
+    /// Preserve marker I/O, elapsed deadline or worker retirement failure.
+    fn await_peer_close(deadline: Instant) -> Check<()> {
+        let (sender, receiver): (
+            mpsc::SyncSender<io::Result<u8>>,
+            mpsc::Receiver<io::Result<u8>>,
+        ) = mpsc::sync_channel(1);
+        let reader: thread::JoinHandle<()> = thread::Builder::new().spawn(move || {
+            let mut marker: [u8; 1] = [0];
+            let result: io::Result<u8> = io::stdin()
+                .lock()
+                .read_exact(&mut marker)
+                .map(|()| marker[0]);
+            let _delivered: Result<(), mpsc::SendError<io::Result<u8>>> = sender.send(result);
+        })?;
+        io::stderr().lock().write_all(&[READY])?;
+        let marker: u8 = receiver.recv_timeout(remaining(deadline)?)??;
+        reader
+            .join()
+            .map_err(|_cause| "peer close marker reader failed")?;
+        if marker != CLOSED {
+            return Err("original supervisor did not acknowledge its pipe close".into());
+        }
+        let _time: Duration = remaining(deadline)?;
+        Ok(())
+    }
+
+    /// Observe the checked close of the original pipe while its supervisor stays alive.
+    /// # Errors
+    /// Preserve peer, observation or close-barrier refusal on the original read.
+    fn observe_close_as_child() -> Check<()> {
+        let pid: NonZeroU32 = env::var(PARENT_PID)?.parse()?;
+        let parent: PeerProcess = PeerProcess::open(pid)?;
+        let deadline: Instant = Instant::now() + CHILD_WAIT;
+        let supervisor: ObservedProcessPrimaryToken<'_> =
+            ObservedProcessPrimaryToken::observe(&parent).map_err(LabPipeError::SupervisorToken)?;
+        let (reader, writer): (LabPipeReader, LabSupervisedFirstExchangeWriter<'_>) =
+            connect_to_supervisor(PEER_CLOSE_CASE, &supervisor, deadline)?;
+        writer.check_reply_peer(reader.as_handle())?;
+        observe_reply_peer_close(reader, || await_peer_close(deadline))?;
+        supervisor
+            .reobserve()
+            .map_err(LabPipeError::SupervisorToken)?;
+        parent.check_live()?;
+        let _time: Duration = remaining(deadline)?;
+        Ok(())
+    }
+
     /// Dispatch only the fixed fixture roles from the private supervisor.
     /// # Errors
     /// Preserve bad setup or an unsuccessful child observation.
@@ -3758,6 +3831,14 @@ mod distinct_peer {
         };
         match role.to_str() {
             Some("hold") => hold_child(),
+            Some("peer-close") => {
+                let result: Check<()> = observe_close_as_child();
+                if let Err(failure) = &result {
+                    let _diagnostic: io::Result<()> =
+                        writeln!(io::stderr().lock(), "peer-close child: {failure}");
+                }
+                result
+            }
             Some("exchange") => exchange_as_child(CHILD_CASE, true),
             Some("exchange-refused") => exchange_as_child(u32::try_from(WRONG_IMAGE_CASE)?, false),
             Some("exchange-package-refused") => {
@@ -3765,6 +3846,69 @@ mod distinct_peer {
             }
             _ => Err("fixture child role was unsupported".into()),
         }
+    }
+
+    /// Close the exact server before notifying the test barrier, with both processes alive.
+    /// # Errors
+    /// Preserve original identity, accept, close or child observation failure.
+    #[test]
+    #[ignore = "requires the admitted offline Windows distinct-process broker fixture"]
+    fn native_distinct_peer_close_reaches_original_pending_read() -> Check<()> {
+        let cutoff: Instant = Instant::now() + SETUP_WAIT;
+        let mut child: FixtureChild = FixtureChild::spawn("peer-close")?;
+        let mut peer: RetainedFixtureClient = child.retained_client()?;
+        let server: OwnedHandle = accept_peer_close_fixture(PEER_CLOSE_CASE, cutoff)?;
+        child.wait_ready(cutoff)?;
+        peer.check_component(server.as_handle())?;
+        let _time: Duration = remaining(cutoff)?;
+        close_fixture_handle(server)?;
+        let _time: Duration = remaining(cutoff)?;
+        let marker: &mut ChildStdin = child
+            .0
+            .stdin
+            .as_mut()
+            .ok_or("fixture marker pipe missing")?;
+        marker.write_all(&[CLOSED])?;
+        let _time: Duration = remaining(cutoff)?;
+        finish_peer_close(&mut child)
+    }
+
+    /// Retain the first observation reported by the original exited child.
+    /// # Errors
+    /// Preserve a failed observation, its exit status or an unconfirmed reap.
+    fn finish_peer_close(child: &mut FixtureChild) -> Check<()> {
+        let Err(original): Check<()> = child.finish_within(CLOSE_COLLECTION_WAIT) else {
+            return Ok(());
+        };
+        if !matches!(child.0.try_wait(), Ok(Some(_))) {
+            let killed: io::Result<()> = child.0.kill();
+            let reaped: Check<ExitStatus> = child.reap(Instant::now() + RETIRE_WAIT);
+            if reaped.is_err() {
+                let _diagnostic: io::Result<()> = writeln!(
+                    io::stderr().lock(),
+                    "peer-close child retirement unconfirmed: kill={killed:?}, reap={reaped:?}"
+                );
+                return Err(original);
+            }
+        }
+        let Some(stderr): Option<&mut ChildStderr> = child.0.stderr.as_mut() else {
+            return Err(original);
+        };
+        // This selected child creates no descendant process. Its terminal
+        // status makes this bounded read independent of live child progress.
+        let mut captured: Vec<u8> = Vec::new();
+        if stderr.take(1024).read_to_end(&mut captured).is_err() {
+            return Err(original);
+        }
+        let diagnosis: &[u8] = captured.strip_prefix(&[READY]).unwrap_or(&captured);
+        if diagnosis.is_empty() {
+            return Err(original);
+        }
+        Err(format!(
+            "{}; {original}",
+            String::from_utf8_lossy(diagnosis).trim_end()
+        )
+        .into())
     }
 
     /// Admit the real selected child through the original native endpoint worker.

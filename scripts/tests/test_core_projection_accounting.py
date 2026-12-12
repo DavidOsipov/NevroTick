@@ -17,6 +17,7 @@ class ProjectionAccountingTests(unittest.TestCase):
         recipes = (("public_case", (1, 3, 3, 1, 4, 12, 3, 15, 1, 2)),
                    ("private_case", (0,) * 10))
         for name, value in (("SOURCE_RECIPES", recipes), ("SOURCE_TESTS", ("public_test", "module::private_test")),
+                            ("CURRENT_SOURCE_TESTS", ("projection::public_test", "module::private_test")),
                             ("SOURCE_PRIVATE_WORK", {"predicate_attempts_upper": 12})):
             temporary = patch.object(MODULE, name, value)
             temporary.start(); self.addCleanup(temporary.stop)
@@ -38,6 +39,28 @@ class ProjectionAccountingTests(unittest.TestCase):
             self.assertTrue(result["projection_counter_observation_complete"])
             self.assertEqual(result["projection_observed_calls"]["projections"], 2)
             self.assertEqual(result["projection_profiles"]["private_case"]["projections"], 0)
+
+    def test_exact_current_names_preserve_case_binding_and_duplicate_detection(self) -> None:
+        """Both exact spellings share one case; other owners and duplicates refuse."""
+        current: str = "test projection::public_test ... " + self.row()
+        historical: str = "test public_test ... " + self.row()
+        for output in (current, historical, current.replace("\n", "\r\n")):
+            parsed: dict[str, object] = MODULE.projection_counts(output)
+            self.assertEqual(parsed["projection_partial_cases"], [])
+            self.assertEqual(list(parsed["projection_profiles"]), ["public_case"])
+        invalid: tuple[str, ...] = (
+            current.replace("projection::public_test", "foreign::public_test"),
+            current.replace("projection::public_test", "module::private_test"),
+            current.replace("projection::public_test", "projection::projection::public_test"),
+            current.rstrip("\n"), current + historical, historical + current,
+            current.replace("getters=15", "getters=16"))
+        for output in invalid:
+            with self.subTest(output=output), self.assertRaises(MODULE.Incomplete):
+                MODULE.projection_counts(output)
+        partial: str = "test projection::public_test ... " + self.row(values=(1,) + (0,) * 9)
+        self.assertEqual(MODULE.projection_counts(partial)["projection_partial_cases"], ["public_case"])
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.projection_counts(partial, require_complete=True)
 
     def test_missing_partial_and_present_zero_private_records_are_distinct(self):
         missing = MODULE.projection_counts("unrelated native output\n")
@@ -109,6 +132,18 @@ class ProjectionAccountingTests(unittest.TestCase):
 
 class CurrentProjectionRecipeTests(unittest.TestCase):
     """Independent retained-rate and appended-history source facts."""
+
+    def test_current_native_projection_identity_is_exact(self) -> None:
+        """An actual aggregate name retains its logical key and rejects a known swap."""
+        row: str = ProjectionAccountingTests.row("terms_admission", (0, 0, 0, 0, 0, 0, 0, 36, 48, 0))
+        current: str = "test projection::terms_admit_signed_zeros_and_reject_each_raw_invalid_field_in_order ... " + row
+        parsed: dict[str, object] = MODULE.projection_counts(current)
+        self.assertEqual(list(parsed["projection_profiles"]), ["terms_admission"])
+        self.assertEqual(parsed["projection_partial_cases"], [])
+        foreign: str = current.replace("projection::terms_admit_signed_zeros_and_reject_each_raw_invalid_field_in_order",
+                                       "projection::linear_anchors_agree_and_repeated_projection_preserves_original_identity_and_age")
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.projection_counts(foreign)
 
     def test_current_complete_source_reservation_keeps_new_rate_getters_and_append(self):
         calls = MODULE.full_package_reservation()["projection_reserved_calls"]

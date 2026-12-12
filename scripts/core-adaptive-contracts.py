@@ -251,3 +251,117 @@ def contract_examples() -> dict[str, dict[str, object]]:
         ["FixtureTrackingEstimate", "Default"], tracking_neighbor,
         neighbor_file=tracking_file)
     return cases
+
+
+PREPARED_LEGAL_NAME = "legal_prepared_adaptive_append"
+PREPARED_SUCCESS = "legal-prepared-adaptive-append"
+
+
+def prepared_append_legal_source() -> str:
+    """Return one bounded real consumer with drop, direct commit and legacy use.
+
+    One history and three checked rows exercise four completed preparations:
+    the first row is discarded then reissued, followed by one legacy append
+    and one prepared append. No external authority or clock effect is modeled.
+    """
+    return r'''use std::{error::Error,io,num::NonZeroU64};
+use time_core::{FixtureAdaptiveHistory,FixtureAdaptiveHistoryReport,FixtureContext,FixtureObservation,
+ PreparedFixtureAdaptiveAppend};
+use time_domain::{MonotonicNs,PhaseOffsetQ33,UtcCoordinateQ32,exchange_arithmetic};
+fn wrapper<'a>(attempt:PreparedFixtureAdaptiveAppend<'a>)->PreparedFixtureAdaptiveAppend<'a>{
+ attempt
+}
+fn main()->Result<(),Box<dyn Error>>{
+ let context:FixtureContext=FixtureContext::new(NonZeroU64::MIN,NonZeroU64::MIN,NonZeroU64::MIN);
+ let zero:UtcCoordinateQ32=UtcCoordinateQ32::new(0)?;
+ let phase:PhaseOffsetQ33=exchange_arithmetic(zero,zero,zero,zero)?.offset();
+ let first:FixtureObservation=FixtureObservation::new(context,MonotonicNs::new(0),phase,1.0)?;
+ let second:FixtureObservation=FixtureObservation::new(context,MonotonicNs::new(1_000_000_000),phase,1.0)?;
+ let third:FixtureObservation=FixtureObservation::new(context,MonotonicNs::new(2_000_000_000),phase,1.0)?;
+ let mut history:FixtureAdaptiveHistory=FixtureAdaptiveHistory::new(context,3)?;
+ let discarded:PreparedFixtureAdaptiveAppend<'_>=wrapper(history.prepare_append(first)?);
+ drop(discarded);
+ assert_eq!(history.sample_count(),0);
+ assert_eq!(history.auxiliary_count(),0);
+ assert_eq!(history.reference(),None);
+ assert!(history.report().is_none());
+ let reissued:PreparedFixtureAdaptiveAppend<'_>=wrapper(history.prepare_append(first)?);
+ reissued.commit();
+ assert_eq!(history.sample_count(),1);
+ assert_eq!(history.reference(),Some(MonotonicNs::new(0)));
+ history.try_append(second)?;
+ let complete:PreparedFixtureAdaptiveAppend<'_>=wrapper(history.prepare_append(third)?);
+ complete.commit();
+ assert_eq!(history.sample_count(),3);
+ assert_eq!(history.auxiliary_count(),0);
+ assert_eq!(history.reference(),Some(MonotonicNs::new(2_000_000_000)));
+ let report:&FixtureAdaptiveHistoryReport=history.report().ok_or_else(||io::Error::other("missing checked report"))?;
+ assert_eq!(report.context(),context);
+ assert_eq!(report.reference(),MonotonicNs::new(2_000_000_000));
+ assert_eq!(report.selection().statistics().line().phase_seconds().to_bits(),0);
+ println!("legal-prepared-adaptive-append");
+ Ok(())
+}
+'''
+
+
+def prepared_append_examples() -> dict[str, dict[str, object]]:
+    """Add separate preparation probes without changing the frozen legacy registry.
+
+    The shared external executor must first run the genuine legal consumer.
+    Five negative specimens require their exact compiler code, source and line;
+    their presence here establishes no compilation or metric qualification.
+    """
+    neighbor: str = "prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once"
+    imports: str = "use time_core::{AdaptiveHistoryError,PreparedFixtureAdaptiveAppend};\n"
+    cases: dict[str, dict[str, object]] = {
+        PREPARED_LEGAL_NAME: {"source": prepared_append_legal_source(), "code": None},
+    }
+    cases["adaptive_prepared_private_update"] = _negative(
+        imports + "fn bypass(value:PreparedFixtureAdaptiveAppend<'_>){\n",
+        " let _=PreparedFixtureAdaptiveAppend{..value};", "E0451",
+        ["PreparedFixtureAdaptiveAppend", "private"], neighbor)
+    cases["adaptive_prepared_exclusive_owner"] = _negative(
+        imports + "fn bypass(history:&mut FixtureAdaptiveHistory,first:FixtureObservation,"
+        "second:FixtureObservation)->Result<(),AdaptiveHistoryError>{\n"
+        " let prepared:PreparedFixtureAdaptiveAppend<'_>=history.prepare_append(first)?;\n",
+        " history.try_append(second)?;\n prepared.commit();\n Ok(())", "E0499",
+        ["history", "mutable"], neighbor)
+    # This diagnostic belongs to the second consuming call, on its own line.
+    cases["adaptive_prepared_double_commit"] = _negative(
+        imports + "fn bypass(value:PreparedFixtureAdaptiveAppend<'_>){\n value.commit();\n",
+        " value.commit();", "E0382", ["value", "moved"], neighbor)
+    cases["adaptive_prepared_clone_bound"] = _negative(
+        imports + "fn require_clone<T:Clone>(){}\nfn bypass(){\n",
+        " require_clone::<PreparedFixtureAdaptiveAppend<'static>>();", "E0277",
+        ["PreparedFixtureAdaptiveAppend", "Clone"], neighbor)
+    cases["adaptive_prepared_copy_bound"] = _negative(
+        imports + "fn require_copy<T:Copy>(){}\nfn bypass(){\n",
+        " require_copy::<PreparedFixtureAdaptiveAppend<'static>>();", "E0277",
+        ["PreparedFixtureAdaptiveAppend", "Copy"], neighbor)
+    return cases
+
+
+def prepared_append_must_use_example() -> dict[str, object]:
+    """Return the bare forwarded-token lint control for the existing lint receiver.
+
+    This specimen belongs to its own sealed negative development lane, followed
+    by exact lint-cause validation. It does not enter the legacy E-code registry
+    or broaden the Session dispatcher reserved for the Phase/Step specimen.
+    """
+    source: str = '''#![deny(unused_must_use)]
+use time_core::PreparedFixtureAdaptiveAppend;
+fn wrapper<'a>(attempt:PreparedFixtureAdaptiveAppend<'a>)->PreparedFixtureAdaptiveAppend<'a>{attempt}
+fn bypass(attempt:PreparedFixtureAdaptiveAppend<'_>){
+ wrapper(attempt);
+}
+fn main(){}
+'''
+    return {
+        "source": source, "code": "unused_must_use", "call": "wrapper(attempt);",
+        "tokens": ["unused", "PreparedFixtureAdaptiveAppend"], "line": 5,
+        "external_legal_neighbor": {
+            "file": "crates/time-core/tests/adaptive_history.rs",
+            "test": "prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once",
+        },
+    }

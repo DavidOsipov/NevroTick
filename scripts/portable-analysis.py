@@ -3384,7 +3384,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                        'additional kills.',
                                           'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
                                                            'crates/time-core/src/regression/chart.rs': '0fc742078c64188420acd27e1d52682201e35650d1b8d76e4b150b68660e7332',
-                                                           'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d'}},
+                                                           'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d'}},
  'PHASE-STEP-ADAPTIVE-DISJOINT-MANTISSA': {'source_sha256': 'e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0',
                                            'descriptor_sha256': '2132c58e9497679f4d3fca0cfdbc9b38f3cdd5435b64e5025115dd147d79e02d',
                                            'diff_sha256': 'a243b91fcb97db38fa229832698b71c7095bf764427cee69f0524c3653c99d91',
@@ -3434,7 +3434,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                              'every later checked bound/output remain identical. No kill '
                                              'credit.',
                                 'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
-                                                 'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                 'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
                                                  'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
@@ -3454,7 +3454,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                  'work bound; no timing equality or kill is claimed.',
                                     'dependencies': {'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                      'crates/time-core/src/reference_input/rate_delivery.rs': '517a9d3d91af14eabb02efc1f6621a246447fe8df2b232b6e8e23d746281c407'},
-                                    'product_dependencies': {'crates/time-domain/src/lib.rs': 'd1314aa80fc705d410e747de555d79d0a8a63d16b2ff5877e1012ce60ef039ab'}},
+                                    'product_dependencies': {'crates/time-domain/src/lib.rs': 'a379547c310733684b138579e6e5d5e3705251292c2d03e56d26edc23e23efcf'}},
  'PHASE-STEP-DURATION-MIN-EQUALITY': {'source_sha256': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                       'descriptor_sha256': '3e549db6cddbf9f4a2aad9916d289b42652bbdc85c779b8bef46cf18080711f1',
                                       'diff_sha256': '03df83e5ed40191199c793f6e7d6ef4b6db89ea1de7f903cec44690ae34641fa',
@@ -3477,7 +3477,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                    'bounds, so reduction produces canonical ZERO without '
                                                    'products/outward failures. Extra work is bounded to four '
                                                    'pure pairs. No kill credit.',
-                                      'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                      'dependencies': {'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                        'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                        'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
                                       'product_dependencies': {'crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs': '81810b88c2e856e8bcd861a53b775deee2d479f7ed494281659ed70dffd536c7'}},
@@ -3494,7 +3494,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                        'requested-debt operand. Zero additional kills.',
                                           'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                            'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
-                                                           'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                           'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                            'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
  'PHASE-STEP-ISSUED-NEGATIVE-OVERSHOOT': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
                                           'descriptor_sha256': '56ff81b0519eebce56df304952508d9cd3693282a57bf1a661942cae2c95840f',
@@ -3509,7 +3509,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                        'additional kills.',
                                           'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                            'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
-                                                           'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                           'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                            'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
  'PHASE-STEP-ISSUED-POSITIVE-DIRECTION': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
                                           'descriptor_sha256': '86932744c3181cd0b61e6db350ebc8153afab283db3c3a1865c8522399d747d9',
@@ -3525,7 +3525,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                        'are unchanged. Zero additional kills.',
                                           'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                            'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
-                                                           'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                           'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                            'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
  'PHASE-STEP-ISSUED-POSITIVE-OVERSHOOT': {'source_sha256': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',
                                           'descriptor_sha256': '328c4ba5ed13f87ad15471ea38deb58df41f3ff594f4eefa4a76978182df0b4d',
@@ -3541,7 +3541,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                        'remain unchanged. Zero additional kills.',
                                           'dependencies': {'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                            'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
-                                                           'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                           'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                            'crates/time-core/src/regression/chart/roundoff/phase_plan.rs': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa'}},
  'PHASE-STEP-NEGATIVE-CLAMP-EQUALITY': {'source_sha256': '74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa',
                                         'descriptor_sha256': 'b35d35a1699ad4159b786de410c93451d18fde02a432598e54e5302b0bb3341d',
@@ -3553,7 +3553,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                      'negative-cap bits. Selecting bound or quotient yields '
                                                      'identical subsequent requests, bounds, errors and '
                                                      'effects. No kill credit.',
-                                        'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                        'dependencies': {'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                          'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
                                                          'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                          'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
@@ -3570,7 +3570,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                      'returns identical bits. Negative-branch order, '
                                                      'aggregate/error arithmetic, output admission and '
                                                      'effects agree. No kill credit.',
-                                        'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                        'dependencies': {'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                          'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
                                                          'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                          'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
@@ -3597,7 +3597,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                      'The signed-zero shortcut, checked product, exponent, '
                                                      'later exact comparisons, errors and effects are '
                                                      'unchanged. No kill credit.',
-                                        'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                        'dependencies': {'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                          'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                          'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                          'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
@@ -3613,7 +3613,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                    'extra exact work cannot introduce a new error. '
                                                    'Signed-zero/zero-span, raw admission, representability, '
                                                    'outputs and effects agree. No kill credit.',
-                                      'dependencies': {'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                      'dependencies': {'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                        'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                        'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                        'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf'},
@@ -3630,7 +3630,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                     'including manual chart and automatic intent callers. No '
                                                     'kill credit.',
                                        'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
-                                                        'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                        'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                         'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs': '541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf',
@@ -3647,7 +3647,7 @@ PHASE_STEP_CURRENT_EQUIVALENCE_REVIEWS: dict[str, PhaseStepEquivalenceReview] = 
                                                     'method domain. Manual and automatic intent callers '
                                                     'agree. No kill credit.',
                                        'dependencies': {'crates/time-core/src/regression/chart/roundoff.rs': 'ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc',
-                                                        'crates/time-core/src/regression.rs': 'fdc2fce3b2f5c98238c5be80a0d0a7f43cc02f678c69581857e4f310c75cc56d',
+                                                        'crates/time-core/src/regression.rs': '79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d',
                                                         'crates/time-domain/src/clock.rs': 'beca67da84fc7a4717dd6f35325ec1308d4a7e5b6c2ad30dfc65392f94bbde51',
                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan.rs': '06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9',
                                                         'crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs': '48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694',

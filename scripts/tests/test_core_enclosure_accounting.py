@@ -84,6 +84,37 @@ class EnclosureAccountingTests(unittest.TestCase):
         with self.assertRaises(MODULE.Incomplete):
             MODULE.enclosure_counts(good.replace("latest_linear_anchor_has_exact_q33_endpoints", "unowned"))
 
+    def test_current_native_names_preserve_exact_case_and_incomplete_outcomes(self) -> None:
+        """Current wrappers retain logical keys and every original admission limit."""
+        current: str = "test projection_enclosure::latest_linear_anchor_has_exact_q33_endpoints ... " + self.row()
+        parsed: dict[str, object] = MODULE.enclosure_counts(current)
+        self.assertEqual(list(parsed["enclosure_profiles"]), ["linear_latest"])
+        self.assertEqual(parsed["enclosure_partial_cases"], [])
+        invalid: tuple[str, ...] = (
+            current.replace("projection_enclosure::", "foreign::"),
+            current.replace("projection_enclosure::", "projection_enclosure::projection_enclosure::"),
+            current.replace("latest_linear_anchor_has_exact_q33_endpoints",
+                            "older_linear_anchor_retains_its_larger_distance_and_original_age"),
+            current.rstrip("\n"), current.replace("getters=211", "getters=212"),
+            current.replace("histories=1", "histories=01"))
+        for output in invalid:
+            with self.subTest(output=output), self.assertRaises(MODULE.Incomplete):
+                MODULE.enclosure_counts(output)
+        partial: str = current.replace("getters=211", "getters=210")
+        self.assertEqual(MODULE.enclosure_counts(partial)["enclosure_partial_cases"], ["linear_latest"])
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.enclosure_counts(partial, require_complete=True)
+
+    def test_current_and_historical_spellings_cannot_duplicate_a_case(self) -> None:
+        """The two spellings share one duplicate key; complete raw rows still pass."""
+        historical: str = "test latest_linear_anchor_has_exact_q33_endpoints ... " + self.row()
+        current: str = "test projection_enclosure::latest_linear_anchor_has_exact_q33_endpoints ... " + self.row()
+        for output in (historical, current, current.replace("\n", "\r\n")):
+            self.assertEqual(MODULE.enclosure_counts(output)["enclosure_counter_records"], 1)
+        for output in (historical + current, current + historical):
+            with self.subTest(output=output), self.assertRaises(MODULE.Incomplete):
+                MODULE.enclosure_counts(output)
+
     def test_complete_reservation_cannot_borrow_legacy_or_projection_telemetry(self):
         reservation = MODULE.full_package_reservation()
         work = reservation["enclosure_reserved_source_work_uppers"]

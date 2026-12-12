@@ -141,10 +141,10 @@ pub use regression::{
     FixtureStandardErrors, FixtureTrackingEstimate, FixtureTrackingField,
     FixtureTrackingProjectionError, FixtureTrackingStep, HistoryError, InsufficientFixture,
     NormalizationComponent, NormalizationError, NormalizationStep, ObservationError, PointField,
-    PointIssue, PreparedFixtureInput, ResidualError, ResidualField, ResidualIssue, ResidualStep,
-    fit, prepare_fixture_input, project_fixture_adaptive_anchor, project_fixture_adaptive_tracking,
-    project_fixture_anchor, residual_statistics, select_fixture_runs,
-    select_fixture_runs_with_retained,
+    PointIssue, PreparedFixtureAdaptiveAppend, PreparedFixtureInput, ResidualError, ResidualField,
+    ResidualIssue, ResidualStep, fit, prepare_fixture_input, project_fixture_adaptive_anchor,
+    project_fixture_adaptive_tracking, project_fixture_anchor, residual_statistics,
+    select_fixture_runs, select_fixture_runs_with_retained,
 };
 
 pub use selection::{

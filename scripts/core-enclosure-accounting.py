@@ -53,6 +53,25 @@ SOURCE_TESTS = (
     "projection_enclosure::enclosure_guards::enclosure_private_fractions",
     "projection_enclosure::enclosure_guards::enclosure_private_errors",
 )
+# Exact current integration names paired with the historical names above.
+# Logical case IDs and every source recipe remain unchanged.
+CURRENT_SOURCE_TESTS: tuple[str, ...] = (
+    "projection_enclosure::latest_linear_anchor_has_exact_q33_endpoints",
+    "projection_enclosure::older_linear_anchor_retains_its_larger_distance_and_original_age",
+    "projection_enclosure::tiny_radius_is_enclosed_before_binary64_endpoint_rounding_can_erase_it",
+    "projection_enclosure::public_half_tick_centers_round_outward_for_both_signs",
+    "projection_enclosure::public_fraction_cancellation_has_independent_endpoint_exactness",
+    "projection_enclosure::disjoint_subtick_fixture_operands_can_have_overlapping_integer_enclosures",
+    "projection_enclosure::signed_zero_terms_and_computed_radius_survive_original_projection_retention",
+    "projection_enclosure::valid_large_radius_projection_is_rejected_without_changing_history_or_input",
+    "projection_enclosure::actual_source_labels_and_complete_context_survive_repeated_reads_and_copy",
+    "projection_enclosure::enclosure_guards::enclosure_private_rules",
+    "projection_enclosure::enclosure_guards::enclosure_private_admission",
+    "projection_enclosure::enclosure_guards::enclosure_private_facts",
+    "projection_enclosure::enclosure_guards::enclosure_private_ranges",
+    "projection_enclosure::enclosure_guards::enclosure_private_fractions",
+    "projection_enclosure::enclosure_guards::enclosure_private_errors",
+)
 SOURCE_PRIVATE_CASE_WORK = {
     "rules": {"source_helper_entries_upper": 86, "raw_garde_validate_calls_upper": 0},
     "admission": {"source_helper_entries_upper": 194, "raw_garde_validate_calls_upper": 36},
@@ -97,9 +116,10 @@ _DECIMAL = r"(0|[1-9][0-9]{0,19})"
 def _recipes():
     """Require a finite exact source/test-name inventory before interpreting rows."""
     if (type(SOURCE_RECIPES) is not tuple or not 0 < len(SOURCE_RECIPES) <= 32
-            or type(SOURCE_TESTS) is not tuple or len(SOURCE_TESTS) != len(SOURCE_RECIPES)
-            or len(set(SOURCE_TESTS)) != len(SOURCE_TESTS)
-            or any(type(name) is not str or not 0 < len(name) <= 256 for name in SOURCE_TESTS)):
+            or any(type(tests) is not tuple or len(tests) != len(SOURCE_RECIPES)
+                   or any(type(name) is not str or not 0 < len(name) <= 256 for name in tests)
+                   or len(set(tests)) != len(tests)
+                   for tests in (SOURCE_TESTS, CURRENT_SOURCE_TESTS))):
         raise Incomplete("Enclosure named source recipes/test inventory are pending.")
     result = {}
     for case, values in SOURCE_RECIPES:
@@ -116,17 +136,22 @@ def case_recipes():
     return {case: dict(zip(FIELDS, counts, strict=True)) for case, counts in _recipes().items()}
 
 
-def enclosure_counts(output, *, require_complete=False):
+def enclosure_counts(output: str, *, require_complete: bool = False) -> dict[str, object]:
     """Parse complete native lines, retaining missing and failed-prefix attempts.
 
     Exact source recipe completion is neither a native outcome nor an assertion
     pass. Only the separately named private recipes may report all-zero public
     attempts, and they still reserve their actual private work independently.
+    Returned keys are logical cases; refusal raises Incomplete without I/O or
+    mutation. Neither accepted spelling proves current-profile execution.
     """
     if type(output) is not str or len(output) > MAX_OUTPUT_CHARACTERS or type(require_complete) is not bool:
         raise Incomplete("Enclosure observations require bounded text and Boolean completeness mode.")
-    recipes = _recipes()
-    progress = r"(?:test (?:" + "|".join(re.escape(name) for name in SOURCE_TESTS) + r") \.\.\. )?"
+    recipes: dict[str, tuple[int, ...]] = _recipes()
+    native_names: dict[str, tuple[str, str]] = dict(zip(
+        recipes, zip(SOURCE_TESTS, CURRENT_SOURCE_TESTS, strict=True), strict=True))
+    progress: str = r"(?:test (?:" + "|".join(
+        re.escape(name) for pair in native_names.values() for name in pair) + r") \.\.\. )?"
     pattern = re.compile(progress + MARKER + r" case=([a-z_]+)"
                          + "".join(" " + field + "=" + _DECIMAL for field in FIELDS))
     recorded = {}
@@ -144,8 +169,8 @@ def enclosure_counts(output, *, require_complete=False):
         if (case not in recipes or case in recorded or any(value > U64_MAX for value in values)
                 or any(value > maximum for value, maximum in zip(values, recipes.get(case, ()), strict=True))):
             raise Incomplete("Enclosure case is unknown, duplicated or exceeds its source recipe.")
-        if raw.startswith("test ") and not raw.startswith(
-                "test " + SOURCE_TESTS[list(recipes).index(case)] + " ... "):
+        if raw.startswith("test ") and not any(raw.startswith(
+                "test " + name + " ... ") for name in native_names[case]):
             raise Incomplete("Enclosure libtest prefix names a different source case.")
         if not any(values) and any(recipes[case]):
             raise Incomplete("Public enclosure case reports no prepaid source attempt.")

@@ -721,6 +721,16 @@ def _profile_families() -> tuple[_ProfileFamily, ...]:
     )
 
 
+def _native_test_spellings(test: str) -> tuple[str, ...]:
+    """Return only known retained/current wrappers for a registered producer.
+
+    The twelve public lifecycle tests moved under the aggregate module. Other
+    registered unit producers retain their exact spelling. This pure mapping
+    changes no logical case, recipe, count or execution qualification.
+    """
+    return (test, 'combination_lifecycle::' + test) if test in LIFECYCLE_SOURCE_TESTS else (test,)
+
+
 def _registered_rows(output: str, *, bridge_zero_prefix: CaughtBridgeZeroPrefix | None = None,
                      ) -> dict[str, dict[str, tuple[int, ...]]]:
     """Validate every registered row once, including families another caller ignores.
@@ -738,7 +748,9 @@ def _registered_rows(output: str, *, bridge_zero_prefix: CaughtBridgeZeroPrefix 
     families = _profile_families()
     patterns: dict[str, re.Pattern[str]] = {}
     for family in families:
-        progress = r"(?:test (?:" + "|".join(re.escape(name) for name in family.tests) + r") \.\.\. )?"
+        progress: str = r"(?:test (?:" + "|".join(
+            re.escape(native) for test in family.tests for native in _native_test_spellings(test)
+        ) + r") \.\.\. )?"
         patterns[family.marker] = re.compile(progress + re.escape(family.marker) + r" case=([a-z_]+)"
                                           + "".join(" " + field + "=" + _DECIMAL for field in family.fields))
     result: dict[str, dict[str, tuple[int, ...]]] = {family.marker: {} for family in families}
@@ -768,7 +780,9 @@ def _registered_rows(output: str, *, bridge_zero_prefix: CaughtBridgeZeroPrefix 
                         and values == (0, 0, 0, 0)))):
                 raise Incomplete("Profile case is unknown, duplicated or exceeds its source ceiling.")
             expected_test = dict(zip(family.recipes, family.tests, strict=True))[case]
-            if line.startswith("test ") and not line.startswith("test " + expected_test + " ... "):
+            if line.startswith("test ") and not any(
+                    line.startswith("test " + native + " ... ")
+                    for native in _native_test_spellings(expected_test)):
                 raise Incomplete("Profile case and native test identity disagree.")
             result[family.marker][case] = values
             found = True

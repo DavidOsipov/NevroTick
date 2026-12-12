@@ -32314,6 +32314,177 @@ Core admission or clock effect executed. An event also carries no physical
 timing envelope. W11-W01 calibration and the independent trust, date, scale
 and quality prerequisites continue to gate positive sample admission.
 
+On `64a5aaa`, independent source review identified a Broker-owned named event
+as a candidate for wait-only access. The Broker would create the object with a
+protected DACL, refuse a name collision and hold the original handle. The
+authenticated Engine would open it with `SYNCHRONIZE` and bind it to the
+original channel and revision. Effective access under the intended tokens
+and exact object identity still require an admitted inert case. The existing
+overlapped pipe reader exposes breakage when its original I/O settles. At
+re-entry, hold user-space retirement at a barrier, keep the Broker alive and
+the event clear, arm one original read, break the peer connection and observe
+the final consuming wait. Acceptance refutes the proposed gate. Refusal
+establishes that interleaving alone. Collect original I/O completion before
+releasing its resources. See [event opening](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-openeventw),
+[synchronization rights](https://learn.microsoft.com/en-us/windows/win32/sync/synchronization-object-security-and-access-rights)
+and [overlapped I/O](https://learn.microsoft.com/en-us/windows/win32/sync/synchronization-and-overlapped-input-and-output).
+
+**Close-before-notification fixture case — 12 December 2026.** The
+`security-local-ipc`, `qa-integration-tests` and
+`qa-state-concurrency-lifecycle` review found that the existing Stop case
+collects disconnect only after Broker retirement. The body-write case
+observes a read event for delivered bytes. The immediate
+post-close observation therefore needs a separate case.
+
+The separate Windows selector
+`native_pipe_pair::duplex_tests::pending_reply_read_observes_peer_close_before_control_wake`
+keeps one empty same-process pipe, one original client read and one clear
+control event. The live observation must time out at zero with the read
+still pending. After checked release of the sole server handle, with the
+fixture process still alive and no control or retirement published, the
+test takes one zero-time wait and collects the original read. Passing
+requires a completion wake followed by terminal disconnect on that read.
+The first outcome decides the case. A later bounded drain diagnoses
+settlement. Cancellation handles refusal cleanup and keeps the original operation resources
+until terminal collection or existing fail-fast. See the Windows contracts
+for [checked handle close](https://learn.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-closehandle),
+[immediate wait](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-waitformultipleobjects)
+and [nonwaiting overlapped readback](https://learn.microsoft.com/en-us/windows/win32/api/ioapiset/nf-ioapiset-getoverlappedresult).
+
+A fresh source review found that a late drain failure could replace the
+first observation in the report. The revised case preserves the immediate
+wake and read result as primary, records later settling separately and
+uses the shared reply cleanup. Independent recheck accepted that
+correction. This same-process test isolates native I/O. The respective
+owners retain the service-token, cross-process identity, transport
+selection, physical mapping and Core admission gates.
+
+Rust 1.100.0 formatting, all six graph commands and MSVC all-targets
+Clippy passed for the reviewed 1,010-input service fixture
+`7fd56d8ff94ea74600b6c58b80dedf390faa52e4c6b394d6b69d31979823e65c`.
+The runner checked its input and staging bookends. The first source
+candidate also passed both configured lanes and retains separate receipts.
+The revised receipts under `pipe-close-discriminator-20261212.NukYmH2I/`
+are:
+
+| Record | SHA-256 |
+| --- | --- |
+| `pipe-close-reviewed-graph.json` | `6c4c12698ae2628bd2717d3ea848e67c397775d43243d13b664688f120e25277` |
+| `pipe-close-reviewed-msvc.json` | `43a1fa1349f74424a299b5e01a20d6a42d4fcb81b445dd796a84a4589cf86fbc` |
+
+**One native case completed.** The maintained link consumed the same
+1,010-input source and Git index epoch. Its full source checkpoint passed
+241 fixture and 106 platform tests in each of the ordinary and optimized
+GNU profiles. A separate readback matched all command compiler and
+vendor mounts and the per-executable rosters. Link and independent PE/PDB
+readback passed for the release AMD64 libtest. Its read-only data contains
+the exact new selector. Linked PE SHA-256
+`80ce91b5a2ca35ebf88b665eab4e3b6ca490f25e29a578dbbd61d093c77d4e87`.
+Matching PDB SHA-256
+`e2984db7f7bfad42cdcd1891d9235a313008d4e1981b5187349f0f3e17fe8fb2`.
+
+The owned offline Sandbox ran build 26100 under the elevated Sandbox
+login with zero active non-loopback interfaces. Its import
+`VCRUNTIME140.dll` was initially absent. The pinned Microsoft redistributable
+14.51.36247.0 passed its guest hash, signature and version checks and
+installed successfully. Runtime version readback passed. This is a
+provisioned laboratory result. Before dispatch the Windows host had
+2,137 MB available physical memory, above the existing 2,048 MB floor.
+
+The guest rehashed the exact PE and ran one serial exact ignored selector.
+Guest exit 0 and the single named passing result establish the required
+live pending read and immediate completion and disconnect after the
+acknowledged peer close. The fixture kept the process alive and control
+clear. The owned guest was destroyed, final inventory was empty, and the
+owned host staging files were removed. Native collection consumed about
+201 seconds of the six-minute allowance. This observes one same-process
+interleaving. The next step is to exercise the original handles under
+distinct admitted Engine and Broker tokens, with original-channel
+replacement and the final serialized history check. Current trust,
+physical timing and positive Core admission retain their separate gates.
+
+| Record under `pipe-close-libtest-20261212.ggRInMgK/` | SHA-256 |
+| --- | --- |
+| `pipe-libtest-graph.json` | `199c35433734eeb411005f3eac3e4041026ea72eb7453f7ad0d0c82fa9f4828f` |
+| `pipe-libtest-source.json` | `bd56dd7c3ed379dddb6b940293fcb46804429eff03827d2b32b5c16ba7ce77b8` |
+| `link.json` | `e1b2b3ed1f04060163e0ba77bdd0eee8fa01c6bf89762d2b639c5c8e2635e860` |
+| `native-observation.json` | `9a35df7419b4248fd03c2b260b5f313b665535984a0cf53a770276145a7a4762` |
+
+**Distinct-process close observation — 12 December 2026.** The next bounded
+S2.1/W11-W02 slice uses the existing retained-child supervisor and original
+native pipe. The parent keeps the sole accepted server handle and stays
+alive after checked closure. The child independently checks the original
+parent image and primary token, queues its read and proves zero-time
+Timeout with Pending before release. A private acknowledgment follows the
+checked server close. The child's first subsequent zero-time wait must
+report Completion and its original read must report Disconnected with
+no pending operation and no control notification. It reobserves the
+retained parent token and liveness before returning.
+
+The integration and native stages applied `plan-code-change`,
+`implement-rust`, `implement-rust-contracts`, `qa-integration-tests`,
+`qa-state-concurrency-lifecycle`, `qa-fault-recovery`,
+`qa-environment-preflight`, `manage-windows-sandbox`,
+`qa-independent-review`, `qa-context-checkpoint` and
+`qa-final-qualification`. The intended exit was one same-account,
+distinct-process native observation, with first failure preserved and
+bounded retirement of the original child and I/O. The source budget
+included the first graph and source attempt, one causal lint repair,
+the corrected checkpoint and one link. The native budget was one selector
+within six minutes; no native repair or mutation campaign ran.
+
+The first source run stopped at MSVC Clippy for `similar_names` and
+`type_complexity`. Renaming the accept cleanup error and narrowing the
+barrier result to one byte repaired those diagnostics. Fresh source review
+then found incomplete child diagnostics, an insufficient retirement wait,
+a missing post-acknowledgment cutoff observation and a missing final token
+recheck. The corrected fixture retains the first failure before draining,
+collects at most 1,024 diagnostic bytes after child termination, closes the
+cutoff after acknowledgment and reobserves the original token. Independent
+recheck found no remaining blocker within this scope.
+
+The corrected 1,010-input fixture candidate
+`8513ebcb0d14c9598ad4fa527d48c34de68d03555ff63841be9e2c5a15fdb437`
+passed all six graph and twelve source commands, including MSVC Clippy.
+Both GNU profiles passed 241 fixture and 106 platform cases. Independent
+readback matched every source blob, command mount and per-executable test
+roster. The maintained link passed and the PE/PDB readback matched GUID
+`2cd11500-c5cb-fc5a-4c4c-44205044422e`, age 1. An initial readback used
+the label without the generated `cross-` prefix and found no receipt;
+reading the actual reported path passed without rebuilding.
+
+The exact release AMD64 image SHA-256 is
+`18e542f1f6f606ecfd7405b57749f38fa4809833ee74ad69601b1d38dd869b7f`.
+The paired PDB SHA-256 is
+`afa3cd40eef711d09199a7a21de51824ce2659fc9c2467d1612de9ab314d8dfa`.
+One fresh offline Sandbox, Windows build 26100 x64, ran the exact ignored
+selector `host::private_clock_status::tests::distinct_peer::native_distinct_peer_close_reaches_original_pending_read`.
+The provisioned VC runtime passed the existing pinned installer, signature,
+version and post-install checks. Host available physical memory was
+10,300 MB before launch and 5,568 MB before payload. The named parent test
+passed, guest exit 0, with 292 cases filtered. It spawned and collected its
+original child from the same exact image. Collection took 126 seconds of
+the six-minute native allowance. The owned guest was destroyed and final
+Sandbox inventory was empty.
+
+The private acknowledgment and thread scheduling separate close from the
+first read observation. This result establishes the sampled interleaving;
+it gives no atomic close-to-observation latency guarantee. Both processes
+use the same elevated lab account. Intended service principals,
+Application Verifier/resource retention, original-channel replacement,
+withdrawal at final serialized Core history consumption, qualified
+physical mapping and positive admission retain their existing owners.
+Independent actor review found credentialed-lab launch evidence but no
+ready installed two-role provisioner with current process/token generations.
+W11-W05/W11-W10 re-entry needs that actual supplier, while W11-W01 remains held.
+
+| Record under `pipe-close-cross-process-20261212.dFGOzGON/` | SHA-256 |
+| --- | --- |
+| `pipe-process-reviewed-graph.json` | `43d0ccc62fb8f2001c41e35caeff476bbd2d5b187c3341f568b5f94f9ac28d1c` |
+| `pipe-process-reviewed-source.json` | `2c19c89527aab99a85a0cdb26e226f8432ddf6a0ae526cbd7f1c5a3a23639c00` |
+| `link.json` | `a7a1f4db2be47d7cbfd786ede7b3229237f513f374d74de2ef0b213627f46ea7` |
+| `native-observation.json` | `9d2b5b123dfa4fe9afde7f2b66203b1a29801e22cd9c0242569d7f1527d5817d` |
+
 ###### Consume-once admission handoff for original joined protected receipts — 27 November 2026
 
 **Current source child. Implementation and configured development checks passed.
@@ -41931,3 +42102,614 @@ Clippy. The Windows-only test was compiled in that target row.
 | --- | --- |
 | `gnu-ke-final/verification.json` | `c46e87f9654191e3c817153865d4b4d21ab4943d0200994d159b56abd18e0946` |
 | `windows-ke-final/verification.json` | `ae268a6cc9328e0dd21e0064561f56845ac70547b7aab6ee20c881dfb23f4dfb` |
+
+### Refresh the closed Core Phase/Step basis — 12 December 2026
+
+S1.3 and S2.1, CHECK-7/10/11/14/25. On signed main `64a5aaa`,
+`plan-code-change`, `qa-context-checkpoint`, `qa-regression-selection`,
+`qa-environment-preflight` and `qa-independent-review` reconciled the
+[previous closed binding](s1.3-source-selection-readiness.md#b1-observer-fixture-shared-input-rebinding--6-december-2026)
+with the complete 861-input product digest
+`4f67e3984cd4ec56d1da032c7f92882c42850d65b72844c10d21ade034cb1901`.
+Eight of the 72 protected inputs had changed. The nine Core owners, grouped
+test source, 16 lock records reachable from local `time-core` and the 22
+reviewed argument sections match their previous basis. The held 1,531
+descriptors and 790 baseline / 672 coverage rosters keep their exact contents.
+
+The actual policy reader refused a candidate-only refresh. The reviewed
+time-domain crate root gained the `LeapAtDayEnd` re-export, changing one
+of 87 dependency occurrences in the current equivalence catalog.
+Independent source review followed `PHASE-STEP-CLOCK-ORDER-RECHECK` through
+the unchanged four clock imports, checked subtraction and Map refusal.
+The current catalog pin now binds the changed crate root. The prior catalog
+pin, retained fixture, original mutation descriptors and reviewed rationale
+remain available. This is ordinary mutation-evidence custody. No formal
+proof, mutation run, kill or adjusted score follows.
+
+The source check requires the real reader to accept the 72 protected inputs
+and 22 current entries, and to refuse the historical crate root even after
+candidate metadata is rebound. The real mutation guard must still refuse.
+The current line gate may run once with the exact frozen GNU roster and
+restored, independently readmitted vendor and stable tools under the
+existing 300-second coverage bound. No mutation execution is authorized by
+this slice. Preserve the 95% per-file gate, all prior incomplete outcomes
+and the requirements for fresh campaign admission.
+
+The [Rust product job](https://github.com/DavidOsipov/NevroTick/actions/runs/48823560961/job/150118618181)
+ran Core and Engine tests, doctests and optimized tests in the default and
+explicit KE profiles. The [repository security gate](https://github.com/DavidOsipov/NevroTick/actions/runs/48823560829)
+passed. Its internal CodeQL jobs and the Rust workflow's inert service job
+skipped. The separate [Rust CodeQL job](https://github.com/DavidOsipov/NevroTick/actions/runs/48823559403/job/150118623195)
+passed with 637 of 700 files extracted without errors and 63 with errors.
+These exact-commit observations establish neither the Phase/Step line gate
+nor native withdrawal, qualified physical mapping or positive Core admission.
+
+The exact policy reader accepted all 72 protected inputs and 22 equivalence
+records. The campaign guard refused from that same admitted policy. Under
+read-only, network-isolated CPython 3.12.3, 113 Phase/Step and 198 portable
+analysis tests passed. The stale-root refusal uses the exact archived bytes
+after rebinding candidate metadata.
+
+The first preflight could not set up a nested UID map with its inherited
+process filesystem. A private PID namespace fixed that preflight. The
+subsequent runner setup stopped at `Permission denied: '/dev/null'` with no
+executed lane. A minimal subprocess check reproduced the denial and passed
+with a private device mount. The corrected setup kept the read-only source,
+network isolation, 5.5 GiB scratch cap and existing deadlines.
+
+The admitted GNU coverage run then passed all 672 frozen test names on the
+861-input candidate. Independent readback matched the raw named successes
+and all nine LLVM file counts. Each owner exceeded the 90% executable-line
+gate, from 1,768/1,901 (93.00%) for `phase_plan` to 182/182 (100%) for
+`automatic_numeric`. This run measured executable lines. Mutation and the
+combined role verdict remain open. No mutants ran. The Core QA owner's
+next campaign still requires separate whole-owner method, budget and
+admission review under the existing 95% gate.
+
+| Record under `core-phase-step-20261212.j5KoPnv5/` | SHA-256 |
+| --- | --- |
+| `python-controls-final.log` | `0516df6122aebfda83587e2d92f0379c211ec3d5890e18782eca7500375b1287` |
+| `coverage-incomplete-device/verification.json` | `05ffcdbd54d4fc44ffb317da6f8bec36c37201367a737f413fa1991c6a3310ca` |
+| `verification.json` | `74c732d6892c7fea0df5382173825b22b0df7976583941a78f9509e86471f1b1` |
+| `raw-coverage.json` | `b1defdc5bfbacf05d133037d90d36f28cd38acd093b32f4d555ab463099f8972` |
+
+### AUD14-T1 — verify original native capture history after joined refusal
+
+S2.1, W11-W01 and CHECK-24/25/27. The Windows paired-job control now compares
+each receipt's public capture triple with the original packet history behind
+that receipt. The prior assertion only established that a span could be formed.
+The new comparison distinguishes a substituted, still-ordered triple from the
+original even when the typed opening read refusal removes checked spans. The
+healthy and unaffected second-job receipts pass through the same assertion.
+Acquisition, receiving decisions, history publication and fixture lifetimes
+use their existing code.
+
+The `plan-code-change`, `implement-rust`, `implement-rust-contracts`,
+`qa-integration-tests`, `qa-environment-preflight` and
+`qa-regression-selection` checkpoint on `64a5aaa` plus this test
+used Rust 1.100.0, the reviewed vendor, and the explicit
+`ke-association-prototype` profile. Formatting, target graph, all-targets
+`cargo check` and Clippy with warnings denied passed for
+`x86_64-pc-windows-msvc`. All five isolated command results and source/tool
+bookends passed for the 861-input product candidate
+`6a74e417e9cc0cd45761be24d543455fb0b5b0d19c00635e847c8b478b61170f`.
+This compiles the Windows test. The linked executable and native assertions
+remain unobserved. The next native step is the existing admitted Windows
+Engine test lane with the healthy and failed-opening pair outcomes.
+
+A fresh, read-only `qa-independent-review` matched all 861 candidate input
+hashes and confirmed the public projection and original packet history use
+distinct accessors. The result names test-only tree
+`2d87199255b49bd7fa787678e42c3ff8d3704c13`. Task documentation is outside
+its admitted product inputs.
+
+The captured report is `aud14-t1-20261212.ust9cHcP/windows-ke/verification.json`
+under the private evidence root, SHA-256
+`499d6ad1130597802a69ba729dfedaae84a2e79bf9cb1452ed861d3e25329ef7`.
+Keep this test candidate separate from the already staged Phase/Step basis.
+Reconcile shared product-identity bindings on the consolidated candidate
+before any dependent qualification. The actual journal intake refused the
+previous `0a6c44f7` product binding on `64a5aaa`; original journal receipts
+retain that historical scope. Current Core admission still requires the
+original Broker continuity boundary and qualified mapping, trust, date/scale
+and quality inputs under [the current route](../docs/plans/development-plan.md#current-v1-continuation).
+
+**Consolidation — 12 December 2026.** The original-capture assertion and
+both verified pipe fixtures are now combined with the preserved Phase/Step
+source refresh on local `main`. The 861-input product is
+`6a74e417e9cc0cd45761be24d543455fb0b5b0d19c00635e847c8b478b61170f`,
+matching the Windows KE compile/Clippy record above. Only the candidate
+identity and 22 corresponding equivalence candidate fields were refreshed
+in the closed Phase/Step policy. Its protected inputs, nine Core source
+owners, dependency closure, test rosters, descriptors, thresholds and
+campaign-admission refusal remain unchanged. The 672-case line report
+retains its earlier `4f67e398` product binding and is historical evidence
+for that exact candidate. No new mutation result or whole-candidate line
+qualification is assigned by rebinding metadata.
+
+The fixture's graph, GNU, link and native records likewise retain their
+exact pre-consolidation source identities. The four fixture Rust files
+and relevant Windows/platform collaborators are unchanged by combination;
+the added Engine-only assertion is outside their compiled dependency path.
+The combined source needs a new full-inventory admission at its next
+fixture qualification. No earlier journal, service or Roughtime receipt
+is transferred to a new product identity. The bounded final checks cover
+the real Phase/Step reader, closed mutation guard, Python regressions,
+formatting, documentation links, staged bytes and secrets. Signing and
+publication retain their existing authority and actual pinentry requirement.
+
+The final materialized index passed 113 Phase/Step and 198 portable Python
+controls under CPython 3.12.3, read-only source and isolated networking.
+The first portable run used a `/mnt` temporary path and stopped at the
+existing output-location guard (14 assertion failures and three errors).
+The corrected run used a private canonical Linux tmpfs with the existing
+5.5 GiB cap and passed all 198 controls. The earlier Phase/Step pass remains
+separately counted. This changes no product or oracle condition.
+
+Both configured Rust format checks passed. The actual current policy
+reader admitted 72 protected inputs and 22 equivalences; the actual
+campaign guard refused with its intended closed-admission diagnosis.
+Six new local documentation links resolved. Pinned Gitleaks controls,
+the complete 2,680-file staged tree and published-main ancestry passed.
+The initial directory scan included ignored execution reports and found
+source-identity strings there, with no tracked-source match. The earlier
+all-local-ref scan remains a separate refusal: independent readback proves
+its match is the exact SHA-256 of `prestart_actor_token.cs` in unrelated
+commit `50c30b73df`. Scanner rules and exceptions are unchanged.
+
+A fresh independent review found no blocking finding in staged tree
+`2aa0b3e7555f2521627d472b91034045e43f9e0d`. It matched all product inputs,
+the protected catalog, original-capture comparison, first-result handling,
+native result and retirement. This final task-only result update requires
+staged-byte and secret rechecks, without repeating unchanged Rust or Python
+execution. Source scope is complete for this checkpoint. Intended service
+principals, continuity at the real history consumer and positive Core
+admission remain open under the existing §7 owners and holds.
+
+The configured signed-commit attempt launched desktop GnuPG pinentry and
+returned `gpg: signing failed: Timeout`. No commit or push occurred. All ten
+verified paths remain staged on local `main`; completion of signing is the
+next publication condition. Raw `commit.log`, the final patch and evidence
+remain under `pipe-close-cross-process-20261212.dFGOzGON/`. Its owned guest,
+temporary staging, detached worktree and derived outputs are retired.
+
+### Prepare adaptive history before the final continuity check — 12 December 2026
+
+S1.2 with S2.1/S2.2, OPEN-4 and CHECK-6/7/11/25/27. The preceding
+checkpoint is progress; signing alone is unavailable while David sleeps.
+Keep its ten staged paths on local `main` unchanged during this source child.
+The current Broker/event method review remains blocked on raw-channel-loss
+and signal-failure ordering and effective intended-token rights. A buffered
+pipe peek cannot establish continuity. No further native retry follows from
+the same-process or distinct-process observations.
+
+The real Core adaptive history already performs bounded staging,
+normalization, retained-prefix selection and complete postcondition checks
+before one assignment. It exposes no handoff after preparation. This child
+extracts that point into `prepare_append`, returning a private-field,
+must-use `PreparedFixtureAdaptiveAppend` with the exclusive original owner
+and completed candidate. Consuming `commit` makes the existing assignment;
+drop discards the candidate. The old `try_append` delegates to these same
+operations. Numeric meaning, rejection order, context, minimum and array
+bounds remain unchanged. No callback, raw factory, mutable candidate,
+commit-target argument or new Engine dependency is introduced.
+
+The actual consumer in this child is the existing adaptive history and
+its external Rust callers. Engine still has no production Core history
+consumer or numeric mapping supplier. The future serialized Engine owner
+must retain the prepared operation across its current original-channel
+check, final wait and closing cutoff read before consuming it. This type
+owns numerical readiness and exclusive history custody; it supplies no
+native continuity, trust, freshness, mapping or clock authority. Fixture
+observations remain distinct from planned production `ValidatedSample`.
+
+| Stage and required skills | Action and evidence | Remaining owner/next condition |
+| --- | --- | --- |
+| Investigation and architecture: `plan-code-change`, `plan-architecture`, `plan-threat-model`, `security-local-ipc`, `qa-subagent-dispatch`, `qa-context-checkpoint` | Independent source pass traced actual Engine refusal and Core publication. Independent native-method pass retained unresolved delivery/token conditions. | Core owns this ready source prerequisite; native and physical suppliers retain their holds. |
+| Plan review: `plan-independent-review`, Rust/contracts and testing contracts | Fresh reviewer accepted the revised one-owner preparation/commit API on staged tree `c2646d9f2a063a9c9491fa94ba036894c8619e5f`. | No behavior or qualification follows from review alone. |
+| Implementation: `implement-rust`, `implement-rust-contracts`, `evolve-data-contracts` | Preserve existing `try_append` and legacy one-legal/thirteen-negative registry. Add separate preparation consumers using existing compiler machinery. | Source, tests and exact compiler observations pending. |
+| Verification and handoff: `qa-test-planning`, `qa-regression-selection`, `qa-contract-tests`, `qa-positive-paths`, `qa-negative-paths`, `qa-boundary-edge-cases`, `qa-state-concurrency-lifecycle`, `qa-static-checks`, `qa-independent-review`, `qa-final-qualification`, `qa-pre-commit` | Planned accepted commit/reissue, drop/refusal, capacity/pruning and genuine preparation-error controls at the actual owner. Private construction, borrow, single use and independent Clone/Copy specimens pair with legal use. | Complete the coherent source, format/freeze, then the selected isolated development checks and fresh combined review. |
+
+Expected observations are an unchanged observed public state after preparation
+and drop/refusal, one committed new reference/count after consumption, and
+the same genuine normalization/selector error as the old entry path. Snapshot
+claims cover observed public projections; reviewed absence of owner writes
+before commit supplies separate evidence. Include available public derived
+standard errors where relevant. No snapshot alone proves every private field.
+
+Keep the existing compiler registry's fixed composition. Run the new legal
+and E-code specimens through its shared executor. The forwarded bare-token
+must-use case uses a separate sealed negative command and the exact existing
+lint-cause receiver, preserving the current restricted Phase/Step dispatch.
+These are development controls; old metric policies and receipts retain
+their exact historical scope. Current coverage/mutation and supported-platform
+qualification remain separate obligations. Formal work remains post-V1.
+
+One build owner, the admitted Rust/vendor graph and existing process/resource
+limits govern the slice. Finish the source and independently authored cases
+before checkpoint execution. Allow at most two causal repair cycles per
+gate within the same retained budget; no full mutation or native run is
+selected. Stop on exhausted budget or a genuinely missing prerequisite and
+retain its result. The source exit is a verified one-owner seam supporting
+the later real Engine history boundary. It does not close positive admission.
+
+**Implemented and development-checked.** The public consuming operation is
+available from the existing Core exports. Its only constructor follows the
+same `stage_append` and `finish`, including complete output validation, as
+the prior method. `commit` performs the prior sole assignment to that original
+owner. The legacy method delegates to this path. A fresh independent review
+found no blocking source, ownership, numerical or test-design finding.
+
+The three independently authored external tests exercise a full-history
+discard and distinct reissue, warmup/sufficient histories, both capacity
+eviction shapes, original row order, exact reference/count neighbors and
+genuine normalization and suffix-selector failures. They also observe the
+public standard-error projection. Their literal counters total 224 checked
+observations, 218 legacy appends, 136 explicit preparations and seven history
+constructions. The preparations comprise 133 commits, one discarded complete
+candidate and two genuine errors. These are fixture attempt counts, not
+measured production work or mutation kills.
+
+The first compiler run refused an old qualified type spelling after that type
+became imported. Removing the unnecessary qualification repaired it. The first
+Clippy run then refused a 108-line test. Extracting coherent normalization and
+selector refusal/reissue helpers preserved all three case identities and
+their assertions. No lint was suppressed. The corrected product
+`e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6`
+passed compiler, Clippy, 274 unit plus 401 integration tests in each ordinary
+and actual optimized profile, 118 doctests, and documentation generation.
+
+The new legal external consumer ran successfully, but the first shared result
+check expected its marker without the final LF. That reached healthy runtime
+result remains separate from the failed harness verdict. Correcting the exact
+expected literal preserved strict equality. The six successful source commands
+were reused only after matching their complete product/helper map, stable tool
+inventories and successful source/tool/vendor bookends. The final compiler
+control run observed one legal execution, intended E0451, E0499, E0382 and
+two independent E0277 refusals, plus the separately attributed bare-forwarder
+`unused_must_use` refusal. Every primary diagnostic was checked at its original
+source and line. The wrapper has no must-use attribute of its own. Ownership
+prevents repeated commit; the type-level `#[must_use]` attribute supplies lint
+enforcement.
+
+The original 600-second development deadline was retained across repairs and
+the final checks completed before it. Private source, vendor and stable tools
+were readmitted at both ends under the existing isolated execution machinery.
+The report explicitly denies metric-policy admission and whole-qualification
+credit. No native operation, full mutation, mutant or formal job ran.
+
+**Binding reconciliation.** The current Phase/Step guard initially refused
+the changed complete product. After source freeze, its candidate and five
+changed protected pins were refreshed. Thirteen current catalog dependencies
+now bind the regression module's sole new re-export. All argument criteria,
+descriptors, diff/proof references and historical catalogs remain unchanged.
+The actual guard accepts 861 product and 72 protected inputs with 22 reviews;
+its actual campaign guard still refuses. The 90%/95% gates are unchanged.
+
+The raw passing rosters retain all 672 prior ordinary identities and add the
+three new cases, producing 675 ordinary and 793 ordinary-plus-doctest entries.
+The 118 doctests retain their cases; only the `FitPoint` compile-fail line moves
+from 366 to 367. These are current planned qualification rosters, not a new
+line or mutation score. The earlier 672-case line result remains historical.
+Current adaptive source-work accounting, including preparation and the new
+profiles/observer work, must be readmitted before a metric campaign; its
+retained recipes supply no current qualification for this added work.
+
+The first Python binding selection passed eight adaptive controls but refused
+15 of 113 Phase/Step methods during setup: independent current fixtures still
+held old dependency pins, and the retained four-review fixture copied the live
+regression module. The current fixtures now bind the reviewed re-export, while
+the retained fixture reads the exact published `fdc2fce3` preimage. Both original
+historical fixture groups remain unchanged. The current receiver also refuses
+that exact old preimage after its outer candidate is rebound. The corrected
+isolated CPython 3.12.3 selection passed all 8 adaptive, 113 Phase/Step and
+198 portable methods, with no ignored tests. Receiving predicates and required
+refusal outcomes remain unchanged.
+
+| Record under `core-history-commit-20261212.w9chz_b5/` | SHA-256 |
+| --- | --- |
+| `development-first-compiler.json` | `6884bca6723d2176d48c6eb48faae512d3aa8743e73677acd576298f07c52c5c` |
+| `development-first-clippy.json` | `b1a53b04c2f686a25d8fdf18ab1fe640b796587dc1d678c8f67bdec1d31448b8` |
+| `development-first-external.json` | `d174000a71deaf44add7bcce2938729b853f30c44f9523fd6715638567516dd7` |
+| `development.json` | `1adc47ada4ca1c92f349d9141a54041bfe9df03aaaafe3eb996d2ad515494cbb` |
+| `final-python.log` | `07d35ef94f88b0923ebaefc274f7c961ffa28dc61747b218a5386a22e96208c6` |
+
+The next integration owner must supply the actual checked production sample,
+current original Broker/channel continuity and qualified full-span mapping,
+then use this preparation boundary under the serialized history owner. Missing
+suppliers still refuse admission. Physical W11-W01 qualification retains its
+hold and formal work remains post-V1. David's sleeping instruction prohibits
+further signing attempts; keep verified source staged on local `main`.
+
+### Check an ordinary eligible standalone peer dependency — 12 December 2026
+
+PEER-01, S2.1/S2.2 and CHECK-11/25/27. Resume from the verified Core
+prepare/commit checkpoint, staged tree
+`295da8d3d5246d75c381a6da4efaa79e69e4d189` on `64a5aaaa`.
+Its 18 staged paths remain owned and preserved. David is asleep; no signing,
+commit or push is attempted. The physical mapping and native continuity
+holds are unchanged.
+
+| Stage and required skills | Intended action and evidence | Next condition |
+| --- | --- | --- |
+| Investigation: `plan-code-change`, `dependency-updates` and Cargo operations, `qa-subagent-dispatch`, `qa-context-checkpoint`; reused testing contract and regression selection | One bounded read-only pass checks actual locked consumers and primary upstream release/security records for an older unyanked release under the ordinary 14-day rule. Root owns the task and graph; a fresh-context worker independently checks eligibility without writes or package execution. | An older release is a hypothesis, not an admitted selection. Stop if constraints or the corrected defect exclude it. |
+
+The real consumer is the standalone NTS peer and its selected Tokio/proc-macro
+graph, not the root product or Windows service fixture. A compatible,
+unyanked, old-enough complete graph is the healthy prerequisite. A version
+outside an actual requirement, containing the relevant defect, yanked or too
+young must remain unadmitted. Exact manifest/index/source inspection can
+decide feasibility; it proves no resolution, compilation or native behavior.
+Allow twelve minutes for this pass. No resolution, archive acquisition,
+package execution, policy override, new exception or broad graph change is
+selected. Record a scoped result and next condition before any dependent stage.
+
+**Scoped result: blocked under ordinary policy before the existing age
+threshold.** A fresh-context reviewer completed the independent read-only
+pass. Root separately retained the live registry responses and the immutable
+`v0.2.19` changelog. The standalone lock has one reverse dependency on this
+package: Tokio 1.54.1 requires `^0.2.11`. Its exact cached manifest agrees
+with the live registry dependency record. Every older compatible release,
+`0.2.11` through `0.2.18`, is currently yanked. The tagged
+[upstream changelog](https://github.com/taiki-e/pin-project-lite/blob/v0.2.19/CHANGELOG.md)
+attributes those yanks to the drop-guarantee and parsing/check bugs corrected
+in `0.2.19`. This establishes a policy rejection, not reachability of the
+unsound macro use in the peer.
+
+The [registry publication](https://crates.io/api/v1/crates/pin-project-lite)
+for `0.2.19` is `2026-12-02T16:29:14.589489Z`. Fourteen days completes at
+`2026-12-16T16:29:14.589489Z` (20:29:14.589489 Tbilisi). No ordinary eligible
+rollback exists within the unchanged requirement. No Cargo resolution,
+archive acquisition, package execution, native job, lock/policy change or
+new exception occurred. The checked lock remains
+`9969ca7781fb872cfcf824435ebf349a084186267ca4ae8de96896ae066a97a3`.
+
+Retained primary bytes and `result.json` are under
+`peer-ppl-feasibility-20261212.y7n7q8g5/`. The registry response hashes are
+`dc2de96db426f30f92f33622c5259adc843a522671ac6a0b8ad231ba28fbd3a9`
+(package versions) and
+`1266a01c644d0440bbcb578c92c7cdc58af736e5c653d06f5a6f7fc456ad7f97`
+(Tokio dependency); the tagged changelog is
+`6ea3ac9bfc0650321d14cd70a1d9a7b2bb5796debe84f7ce06689a221031c5c1`.
+Collection completed at 04:59:24 UTC within the original twelve-minute pass.
+There are no live workers, external jobs or cleanup effects from this pass.
+Re-enter with fresh records after the age threshold and an independently
+guarded standalone successor resolution/whole-delta review, then both frozen
+policy rows. Root/service exceptions retain their separate scope. Independent
+Core consumer work continues; no repeated attempt is justified by the same
+unchanged registry state.
+
+### Receive the prepared-history counter census — 12 December 2026
+
+S1.2/S2.1, CHECK-7/19/25. Resume staged tree
+`1397d2b0bff48539a7094f435b3eddb0685dacce` on `64a5aaaa`; preserve all
+18 staged paths and the signing hold. A fresh-context source review traced
+the genuine joined receipt through Stop/source custody, original timing and
+native capture checks to `MappingUnavailable` and historical report facts.
+No production `ValidatedSample`, Engine dependency on Core or history receiver
+exists. The physical mapping, final original-channel guard and current
+trust/date/scale/quality suppliers remain prerequisites; fixture labels and
+numeric validity cannot substitute for them.
+
+The ready source prerequisite is the actual Python checkpoint receiver.
+`profile_counts` first calls `ADAPTIVE.package_counts`, whose closed census
+does not yet recognize the three development-checked preparation tests.
+Its universal one-attempt-per-observation check also rejects the deliberate
+two-owner comparison, which prepares and performs a legacy append for each
+of 130 observations. This child admits those exact source-owned identities
+and their own multiplicity while preserving all legacy limits and grammar.
+It supplies no current metric or campaign admission.
+
+| Stage and required skills | Action and evidence | Next condition |
+| --- | --- | --- |
+| Investigation: `plan-code-change`, `qa-context-checkpoint`, `qa-subagent-dispatch`; unchanged Rust/contracts and security guidance reused for the source trace | Independent fresh-context review completed the real receipt-to-report trace and confirmed the missing suppliers. Root checks the actual emitted counter rows and retains the original receiver refusal. | No invented production facade or supplier; continue this existing Core checkpoint prerequisite. |
+| Implementation and verification: testing contract, `qa-test-planning`, `qa-regression-selection`, `qa-contract-tests`, `qa-unit-tests`, `qa-integration-tests`, positive/negative/boundary skills, campaign-budget reference | Root owns the census helper. Independent test worker owns the literal transport and actual-reader controls. Healthy complete rows must pass; partial/missing, over-cap, wrong-prefix, duplicate and malformed rows must refuse. Legacy multiplicity remains one; only the named paired comparison permits two. | Format/freeze Python changes, execute focused controls and retained actual-output readback, then fresh review and staged-candidate checks. |
+
+The fixed public census is 424 observations, 554 numerical preparation
+attempts (including legacy delegation) and 20 history constructions.
+Commit/drop adds no fit. Existing private source reservations remain distinct.
+Current full resource admission still needs the preparation token's logical
+ownership-transfer review and standard-error work introduced by the shared
+snapshot observer. This transport repair does not settle either recurrence,
+refresh historical scores, open campaigns or weaken the 90%/95% gates.
+Allow thirty minutes total and at most two causal repair cycles after the
+first combined focused run. Select no Cargo, resolution, native, mutant or
+formal execution. Preserve failed and healthy controls and the original budget.
+
+**Actual-output prerequisite found during readback.** After the new adaptive
+rows parsed, the complete retained ordinary/optimized outputs reached a
+separate inherited rate-delivery identity refusal. Seven actual integration
+cases are emitted under `rate_delivery::` by the existing aggregate target,
+while that owner's census still used bare case names. Its own prefix detector
+recognized those rows and then rejected each as unknown. Keep this reached
+failure, repair the seven current identities without accepting aliases, and
+verify the complete original outputs through the unchanged final reader.
+The rate recipes, counts, source bounds and doctests do not change. Old bare
+names remain outside current-target admission. This causal receiver repair
+shares the original work budget; it is not a new campaign or a filtered success.
+
+**Implemented; selected boundaries development-checked.** The three exact
+adaptive identities now parse, with multiplicity two confined to the named
+prepared-versus-legacy comparison. All old limits and the raw-event zero-prefix
+rules remain. Twelve rate outcomes retain their recipes and counts; seven
+names now bind the actual `rate_delivery::` integration module. The rate
+reader also distinguishes its six direct doctests from ordinary and doctest
+rows belonging to descendant Phase/Step owners. No aliases are admitted.
+
+The shared historical test context initially mixed its predecessor totals
+with the new census. It now loads the exact published `64a5aaa` helper,
+SHA-256 `5fb1e2b444a41574872d609da5c20663090abc112e50e6193b69317ab5815591`,
+from the inert checked-in fixture. That context binds the old helper,
+telemetry and fifteen independent transport literals together. The current
+census test has its own current context. Direct controls verify restoration
+after success and an intentional exception and refusal of altered fixture
+bytes before execution. Historical numerical expectations retain their scope.
+The rate source map's eight original pins are unchanged; the current tree
+is explicitly refused rather than described as matching its older source.
+The positive metadata neighbor is labelled as frozen hash observations.
+
+The first minimal namespace was refused because its 128-process limit was
+below the host user's existing 257 threads. The corrected 512 limit admitted
+it. A second setup stopped before target import because no private passwd/home
+entry existed. A private UID-zero fixture entry with `/tmp` supplied lookup;
+no host home, credentials or writable source was exposed. All target checks
+used CPython 3.12.3, read-only source and disabled network in the bounded
+namespace. These setup failures remain separate from target outcomes.
+
+The first broad Python selection exhausted its 120 CPU seconds and exited
+137 before completion. It receives no full-suite credit and was not restarted.
+The focused selection ran 94 methods: 91 passed and three correctly observed
+that current admission now refuses at the earlier complete-policy scope
+guard. Updating those tests' exact expected refusal preserved both the direct
+historical source refusal and current admission failure. All three then
+passed in 4.693 seconds. Thus 94 distinct selected methods passed across the
+two focused runs; the first three failures remain retained. The worker's
+31-method run overlaps this set and receives no additional unique-test credit.
+
+Both complete original ordinary and optimized Rust outputs now pass the
+adaptive parser with `424/554/20` and the rate parser with twelve successful
+outcomes. No rows were filtered for those checks and no new Rust ran.
+**The complete coordinating reader remains incomplete:** its next real
+failure is the selection-counter native-prefix guard. That result is retained,
+not counted as a checkpoint pass. Repair that owner before a current complete
+readout. Token-transfer and snapshot standard-error source-work admission,
+current metrics and all production/native prerequisites remain open.
+
+Only the two changed helper hashes were refreshed in the existing closed
+Phase/Step policy. The actual policy reader accepts that binding; its actual
+campaign guard still refuses. The Core metric policy also still refuses the
+unreviewed current scope. No threshold, equivalence, descriptor, roster or
+campaign authorization changed. This child adds no production sample,
+Engine history append, clock effect or qualification score. Retained logs,
+raw-output identities and private controllers are under
+`core-adaptive-census-20261212.1tf03hbh/`. Keep the verified source staged;
+David's sleeping instruction still holds signing and publication.
+
+**Window closeout.** Fresh independent review found no material issue in this
+bounded delta. A final loader correction compiles the exact verified historical
+bytes instead of reopening the path; its six success/exception/tamper and
+restoration controls passed. New test bindings and outputs received explicit
+types, with unchanged function logic checked by annotation-stripped AST
+comparison. These repeats add no unique methods to the 94 above.
+
+The full staged tree before those final test-only edits passed byte/mode
+verification for 2,682 entries and the pinned secret controls and scan.
+The final edits changed that identity. The original thirty-minute work window
+has expired, so no further test or scan is launched in this child. Final
+staged scan/readiness remains incomplete, alongside the broader interrupted
+module selection and complete reader's selection-prefix refusal. Preserve all
+consumed work and these first failures at re-entry; do not award whole-checkpoint
+credit or reset this child's budget. The next source owner repairs the actual
+selection producer/reader prefix mismatch, then reassesses the combined
+candidate and its still-pending final gates. No commit or push occurred.
+
+### Reconcile aggregate-target counter formats at the real reader — 12 December 2026
+
+S1.2/S1.3, CHECK-7/19/25. The preceding child made source progress and
+retains its exhausted thirty-minute budget, interrupted 120-CPU-second
+selection and all first failures. Resume its staged tree
+`73216080e10688333691efeb35abe1f17a5f1e53`; preserve all 24 staged paths.
+No signing, commit or push is available while David sleeps.
+
+The changed re-entry input is a source-backed variant inventory: the real
+aggregate test target adds known module roots to the same existing case
+bodies. Beyond selection, projection, enclosure, projected batch, principal
+and lifecycle marker readers refuse those wrappers. Chart-combination,
+composition and achieved-phase outcome readers miss their aggregate roots
+and refuse when completeness is required. Both retained ordinary and
+optimized outputs demonstrate the same mismatches. No counter values,
+recipes, units, budgets or Rust producer bodies change.
+
+| Stage and required skills | Action and evidence | Next condition |
+| --- | --- | --- |
+| Investigation/planning: `plan-code-change`, `qa-failure-triage`, `qa-regression-selection`, `qa-subagent-dispatch`, `qa-context-checkpoint`; unchanged testing and source-contract guidance reused | Complementary read-only probe inspected all actual counter owners against both complete retained outputs and the manifest's explicit `integration` module roster. | Root owns the combined reader, format contract and policy; each worker has separate helper/test paths. |
+| Format compatibility: `evolve-data-contracts`, `qa-contract-tests`, `qa-integration-tests`, positive/negative/boundary skills | Preserve required historical spellings and add only the exact current source-owned wrapper for each logical case. No arbitrary suffix matching, prefix stripping or filtered success. A mixed duplicate still counts as a duplicate of the same case. | Check exact caller/output meaning before source changes; no old metric claim transfers to current test identity. |
+| Verification and finalization: `qa-test-planning`, `qa-static-checks`, `qa-independent-review`, `qa-final-qualification`, `qa-pre-commit` | After the coherent format repair is frozen, exercise all required ordinary families on the complete original texts, independent malformed/foreign/partial/duplicate controls and the affected Python checkpoint. Reconcile the final staged tree. | Whole-reader observation is distinct from current resource, metric, native and production qualification. |
+
+The intended healthy observation is a complete, source-owned counter readout
+from each original unmodified output, with every applicable ordinary family
+explicitly required. A well-formed marker under another module, wrong case,
+duplicate historical/current wrapper or altered field must refuse. Known
+historical records retain their declared format and no new execution credit.
+Keep the actual current Rust roster separately bound; logical case keys do
+not themselves prove an executed target or profile.
+
+Allow forty-five minutes for this distinct receiving-owner repair, including
+delegation, review and closeout. One complete selected Python checkpoint may
+use at most 600 CPU seconds and 900 wall seconds; at most two focused causal
+repairs may use 90 CPU seconds each within the same window. The previous
+spent work remains charged and uncredited where incomplete. No unchanged
+whole-module retry occurs before the relevant source repair. Select no new
+Rust, native, dependency resolution, mutant or formal execution. Current
+resource recurrences, metric/campaign guards, mapping and positive Core
+admission remain open under their existing owners.
+
+**Implemented and independently reviewed.** The actual aggregate module
+names are accepted only through explicit source-owned mappings. Retained
+spellings and logical case keys remain compatible; a current/retained pair
+for one case is still a duplicate. The plan review's AF-01 additionally
+demonstrated that the first selection overlay accepted swapped known test
+owners. The corrected external, guard and helper maps now reject those
+swaps, with 32 independent refusals and 13 healthy pairings. Both overlay
+versions and their reached witnesses remain retained.
+
+The complete original ordinary and optimized outputs were each submitted
+unchanged to the real `profile_counts`, requiring all twenty applicable
+ordinary families explicitly. Both now pass, yielding 201 counter records
+and identical canonical logical observations,
+`c76050f11e725f70d774c05bc3935f5168e8450b7f1894d94f542eeb0c7e593c`.
+This closes the earlier selection-prefix stop and the related missed
+families. Doctests and actual binary/profile admission retain their separate
+receivers. No new Rust execution was needed: the existing 274-unit plus
+401-integration source runs retain their original product and receipt.
+
+The ten-module Python checkpoint completed all 590 selected methods in
+446.031 seconds: 584 passed, two failed and four errored. The first result
+is retained. Two document-reader fixtures could not write their required
+64 MiB-plus-one inputs under the runner's 64 MiB file limit. Their focused
+recheck used a 128 MiB fixture allowance, preserving the consumer's 64 MiB
+limit and all exact-neighbor assertions.
+
+The other four cases contained stale positive assumptions: current source
+unions and current review-document bytes no longer match their frozen
+historical identities, and changed complete policy metadata is refused
+before its lower source guard. Tests now observe those intended refusals,
+exercise the lower source guard directly, and retain healthy frozen metadata
+neighbors without claiming historical byte execution. The S157 control also
+supplies an explicitly synthetic matching source-hash observation to reach
+the independent real-document guard; changed document bytes still refuse.
+Neither the old record nor a source, document or qualification pin was rebound.
+The six-case recheck passed five cases and retained that final document-hash
+fixture failure; its corrected one-case recheck then passed in 0.840 seconds.
+Thus every scenario in the 590-case selection has passing evidence across
+the original and focused runs, with all initial failures preserved. No tests
+were skipped, and overlapping worker checks add no unique-case credit.
+
+The nonformal mutation-review controls above are source/artifact admission
+tests, not a mutation campaign or a compiler/solver proof job. Full formal
+work remains post-V1. No native operation, new Rust, dependency resolution
+or mutant ran. The complete counter readout grants no coverage score,
+resource-model admission, mapped sample, clock authority or release credit.
+Preparation-token transfer work and snapshot standard-error recurrence
+still need current admission. Existing metric/campaign refusals and physical
+mapping/continuity holds remain.
+
+Source and raw evidence are under
+`core-aggregate-counter-prefix-20261212.vaei3zc7/`, including the frozen
+source map and review tree, worker logs, complete readout, first 590-method
+result and focused rechecks. The earlier census child's spent work and
+incomplete broad run are unchanged. Finish the final candidate custody and
+secret checks within this window, then leave the verified changes staged
+on local `main`; no signing, commit or push is authorized by these results.
+
+**Stage entry.** Reapplied development-plan §5 handoff/staging routing through
+`qa-context-checkpoint`, `qa-pre-commit`, the testing contract and complete-index
+materialization guidance. The fresh final reviewer accepted the corrected S157
+control and accurate first-run/focused-run accounting. Parser and policy bytes
+remain the reviewed frozen versions. Final custody, scanner-control, candidate
+scan and cleanup results belong to this checkpoint's `staged-review.json`; an
+absent or unsuccessful result leaves staged readiness incomplete. The user's
+signing hold remains in force. After this finite closeout, the coordinator
+retains preparation-transfer and snapshot-error resource accounting as the next
+ready source investigation; positive production admission retains its existing
+supplier holds. No new campaign is authorized by staging.

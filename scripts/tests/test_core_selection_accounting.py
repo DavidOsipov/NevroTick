@@ -61,12 +61,12 @@ class SelectionAccountingTests(unittest.TestCase):
 
     def test_exact_progress_prefixes_and_crlf_preserve_separate_records(self):
         names = [
-            "minimum_construction_preserves_valid_values",
             "interval_construction_rejects_invalid_raw_values_and_accepts_neighbors",
+            "minimum_construction_preserves_valid_values",
             "batch_admission_rejects_duplicate_and_capacity_before_recovery",
             "interval_majority_literal_cases_and_permutations",
-            "selection::selection_guards::capacity_neighbor_copies_all_values_in_order",
             "selection::selection_guards::over_capacity_rejects_before_adapter_reads",
+            "selection::selection_guards::capacity_neighbor_copies_all_values_in_order",
             "selection::selection_guards::duplicate_stops_at_earliest_index_and_recovers",
         ]
         lines = self.healthy().splitlines()
@@ -77,6 +77,94 @@ class SelectionAccountingTests(unittest.TestCase):
         self.assertEqual(result["selection_observed_calls"]["selections"], 66)
         reversed_result = MODULE.selection_counts("\n".join(reversed(lines)) + "\n", require_complete=True)
         self.assertEqual(result["selection_observed_calls"], reversed_result["selection_observed_calls"])
+
+    def test_aggregate_target_exact_names_preserve_complete_external_recipe(self):
+        # Literal current producer names; do not generate them from reader names.
+        current = (
+            "test selection::interval_construction_rejects_invalid_raw_values_and_accepts_neighbors ... "
+            "S13_SELECTION_PROFILE scope=interval intervals=8 minima=0 batches=0 selections=0\n"
+            "test selection::minimum_construction_preserves_valid_values ... "
+            "S13_SELECTION_PROFILE scope=minimum intervals=0 minima=6 batches=0 selections=0\n"
+            "test selection::batch_admission_rejects_duplicate_and_capacity_before_recovery ... "
+            "S13_SELECTION_PROFILE scope=batch intervals=19 minima=1 batches=8 selections=1\n"
+            "test selection::interval_majority_literal_cases_and_permutations ... "
+            "S13_SELECTION_PROFILE scope=literal_permutations intervals=446 minima=65 batches=65 selections=65\n"
+        )
+        guards = "\n".join(self.healthy().splitlines()[4:]) + "\n"
+        expected = {"intervals": 492, "minima": 72, "batches": 81, "selections": 66}
+        for stream in (current + guards, (current + guards).replace("\n", "\r\n")):
+            with self.subTest(stream=stream):
+                result = MODULE.selection_counts(stream, require_complete=True)
+                self.assertEqual(result["selection_observed_calls"], expected)
+                self.assertTrue(result["selection_counter_observation_complete"])
+        # Legacy and current identities describe the same scopes, not extra work.
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.selection_counts(current + self.healthy())
+
+    def test_aggregate_names_do_not_admit_foreign_neighbors_or_other_markers(self):
+        name = "selection::interval_construction_rejects_invalid_raw_values_and_accepts_neighbors"
+        row = self.healthy().splitlines()[0]
+        neighbor = self.healthy().splitlines()[1] + "\n"
+        foreign = (
+            "integration::" + name,
+            "untrusted::" + name,
+            "other::" + name.removeprefix("selection::"),
+            "selection::nested::" + name.removeprefix("selection::"),
+            name + "_neighbor",
+            name.replace("interval_construction", "interval_constructio"),
+        )
+        for owner in foreign:
+            with self.subTest(owner=owner), self.assertRaises(MODULE.Incomplete):
+                MODULE.selection_counts(neighbor + "test " + owner + " ... " + row + "\n")
+        for owner in (
+            name,
+            "selection::minimum_construction_preserves_valid_values",
+            "selection::batch_admission_rejects_duplicate_and_capacity_before_recovery",
+            "selection::interval_majority_literal_cases_and_permutations",
+        ):
+            prefix = "test " + owner + " ... "
+            with self.subTest(guard_owner=owner), self.assertRaises(MODULE.Incomplete):
+                MODULE.selection_counts(neighbor + prefix + self.healthy().splitlines()[4] + "\n")
+            with self.subTest(helper_owner=owner), self.assertRaises(MODULE.Incomplete):
+                MODULE.helper_counts(neighbor + prefix + self.helper_healthy().splitlines()[0] + "\n")
+        good = "test " + name + " ... " + row
+        for malformed in (good, good + "\r", " " + good + "\n", good + " extra=1\n"):
+            with self.subTest(malformed=malformed), self.assertRaises(MODULE.Incomplete):
+                MODULE.selection_counts(neighbor + malformed)
+
+    def test_known_prefixes_must_own_the_reported_scope_or_case(self):
+        external = (
+            ("interval_construction_rejects_invalid_raw_values_and_accepts_neighbors",
+             "selection::interval_construction_rejects_invalid_raw_values_and_accepts_neighbors"),
+            ("minimum_construction_preserves_valid_values",
+             "selection::minimum_construction_preserves_valid_values"),
+            ("batch_admission_rejects_duplicate_and_capacity_before_recovery",
+             "selection::batch_admission_rejects_duplicate_and_capacity_before_recovery"),
+            ("interval_majority_literal_cases_and_permutations",
+             "selection::interval_majority_literal_cases_and_permutations"),
+        )
+        guards = (
+            ("selection::selection_guards::over_capacity_rejects_before_adapter_reads",),
+            ("selection::selection_guards::capacity_neighbor_copies_all_values_in_order",),
+            ("selection::selection_guards::duplicate_stops_at_earliest_index_and_recovers",),
+        )
+        families = (
+            (MODULE.selection_counts, self.healthy().splitlines()[:4], external),
+            (MODULE.selection_counts, self.healthy().splitlines()[4:], guards),
+            (MODULE.helper_counts, self.helper_healthy().splitlines(), guards[1:]),
+        )
+        for consumer, rows, owners in families:
+            for index, row in enumerate(rows):
+                neighbor = rows[(index + 1) % len(rows)] + "\n"
+                for owner_index, names in enumerate(owners):
+                    for name in names:
+                        stream = neighbor + "test " + name + " ... " + row + "\n"
+                        with self.subTest(marker=row.split()[0], owner=name, case=index):
+                            if index == owner_index:
+                                consumer(stream)
+                            else:
+                                with self.assertRaisesRegex(MODULE.Incomplete, "does not own its reported scope or case"):
+                                    consumer(stream)
 
     def test_missing_records_remain_pending_and_never_become_zero_calls(self):
         one = "S13_SELECTION_PROFILE scope=literal_permutations intervals=0 minima=1 batches=1 selections=1\n"
@@ -264,13 +352,12 @@ class SelectionAccountingTests(unittest.TestCase):
         rows = self.helper_healthy().splitlines()
         names = [
             "selection::selection_guards::capacity_neighbor_copies_all_values_in_order",
-            "selection::selection_guards::over_capacity_rejects_before_adapter_reads",
             "selection::selection_guards::duplicate_stops_at_earliest_index_and_recovers",
         ]
-        for name in names:
-            stream = "".join("test " + name + " ... " + row + "\r\n" for row in rows)
-            result = MODULE.helper_counts(stream, require_complete=True)
-            self.assertEqual(result["selection_helper_observed_calls"]["label_projections"], 5)
+        stream = "".join("test " + name + " ... " + row + "\r\n"
+                         for name, row in zip(names, rows, strict=True))
+        result = MODULE.helper_counts(stream, require_complete=True)
+        self.assertEqual(result["selection_helper_observed_calls"]["label_projections"], 5)
         reverse = MODULE.helper_counts("\n".join(reversed(rows)) + "\n", require_complete=True)
         self.assertEqual(reverse["selection_helper_observed_calls"]["component_scans"], 5)
         missing = MODULE.helper_counts(self.healthy())

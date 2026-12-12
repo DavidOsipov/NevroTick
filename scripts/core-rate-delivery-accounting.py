@@ -17,7 +17,7 @@ class Incomplete(ValueError):
 
 MAX_UNITS = (1 << 63) - 1
 MAX_OUTPUT_CHARACTERS = 16 * 1024 * 1024
-SOURCE_CENSUS_SHA256 = "d59ced2684ec22d4f4344c90f4f10a4a3f0a6ffb63582129faad9f6ad0e51b22"
+SOURCE_CENSUS_SHA256 = "25e3db26e984e1c1c44bad8c1895c930c32995dee99ef17c289e3c361a8ac778"
 PACKAGE_OVERLAY_SHA256 = "1d3d0f3c40ae37dac50bb333b7810dc0a97ccd7fa35bbef5789576afd8979db6"
 _SOURCE_ROWS: tuple[tuple[str, str], ...] = (
     ("crates/time-core/src/lib.rs", "1c6496d9a4a40f77fec75087dbe1811194fff262117e883f88fad6f90f9bb458"),
@@ -100,13 +100,13 @@ CASE_FIELDS = (
 # requests. Its exact comparator/two cached anchor projections are funded only
 # through the separate zero-producer486-field fixture delta, not a second fit.
 _CASE_ROWS: tuple[tuple[str, tuple[int, ...]], ...] = (
-    ("dyadic_delivery_and_cancellation_use_active_time_only", (5, 5, 5, 5, 5, 0, 0, 0)),
-    ("span_and_rate_admission_preserve_valid_neighbors", (3, 6, 1, 1, 1, 0, 0, 0)),
-    ("noeffect_and_unknown_have_distinct_terminal_behavior", (1, 1, 1, 3, 5, 0, 0, 0)),
-    ("cursor_carries_identity_and_nonoverlap_across_replacement_owners", (9, 9, 1, 4, 11, 0, 0, 0)),
-    ("current_owner_and_chart_relationships_are_required_before_consumption", (1, 4, 2, 1, 6, 0, 0, 0)),
-    ("admitted_failures_and_exhaustion_cannot_be_retried", (7, 7, 5, 8, 9, 0, 0, 0)),
-    ("settled_translation_preserves_genuine_retained_histories_and_credit", (1, 1, 1, 2, 1, 0, 0, 1)),
+    ("rate_delivery::dyadic_delivery_and_cancellation_use_active_time_only", (5, 5, 5, 5, 5, 0, 0, 0)),
+    ("rate_delivery::span_and_rate_admission_preserve_valid_neighbors", (3, 6, 1, 1, 1, 0, 0, 0)),
+    ("rate_delivery::noeffect_and_unknown_have_distinct_terminal_behavior", (1, 1, 1, 3, 5, 0, 0, 0)),
+    ("rate_delivery::cursor_carries_identity_and_nonoverlap_across_replacement_owners", (9, 9, 1, 4, 11, 0, 0, 0)),
+    ("rate_delivery::current_owner_and_chart_relationships_are_required_before_consumption", (1, 4, 2, 1, 6, 0, 0, 0)),
+    ("rate_delivery::admitted_failures_and_exhaustion_cannot_be_retried", (7, 7, 5, 8, 9, 0, 0, 0)),
+    ("rate_delivery::settled_translation_preserves_genuine_retained_histories_and_credit", (1, 1, 1, 2, 1, 0, 0, 1)),
     ("regression::chart::roundoff::tests::settled_rate_preserves_general_binary64_integration_error", (0, 0, 0, 0, 0, 2, 0, 0)),
     ("regression::chart::roundoff::tests::settled_rate_keeps_dyadic_and_signed_zero_points", (0, 0, 0, 0, 0, 8, 0, 0)),
     ("regression::chart::roundoff::tests::settled_rate_uses_exact_active_duration_and_integer_neighbors", (0, 0, 0, 0, 0, 6, 0, 0)),
@@ -272,7 +272,12 @@ def profile_observation(
         if not line.startswith("test "):
             continue
         body = line[5:]
-        is_doc = _DOC_PATH in body or "reference_input::rate_delivery::" in body
+        # Descendant unit/phase owners share the Rust namespace, not these six
+        # direct-owner doctest signatures. A namespace alone is no doc identity.
+        is_doc = _DOC_PATH in body or any(
+            " - reference_input::rate_delivery::" + item + " (line " in body
+            for item, _ in _DOC_ROWS
+        )
         name = body.split(" ", 1)[0]
         is_ordinary = name in CURRENT_ORDINARY_TESTS or name.startswith(_OWNED_PREFIXES)
         if not is_doc and not is_ordinary:

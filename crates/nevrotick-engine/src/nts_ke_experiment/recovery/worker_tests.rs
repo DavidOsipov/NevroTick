@@ -3575,6 +3575,12 @@ fn assert_pair_native_captures(
     );
     for receipt in receipts {
         assert_eq!(receipt.has_checked_native_capture(), spans_checked);
+        let original: [Option<ProtectedNativeClockObservation>; 3] =
+            receipt.original_native_clock_captures();
+        assert!(
+            receipt.application_native_clock_captures() == original,
+            "joined receipt must preserve the original native clock captures"
+        );
         if matches!(
             receiving,
             ProtectedReceiptAdmission::ClockObservations(

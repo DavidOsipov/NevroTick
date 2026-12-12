@@ -7,6 +7,7 @@ actual tool admission. The coordinator owns execution and receipt collection.
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Callable
 import copy
 import hashlib
 import importlib.util
@@ -14,7 +15,7 @@ import io
 import json
 from pathlib import Path
 import tempfile
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -196,6 +197,22 @@ class ExactRegistryProjectionTests(unittest.TestCase):
             self.assertEqual((work / 'fuzz-vendor/syn-2.0.119/lib.rs').read_bytes(), (source / 'lib.rs').read_bytes())
 
 
+def historical_adaptive_owner() -> ModuleType:
+    """Load the exact published pure helper for predecessor-only test controls.
+
+    No current source or metric policy is admitted. Refuse a missing or altered
+    fixture before execution; return a new module so contexts share no mutation.
+    """
+    path: Path = ROOT / 'scripts/tests/fixtures/core-adaptive-accounting-5fb1e2b4.py.txt'
+    source: bytes = path.read_bytes()
+    if hashlib.sha256(source).hexdigest() != '5fb1e2b444a41574872d609da5c20663090abc112e50e6193b69317ab5815591':
+        raise ValueError('Historical adaptive helper differs from its published preimage.')
+    owner: ModuleType = ModuleType('historical_adaptive_accounting')
+    # Execute the exact bytes just checked, without reopening the fixture path.
+    exec(compile(source, str(path), 'exec'), owner.__dict__)
+    return owner
+
+
 class HistoricalS14cTestCase(unittest.TestCase):
     """Run predecessor parser controls under their explicit qualified profile.
 
@@ -224,10 +241,28 @@ class HistoricalS14cTestCase(unittest.TestCase):
             ('schema_version', 'source_file_count', 'final_package_test_counts', 'critical_files',
              'mutation_inventories', 'mutation_error_values', 'coordinator_cohorts')}}
         fixed.pop('rate_delivery_telemetry')
+        historical: ModuleType = historical_adaptive_owner()
+        telemetry: dict[str, object] = copy.deepcopy(MODULE.ADAPTIVE_TELEMETRY)
+        telemetry.update(case_recipes=historical.case_recipes(),
+                         case_ceilings=historical.case_ceilings(),
+                         package_reservation=historical.full_package_reservation(),
+                         literal_doctest_reservation=historical.literal_doctest_reservation(),
+                         source_tests=list(historical.SOURCE_TESTS),
+                         source_only_tests=list(historical.SOURCE_ONLY_TESTS))
+        fixed['adaptive_telemetry'] = telemetry
+        # These fifteen rows are the original independent literals. The prepared
+        # rows are current-only and cannot enter a predecessor's fixed recipe.
+        rows: tuple[str, ...] = ADAPTIVE_FIXTURES.ROWS[:12] + ADAPTIVE_FIXTURES.ROWS[-3:]
+        transport: SimpleNamespace = SimpleNamespace(
+            ROWS=rows, COMPLETE_PROFILE='\n'.join(rows) + '\n',
+            RAW_EVENT_ZERO=ADAPTIVE_FIXTURES.RAW_EVENT_ZERO)
         with contextlib.ExitStack() as stack:
+            stack.enter_context(patch.object(MODULE, 'ADAPTIVE', historical))
+            stack.enter_context(patch.dict(globals(), {'ADAPTIVE_FIXTURES': transport}))
             for name in self.ALLOWANCE_MAP_NAMES:
                 mapping = getattr(MODULE, name)
-                stack.enter_context(patch.dict(mapping, copy.deepcopy(mapping), clear=True))
+                selected: dict[str, object] = telemetry if name == 'ADAPTIVE_TELEMETRY' else copy.deepcopy(mapping)
+                stack.enter_context(patch.dict(mapping, selected, clear=True))
             for name in names:
                 stack.enter_context(patch.object(MODULE, name, copy.deepcopy(getattr(MODULE, 'S14C_' + name))))
             stack.enter_context(patch.object(MODULE, 'FIXED', fixed))
@@ -2405,6 +2440,74 @@ class AdaptiveCheckpointTests(HistoricalS14cTestCase):
             MODULE.prospective_scope_reservation('coverage', dict(MODULE.SUBJECTS))
 
 
+
+class CurrentAdaptiveCensusTests(unittest.TestCase):
+    """Current literal transport is independent of the predecessor metric recipe."""
+
+    def test_preparation_census_is_required_at_the_actual_profile_consumer(self) -> None:
+        # These literal transport rows are independent of production recipes.
+        prepared: tuple[str, ...]
+        legacy: str
+        complete: str
+        actual: dict[str, object]
+        row: str
+        invalid: tuple[str, ...]
+        text: str
+        restored: dict[str, object]
+        case: str
+        missing: str
+        partial_row: str
+        partial: str
+        missing_result: dict[str, object]
+        partial_result: dict[str, object]
+        result: dict[str, object]
+        prepared = (
+            'CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once observations=66 appends=66 histories=1',
+            'CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_matches_existing_capacity_and_pruning observations=130 appends=260 histories=4',
+            'CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_preserves_real_errors_and_old_state observations=28 appends=28 histories=2',
+        )
+        legacy = ('CORE_PROFILE_COUNTS fits=1 points=3\n'
+                  + '\n'.join(ADAPTIVE_FIXTURES.ROWS[:12] + ADAPTIVE_FIXTURES.ROWS[-3:]) + '\n')
+        complete = legacy + '\n'.join(prepared) + '\n'
+        actual = MODULE.profile_counts(complete, require_adaptive=True)
+        self.assertTrue(actual['adaptive_observation_complete'])
+        self.assertEqual(actual['adaptive_observed_calls']['adaptive_observations'], 424)
+        self.assertEqual(actual['adaptive_observed_calls']['adaptive_appends'], 554)
+        self.assertEqual(actual['adaptive_observed_calls']['adaptive_histories'], 20)
+        for row in prepared:
+            case = row.split('case=', 1)[1].split(' ', 1)[0]
+            missing = complete.replace(row + '\n', '')
+            partial_row = row.rsplit('histories=', 1)[0] + 'histories=1'
+            if row.endswith('histories=1'):
+                partial_row = row.replace('appends=66', 'appends=65')
+            partial = complete.replace(row, partial_row)
+            with self.subTest(case=case):
+                missing_result = MODULE.profile_counts(missing)
+                self.assertEqual(missing_result['adaptive_missing_cases'], [case])
+                partial_result = MODULE.profile_counts(partial)
+                self.assertEqual(partial_result['adaptive_partial_cases'], [case])
+                for result in (missing_result, partial_result):
+                    self.assertFalse(result['adaptive_observation_complete'])
+                    self.assertIsNone(result['adaptive_observed_calls'])
+                for text in (missing, partial):
+                    with self.assertRaises(MODULE.Incomplete):
+                        MODULE.profile_counts(text, require_adaptive=True)
+        invalid = (
+            prepared[1].replace('appends=260', 'appends=261') + '\n',
+            prepared[1].replace('observations=130', 'observations=129') + '\n',
+            prepared[0].replace('observations=66', 'observations=33') + '\n',
+            prepared[2].replace('histories=2', 'histories=0') + '\n',
+            prepared[1] + '\n' + prepared[1] + '\n',
+            'test adaptive_history::foreign ... ' + prepared[1] + '\n',
+            prepared[1],
+        )
+        for text in invalid:
+            with self.subTest(text=text), self.assertRaises(MODULE.Incomplete):
+                MODULE.profile_counts(legacy + text)
+        restored = MODULE.profile_counts(complete, require_adaptive=True)
+        self.assertEqual(restored['adaptive_observed_calls'], actual['adaptive_observed_calls'])
+
+
 class ProjectionAdapterCheckpointTests(HistoricalS14cTestCase):
     """Independent S150 source reservations and named native-result admission."""
 
@@ -3601,6 +3704,73 @@ class CombinationContractTests(HistoricalS14cTestCase):
                     self.assertEqual(sum(label=='external-adaptive-legal-execution' for label,_ in commands),1)
                     self.assertEqual(report['contracts']['literal_combination_legal_calls'],MODULE.combination_legal_calls())
                     self.assertEqual(report['core_combination_recorded_call_subtotals'],MODULE.combination_legal_calls())
+
+
+class PrincipalAggregateNativePrefixTests(unittest.TestCase):
+    """Real aggregate wrappers preserve the existing independent logical census."""
+
+    @staticmethod
+    def prefixed_rows() -> tuple[str, str]:
+        """Add retained/current source-module wrappers to fourteen literal rows."""
+        retained: list[str] = []
+        current: list[str] = []
+        row: str
+        for row in PrincipalCheckpointTests.complete_rows().splitlines(keepends=True):
+            case: str = row.split(' case=', 1)[1].split(' ', 1)[0]
+            if case == 'principal_seed_and_genuine_update_hysteresis':
+                name: str = case
+                aggregate: str = 'principal::' + case
+            elif case == 'principal_private_decision_relations':
+                name = 'principal::private_decision_guards::' + case
+                aggregate = name
+            else:
+                name = 'principal_cases::' + case
+                aggregate = 'principal::principal_cases::' + case
+            retained.append('test ' + name + ' ... ' + row)
+            current.append('test ' + aggregate + ' ... ' + row)
+        return ''.join(retained), ''.join(current)
+
+    def test_exact_retained_and_aggregate_principal_names_preserve_counts(self) -> None:
+        retained: str
+        current: str
+        retained, current = self.prefixed_rows()
+        text: str
+        for text in (retained, current):
+            observed: dict[str, object] = MODULE.principal_counts(text, require_complete=True)
+            self.assertEqual(observed['principal_counter_records'], 14)
+            self.assertEqual(observed['principal_missing_cases'], [])
+            self.assertEqual(observed['principal_partial_cases'], [])
+            self.assertEqual(observed['principal_observed_calls']['histories'], 170)
+            self.assertEqual(observed['principal_observed_calls']['appends'], 514)
+            self.assertEqual(observed['principal_observed_calls']['getters'], 1415)
+
+    def test_principal_current_wrappers_refuse_foreign_swapped_and_duplicate_records(self) -> None:
+        retained: str
+        current: str
+        retained, current = self.prefixed_rows()
+        first: str = current.splitlines(keepends=True)[0]
+        other: str = current.splitlines(keepends=True)[1].split(' ... ', 1)[0]
+        private: str = current.splitlines(keepends=True)[-1]
+        text: str
+        for text in (first + first, first + retained.splitlines(keepends=True)[0],
+                     first.replace('principal::', 'foreign::', 1),
+                     first.replace('principal::', 'other::principal::', 1),
+                     other + ' ... ' + PrincipalCheckpointTests.FIRST,
+                     private.replace('test principal::', 'test principal::principal::', 1),
+                     first.rstrip('\n'), first.rstrip('\n') + ' trailing\n'):
+            with self.subTest(text=text), self.assertRaises(MODULE.Incomplete):
+                MODULE.principal_counts(text)
+        self.assertFalse(MODULE.principal_counts(current, require_complete=True)[
+            'principal_observation_pending'])
+
+    def test_aggregate_principal_reaches_actual_combined_counter_consumer(self) -> None:
+        first: str = ('test principal::principal_seed_and_genuine_update_hysteresis ... '
+                      + PrincipalCheckpointTests.FIRST)
+        observed: dict[str, object] = MODULE.profile_counts(
+            'CORE_PROFILE_COUNTS fits=1 points=3\n' + first)
+        self.assertEqual(observed['principal_counter_records'], 1)
+        self.assertEqual(observed['charged_fit_work_upper'], 11)
+        self.assertEqual(observed['point_admissions_upper'], 643)
 
 
 class PrincipalCheckpointTests(HistoricalS14cTestCase):
@@ -7519,12 +7689,26 @@ class CheckedInCorePolicyTests(unittest.TestCase):
         path = ROOT / MODULE.POLICY
         frozen_policy_bytes = path.read_bytes()
         document = json.loads(frozen_policy_bytes)
+        scope_drift: bool = any(
+            json.dumps(document.get(key), sort_keys=True, separators=(',', ':'))
+            != json.dumps(value, sort_keys=True, separators=(',', ':'))
+            for key, value in MODULE.FIXED.items())
         live_drift = self.bound_source_mismatches(ROOT, MODULE.SETTLED_RATE_LIVE_SOURCE_SHA256)
         protected_drift = self.bound_source_mismatches(ROOT, document['inputs_sha256'])
         _, current_product = MODULE.PRODUCT.admit_product(ROOT)
         changed_product_set = set(current_product) != set(document['inputs_sha256'])
-        if live_drift or protected_drift or changed_product_set:
-            if live_drift:
+        reason: str
+        if scope_drift or live_drift or protected_drift or changed_product_set:
+            if scope_drift:
+                reason = r'^Unreviewed core analysis scope, threshold or budget\.$'
+                # The earlier scope refusal must not mask removal of the
+                # independent frozen-source guard at its own direct boundary.
+                if live_drift:
+                    with self.assertRaisesRegex(
+                            MODULE.Incomplete,
+                            r'^Settled-rate live chart, receiver or unchanged adapter source differs\.$'):
+                        MODULE.admit_settled_rate_sources(ROOT)
+            elif live_drift:
                 reason = r'^Settled-rate live chart, receiver or unchanged adapter source differs\.$'
             elif protected_drift:
                 reason = r'^Core source/graph input is unbound or changed\.$'
@@ -7566,8 +7750,8 @@ class CheckedInCorePolicyTests(unittest.TestCase):
                          sum(row['count'] for row in policy['mutation_inventories'].values()))
         self.assertEqual(reservation['mutation_baselines'], 4)
         packages = sum(row['count'] + 1 for row in policy['mutation_inventories'].values())
-        self.assertEqual(reservation['source_work']['charged_fit_work_upper'], packages * 63501 + 63501 + 685)
-        self.assertEqual(reservation['source_work']['point_admissions_upper'], packages * 2266209 + 2266206 + 23679)
+        self.assertEqual(reservation['source_work']['charged_fit_work_upper'], packages * 85449 + 85449 + 685)
+        self.assertEqual(reservation['source_work']['point_admissions_upper'], packages * 3024123 + 3024120 + 23679)
         self.assertEqual(reservation['mutation_package_invocations'],
                          reservation['mutation_variants'] + 4)
         self.assertEqual(set(reservation['source_work']),
@@ -7857,16 +8041,36 @@ class S157CurrentFloorEquivalenceControls(HistoricalS14cTestCase):
         retained = json.loads((ROOT / 'tasks/s1.3-chart-principal-cohort-plan.json').read_text())
         identity = retained['product_inputs_sha256']
         self.assertEqual(MODULE.COMMON.canonical_sha256(identity), good['candidate_sha256'])
-        # Only the immutable historical whole-product identity is substituted;
-        # the actual principal source and proof bytes are still independently read.
+        current_source: str = hashlib.sha256((ROOT / good['mutant']['file']).read_bytes()).hexdigest()
+        self.assertNotEqual(current_source, good['source_sha256'])
+        # Substituting only an immutable predecessor's whole-product identity
+        # cannot qualify the changed current source for its historical review.
         with patch.object(MODULE.COMMON.PRODUCT, 'admit_product', return_value=({}, identity)):
-            admitted = MODULE.COMMON.admit_mutation_equivalences(ROOT, self.historical_scope(), policy)
+            with self.assertRaisesRegex(
+                    MODULE.Incomplete, '^Equivalence source or complete candidate differs from its reviewed bytes\\.$'):
+                MODULE.COMMON.admit_mutation_equivalences(ROOT, self.historical_scope(), policy)
         with self.assertRaises(MODULE.Incomplete):
             MODULE.COMMON.admit_mutation_equivalences(ROOT, MODULE.SCOPE, policy)
-        self.assertEqual(admitted, [good])
-        self.assertIsNot(admitted[0], good)
-        proof = ROOT / good['proof']['path']
-        self.assertEqual(hashlib.sha256(proof.read_bytes()).hexdigest(), good['proof']['sha256'])
+        # The existing record-shape reader still retains the exact old record;
+        # it does not claim execution or admit changed source bytes.
+        self.assertIsNone(MODULE.historical_s157_admit_core_equivalence_scope([good]))
+        proof: Path = ROOT / good['proof']['path']
+        self.assertNotEqual(hashlib.sha256(proof.read_bytes()).hexdigest(), good['proof']['sha256'])
+        source: Path = ROOT / good['mutant']['file']
+        original_sha256: Callable[[Path], str] = MODULE.COMMON.PRODUCT.sha256
+
+        def historical_source_observation(path: Path) -> str:
+            """Supply only an inert predecessor source hash; read other bytes normally."""
+            return good['source_sha256'] if path == source else original_sha256(path)
+
+        # This synthetic matching source observation reaches the independent
+        # artifact guard. The changed real document still cannot inherit its
+        # old record's review credit. No old source/document was reconstructed.
+        with patch.object(MODULE.COMMON.PRODUCT, 'admit_product', return_value=({}, identity)), \
+                patch.object(MODULE.COMMON.PRODUCT, 'sha256', side_effect=historical_source_observation), \
+                self.assertRaisesRegex(
+                    MODULE.Incomplete, '^Equivalence proof bytes or exact section differ from review\\.$'):
+            MODULE.COMMON.admit_mutation_equivalences(ROOT, self.historical_scope(), policy)
         self.assertIn('\n## S157-P-E-002\n', proof.read_text())
 
     def test_inventory_role_keeps_its_literal_empty_equivalence_list(self):
@@ -9422,6 +9626,59 @@ def historical_settled_source_observations():
         yield root
 
 
+class HistoricalAdaptiveIsolationTests(unittest.TestCase):
+    """Predecessor contexts cannot alter current census or source admission."""
+
+    def check_context_restoration(self, fail: bool) -> None:
+        """Reach historical parsing, then observe exact restoration on either exit."""
+        current: ModuleType = MODULE.ADAPTIVE
+        transport: ModuleType = ADAPTIVE_FIXTURES
+        stream: str = ADAPTIVE_FIXTURES.COMPLETE_PROFILE
+        before: dict[str, str] = {
+            name: MODULE.COMMON.canonical_sha256(getattr(MODULE, name))
+            for name in HistoricalS14cTestCase.ALLOWANCE_MAP_NAMES}
+        fixed: str = MODULE.COMMON.canonical_sha256(MODULE.FIXED)
+
+        class Probe(HistoricalS14cTestCase):
+            def runTest(self) -> None:
+                self.assertIsNot(MODULE.ADAPTIVE, current)
+                self.assertEqual(len(MODULE.ADAPTIVE.case_recipes()), 15)
+                self.assertEqual(len(ADAPTIVE_FIXTURES.ROWS), 15)
+                self.assertEqual(MODULE.ADAPTIVE.full_package_reservation()[
+                    'adaptive.call.adaptive_appends'], 200)
+                MODULE.ADAPTIVE.package_counts(ADAPTIVE_FIXTURES.COMPLETE_PROFILE,
+                                               require_complete=True)
+                with self.assertRaises(MODULE.ADAPTIVE.Incomplete):
+                    MODULE.ADAPTIVE.package_counts(stream, require_complete=True)
+                if fail:
+                    raise RuntimeError('intentional historical context failure')
+
+        result: unittest.TestResult = Probe().run()
+        self.assertEqual(len(result.errors), int(fail))
+        self.assertEqual(result.failures, [])
+        self.assertIs(MODULE.ADAPTIVE, current)
+        self.assertIs(ADAPTIVE_FIXTURES, transport)
+        self.assertEqual(ADAPTIVE_FIXTURES.COMPLETE_PROFILE, stream)
+        self.assertEqual(MODULE.COMMON.canonical_sha256(MODULE.FIXED), fixed)
+        self.assertEqual({name: MODULE.COMMON.canonical_sha256(getattr(MODULE, name))
+                          for name in before}, before)
+        observed: dict[str, object] = MODULE.ADAPTIVE.package_counts(stream, require_complete=True)
+        self.assertEqual(observed['adaptive_observed_calls']['adaptive_appends'], 554)
+
+    def test_success_restores_current_helper_telemetry_and_transport(self) -> None:
+        self.check_context_restoration(False)
+
+    def test_exception_restores_current_helper_telemetry_and_transport(self) -> None:
+        self.check_context_restoration(True)
+
+    def test_changed_historical_fixture_refuses_before_execution(self) -> None:
+        current: ModuleType = MODULE.ADAPTIVE
+        with patch.object(Path, 'read_bytes', return_value=b'changed historical fixture'), \
+                self.assertRaisesRegex(ValueError, 'published preimage'):
+            historical_adaptive_owner()
+        self.assertIs(MODULE.ADAPTIVE, current)
+
+
 class HistoricalFixtureIsolationTests(unittest.TestCase):
     """Historical source arithmetic must restore the current admission state."""
 
@@ -9439,7 +9696,11 @@ class HistoricalFixtureIsolationTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.Incomplete, reason):
             MODULE.admit_settled_rate_sources(ROOT)
         if set(MODULE.MUTATION_INVENTORIES) == set(MODULE.SETTLED_RATE_SUBJECTS):
-            with self.assertRaisesRegex(MODULE.Incomplete, reason):
+            # The enlarged current census first invalidates the complete frozen
+            # policy scope. The direct source guard above still preserves its
+            # own exact refusal; neither result admits successor source bytes.
+            with self.assertRaisesRegex(
+                    MODULE.Incomplete, r'^Unreviewed core analysis scope, threshold or budget\.$'):
                 MODULE.read_policy(ROOT, 'contracts')
 
     def test_current_allowances_survive_a_healthy_historical_case(self):
@@ -9503,9 +9764,9 @@ class SettledRateIntegrationTests(unittest.TestCase):
     def test_current_package_adds_one_genuine_history_fixture(self):
         old = MODULE.achieved_phase_complete_budget(include_doctests=True)
         self.assertEqual((old['charged_fit_work_upper'], old['point_admissions_upper']),
-                         (63129, 2253363))
+                         (85077, 3011277))
         self.assertEqual(MODULE.package_charged_upper(include_doctests=True),
-                         {'charged_fit_work_upper': 63501, 'point_admissions_upper': 2266209})
+                         {'charged_fit_work_upper': 85449, 'point_admissions_upper': 3024123})
 
     def test_current_asymmetric_consumer_adds_no_fit_point_or_test_count(self):
         retained = MODULE.CHART_COMBINATION.fixture_delta_reservation(
@@ -9672,9 +9933,9 @@ class SettledRateIntegrationTests(unittest.TestCase):
             self.assertEqual(coverage['package_test_count_upper_each'], 342)
             self.assertEqual(coverage['package_ordinary_test_count_upper_each'], 306)
             self.assertEqual(coverage['package_doctest_count_upper_each'], 36)
-            self.assertEqual(coverage['charged_upper'], {'charged_fit_work_upper': 63501, 'point_admissions_upper': 2266206})
+            self.assertEqual(coverage['charged_upper'], {'charged_fit_work_upper': 85449, 'point_admissions_upper': 3024120})
             self.assertEqual(mutation['package_invocations_upper'], 12)
-            self.assertEqual(mutation['charged_upper'], {'charged_fit_work_upper': 12 * 63501, 'point_admissions_upper': 12 * 2266209})
+            self.assertEqual(mutation['charged_upper'], {'charged_fit_work_upper': 12 * 85449, 'point_admissions_upper': 12 * 3024123})
             for mapping, prefix in ((MODULE.RATE_DELIVERY_TELEMETRY['global_limits'], ''),
                                     (MODULE.CHART_COMBINATION_TELEMETRY['global_limits'], ''),
                                     (MODULE.CHART_COMPOSITION_TELEMETRY['global_limits'], ''),

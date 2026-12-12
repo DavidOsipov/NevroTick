@@ -505,6 +505,62 @@ pub(super) fn prepare_first_exchange_fixture(
     NativeBrokerEndpoint::for_first_exchange_fixture(first_exchange_server(case)?, peer, control)
 }
 
+/// Retain the connected server alone for the inert cross-process close case.
+///
+/// # Errors
+/// Preserve the original accept refusal and settle the accept before release.
+pub(super) fn accept_peer_close_fixture(
+    case: u32,
+    cutoff: Instant,
+) -> Result<OwnedHandle, LabPipeError> {
+    let control: BrokerControlWake =
+        BrokerControlWake::new().map_err(LabPipeError::AcceptNative)?;
+    let server: LabUnconnectedDuplexPipe =
+        first_exchange_server(case).map_err(LabPipeError::AcceptNative)?;
+    let mut accept: NativeBrokerEndpoint =
+        NativeBrokerEndpoint::for_duplex_fixture(server).map_err(LabPipeError::AcceptNative)?;
+    let connected: Result<(), LabPipeError> = (|| {
+        if Instant::now() >= cutoff {
+            return Err(LabPipeError::SupervisorCutoff);
+        }
+        if accept.begin_accept().map_err(LabPipeError::AcceptNative)? == AcceptStart::Queued {
+            let remaining: Duration = cutoff.saturating_duration_since(Instant::now());
+            let mut wait: BrokerWait = BrokerWait::new();
+            if wait
+                .observe(&control, remaining, accept.completion_wake())
+                .map_err(LabPipeError::AcceptNative)?
+                != WakeSource::Completion
+                || !matches!(
+                    accept.poll_accept().map_err(LabPipeError::AcceptNative)?,
+                    Poll::Ready(AcceptCompletion::Connected)
+                )
+            {
+                return Err(LabPipeError::AcceptHistory(
+                    "peer close accept did not connect",
+                ));
+            }
+        }
+        if Instant::now() >= cutoff {
+            return Err(LabPipeError::SupervisorCutoff);
+        }
+        Ok(())
+    })();
+    if let Err(error) = connected {
+        return Err(retire_duplex_accept(accept, error, None));
+    }
+    match accept.into_connected_fixture() {
+        Ok(handle) => Ok(handle),
+        Err(FixtureConnectionError::Ineligible(accept)) => Err(retire_duplex_accept(
+            accept,
+            LabPipeError::AcceptHistory("peer close accept could not hand off the server"),
+            None,
+        )),
+        Err(FixtureConnectionError::AcceptEventClose(release_error)) => {
+            Err(LabPipeError::AcceptNative(release_error))
+        }
+    }
+}
+
 /// Create the sealed original server shared by both fixture modes.
 /// # Errors
 /// Preserve a native descriptor or creation failure.
@@ -1159,7 +1215,7 @@ fn last_error(operation: &'static str) -> LabPipeError {
 
 #[cfg(test)]
 #[path = "native_pipe_duplex_tests.rs"]
-mod duplex_tests;
+pub(super) mod duplex_tests;
 
 #[cfg(test)]
 mod tests {

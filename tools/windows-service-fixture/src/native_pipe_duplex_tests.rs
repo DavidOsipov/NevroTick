@@ -19,13 +19,15 @@ use windows_platform_native::{
 
 use super::{
     LabDuplexPipe, LabIdentificationPipe, LabOverlappedWriter, LabPipeError, LabPipeReader,
-    ReplyPipePair, open_lab_duplex_pipe, open_signaled_duplex_accept, retire_duplex_accept,
+    LabPipeWriter, ReplyPipePair, open_lab_duplex_pipe, open_lab_pipe, open_signaled_duplex_accept,
+    retire_duplex_accept,
 };
 use crate::{
     NativeError,
     broker_endpoint::{AcceptCompletion, Reservation},
     native::retained_privileges_match_self,
-    native_broker_endpoint::{FixtureConnectionError, NativeBrokerEndpoint},
+    native_broker_endpoint::{FixtureConnectionError, NativeBrokerEndpoint, close_fixture_handle},
+    native_broker_wait::{BrokerControlWake, BrokerWait, WakeSource},
     native_pipe_identity::{
         RetainedPrimaryToken, ensure_unimpersonated, observe_peer_token_during_identification,
         own_process_identity,
@@ -122,6 +124,86 @@ fn identified_request_and_reply_share_one_duplex_pipe() -> Check<()> {
         return Err("the new connection accepted a completion from its predecessor".into());
     }
     Ok(())
+}
+
+/// Observe the original pending reply read on both sides of an acknowledged
+/// peer close while the fixture process remains alive and control stays clear.
+///
+/// # Errors
+/// Preserves setup, wait and drain failures. A late disconnect refuses the
+/// candidate zero-time guard for the observed interleaving.
+#[test]
+#[ignore = "requires the admitted offline Windows pipe fixture supervisor"]
+fn pending_reply_read_observes_peer_close_before_control_wake() -> Check<()> {
+    /// Distinguish this inert endpoint from every other fixture pair.
+    const PEER_CLOSE_CASE: u32 = 0x434c_4f53;
+
+    let (reader, LabPipeWriter(writer)): (LabPipeReader, LabPipeWriter) =
+        open_lab_pipe(PEER_CLOSE_CASE)?;
+    observe_reply_peer_close(reader, || Ok(close_fixture_handle(writer)?))
+}
+
+/// Compare the first wait and original read on both sides of a checked peer close.
+/// The callback closes the peer or waits for its private test acknowledgement.
+///
+/// # Errors
+/// Preserve the original setup, close or observation refusal through cleanup.
+pub(crate) fn observe_reply_peer_close(
+    reader: LabPipeReader,
+    peer_close: impl FnOnce() -> Check<()>,
+) -> Check<()> {
+    let control: BrokerControlWake = BrokerControlWake::new()?;
+    let mut reader: NativePipeRead = observed(NativePipeRead::new(reader))?;
+    let result: Check<()> = (|| {
+        if observed(reader.begin(1))? != NativeReadStart::Queued {
+            return Err("live empty reply pipe did not queue its original read".into());
+        }
+        let mut wait: BrokerWait = BrokerWait::new();
+        let live: WakeSource = wait.observe(&control, Duration::ZERO, reader.completion_wake())?;
+        if live != WakeSource::Timeout
+            || !matches!(observed(reader.poll())?, NativeReadPoll::Pending)
+        {
+            return Err("live empty reply pipe did not retain its original pending read".into());
+        }
+
+        peer_close()?;
+        let wake: WakeSource = wait.observe(&control, Duration::ZERO, reader.completion_wake())?;
+        let first: NativeReadPoll =
+            observed(reader.poll()).map_err(|failure: Box<dyn Error>| {
+                format!("first post-close wait {wake:?}: {failure}")
+            })?;
+        if wake == WakeSource::Completion
+            && matches!(first, NativeReadPoll::Disconnected)
+            && !reader.is_pending()
+        {
+            return Ok(());
+        }
+        let first_read: &str = match first {
+            NativeReadPoll::Pending => "pending",
+            NativeReadPoll::Data(_) => "data",
+            NativeReadPoll::Cancelled => "cancelled",
+            NativeReadPoll::Disconnected => "disconnected",
+        };
+        let refusal: String =
+            format!("first post-close wait {wake:?}, original reply read {first_read}");
+        if reader.is_pending() {
+            let _diagnostic: io::Result<()> = writeln!(io::stderr().lock(), "{refusal}");
+            let settled: Check<bool> = observe_terminal(|| {
+                Ok(
+                    poll_terminal_reply(&mut reader)?.map(|terminal: NativeReadPoll| {
+                        matches!(terminal, NativeReadPoll::Disconnected)
+                    }),
+                )
+            });
+            let _diagnostic: io::Result<()> = writeln!(
+                io::stderr().lock(),
+                "bounded follow-up on the original read, disconnected {settled:?}"
+            );
+        }
+        Err(refusal.into())
+    })();
+    drain_reply_after_refusal(&mut reader, &result);
+    result
 }
 
 /// Check the actual ambient-token refusal and then query the same retained process.
@@ -250,21 +332,34 @@ fn transfer_reply(
         writer.write_fixture_fragment(bytes)?;
         observe_read(|| observed(reader.poll()))
     })();
-    if let Err(original) = &result
+    drain_reply_after_refusal(reader, &result);
+    result
+}
+
+/// Preserve the first reply refusal while settling any still-owned read.
+fn drain_reply_after_refusal<T>(reader: &mut NativePipeRead, result: &Check<T>) {
+    if let Err(original) = result
         && reader.is_pending()
     {
         let cancellation: Result<NativeCancel, NativeReadError> = reader.request_cancel();
-        let completion: Check<()> = observe_terminal(|| match observed(reader.poll())? {
-            NativeReadPoll::Pending => Ok(Poll::Pending),
-            NativeReadPoll::Data(_) | NativeReadPoll::Cancelled | NativeReadPoll::Disconnected => {
-                Ok(Poll::Ready(()))
-            }
-        });
+        let completion: Check<()> =
+            observe_terminal(|| Ok(poll_terminal_reply(reader)?.map(|_: NativeReadPoll| ())));
         if reader.is_pending() {
             report_unconfirmed_drain("reply", original.as_ref(), cancellation, &completion);
         }
     }
-    result
+}
+
+/// Observe the original read without treating a pending result as retirement.
+/// # Errors
+/// Preserves a failure to observe the read.
+fn poll_terminal_reply(reader: &mut NativePipeRead) -> Check<Poll<NativeReadPoll>> {
+    match observed(reader.poll())? {
+        NativeReadPoll::Pending => Ok(Poll::Pending),
+        terminal @ (NativeReadPoll::Data(_)
+        | NativeReadPoll::Cancelled
+        | NativeReadPoll::Disconnected) => Ok(Poll::Ready(terminal)),
+    }
 }
 
 /// Preserve the original failure and cleanup causes before invalid-drop abort.

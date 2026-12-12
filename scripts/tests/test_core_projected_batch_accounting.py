@@ -24,6 +24,7 @@ class ProjectedBatchAccountingTests(unittest.TestCase):
             SOURCE_RECIPES=(("supported", VALUES), ("raw_guard", (0,) * 14)),
             SOURCE_RESERVATION_OVERRIDES={},
             SOURCE_TESTS=("external_supported", "projected_batch::guards::raw_guard"),
+            CURRENT_SOURCE_TESTS=("projected_batch::external_supported", "projected_batch::guards::raw_guard"),
             SOURCE_PRIVATE_CASES=("raw_guard",),
             GUARD_RECIPES=(("raw_guard", (1, 2)),),
             GUARD_TESTS=("projected_batch::guards::raw_guard",),
@@ -129,6 +130,28 @@ class ProjectedBatchAccountingTests(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(MODULE.Incomplete):
                 parser(text)
 
+    def test_current_native_name_is_bound_to_its_case_and_historical_duplicate(self) -> None:
+        """Current/public names cannot borrow another case or erase duplicates."""
+        historical: str = "test external_supported ... " + self.row()
+        current: str = "test projected_batch::external_supported ... " + self.row()
+        for output in (historical, current, current.replace("\n", "\r\n")):
+            parsed: dict[str, object] = MODULE.projected_batch_counts(output)
+            self.assertEqual(list(parsed["projected_batch_profiles"]), ["supported"])
+            self.assertEqual(parsed["projected_batch_partial_cases"], [])
+        invalid: tuple[str, ...] = (
+            current.replace("projected_batch::external_supported", "foreign::external_supported"),
+            current.replace("projected_batch::external_supported", "projected_batch::guards::raw_guard"),
+            current.replace("projected_batch::external_supported", "projected_batch::projected_batch::external_supported"),
+            current + historical, historical + current, current.rstrip("\n"),
+            current.replace("getters=8", "getters=9"))
+        for output in invalid:
+            with self.subTest(output=output), self.assertRaises(MODULE.Incomplete):
+                MODULE.projected_batch_counts(output)
+        partial: str = current.replace("getters=8", "getters=7")
+        self.assertEqual(MODULE.projected_batch_counts(partial)["projected_batch_partial_cases"], ["supported"])
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.projected_batch_counts(partial, require_complete=True)
+
     def test_unbounded_text_modes_and_missing_recipes_fail_closed(self):
         for parser in (MODULE.projected_batch_counts, MODULE.guard_counts):
             for value in (None, b"", True, 0):
@@ -171,6 +194,28 @@ class ProjectedBatchAccountingTests(unittest.TestCase):
 
 class NativeProjectedBatchRecipeTests(unittest.TestCase):
     """Captured native attempt facts; this receiver test executes no Rust."""
+
+    def test_current_native_public_and_unchanged_private_names_are_exact(self) -> None:
+        """An actual current name works; unchanged guard names gain no extra root."""
+        public: str = (
+            'test projected_batch::genuine_compatible_projection_reaches_real_batch_selection ... '
+            'CORE_PROJECTED_BATCH_PROFILE case=single_compatible histories=1 appends=3 observations=3 '
+            'contexts=1 monotonic=6 coordinates=12 exchanges=3 getters=24 terms=1 projections=1 '
+            'enclosures=1 batches=1 minima=1 selections=1\n')
+        parsed: dict[str, object] = MODULE.projected_batch_counts(public)
+        self.assertEqual(list(parsed['projected_batch_profiles']), ['single_compatible'])
+        self.assertEqual(parsed['projected_batch_partial_cases'], [])
+        private: str = (
+            'test projected_batch::projected_batch_guards::projected_batch_private_admission ... '
+            'CORE_PROJECTED_BATCH_GUARD_PROFILE case=projected_batch_private_admission '
+            'garde_callbacks=3 entry_read_attempts=5\n')
+        self.assertEqual(MODULE.guard_counts(private)['projected_batch_guard_partial_cases'], [])
+        invalid_public: str = public.replace('genuine_compatible_projection_reaches_real_batch_selection',
+                                             'linear_sources_preserve_original_ages_and_configured_minimum')
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.projected_batch_counts(invalid_public)
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE.guard_counts(private.replace('test projected_batch::', 'test projected_batch::projected_batch::'))
 
     def test_historical_native_linear_row_stays_partial_beside_unchanged_single_case(self):
         # Frozen focused-v2 receipt 2f5eff3c...f05c93, exit0 public lane.

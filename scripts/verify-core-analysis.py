@@ -2519,8 +2519,12 @@ def admit_lifecycle_allowances(limits):
     return dict(limits)
 
 
-def principal_counts(output, *, require_complete=False):
-    """Read exact first17/new20 profiles; missing/failed prefixes stay pending."""
+def principal_counts(output: str, *, require_complete: bool = False) -> dict[str, object]:
+    """Read logical profiles under their exact retained or aggregate test names.
+
+    Missing/partial records stay pending; observing counters alone establishes
+    neither assertion success nor an executed binary/profile identity.
+    """
     if type(output) is not str or type(require_complete) is not bool:
         raise Incomplete('Principal observations require text and a Boolean mode.')
     recorded, partial = {}, []
@@ -2533,9 +2537,12 @@ def principal_counts(output, *, require_complete=False):
             first = case == PRINCIPAL_FIRST
             fields = PRINCIPAL_FIELDS17 if first else PRINCIPAL_FIELDS
             marker = 'CORE_PRINCIPAL_PROFILE' if first else 'CORE_PRINCIPAL_NEXT_PROFILE'
-            test = (case if first else 'principal::private_decision_guards::' + case
-                    if case == PRINCIPAL_PRIVATE_CASE else 'principal_cases::' + case)
-            pattern = (r'(?:test ' + re.escape(test) + r' \.\.\. )?' + marker + ' case='
+            test: str = (case if first else 'principal::private_decision_guards::' + case
+                         if case == PRINCIPAL_PRIVATE_CASE else 'principal_cases::' + case)
+            tests: tuple[str, ...] = ((test,) if case == PRINCIPAL_PRIVATE_CASE
+                                     else (test, 'principal::' + test))
+            pattern: str = (r'(?:test (?:' + '|'.join(re.escape(name) for name in tests)
+                       + r') \.\.\. )?' + marker + ' case='
                        + re.escape(case) + ''.join(' ' + field + '=' + decimal for field in fields) + '\n')
             match = re.fullmatch(pattern, raw)
             if match is None:

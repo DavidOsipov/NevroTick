@@ -935,7 +935,8 @@ class CompositionReservationTests(unittest.TestCase):
             with self.assertRaises(MODULE.Incomplete):
                 MODULE.composition_test_observation(changed)
 
-    def test_composition_source_union_stays_historical_and_rate_owns_current_bytes(self):
+    def test_composition_and_rate_source_unions_refuse_unreviewed_current_bytes(self):
+        """Frozen source observations confer no credit on either changed union."""
         expected = MODULE.COMPOSITION_SOURCE_SHA256
         self.assertTrue(set(MODULE.SOURCE_SHA256) | set(MODULE.BATCH_SOURCE_SHA256)
                         | set(MODULE.PRINCIPAL_SOURCE_SHA256) <= set(expected))
@@ -945,9 +946,13 @@ class CompositionReservationTests(unittest.TestCase):
             MODULE.admit_composition_sources(actual)
         current_rate = {name: hashlib.sha256((SCRIPTS.parent / name).read_bytes()).hexdigest()
                         for name in RATE.SOURCE_SHA256}
-        self.assertEqual(RATE.admit_sources(current_rate), current_rate)
-        self.assertEqual(actual, {name: RATE.SOURCE_SHA256.get(name, digest)
-                                  for name, digest in expected.items()})
+        with self.assertRaisesRegex(RATE.Incomplete, "source dependency changed"):
+            RATE.admit_sources(current_rate)
+        self.assertTrue(any(current_rate[name] != digest
+                            for name, digest in RATE.SOURCE_SHA256.items()))
+        # This positive neighbor supplies frozen hash observations only; the
+        # old Rust bytes were not reconstructed or executed by this control.
+        self.assertEqual(RATE.admit_sources(dict(RATE.SOURCE_SHA256)), RATE.SOURCE_SHA256)
         for changed in ({}, {**expected, "foreign": "0" * 64}):
             with self.assertRaises(MODULE.Incomplete):
                 MODULE.admit_composition_sources(changed)
@@ -1077,6 +1082,64 @@ class CompositionReservationTests(unittest.TestCase):
                          (2740, 61827, 2208402))
         self.assertEqual(supplement["chart_composition.composition_point_additions"], 4)
         self.assertEqual(supplement["chart_composition.composition_outward_requests"], 28)
+
+
+class AggregateCompositionOutcomeTests(unittest.TestCase):
+    """Exact aggregate names preserve logical cases and strict transport refusal."""
+
+    def setUp(self) -> None:
+        self.logical: tuple[str, ...] = (
+            "chart_composition::composition_preserves_dyadic_values_and_rounding_provenance",
+            "chart_composition::composition_retains_both_operand_errors_through_signed_elapsed",
+            "chart_composition::composition_rejects_relationships_and_ordered_arithmetic_failures",
+            "chart_composition_lifecycle::coefficient_error_identity_precedes_batch_principal_and_combination_updates",
+        )
+        self.native: tuple[str, ...] = (
+            "chart::chart_composition::composition_preserves_dyadic_values_and_rounding_provenance",
+            "chart::chart_composition::composition_retains_both_operand_errors_through_signed_elapsed",
+            "chart::chart_composition::composition_rejects_relationships_and_ordered_arithmetic_failures",
+            "chart_combination_lifecycle::chart_composition_lifecycle::coefficient_error_identity_precedes_batch_principal_and_combination_updates",
+        )
+        name: str
+        self.historical: str = "".join("test " + name + " ... ok\n" for name in self.logical)
+        self.current: str = "".join("test " + name + " ... ok\n" for name in self.native)
+
+    def test_exact_current_and_historical_names_return_same_logical_cases(self) -> None:
+        current: dict[str, object] = MODULE.composition_test_observation(
+            self.current + "test unrelated::healthy_neighbor ... ok\n", require_complete=True)
+        self.assertEqual(current, MODULE.composition_test_observation(self.historical, require_complete=True))
+        self.assertEqual(set(current["outcomes"]), set(self.logical))
+        self.assertEqual(MODULE.composition_test_observation(
+            self.current.replace("\n", "\r\n"), require_complete=True), current)
+        self.assertIn("no operation counters, current binary/profile binding", current["scope"])
+
+    def test_duplicate_aliases_unknown_owned_names_bad_status_and_truncation_refuse(self) -> None:
+        invalid: tuple[str, ...] = (
+            self.current + "test " + self.logical[0] + " ... ok\n",
+            self.current + "test " + self.native[0] + " ... ok\n",
+            self.current + "test chart::chart_composition::foreign ... ok\n",
+            self.current + "test chart_combination_lifecycle::chart_composition_lifecycle::foreign ... ok\n",
+            self.current.replace(" ... ok", " ... passed", 1), self.current[:-1],
+        )
+        output: str
+        for output in invalid:
+            with self.subTest(output=output[-140:]), self.assertRaises(MODULE.Incomplete):
+                MODULE.composition_test_observation(output)
+        self.assertTrue(MODULE.composition_test_observation(self.current, require_complete=True)["complete"])
+
+    def test_missing_failed_ignored_and_foreign_wrappers_cannot_complete(self) -> None:
+        invalid: tuple[str, ...] = (
+            "\n".join(self.current.splitlines()[1:]) + "\n",
+            self.current.replace(" ... ok", " ... FAILED", 1),
+            self.current.replace(" ... ok", " ... ignored", 1),
+            self.current.replace(self.native[0], "foreign::" + self.native[0]),
+        )
+        output: str
+        for output in invalid:
+            with self.subTest(output=output[:140]):
+                self.assertFalse(MODULE.composition_test_observation(output)["complete"])
+                with self.assertRaises(MODULE.Incomplete):
+                    MODULE.composition_test_observation(output, require_complete=True)
 
 
 class AchievedPhaseReservationTests(unittest.TestCase):

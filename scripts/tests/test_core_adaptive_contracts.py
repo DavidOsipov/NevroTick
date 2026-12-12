@@ -70,6 +70,60 @@ class AdaptiveContractTests(unittest.TestCase):
                 with self.assertRaises(MODULE.Incomplete):
                     MODULE.contract_counts(value)
 
+    def test_prepared_append_registry_is_separate_and_requires_owned_diagnostics(self):
+        """Do not reinterpret the frozen registry or merge the lint with E-codes."""
+        legacy: dict[str, dict[str, object]] = MODULE.contract_examples()
+        prepared: dict[str, dict[str, object]] = MODULE.prepared_append_examples()
+        expected: dict[str, str] = {
+            "adaptive_prepared_private_update": "E0451",
+            "adaptive_prepared_exclusive_owner": "E0499",
+            "adaptive_prepared_double_commit": "E0382",
+            "adaptive_prepared_clone_bound": "E0277",
+            "adaptive_prepared_copy_bound": "E0277",
+        }
+        self.assertEqual(len(legacy), 14)
+        self.assertFalse(set(legacy) & set(prepared))
+        self.assertEqual({name: row["code"] for name, row in prepared.items()
+                          if row["code"] is not None}, expected)
+        self.assertEqual(sum(row["code"] is None for row in prepared.values()), 1)
+        for name in expected:
+            specimen: dict[str, object] = prepared[name]
+            raw_source: object = specimen["source"]
+            if not isinstance(raw_source, str):
+                self.fail("prepared compiler source must be text")
+            self.assertNotIn("diagnostic_kind", specimen)
+            self.assertNotIn("unsafe", raw_source)
+            self.assertEqual(specimen["external_legal_neighbor"], {
+                "file": "crates/time-core/tests/adaptive_history.rs",
+                "test": "prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once",
+            })
+        exclusive_source: object = prepared["adaptive_prepared_exclusive_owner"]["source"]
+        double_source: object = prepared["adaptive_prepared_double_commit"]["source"]
+        if not isinstance(exclusive_source, str) or not isinstance(double_source, str):
+            self.fail("prepared compiler sources must be text")
+        self.assertIn(" history.try_append(second)?;", exclusive_source)
+        self.assertEqual(double_source.count("value.commit();"), 2)
+
+    def test_prepared_legal_consumer_and_bare_forwarder_have_distinct_scope(self):
+        """The positive executes both real entry paths; the lint owns one bare call."""
+        source: str = MODULE.prepared_append_legal_source()
+        self.assertIn("drop(discarded);", source)
+        self.assertIn("history.try_append(second)?;", source)
+        self.assertIn("complete.commit();", source)
+        self.assertIn("println!(\"legal-prepared-adaptive-append\");", source)
+        self.assertEqual(source.count("FixtureObservation::new("), 3)
+        lint: dict[str, object] = MODULE.prepared_append_must_use_example()
+        raw_source: object = lint["source"]
+        raw_line: object = lint["line"]
+        if not isinstance(raw_source, str) or type(raw_line) is not int:
+            self.fail("must-use source and line must retain their actual types")
+        self.assertEqual(lint["code"], "unused_must_use")
+        self.assertEqual(lint["call"], "wrapper(attempt);")
+        self.assertEqual(raw_source.splitlines()[raw_line - 1].strip(), lint["call"])
+        self.assertIn("#![deny(unused_must_use)]", raw_source)
+        self.assertNotIn("#[must_use", raw_source)
+        self.assertNotIn("diagnostic_kind", lint)
+
     def test_registry_has_thirteen_distinct_contract_diagnostics(self):
         cases = MODULE.contract_examples()
         expected = {
